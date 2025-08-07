@@ -1,0 +1,1 @@
+// Next.js frontend home page placeholder
