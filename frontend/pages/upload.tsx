@@ -1,6 +1,13 @@
 import { useState } from "react";
 
-const 	BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL!; // set in Vercel + .env.local
+const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/+$/, ""); // set in Vercel + .env.local
+
+function joinUrl(base: string, path: string) {
+  const b = (base || "").replace(/\/+$/, "");
+  const p = (path || "").replace(/^\/+/, "");
+  return `${b}/${p}`;
+}
+
 
 export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -8,6 +15,7 @@ export default function UploadPage() {
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);
   const [debug, setDebug] = useState<any>(null);
+
 
   const handleUpload = async () => {
     if (!file) return;
@@ -21,7 +29,7 @@ export default function UploadPage() {
     formData.append("user", "test-user");                        // MUST match FastAPI
 
     try {
-      const url = `${BACKEND_URL}/api/generate-report`;
+      const url = joinUrl(BACKEND_URL, "/api/generate-report");
       const res = await fetch(url, { method: "POST", body: formData });
       const text = await res.text();
       let data: any = {};
