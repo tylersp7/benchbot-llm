@@ -3,6 +3,8 @@ node_modules
 build
 npm-debug.log
 .env
+.env.local
+.env.development
 .DS_Store
 
 # Byte-compiled / optimized / DLL files
