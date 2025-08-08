@@ -1,6 +1,6 @@
 fastapi
-uvicorn
-pandas
-openai
+uvicorn[standard]
+pandas==2.2.2
 python-multipart
-psycopg2
+openai>=1.30.0
+
