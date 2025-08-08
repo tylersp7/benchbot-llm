@@ -3,4 +3,3 @@ uvicorn[standard]
 pandas==2.2.2
 python-multipart
 openai>=1.30.0
-
