@@ -21,7 +21,7 @@ export default function UploadPage() {
     formData.append("user", "test-user");                        // MUST match FastAPI
 
     try {
-      const url = `${BACKEND_URL}/api/generate-report`;
+      const url = `${BACKEND_URL}api/generate-report`;
       const res = await fetch(url, { method: "POST", body: formData });
       const text = await res.text();
       let data: any = {};
