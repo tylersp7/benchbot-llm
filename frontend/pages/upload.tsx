@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL!; // set in Vercel + .env.local
+const 	BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL!; // set in Vercel + .env.local
 
 export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -21,16 +21,12 @@ export default function UploadPage() {
     formData.append("user", "test-user");                        // MUST match FastAPI
 
     try {
-      const res = await fetch(`${BACKEND_URL}/api/generate-report`, {
-        method: "POST",
-        body: formData,
-      });
-
-      const text = await res.text(); // read raw first
+      const url = `${BACKEND_URL}/api/generate-report`;
+      const res = await fetch(url, { method: "POST", body: formData });
+      const text = await res.text();
       let data: any = {};
-      try { data = JSON.parse(text); } catch { /* non-JSON (proxy/HTML) */ }
-
-      setDebug({ status: res.status, body: text });
+      try { data = JSON.parse(text); } catch {}
+      setDebug({ status: res.status, url, body: text });
 
       if (!res.ok) {
         console.error("Backend error:", res.status, text);
