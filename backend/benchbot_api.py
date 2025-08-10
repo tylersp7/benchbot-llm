@@ -231,36 +231,68 @@ def rank_channels(cur: pd.DataFrame, top_channels: int | None, rank_by: str) -> 
         names = names[: max(1, min(int(top_channels), len(names)))]
     return names
 
-def ai_prompt_for(client: str, period_label: str, channels: List[str], k_cur: Dict[str,float], k_prev: Dict[str,float]) -> str:
+def ai_prompt_for(client: str, period_label: str, channels: list, k_cur: dict, k_prev: dict) -> str:
+    """
+    Structured Markdown prompt tuned for B2B marketers.
+    Output is still JSON-only (the route enforces response_format={"type":"json_object"}).
+    """
+    channels_csv = ", ".join(channels) if channels else "None"
+
     return f"""
-You are a senior marketing analyst. Produce a single JSON object (no prose) with keys:
-- interpretation: one concise paragraph on overall performance vs prior period
-- channels: array of per-channel insights; each item: {{"channel": "<name>", "summary": "<2-3 sentences>", "bullets": ["<actionable bullet>", "..."]}}
-- recommendations: array with 3-6 prioritized actions; each item: {{"horizon":"immediate|short_term|mid_term","title":"...", "actions":["..."], "success_metric":"..."}}
+## **Role:**
+You are a senior B2B marketing analyst specializing in paid media performance for demand generation (SaaS and services). Your audience is a performance marketing manager who reports to a CMO.
 
-Rules:
-- Do NOT repeat the overall summary inside channel sections.
-- No duplicated insights across channels.
-- Be decisive; avoid hedging language.
-- Keep total output under 1200 words.
+## **Objective:**
+Analyze the provided KPIs (current vs prior period) and produce a precise, data-backed report that the team can act on this week. The deliverable must contain:
+- a single executive interpretation,
+- per-channel insights (no duplication of the executive interpretation),
+- 3–6 prioritized recommendations with clear success metrics.
 
-Context:
+## **Context:**
 Client: {client}
 Period: {period_label}
 
 All-channel KPIs (current vs prior):
-Spend: {k_cur['Spend']:.2f} vs {k_prev['Spend']:.2f}
-Impressions: {k_cur['Impressions']:.0f} vs {k_prev['Impressions']:.0f}
-Clicks: {k_cur['Clicks']:.0f} vs {k_prev['Clicks']:.0f}
-Leads: {k_cur['Leads']:.0f} vs {k_prev['Leads']:.0f}
-Conversions: {k_cur['Conversions']:.0f} vs {k_prev['Conversions']:.0f}
-CTR: {k_cur['CTR']:.4f} vs {k_prev['CTR']:.4f}
-CVR: {k_cur['CVR']:.4f} vs {k_prev['CVR']:.4f}
-CPL: {k_cur['CPL']:.2f} vs {k_prev['CPL']:.2f}
-CPA: {k_cur['CPA']:.2f} vs {k_prev['CPA']:.2f}
+- Spend: {k_cur['Spend']:.2f} vs {k_prev['Spend']:.2f}
+- Impressions: {k_cur['Impressions']:.0f} vs {k_prev['Impressions']:.0f}
+- Clicks: {k_cur['Clicks']:.0f} vs {k_prev['Clicks']:.0f}
+- Leads: {k_cur['Leads']:.0f} vs {k_prev['Leads']:.0f}
+- Conversions: {k_cur['Conversions']:.0f} vs {k_prev['Conversions']:.0f}
+- CTR: {k_cur['CTR']:.4f} vs {k_prev['CTR']:.4f}
+- CVR: {k_cur['CVR']:.4f} vs {k_prev['CVR']:.4f}
+- CPL: {k_cur['CPL']:.2f} vs {k_prev['CPL']:.2f}
+- CPA: {k_cur['CPA']:.2f} vs {k_prev['CPA']:.2f}
 
-Channels this period: {", ".join(channels)}
+Channels this period: {channels_csv}
+
+## **Instructions:**
+### **Instruction 1: Executive interpretation (1 short paragraph)**
+Explain the *why* behind performance changes using B2B concepts (lead quality, funnel stage mix, sales cycle length, remarketing depth). Be decisive and specific to the numbers above.
+
+### **Instruction 2: Per-channel insights**
+For each channel in the list, return exactly one object with:
+- "channel": the channel name,
+- "summary": 2–3 sentences focusing on what changed and why (unique to that channel),
+- "bullets": 2–3 tactical actions tailored to that channel.
+Do **not** repeat the executive interpretation verbatim.
+
+### **Instruction 3: Prioritized recommendations**
+Return 3–6 items. Each item must include:
+- "horizon": one of "immediate", "short_term", or "mid_term",
+- "title": a crisp action title,
+- "actions": 2–4 concrete steps (with guardrails/thresholds when relevant),
+- "success_metric": a measurable outcome (e.g., "restore impressions to ≥ 80% of prior week" or "CPL ≤ $X for 3 days").
+
+## **Notes:**
+- Output must be a single valid JSON object with keys:
+  - "interpretation": string
+  - "channels": array of objects {{ "channel", "summary", "bullets": [] }}
+  - "recommendations": array of objects {{ "horizon", "title", "actions": [], "success_metric" }}
+- No extra commentary outside JSON. No markdown in the JSON.
+- Avoid generic advice; tie every statement to the KPIs and channels given.
+- Keep total output under 1,200 words.
 """
+
 
 @app.post("/api/generate-report")
 async def generate_report(
