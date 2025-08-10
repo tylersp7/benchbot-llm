@@ -2,4 +2,6 @@ fastapi
 uvicorn[standard]
 pandas==2.2.2
 python-multipart
+pydantic>=2.0.0
 openai>=1.30.0
+fpdf==1.7.2
