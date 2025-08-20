@@ -61,9 +61,10 @@ def init_fonts(pdf: FPDF):
 def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
     pdf = _PDF()
     pdf.set_auto_page_break(auto=True, margin=15)
-    pdf.add_page()
     init_fonts(pdf)
     pdf.set_font("DejaVu", "", 11)
+    pdf.add_page()
+    
 
     # --- helpers for dynamic sections and footer metadata ---
     section_num = {"n": 0}
