@@ -1,11 +1,18 @@
 # benchbot_api.py
 import os
 import io
+import re
+import tempfile
 import json
 import base64
 from typing import Dict, List
+from pathlib import Path
 
 import pandas as pd
+import matplotlib
+import matplotlib.dates as mdates
+matplotlib.use("Agg")  # headless rendering
+import matplotlib.pyplot as plt
 from fastapi import FastAPI, UploadFile, Form, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
@@ -14,87 +21,151 @@ from openai import OpenAI
 
 from benchbot_schema import ClientReportV1
 from benchbot_format import (
-    build_high_level,
-    to_report_from_ai_json,
-    render_markdown,
+    build_high_level, to_report_from_ai_json, render_markdown, build_channel_rollup,
+    fmt_value, fmt_delta,
 )
 
-# ---------- PDF builder ----------
+# ---------- PDF builder (fpdf2 + Unicode font) ----------
 from fpdf import FPDF
 
+# Path to Unicode TTF font (ensure this file exists in your repo)
+FONT_PATH = Path(__file__).parent / "fonts" / "DejaVuSans.ttf"
+
 def _clean_text(txt: str) -> str:
-    reps = {
-        "→": "->",
-        "–": "-",
-        "—": "-",
-        "’": "'",
-        "“": '"',
-        "”": '"',
-        "•": "-",
-        "×": "x",
-        " ": " ",
-    }
-    for a, b in reps.items():
-        txt = txt.replace(a, b)
-    return txt
+    # With fpdf2 + Unicode font we rarely need sanitization.
+    # Keep minimal normalizations for odd whitespace.
+    return txt.replace("\u202f", " ")  # narrow no-break space
 
 class _PDF(FPDF):
     def header(self):
-        self.set_font("Helvetica", "B", 16)
+        self.set_font("DejaVu", "B", 16)
         self.cell(0, 10, "BenchBot Client Report", ln=True, align="C")
         self.ln(4)
 
     def section(self, title: str):
-        self.set_font("Helvetica", "B", 13)
+        self.set_font("DejaVu", "B", 13)
         self.set_fill_color(230, 230, 230)
         self.cell(0, 8, _clean_text(title), ln=True, fill=True)
         self.ln(2)
 
     def body(self, text: str):
-        self.set_font("Helvetica", "", 11)
+        self.set_font("DejaVu", "", 11)
         self.multi_cell(0, 6, _clean_text(text))
         self.ln(1)
 
-def build_pdf(report: ClientReportV1) -> bytes:
+def init_fonts(pdf: FPDF):
+    """Register DejaVu regular and bold fonts with Unicode support."""
+    pdf.add_font("DejaVu", "", "fonts/DejaVuSans.ttf", uni=True)
+    pdf.add_font("DejaVu", "B", "fonts/DejaVuSans-Bold.ttf", uni=True)
+
+def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
     pdf = _PDF()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
+    init_fonts(pdf)
+    pdf.set_font("DejaVu", "", 11)
+
+    # --- helpers for dynamic sections and footer metadata ---
+    section_num = {"n": 0}
+    def next_section(title: str):
+        section_num["n"] += 1
+        pdf.section(f"{section_num['n']}. {title}")
+
+    # store some metadata for footer
+    pdf.header_title = f"BenchBot Report — {report.client_name}"
+    pdf.header_period = report.period_label
 
     # Title
-    pdf.set_font("Helvetica", "B", 18)
+    pdf.set_font("DejaVu", "B", 18)
     pdf.cell(0, 10, _clean_text(f"BenchBot Report for {report.client_name}"), ln=True)
     pdf.ln(3)
 
-    # 1. High-Level Summary
-    pdf.section("1. High-Level Summary (All Channels)")
-    hl_lines = []
+    # 1) KPI Summary (as a table; Prior → Current)
+    next_section("KPI Summary (Current vs Prior)")
+    # table header
+    pdf.set_font("DejaVu", "B", 11)
+    # compute simple widths across page (A4 portrait ~ 190 units usable)
+    col_metric, col_prior, col_current, col_delta = 70, 45, 45, 30
+    def row(c1, c2, c3, c4, bold=False):
+        pdf.set_font("DejaVu", "B" if bold else "", 11)
+        pdf.cell(col_metric, 7, _clean_text(c1), border=1)
+        pdf.cell(col_prior, 7, _clean_text(c2), border=1, align="R")
+        pdf.cell(col_current, 7, _clean_text(c3), border=1, align="R")
+        pdf.cell(col_delta, 7, _clean_text(c4), border=1, align="R")
+        pdf.ln(7)
+    row("Metric", "Prior", "Current", "Δ", bold=True)
+    pdf.set_font("DejaVu", "", 11)
     for m in report.high_level:
-        prev_val = f"{m.previous:,.0f}" if abs(m.previous) >= 1 else f"{m.previous:.4f}"
-        cur_val  = f"{m.current:,.0f}"  if abs(m.current)  >= 1 else f"{m.current:.4f}"
-        if m.pct_change is None:
-            hl_lines.append(f"- {m.label}: {prev_val} -> {cur_val}")
-        else:
-            sign = "+" if m.pct_change >= 0 else ""
-            hl_lines.append(f"- {m.label}: {prev_val} -> {cur_val} ({sign}{m.pct_change:.1f}%)")
-    pdf.body("\n".join(hl_lines))
-    pdf.body(f"Interpretation: {report.interpretation}")
+        name = m.label
+        prior   = fmt_value(name, m.previous)
+        current = fmt_value(name, m.current)
+        delta   = fmt_delta(m.pct_change) if m.pct_change is not None else ""
+        row(name, prior, current, delta)
+    pdf.ln(2)
 
-    # 2. Channel Performance Summaries
-    pdf.section("2. Channel Performance Summaries")
-    if not report.channels:
-        pdf.body("No channel-specific data for this period.")
-    else:
+    # 2) Executive Summary
+    if getattr(report, "interpretation", None):
+        next_section("Executive Summary")
+        summary_txt = strip_md_bold(report.interpretation or "")
+        summary_txt = normalize_percent_terms(summary_txt)
+        # Render with bold sub-headers if we detect the standard headings
+        _render_exec_summary(pdf, summary_txt)
+
+    # 3) Channel Performance (only if present)
+    if getattr(report, "channels", None) and report.channels:
+        next_section("Channel Performance")
         for ch in report.channels:
-            pdf.set_font("Helvetica", "B", 12)
+            pdf.set_font("DejaVu", "B", 12)
             pdf.cell(0, 7, _clean_text(ch.channel), ln=True)
-            pdf.set_font("Helvetica", "", 11)
-            pdf.body(ch.summary)
-            for b in ch.bullets or []:
+            pdf.set_font("DejaVu", "", 11)
+            if ch.summary:
+                pdf.body(ch.summary)
+            for b in (ch.bullets or []):
                 pdf.body(f"- {b}")
 
-    # 3. Consolidated Recommendations
-    pdf.section("3. Consolidated Recommendations")
-    label = {
+    # 4) Visuals (charts) — optional if df provided
+    if df is not None and not df.empty:
+        try:
+            next_section("Visuals")
+            wk = _weekly_rollup(df)
+            # Spend Chart (month/day ticks; brand-friendly color)
+            fig1, ax1 = plt.subplots(figsize=(6, 2.4), dpi=150)
+            ax1.plot(wk.index, wk["Spend"], marker="o", color="tab:blue", linewidth=2)
+            ax1.set_title("Spend by Week")
+            ax1.set_ylabel("Spend")
+            ax1.grid(True, linestyle="--", alpha=0.4)
+            ax1.xaxis.set_major_formatter(mdates.DateFormatter('%b %d'))
+            ax1.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO, interval=1))
+            for label in ax1.get_xticklabels():
+                label.set_rotation(0)            
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp1:
+                fig1.tight_layout()
+                fig1.savefig(tmp1.name)
+                plt.close(fig1)
+                pdf.image(tmp1.name, w=180)
+            pdf.ln(2)
+            # CTR Chart (percent on axis; month/day ticks; complementary color)
+            fig2, ax2 = plt.subplots(figsize=(6, 2.4), dpi=150)
+            ax2.plot(wk.index, wk["CTR"] * 100.0, marker="o", color="tab:green", linewidth=2)
+            ax2.set_title("CTR by Week")
+            ax2.set_ylabel("CTR (%)")
+            ax2.grid(True, linestyle="--", alpha=0.4)
+            ax2.xaxis.set_major_formatter(mdates.DateFormatter('%b %d'))
+            ax2.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO, interval=1))
+            for label in ax2.get_xticklabels():
+                label.set_rotation(0)            
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp2:
+                fig2.tight_layout()
+                fig2.savefig(tmp2.name)
+                plt.close(fig2)
+                pdf.image(tmp2.name, w=180)
+        except Exception as _e:
+            # Keep PDF generation resilient; skip charts if anything goes wrong
+            pdf.body("(Charts unavailable for this dataset.)")                
+
+    # 5) Recommendations (bold timeframe; extra spacing)
+    next_section("Recommendations")
+    label_map = {
         "immediate": "Immediate (0-48h)",
         "short_term": "Short-Term (3-7d)",
         "mid_term": "Mid-Term (7-14d)",
@@ -103,24 +174,34 @@ def build_pdf(report: ClientReportV1) -> bytes:
         pdf.body("No recommendations provided.")
     else:
         for r in report.recommendations:
-            pdf.set_font("Helvetica", "B", 11)
-            pdf.cell(0, 6, _clean_text(f"{label.get(r.horizon, r.horizon)} — {r.title}"), ln=True)
-            pdf.set_font("Helvetica", "", 11)
-            for a in r.actions or []:
+            # timeframe on its own bold line
+            pdf.set_font("DejaVu", "B", 11)
+            pdf.cell(0, 6, _clean_text(label_map.get(r.horizon, r.horizon)), ln=True)
+            # title and bullets in regular font
+            pdf.set_font("DejaVu", "", 11)
+            pdf.body(r.title)
+            for a in (r.actions or []):
                 pdf.body(f"- {a}")
             if r.success_metric:
                 pdf.body(f"Success metric: {r.success_metric}")
+            pdf.ln(2)  # extra breathing room between recs
 
-    # 4. Monitoring Plan
-    pdf.section("4. Monitoring Plan")
-    if report.monitoring and report.monitoring.daily:
-        pdf.body("Daily: " + ", ".join(report.monitoring.daily))
-    if report.monitoring and report.monitoring.alerts:
-        pdf.body("Alerts:")
-        for a in report.monitoring.alerts:
-            pdf.body(f"- {a}")
+    # 5) Monitoring Plan (number adapts dynamically)
+    next_section("Monitoring Plan")
+    mp = getattr(report, "monitoring", None)
+    if mp and getattr(mp, "daily", None):
+        pdf.body("Daily: " + ", ".join(mp.daily))
+    if mp and getattr(mp, "alerts", None):
+        if mp.alerts:
+            pdf.body("Alerts (trigger if):")
+            for a in mp.alerts:
+                pdf.body(f"- {a}")
+        else:
+            # In case the model still forgot, keep PDF informative:
+            pdf.body("Alerts: (none provided)")
 
-    return pdf.output(dest="S").encode("latin-1")
+    out = pdf.output(dest="S")
+    return bytes(out)
 # ---------- END PDF builder ----------
 
 BENCHBOT_DRY_RUN = os.getenv("BENCHBOT_DRY_RUN", "false").lower() == "true"
@@ -133,6 +214,78 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+MD_BOLD_RE = re.compile(r"\*\*(.*?)\*\*")
+
+def strip_md_bold(text: str) -> str:
+    """Remove **bold** markers from a block of text for PDF output."""
+    if not isinstance(text, str):
+        return text
+    return MD_BOLD_RE.sub(r"\1", text)
+
+def normalize_percent_terms(text: str) -> str:
+    """
+    Best-effort fixer for CTR/CVR decimals in the narrative.
+    Converts patterns like 'CTR of 0.0792' -> 'CTR of 7.92%'.
+    Conservative: only triggers when preceded by CTR/CVR and value in (0,1).
+    """
+    if not isinstance(text, str):
+        return text
+    def _fix(m):
+        metric = m.group("metric")
+        val = float(m.group("val"))
+        pct = val * 100.0
+        return f"{metric} {pct:.2f}%"
+    return re.sub(r"\b(?P<metric>CTR|CVR)\s*(?:of\s*)?(?P<val>0\.\d+)\b", _fix, text, flags=re.IGNORECASE)
+
+def _weekly_rollup(df: pd.DataFrame) -> pd.DataFrame:
+    """Return last ~8 ISO weeks rollup for Spend and CTR."""
+    tmp = df.copy()
+    tmp["Date"] = pd.to_datetime(tmp["Date"], errors="coerce")
+    tmp = tmp.dropna(subset=["Date"])
+    wk = tmp.set_index("Date").resample("W-MON").agg({"Spend":"sum", "Clicks":"sum", "Impressions":"sum"})
+    wk["CTR"] = (wk["Clicks"] / wk["Impressions"]).replace([pd.NA, pd.NaT], 0).fillna(0)
+    return wk.tail(8)
+    
+def _render_exec_summary(pdf, text: str):
+    """
+    Render Executive Summary with bold sub-headers if we detect the common
+    headings ('What happened', 'Efficiency', 'Interpretation').
+    Falls back to plain paragraph if no headings found.
+    """
+    if not isinstance(text, str) or not text.strip():
+        return
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        return
+    # Find indices of known headings (case-insensitive)
+    hdrs = {"what happened": [], "efficiency": [], "interpretation": []}
+    for i, ln in enumerate(lines):
+        low = ln.lower().rstrip(":")
+        if low in hdrs:
+            hdrs[low].append(i)
+    # If we detected at least one header, render blocks with bold headers
+    if any(v for v in hdrs.values()):
+        used = set(i for v in hdrs.values() for i in v)
+        i = 0
+        while i < len(lines):
+            if i in used:
+                pdf.set_font("DejaVu", "B", 11)
+                pdf.body(lines[i].rstrip(":"))
+                pdf.set_font("DejaVu", "", 11)
+                i += 1
+                # Render following bullet/paragraph lines until next header
+                while i < len(lines) and i not in used:
+                    pdf.body(lines[i])
+                    i += 1
+                pdf.ln(1)  # breathing room between sections
+            else:
+                # Non-matching content (leading paragraph before first header)
+                pdf.body(lines[i])
+                i += 1
+    else:
+        # No recognizable headers; render as a single block
+        pdf.body(text)
 
 @app.get("/health")
 def health():
@@ -231,66 +384,78 @@ def rank_channels(cur: pd.DataFrame, top_channels: int | None, rank_by: str) -> 
         names = names[: max(1, min(int(top_channels), len(names)))]
     return names
 
-def ai_prompt_for(client: str, period_label: str, channels: list, k_cur: dict, k_prev: dict) -> str:
-    """
-    Structured Markdown prompt tuned for B2B marketers.
-    Output is still JSON-only (the route enforces response_format={"type":"json_object"}).
-    """
-    channels_csv = ", ".join(channels) if channels else "None"
-
+def ai_prompt_for(client: str, period_label: str, channels: list, k_cur: Dict[str,float], k_prev: Dict[str,float]) -> str:
     return f"""
-## **Role:**
-You are a senior B2B marketing analyst specializing in paid media performance for demand generation (SaaS and services). Your audience is a performance marketing manager who reports to a CMO.
+You are a senior B2B marketing analyst. Your job is to produce a **single, non-overlapping performance report** for marketers.
 
-## **Objective:**
-Analyze the provided KPIs (current vs prior period) and produce a precise, data-backed report that the team can act on this week. The deliverable must contain:
-- a single executive interpretation,
-- per-channel insights (no duplication of the executive interpretation),
-- 3–6 prioritized recommendations with clear success metrics.
+## OUTPUT FORMAT (strict)
+Respond ONLY with a single JSON object that follows this schema:
+{{
+  "executive_summary": {{
+    "what_happened": "<2–3 bullet points on the biggest changes in spend, volume, efficiency>",
+    "efficiency": "<1–2 sentences on CPL, CPA, CTR, and conversion rate changes>",
+    "interpretation": "<1 concise paragraph explaining what the tradeoff means (scale vs efficiency)>"
+  }},
+  "recommendations": [
+    {{
+      "horizon": "immediate",
+      "title": "Audit delivery and budgets",
+      "actions": ["Step 1", "Step 2"],
+      "success_metric": "Example: restore spend to prior baseline within 48h"
+    }},
+    {{
+      "horizon": "short_term",
+      "title": "Scale efficient performers",
+      "actions": ["Step 1", "Step 2"],
+      "success_metric": "Example: increase conversions while keeping CPL within 15% of baseline"
+    }},
+    {{
+      "horizon": "mid_term",
+      "title": "Optimize creatives and funnel",
+      "actions": ["Step 1", "Step 2"],
+      "success_metric": "Example: lift CVR +10–20% via landing page tests"
+    }}
+  ],
+  "monitoring_plan": {{
+    "metrics": ["Spend","Impressions","Clicks","CTR","CPL","CPA","Conversion Rate"],
+    "alerts": [
+      "Trigger if CPL rises >20% vs baseline",
+      "Trigger if Conversion Rate drops >25%"
+    ]
+  }}
+}}
 
-## **Context:**
+## RULES
+- Do NOT repeat the same insight in multiple sections.
+- Keep "executive_summary" to **one clear storyline**, not multiple summaries.
+- "recommendations" must be prioritized (immediate → short_term → mid_term).
+- Always write CTR/CVR as percentages with two decimals (e.g., 7.92%), never decimals like 0.0792.
+- Always write currency with a symbol and thousands separators (e.g., $7,239.07).
+- Use **action-oriented language** — marketers must know exactly what to do next.
+- Keep output under 1000 words.
+- Audience: B2B marketers focused on ROI and scaling.
+- **Monitoring must include 2–4 concrete alert rules** in `monitoring_plan.alerts`.
+  - Each alert must reference a KPI and a threshold using ≥/≤ or absolute values, e.g.:
+    - "Alert if CPL **increases ≥20%** vs prior period"
+    - "Alert if CTR **drops ≥30%** WoW"
+    - "Alert if Conversions **fall below 20** this week"
+
+## CONTEXT
 Client: {client}
 Period: {period_label}
 
 All-channel KPIs (current vs prior):
-- Spend: {k_cur['Spend']:.2f} vs {k_prev['Spend']:.2f}
-- Impressions: {k_cur['Impressions']:.0f} vs {k_prev['Impressions']:.0f}
-- Clicks: {k_cur['Clicks']:.0f} vs {k_prev['Clicks']:.0f}
-- Leads: {k_cur['Leads']:.0f} vs {k_prev['Leads']:.0f}
-- Conversions: {k_cur['Conversions']:.0f} vs {k_prev['Conversions']:.0f}
-- CTR: {k_cur['CTR']:.4f} vs {k_prev['CTR']:.4f}
-- CVR: {k_cur['CVR']:.4f} vs {k_prev['CVR']:.4f}
-- CPL: {k_cur['CPL']:.2f} vs {k_prev['CPL']:.2f}
-- CPA: {k_cur['CPA']:.2f} vs {k_prev['CPA']:.2f}
+Spend: {k_cur['Spend']:.2f} vs {k_prev['Spend']:.2f}
+Impressions: {k_cur['Impressions']:.0f} vs {k_prev['Impressions']:.0f}
+Clicks: {k_cur['Clicks']:.0f} vs {k_prev['Clicks']:.0f}
+Leads: {k_cur['Leads']:.0f} vs {k_prev['Leads']:.0f}
+Conversions: {k_cur['Conversions']:.0f} vs {k_prev['Conversions']:.0f}
+CTR: {k_cur['CTR']:.4f} vs {k_prev['CTR']:.4f}
+CVR: {k_cur['CVR']:.4f} vs {k_prev['CVR']:.4f}
+CPL: {k_cur['CPL']:.2f} vs {k_prev['CPL']:.2f}
+CPA: {k_cur['CPA']:.2f} vs {k_prev['CPA']:.2f}
 
-Channels this period: {channels_csv}
-
-## **Instructions:**
-### **Instruction 1: Executive interpretation (1 short paragraph)**
-Explain the *why* behind performance changes using B2B concepts (lead quality, funnel stage mix, sales cycle length, remarketing depth). Be decisive and specific to the numbers above.
-
-### **Instruction 2: Per-channel insights**
-For each channel in the list, return exactly one object with:
-- "channel": the channel name,
-- "summary": 2–3 sentences focusing on what changed and why (unique to that channel),
-- "bullets": 2–3 tactical actions tailored to that channel.
-Do **not** repeat the executive interpretation verbatim.
-
-### **Instruction 3: Prioritized recommendations**
-Return 3–6 items. Each item must include:
-- "horizon": one of "immediate", "short_term", or "mid_term",
-- "title": a crisp action title,
-- "actions": 2–4 concrete steps (with guardrails/thresholds when relevant),
-- "success_metric": a measurable outcome (e.g., "restore impressions to ≥ 80% of prior week" or "CPL ≤ $X for 3 days").
-
-## **Notes:**
-- Output must be a single valid JSON object with keys:
-  - "interpretation": string
-  - "channels": array of objects {{ "channel", "summary", "bullets": [] }}
-  - "recommendations": array of objects {{ "horizon", "title", "actions": [], "success_metric" }}
-- No extra commentary outside JSON. No markdown in the JSON.
-- Avoid generic advice; tie every statement to the KPIs and channels given.
-- Keep total output under 1,200 words.
+Channels this period: {", ".join(channels)}
 """
 
 
@@ -305,7 +470,7 @@ async def generate_report(
 ):
     # Load CSV
     content = await file.read()
-    df = pd.read_csv(io.BytesIO(content), parse_dates=["Date"], infer_datetime_format=True)
+    df = pd.read_csv(io.BytesIO(content), parse_dates=["Date"])
     if "Channel" not in df.columns:
         df["Channel"] = "All"
 
@@ -360,8 +525,8 @@ async def generate_report(
     report = to_report_from_ai_json(client_name, "This Week vs Prior Week", high_level, ai_json)
 
     # Derive all formats from the same report
+    # Derive outputs lazily to avoid unnecessary PDF work (and unicode issues)
     md = render_markdown(report)
-    pdf_bytes = build_pdf(report)
     filename = f"benchbot-report-{client_name.replace(' ', '-').lower()}.pdf"
 
     if format == "json":
@@ -370,16 +535,13 @@ async def generate_report(
     if format == "markdown":
         return PlainTextResponse(md, media_type="text/markdown")
 
+    # format == "pdf" or "bundle"
+    # NOTE: we pass df here so charts can be rendered; harmless for JSON/MD.
+    pdf_bytes = build_pdf(report, df=df)
     if format == "pdf":
-        headers = {"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"}
+        headers = {
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        }
         return Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
-
-    # format == "bundle"
-    return JSONResponse({
-        "version": report.version,
-        "report": report.model_dump(),
-        "markdown": md,
-        "pdf_b64": base64.b64encode(pdf_bytes).decode("ascii"),
-        "filename": filename
-    })
 

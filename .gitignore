@@ -7,6 +7,8 @@ npm-debug.log
 .env.development
 .DS_Store
 
+benchbot_api.py.bak
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
