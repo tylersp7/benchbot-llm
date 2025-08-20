@@ -224,6 +224,26 @@ def strip_md_bold(text: str) -> str:
         return text
     return MD_BOLD_RE.sub(r"\1", text)
 
+def fix_double_percent(text: str) -> str:
+    """Turn '7.92%%' into '7.92%'."""
+    if not isinstance(text, str):
+        return text
+    return re.sub(r'(%)(%)+', r'\1', text)
+
+def normalize_conversion_rate_phrase(text: str) -> str:
+    """
+    Convert phrases like 'conversion rate 0.0145' → 'conversion rate 1.45%'.
+    Also handles 'Conversion Rate:' and 'CVR:' variants.
+    """
+    if not isinstance(text, str):
+        return text
+    def _fmt(m):
+        val = float(m.group("val"))
+        return f"{m.group('prefix')} {val*100:.2f}%"
+    return re.sub(
+        r'\b(?P<prefix>(?:conversion\s*rate|cvr)\s*:?\s*)(?P<val>0\.\d+)\b',
+        _fmt, text, flags=re.IGNORECASE)
+
 def normalize_percent_terms(text: str) -> str:
     """
     Best-effort fixer for CTR/CVR decimals in the narrative.
@@ -238,6 +258,39 @@ def normalize_percent_terms(text: str) -> str:
         pct = val * 100.0
         return f"{metric} {pct:.2f}%"
     return re.sub(r"\b(?P<metric>CTR|CVR)\s*(?:of\s*)?(?P<val>0\.\d+)\b", _fix, text, flags=re.IGNORECASE)
+
+def _epw(pdf) -> float:
+    """Effective page width = total width minus left & right margins."""
+    return float(pdf.w) - float(pdf.l_margin) - float(pdf.r_margin)
+
+def _write_line(pdf, text: str, bold: bool = False, size: int = 11):
+    """Write a single paragraph line, respecting the current font without resetting it."""
+    from fpdf.errors import FPDFException
+    # Choose font (fallback to Arial if DejaVu missing)
+    try:
+        pdf.set_font("DejaVu", "B" if bold else "", size)
+    except FPDFException:
+        pdf.set_font("Arial", "B" if bold else "", size)
+
+    # Sanitize text to avoid unbreakable tokens
+    t = _clean_text(text or "")
+    # Replace various non-breaking spaces with regular spaces
+    t = (t.replace("\u00A0", " ")   # NBSP
+           .replace("\u202F", " ")  # narrow NBSP
+           .replace("\u2007", " ")  # figure space
+           .replace("\u2009", " ")) # thin space
+    # Replace non-breaking hyphen with normal hyphen so wrapping can occur
+    t = t.replace("\u2011", "-")
+
+    # If we're already near/right of the printable width, go next line
+    right_limit = float(pdf.w) - float(pdf.r_margin) - 2.0
+    if float(pdf.get_x()) >= right_limit:
+        pdf.ln(1)
+    # Always start paragraphs at the left margin
+    pdf.set_x(pdf.l_margin)
+    # Use effective page width and a line height derived from font size
+    line_h = max(5.5, pdf.font_size * 1.6)
+    pdf.multi_cell(_epw(pdf), line_h, t)
 
 def _weekly_rollup(df: pd.DataFrame) -> pd.DataFrame:
     """Return last ~8 ISO weeks rollup for Spend and CTR."""
@@ -256,6 +309,11 @@ def _render_exec_summary(pdf, text: str):
     """
     if not isinstance(text, str) or not text.strip():
         return
+    # Sanitize content first
+    text = fix_double_percent(text)
+    text = normalize_percent_terms(text)
+    text = normalize_conversion_rate_phrase(text)
+
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     if not lines:
         return
@@ -271,22 +329,23 @@ def _render_exec_summary(pdf, text: str):
         i = 0
         while i < len(lines):
             if i in used:
-                pdf.set_font("DejaVu", "B", 11)
-                pdf.body(lines[i].rstrip(":"))
-                pdf.set_font("DejaVu", "", 11)
+                # Bold heading, using helper that preserves font style
+                _write_line(pdf, lines[i].rstrip(":"), bold=True, size=11)
                 i += 1
                 # Render following bullet/paragraph lines until next header
                 while i < len(lines) and i not in used:
-                    pdf.body(lines[i])
+                    # Keep bullets and paragraphs in regular weight
+                    _write_line(pdf, lines[i], bold=False, size=11)
                     i += 1
                 pdf.ln(1)  # breathing room between sections
             else:
                 # Non-matching content (leading paragraph before first header)
-                pdf.body(lines[i])
+                _write_line(pdf, lines[i], bold=False, size=11)
                 i += 1
     else:
         # No recognizable headers; render as a single block
-        pdf.body(text)
+        for ln in lines:
+            _write_line(pdf, ln, bold=False, size=11)
 
 @app.get("/health")
 def health():
