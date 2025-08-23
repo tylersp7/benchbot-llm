@@ -268,18 +268,18 @@ def get_data_summary(df: pd.DataFrame) -> Dict[str, Any]:
         "date_range": {
             "start": df["Date"].min().strftime("%Y-%m-%d") if not df.empty else None,
             "end": df["Date"].max().strftime("%Y-%m-%d") if not df.empty else None,
-            "days": (df["Date"].max() - df["Date"].min()).days if not df.empty else 0
+            "days": int((df["Date"].max() - df["Date"].min()).days) if not df.empty else 0
         },
-        "channels": df["Channel"].nunique() if "Channel" in df.columns else 0,
-        "total_rows": len(df),
+        "channels": int(df["Channel"].nunique()) if "Channel" in df.columns else 0,
+        "total_rows": int(len(df)),
         "metrics": {
-            "total_spend": df["Spend"].sum(),
-            "total_impressions": df["Impressions"].sum(),
-            "total_clicks": df["Clicks"].sum(),
-            "total_leads": df["Leads"].sum(),
-            "total_conversions": df["Conversions"].sum(),
-            "avg_ctr": df["CTR"].mean() if "CTR" in df.columns else 0,
-            "avg_cvr": df["CVR"].mean() if "CVR" in df.columns else 0,
+            "total_spend": float(df["Spend"].sum()),
+            "total_impressions": int(df["Impressions"].sum()),
+            "total_clicks": int(df["Clicks"].sum()),
+            "total_leads": int(df["Leads"].sum()),
+            "total_conversions": int(df["Conversions"].sum()),
+            "avg_ctr": float(df["CTR"].mean()) if "CTR" in df.columns else 0.0,
+            "avg_cvr": float(df["CVR"].mean()) if "CVR" in df.columns else 0.0,
         }
     }
     
