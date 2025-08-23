@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useDropzone } from "react-dropzone";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -32,13 +33,21 @@ export default function UploadPage() {
   const [pdfB64, setPdfB64] = useState<string | null>(null);     // base64 PDF from bundle
   const [filename, setFilename] = useState<string>("benchbot-report.pdf");
   const [debug, setDebug] = useState<any>(null);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [dataQuality, setDataQuality] = useState<any>(null);
+  const [errors, setErrors] = useState<string[]>([]);
 
   const handleUpload = async () => {
     if (!file) return;
+    
+    // Reset state
     setLoading(true);
     setSummary(null);
     setPdfB64(null);
     setDebug(null);
+    setErrors([]);
+    setUploadProgress(0);
+    setDataQuality(null);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -50,8 +59,16 @@ export default function UploadPage() {
       if (topChannels && topChannels > 0) qs.set("top_channels", String(topChannels));
       const url = joinUrl(BACKEND_URL, `/api/generate-report?${qs.toString()}`);
 
+      // Simulate upload progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => Math.min(prev + Math.random() * 30, 90));
+      }, 200);
+      
       const res = await fetch(url, { method: "POST", body: formData });
       const text = await res.text();
+      
+      clearInterval(progressInterval);
+      setUploadProgress(100);
 
       let data: any = {};
       try { data = JSON.parse(text); } catch {}
@@ -59,19 +76,34 @@ export default function UploadPage() {
       setDebug({ status: res.status, url, body: text });
 
       if (!res.ok) {
-        setSummary(`Error (${res.status}). See Debug below.`);
+        // Enhanced error handling
+        if (data.detail && data.detail.error_code) {
+          const error = data.detail;
+          setErrors([error.message, ...(error.suggestions || [])]);
+        } else {
+          setErrors([`Error (${res.status}). See Debug below for details.`]);
+        }
         return;
       }
 
-      if (data?.markdown) setSummary(data.markdown);
+      // Handle response data
+      if (data?.report?.markdown || data?.markdown) {
+        setSummary(data.report?.markdown || data.markdown);
+      }
       if (data?.pdf_b64) setPdfB64(data.pdf_b64);
       if (data?.filename) setFilename(data.filename);
+      
+      // Extract data quality information
+      if (data?.report?.metadata?.data_quality) {
+        setDataQuality(data.report.metadata.data_quality);
+      }
 
     } catch (e) {
       console.error(e);
-      setSummary("Network error generating report.");
+      setErrors(["Network error generating report. Please check your connection and try again."]);
     } finally {
       setLoading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -84,6 +116,22 @@ export default function UploadPage() {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+
+  const onDrop = useCallback((acceptedFiles: File[]) => {
+    if (acceptedFiles.length > 0) {
+      setFile(acceptedFiles[0]);
+      setErrors([]);
+    }
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'text/csv': ['.csv']
+    },
+    multiple: false,
+    maxSize: 10 * 1024 * 1024 // 10MB
+  });
 
   function b64ToBlob(b64: string, mime = "application/octet-stream") {
     const byteChars = atob(b64);
@@ -130,33 +178,125 @@ export default function UploadPage() {
         </select>
       </div>
 
-      <input
-        type="file"
-        accept=".csv"
-        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-      />
+      {/* Enhanced File Upload with Drag & Drop */}
+      <div
+        {...getRootProps()}
+        className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+          isDragActive
+            ? 'border-blue-400 bg-blue-50'
+            : file
+            ? 'border-green-400 bg-green-50'
+            : 'border-gray-300 hover:border-gray-400'
+        }`}
+      >
+        <input {...getInputProps()} />
+        {isDragActive ? (
+          <p className="text-blue-600">Drop the CSV file here...</p>
+        ) : file ? (
+          <div>
+            <p className="text-green-600 font-medium">✓ {file.name}</p>
+            <p className="text-sm text-gray-500">Click or drag to replace</p>
+          </div>
+        ) : (
+          <div>
+            <p className="text-gray-600">Drag & drop a CSV file here, or click to select</p>
+            <p className="text-sm text-gray-400 mt-1">Max file size: 10MB</p>
+          </div>
+        )}
+      </div>
 
       <div className="flex items-center gap-2">
         <button
           onClick={handleUpload}
-          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+          className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
           disabled={loading || !file}
         >
-          {loading ? "Processing..." : "Generate Report"}
+          {loading ? (
+            <>
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+              Processing...
+            </>
+          ) : (
+            "🚀 Generate Report"
+          )}
         </button>
+        
+        {loading && uploadProgress > 0 && (
+          <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+            <div 
+              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${uploadProgress}%` }}
+            ></div>
+          </div>
+        )}
 
         <button
           onClick={handleDownloadPdf}
-          className="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 disabled:opacity-50"
+          className="px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           disabled={!pdfB64}
         >
-          Download PDF
+          📄 Download PDF
         </button>
       </div>
 
+      {/* Error Display */}
+      {errors.length > 0 && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+          <h3 className="text-red-800 font-semibold mb-2">⚠️ Issues Found</h3>
+          <ul className="list-disc list-inside space-y-1 text-red-700">
+            {errors.map((error, index) => (
+              <li key={index} className="text-sm">{error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Data Quality Report */}
+      {dataQuality && (
+        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <h3 className="text-blue-800 font-semibold mb-2">📊 Data Quality Report</h3>
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <span className="font-medium">Quality Score:</span>
+              <span className={`ml-2 px-2 py-1 rounded text-white text-xs ${
+                dataQuality.data_quality_score >= 80 ? 'bg-green-500' : 
+                dataQuality.data_quality_score >= 60 ? 'bg-yellow-500' : 'bg-red-500'
+              }`}>
+                {dataQuality.data_quality_score}%
+              </span>
+            </div>
+            <div>
+              <span className="font-medium">Rows Processed:</span>
+              <span className="ml-2">{dataQuality.cleaned_rows} / {dataQuality.original_rows}</span>
+            </div>
+          </div>
+          {dataQuality.fixes_applied && dataQuality.fixes_applied.length > 0 && (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-blue-700 text-sm font-medium">Fixes Applied</summary>
+              <ul className="list-disc list-inside mt-1 text-xs text-blue-600 space-y-1">
+                {dataQuality.fixes_applied.map((fix: string, index: number) => (
+                  <li key={index}>{fix}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+
+      {/* Report Display */}
       {summary && (
-        <div className="p-4 bg-gray-100 rounded">
-          <h2 className="font-semibold mb-2">Report</h2>
+        <div className="p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-bold text-gray-800">📈 Performance Report</h2>
+            {pdfB64 && (
+              <button
+                onClick={handleDownloadPdf}
+                className="text-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+              >
+                📄 PDF
+              </button>
+            )}
+          </div>
           <div className="prose prose-sm max-w-none">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {summary}
@@ -165,10 +305,11 @@ export default function UploadPage() {
         </div>
       )}
 
-      {debug && (
-        <details className="text-sm">
-          <summary className="cursor-pointer">Debug</summary>
-          <pre className="bg-gray-50 p-2 rounded overflow-auto">
+      {/* Debug Information */}
+      {debug && process.env.NODE_ENV === 'development' && (
+        <details className="text-sm border border-gray-200 rounded">
+          <summary className="cursor-pointer p-2 bg-gray-50 hover:bg-gray-100">🔍 Debug Information</summary>
+          <pre className="bg-gray-50 p-4 text-xs overflow-auto max-h-60">
             {JSON.stringify(debug, null, 2)}
           </pre>
         </details>

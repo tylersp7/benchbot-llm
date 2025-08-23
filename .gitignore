@@ -1,13 +1,83 @@
-#New for node
-node_modules
-build
-npm-debug.log
+# ================================
+# BenchBot Full Stack .gitignore
+# ================================
+
+# ================================
+# Next.js / React Frontend
+# ================================
+# Dependencies
+frontend/node_modules/
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Next.js build output
+frontend/.next/
+frontend/out/
+.next/
+out/
+
+# Next.js cache and production files
+frontend/.swc/
+.swc/
+
+# Vercel deployment
+.vercel
+
+# TypeScript incremental compilation
+frontend/*.tsbuildinfo
+*.tsbuildinfo
+
+# Package manager files
+package-lock.json.backup
+yarn.lock.backup
+
+# Environment variables
 .env
 .env.local
 .env.development
-.DS_Store
+.env.test.local
+.env.production.local
+.env.*
 
+# ================================
+# BenchBot Specific
+# ================================
+# Generated PDF reports and temporary files
+backend/generated_reports/
+backend/temp_reports/
+reports/
+*.pdf
+
+# Uploaded CSV files (temporary processing)
+backend/uploads/
+backend/temp/
+uploads/
+temp_uploads/
+
+# Generated charts and matplotlib images
+backend/charts/
+backend/images/
+generated_charts/
+*.png
+*.jpg
+*.jpeg
+*.gif
+# Keep font files
+!backend/fonts/*.ttf
+!backend/fonts/*.otf
+
+# API backup files
 benchbot_api.py.bak
+
+# Log files specific to BenchBot
+backend/logs/
+frontend/logs/
+
+# OS Files
+.DS_Store
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -193,11 +263,12 @@ cython_debug/
 .abstra/
 
 # Visual Studio Code
-#  Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore 
-#  that can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#  and can be added to the global gitignore or merged into this file. However, if you prefer, 
-#  you could uncomment the following to ignore the entire vscode folder
-# .vscode/
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
 
 # Ruff stuff:
 .ruff_cache/
@@ -216,3 +287,61 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# ================================
+# CI/CD and Deployment
+# ================================
+# Coverage reports
+.nyc_output
+coverage/
+*.lcov
+
+# Lighthouse reports
+lhci_reports/
+.lighthouseci/
+
+# Jest
+jest_*/
+
+# Docker
+.dockerignore.backup
+docker-compose.override.yml
+
+# Fly.io deployment
+.fly/
+
+# ================================
+# Security and Secrets
+# ================================
+# API Keys and authentication
+secrets/
+config/secrets.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ================================
+# Temporary and Cache Files
+# ================================
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Temporary files
+*.temp
+*.temporary
+.tmp/
+temp/
+
+# Archive files
+*.zip
+*.tar
+*.rar
+*.7z
+
+# ================================
+# End BenchBot .gitignore
+# ================================

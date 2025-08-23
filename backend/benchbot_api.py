@@ -5,8 +5,13 @@ import re
 import tempfile
 import json
 import base64
+import logging
 from typing import Dict, List
 from pathlib import Path
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 import pandas as pd
 import matplotlib
@@ -24,6 +29,12 @@ from benchbot_format import (
     build_high_level, to_report_from_ai_json, render_markdown, build_channel_rollup,
     fmt_value, fmt_delta,
 )
+from benchbot_exceptions import (
+    benchbot_exception_handler, CSVValidationError, DataProcessingError, 
+    AIGenerationError, PDFGenerationError, validate_csv_structure
+)
+from benchbot_cache import cached, cache, hash_file_content, hash_prompt, periodic_cleanup
+from benchbot_validator import validate_and_enrich_data, get_data_summary
 
 # ---------- PDF builder (fpdf2 + Unicode font) ----------
 from fpdf import FPDF
@@ -207,12 +218,36 @@ def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
 
 BENCHBOT_DRY_RUN = os.getenv("BENCHBOT_DRY_RUN", "false").lower() == "true"
 
-app = FastAPI()
+app = FastAPI(
+    title="BenchBot API",
+    description="AI-powered marketing performance reporting system",
+    version="1.0.0"
+)
+
+# CORS configuration - restrict in production
+def get_cors_origins():
+    """Get CORS origins from environment or use defaults."""
+    env_origins = os.getenv("ALLOWED_ORIGINS")
+    if env_origins:
+        return [origin.strip() for origin in env_origins.split(",")]
+    
+    # Default origins for development
+    default_origins = [
+        "http://localhost:3000",    # Local development
+        "http://127.0.0.1:3000",    # Alternative local
+        "https://*.vercel.app",     # Vercel deployments
+        "https://benchbot.app",     # Production domain
+    ]
+    return default_origins
+
+# Debug mode check
+DEBUG_MODE = os.getenv("DEBUG", "false").lower() == "true"
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # tighten later to your Vercel domain(s)
+    allow_origins=["*"] if DEBUG_MODE else get_cors_origins(),
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -349,7 +384,35 @@ def _render_exec_summary(pdf, text: str):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    """Enhanced health check with system status."""
+    cache_stats = cache.stats()
+    
+    # Check OpenAI connectivity (if not in dry run mode)
+    openai_status = "ok"
+    if not BENCHBOT_DRY_RUN:
+        try:
+            get_openai()
+        except Exception:
+            openai_status = "unavailable"
+    
+    return {
+        "status": "ok",
+        "timestamp": pd.Timestamp.now().isoformat(),
+        "cache": cache_stats,
+        "openai_status": openai_status,
+        "dry_run_mode": BENCHBOT_DRY_RUN
+    }
+
+@app.get("/api/cache/stats")
+def cache_stats():
+    """Get cache statistics."""
+    return cache.stats()
+
+@app.post("/api/cache/clear")
+def clear_cache():
+    """Clear cache (admin function)."""
+    cache.clear()
+    return {"status": "cache_cleared", "timestamp": pd.Timestamp.now().isoformat()}
 
 def get_openai():
     key = os.getenv("OPENAI_API_KEY")
@@ -528,80 +591,191 @@ async def generate_report(
     top_channels: int | None = Query(None, ge=1, le=20),
     rank_by: str = Query("spend")
 ):
-    # Load CSV
-    content = await file.read()
-    df = pd.read_csv(io.BytesIO(content), parse_dates=["Date"])
-    if "Channel" not in df.columns:
-        df["Channel"] = "All"
-
-    # week numbers
-    df["Week"] = df["Date"].dt.isocalendar().week.astype(int)
-    w_now = int(df["Week"].max())
-    w_prev = w_now - 1
-
-    cur = df[df["Week"] == w_now]
-    prev = df[df["Week"] == w_prev]
-    # If prior week is empty, fallback to previous available
-    if prev.empty:
-        prev_weeks = sorted(df["Week"].unique())
-        prev = df[df["Week"] == (prev_weeks[-2] if len(prev_weeks) >= 2 else w_now)]
-
-    k_cur, k_prev = kpis_for(cur, prev)
-    high_level = build_high_level(k_cur, k_prev)
-
-    # Build ranked channel list based on requested metric
-    channels = rank_channels(cur, top_channels, rank_by)
-
-    # One OpenAI call (or zero if DRY_RUN)
-    if BENCHBOT_DRY_RUN:
-        ai_json = {
-            "interpretation": "Lower spend reduced reach and volume; remaining traffic converted better. Scale the efficient combos carefully.",
-            "channels": [
-                {"channel": ch, "summary": f"{ch}: performance aligned with overall; scale winners with guardrails.",
-                 "bullets": ["Increase budgets 20-30% on top performers", "Add lookalikes + retargeting"]}
-                for ch in channels
-            ],
-            "recommendations": [
-                {"horizon":"immediate","title":"Audit spend drop","actions":["Check paused campaigns","Verify tracking with a live test"],"success_metric":"Restore impressions within 48h"},
-                {"horizon":"short_term","title":"Scale efficient ad sets","actions":["+20–30% budget every 48–72h","Stop if CPL worsens >15%"],"success_metric":"CPL stays within guardrail"},
-                {"horizon":"mid_term","title":"Creative + LP tests","actions":["Test 2–3 new creatives","A/B test headline & form"],"success_metric":"CVR +10–20%"}
-            ]
+    """
+    Generate AI-powered marketing performance report from CSV data.
+    
+    - **file**: CSV file with columns: Date, Channel, Spend, Impressions, Clicks, Leads, Conversions
+    - **client_name**: Name of the client for the report
+    - **user**: User identifier (for tracking/analytics)  
+    - **format**: Output format (json, markdown, pdf, bundle)
+    - **top_channels**: Limit number of channels to analyze (1-20)
+    - **rank_by**: Metric to rank channels by (spend, conversions, leads, ctr, cvr, cpl, cpa)
+    """
+    
+    # Periodic cache cleanup
+    periodic_cleanup()
+    
+    try:
+        # Read and hash file content for caching
+        content = await file.read()
+        content_hash = hash_file_content(content)
+        
+        # Create cache key for processed data
+        processing_params = {
+            "client_name": client_name,
+            "format": format,
+            "top_channels": top_channels,
+            "rank_by": rank_by
         }
-    else:
-        client = get_openai()
+        
+        # Try to get cached result
+        cache_key = f"report:{content_hash}:{hash(str(processing_params))}"
+        cached_result = cache.get(cache_key)
+        if cached_result:
+            logger.info(f"Serving cached report for {client_name}")
+            return cached_result
+            
+        # Load and validate CSV
+        try:
+            df = pd.read_csv(io.BytesIO(content), parse_dates=["Date"])
+        except Exception as e:
+            raise CSVValidationError(f"Failed to parse CSV file: {str(e)}")
+        
+        # Enhanced data validation and cleaning
+        try:
+            df_clean, quality_report = validate_and_enrich_data(df)
+            logger.info(f"Data quality score: {quality_report['data_quality_score']}%")
+        except Exception as e:
+            raise DataProcessingError(f"Data validation failed: {str(e)}", "validation")
+
+        # Use cleaned data for analysis
+        df = df_clean
+
+        # Calculate KPIs with enhanced week logic
+        try:
+            w_now = int(df["Week"].max())
+            w_prev = w_now - 1
+
+            cur = df[df["Week"] == w_now]
+            prev = df[df["Week"] == w_prev]
+            
+            # If prior week is empty, fallback to previous available
+            if prev.empty:
+                prev_weeks = sorted(df["Week"].unique())
+                prev = df[df["Week"] == (prev_weeks[-2] if len(prev_weeks) >= 2 else w_now)]
+
+            k_cur, k_prev = kpis_for(cur, prev)
+            high_level = build_high_level(k_cur, k_prev)
+
+            # Build ranked channel list based on requested metric
+            channels = rank_channels(cur, top_channels, rank_by)
+        except Exception as e:
+            raise DataProcessingError(f"KPI calculation failed: {str(e)}", "kpi_calculation")
+
+        # Generate AI insights (with caching)
         prompt = ai_prompt_for(client_name, "This Week vs Prior Week", channels, k_cur, k_prev)
-        resp = client.chat.completions.create(
-            model="gpt-4o-mini",
-            response_format={"type": "json_object"},
-            messages=[
-                {"role":"system","content":"You output only valid JSON."},
-                {"role":"user","content": prompt}
-            ],
-            temperature=0.2,
-        )
-        ai_json = json.loads(resp.choices[0].message.content)
+        prompt_hash = hash_prompt(prompt)
+        
+        if BENCHBOT_DRY_RUN:
+            ai_json = {
+                "executive_summary": {
+                    "what_happened": [
+                        "Spend decreased by 15% while maintaining conversion efficiency",
+                        "CTR improved by 12% indicating better targeting",
+                        "Lead volume declined proportionally with spend reduction"
+                    ],
+                    "efficiency": "CPL remained stable at $47.50 while CPA improved by 8% to $125.30, showing maintained efficiency despite volume reduction.",
+                    "interpretation": "The spend reduction strategy successfully preserved conversion quality. Focus on scaling the highest-performing segments to restore volume while maintaining efficiency gains."
+                },
+                "recommendations": [
+                    {"horizon":"immediate","title":"Audit delivery and restore top performers","actions":["Check paused campaigns in Meta/Google","Verify tracking pixels","Restore budgets on 80%+ efficient ad sets"],"success_metric":"Restore 70% of lost impressions within 48h"},
+                    {"horizon":"short_term","title":"Scale efficient segments gradually","actions":["Increase budgets 20-30% every 48h on top performers","Add lookalike audiences to winning campaigns","Expand geo targeting on high-CVR locations"],"success_metric":"Increase conversions 25% while keeping CPL within 15% of current"},
+                    {"horizon":"mid_term","title":"Optimize creative and funnel performance","actions":["Test 3-5 new creative variants","A/B test landing page headlines and CTAs","Implement conversion tracking improvements"],"success_metric":"Lift CVR by 15-20% through testing"}
+                ],
+                "monitoring_plan": {
+                    "metrics": ["Spend","Impressions","CTR","CPL","CPA","Conversion Rate"],
+                    "alerts": [
+                        "Alert if CPL increases ≥20% vs current baseline",
+                        "Alert if CTR drops ≥25% week-over-week", 
+                        "Alert if daily spend falls ≥30% below target",
+                        "Alert if conversion rate drops ≥20% vs 7-day average"
+                    ]
+                }
+            }
+        else:
+            # Check cache for AI response
+            ai_cache_key = f"ai:{prompt_hash}"
+            cached_ai = cache.get(ai_cache_key)
+            
+            if cached_ai:
+                ai_json = cached_ai
+                logger.info("Using cached AI response")
+            else:
+                try:
+                    client = get_openai()
+                    resp = client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        response_format={"type": "json_object"},
+                        messages=[
+                            {"role":"system","content":"You output only valid JSON."},
+                            {"role":"user","content": prompt}
+                        ],
+                        temperature=0.2,
+                    )
+                    ai_json = json.loads(resp.choices[0].message.content)
+                    
+                    # Cache AI response for 1 hour
+                    cache.set(ai_cache_key, ai_json, ttl=3600)
+                    
+                except Exception as e:
+                    raise AIGenerationError(f"OpenAI API failed: {str(e)}", resp.choices[0].message.content if 'resp' in locals() else None)
 
-    # Assemble single canonical report
-    report = to_report_from_ai_json(client_name, "This Week vs Prior Week", high_level, ai_json)
+        # Assemble single canonical report
+        try:
+            report = to_report_from_ai_json(client_name, "This Week vs Prior Week", high_level, ai_json)
+            
+            # Add quality report metadata
+            report_dict = report.model_dump()
+            report_dict["metadata"] = {
+                "data_quality": quality_report,
+                "data_summary": get_data_summary(df),
+                "generated_at": pd.Timestamp.now().isoformat(),
+                "cache_used": cached_result is not None
+            }
+            
+        except Exception as e:
+            raise DataProcessingError(f"Report assembly failed: {str(e)}", "report_assembly")
 
-    # Derive all formats from the same report
-    # Derive outputs lazily to avoid unnecessary PDF work (and unicode issues)
-    md = render_markdown(report)
-    filename = f"benchbot-report-{client_name.replace(' ', '-').lower()}.pdf"
+        # Generate outputs based on format
+        try:
+            md = render_markdown(report)
+            filename = f"benchbot-report-{client_name.replace(' ', '-').lower()}.pdf"
 
-    if format == "json":
-        return JSONResponse(report.model_dump())
-
-    if format == "markdown":
-        return PlainTextResponse(md, media_type="text/markdown")
-
-    # format == "pdf" or "bundle"
-    # NOTE: we pass df here so charts can be rendered; harmless for JSON/MD.
-    pdf_bytes = build_pdf(report, df=df)
-    if format == "pdf":
-        headers = {
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Cache-Control": "no-store",
-        }
-        return Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
+            if format == "json":
+                result = JSONResponse(report_dict)
+            elif format == "markdown":
+                result = PlainTextResponse(md, media_type="text/markdown")
+            elif format == "pdf":
+                pdf_bytes = build_pdf(report, df=df)
+                headers = {
+                    "Content-Disposition": f'attachment; filename="{filename}"',
+                    "Cache-Control": "no-store",
+                }
+                result = Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
+            elif format == "bundle":
+                pdf_bytes = build_pdf(report, df=df)
+                pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
+                result = JSONResponse({
+                    "report": report_dict,
+                    "markdown": md,
+                    "pdf_b64": pdf_b64,
+                    "filename": filename
+                })
+            
+            # Cache the result for 10 minutes
+            cache.set(cache_key, result, ttl=600)
+            
+            return result
+            
+        except Exception as e:
+            raise PDFGenerationError(f"Output generation failed: {str(e)}")
+            
+    except Exception as e:
+        # Handle all BenchBot exceptions
+        if isinstance(e, (CSVValidationError, DataProcessingError, AIGenerationError, PDFGenerationError)):
+            return benchbot_exception_handler(e)
+        else:
+            # Unexpected error
+            logger.error(f"Unexpected error in generate_report: {str(e)}")
+            raise DataProcessingError(f"Unexpected error: {str(e)}", "unknown")
 
