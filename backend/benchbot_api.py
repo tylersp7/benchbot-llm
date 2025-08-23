@@ -74,13 +74,20 @@ def generate_charts_base64(df: pd.DataFrame) -> Dict[str, str]:
     charts = {}
     
     if df is None or df.empty:
+        logger.warning("generate_charts_base64: DataFrame is None or empty")
         return charts
         
     try:
+        logger.info(f"generate_charts_base64: Processing DataFrame with {len(df)} rows")
         wk = _weekly_rollup(df)
+        logger.info(f"generate_charts_base64: Weekly rollup created with {len(wk)} weeks")
         
         # Use smaller, more memory-efficient settings
         plt.style.use('default')  # Reset any custom styles
+        
+        # Set backend to prevent GUI issues
+        import matplotlib
+        matplotlib.use('Agg')
         
         # Spend Chart
         fig1, ax1 = plt.subplots(figsize=(6, 3), dpi=80)  # Reduced size and DPI
@@ -825,10 +832,29 @@ async def generate_report(
                 
                 # Generate charts for HTML display with timeout protection
                 try:
-                    charts = generate_charts_base64(df)
-                    logger.info(f"Generated {len(charts)} charts for HTML display")
+                    logger.info("Starting chart generation for HTML display")
+                    import signal
+                    
+                    def timeout_handler(signum, frame):
+                        raise TimeoutError("Chart generation timed out")
+                    
+                    # Set timeout for chart generation (30 seconds)
+                    signal.signal(signal.SIGALRM, timeout_handler)
+                    signal.alarm(30)
+                    
+                    try:
+                        charts = generate_charts_base64(df)
+                        logger.info(f"Successfully generated {len(charts)} charts: {list(charts.keys())}")
+                    finally:
+                        signal.alarm(0)  # Cancel timeout
+                        
+                except TimeoutError:
+                    logger.error("Chart generation timed out after 30 seconds")
+                    charts = {}
                 except Exception as e:
-                    logger.warning(f"Chart generation failed, continuing without charts: {e}")
+                    logger.error(f"Chart generation failed: {type(e).__name__}: {str(e)}")
+                    import traceback
+                    logger.error(f"Chart generation traceback: {traceback.format_exc()}")
                     charts = {}
                 
                 result = JSONResponse({

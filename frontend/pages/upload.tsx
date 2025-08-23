@@ -309,8 +309,13 @@ export default function UploadPage() {
               remarkPlugins={[remarkGfm]}
               components={{
                 p: ({ children }) => {
+                  // Convert children to string to check for placeholder
+                  const text = Array.isArray(children) ? children.join('') : String(children);
+                  
                   // Replace chart placeholder with actual charts
-                  if (typeof children === 'string' && children.includes('Charts will be displayed here when viewing the HTML report')) {
+                  if (text.includes('Charts will be displayed here when viewing the HTML report')) {
+                    console.log('Found chart placeholder, charts available:', !!charts, charts ? Object.keys(charts) : 'none');
+                    
                     return charts && (charts.spend_chart || charts.ctr_chart) ? (
                       <div className="space-y-6 not-prose">
                         {charts.spend_chart && (
