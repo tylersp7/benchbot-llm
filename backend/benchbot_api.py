@@ -14,6 +14,10 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from datetime import datetime
 
+# Configure logging first
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 # Import optimizations and services
 try:
     from config import settings
@@ -28,6 +32,7 @@ try:
     )
     from api_response import APIResponse
     USE_OPTIMIZATIONS = True
+    logger.info("Optimization modules loaded successfully")
 except ImportError as e:
     logger.warning(f"Optimization modules not available: {e}. Using fallback.")
     USE_OPTIMIZATIONS = False
@@ -41,10 +46,10 @@ except ImportError as e:
     MAX_FILE_SIZE = 50 * 1024 * 1024
     CHART_TIMEOUT_SECONDS = 5
 
-# Configure logging
-log_level = getattr(settings, 'log_level', 'INFO') if 'settings' in locals() else 'INFO'
-logging.basicConfig(level=getattr(logging, log_level))
-logger = logging.getLogger(__name__)
+# Update logging level if settings loaded
+if USE_OPTIMIZATIONS and hasattr(settings, 'log_level'):
+    log_level = getattr(logging, settings.log_level.upper(), logging.INFO)
+    logging.getLogger().setLevel(log_level)
 
 # Initialize services if available
 if USE_OPTIMIZATIONS:
