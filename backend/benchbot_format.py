@@ -138,6 +138,12 @@ def render_markdown(report) -> str:
         lines.append(interpretation_text.strip())
         lines.append("")
 
+    # Performance Charts placeholder (will be populated by frontend)
+    lines.append("## 📊 Performance Charts")
+    lines.append("")
+    lines.append("*Charts will be displayed here when viewing the HTML report.*")
+    lines.append("")
+
     # Channel Performance (only if present)
     if getattr(report, "channels", None):
         if report.channels:  # non-empty

@@ -205,7 +205,7 @@ def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
     # 4) Visuals (charts) — optional if df provided
     if df is not None and not df.empty:
         try:
-            next_section("Visuals")
+            next_section("📊 Performance Charts")
             wk = _weekly_rollup(df)
             # Spend Chart (month/day ticks; brand-friendly color)
             fig1, ax1 = plt.subplots(figsize=(6, 2.4), dpi=150)
@@ -823,9 +823,13 @@ async def generate_report(
                 pdf_bytes = build_pdf(report, df=df)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
                 
-                # Temporarily disable chart generation to fix performance issues
-                # TODO: Re-enable after optimizing chart generation
-                charts = {}
+                # Generate charts for HTML display with timeout protection
+                try:
+                    charts = generate_charts_base64(df)
+                    logger.info(f"Generated {len(charts)} charts for HTML display")
+                except Exception as e:
+                    logger.warning(f"Chart generation failed, continuing without charts: {e}")
+                    charts = {}
                 
                 result = JSONResponse({
                     "report": report_dict,

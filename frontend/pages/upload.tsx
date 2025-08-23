@@ -305,37 +305,44 @@ export default function UploadPage() {
             )}
           </div>
           <div className="prose prose-sm max-w-none">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            <ReactMarkdown 
+              remarkPlugins={[remarkGfm]}
+              components={{
+                p: ({ children }) => {
+                  // Replace chart placeholder with actual charts
+                  if (typeof children === 'string' && children.includes('Charts will be displayed here when viewing the HTML report')) {
+                    return charts && (charts.spend_chart || charts.ctr_chart) ? (
+                      <div className="space-y-6 not-prose">
+                        {charts.spend_chart && (
+                          <div className="bg-gray-50 p-4 rounded-lg">
+                            <img 
+                              src={`data:image/png;base64,${charts.spend_chart}`}
+                              alt="Spend by Week Chart"
+                              className="w-full max-w-2xl mx-auto"
+                            />
+                          </div>
+                        )}
+                        {charts.ctr_chart && (
+                          <div className="bg-gray-50 p-4 rounded-lg">
+                            <img 
+                              src={`data:image/png;base64,${charts.ctr_chart}`}
+                              alt="CTR by Week Chart"
+                              className="w-full max-w-2xl mx-auto"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-gray-500 italic">Charts are being generated...</p>
+                    );
+                  }
+                  return <p>{children}</p>;
+                }
+              }}
+            >
               {summary}
             </ReactMarkdown>
           </div>
-          
-          {/* Charts Section */}
-          {charts && (
-            <div className="mt-6 pt-6 border-t border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">📊 Performance Charts</h3>
-              <div className="space-y-6">
-                {charts.spend_chart && (
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <img 
-                      src={`data:image/png;base64,${charts.spend_chart}`}
-                      alt="Spend by Week Chart"
-                      className="w-full max-w-2xl mx-auto"
-                    />
-                  </div>
-                )}
-                {charts.ctr_chart && (
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <img 
-                      src={`data:image/png;base64,${charts.ctr_chart}`}
-                      alt="CTR by Week Chart"
-                      className="w-full max-w-2xl mx-auto"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
