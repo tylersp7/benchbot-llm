@@ -6,8 +6,10 @@ import tempfile
 import json
 import base64
 import logging
+import threading
 from typing import Dict, List
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -15,9 +17,9 @@ logger = logging.getLogger(__name__)
 
 import pandas as pd
 import matplotlib
-import matplotlib.dates as mdates
-matplotlib.use("Agg")  # headless rendering
+matplotlib.use("Agg")  # headless rendering - set BEFORE importing pyplot
 import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 from fastapi import FastAPI, UploadFile, Form, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
@@ -69,25 +71,19 @@ def init_fonts(pdf: FPDF):
     pdf.add_font("DejaVu", "", "fonts/DejaVuSans.ttf", uni=True)
     pdf.add_font("DejaVu", "B", "fonts/DejaVuSans-Bold.ttf", uni=True)
 
-def generate_charts_base64(df: pd.DataFrame) -> Dict[str, str]:
-    """Generate charts as base64 encoded images for HTML display."""
+def _generate_charts_internal(df: pd.DataFrame) -> Dict[str, str]:
+    """Internal chart generation function to be run in thread."""
     charts = {}
     
     if df is None or df.empty:
-        logger.warning("generate_charts_base64: DataFrame is None or empty")
         return charts
         
     try:
-        logger.info(f"generate_charts_base64: Processing DataFrame with {len(df)} rows")
         wk = _weekly_rollup(df)
-        logger.info(f"generate_charts_base64: Weekly rollup created with {len(wk)} weeks")
         
-        # Use smaller, more memory-efficient settings
-        plt.style.use('default')  # Reset any custom styles
-        
-        # Set backend to prevent GUI issues
-        import matplotlib
-        matplotlib.use('Agg')
+        # Turn off interactive mode for thread safety
+        plt.ioff()
+        plt.style.use('default')
         
         # Spend Chart
         fig1, ax1 = plt.subplots(figsize=(6, 3), dpi=80)  # Reduced size and DPI
@@ -141,6 +137,37 @@ def generate_charts_base64(df: pd.DataFrame) -> Dict[str, str]:
         plt.close('all')
         
     return charts
+
+def generate_charts_base64(df: pd.DataFrame, timeout: int = 10) -> Dict[str, str]:
+    """Generate charts with timeout protection using thread pool.
+    
+    Args:
+        df: DataFrame with marketing data
+        timeout: Maximum seconds to wait for chart generation
+        
+    Returns:
+        Dictionary with base64-encoded chart images
+    """
+    try:
+        logger.info(f"Starting chart generation with {timeout}s timeout")
+        
+        # Use ThreadPoolExecutor for proper timeout handling
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            future = executor.submit(_generate_charts_internal, df)
+            try:
+                charts = future.result(timeout=timeout)
+                logger.info(f"Chart generation completed: {list(charts.keys()) if charts else 'no charts'}")
+                return charts
+            except FutureTimeoutError:
+                logger.warning(f"Chart generation timed out after {timeout} seconds")
+                future.cancel()
+                return {}
+            except Exception as e:
+                logger.error(f"Chart generation failed: {type(e).__name__}: {str(e)}")
+                return {}
+    except Exception as e:
+        logger.error(f"Chart generation setup failed: {e}")
+        return {}
 
 
 def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
@@ -830,9 +857,14 @@ async def generate_report(
                 pdf_bytes = build_pdf(report, df=df)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
                 
-                # Temporarily disable chart generation to fix hanging issue
-                logger.info("Chart generation temporarily disabled to prevent hanging")
-                charts = {}
+                # Generate charts with timeout protection
+                try:
+                    charts = generate_charts_base64(df, timeout=5)
+                    if not charts:
+                        logger.info("No charts generated (timeout or error), continuing without them")
+                except Exception as e:
+                    logger.error(f"Chart generation exception: {e}")
+                    charts = {}
                 
                 result = JSONResponse({
                     "report": report_dict,
