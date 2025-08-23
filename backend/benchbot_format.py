@@ -80,10 +80,11 @@ def fmt_value(label: str, val: Any) -> str:
 def fmt_delta(pct_change: Any) -> str:
     return _fmt_delta(pct_change)
 
-def render_markdown(report) -> str:
+def render_markdown(report, include_charts: bool = True) -> str:
     """
     Render a ClientReportV1 into Markdown.
     - Skips the "Channel Performance" section if there are no channels.
+    - Skips the "Performance Charts" section if include_charts is False.
     - Uses the MetricDelta fields (label/current/previous/pct_change/note).
     - Adds label-aware formatting for $ and % metrics.
     """
@@ -138,11 +139,12 @@ def render_markdown(report) -> str:
         lines.append(interpretation_text.strip())
         lines.append("")
 
-    # Performance Charts placeholder (will be populated by frontend)
-    lines.append("## 📊 Performance Charts")
-    lines.append("")
-    lines.append("*Charts will be displayed here when viewing the HTML report.*")
-    lines.append("")
+    # Performance Charts placeholder (only if enabled)
+    if include_charts:
+        lines.append("## 📊 Performance Charts")
+        lines.append("")
+        lines.append("*Charts will be displayed here when viewing the HTML report.*")
+        lines.append("")
 
     # Channel Performance (only if present)
     if getattr(report, "channels", None):

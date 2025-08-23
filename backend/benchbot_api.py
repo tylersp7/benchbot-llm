@@ -712,77 +712,43 @@ def rank_channels(cur: pd.DataFrame, top_channels: int | None, rank_by: str) -> 
     return names
 
 def ai_prompt_for(client: str, period_label: str, channels: list, k_cur: Dict[str,float], k_prev: Dict[str,float]) -> str:
+    # Calculate key changes for prompt (more concise)
+    def pct_change(cur, prev):
+        return ((cur - prev) / prev * 100) if prev > 0 else 0
+    
+    spend_delta = pct_change(k_cur['Spend'], k_prev['Spend'])
+    lead_delta = pct_change(k_cur['Leads'], k_prev['Leads'])
+    cpl_delta = pct_change(k_cur['CPL'], k_prev['CPL'])
+    
     return f"""
-You are a senior B2B marketing analyst. Your job is to produce a **single, non-overlapping performance report** for marketers.
+Analyze {client} marketing performance ({period_label}).
 
-## OUTPUT FORMAT (strict)
-Respond ONLY with a single JSON object that follows this schema:
+METRICS:
+Spend: ${k_cur['Spend']:,.0f} ({spend_delta:+.1f}% vs ${k_prev['Spend']:,.0f})
+Leads: {k_cur['Leads']:.0f} ({lead_delta:+.1f}% vs {k_prev['Leads']:.0f})
+CTR: {k_cur['CTR']*100:.2f}% (vs {k_prev['CTR']*100:.2f}%)
+CVR: {k_cur['CVR']*100:.2f}% (vs {k_prev['CVR']*100:.2f}%)
+CPL: ${k_cur['CPL']:.2f} ({cpl_delta:+.1f}% vs ${k_prev['CPL']:.2f})
+
+Return ONLY this JSON structure:
 {{
   "executive_summary": {{
-    "what_happened": "<2–3 bullet points on the biggest changes in spend, volume, efficiency>",
-    "efficiency": "<1–2 sentences on CPL, CPA, CTR, and conversion rate changes>",
-    "interpretation": "<1 concise paragraph explaining what the tradeoff means (scale vs efficiency)>"
+    "what_happened": ["2-3 key metric changes"],
+    "efficiency": "1-2 sentences on efficiency metrics",
+    "interpretation": "1 paragraph on performance tradeoffs"
   }},
   "recommendations": [
-    {{
-      "horizon": "immediate",
-      "title": "Audit delivery and budgets",
-      "actions": ["Step 1", "Step 2"],
-      "success_metric": "Example: restore spend to prior baseline within 48h"
-    }},
-    {{
-      "horizon": "short_term",
-      "title": "Scale efficient performers",
-      "actions": ["Step 1", "Step 2"],
-      "success_metric": "Example: increase conversions while keeping CPL within 15% of baseline"
-    }},
-    {{
-      "horizon": "mid_term",
-      "title": "Optimize creatives and funnel",
-      "actions": ["Step 1", "Step 2"],
-      "success_metric": "Example: lift CVR +10–20% via landing page tests"
-    }}
+    {{"horizon": "immediate", "title": "...", "actions": ["..."], "success_metric": "..."}},
+    {{"horizon": "short_term", "title": "...", "actions": ["..."], "success_metric": "..."}},
+    {{"horizon": "mid_term", "title": "...", "actions": ["..."], "success_metric": "..."}}
   ],
   "monitoring_plan": {{
-    "metrics": ["Spend","Impressions","Clicks","CTR","CPL","CPA","Conversion Rate"],
-    "alerts": [
-      "Trigger if CPL rises >20% vs baseline",
-      "Trigger if Conversion Rate drops >25%"
-    ]
+    "metrics": ["Spend", "CPL", "CTR", "CVR"],
+    "alerts": ["CPL rises >20%", "CVR drops >25%"]
   }}
 }}
 
-## RULES
-- Do NOT repeat the same insight in multiple sections.
-- Keep "executive_summary" to **one clear storyline**, not multiple summaries.
-- "recommendations" must be prioritized (immediate → short_term → mid_term).
-- Always write CTR/CVR as percentages with two decimals (e.g., 7.92%), never decimals like 0.0792.
-- Always write currency with a symbol and thousands separators (e.g., $7,239.07).
-- Use **action-oriented language** — marketers must know exactly what to do next.
-- Keep output under 1000 words.
-- Audience: B2B marketers focused on ROI and scaling.
-- **Monitoring must include 2–4 concrete alert rules** in `monitoring_plan.alerts`.
-  - Each alert must reference a KPI and a threshold using ≥/≤ or absolute values, e.g.:
-    - "Alert if CPL **increases ≥20%** vs prior period"
-    - "Alert if CTR **drops ≥30%** WoW"
-    - "Alert if Conversions **fall below 20** this week"
-
-## CONTEXT
-Client: {client}
-Period: {period_label}
-
-All-channel KPIs (current vs prior):
-Spend: {k_cur['Spend']:.2f} vs {k_prev['Spend']:.2f}
-Impressions: {k_cur['Impressions']:.0f} vs {k_prev['Impressions']:.0f}
-Clicks: {k_cur['Clicks']:.0f} vs {k_prev['Clicks']:.0f}
-Leads: {k_cur['Leads']:.0f} vs {k_prev['Leads']:.0f}
-Conversions: {k_cur['Conversions']:.0f} vs {k_prev['Conversions']:.0f}
-CTR: {k_cur['CTR']:.4f} vs {k_prev['CTR']:.4f}
-CVR: {k_cur['CVR']:.4f} vs {k_prev['CVR']:.4f}
-CPL: {k_cur['CPL']:.2f} vs {k_prev['CPL']:.2f}
-CPA: {k_cur['CPA']:.2f} vs {k_prev['CPA']:.2f}
-
-Channels this period: {", ".join(channels)}
+Focus on actionable B2B insights. Be concise.
 """
 
 
@@ -793,7 +759,8 @@ async def generate_report(
     user: str = Form(...),
     format: str = Query("json", pattern="^(json|markdown|pdf|bundle)$"),
     top_channels: int | None = Query(None, ge=1, le=20),
-    rank_by: str = Query("spend")
+    rank_by: str = Query("spend"),
+    enable_charts: bool = Query(False)  # Disabled by default for performance
 ):
     """
     Generate AI-powered marketing performance report from CSV data.
@@ -858,11 +825,15 @@ async def generate_report(
                 prev_weeks = sorted(df["Week"].unique())
                 prev = df[df["Week"] == (prev_weeks[-2] if len(prev_weeks) >= 2 else w_now)]
 
-            k_cur, k_prev = kpis_for(cur, prev)
+            # Use optimized functions if available
+            if USE_OPTIMIZATIONS:
+                k_cur, k_prev = kpis_for_optimized(cur, prev)
+                channels = rank_channels_optimized(cur, top_channels, rank_by)
+            else:
+                k_cur, k_prev = kpis_for(cur, prev)
+                channels = rank_channels(cur, top_channels, rank_by)
+            
             high_level = build_high_level(k_cur, k_prev)
-
-            # Build ranked channel list based on requested metric
-            channels = rank_channels(cur, top_channels, rank_by)
         except Exception as e:
             raise DataProcessingError(f"KPI calculation failed: {str(e)}", "kpi_calculation")
 
@@ -942,7 +913,8 @@ async def generate_report(
 
         # Generate outputs based on format
         try:
-            md = render_markdown(report)
+            # Only include charts section in markdown if charts are enabled
+            md = render_markdown(report, include_charts=enable_charts)
             filename = f"benchbot-report-{client_name.replace(' ', '-').lower()}.pdf"
 
             if format == "json":
@@ -950,20 +922,30 @@ async def generate_report(
             elif format == "markdown":
                 result = PlainTextResponse(md, media_type="text/markdown")
             elif format == "pdf":
-                pdf_bytes = build_pdf(report, df=df)
+                # Only include charts in PDF if enabled
+                pdf_bytes = build_pdf(report, df=df if enable_charts else None)
                 headers = {
                     "Content-Disposition": f'attachment; filename="{filename}"',
                     "Cache-Control": "no-store",
                 }
                 result = Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
             elif format == "bundle":
-                pdf_bytes = build_pdf(report, df=df)
+                # Only generate PDF with charts if specifically needed
+                pdf_bytes = build_pdf(report, df=df if enable_charts else None)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
                 
-                # Temporarily disable chart generation to prevent hanging
-                # TODO: Re-enable once threading issues are resolved
+                # Only generate charts if explicitly enabled
                 charts = {}
-                logger.info("Chart generation disabled to prevent hanging")
+                if enable_charts:
+                    try:
+                        # Use shorter timeout for better performance
+                        charts = generate_charts_base64(df, timeout=5)
+                        logger.info(f"Generated {len(charts)} charts")
+                    except Exception as e:
+                        logger.warning(f"Chart generation failed: {e}")
+                        charts = {}
+                else:
+                    logger.info("Chart generation skipped (disabled)")
                 
                 result = JSONResponse({
                     "report": report_dict,
