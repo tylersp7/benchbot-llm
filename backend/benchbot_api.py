@@ -830,32 +830,9 @@ async def generate_report(
                 pdf_bytes = build_pdf(report, df=df)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
                 
-                # Generate charts for HTML display with timeout protection
-                try:
-                    logger.info("Starting chart generation for HTML display")
-                    import signal
-                    
-                    def timeout_handler(signum, frame):
-                        raise TimeoutError("Chart generation timed out")
-                    
-                    # Set timeout for chart generation (30 seconds)
-                    signal.signal(signal.SIGALRM, timeout_handler)
-                    signal.alarm(30)
-                    
-                    try:
-                        charts = generate_charts_base64(df)
-                        logger.info(f"Successfully generated {len(charts)} charts: {list(charts.keys())}")
-                    finally:
-                        signal.alarm(0)  # Cancel timeout
-                        
-                except TimeoutError:
-                    logger.error("Chart generation timed out after 30 seconds")
-                    charts = {}
-                except Exception as e:
-                    logger.error(f"Chart generation failed: {type(e).__name__}: {str(e)}")
-                    import traceback
-                    logger.error(f"Chart generation traceback: {traceback.format_exc()}")
-                    charts = {}
+                # Temporarily disable chart generation to fix hanging issue
+                logger.info("Chart generation temporarily disabled to prevent hanging")
+                charts = {}
                 
                 result = JSONResponse({
                     "report": report_dict,
