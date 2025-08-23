@@ -337,9 +337,7 @@ export default function UploadPage() {
                           </div>
                         )}
                       </div>
-                    ) : (
-                      <p className="text-gray-500 italic">Charts are being generated...</p>
-                    );
+                    ) : null;
                   }
                   return <p>{children}</p>;
                 }

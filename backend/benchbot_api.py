@@ -960,14 +960,10 @@ async def generate_report(
                 pdf_bytes = build_pdf(report, df=df)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
                 
-                # Generate charts with timeout protection
-                try:
-                    charts = generate_charts_base64(df, timeout=5)
-                    if not charts:
-                        logger.info("No charts generated (timeout or error), continuing without them")
-                except Exception as e:
-                    logger.error(f"Chart generation exception: {e}")
-                    charts = {}
+                # Temporarily disable chart generation to prevent hanging
+                # TODO: Re-enable once threading issues are resolved
+                charts = {}
+                logger.info("Chart generation disabled to prevent hanging")
                 
                 result = JSONResponse({
                     "report": report_dict,
