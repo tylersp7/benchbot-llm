@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^4.29.8",
-    "@stripe/stripe-js": "^1.54.0",
+    "@stripe/stripe-js": "^7.8.0",
     "axios": "^1.6.2",
     "next": "^14.2.25",
     "papaparse": "^5.4.1",
