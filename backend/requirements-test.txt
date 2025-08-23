@@ -1,0 +1,8 @@
+# Testing requirements for BenchBot backend
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+pytest-benchmark>=4.0.0
+pytest-timeout>=2.1.0
+httpx>=0.24.0  # For testing FastAPI endpoints
+faker>=19.0.0  # For generating test data

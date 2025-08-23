@@ -3,9 +3,19 @@ uvicorn[standard]>=0.24.0
 pandas==2.2.2
 python-multipart>=0.0.6
 pydantic>=2.5.0
+pydantic-settings>=2.0.0  # For configuration management
 openai>=1.30.0
 fpdf2==2.7.9
 matplotlib>=3.7.0
 Pillow>=10.0.0
 numpy>=1.24.0
 python-dateutil>=2.8.2
+
+# Optional performance monitoring (uncomment if needed)
+# prometheus-client>=0.17.0  # For Prometheus metrics
+# redis>=4.5.0  # For distributed caching
+# asyncpg>=0.28.0  # For PostgreSQL async support
+
+# Monitoring dashboard (optional)
+# rich>=13.5.0  # For terminal UI
+# httpx>=0.24.0  # For async HTTP client

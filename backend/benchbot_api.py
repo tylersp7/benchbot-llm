@@ -7,22 +7,61 @@ import json
 import base64
 import logging
 import threading
-from typing import Dict, List
+import time
+import asyncio
+from typing import Dict, List, Optional, Any
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
+from datetime import datetime
+
+# Import optimizations and services
+try:
+    from config import settings
+    from constants import (
+        REQUIRED_COLUMNS, METRIC_ORDER, CURRENCY_METRICS, PERCENTAGE_METRICS,
+        MAX_FILE_SIZE, CHART_TIMEOUT_SECONDS, CHART_DPI_PDF, CHART_FIGSIZE_PDF
+    )
+    from services import CacheService, MetricsService, ValidationService, RateLimiter
+    from optimizations import (
+        kpis_for_optimized, process_dataframe_efficiently,
+        rank_channels_optimized, validate_dataframe_structure
+    )
+    from api_response import APIResponse
+    USE_OPTIMIZATIONS = True
+except ImportError as e:
+    logger.warning(f"Optimization modules not available: {e}. Using fallback.")
+    USE_OPTIMIZATIONS = False
+    # Fallback settings
+    class Settings:
+        chart_timeout = 5
+        cache_enabled = True
+        ai_generation_enabled = True
+        log_level = "INFO"
+    settings = Settings()
+    MAX_FILE_SIZE = 50 * 1024 * 1024
+    CHART_TIMEOUT_SECONDS = 5
 
 # Configure logging
-logging.basicConfig(level=logging.INFO)
+log_level = getattr(settings, 'log_level', 'INFO') if 'settings' in locals() else 'INFO'
+logging.basicConfig(level=getattr(logging, log_level))
 logger = logging.getLogger(__name__)
+
+# Initialize services if available
+if USE_OPTIMIZATIONS:
+    cache_service = CacheService(ttl_seconds=300, max_entries=100)
+    metrics_service = MetricsService()
+    validation_service = ValidationService()
+    rate_limiter = RateLimiter(max_calls=100, time_window=60)
 
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")  # headless rendering - set BEFORE importing pyplot
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
-from fastapi import FastAPI, UploadFile, Form, Query
+from fastapi import FastAPI, UploadFile, Form, Query, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from contextlib import asynccontextmanager
 
 from openai import OpenAI
 
@@ -319,11 +358,70 @@ def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
 
 BENCHBOT_DRY_RUN = os.getenv("BENCHBOT_DRY_RUN", "false").lower() == "true"
 
+# Async context manager for startup/shutdown events
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    logger.info("Starting BenchBot API...")
+    if USE_OPTIMIZATIONS:
+        logger.info("Optimizations enabled")
+        # Start background tasks
+        asyncio.create_task(periodic_metrics_report())
+    yield
+    # Shutdown
+    logger.info("Shutting down BenchBot API...")
+    if USE_OPTIMIZATIONS and 'cache_service' in globals():
+        cache_stats = cache_service.get_stats()
+        logger.info(f"Final cache stats: {cache_stats}")
+
 app = FastAPI(
     title="BenchBot API",
     description="AI-powered marketing performance reporting system",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
+
+# Monitoring middleware
+@app.middleware("http")
+async def monitor_requests(request: Request, call_next):
+    """Track request metrics and performance."""
+    start_time = time.time()
+    
+    # Track request
+    if USE_OPTIMIZATIONS and 'metrics_service' in globals():
+        metrics_service.increment("requests_total")
+    
+    try:
+        response = await call_next(request)
+        
+        # Track success
+        if USE_OPTIMIZATIONS and 'metrics_service' in globals():
+            if response.status_code < 400:
+                metrics_service.increment("requests_success")
+            else:
+                metrics_service.increment("requests_failed")
+            
+            # Track processing time
+            duration = time.time() - start_time
+            metrics_service.record_time("processing_time", duration)
+        
+        # Add performance headers
+        response.headers["X-Process-Time"] = str(round(time.time() - start_time, 3))
+        return response
+        
+    except Exception as e:
+        if USE_OPTIMIZATIONS and 'metrics_service' in globals():
+            metrics_service.increment("requests_failed")
+        raise
+
+# Background task for periodic metrics reporting
+async def periodic_metrics_report():
+    """Log metrics periodically."""
+    while True:
+        await asyncio.sleep(300)  # Every 5 minutes
+        if USE_OPTIMIZATIONS and 'metrics_service' in globals():
+            metrics = metrics_service.get_summary()
+            logger.info(f"Metrics summary: {json.dumps(metrics, indent=2)}")
 
 # CORS configuration - restrict in production
 def get_cors_origins():
