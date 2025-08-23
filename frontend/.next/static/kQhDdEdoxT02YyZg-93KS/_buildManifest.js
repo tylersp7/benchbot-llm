@@ -1,1 +1,0 @@
-self.__BUILD_MANIFEST={__rewrites:{afterFiles:[],beforeFiles:[],fallback:[]},"/":["static/chunks/pages/index-85b1ab1966b57e81.js"],"/_error":["static/chunks/pages/_error-7a92967bea80186d.js"],"/upload":["static/chunks/pages/upload-58fb0317627e5849.js"],sortedPages:["/","/_app","/_error","/upload"]},self.__BUILD_MANIFEST_CB&&self.__BUILD_MANIFEST_CB();
