@@ -69,6 +69,61 @@ def init_fonts(pdf: FPDF):
     pdf.add_font("DejaVu", "", "fonts/DejaVuSans.ttf", uni=True)
     pdf.add_font("DejaVu", "B", "fonts/DejaVuSans-Bold.ttf", uni=True)
 
+def generate_charts_base64(df: pd.DataFrame) -> Dict[str, str]:
+    """Generate charts as base64 encoded images for HTML display."""
+    charts = {}
+    
+    if df is None or df.empty:
+        return charts
+        
+    try:
+        wk = _weekly_rollup(df)
+        
+        # Spend Chart
+        fig1, ax1 = plt.subplots(figsize=(8, 4), dpi=100)
+        ax1.plot(wk.index, wk["Spend"], marker="o", color="tab:blue", linewidth=2)
+        ax1.set_title("Spend by Week", fontsize=16, fontweight='bold')
+        ax1.set_ylabel("Spend ($)")
+        ax1.grid(True, linestyle="--", alpha=0.4)
+        ax1.xaxis.set_major_formatter(mdates.DateFormatter('%b %d'))
+        ax1.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO, interval=1))
+        for label in ax1.get_xticklabels():
+            label.set_rotation(0)
+            
+        # Save to base64
+        import io
+        buf1 = io.BytesIO()
+        fig1.tight_layout()
+        fig1.savefig(buf1, format='png', bbox_inches='tight')
+        buf1.seek(0)
+        import base64
+        charts['spend_chart'] = base64.b64encode(buf1.read()).decode('utf-8')
+        plt.close(fig1)
+        
+        # CTR Chart
+        fig2, ax2 = plt.subplots(figsize=(8, 4), dpi=100)
+        ax2.plot(wk.index, wk["CTR"] * 100.0, marker="o", color="tab:green", linewidth=2)
+        ax2.set_title("CTR by Week", fontsize=16, fontweight='bold')
+        ax2.set_ylabel("CTR (%)")
+        ax2.grid(True, linestyle="--", alpha=0.4)
+        ax2.xaxis.set_major_formatter(mdates.DateFormatter('%b %d'))
+        ax2.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO, interval=1))
+        for label in ax2.get_xticklabels():
+            label.set_rotation(0)
+            
+        buf2 = io.BytesIO()
+        fig2.tight_layout()
+        fig2.savefig(buf2, format='png', bbox_inches='tight')
+        buf2.seek(0)
+        charts['ctr_chart'] = base64.b64encode(buf2.read()).decode('utf-8')
+        plt.close(fig2)
+        
+    except Exception as e:
+        logger.error(f"Chart generation failed: {e}")
+        
+    return charts
+
+
 def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
     pdf = _PDF()
     pdf.set_auto_page_break(auto=True, margin=15)
@@ -755,11 +810,16 @@ async def generate_report(
             elif format == "bundle":
                 pdf_bytes = build_pdf(report, df=df)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
+                
+                # Generate charts for HTML display
+                charts = generate_charts_base64(df)
+                
                 result = JSONResponse({
                     "report": report_dict,
                     "markdown": md,
                     "pdf_b64": pdf_b64,
-                    "filename": filename
+                    "filename": filename,
+                    "charts": charts
                 })
             
             # Cache the result for 10 minutes

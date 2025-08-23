@@ -36,6 +36,7 @@ export default function UploadPage() {
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [dataQuality, setDataQuality] = useState<any>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  const [charts, setCharts] = useState<any>(null);
 
   const handleUpload = async () => {
     if (!file) return;
@@ -48,6 +49,7 @@ export default function UploadPage() {
     setErrors([]);
     setUploadProgress(0);
     setDataQuality(null);
+    setCharts(null);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -96,6 +98,11 @@ export default function UploadPage() {
       // Extract data quality information
       if (data?.report?.metadata?.data_quality) {
         setDataQuality(data.report.metadata.data_quality);
+      }
+      
+      // Extract chart data
+      if (data?.charts) {
+        setCharts(data.charts);
       }
 
     } catch (e) {
@@ -302,6 +309,33 @@ export default function UploadPage() {
               {summary}
             </ReactMarkdown>
           </div>
+          
+          {/* Charts Section */}
+          {charts && (
+            <div className="mt-6 pt-6 border-t border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">📊 Performance Charts</h3>
+              <div className="space-y-6">
+                {charts.spend_chart && (
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <img 
+                      src={`data:image/png;base64,${charts.spend_chart}`}
+                      alt="Spend by Week Chart"
+                      className="w-full max-w-2xl mx-auto"
+                    />
+                  </div>
+                )}
+                {charts.ctr_chart && (
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <img 
+                      src={`data:image/png;base64,${charts.ctr_chart}`}
+                      alt="CTR by Week Chart"
+                      className="w-full max-w-2xl mx-auto"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
