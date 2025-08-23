@@ -116,11 +116,26 @@ def render_markdown(report) -> str:
             lines.extend(notes)
             lines.append("")
 
-    # Executive Summary (single, non-overlapping narrative)
+    # Executive Summary (parse and format subsections)
     if getattr(report, "interpretation", None):
         lines.append("## Executive Summary")
         lines.append("")
-        lines.append(report.interpretation.strip())
+        
+        # Parse the interpretation text for subsections
+        interpretation_text = report.interpretation.strip()
+        
+        # Split on common patterns for subsections
+        import re
+        
+        # Replace **Efficiency** and **Interpretation** with proper markdown headers
+        interpretation_text = re.sub(r'\*\*Efficiency\*\*\s*', '\n### Efficiency\n\n', interpretation_text)
+        interpretation_text = re.sub(r'\*\*Interpretation\*\*\s*', '\n### Interpretation\n\n', interpretation_text)
+        
+        # Also handle cases where they might not be bolded
+        interpretation_text = re.sub(r'^Efficiency\s*(?=\w)', '\n### Efficiency\n\n', interpretation_text, flags=re.MULTILINE)
+        interpretation_text = re.sub(r'^Interpretation\s*(?=\w)', '\n### Interpretation\n\n', interpretation_text, flags=re.MULTILINE)
+        
+        lines.append(interpretation_text.strip())
         lines.append("")
 
     # Channel Performance (only if present)
@@ -153,6 +168,7 @@ def render_markdown(report) -> str:
                 for a in (rec.actions or []):
                     lines.append(f"- {a}")
                 if rec.success_metric:
+                    lines.append("")
                     lines.append(f"**Success Metric:** {rec.success_metric}")
                 lines.append("")
 
