@@ -117,3 +117,5 @@ Metric formatting rules in `benchbot_format.py`:
 
 - **Frontend**: Designed for Vercel deployment with Next.js build optimization.  Only uses ssh keys so just commit and prompt user to push changes to automatically deploy frontend.
 - **Backend**: Configured for Fly.io deployment with included `fly.toml` and Docker support.  Use fly deploy from backend directory to deploy.
+
+Use  python3 for testing commands
