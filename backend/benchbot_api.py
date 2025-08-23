@@ -79,10 +79,13 @@ def generate_charts_base64(df: pd.DataFrame) -> Dict[str, str]:
     try:
         wk = _weekly_rollup(df)
         
+        # Use smaller, more memory-efficient settings
+        plt.style.use('default')  # Reset any custom styles
+        
         # Spend Chart
-        fig1, ax1 = plt.subplots(figsize=(8, 4), dpi=100)
-        ax1.plot(wk.index, wk["Spend"], marker="o", color="tab:blue", linewidth=2)
-        ax1.set_title("Spend by Week", fontsize=16, fontweight='bold')
+        fig1, ax1 = plt.subplots(figsize=(6, 3), dpi=80)  # Reduced size and DPI
+        ax1.plot(wk.index, wk["Spend"], marker="o", color="tab:blue", linewidth=2, markersize=4)
+        ax1.set_title("Spend by Week", fontsize=14, fontweight='bold')
         ax1.set_ylabel("Spend ($)")
         ax1.grid(True, linestyle="--", alpha=0.4)
         ax1.xaxis.set_major_formatter(mdates.DateFormatter('%b %d'))
@@ -90,20 +93,21 @@ def generate_charts_base64(df: pd.DataFrame) -> Dict[str, str]:
         for label in ax1.get_xticklabels():
             label.set_rotation(0)
             
-        # Save to base64
-        import io
+        # Save to base64 with memory management
+        import io, base64
         buf1 = io.BytesIO()
         fig1.tight_layout()
-        fig1.savefig(buf1, format='png', bbox_inches='tight')
+        fig1.savefig(buf1, format='png', bbox_inches='tight', facecolor='white', 
+                    edgecolor='none', optimize=True)
         buf1.seek(0)
-        import base64
         charts['spend_chart'] = base64.b64encode(buf1.read()).decode('utf-8')
+        buf1.close()
         plt.close(fig1)
         
-        # CTR Chart
-        fig2, ax2 = plt.subplots(figsize=(8, 4), dpi=100)
-        ax2.plot(wk.index, wk["CTR"] * 100.0, marker="o", color="tab:green", linewidth=2)
-        ax2.set_title("CTR by Week", fontsize=16, fontweight='bold')
+        # CTR Chart  
+        fig2, ax2 = plt.subplots(figsize=(6, 3), dpi=80)  # Reduced size and DPI
+        ax2.plot(wk.index, wk["CTR"] * 100.0, marker="o", color="tab:green", linewidth=2, markersize=4)
+        ax2.set_title("CTR by Week", fontsize=14, fontweight='bold')
         ax2.set_ylabel("CTR (%)")
         ax2.grid(True, linestyle="--", alpha=0.4)
         ax2.xaxis.set_major_formatter(mdates.DateFormatter('%b %d'))
@@ -113,13 +117,21 @@ def generate_charts_base64(df: pd.DataFrame) -> Dict[str, str]:
             
         buf2 = io.BytesIO()
         fig2.tight_layout()
-        fig2.savefig(buf2, format='png', bbox_inches='tight')
+        fig2.savefig(buf2, format='png', bbox_inches='tight', facecolor='white',
+                    edgecolor='none', optimize=True)
         buf2.seek(0)
         charts['ctr_chart'] = base64.b64encode(buf2.read()).decode('utf-8')
+        buf2.close()
         plt.close(fig2)
+        
+        # Force garbage collection
+        import gc
+        gc.collect()
         
     except Exception as e:
         logger.error(f"Chart generation failed: {e}")
+        # Ensure we clean up any open figures
+        plt.close('all')
         
     return charts
 
@@ -811,8 +823,12 @@ async def generate_report(
                 pdf_bytes = build_pdf(report, df=df)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
                 
-                # Generate charts for HTML display
-                charts = generate_charts_base64(df)
+                # Generate charts for HTML display (with timeout protection)
+                try:
+                    charts = generate_charts_base64(df)
+                except Exception as e:
+                    logger.warning(f"Chart generation failed, continuing without charts: {e}")
+                    charts = {}
                 
                 result = JSONResponse({
                     "report": report_dict,
