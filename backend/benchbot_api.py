@@ -823,12 +823,9 @@ async def generate_report(
                 pdf_bytes = build_pdf(report, df=df)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
                 
-                # Generate charts for HTML display (with timeout protection)
-                try:
-                    charts = generate_charts_base64(df)
-                except Exception as e:
-                    logger.warning(f"Chart generation failed, continuing without charts: {e}")
-                    charts = {}
+                # Temporarily disable chart generation to fix performance issues
+                # TODO: Re-enable after optimizing chart generation
+                charts = {}
                 
                 result = JSONResponse({
                     "report": report_dict,
