@@ -72,52 +72,57 @@ def process_dataframe_efficiently(df: pd.DataFrame) -> pd.DataFrame:
     
     return df
 
-def rank_channels_optimized(df: pd.DataFrame, top_n: int = 3) -> List[Dict[str, any]]:
+def rank_channels_optimized(cur: pd.DataFrame, top_channels: int | None, rank_by: str) -> List[str]:
     """
     Optimized channel ranking using vectorized operations.
     """
-    if df.empty or "Channel" not in df.columns:
+    if "Channel" not in cur.columns or cur.empty:
         return []
-    
-    # Group by channel and aggregate metrics in one pass
-    agg_funcs = {
+
+    rb = (rank_by or "spend").strip().lower()
+    allowed = {"spend","conversions","leads","clicks","impressions","ctr","cvr","cpl","cpa"}
+    if rb not in allowed:
+        rb = "spend"
+
+    # Aggregate raw sums first using vectorized operations
+    g = cur.groupby("Channel", as_index=True).agg({
         "Spend": "sum",
-        "Impressions": "sum",
+        "Impressions": "sum", 
         "Clicks": "sum",
         "Leads": "sum",
-        "Conversions": "sum"
+        "Conversions": "sum",
+    }).fillna(0)
+
+    # Calculate derived metrics using vectorized operations
+    g["CTR"] = np.where(g["Impressions"] > 0, g["Clicks"] / g["Impressions"], 0)
+    g["CVR"] = np.where(g["Clicks"] > 0, g["Conversions"] / g["Clicks"], 0)  
+    g["CPL"] = np.where(g["Leads"] > 0, g["Spend"] / g["Leads"], 0)
+    g["CPA"] = np.where(g["Conversions"] > 0, g["Spend"] / g["Conversions"], 0)
+
+    # Choose column and sort direction
+    col_map = {
+        "spend": ("Spend", False),
+        "conversions": ("Conversions", False),
+        "leads": ("Leads", False),
+        "clicks": ("Clicks", False),
+        "impressions": ("Impressions", False),
+        "ctr": ("CTR", False),
+        "cvr": ("CVR", False),
+        # For costs, lower is better; sort ascending to put lower CPL/CPA first
+        "cpl": ("CPL", True),
+        "cpa": ("CPA", True),
     }
+    col, ascending = col_map[rb]
+
+    ranked = g.sort_values(by=col, ascending=ascending)
+    if not ascending:
+        ranked = ranked.sort_values(by=col, ascending=False)
+
+    names = ranked.index.tolist()
+    if top_channels is not None:
+        names = names[: max(1, min(int(top_channels), len(names)))]
     
-    # Filter to only include columns that exist
-    agg_funcs = {k: v for k, v in agg_funcs.items() if k in df.columns}
-    
-    if not agg_funcs:
-        return []
-    
-    # Perform aggregation
-    channel_metrics = df.groupby("Channel", as_index=False).agg(agg_funcs)
-    
-    # Calculate derived metrics vectorized
-    if "Spend" in channel_metrics.columns and "Leads" in channel_metrics.columns:
-        channel_metrics["CPL"] = channel_metrics["Spend"] / channel_metrics["Leads"].replace(0, np.nan)
-    
-    if "Conversions" in channel_metrics.columns and "Clicks" in channel_metrics.columns:
-        channel_metrics["CVR"] = channel_metrics["Conversions"] / channel_metrics["Clicks"].replace(0, np.nan)
-    
-    if "Spend" in channel_metrics.columns and "Conversions" in channel_metrics.columns:
-        channel_metrics["CPA"] = channel_metrics["Spend"] / channel_metrics["Conversions"].replace(0, np.nan)
-    
-    if "Clicks" in channel_metrics.columns and "Impressions" in channel_metrics.columns:
-        channel_metrics["CTR"] = channel_metrics["Clicks"] / channel_metrics["Impressions"].replace(0, np.nan)
-    
-    # Fill NaN values
-    channel_metrics = channel_metrics.fillna(0)
-    
-    # Sort by spend (or another metric) and get top N
-    channel_metrics = channel_metrics.nlargest(top_n, "Spend", keep="first")
-    
-    # Convert to list of dicts
-    return channel_metrics.to_dict("records")
+    return names
 
 @lru_cache(maxsize=128)
 def cached_weekly_rollup(date_tuple: tuple, metrics_tuple: tuple) -> pd.DataFrame:
