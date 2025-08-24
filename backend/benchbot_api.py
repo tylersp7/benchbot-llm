@@ -145,7 +145,7 @@ def _generate_charts_internal(df: pd.DataFrame) -> Dict[str, str]:
         buf1 = io.BytesIO()
         fig1.tight_layout()
         fig1.savefig(buf1, format='png', bbox_inches='tight', facecolor='white', 
-                    edgecolor='none', optimize=True)
+                    edgecolor='none')
         buf1.seek(0)
         charts['spend_chart'] = base64.b64encode(buf1.read()).decode('utf-8')
         buf1.close()
@@ -165,7 +165,7 @@ def _generate_charts_internal(df: pd.DataFrame) -> Dict[str, str]:
         buf2 = io.BytesIO()
         fig2.tight_layout()
         fig2.savefig(buf2, format='png', bbox_inches='tight', facecolor='white',
-                    edgecolor='none', optimize=True)
+                    edgecolor='none')
         buf2.seek(0)
         charts['ctr_chart'] = base64.b64encode(buf2.read()).decode('utf-8')
         buf2.close()
@@ -922,16 +922,16 @@ async def generate_report(
             elif format == "markdown":
                 result = PlainTextResponse(md, media_type="text/markdown")
             elif format == "pdf":
-                # Only include charts in PDF if enabled
-                pdf_bytes = build_pdf(report, df=df if enable_charts else None)
+                # Always include charts in PDF
+                pdf_bytes = build_pdf(report, df=df)
                 headers = {
                     "Content-Disposition": f'attachment; filename="{filename}"',
                     "Cache-Control": "no-store",
                 }
                 result = Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
             elif format == "bundle":
-                # Only generate PDF with charts if specifically needed
-                pdf_bytes = build_pdf(report, df=df if enable_charts else None)
+                # Always include charts in the PDF within the bundle
+                pdf_bytes = build_pdf(report, df=df)
                 pdf_b64 = base64.b64encode(pdf_bytes).decode('utf-8')
                 
                 # Only generate charts if explicitly enabled
