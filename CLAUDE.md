@@ -2,6 +2,97 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Documentation Guidelines for This Project
+
+### Core Documentation Principles
+
+When working on this project, ALWAYS follow these documentation approaches:
+
+#### 1. Documentation As You Work
+- Generate detailed comments explaining reasoning and approach for complex logic
+- Create or update README files that capture the current state after changes
+- Output session summaries documenting progress and decisions made
+- Include "why" not just "what" in all documentation
+
+#### 2. Context-Building Requirements
+- **Document reasoning**: Explain your approach and thought process as you implement features
+- **Create summaries**: Generate a summary of changes made and next steps at the end of each session
+- **Project overviews**: Maintain PROJECT_STATE.md with current capabilities and known issues
+- **Decision logging**: Record architectural decisions in DECISION_LOG.md with alternatives considered
+
+#### 3. File-Based Continuity Strategy
+- The code itself is our "memory" - make it self-documenting with comprehensive comments
+- Include detailed docstrings for all functions explaining:
+  - Purpose and business context
+  - Design decisions and trade-offs
+  - Complex logic reasoning
+  - Error handling approach
+- Maintain these key documentation files:
+  - `README.md` - Current state and setup instructions
+  - `ARCHITECTURE.md` - System design and data flow
+  - `CHANGELOG.md` - Detailed change history
+  - `DECISION_LOG.md` - Architectural choices with reasoning
+  - `SESSION_SUMMARY.md` - Recent work and outcomes
+  - `PROJECT_STATE.md` - Complete system snapshot
+
+### Documentation Standards for Code
+
+#### Function Documentation Template
+```python
+def function_name(params):
+    """
+    Brief description of what the function does.
+    
+    REASONING:
+    Explain why this function exists and the approach taken.
+    
+    DESIGN DECISIONS:
+    - Decision 1: Reasoning
+    - Decision 2: Trade-offs considered
+    
+    Args:
+        param1: Description with business context
+        param2: Description with constraints
+        
+    Returns:
+        Description of return value and format
+        
+    Notes:
+        Any important implementation details or warnings
+    """
+```
+
+#### When Making Changes
+1. Update relevant documentation files immediately
+2. Add inline comments explaining non-obvious logic
+3. Update the SESSION_SUMMARY.md with work done
+4. If introducing new patterns, document in ARCHITECTURE.md
+5. For significant choices, add entry to DECISION_LOG.md
+
+### Session Workflow
+
+#### At Session Start
+1. Review PROJECT_STATE.md for current system state
+2. Check CHANGELOG.md for recent changes
+3. Read any TODO items or known issues
+4. Create a todo list using TodoWrite tool
+
+#### During Development
+1. Document reasoning as you make decisions
+2. Add comprehensive comments to complex code
+3. Update documentation files as you go
+4. Track progress with TodoWrite tool
+
+#### At Session End
+1. Update SESSION_SUMMARY.md with:
+   - Problems solved
+   - Changes made
+   - Testing performed
+   - Next steps
+2. Update PROJECT_STATE.md if capabilities changed
+3. Commit all documentation with code changes
+4. Leave clear handoff notes for next session
+
 ## Project Overview
 
 BenchBot is a business intelligence tool that converts CSV marketing reports into AI-generated business summaries and professional PDF reports. The application consists of:

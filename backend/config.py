@@ -1,7 +1,8 @@
 # config.py - Configuration management for BenchBot
 import os
 from typing import Optional
-from pydantic import BaseSettings, Field, validator
+from pydantic import Field, validator
+from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     """Application settings with environment variable support."""
@@ -31,10 +32,12 @@ class Settings(BaseSettings):
     log_level: str = Field("INFO", env="LOG_LEVEL")
     enable_metrics: bool = Field(True, env="ENABLE_METRICS")
     
-    @validator("openai_api_key")
+    @validator("openai_api_key", pre=False, always=True)
     def validate_api_key(cls, v, values):
         """Validate OpenAI API key if not in dry run mode."""
-        if not values.get("dry_run") and not v:
+        # Check if dry_run is explicitly set to True (from env or defaults)
+        dry_run = values.get("dry_run", False) or os.environ.get("BENCHBOT_DRY_RUN", "").lower() in ("true", "1", "yes")
+        if not dry_run and not v:
             raise ValueError("OPENAI_API_KEY is required when not in dry run mode")
         return v
     
