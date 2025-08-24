@@ -116,7 +116,25 @@ def init_fonts(pdf: FPDF):
     pdf.add_font("DejaVu", "B", "fonts/DejaVuSans-Bold.ttf", uni=True)
 
 def _generate_charts_internal(df: pd.DataFrame) -> Dict[str, str]:
-    """Internal chart generation function to be run in thread."""
+    """
+    Internal chart generation function to be run in thread.
+    
+    Generates base64-encoded charts for spend trends and CTR performance.
+    
+    Args:
+        df: DataFrame with marketing data containing Date, Spend, Clicks, Impressions
+        
+    Returns:
+        Dict with base64-encoded chart images:
+        - 'spend_chart': Weekly spend trend visualization
+        - 'ctr_chart': Weekly CTR performance visualization
+        
+    Notes:
+        - Uses headless matplotlib (Agg backend) for thread safety
+        - Charts are optimized for PDF embedding and web display
+        - Error handling ensures graceful degradation if chart generation fails
+        - Fixed 2025-01-24: Removed unsupported 'optimize' parameter from savefig
+    """
     charts = {}
     
     if df is None or df.empty:
@@ -183,7 +201,19 @@ def _generate_charts_internal(df: pd.DataFrame) -> Dict[str, str]:
     return charts
 
 def generate_charts_base64(df: pd.DataFrame, timeout: int = 10) -> Dict[str, str]:
-    """Generate charts with timeout protection using thread pool.
+    """
+    Generate charts with timeout protection using thread pool.
+    
+    REASONING AND APPROACH:
+    Charts can be computationally expensive and may hang in certain environments.
+    This function wraps chart generation in a thread pool with timeout protection
+    to ensure the API remains responsive even if matplotlib encounters issues.
+    
+    DESIGN DECISIONS:
+    1. Thread pool instead of async: matplotlib is not thread-safe in async contexts
+    2. 10-second default timeout: Balance between allowing complex charts and responsiveness
+    3. Empty dict on failure: Allows report generation to continue without charts
+    4. ThreadPoolExecutor with single worker: Prevents concurrent matplotlib conflicts
     
     Args:
         df: DataFrame with marketing data
@@ -215,6 +245,34 @@ def generate_charts_base64(df: pd.DataFrame, timeout: int = 10) -> Dict[str, str
 
 
 def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
+    """
+    Generate professional PDF report with embedded charts.
+    
+    Creates a comprehensive PDF report including KPI summary, executive summary,
+    channel performance, visualizations, recommendations, and monitoring plan.
+    
+    Args:
+        report: Structured report data following ClientReportV1 schema
+        df: Marketing data DataFrame for chart generation (optional)
+            - If provided: Charts are embedded in the "Performance Charts" section
+            - If None: Charts section shows "(Charts unavailable for this dataset.)"
+    
+    Returns:
+        bytes: Complete PDF document ready for download/display
+        
+    Notes:
+        - Uses DejaVu Unicode fonts for international character support
+        - Charts are embedded as PNG images with proper scaling
+        - Policy (2025-01-24): PDFs always include charts when df is provided,
+          regardless of the enable_charts API parameter
+        - Graceful error handling ensures PDF generation succeeds even if charts fail
+        
+    Technical Details:
+        - Page format: A4 portrait with automatic page breaks
+        - Sections: Dynamically numbered with consistent styling  
+        - Tables: Responsive width allocation for KPI data
+        - Charts: Weekly rollup data visualization (Spend trends, CTR performance)
+    """
     pdf = _PDF()
     pdf.set_auto_page_break(auto=True, margin=15)
     init_fonts(pdf)
@@ -625,6 +683,26 @@ def get_openai():
     return OpenAI(api_key=key) if key else None
 
 def kpis_for(df_cur: pd.DataFrame, df_prev: pd.DataFrame) -> Dict[str, float]:
+    """
+    Calculate KPIs for current and previous periods.
+    
+    REASONING:
+    This function is the core of our performance analysis. We calculate both raw metrics
+    (Spend, Clicks, etc.) and derived metrics (CTR, CPL, etc.) to provide a complete
+    picture of marketing performance.
+    
+    WHY THIS APPROACH:
+    1. Separate current/previous: Enables period-over-period comparison
+    2. Safe division handling: Marketing data often has zeros (no clicks, no conversions)
+    3. Derived metrics calculation: Business users need efficiency metrics, not just volumes
+    4. Float conversion: Ensures consistent numeric types for downstream processing
+    
+    BUSINESS LOGIC:
+    - CTR (Click-Through Rate) = Clicks / Impressions (engagement measure)
+    - CVR (Conversion Rate) = Conversions / Clicks (quality measure)  
+    - CPL (Cost Per Lead) = Spend / Leads (efficiency measure)
+    - CPA (Cost Per Acquisition) = Spend / Conversions (ROI measure)
+    """
     # Expect columns: Date, Channel, Spend, Leads, Clicks, Impressions, Conversions
     s_cur, s_prev = df_cur.sum(numeric_only=True), df_prev.sum(numeric_only=True)
     def safe(a, b): return float(a) / float(b) if b and float(b) != 0 else 0.0
@@ -658,6 +736,16 @@ def kpis_for(df_cur: pd.DataFrame, df_prev: pd.DataFrame) -> Dict[str, float]:
 def rank_channels(cur: pd.DataFrame, top_channels: int | None, rank_by: str) -> List[str]:
     """
     Compute per-channel ranking by chosen metric.
+    
+    REASONING BEHIND CHANNEL RANKING:
+    Marketing teams need to quickly identify their best and worst performing channels.
+    This function provides flexible ranking to support different business priorities.
+    
+    DESIGN DECISIONS:
+    1. Multiple ranking metrics: Different campaigns optimize for different goals
+    2. Inverted sorting for costs: Lower CPL/CPA is better, so we rank ascending
+    3. Aggregation before ranking: Ensures channel-level insights, not daily fluctuations
+    4. Safe division in derived metrics: Handles channels with no clicks/conversions
     Supported rank_by: spend, conversions, leads, clicks, impressions, ctr, cvr, cpl, cpa
     """
     if "Channel" not in cur.columns or cur.empty:
@@ -712,6 +800,23 @@ def rank_channels(cur: pd.DataFrame, top_channels: int | None, rank_by: str) -> 
     return names
 
 def ai_prompt_for(client: str, period_label: str, channels: list, k_cur: Dict[str,float], k_prev: Dict[str,float]) -> str:
+    """
+    Generate AI prompt for business insights.
+    
+    PROMPT ENGINEERING RATIONALE:
+    This prompt is carefully crafted to get consistent, actionable insights from the AI.
+    
+    KEY DESIGN DECISIONS:
+    1. Structured JSON output: Ensures consistent parsing and reduces hallucination
+    2. Specific metrics included: AI needs context about both absolute values and changes
+    3. Time horizons for recommendations: Helps prioritize actions for marketing teams
+    4. Focus on B2B: Tailors language and recommendations to business audience
+    
+    WHY THIS FORMAT:
+    - Pre-calculated percentages: Reduces AI computation errors
+    - Explicit structure request: Improves response consistency
+    - Business-focused language: Ensures recommendations are practical
+    """
     # Calculate key changes for prompt (more concise)
     def pct_change(cur, prev):
         return ((cur - prev) / prev * 100) if prev > 0 else 0
