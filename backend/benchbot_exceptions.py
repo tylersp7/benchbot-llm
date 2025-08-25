@@ -44,6 +44,46 @@ class AIGenerationError(BenchBotError):
         super().__init__(message, "AI_GENERATION_ERROR", details)
 
 
+class DataQualityError(BenchBotError):
+    """Raised when data doesn't meet quality thresholds."""
+    
+    def __init__(self, message: str, quality_issues: Optional[list] = None):
+        details = {"quality_issues": quality_issues} if quality_issues else {}
+        super().__init__(message, "DATA_QUALITY_ERROR", details)
+
+
+class InsufficientDataError(BenchBotError):
+    """Raised when there's not enough data for analysis."""
+    
+    def __init__(self, message: str, data_count: int = 0, required_count: int = 0):
+        details = {"data_count": data_count, "required_count": required_count}
+        super().__init__(message, "INSUFFICIENT_DATA_ERROR", details)
+
+
+class AIProviderError(BenchBotError):
+    """Raised when a specific AI provider fails."""
+    
+    def __init__(self, message: str, provider: str, original_error: Optional[str] = None):
+        details = {"provider": provider, "original_error": original_error}
+        super().__init__(message, "AI_PROVIDER_ERROR", details)
+
+
+class ChartGenerationError(BenchBotError):
+    """Raised when chart generation fails."""
+    
+    def __init__(self, message: str, chart_type: Optional[str] = None):
+        details = {"chart_type": chart_type} if chart_type else {}
+        super().__init__(message, "CHART_GENERATION_ERROR", details)
+
+
+class CacheError(BenchBotError):
+    """Raised when cache operations fail."""
+    
+    def __init__(self, message: str, operation: Optional[str] = None):
+        details = {"operation": operation} if operation else {}
+        super().__init__(message, "CACHE_ERROR", details)
+
+
 class PDFGenerationError(BenchBotError):
     """Raised when PDF generation fails."""
     
@@ -67,8 +107,13 @@ def benchbot_exception_handler(error: BenchBotError) -> HTTPException:
     status_code_map = {
         "CSV_VALIDATION_ERROR": 422,  # Unprocessable Entity
         "DATA_PROCESSING_ERROR": 500,  # Internal Server Error
+        "DATA_QUALITY_ERROR": 422,    # Unprocessable Entity
+        "INSUFFICIENT_DATA_ERROR": 422, # Unprocessable Entity
         "AI_GENERATION_ERROR": 503,   # Service Unavailable
+        "AI_PROVIDER_ERROR": 503,     # Service Unavailable
         "PDF_GENERATION_ERROR": 500,  # Internal Server Error
+        "CHART_GENERATION_ERROR": 500, # Internal Server Error
+        "CACHE_ERROR": 500,           # Internal Server Error
         "BENCHBOT_ERROR": 500,        # Internal Server Error
     }
     
@@ -82,14 +127,39 @@ def benchbot_exception_handler(error: BenchBotError) -> HTTPException:
             "Check if CSV contains sufficient data for analysis",
             "Ensure data spans at least 2 time periods for comparison"
         ],
+        "DATA_QUALITY_ERROR": [
+            "Review data for outliers or anomalies",
+            "Ensure all metrics are within expected ranges",
+            "Check for data completeness"
+        ],
+        "INSUFFICIENT_DATA_ERROR": [
+            "Provide more data points for analysis",
+            "Ensure data covers the required time period",
+            "Check if filters are too restrictive"
+        ],
         "AI_GENERATION_ERROR": [
             "Verify OPENAI_API_KEY is configured correctly",
             "Check if OpenAI service is available",
             "Try again in a few moments"
         ],
+        "AI_PROVIDER_ERROR": [
+            "Check API key configuration",
+            "Verify provider service status",
+            "Fallback to alternative provider"
+        ],
         "PDF_GENERATION_ERROR": [
             "Ensure DejaVu fonts are available in backend/fonts/",
             "Check if matplotlib is properly configured"
+        ],
+        "CHART_GENERATION_ERROR": [
+            "Verify matplotlib backend configuration",
+            "Check data format for chart generation",
+            "Ensure sufficient data for visualization"
+        ],
+        "CACHE_ERROR": [
+            "Clear cache and retry",
+            "Check cache service availability",
+            "Verify cache configuration"
         ]
     }
     
