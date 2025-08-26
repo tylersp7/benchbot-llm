@@ -1,7 +1,7 @@
 {
-  "name": "benchbot-frontend",
-  "version": "1.0.0",
-  "private": true,
+  "name": "benchbot-simplified",
+  "version": "2.0.0",
+  "description": "From CSV to Client Report in 60 Seconds - Simplified Architecture",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,26 +9,22 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@clerk/nextjs": "^4.29.8",
-    "@stripe/stripe-js": "^1.54.0",
-    "axios": "^1.6.2",
-    "next": "^14.2.25",
-    "papaparse": "^5.4.1",
+    "next": "14.2.32",
     "react": "18.2.0",
     "react-dom": "18.2.0",
-    "react-dropzone": "^14.2.3",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "tailwindcss": "^3.4.1"
+    "papaparse": "^5.4.1"
   },
   "devDependencies": {
-    "@tailwindcss/typography": "^0.5.16",
-    "@types/node": "^24.2.0",
-    "@types/react": "^19.1.9",
-    "autoprefixer": "^10.4.15",
-    "eslint": "8.56.0",
-    "eslint-config-next": "14.1.0",
-    "postcss": "^8.4.31",
-    "typescript": "^5.9.2"
+    "@types/node": "^20.0.0",
+    "@types/papaparse": "^5.3.14",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.32",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }

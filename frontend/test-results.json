@@ -1,0 +1,70 @@
+{
+  "timestamp": "2025-08-26T03:44:28.430Z",
+  "config": {
+    "baseUrl": "http://localhost:3000",
+    "apiKey": "demo-key-001",
+    "testEmail": "test@example.com"
+  },
+  "summary": {
+    "passed": 0,
+    "failed": 10,
+    "successRate": "0.0%"
+  },
+  "costAnalysis": {
+    "perReport": 0.002,
+    "monthly": "0.80",
+    "savings": "98.7%"
+  },
+  "tests": [
+    {
+      "name": "API Key Authentication (Valid)",
+      "status": "failed",
+      "error": "Expected 200, got 500"
+    },
+    {
+      "name": "API Key Authentication (Invalid)",
+      "status": "failed",
+      "error": "Expected 401, got 500"
+    },
+    {
+      "name": "GPT-4o-mini Integration",
+      "status": "failed",
+      "error": "Should generate report successfully"
+    },
+    {
+      "name": "KPI Calculations",
+      "status": "failed",
+      "error": "Cannot read properties of undefined (reading 'metrics')"
+    },
+    {
+      "name": "Email Template Generation",
+      "status": "failed",
+      "error": "Should process email request"
+    },
+    {
+      "name": "Performance (<2 seconds)",
+      "status": "failed",
+      "error": "Should complete successfully"
+    },
+    {
+      "name": "Empty CSV Handling",
+      "status": "failed",
+      "error": "Should handle empty data gracefully"
+    },
+    {
+      "name": "Missing Fields Handling",
+      "status": "failed",
+      "error": "Should reject invalid data"
+    },
+    {
+      "name": "Stateless Processing (No DB)",
+      "status": "failed",
+      "error": "Cannot read properties of undefined (reading 'reportId')"
+    },
+    {
+      "name": "Report ID Generation (for billing)",
+      "status": "failed",
+      "error": "Cannot read properties of undefined (reading 'reportId')"
+    }
+  ]
+}
