@@ -151,7 +151,7 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: 'BenchBot Reports <reports@benchbot.ai>',
+      from: 'BenchBot Reports <onboarding@resend.dev>',
       to: [to],
       subject,
       html,
