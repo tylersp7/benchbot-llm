@@ -731,7 +731,125 @@ def kpis_for(df_cur: pd.DataFrame, df_prev: pd.DataFrame) -> Dict[str, float]:
     k_prev["CPL"] = safe_ratio(k_prev["Spend"], k_prev["Leads"])
     k_cur["CPA"] = safe_ratio(k_cur["Spend"], k_cur["Conversions"])
     k_prev["CPA"] = safe_ratio(k_prev["Spend"], k_prev["Conversions"])
+    # New metrics: CPC and CPM
+    k_cur["CPC"] = safe_ratio(k_cur["Spend"], k_cur["Clicks"])
+    k_prev["CPC"] = safe_ratio(k_prev["Spend"], k_prev["Clicks"])
+    k_cur["CPM"] = safe_ratio(k_cur["Spend"], k_cur["Impressions"] / 1000.0) if k_cur["Impressions"] > 0 else 0.0
+    k_prev["CPM"] = safe_ratio(k_prev["Spend"], k_prev["Impressions"] / 1000.0) if k_prev["Impressions"] > 0 else 0.0
     return k_cur, k_prev
+
+def analyze_spend_change(k_cur: Dict[str, float], k_prev: Dict[str, float]) -> List:
+    """
+    Analyze reasons for spend changes.
+    
+    Returns list of SpendChangeReason objects with common causes.
+    """
+    from benchbot_schema import SpendChangeReason
+    
+    reasons = []
+    spend_change = ((k_cur['Spend'] - k_prev['Spend']) / k_prev['Spend'] * 100) if k_prev['Spend'] > 0 else 0
+    
+    if abs(spend_change) < 5:
+        return []  # No significant change
+    
+    # Check for common causes
+    if spend_change < -30:
+        reasons.append(SpendChangeReason(
+            reason="Campaign paused or budget exhausted",
+            likelihood="likely",
+            details="Spend decreased by more than 30%"
+        ))
+        reasons.append(SpendChangeReason(
+            reason="Billing issue or payment failure", 
+            likelihood="possible",
+            details="Check account billing status"
+        ))
+    elif spend_change < -10:
+        reasons.append(SpendChangeReason(
+            reason="Budget reduction or pacing adjustment",
+            likelihood="likely",
+            details=f"Spend decreased by {abs(spend_change):.1f}%"
+        ))
+    elif spend_change > 30:
+        reasons.append(SpendChangeReason(
+            reason="Scaling campaign or increased budgets",
+            likelihood="likely", 
+            details=f"Spend increased by {spend_change:.1f}%"
+        ))
+    
+    # Check impression changes for additional context
+    imp_change = ((k_cur['Impressions'] - k_prev['Impressions']) / k_prev['Impressions'] * 100) if k_prev['Impressions'] > 0 else 0
+    
+    if imp_change < -40 and spend_change < -20:
+        reasons.append(SpendChangeReason(
+            reason="Ad disapprovals or account restrictions",
+            likelihood="possible",
+            details="Both spend and impressions dropped significantly"
+        ))
+    
+    if k_cur['Impressions'] > 0 and k_prev['Impressions'] > 0:
+        cpm_change = ((k_cur.get('CPM', 0) - k_prev.get('CPM', 0)) / k_prev.get('CPM', 1) * 100) if k_prev.get('CPM', 0) > 0 else 0
+        if abs(cpm_change) > 25:
+            reasons.append(SpendChangeReason(
+                reason="Audience competition or seasonality",
+                likelihood="possible",
+                details=f"CPM changed by {cpm_change:.1f}%"
+            ))
+    
+    return reasons
+
+def detect_anomalies(k_cur: Dict[str, float], k_prev: Dict[str, float]) -> List:
+    """
+    Detect data anomalies and generate warnings.
+    
+    Returns list of DataWarning objects.
+    """
+    from benchbot_schema import DataWarning
+    
+    warnings = []
+    
+    # Check for low sample size
+    if k_cur.get('Conversions', 0) < 20:
+        warnings.append(DataWarning(
+            type="low_sample",
+            severity="medium" if k_cur.get('Conversions', 0) >= 10 else "high",
+            message=f"Only {int(k_cur.get('Conversions', 0))} conversions - results may be unreliable",
+            affected_metrics=["CVR", "CPA"]
+        ))
+    
+    # Check for CTR up but CVR down (quality issue)
+    ctr_change = ((k_cur.get('CTR', 0) - k_prev.get('CTR', 0)) / k_prev.get('CTR', 1) * 100) if k_prev.get('CTR', 0) > 0 else 0
+    cvr_change = ((k_cur.get('CVR', 0) - k_prev.get('CVR', 0)) / k_prev.get('CVR', 1) * 100) if k_prev.get('CVR', 0) > 0 else 0
+    
+    if ctr_change > 10 and cvr_change < -10:
+        warnings.append(DataWarning(
+            type="anomaly",
+            severity="high",
+            message="CTR increased but conversion rate dropped - check ad-to-landing page alignment",
+            affected_metrics=["CTR", "CVR"]
+        ))
+    
+    # Check for massive spend drops
+    spend_change = ((k_cur.get('Spend', 0) - k_prev.get('Spend', 0)) / k_prev.get('Spend', 1) * 100) if k_prev.get('Spend', 0) > 0 else 0
+    
+    if spend_change < -40:
+        warnings.append(DataWarning(
+            type="anomaly",
+            severity="high",
+            message=f"Spend dropped {abs(spend_change):.0f}% - check for paused campaigns or billing issues",
+            affected_metrics=["Spend"]
+        ))
+    
+    # Check for potential tracking issues
+    if k_cur.get('Clicks', 0) > 0 and k_cur.get('Conversions', 0) == 0:
+        warnings.append(DataWarning(
+            type="tracking_issue",
+            severity="medium",
+            message="No conversions recorded despite clicks - verify tracking pixel",
+            affected_metrics=["Conversions", "CVR", "CPA"]
+        ))
+    
+    return warnings
 
 def rank_channels(cur: pd.DataFrame, top_channels: int | None, rank_by: str) -> List[str]:
     """
@@ -865,7 +983,8 @@ async def generate_report(
     format: str = Query("json", pattern="^(json|markdown|pdf|bundle)$"),
     top_channels: int | None = Query(None, ge=1, le=20),
     rank_by: str = Query("spend"),
-    enable_charts: bool = Query(False)  # Disabled by default for performance
+    enable_charts: bool = Query(False),  # Disabled by default for performance
+    analyst_notes: str | None = Form(None)  # Optional analyst notes
 ):
     """
     Generate AI-powered marketing performance report from CSV data.
@@ -1002,7 +1121,34 @@ async def generate_report(
 
         # Assemble single canonical report
         try:
+            # Calculate period dates from dataframe
+            from datetime import datetime, timezone
+            df['Date'] = pd.to_datetime(df['Date'])
+            current_dates = cur['Date']
+            prev_dates = prev['Date']
+            
+            period_dates = {
+                "current": f"{current_dates.min().strftime('%Y-%m-%d')} to {current_dates.max().strftime('%Y-%m-%d')}",
+                "previous": f"{prev_dates.min().strftime('%Y-%m-%d')} to {prev_dates.max().strftime('%Y-%m-%d')}"
+            }
+            
+            # Add timezone and freshness
+            tz = timezone.utc  # Default to UTC
+            data_freshness = f"Last updated: {datetime.now(tz).strftime('%Y-%m-%d %I:%M %p %Z')}"
+            
+            # Analyze spend changes and detect anomalies
+            spend_change_analysis = analyze_spend_change(k_cur, k_prev)
+            data_warnings = detect_anomalies(k_cur, k_prev)
+            
             report = to_report_from_ai_json(client_name, "This Week vs Prior Week", high_level, ai_json)
+            
+            # Add new fields to report
+            report.period_dates = period_dates
+            report.timezone = "UTC"
+            report.data_freshness = data_freshness
+            report.spend_change_analysis = spend_change_analysis
+            report.data_warnings = data_warnings
+            report.analyst_notes = analyst_notes  # Add analyst notes if provided
             
             # Add quality report metadata
             report_dict = report.model_dump()
