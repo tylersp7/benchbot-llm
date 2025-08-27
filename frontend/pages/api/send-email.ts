@@ -288,16 +288,16 @@ function formatInsights(insights: string | string[]): string {
   // CRITICAL FIX: Clean up duplicate headers more effectively
   let cleanedInsights = insights.trim();
   
-  // Remove any combination of "Key Insights" headers at the start
+  // Remove any combination of "Key Insights" headers at the start - AGGRESSIVE CLEANING
   cleanedInsights = cleanedInsights
-    // Remove markdown header followed by plain header (our main problem)
-    .replace(/^#{1,3}\s*Key Insights?:?\s*\n*Key Insights?\s*\n*/gim, '')
-    // Remove standalone markdown headers with "Key Insights"
-    .replace(/^#{1,3}\s*Key Insights?:?\s*\n*/gim, '')
-    // Remove standalone "Key Insights" at the beginning
-    .replace(/^Key Insights?\s*\n*/gim, '')
-    // Remove any remaining "Key Insights" that appear alone on a line
-    .replace(/^\s*Key Insights?\s*$/gim, '')
+    // Remove markdown headers with "Key Insights" (### Key Insights:, ## Key Insights, etc.)
+    .replace(/^#{1,6}\s*Key Insights?:?\s*/gim, '')
+    // Remove "Key Insights:" followed by content
+    .replace(/^Key Insights?:\s*/gim, '')
+    // Remove standalone "Key Insights" lines
+    .replace(/^Key Insights?\s*$/gim, '')
+    // Remove any remaining "Key Insights" that appear at the beginning of lines
+    .replace(/^Key Insights?\s+/gim, '')
     .trim();
   
   if (!cleanedInsights) {
@@ -310,8 +310,13 @@ function formatInsights(insights: string | string[]): string {
   // Convert markdown to HTML
   const htmlContent = convertMarkdownToHtml(cleanedInsights);
   
+  // FINAL CLEANUP: Remove any remaining "Key Insights" headers that got converted to HTML
+  const cleanedHtmlContent = htmlContent
+    .replace(/<h[1-6][^>]*>\s*Key Insights?\s*:?\s*<\/h[1-6]>/gi, '')
+    .trim();
+  
   // Wrap list items in proper ul tags if they exist
-  const finalContent = htmlContent.replace(/(<li[^>]*>.*?<\/li>\s*)+/g, (match) => {
+  const finalContent = cleanedHtmlContent.replace(/(<li[^>]*>.*?<\/li>\s*)+/g, (match) => {
     return `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">${match}</ul>`;
   });
   
@@ -372,12 +377,16 @@ function formatRecommendations(recommendations: string | string[]): string {
   // Clean up duplicate headers for recommendations
   let cleanedRecs = recommendations.trim();
   
-  // Remove any combination of "Recommendations" headers at the start
+  // Remove any combination of "Recommendations" headers at the start - AGGRESSIVE CLEANING
   cleanedRecs = cleanedRecs
-    .replace(/^#{1,3}\s*(Strategic\s+)?Recommendations?:?\s*\n*(Strategic\s+)?Recommendations?\s*\n*/gim, '')
-    .replace(/^#{1,3}\s*(Strategic\s+)?Recommendations?:?\s*\n*/gim, '')
-    .replace(/^(Strategic\s+)?Recommendations?\s*\n*/gim, '')
-    .replace(/^\s*(Strategic\s+)?Recommendations?\s*$/gim, '')
+    // Remove markdown headers with "Recommendations" (### Strategic Recommendations:, ## Recommendations, etc.)
+    .replace(/^#{1,6}\s*(Strategic\s+)?Recommendations?:?\s*/gim, '')
+    // Remove "Strategic Recommendations:" or "Recommendations:" followed by content
+    .replace(/^(Strategic\s+)?Recommendations?:\s*/gim, '')
+    // Remove standalone "Recommendations" lines
+    .replace(/^(Strategic\s+)?Recommendations?\s*$/gim, '')
+    // Remove any remaining "Recommendations" that appear at the beginning of lines
+    .replace(/^(Strategic\s+)?Recommendations?\s+/gim, '')
     .trim();
   
   if (!cleanedRecs) {
@@ -390,8 +399,13 @@ function formatRecommendations(recommendations: string | string[]): string {
   // Convert markdown to HTML
   const htmlContent = convertMarkdownToHtml(cleanedRecs);
   
+  // FINAL CLEANUP: Remove any remaining "Recommendations" headers that got converted to HTML
+  const cleanedHtmlContent = htmlContent
+    .replace(/<h[1-6][^>]*>\s*(Strategic\s+)?Recommendations?\s*:?\s*<\/h[1-6]>/gi, '')
+    .trim();
+  
   // Wrap list items in proper ol tags if they exist (recommendations should be numbered)
-  const finalContent = htmlContent.replace(/(<li[^>]*>.*?<\/li>\s*)+/g, (match) => {
+  const finalContent = cleanedHtmlContent.replace(/(<li[^>]*>.*?<\/li>\s*)+/g, (match) => {
     return `<ol style="margin: 15px 0; padding-left: 25px;">${match}</ol>`;
   });
   
