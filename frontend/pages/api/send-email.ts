@@ -1,6 +1,51 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 
 /**
+ * Security and validation constants
+ */
+const MAX_EMAIL_SIZE = 1024 * 1024; // 1MB limit for email content
+const MAX_STRING_LENGTH = 10000; // Max length for individual text fields
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // Basic email validation
+
+/**
+ * TypeScript interfaces for type safety
+ */
+interface MetricData {
+  current: string | number;
+  previous: string | number;
+  change_percent: number;
+}
+
+interface StructuredMetrics {
+  [key: string]: MetricData;
+}
+
+interface LegacyMetrics {
+  totalSpend?: string | number;
+  totalLeads?: string | number;
+  [key: string]: any;
+}
+
+interface ReportData {
+  client_name?: string;
+  clientName?: string;
+  generated_at?: string | number;
+  generatedAt?: string | number;
+  report_id?: string;
+  reportId?: string;
+  metrics: StructuredMetrics | LegacyMetrics;
+  executive_summary?: string;
+  insights?: string | string[];
+  recommendations?: string | string[];
+}
+
+interface EmailAttachment {
+  filename: string;
+  content: string;
+  content_type?: string;
+}
+
+/**
  * Email delivery endpoint for reports
  * 
  * REASONING:
@@ -16,7 +61,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
  */
 
 // Format metrics as HTML table
-function formatMetricsTable(metrics: any): string {
+function formatMetricsTable(metrics: StructuredMetrics | LegacyMetrics): string {
   /**
    * REASONING:
    * HTML tables render consistently across email clients
@@ -24,7 +69,8 @@ function formatMetricsTable(metrics: any): string {
    */
   
   // Handle new format (structured metrics from JSON API)
-  if (metrics && typeof metrics === 'object' && metrics.Spend && typeof metrics.Spend === 'object') {
+  if (metrics && typeof metrics === 'object' && 'Spend' in metrics && typeof metrics.Spend === 'object') {
+    const structuredMetrics = metrics as StructuredMetrics;
     const keyMetrics = ['Spend', 'Leads', 'Conversions', 'CPL', 'CPC', 'CTR', 'CVR'];
     
     return `
@@ -39,7 +85,7 @@ function formatMetricsTable(metrics: any): string {
         </thead>
         <tbody>
           ${keyMetrics.map(metric => {
-            const metricData = metrics[metric];
+            const metricData = structuredMetrics[metric];
             if (!metricData) return '';
             
             const changeColor = metricData.change_percent > 0 ? '#10b981' : metricData.change_percent < 0 ? '#ef4444' : '#6b7280';
@@ -47,10 +93,10 @@ function formatMetricsTable(metrics: any): string {
             
             return `
               <tr>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${metric}</td>
-                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metricData.current}</td>
-                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">${metricData.previous}</td>
-                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; color: ${changeColor}; font-weight: bold;">${changeText}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${sanitizeHtml(metric)}</td>
+                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${sanitizeHtml(String(metricData.current))}</td>
+                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">${sanitizeHtml(String(metricData.previous))}</td>
+                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; color: ${changeColor}; font-weight: bold;">${sanitizeHtml(changeText)}</td>
               </tr>
             `;
           }).join('')}
@@ -60,6 +106,7 @@ function formatMetricsTable(metrics: any): string {
   }
   
   // Handle old format (legacy compatibility)
+  const legacyMetrics = metrics as LegacyMetrics;
   return `
     <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
       <thead>
@@ -71,15 +118,86 @@ function formatMetricsTable(metrics: any): string {
       <tbody>
         <tr>
           <td style="padding: 10px; border-bottom: 1px solid #eee;">Total Spend</td>
-          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metrics.totalSpend || 'N/A'}</td>
+          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${sanitizeHtml(String(legacyMetrics.totalSpend || 'N/A'))}</td>
         </tr>
         <tr>
           <td style="padding: 10px; border-bottom: 1px solid #eee;">Leads Generated</td>
-          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metrics.totalLeads || 'N/A'}</td>
+          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${sanitizeHtml(String(legacyMetrics.totalLeads || 'N/A'))}</td>
         </tr>
       </tbody>
     </table>
   `;
+}
+
+// Validation functions for security and content limits
+function validateEmail(email: string): boolean {
+  /**
+   * SECURITY:
+   * Basic email validation to prevent injection attacks
+   */
+  return EMAIL_REGEX.test(email) && email.length <= 255;
+}
+
+function validateStringLength(text: string | undefined, fieldName: string): string {
+  /**
+   * SECURITY:
+   * Prevents oversized content that could cause memory issues
+   */
+  if (!text) return '';
+  if (typeof text !== 'string') return '';
+  if (text.length > MAX_STRING_LENGTH) {
+    console.warn(`${fieldName} content truncated (${text.length} > ${MAX_STRING_LENGTH})`);
+    return text.substring(0, MAX_STRING_LENGTH) + '... [truncated]';
+  }
+  return text;
+}
+
+function validateReportData(report: ReportData): void {
+  /**
+   * SECURITY:
+   * Validates report data structure and sizes
+   */
+  if (!report || typeof report !== 'object') {
+    throw new Error('Invalid report data structure');
+  }
+
+  // Validate text fields don't exceed size limits
+  if (report.client_name) report.client_name = validateStringLength(report.client_name, 'client_name');
+  if (report.clientName) report.clientName = validateStringLength(report.clientName, 'clientName');
+  if (report.executive_summary) report.executive_summary = validateStringLength(report.executive_summary, 'executive_summary');
+  
+  // Validate insights
+  if (Array.isArray(report.insights)) {
+    report.insights = report.insights.map((insight, i) => validateStringLength(insight, `insights[${i}]`));
+  } else if (typeof report.insights === 'string') {
+    report.insights = validateStringLength(report.insights, 'insights');
+  }
+
+  // Validate recommendations
+  if (Array.isArray(report.recommendations)) {
+    report.recommendations = report.recommendations.map((rec, i) => validateStringLength(rec, `recommendations[${i}]`));
+  } else if (typeof report.recommendations === 'string') {
+    report.recommendations = validateStringLength(report.recommendations, 'recommendations');
+  }
+}
+
+// HTML sanitization function to prevent XSS attacks
+function sanitizeHtml(text: string): string {
+  /**
+   * SECURITY CRITICAL:
+   * Escapes dangerous HTML characters to prevent XSS injection
+   * Must be applied BEFORE any HTML generation
+   */
+  if (!text || typeof text !== 'string') {
+    return '';
+  }
+  
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // Convert markdown text to HTML with proper formatting
@@ -88,19 +206,27 @@ function convertMarkdownToHtml(text: string): string {
    * REASONING:
    * Properly converts markdown formatting to HTML for email compatibility
    * Handles headers, bold text, bullet points, numbered lists
+   * 
+   * SECURITY:
+   * All user content is sanitized BEFORE markdown conversion to prevent XSS
    */
   
   if (!text || typeof text !== 'string') {
     return '';
   }
   
-  return text
+  // CRITICAL: Sanitize input first to prevent XSS
+  const sanitizedText = sanitizeHtml(text);
+  
+  return sanitizedText
     // Convert headers (### Header -> <h3>Header</h3>)
+    // Note: Content is already HTML-escaped, so we match literal # characters
     .replace(/^#{3}\s+(.+)$/gm, '<h3 style="color: #495057; margin: 20px 0 10px 0; font-size: 18px;">$1</h3>')
     .replace(/^#{2}\s+(.+)$/gm, '<h2 style="color: #495057; margin: 25px 0 15px 0; font-size: 20px;">$1</h2>')
     .replace(/^#{1}\s+(.+)$/gm, '<h1 style="color: #495057; margin: 30px 0 20px 0; font-size: 24px;">$1</h1>')
     
     // Convert bold text (**text** -> <strong>text</strong>)
+    // Match literal asterisks since content is HTML-escaped
     .replace(/\*\*(.*?)\*\*/g, '<strong style="color: #333;">$1</strong>')
     
     // Convert numbered lists (1. item -> <li>item</li>)
@@ -130,7 +256,11 @@ function formatInsights(insights: string | string[]): string {
     
     const listItems = insights
       .filter(insight => insight && insight.trim())
-      .map(insight => `<li style="margin: 10px 0; line-height: 1.6;">${insight.replace(/^\*\*(.+?)\*\*/, '<strong>$1</strong>')}</li>`)
+      .map(insight => {
+        // Sanitize each insight before processing
+        const sanitizedInsight = sanitizeHtml(insight);
+        return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedInsight.replace(/\*\*(.*?)\*\*/, '<strong>$1</strong>')}</li>`;
+      })
       .join('');
     return `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">${listItems}</ul>`;
   }
@@ -172,7 +302,7 @@ function formatInsights(insights: string | string[]): string {
 }
 
 // Send email using native Node.js fetch (no external dependencies for MVP)
-async function sendEmailViaResend(to: string, subject: string, html: string, attachment?: any) {
+async function sendEmailViaResend(to: string, subject: string, html: string, attachment?: EmailAttachment) {
   /**
    * REASONING:
    * Resend offers generous free tier (100 emails/day)
@@ -251,6 +381,21 @@ export default async function handler(
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
+    // Validate email address
+    if (!validateEmail(to)) {
+      return res.status(400).json({ error: 'Invalid email address' });
+    }
+
+    // Validate report data and apply size limits
+    try {
+      validateReportData(report);
+    } catch (validationError) {
+      return res.status(400).json({ 
+        error: 'Invalid report data', 
+        message: validationError.message 
+      });
+    }
+
     // Create email HTML
     const emailHtml = `
       <!DOCTYPE html>
@@ -258,14 +403,14 @@ export default async function handler(
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${report.client_name || report.clientName || 'Client'} - Performance Report</title>
+        <title>${sanitizeHtml(report.client_name || report.clientName || 'Client')} - Performance Report</title>
       </head>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
         
         <!-- Header -->
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px 10px 0 0; margin-bottom: 30px;">
           <h1 style="margin: 0; font-size: 28px;">Weekly Performance Report</h1>
-          <p style="margin: 10px 0 0 0; opacity: 0.9;">${report.client_name || report.clientName || 'Client'}</p>
+          <p style="margin: 10px 0 0 0; opacity: 0.9;">${sanitizeHtml(report.client_name || report.clientName || 'Client')}</p>
           <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.8;">Generated on ${new Date(report.generated_at || report.generatedAt || Date.now()).toLocaleDateString()}</p>
         </div>
         
@@ -297,7 +442,11 @@ export default async function handler(
           <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
           <div style="color: #333;">${Array.isArray(report.recommendations) ? 
             `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: decimal;">
-              ${report.recommendations.map((rec: string) => `<li style="margin: 10px 0; line-height: 1.6;">${rec.replace(/^\*\*(.+?)\*\*/, '<strong>$1</strong>')}</li>`).join('')}
+              ${report.recommendations.map((rec: string) => {
+                // Sanitize each recommendation before processing
+                const sanitizedRec = sanitizeHtml(rec);
+                return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedRec.replace(/\*\*(.*?)\*\*/, '<strong>$1</strong>')}</li>`;
+              }).join('')}
             </ul>` :
             formatInsights(report.recommendations)
           }</div>
@@ -319,14 +468,25 @@ export default async function handler(
       </html>
     `;
 
+    // Validate final email size
+    const emailSize = Buffer.byteLength(emailHtml, 'utf8');
+    if (emailSize > MAX_EMAIL_SIZE) {
+      return res.status(400).json({ 
+        error: 'Email content too large',
+        message: `Email size (${Math.round(emailSize / 1024)}KB) exceeds limit (${Math.round(MAX_EMAIL_SIZE / 1024)}KB)`
+      });
+    }
+
     // Generate comprehensive PDF attachment
     let pdfAttachment = null;
     try {
       // Construct the correct URL for PDF generation
       const baseUrl = process.env.VERCEL_URL 
         ? `https://${process.env.VERCEL_URL}` 
+        : process.env.NEXT_PUBLIC_APP_URL
+        ? process.env.NEXT_PUBLIC_APP_URL
         : process.env.NODE_ENV === 'production'
-        ? 'https://localhost:3000'  // This should be replaced with actual production URL
+        ? 'https://benchbot.ai'  // Default production URL
         : 'http://localhost:3000';
         
       const pdfResponse = await fetch(`${baseUrl}/api/generate-pdf-report`, {
@@ -358,12 +518,16 @@ export default async function handler(
 
     // Send copy to agency if requested
     if (sendCopy && process.env.AGENCY_EMAIL) {
-      await sendEmailViaResend(
-        process.env.AGENCY_EMAIL,
-        `[Copy] ${clientName} - Weekly Performance Report`,
-        emailHtml,
-        pdfAttachment
-      );
+      if (validateEmail(process.env.AGENCY_EMAIL)) {
+        await sendEmailViaResend(
+          process.env.AGENCY_EMAIL,
+          `[Copy] ${clientName} - Weekly Performance Report`,
+          emailHtml,
+          pdfAttachment
+        );
+      } else {
+        console.warn('Invalid AGENCY_EMAIL environment variable, skipping copy');
+      }
     }
 
     res.status(200).json({
