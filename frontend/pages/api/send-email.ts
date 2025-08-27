@@ -20,9 +20,46 @@ function formatMetricsTable(metrics: any): string {
   /**
    * REASONING:
    * HTML tables render consistently across email clients
-   * Inline styles ensure compatibility
+   * Handles both old format (flat object) and new format (structured metrics)
    */
   
+  // Handle new format (structured metrics from JSON API)
+  if (metrics && typeof metrics === 'object' && metrics.Spend && typeof metrics.Spend === 'object') {
+    const keyMetrics = ['Spend', 'Leads', 'Conversions', 'CPL', 'CPC', 'CTR', 'CVR'];
+    
+    return `
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <thead>
+          <tr style="background-color: #f4f4f4;">
+            <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Metric</th>
+            <th style="padding: 12px; text-align: right; border-bottom: 2px solid #ddd;">Current</th>
+            <th style="padding: 12px; text-align: right; border-bottom: 2px solid #ddd;">Previous</th>
+            <th style="padding: 12px; text-align: right; border-bottom: 2px solid #ddd;">Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${keyMetrics.map(metric => {
+            const metricData = metrics[metric];
+            if (!metricData) return '';
+            
+            const changeColor = metricData.change_percent > 0 ? '#10b981' : metricData.change_percent < 0 ? '#ef4444' : '#6b7280';
+            const changeText = metricData.change_percent > 0 ? `+${metricData.change_percent.toFixed(1)}%` : `${metricData.change_percent.toFixed(1)}%`;
+            
+            return `
+              <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${metric}</td>
+                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metricData.current}</td>
+                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">${metricData.previous}</td>
+                <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; color: ${changeColor}; font-weight: bold;">${changeText}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+  
+  // Handle old format (legacy compatibility)
   return `
     <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
       <thead>
@@ -34,27 +71,11 @@ function formatMetricsTable(metrics: any): string {
       <tbody>
         <tr>
           <td style="padding: 10px; border-bottom: 1px solid #eee;">Total Spend</td>
-          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">$${metrics.totalSpend}</td>
+          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metrics.totalSpend || 'N/A'}</td>
         </tr>
         <tr>
           <td style="padding: 10px; border-bottom: 1px solid #eee;">Leads Generated</td>
-          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metrics.totalLeads}</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px; border-bottom: 1px solid #eee;">Cost Per Lead (CPL)</td>
-          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">$${metrics.cpl}</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px; border-bottom: 1px solid #eee;">Click-Through Rate (CTR)</td>
-          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metrics.ctr}%</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px; border-bottom: 1px solid #eee;">Conversion Rate (CVR)</td>
-          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metrics.cvr}%</td>
-        </tr>
-        <tr>
-          <td style="padding: 10px; border-bottom: 1px solid #eee;">Cost Per Acquisition (CPA)</td>
-          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">$${metrics.cpa}</td>
+          <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${metrics.totalLeads || 'N/A'}</td>
         </tr>
       </tbody>
     </table>
@@ -62,12 +83,25 @@ function formatMetricsTable(metrics: any): string {
 }
 
 // Format insights as HTML
-function formatInsights(insights: string): string {
+function formatInsights(insights: string | string[]): string {
   /**
    * REASONING:
-   * Converts plain text insights to formatted HTML
-   * Preserves line breaks and bullet points
+   * Converts insights to formatted HTML
+   * Handles both string (old format) and array (new format) inputs
    */
+  
+  // Handle array format (new JSON API)
+  if (Array.isArray(insights)) {
+    const listItems = insights
+      .map(insight => `<li style="margin: 10px 0;">${insight}</li>`)
+      .join('');
+    return `<ul style="margin: 10px 0; padding-left: 20px;">${listItems}</ul>`;
+  }
+  
+  // Handle string format (legacy API)
+  if (typeof insights !== 'string') {
+    return '<p style="margin: 10px 0;">No insights available</p>';
+  }
   
   // Convert line breaks to HTML
   const formatted = insights
@@ -164,15 +198,15 @@ export default async function handler(
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${report.clientName} - Performance Report</title>
+        <title>${report.client_name || report.clientName || 'Client'} - Performance Report</title>
       </head>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
         
         <!-- Header -->
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px 10px 0 0; margin-bottom: 30px;">
           <h1 style="margin: 0; font-size: 28px;">Weekly Performance Report</h1>
-          <p style="margin: 10px 0 0 0; opacity: 0.9;">${report.clientName}</p>
-          <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.8;">Generated on ${new Date(report.generatedAt).toLocaleDateString()}</p>
+          <p style="margin: 10px 0 0 0; opacity: 0.9;">${report.client_name || report.clientName || 'Client'}</p>
+          <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.8;">Generated on ${new Date(report.generated_at || report.generatedAt || Date.now()).toLocaleDateString()}</p>
         </div>
         
         <!-- Key Metrics -->
@@ -203,9 +237,10 @@ export default async function handler(
     `;
 
     // Send email
+    const clientName = report.client_name || report.clientName || 'Client';
     const emailResult = await sendEmailViaResend(
       to,
-      `${report.clientName} - Weekly Performance Report`,
+      `${clientName} - Weekly Performance Report`,
       emailHtml
     );
 
@@ -213,7 +248,7 @@ export default async function handler(
     if (sendCopy && process.env.AGENCY_EMAIL) {
       await sendEmailViaResend(
         process.env.AGENCY_EMAIL,
-        `[Copy] ${report.clientName} - Weekly Performance Report`,
+        `[Copy] ${clientName} - Weekly Performance Report`,
         emailHtml
       );
     }
