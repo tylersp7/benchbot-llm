@@ -82,48 +82,93 @@ function formatMetricsTable(metrics: any): string {
   `;
 }
 
-// Format insights as HTML
+// Convert markdown text to HTML with proper formatting
+function convertMarkdownToHtml(text: string): string {
+  /**
+   * REASONING:
+   * Properly converts markdown formatting to HTML for email compatibility
+   * Handles headers, bold text, bullet points, numbered lists
+   */
+  
+  if (!text || typeof text !== 'string') {
+    return '';
+  }
+  
+  return text
+    // Convert headers (### Header -> <h3>Header</h3>)
+    .replace(/^#{3}\s+(.+)$/gm, '<h3 style="color: #495057; margin: 20px 0 10px 0; font-size: 18px;">$1</h3>')
+    .replace(/^#{2}\s+(.+)$/gm, '<h2 style="color: #495057; margin: 25px 0 15px 0; font-size: 20px;">$1</h2>')
+    .replace(/^#{1}\s+(.+)$/gm, '<h1 style="color: #495057; margin: 30px 0 20px 0; font-size: 24px;">$1</h1>')
+    
+    // Convert bold text (**text** -> <strong>text</strong>)
+    .replace(/\*\*(.*?)\*\*/g, '<strong style="color: #333;">$1</strong>')
+    
+    // Convert numbered lists (1. item -> <li>item</li>)
+    .replace(/^(\d+\.)\s+(.+)$/gm, '<li style="margin: 8px 0; padding-left: 5px;">$2</li>')
+    
+    // Convert bullet points (- item -> <li>item</li>)
+    .replace(/^[-•]\s+(.+)$/gm, '<li style="margin: 8px 0; padding-left: 5px;">$1</li>')
+    
+    // Convert line breaks to HTML
+    .replace(/\n\n/g, '</p><p style="margin: 15px 0;">')
+    .replace(/\n/g, '<br>');
+}
+
+// Format insights as clean HTML
 function formatInsights(insights: string | string[]): string {
   /**
    * REASONING:
-   * Converts insights to formatted HTML
-   * Handles both string (old format) and array (new format) inputs
+   * Converts insights to formatted HTML without markdown artifacts
+   * Handles both string (with markdown) and array formats
    */
   
   // Handle array format (new JSON API)
   if (Array.isArray(insights)) {
+    if (insights.length === 0) {
+      return '<p style="margin: 10px 0; color: #6b7280;">No insights available</p>';
+    }
+    
     const listItems = insights
-      .map(insight => `<li style="margin: 10px 0;">${insight}</li>`)
+      .filter(insight => insight && insight.trim())
+      .map(insight => `<li style="margin: 10px 0; line-height: 1.6;">${insight.replace(/^\*\*(.+?)\*\*/, '<strong>$1</strong>')}</li>`)
       .join('');
-    return `<ul style="margin: 10px 0; padding-left: 20px;">${listItems}</ul>`;
+    return `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">${listItems}</ul>`;
   }
   
-  // Handle string format (legacy API)
-  if (typeof insights !== 'string') {
-    return '<p style="margin: 10px 0;">No insights available</p>';
+  // Handle string format (legacy API with potential markdown)
+  if (typeof insights !== 'string' || !insights.trim()) {
+    return '<p style="margin: 10px 0; color: #6b7280;">No insights available</p>';
   }
   
-  // Convert line breaks to HTML
-  const formatted = insights
-    .split('\n')
-    .map(line => {
-      // Convert bullet points to list items
-      if (line.trim().startsWith('-') || line.trim().startsWith('•')) {
-        return `<li style="margin: 5px 0;">${line.replace(/^[-•]\s*/, '')}</li>`;
-      }
-      // Convert numbered items to list items
-      if (/^\d+\.\s/.test(line.trim())) {
-        return `<li style="margin: 5px 0;">${line.replace(/^\d+\.\s*/, '')}</li>`;
-      }
-      // Regular paragraphs
-      return line.trim() ? `<p style="margin: 10px 0;">${line}</p>` : '';
-    })
-    .join('');
+  // Clean up the text and convert markdown
+  const cleanedInsights = insights
+    .trim()
+    // Remove duplicate headers like "### Key Insights:" if followed by "Key Insights"
+    .replace(/^#{1,3}\s*(Key Insights?):?\s*\n?Key Insights?\s*\n?/gim, '')
+    // Remove standalone "Key Insights" headers
+    .replace(/^Key Insights?\s*\n?/gim, '')
+    // Remove markdown headers at start if they're just "Key Insights"
+    .replace(/^#{1,3}\s*Key Insights?:?\s*\n?/gim, '')
+    .trim();
   
-  // Wrap list items in appropriate tags
-  return formatted.replace(/(<li.*?<\/li>\s*)+/g, (match) => {
-    return `<ul style="margin: 10px 0; padding-left: 20px;">${match}</ul>`;
+  if (!cleanedInsights) {
+    return '<p style="margin: 10px 0; color: #6b7280;">No insights available</p>';
+  }
+  
+  // Convert markdown to HTML and wrap in a container
+  const htmlContent = convertMarkdownToHtml(cleanedInsights);
+  
+  // Wrap list items in proper ul tags if they exist
+  const finalContent = htmlContent.replace(/(<li[^>]*>.*?<\/li>\s*)+/g, (match) => {
+    return `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">${match}</ul>`;
   });
+  
+  // Wrap in paragraph if no other block elements
+  if (!finalContent.includes('<ul>') && !finalContent.includes('<h1>') && !finalContent.includes('<h2>') && !finalContent.includes('<h3>')) {
+    return `<p style="margin: 15px 0; line-height: 1.6;">${finalContent}</p>`;
+  }
+  
+  return finalContent;
 }
 
 // Send email using native Node.js fetch (no external dependencies for MVP)
@@ -234,7 +279,7 @@ export default async function handler(
         ${report.executive_summary ? `
         <div style="background: #e8f5e8; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #28a745;">
           <h2 style="margin-top: 0; color: #495057;">Executive Summary</h2>
-          <p style="margin: 0; font-style: italic;">${report.executive_summary}</p>
+          <div style="margin: 0; font-style: italic; line-height: 1.6;">${convertMarkdownToHtml(report.executive_summary)}</div>
         </div>
         ` : ''}
         
@@ -242,7 +287,7 @@ export default async function handler(
         ${report.insights ? `
         <div style="background: white; padding: 20px; border: 1px solid #e9ecef; border-radius: 10px; margin-bottom: 30px;">
           <h2 style="margin-top: 0; color: #495057;">Key Insights</h2>
-          ${formatInsights(report.insights)}
+          <div style="color: #333;">${formatInsights(report.insights)}</div>
         </div>
         ` : ''}
         
@@ -250,12 +295,12 @@ export default async function handler(
         ${report.recommendations ? `
         <div style="background: #fff3cd; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #ffc107;">
           <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
-          ${Array.isArray(report.recommendations) ? 
-            `<ul style="margin: 10px 0; padding-left: 20px;">
-              ${report.recommendations.map(rec => `<li style="margin: 10px 0;">${rec}</li>`).join('')}
+          <div style="color: #333;">${Array.isArray(report.recommendations) ? 
+            `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: decimal;">
+              ${report.recommendations.map((rec: string) => `<li style="margin: 10px 0; line-height: 1.6;">${rec.replace(/^\*\*(.+?)\*\*/, '<strong>$1</strong>')}</li>`).join('')}
             </ul>` :
             formatInsights(report.recommendations)
-          }
+          }</div>
         </div>
         ` : ''}
         
@@ -277,7 +322,14 @@ export default async function handler(
     // Generate comprehensive PDF attachment
     let pdfAttachment = null;
     try {
-      const pdfResponse = await fetch(`${process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : 'http://localhost:3000'}/api/generate-pdf-report`, {
+      // Construct the correct URL for PDF generation
+      const baseUrl = process.env.VERCEL_URL 
+        ? `https://${process.env.VERCEL_URL}` 
+        : process.env.NODE_ENV === 'production'
+        ? 'https://localhost:3000'  // This should be replaced with actual production URL
+        : 'http://localhost:3000';
+        
+      const pdfResponse = await fetch(`${baseUrl}/api/generate-pdf-report`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ report })
