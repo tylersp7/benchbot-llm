@@ -107,15 +107,36 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             return value.toLocaleString();
           };
           
-          const changeColor = change >= 0 ? '#10b981' : '#ef4444';
-          const changeSymbol = change >= 0 ? '+' : '';
+          // Calculate percentage change if not already provided as percentage
+          let changeValue = change;
+          let changeText = '';
+          
+          if (typeof change === 'string' && change.includes('%')) {
+            // Already formatted as percentage
+            changeText = change;
+          } else if (typeof change === 'number') {
+            // Calculate percentage change: ((current - previous) / previous) * 100
+            if (previous !== 0) {
+              const calculatedChange = ((current - previous) / previous) * 100;
+              changeValue = calculatedChange;
+              const changeSymbol = calculatedChange >= 0 ? '+' : '';
+              changeText = `${changeSymbol}${calculatedChange.toFixed(1)}%`;
+            } else {
+              changeText = current > 0 ? '+100.0%' : '0.0%';
+            }
+          } else {
+            // Fallback
+            changeText = String(change);
+          }
+          
+          const changeColor = changeValue >= 0 ? '#10b981' : '#ef4444';
           
           return `
             <tr>
               <td style="padding: 10px; border-bottom: 1px solid #eee;">${key}</td>
               <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${formatValue(current, key)}</td>
               <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">${formatValue(previous, key)}</td>
-              <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; color: ${changeColor}; font-weight: bold;">${changeSymbol}${change.toFixed(1)}%</td>
+              <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; color: ${changeColor}; font-weight: bold;">${changeText}</td>
             </tr>`;
         }).join('');
       
@@ -205,36 +226,112 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 </body>
 </html>`;
 
-    // Generate PDF if report data is available
+    // Generate PDF inline to avoid Vercel deployment protection issues
     let pdfBuffer = null;
     try {
-      // Construct proper URL for PDF generation
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
-                     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+      // Import jsPDF dynamically to avoid SSR issues
+      const jsPDF = (await import('jspdf')).default;
       
-      // Create AbortController for timeout
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      // Create PDF document
+      const doc = new jsPDF();
       
-      const pdfResponse = await fetch(`${baseUrl}/api/generate-pdf-report`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'User-Agent': 'BenchBot-Internal/1.0'
-        },
-        body: JSON.stringify({ report }),
-        signal: controller.signal
-      });
+      // Set up colors
+      const primaryColor: [number, number, number] = [79, 70, 229]; // Indigo-600
+      const textColor: [number, number, number] = [31, 41, 55]; // Gray-900
+      const lightGray: [number, number, number] = [107, 114, 128]; // Gray-500
       
-      clearTimeout(timeoutId);
+      // Header
+      doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.rect(0, 0, 210, 40, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(24);
+      doc.text('BenchBot Performance Report', 105, 20, { align: 'center' });
+      doc.setFontSize(12);
+      doc.text(`${clientName} - ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`, 105, 30, { align: 'center' });
       
-      if (pdfResponse.ok) {
-        pdfBuffer = await pdfResponse.arrayBuffer();
-        console.log('PDF generated successfully, size:', pdfBuffer.byteLength);
-      } else {
-        const errorText = await pdfResponse.text();
-        console.log('PDF generation failed with status:', pdfResponse.status, errorText);
+      // Reset text color
+      doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+      
+      // Executive Summary
+      let y = 50;
+      if (report.executive_summary) {
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('Executive Summary', 20, y);
+        
+        y += 10;
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'normal');
+        const summaryLines = doc.splitTextToSize(report.executive_summary, 170);
+        doc.text(summaryLines, 20, y);
+        y += summaryLines.length * 5 + 15;
       }
+      
+      // Key Insights
+      if (formattedInsights && y < 250) {
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('Key Insights', 20, y);
+        
+        y += 10;
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'normal');
+        
+        // Convert HTML list items back to simple text
+        const insights = formattedInsights.split('</li><li>').map(insight => 
+          insight.replace(/<[^>]*>/g, '').trim()
+        ).filter(Boolean);
+        
+        insights.forEach((insight) => {
+          const bulletText = `• ${insight}`;
+          const lines = doc.splitTextToSize(bulletText, 170);
+          doc.text(lines, 20, y);
+          y += lines.length * 5 + 5;
+        });
+        y += 10;
+      }
+      
+      // Strategic Recommendations
+      if (formattedRecommendations && y < 250) {
+        if (y > 240) {
+          doc.addPage();
+          y = 20;
+        }
+        
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('Strategic Recommendations', 20, y);
+        
+        y += 10;
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'normal');
+        
+        // Convert HTML list items back to simple text
+        const recommendations = formattedRecommendations.split('</li><li>').map(rec => 
+          rec.replace(/<[^>]*>/g, '').trim()
+        ).filter(Boolean);
+        
+        recommendations.forEach((rec, index) => {
+          const recText = `${index + 1}. ${rec}`;
+          const lines = doc.splitTextToSize(recText, 170);
+          doc.text(lines, 20, y);
+          y += lines.length * 5 + 5;
+        });
+      }
+      
+      // Footer
+      const footerY = 280;
+      doc.setFontSize(10);
+      doc.setTextColor(lightGray[0], lightGray[1], lightGray[2]);
+      doc.text('BenchBot | AI-Powered Marketing Intelligence', 105, footerY, { align: 'center' });
+      doc.text(`Report ID: rpt_${Date.now()}_${clientName.toLowerCase().replace(/[^a-z0-9]/g, '')}`, 105, footerY + 5, { align: 'center' });
+      doc.text('Generated automatically in 60 seconds', 105, footerY + 10, { align: 'center' });
+      
+      // Convert to buffer
+      const pdfOutput = doc.output('arraybuffer');
+      pdfBuffer = Buffer.from(pdfOutput);
+      
+      console.log('PDF generated inline successfully, size:', pdfBuffer.byteLength);
     } catch (error) {
       console.log('PDF generation failed, continuing without attachment:', error);
     }
