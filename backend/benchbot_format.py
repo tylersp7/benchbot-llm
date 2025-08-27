@@ -11,8 +11,23 @@ __all__ = [
 ]
 
 # Optional map: label -> formatting rule
-_CURRENCY_METRICS = {"Spend", "CPL", "CPA", "Cost", "Cost per Lead", "Cost per Acquisition"}
+_CURRENCY_METRICS = {"Spend", "CPL", "CPA", "CPC", "CPM", "Cost", "Cost per Lead", "Cost per Acquisition", "Cost per Click", "Cost per Mille"}
 _PERCENT_METRICS = {"CTR", "CVR", "Conversion Rate", "Click-Through Rate"}
+
+# Metric definitions
+METRIC_DEFINITIONS = {
+    "Spend": "Total advertising spend",
+    "Impressions": "Number of times ads were shown",
+    "Clicks": "Number of clicks on ads",
+    "Leads": "Number of leads generated",
+    "Conversions": "Number of conversions/sales",
+    "CTR": "Click-Through Rate (Clicks ÷ Impressions)",
+    "CVR": "Conversion Rate (Conversions ÷ Clicks)",
+    "CPL": "Cost Per Lead (Spend ÷ Leads)",
+    "CPA": "Cost Per Acquisition (Spend ÷ Conversions)",
+    "CPC": "Cost Per Click (Spend ÷ Clicks)",
+    "CPM": "Cost Per Mille/Thousand Impressions (Spend ÷ Impressions × 1000)"
+}
 
 def pct(cur: float, prev: float):
     try:
@@ -23,12 +38,38 @@ def pct(cur: float, prev: float):
         return None
 
 def build_high_level(this_kpis: Dict[str, float], prev_kpis: Dict[str, float]) -> List[MetricDelta]:
-    ordered = ["Spend","Impressions","Clicks","Leads","Conversions","CPL","CVR","CPA","CTR"]
+    ordered = ["Spend","Impressions","Clicks","Leads","Conversions","CPL","CVR","CPA","CPC","CPM","CTR"]
     out = []
     for label in ordered:
         cur = float(this_kpis.get(label, 0) or 0)
         prv = float(prev_kpis.get(label, 0) or 0)
-        out.append(MetricDelta(label=label, current=cur, previous=prv, pct_change=pct(cur, prv)))
+        pct_change = pct(cur, prv)
+        
+        # Determine confidence based on sample size (for conversion-based metrics)
+        confidence = "high"
+        if label in ["Conversions", "CVR", "CPA"]:
+            if cur < 20:
+                confidence = "low"
+            elif cur < 50:
+                confidence = "medium"
+        
+        # Determine trend direction
+        trend_direction = "flat"
+        if pct_change is not None:
+            if pct_change > 5:
+                trend_direction = "up"
+            elif pct_change < -5:
+                trend_direction = "down"
+        
+        out.append(MetricDelta(
+            label=label, 
+            current=cur, 
+            previous=prv, 
+            pct_change=pct_change,
+            definition=METRIC_DEFINITIONS.get(label),
+            confidence=confidence,
+            trend_direction=trend_direction
+        ))
     return out
 
 def _fmt_num(x) -> str:
@@ -94,21 +135,67 @@ def render_markdown(report, include_charts: bool = True) -> str:
     lines.append(f"# BenchBot Report for {report.client_name}")
     lines.append("")
     lines.append(f"**Period:** {report.period_label}")
+    
+    # Add period dates and timezone if available
+    if hasattr(report, 'period_dates') and report.period_dates:
+        lines.append(f"**Current Period:** {report.period_dates.get('current', 'N/A')}")
+        lines.append(f"**Previous Period:** {report.period_dates.get('previous', 'N/A')}")
+    
+    if hasattr(report, 'timezone') and report.timezone:
+        lines.append(f"**Timezone:** {report.timezone}")
+    
+    if hasattr(report, 'data_freshness') and report.data_freshness:
+        lines.append(f"*{report.data_freshness}*")
+    
     lines.append("")
+
+    # Data Warnings (if any)
+    if hasattr(report, 'data_warnings') and report.data_warnings:
+        lines.append("## ⚠️ Data Warnings")
+        lines.append("")
+        for warning in report.data_warnings:
+            emoji = "🔴" if warning.severity == "high" else "🟡" if warning.severity == "medium" else "🟢"
+            lines.append(f"{emoji} **{warning.message}**")
+            if warning.affected_metrics:
+                lines.append(f"   *Affects: {', '.join(warning.affected_metrics)}*")
+        lines.append("")
 
     # KPI Summary (Current vs Prior)
     notes: List[str] = []
     if report.high_level:
         lines.append("## KPI Summary (Current vs Prior)")
         lines.append("")
-        lines.append("| Metric | Current | Prior | Δ |")
-        lines.append("|--------|---------|-------|---|")
+        lines.append("| Metric | Definition | Current | Prior | Δ | Confidence |")
+        lines.append("|--------|------------|---------|-------|---|------------|")
         for m in report.high_level:
             name = m.label
+            definition = m.definition[:30] + "..." if m.definition and len(m.definition) > 30 else (m.definition or "")
             cur  = _fmt_value(name, m.current)
             prv  = _fmt_value(name, m.previous)
             delt = _fmt_delta(m.pct_change)
-            lines.append(f"| {name} | {cur} | {prv} | {delt} |")
+            
+            # Add color and direction indicators
+            if m.trend_direction == "up":
+                # For cost metrics, up is bad (red), for volume metrics, up is good (green)
+                if name in ["CPL", "CPA", "CPC", "CPM"]:
+                    delt = f"↑ {delt}"  # Cost up is bad
+                else:
+                    delt = f"↑ {delt}"  # Volume up is good
+            elif m.trend_direction == "down":
+                if name in ["CPL", "CPA", "CPC", "CPM"]:
+                    delt = f"↓ {delt}"  # Cost down is good
+                else:
+                    delt = f"↓ {delt}"  # Volume down is bad
+                    
+            confidence = m.confidence if hasattr(m, 'confidence') else "high"
+            if confidence == "low":
+                confidence = "⚠️ Low"
+            elif confidence == "medium":
+                confidence = "Medium"
+            else:
+                confidence = "High"
+                
+            lines.append(f"| {name} | {definition} | {cur} | {prv} | {delt} | {confidence} |")
             if m.note:
                 notes.append(f"- **{name}**: {m.note}")
         lines.append("")
@@ -117,6 +204,17 @@ def render_markdown(report, include_charts: bool = True) -> str:
             lines.extend(notes)
             lines.append("")
 
+    # Why Spend Changed section
+    if hasattr(report, 'spend_change_analysis') and report.spend_change_analysis:
+        lines.append("## 💡 Why Spend Changed")
+        lines.append("")
+        for reason in report.spend_change_analysis:
+            likelihood_emoji = "✅" if reason.likelihood == "confirmed" else "🔵" if reason.likelihood == "likely" else "⚪"
+            lines.append(f"{likelihood_emoji} **{reason.reason}** ({reason.likelihood})")
+            if reason.details:
+                lines.append(f"   *{reason.details}*")
+        lines.append("")
+    
     # Executive Summary (parse and format subsections)
     if getattr(report, "interpretation", None):
         lines.append("## Executive Summary")
@@ -195,6 +293,13 @@ def render_markdown(report, include_charts: bool = True) -> str:
             for a in mp.alerts:
                 lines.append(f"- {a}")
             lines.append("")
+    
+    # Analyst Notes section
+    if hasattr(report, 'analyst_notes') and report.analyst_notes:
+        lines.append("## 📝 Analyst Notes")
+        lines.append("")
+        lines.append(report.analyst_notes)
+        lines.append("")
 
     return "\n".join(lines).strip()
 

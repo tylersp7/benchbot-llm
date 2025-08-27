@@ -2,6 +2,9 @@ import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import MetricTable from "../components/MetricTable";
+import DataWarnings from "../components/DataWarnings";
+import SpendChangeAnalysis from "../components/SpendChangeAnalysis";
 
 const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
 
@@ -28,6 +31,7 @@ export default function UploadPage() {
   const [clientName, setClientName] = useState("Acme Co");
   const [topChannels, setTopChannels] = useState<number>(3);
   const [rankBy, setRankBy] = useState<string>("spend");
+  const [analystNotes, setAnalystNotes] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);   // markdown
   const [pdfB64, setPdfB64] = useState<string | null>(null);     // base64 PDF from bundle
@@ -37,6 +41,7 @@ export default function UploadPage() {
   const [dataQuality, setDataQuality] = useState<any>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [charts, setCharts] = useState<any>(null);
+  const [reportData, setReportData] = useState<any>(null);  // Full report data for enhanced components
 
   const handleUpload = async () => {
     if (!file) return;
@@ -55,6 +60,9 @@ export default function UploadPage() {
     formData.append("file", file);
     formData.append("client_name", clientName || "Test Client");
     formData.append("user", "test-user");
+    if (analystNotes) {
+      formData.append("analyst_notes", analystNotes);
+    }
 
     try {
       const qs = new URLSearchParams({ format: "bundle", rank_by: rankBy });
@@ -89,9 +97,15 @@ export default function UploadPage() {
       }
 
       // Handle response data
-      if (data?.report?.markdown || data?.markdown) {
-        setSummary(data.report?.markdown || data.markdown);
+      if (data?.report) {
+        setReportData(data.report);  // Store full report data
+        if (data.report.markdown) {
+          setSummary(data.report.markdown);
+        }
+      } else if (data?.markdown) {
+        setSummary(data.markdown);
       }
+      
       if (data?.pdf_b64) setPdfB64(data.pdf_b64);
       if (data?.filename) setFilename(data.filename);
       
@@ -183,6 +197,20 @@ export default function UploadPage() {
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
+      </div>
+
+      {/* Analyst Notes Section */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-gray-700">Analyst Notes (Optional)</label>
+        <textarea
+          placeholder="Add context about campaign changes, known issues, or other relevant information..."
+          value={analystNotes}
+          onChange={(e) => setAnalystNotes(e.target.value)}
+          className="w-full border rounded-lg p-3 min-h-[100px] text-sm resize-y"
+        />
+        <p className="text-xs text-gray-500">
+          These notes will be included in the report for additional context.
+        </p>
       </div>
 
       {/* Enhanced File Upload with Drag & Drop */}
@@ -290,11 +318,43 @@ export default function UploadPage() {
         </div>
       )}
 
+      {/* Enhanced Report Display with new components */}
+      {reportData && (
+        <div className="space-y-6">
+          {/* Data Warnings */}
+          {reportData.data_warnings && reportData.data_warnings.length > 0 && (
+            <DataWarnings warnings={reportData.data_warnings} />
+          )}
+          
+          {/* Spend Change Analysis */}
+          {reportData.spend_change_analysis && reportData.spend_change_analysis.length > 0 && (
+            <SpendChangeAnalysis reasons={reportData.spend_change_analysis} />
+          )}
+          
+          {/* Enhanced Metrics Table */}
+          {reportData.high_level && (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">KPI Summary</h3>
+              {reportData.period_dates && (
+                <div className="text-sm text-gray-600 mb-4 space-y-1">
+                  <div>📅 Current: {reportData.period_dates.current}</div>
+                  <div>📅 Previous: {reportData.period_dates.previous}</div>
+                  {reportData.data_freshness && (
+                    <div className="italic">🕐 {reportData.data_freshness}</div>
+                  )}
+                </div>
+              )}
+              <MetricTable metrics={reportData.high_level} />
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Report Display */}
       {summary && (
-        <div className="p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+        <div className="p-6 bg-white border border-gray-200 rounded-lg shadow-sm mt-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-gray-800">📈 Performance Report</h2>
+            <h2 className="text-xl font-bold text-gray-800">📈 Full Report</h2>
             {pdfB64 && (
               <button
                 onClick={handleDownloadPdf}
