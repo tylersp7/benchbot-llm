@@ -8,7 +8,14 @@
     "start": "next start",
     "lint": "next lint",
     "test": "jest --watch",
-    "test:ci": "jest"
+    "test:ci": "jest --ci --coverage --watchAll=false",
+    "test:unit": "jest __tests__/unit --coverage",
+    "test:integration": "jest __tests__/integration --testTimeout=30000",
+    "test:e2e": "jest __tests__/e2e --testTimeout=60000",
+    "test:production": "jest __tests__/production --testTimeout=60000",
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "test:smoke": "jest __tests__/production/smoke --testTimeout=30000",
+    "test:health": "jest __tests__/production/health --testTimeout=15000"
   },
   "dependencies": {
     "formidable": "^3.5.1",
@@ -36,8 +43,20 @@
   "devDependencies": {
     "@testing-library/jest-dom": "^6.8.0",
     "@testing-library/react": "^14.3.1",
+    "@testing-library/user-event": "^14.5.2",
     "jest": "^29.7.0",
-    "jest-environment-jsdom": "^29.7.0"
+    "jest-environment-jsdom": "^29.7.0",
+    "jest-environment-node": "^29.7.0",
+    "nock": "^13.5.4",
+    "supertest": "^7.0.0",
+    "msw": "^2.2.1",
+    "@types/supertest": "^6.0.2",
+    "whatwg-fetch": "^3.6.20",
+    "jest-html-reporters": "^3.1.7",
+    "jest-junit": "^16.0.0",
+    "@types/jest": "^29.5.12",
+    "node-mocks-http": "^1.14.1",
+    "@types/node-mocks-http": "^1.8.4"
   },
   "engines": {
     "node": ">=18.0.0"
