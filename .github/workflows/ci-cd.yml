@@ -1,0 +1,458 @@
+name: BenchBot CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Run production health checks every 4 hours
+    - cron: '0 */4 * * *'
+
+env:
+  NODE_VERSION: '18'
+  
+jobs:
+  # =====================================================
+  # UNIT AND INTEGRATION TESTS
+  # =====================================================
+  test:
+    runs-on: ubuntu-latest
+    name: 'Test Suite'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+        
+    - name: Install dependencies
+      working-directory: frontend
+      run: npm ci
+      
+    - name: Run linting
+      working-directory: frontend
+      run: npm run lint
+      
+    - name: Run unit tests
+      working-directory: frontend
+      run: npm run test:unit
+      env:
+        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        
+    - name: Run integration tests
+      working-directory: frontend
+      run: npm run test:integration
+      env:
+        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        AGENCY_EMAIL: ${{ secrets.AGENCY_EMAIL }}
+        
+    - name: Generate test coverage report
+      working-directory: frontend
+      run: npm run test:ci
+      env:
+        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        
+    - name: Upload coverage reports to Codecov
+      uses: codecov/codecov-action@v3
+      with:
+        directory: ./frontend/coverage
+        fail_ci_if_error: false
+        
+    - name: Comment PR with test results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const path = require('path');
+          
+          try {
+            const testResultsPath = path.join('frontend', 'coverage', 'lcov-report', 'index.html');
+            if (fs.existsSync(testResultsPath)) {
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: '✅ Test suite passed! Coverage report generated.'
+              });
+            }
+          } catch (error) {
+            console.log('Could not post test results comment:', error);
+          }
+
+  # =====================================================
+  # BUILD AND DEPLOY
+  # =====================================================
+  build:
+    runs-on: ubuntu-latest
+    name: 'Build Application'
+    needs: test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+        
+    - name: Install dependencies
+      working-directory: frontend
+      run: npm ci
+      
+    - name: Build application
+      working-directory: frontend
+      run: npm run build
+      env:
+        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+        
+    - name: Check build output
+      working-directory: frontend
+      run: |
+        if [ ! -d ".next" ]; then
+          echo "❌ Build failed - .next directory not found"
+          exit 1
+        fi
+        echo "✅ Build successful"
+        
+    - name: Upload build artifacts
+      if: github.ref == 'refs/heads/main'
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-files
+        path: frontend/.next
+        retention-days: 1
+
+  # =====================================================
+  # DEPLOYMENT (Only on main branch)
+  # =====================================================
+  deploy:
+    runs-on: ubuntu-latest
+    name: 'Deploy to Production'
+    needs: [test, build]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Deploy to Vercel
+      uses: amondnet/vercel-action@v25
+      with:
+        vercel-token: ${{ secrets.VERCEL_TOKEN }}
+        vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+        vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+        working-directory: frontend
+        vercel-args: '--prod'
+        
+    - name: Get deployment URL
+      id: deployment
+      run: |
+        echo "DEPLOYMENT_URL=https://benchbot.vercel.app" >> $GITHUB_OUTPUT
+        
+    - name: Wait for deployment
+      run: |
+        echo "⏳ Waiting for deployment to be ready..."
+        sleep 60
+        
+    - name: Notify deployment success
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const deploymentUrl = '${{ steps.deployment.outputs.DEPLOYMENT_URL }}';
+          
+          if (context.eventName === 'push') {
+            github.rest.repos.createCommitComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: context.sha,
+              body: `🚀 Successfully deployed to production: ${deploymentUrl}`
+            });
+          }
+
+  # =====================================================
+  # POST-DEPLOYMENT SMOKE TESTS
+  # =====================================================
+  smoke-test:
+    runs-on: ubuntu-latest
+    name: 'Production Smoke Tests'
+    needs: deploy
+    if: github.ref == 'refs/heads/main' || github.event_name == 'schedule'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+        
+    - name: Install dependencies
+      working-directory: frontend
+      run: npm ci
+      
+    - name: Run production smoke tests
+      working-directory: frontend
+      run: npm run test:smoke
+      env:
+        NODE_ENV: production
+        TEST_ENVIRONMENT: production
+        PRODUCTION_BASE_URL: https://benchbot.vercel.app
+        PRODUCTION_API_KEY: ${{ secrets.PRODUCTION_API_KEY }}
+        PRODUCTION_TEST_EMAIL: ${{ secrets.PRODUCTION_TEST_EMAIL }}
+        
+    - name: Run production health checks
+      working-directory: frontend
+      run: npm run test:health
+      env:
+        NODE_ENV: production
+        TEST_ENVIRONMENT: production
+        PRODUCTION_BASE_URL: https://benchbot.vercel.app
+        
+    - name: Notify smoke test results
+      if: failure()
+      uses: actions/github-script@v7
+      with:
+        script: |
+          github.rest.issues.create({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            title: '🚨 Production Smoke Tests Failed',
+            body: `
+              ## Production Issue Detected
+              
+              The post-deployment smoke tests failed on commit ${context.sha}.
+              
+              **Deployment URL:** https://benchbot.vercel.app
+              **Workflow:** ${context.workflow}
+              **Run ID:** ${context.runId}
+              
+              Please investigate immediately.
+              
+              ### Next Steps:
+              1. Check the [workflow logs](https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})
+              2. Verify production environment
+              3. Consider rolling back if critical functionality is broken
+              
+              /cc @${context.actor}
+            `,
+            labels: ['bug', 'production', 'urgent']
+          });
+
+  # =====================================================
+  # SCHEDULED HEALTH MONITORING
+  # =====================================================
+  health-monitor:
+    runs-on: ubuntu-latest
+    name: 'Health Monitoring'
+    if: github.event_name == 'schedule'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+        
+    - name: Install dependencies
+      working-directory: frontend
+      run: npm ci
+      
+    - name: Run continuous health checks
+      working-directory: frontend
+      run: npm run test:health
+      env:
+        NODE_ENV: production
+        TEST_ENVIRONMENT: production
+        PRODUCTION_BASE_URL: https://benchbot.vercel.app
+        
+    - name: Create health report
+      if: always()
+      run: |
+        echo "## Health Check Report - $(date)" > health-report.md
+        echo "" >> health-report.md
+        echo "**Status:** $([ $? -eq 0 ] && echo "✅ Healthy" || echo "❌ Unhealthy")" >> health-report.md
+        echo "**Timestamp:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> health-report.md
+        echo "**Environment:** Production" >> health-report.md
+        echo "" >> health-report.md
+        cat health-report.md
+        
+    - name: Upload health report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: health-report-${{ github.run_id }}
+        path: health-report.md
+        retention-days: 7
+        
+    - name: Alert on health check failure
+      if: failure()
+      uses: actions/github-script@v7
+      with:
+        script: |
+          github.rest.issues.create({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            title: '🚨 Production Health Check Failed',
+            body: `
+              ## Health Check Alert
+              
+              Scheduled health monitoring detected an issue with the production system.
+              
+              **Time:** ${new Date().toISOString()}
+              **Environment:** Production (https://benchbot.vercel.app)
+              **Check Type:** Automated Health Monitoring
+              
+              ### Immediate Actions Required:
+              1. Check system status and availability
+              2. Verify external service dependencies (OpenAI, Resend)
+              3. Review recent deployments for potential issues
+              4. Check for any ongoing incidents or maintenance
+              
+              ### Logs:
+              [View workflow run](https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})
+              
+              This is an automated alert from the health monitoring system.
+            `,
+            labels: ['production', 'health-check', 'monitoring', 'urgent']
+          });
+
+  # =====================================================
+  # SECURITY SCANNING
+  # =====================================================
+  security:
+    runs-on: ubuntu-latest
+    name: 'Security Scan'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Run npm audit
+      working-directory: frontend
+      run: |
+        npm audit --audit-level=high --production
+      continue-on-error: true
+      
+    - name: Run security scan with CodeQL
+      if: github.ref == 'refs/heads/main'
+      uses: github/codeql-action/init@v3
+      with:
+        languages: typescript, javascript
+        
+    - name: Autobuild
+      if: github.ref == 'refs/heads/main'
+      uses: github/codeql-action/autobuild@v3
+      
+    - name: Perform CodeQL Analysis
+      if: github.ref == 'refs/heads/main'
+      uses: github/codeql-action/analyze@v3
+
+  # =====================================================
+  # PERFORMANCE MONITORING
+  # =====================================================
+  performance:
+    runs-on: ubuntu-latest
+    name: 'Performance Check'
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        
+    - name: Install Lighthouse CI
+      run: npm install -g @lhci/cli@0.12.x
+      
+    - name: Run Lighthouse CI
+      run: |
+        lhci autorun
+      env:
+        LHCI_GITHUB_APP_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        LHCI_TARGET_URL: https://benchbot.vercel.app
+        
+    - name: Upload Lighthouse results
+      uses: actions/upload-artifact@v4
+      with:
+        name: lighthouse-results
+        path: .lighthouseci
+        retention-days: 7
+
+  # =====================================================
+  # NOTIFICATION SUMMARY
+  # =====================================================
+  notify-completion:
+    runs-on: ubuntu-latest
+    name: 'Pipeline Summary'
+    needs: [test, build, deploy, smoke-test]
+    if: always() && github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Create pipeline summary
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const jobs = [
+            { name: 'Test', status: '${{ needs.test.result }}' },
+            { name: 'Build', status: '${{ needs.build.result }}' },
+            { name: 'Deploy', status: '${{ needs.deploy.result }}' },
+            { name: 'Smoke Test', status: '${{ needs.smoke-test.result }}' }
+          ];
+          
+          const statusEmoji = {
+            'success': '✅',
+            'failure': '❌',
+            'cancelled': '⏹️',
+            'skipped': '⏭️'
+          };
+          
+          let summary = '## 🤖 BenchBot Pipeline Summary\\n\\n';
+          
+          jobs.forEach(job => {
+            const emoji = statusEmoji[job.status] || '❓';
+            summary += `${emoji} **${job.name}:** ${job.status}\\n`;
+          });
+          
+          const overallStatus = jobs.every(job => job.status === 'success') ? '✅ SUCCESS' : '❌ FAILED';
+          summary += `\\n### Overall Status: ${overallStatus}`;
+          
+          if (context.eventName === 'push') {
+            github.rest.repos.createCommitComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: context.sha,
+              body: summary
+            });
+          }
+
+# =====================================================
+# WORKFLOW CONFIGURATION
+# =====================================================
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true

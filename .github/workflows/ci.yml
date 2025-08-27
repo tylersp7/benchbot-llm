@@ -1,10 +1,38 @@
-name: Full Stack CI
+name: BenchBot CI/CD Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, develop ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, develop ]
+  schedule:
+    # Run production health checks every 4 hours
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      test_environment:
+        description: 'Test environment to run against'
+        required: false
+        default: 'development'
+        type: choice
+        options:
+        - development
+        - production
+      test_suite:
+        description: 'Test suite to run'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+        - unit
+        - integration
+        - e2e
+        - production
+        - all
+
+env:
+  NODE_VERSION: '18'
+  PYTHON_VERSION: '3.11'
 
 jobs:
   changes:
@@ -12,6 +40,8 @@ jobs:
     outputs:
       frontend: ${{ steps.changes.outputs.frontend }}
       backend: ${{ steps.changes.outputs.backend }}
+      tests: ${{ steps.changes.outputs.tests }}
+      workflows: ${{ steps.changes.outputs.workflows }}
     steps:
     - uses: actions/checkout@v4
     - uses: dorny/paths-filter@v2
@@ -22,12 +52,23 @@ jobs:
             - 'frontend/**'
           backend:
             - 'backend/**'
+          tests:
+            - 'frontend/__tests__/**'
+            - 'frontend/jest.config.js'
+            - 'frontend/jest.setup.js'
+          workflows:
+            - '.github/workflows/**'
 
-  frontend-test:
+  frontend-tests:
+    name: Frontend Tests
     needs: changes
-    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    if: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.tests == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     
+    strategy:
+      matrix:
+        test-suite: [unit, integration, e2e]
+        
     defaults:
       run:
         working-directory: frontend
@@ -39,22 +80,52 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
+        node-version: ${{ env.NODE_VERSION }}
         cache: 'npm'
         cache-dependency-path: frontend/package-lock.json
         
     - name: Install dependencies
       run: npm ci
       
-    - name: Run linting
+    - name: Run ESLint
+      if: matrix.test-suite == 'unit'
       run: npm run lint
       
-    - name: Build application
-      run: npm run build
+    - name: Type check
+      if: matrix.test-suite == 'unit'
+      run: npx tsc --noEmit
+      
+    - name: Run frontend tests
+      run: npm run test:${{ matrix.test-suite }}
+      env:
+        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        NODE_ENV: test
+        
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: frontend-test-results-${{ matrix.test-suite }}
+        path: |
+          frontend/coverage/
+          frontend/test-results/
+        retention-days: 30
+        
+    - name: Upload coverage to Codecov
+      if: matrix.test-suite == 'unit'
+      uses: codecov/codecov-action@v4
+      with:
+        directory: frontend/coverage/
+        flags: frontend
+        name: frontend-coverage
+        fail_ci_if_error: false
+        token: ${{ secrets.CODECOV_TOKEN }}
 
-  backend-test:
+  backend-tests:
+    name: Backend Tests
     needs: changes
-    if: ${{ needs.changes.outputs.backend == 'true' }}
+    if: ${{ needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     
     defaults:
@@ -66,63 +137,300 @@ jobs:
       uses: actions/checkout@v4
       
     - name: Setup Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
-        python-version: '3.11'
+        python-version: ${{ env.PYTHON_VERSION }}
         cache: 'pip'
         cache-dependency-path: backend/requirements.txt
         
+    - name: Check if backend exists
+      id: backend-check
+      run: |
+        cd ..
+        if [ -d "backend" ]; then
+          echo "exists=true" >> $GITHUB_OUTPUT
+        else
+          echo "exists=false" >> $GITHUB_OUTPUT
+        fi
+        
     - name: Install dependencies
+      if: steps.backend-check.outputs.exists == 'true'
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install black isort flake8
+        if [ -f requirements-test.txt ]; then
+          pip install -r requirements-test.txt
+        else
+          pip install pytest pytest-cov black isort flake8
+        fi
         
-    - name: Run formatting checks
+    - name: Run code formatting checks
+      if: steps.backend-check.outputs.exists == 'true'
       run: |
         black --check . || echo "Warning: Code formatting issues found"
         isort --check-only . || echo "Warning: Import sorting issues found"
         
     - name: Run linting
+      if: steps.backend-check.outputs.exists == 'true'
       run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
       
-    - name: Test imports
+    - name: Test critical imports
+      if: steps.backend-check.outputs.exists == 'true'
       run: |
         python -c "
-        from benchbot_api import app
-        from benchbot_schema import ClientReportV1
-        from benchbot_format import build_high_level
-        print('✓ All critical imports working')
+        try:
+            from benchbot_api import app
+            from benchbot_schema import ClientReportV1
+            from benchbot_format import build_high_level
+            print('✓ All critical imports working')
+        except ImportError as e:
+            print(f'✗ Import error: {e}')
+            exit(1)
+        except Exception as e:
+            print(f'✗ Unexpected error: {e}')
+            exit(1)
         "
+        
+    - name: Run backend tests
+      if: steps.backend-check.outputs.exists == 'true'
+      env:
+        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        PYTHONPATH: .
+      run: |
+        if [ -f "run_tests.sh" ]; then
+          chmod +x run_tests.sh
+          ./run_tests.sh
+        elif command -v pytest &> /dev/null; then
+          python -m pytest --cov=. --cov-report=xml --cov-report=html
+        else
+          echo "No backend tests found, running smoke tests"
+          python -c "
+          import sys
+          sys.path.insert(0, '.')
+          
+          # Test basic functionality
+          try:
+              from benchbot_api import app
+              print('✓ API module loads successfully')
+              
+              from benchbot_schema import ClientReportV1
+              print('✓ Schema module loads successfully')
+              
+              from benchbot_format import build_high_level
+              print('✓ Format module loads successfully')
+              
+              print('✓ All backend smoke tests passed')
+          except Exception as e:
+              print(f'✗ Backend smoke test failed: {e}')
+              sys.exit(1)
+          "
+        fi
+        
+    - name: Upload backend test results
+      if: always() && steps.backend-check.outputs.exists == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-test-results
+        path: |
+          backend/coverage/
+          backend/test-results/
+          backend/htmlcov/
+        retention-days: 30
 
-  integration-test:
-    needs: [changes, frontend-test, backend-test]
-    if: always() && (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true')
+  # Production health checks
+  production-health:
+    name: Production Health Checks
     runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.test_environment == 'production')
     
-    services:
-      backend:
-        image: python:3.11-slim
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+        
+    - name: Install dependencies
+      working-directory: frontend
+      run: npm ci
+      
+    - name: Run production smoke tests
+      working-directory: frontend
+      env:
+        PRODUCTION_BASE_URL: ${{ secrets.PRODUCTION_BASE_URL || 'https://benchbot.vercel.app' }}
+        PRODUCTION_API_KEY: ${{ secrets.PRODUCTION_API_KEY }}
+        NODE_ENV: production
+        TEST_ENVIRONMENT: production
+      run: npm run test:smoke
+      
+    - name: Run production health checks
+      working-directory: frontend
+      env:
+        PRODUCTION_BASE_URL: ${{ secrets.PRODUCTION_BASE_URL || 'https://benchbot.vercel.app' }}
+        PRODUCTION_API_KEY: ${{ secrets.PRODUCTION_API_KEY }}
+        NODE_ENV: production
+        TEST_ENVIRONMENT: production
+      run: npm run test:health
+      
+    - name: Upload production test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: production-test-results-${{ github.run_number }}
+        path: |
+          frontend/test-results/
+        retention-days: 90
+        
+    - name: Create issue on production failure
+      if: failure() && github.event_name == 'schedule'
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        script: |
+          const title = `Production Health Check Failed - ${new Date().toISOString()}`;
+          const body = `
+          ## Production Health Check Failure
+          
+          **Time**: ${new Date().toISOString()}
+          **Environment**: Production
+          **Base URL**: ${process.env.PRODUCTION_BASE_URL || 'https://benchbot.vercel.app'}
+          
+          The scheduled production health check has failed. Please investigate immediately.
+          
+          **Next Steps**:
+          1. Check the [workflow run](${context.payload.repository.html_url}/actions/runs/${context.runId}) for details
+          2. Verify production service status
+          3. Check external service dependencies (OpenAI, etc.)
+          4. Review recent deployments
+          
+          **Artifacts**: Check the workflow artifacts for detailed test results.
+          
+          ---
+          *This issue was automatically created by the BenchBot CI/CD pipeline.*
+          `;
+          
+          github.rest.issues.create({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            title: title,
+            body: body,
+            labels: ['bug', 'production', 'urgent', 'automated']
+          });
+
+  # Build verification
+  build-verification:
+    name: Build Verification
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch' }}
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+        
+    - name: Install dependencies
+      working-directory: frontend
+      run: npm ci
+      
+    - name: Build frontend
+      working-directory: frontend
+      run: npm run build
+      
+    - name: Check build output
+      working-directory: frontend
+      run: |
+        if [ ! -d ".next" ]; then
+          echo "Build failed: .next directory not found"
+          exit 1
+        fi
+        echo "Build successful"
+        
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-output
+        path: |
+          frontend/.next/
+          frontend/out/ 
+        retention-days: 7
+
+  # Security scan
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch' }}
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Run npm audit
+      working-directory: frontend
+      run: |
+        npm audit --audit-level=high
+        
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+        
+    - name: Upload Trivy scan results to GitHub Security
+      uses: github/codeql-action/upload-sarif@v3
+      if: always()
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+  # Integration test
+  integration-tests:
+    name: Integration Tests
+    needs: [changes, frontend-tests, backend-tests]
+    if: always() && (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
     
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
       
     - name: Setup Python for backend
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
-        python-version: '3.11'
+        python-version: ${{ env.PYTHON_VERSION }}
         cache: 'pip'
         cache-dependency-path: backend/requirements.txt
         
     - name: Setup Node.js for frontend
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
+        node-version: ${{ env.NODE_VERSION }}
         cache: 'npm'
         cache-dependency-path: frontend/package-lock.json
     
+    - name: Check if backend exists
+      id: backend-check
+      run: |
+        if [ -d "backend" ]; then
+          echo "exists=true" >> $GITHUB_OUTPUT
+        else
+          echo "exists=false" >> $GITHUB_OUTPUT
+        fi
+    
     - name: Install backend dependencies
+      if: steps.backend-check.outputs.exists == 'true'
       run: |
         cd backend
         python -m pip install --upgrade pip
@@ -134,32 +442,62 @@ jobs:
         npm ci
         
     - name: Test backend API startup
+      if: steps.backend-check.outputs.exists == 'true'
       run: |
         cd backend
-        timeout 10 uvicorn benchbot_api:app --host 127.0.0.1 --port 8000 &
-        sleep 5
+        timeout 15 python -c "
+        import uvicorn
+        from benchbot_api import app
+        import asyncio
+        import signal
+        import sys
+        
+        def signal_handler(sig, frame):
+            print('Backend started successfully')
+            sys.exit(0)
+            
+        signal.signal(signal.SIGALRM, signal_handler)
+        signal.alarm(10)  # 10 second timeout
+        
+        try:
+            uvicorn.run(app, host='127.0.0.1', port=8000, log_level='info')
+        except SystemExit:
+            pass  # Expected exit from signal handler
+        " &
+        sleep 8
         curl -f http://127.0.0.1:8000/health || echo "Backend health check failed"
         
-    - name: Test frontend build with backend types
+    - name: Test frontend build
       run: |
         cd frontend
         npm run build
+        
+    - name: Upload integration test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: integration-test-results
+        path: |
+          frontend/test-results/
+        retention-days: 30
 
-  deploy-check:
-    needs: [frontend-test, backend-test, integration-test]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  # Deployment readiness check
+  deployment-check:
+    name: Deployment Readiness
     runs-on: ubuntu-latest
+    needs: [frontend-tests, backend-tests, build-verification, security-scan, integration-tests]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     
     steps:
-    - name: Checkout code
+    - name: Checkout repository
       uses: actions/checkout@v4
       
-    - name: Check deployment readiness
+    - name: Verify deployment requirements
       run: |
-        echo "✓ All tests passed"
-        echo "✓ Ready for deployment"
-        echo "Frontend: Deploy to Vercel"
-        echo "Backend: Deploy to Fly.io"
+        echo "✅ All tests passed"
+        echo "✅ Build successful"
+        echo "✅ Security scan completed"
+        echo "✅ Ready for deployment"
         
     - name: Validate environment variables documentation
       run: |
@@ -169,3 +507,117 @@ jobs:
         else
           echo "✗ OPENAI_API_KEY not found in documentation"
         fi
+        
+    - name: Post deployment status
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        script: |
+          const { data: commit } = await github.rest.repos.getCommit({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            ref: context.sha
+          });
+          
+          await github.rest.repos.createCommitComment({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            commit_sha: context.sha,
+            body: `🚀 **Deployment Ready** 
+            
+            All tests passed and build verification completed successfully.
+            
+            **Test Results**:
+            - ✅ Frontend tests passed
+            - ✅ Backend tests passed (if applicable)
+            - ✅ Build verification passed
+            - ✅ Security scan completed
+            - ✅ Integration tests passed
+            
+            **Deployment Instructions**:
+            - Frontend will auto-deploy to Vercel on push to main
+            - Backend can be deployed using: \`fly deploy\` from backend directory
+            
+            ---
+            *Automated by BenchBot CI/CD Pipeline*`
+          });
+
+  # Notification job
+  notification:
+    name: Notification
+    runs-on: ubuntu-latest
+    needs: [frontend-tests, backend-tests, build-verification, security-scan, integration-tests]
+    if: always() && github.event_name == 'push'
+    
+    steps:
+    - name: Determine overall status
+      id: status
+      run: |
+        # Check if any required job failed
+        if [[ "${{ needs.frontend-tests.result }}" == "failure" || 
+              "${{ needs.build-verification.result }}" == "failure" ||
+              "${{ needs.security-scan.result }}" == "failure" ||
+              "${{ needs.integration-tests.result }}" == "failure" ]]; then
+          echo "status=failure" >> $GITHUB_OUTPUT
+        elif [[ "${{ needs.frontend-tests.result }}" == "success" && 
+                "${{ needs.build-verification.result }}" == "success" ]]; then
+          echo "status=success" >> $GITHUB_OUTPUT
+        else
+          echo "status=unknown" >> $GITHUB_OUTPUT
+        fi
+        
+    - name: Post success notification
+      if: steps.status.outputs.status == 'success'
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        script: |
+          await github.rest.repos.createCommitComment({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            commit_sha: context.sha,
+            body: `✅ **All Checks Passed** 
+            
+            The BenchBot CI/CD pipeline completed successfully!
+            
+            **Results**:
+            - ✅ Frontend tests: ${{ needs.frontend-tests.result }}
+            - ✅ Backend tests: ${{ needs.backend-tests.result }}
+            - ✅ Build verification: ${{ needs.build-verification.result }}
+            - ✅ Security scan: ${{ needs.security-scan.result }}
+            - ✅ Integration tests: ${{ needs.integration-tests.result }}
+            ${context.payload.head_commit?.message ? `\n**Commit**: ${context.payload.head_commit.message}` : ''}
+            
+            ---
+            *Build #${context.runNumber} completed in workflow [${context.workflow}](${context.payload.repository.html_url}/actions/runs/${context.runId})*`
+          });
+          
+    - name: Post failure notification
+      if: steps.status.outputs.status == 'failure'
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        script: |
+          await github.rest.repos.createCommitComment({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            commit_sha: context.sha,
+            body: `❌ **Pipeline Failed** 
+            
+            The BenchBot CI/CD pipeline encountered failures.
+            
+            **Results**:
+            - ${(needs['frontend-tests'] && needs['frontend-tests'].result == 'success') ? '✅' : '❌'} Frontend tests: ${needs['frontend-tests']?.result || 'skipped'}
+            - ${(needs['backend-tests'] && needs['backend-tests'].result == 'success') ? '✅' : '❌'} Backend tests: ${needs['backend-tests']?.result || 'skipped'}
+            - ${(needs['build-verification'] && needs['build-verification'].result == 'success') ? '✅' : '❌'} Build verification: ${needs['build-verification']?.result || 'skipped'}
+            - ${(needs['security-scan'] && needs['security-scan'].result == 'success') ? '✅' : '❌'} Security scan: ${needs['security-scan']?.result || 'skipped'}
+            - ${(needs['integration-tests'] && needs['integration-tests'].result == 'success') ? '✅' : '❌'} Integration tests: ${needs['integration-tests']?.result || 'skipped'}
+            
+            **Next Steps**:
+            1. Check the [failed workflow run](${context.payload.repository.html_url}/actions/runs/${context.runId})
+            2. Review test output in the artifacts
+            3. Fix issues and push again
+            
+            ---
+            *Build #${context.runNumber} failed in workflow [${context.workflow}](${context.payload.repository.html_url}/actions/runs/${context.runId})*`
+          });
