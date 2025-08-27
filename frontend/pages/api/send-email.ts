@@ -144,6 +144,12 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
     return { success: true, id: 'test-' + Date.now() };
   }
 
+  // Debug logging
+  console.log('Resend API Key exists:', !!process.env.RESEND_API_KEY);
+  console.log('API Key starts with re_:', process.env.RESEND_API_KEY?.startsWith('re_'));
+  console.log('Sending to:', to);
+  console.log('From address:', 'BenchBot Reports <onboarding@resend.dev>');
+
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -160,7 +166,10 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
   });
 
   if (!response.ok) {
-    throw new Error(`Email delivery failed: ${response.statusText}`);
+    const errorData = await response.json().catch(() => null);
+    console.log('Resend API Error Response:', response.status, response.statusText);
+    console.log('Error details:', errorData);
+    throw new Error(`Email delivery failed: ${response.statusText}${errorData?.message ? ` - ${errorData.message}` : ''}`);
   }
 
   return response.json();
