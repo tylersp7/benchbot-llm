@@ -93,7 +93,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           
           const current = metric.current || 0;
           const previous = metric.previous || 0;
-          const change = metric.change || 0;
+          const change = metric.change; // Don't default to 0, let calculation logic handle undefined
           
           // Format values based on metric type
           const formatValue = (value: any, metricName: string) => {
@@ -403,7 +403,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       
       doc.setFontSize(14);
       doc.setFont(undefined, 'bold');
-      doc.text('💡 Why Spend Changed', 20, y);
+      doc.text('WHY SPEND CHANGED', 20, y);
       y += 10;
       
       doc.setFontSize(10);
@@ -443,7 +443,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             doc.rect(20, y - 3, 170, 12, 'F');
             doc.setTextColor(255, 255, 255);
             doc.setFont(undefined, 'bold');
-            doc.text('🚨 ALERT: Spend dropped >40%', 25, y + 3);
+            doc.text('ALERT: Spend dropped >40%', 25, y + 3);
             doc.setFont(undefined, 'normal');
             doc.text('Check: Budget limits, disapprovals, billing issues, audience size', 25, y + 8);
             doc.setTextColor(textColor[0], textColor[1], textColor[2]);
@@ -463,7 +463,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           doc.rect(20, y - 3, 170, 12, 'F');
           doc.setTextColor(textColor[0], textColor[1], textColor[2]);
           doc.setFont(undefined, 'bold');
-          doc.text('⚠️ NOTICE: CTR rose but CVR fell', 25, y + 3);
+          doc.text('NOTICE: CTR rose but CVR fell', 25, y + 3);
           doc.setFont(undefined, 'normal');
           doc.text('Check: Landing page relevance, form functionality, audience quality', 25, y + 8);
           y += 18;
@@ -514,15 +514,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         ).filter(Boolean);
         
         insights.forEach((insight, index) => {
-          // Add section headers if insights follow patterns
+          // Add section headers if insights follow patterns (using text instead of emojis)
           if (insight.toLowerCase().includes('spend') && index === 0) {
             doc.setFont(undefined, 'bold');
-            doc.text('💰 Spend Analysis:', 20, y);
+            doc.text('SPEND ANALYSIS:', 20, y);
             y += 7;
             doc.setFont(undefined, 'normal');
           } else if (insight.toLowerCase().includes('conversion') || insight.toLowerCase().includes('lead')) {
             doc.setFont(undefined, 'bold');
-            doc.text('📊 Conversion Performance:', 20, y);
+            doc.text('CONVERSION PERFORMANCE:', 20, y);
             y += 7;
             doc.setFont(undefined, 'normal');
           }
@@ -551,7 +551,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         // Group recommendations by urgency if possible
         doc.setFontSize(12);
         doc.setFont(undefined, 'bold');
-        doc.text('🚀 Immediate Actions (0-48h):', 20, y);
+        doc.text('IMMEDIATE ACTIONS (0-48h):', 20, y);
         y += 8;
         
         doc.setFontSize(10);
@@ -567,7 +567,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (recommendations.length > 1) {
           doc.setFontSize(12);
           doc.setFont(undefined, 'bold');
-          doc.text('📈 Short-Term Optimizations (3-7d):', 20, y);
+          doc.text('SHORT-TERM OPTIMIZATIONS (3-7d):', 20, y);
           y += 8;
           
           doc.setFontSize(10);
@@ -585,7 +585,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (recommendations.length > 2) {
           doc.setFontSize(12);
           doc.setFont(undefined, 'bold');
-          doc.text('🎯 Strategic Initiatives (7-14d):', 20, y);
+          doc.text('STRATEGIC INITIATIVES (7-14d):', 20, y);
           y += 8;
           
           doc.setFontSize(10);
@@ -630,13 +630,124 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       doc.setFontSize(12);
       doc.setFont(undefined, 'bold');
       doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-      doc.text('📝 Analyst Notes', 25, y + 5);
+      doc.text('ANALYST NOTES', 25, y + 5);
       
       doc.setFontSize(9);
       doc.setFont(undefined, 'normal');
       doc.text('Add context: Campaign changes, external factors, testing notes, client feedback', 25, y + 12);
       doc.text('Next review: Schedule follow-up, testing timeline, budget adjustments', 25, y + 17);
       y += 30;
+      
+      // 5.7 PERFORMANCE CHARTS SECTION (Visual Data)
+      if (y > 200) { doc.addPage(); y = 20; }
+      
+      doc.setFontSize(16);
+      doc.setFont(undefined, 'bold');
+      doc.text('Performance Trends', 20, y);
+      y += 12;
+      
+      // Create simple visual charts for key metrics
+      const createSimpleChart = (metricName: string, current: number, previous: number, chartY: number) => {
+        const maxValue = Math.max(current, previous);
+        const currentWidth = maxValue > 0 ? (current / maxValue) * 120 : 0;
+        const previousWidth = maxValue > 0 ? (previous / maxValue) * 120 : 0;
+        
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'bold');
+        doc.text(metricName, 20, chartY);
+        
+        // Current period bar (blue)
+        doc.setFillColor(79, 70, 229); // Primary blue
+        doc.rect(20, chartY + 3, currentWidth, 6, 'F');
+        
+        // Previous period bar (light gray, below)
+        doc.setFillColor(200, 200, 200);
+        doc.rect(20, chartY + 10, previousWidth, 6, 'F');
+        
+        // Labels
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+        doc.text(`Current: ${current.toLocaleString()}`, 145, chartY + 8);
+        doc.text(`Previous: ${previous.toLocaleString()}`, 145, chartY + 15);
+        
+        return 25; // Height consumed
+      };
+      
+      // Add charts for key metrics
+      const keyMetrics = ['Spend', 'Clicks', 'Leads', 'Conversions'];
+      keyMetrics.forEach((metricKey, index) => {
+        const metric = tableData.find(([key]) => key === metricKey);
+        if (metric) {
+          const [, data] = metric;
+          const current = parseFloat(String((data as any).current).replace(/[$,%]/g, '')) || 0;
+          const previous = parseFloat(String((data as any).previous).replace(/[$,%]/g, '')) || 0;
+          
+          if (current > 0 || previous > 0) {
+            const chartHeight = createSimpleChart(metricKey, current, previous, y);
+            y += chartHeight + 5;
+          }
+        }
+      });
+      
+      y += 15;
+      
+      // Performance Score Visualization
+      doc.setFontSize(14);
+      doc.setFont(undefined, 'bold');
+      doc.text('Performance Score', 20, y);
+      y += 10;
+      
+      // Calculate simple performance score based on conversions vs spend efficiency
+      const spendData = tableData.find(([key]) => key.toLowerCase().includes('spend'));
+      const conversionData = tableData.find(([key]) => key.toLowerCase().includes('conversion'));
+      
+      let performanceScore = 75; // Default
+      if (spendData && conversionData) {
+        const spendChange = parseFloat(String((spendData[1] as any).change).replace(/[%+]/g, '')) || 0;
+        const conversionChange = parseFloat(String((conversionData[1] as any).change).replace(/[%+]/g, '')) || 0;
+        
+        // Better score if conversions up and spend down, or both improving
+        if (conversionChange > 0 && spendChange < 0) {
+          performanceScore = 85; // Excellent efficiency
+        } else if (conversionChange > 0) {
+          performanceScore = 80; // Good growth
+        } else if (spendChange < -20) {
+          performanceScore = 65; // Concerning decline
+        }
+      }
+      
+      // Visual performance meter
+      const meterWidth = 150;
+      const scoreWidth = (performanceScore / 100) * meterWidth;
+      
+      // Background meter
+      doc.setFillColor(240, 240, 240);
+      doc.rect(20, y, meterWidth, 8, 'F');
+      
+      // Score fill
+      if (performanceScore >= 80) {
+        doc.setFillColor(16, 185, 129); // Green for excellent
+      } else if (performanceScore >= 70) {
+        doc.setFillColor(255, 193, 7); // Yellow for good
+      } else {
+        doc.setFillColor(239, 68, 68); // Red for needs improvement
+      }
+      doc.rect(20, y, scoreWidth, 8, 'F');
+      
+      // Score text
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.text(`${performanceScore}/100`, 175, y + 6);
+      
+      // Score interpretation
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      const scoreText = performanceScore >= 80 ? 'Excellent Performance' : 
+                       performanceScore >= 70 ? 'Good Performance' : 'Needs Improvement';
+      doc.text(scoreText, 20, y + 18);
+      
+      y += 25;
       
       // 6. MONITORING PLAN (Enhanced)
       if (y > 220) { doc.addPage(); y = 20; }
@@ -648,7 +759,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       
       doc.setFontSize(12);
       doc.setFont(undefined, 'bold');
-      doc.text('📊 Daily Metrics to Track:', 20, y);
+      doc.text('DAILY METRICS TO TRACK:', 20, y);
       y += 8;
       
       doc.setFontSize(10);
@@ -662,7 +773,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       
       doc.setFontSize(12);
       doc.setFont(undefined, 'bold');
-      doc.text('⚠️ Alert Conditions:', 20, y);
+      doc.text('ALERT CONDITIONS:', 20, y);
       y += 8;
       
       doc.setFontSize(10);
