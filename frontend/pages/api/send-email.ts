@@ -212,6 +212,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
                      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
       
+      // Create AbortController for timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
       const pdfResponse = await fetch(`${baseUrl}/api/generate-pdf-report`, {
         method: 'POST',
         headers: { 
@@ -219,8 +223,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           'User-Agent': 'BenchBot-Internal/1.0'
         },
         body: JSON.stringify({ report }),
-        timeout: 30000 // 30 second timeout
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
       
       if (pdfResponse.ok) {
         pdfBuffer = await pdfResponse.arrayBuffer();
