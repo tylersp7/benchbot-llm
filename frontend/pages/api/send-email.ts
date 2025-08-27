@@ -47,7 +47,6 @@ interface ReportData {
 interface EmailAttachment {
   filename: string;
   content: string;
-  content_type?: string;
 }
 
 /**
@@ -711,8 +710,7 @@ async function handler(
         const pdfData = await pdfResponse.json();
         pdfAttachment = {
           filename: pdfData.filename,
-          content: pdfData.pdf,
-          content_type: 'application/pdf'
+          content: pdfData.pdf
         };
         
         requestLogger.info('PDF generation successful', {
