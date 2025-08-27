@@ -253,7 +253,10 @@ function formatInsights(insights: string | string[]): string {
   // Handle array format (new JSON API)
   if (Array.isArray(insights)) {
     if (insights.length === 0) {
-      return '<p style="margin: 10px 0; color: #6b7280;">No insights available</p>';
+      return `
+        <h2 style="margin-top: 0; color: #495057;">Key Insights</h2>
+        <p style="margin: 10px 0; color: #6b7280;">No insights available</p>
+      `;
     }
     
     const listItems = insights
@@ -268,12 +271,18 @@ function formatInsights(insights: string | string[]): string {
         return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedInsight}</li>`;
       })
       .join('');
-    return `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">${listItems}</ul>`;
+    return `
+      <h2 style="margin-top: 0; color: #495057;">Key Insights</h2>
+      <ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">${listItems}</ul>
+    `;
   }
   
   // Handle string format (legacy API with potential markdown)
   if (typeof insights !== 'string' || !insights.trim()) {
-    return '<p style="margin: 10px 0; color: #6b7280;">No insights available</p>';
+    return `
+      <h2 style="margin-top: 0; color: #495057;">Key Insights</h2>
+      <p style="margin: 10px 0; color: #6b7280;">No insights available</p>
+    `;
   }
   
   // CRITICAL FIX: Clean up duplicate headers more effectively
@@ -292,7 +301,10 @@ function formatInsights(insights: string | string[]): string {
     .trim();
   
   if (!cleanedInsights) {
-    return '<p style="margin: 10px 0; color: #6b7280;">No insights available</p>';
+    return `
+      <h2 style="margin-top: 0; color: #495057;">Key Insights</h2>
+      <p style="margin: 10px 0; color: #6b7280;">No insights available</p>
+    `;
   }
   
   // Convert markdown to HTML
@@ -303,12 +315,15 @@ function formatInsights(insights: string | string[]): string {
     return `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">${match}</ul>`;
   });
   
+  // Add header to final content
+  const contentWithHeader = `<h2 style="margin-top: 0; color: #495057;">Key Insights</h2>${finalContent}`;
+  
   // Wrap in paragraph if no other block elements
   if (!finalContent.includes('<ul>') && !finalContent.includes('<h1>') && !finalContent.includes('<h2>') && !finalContent.includes('<h3>')) {
-    return `<p style="margin: 15px 0; line-height: 1.6;">${finalContent}</p>`;
+    return `<h2 style="margin-top: 0; color: #495057;">Key Insights</h2><p style="margin: 15px 0; line-height: 1.6;">${finalContent}</p>`;
   }
   
-  return finalContent;
+  return contentWithHeader;
 }
 
 // Format recommendations as clean HTML
@@ -322,7 +337,10 @@ function formatRecommendations(recommendations: string | string[]): string {
   // Handle array format (new JSON API)
   if (Array.isArray(recommendations)) {
     if (recommendations.length === 0) {
-      return '<p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>';
+      return `
+        <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
+        <p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>
+      `;
     }
     
     const listItems = recommendations
@@ -337,12 +355,18 @@ function formatRecommendations(recommendations: string | string[]): string {
         return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedRec}</li>`;
       })
       .join('');
-    return `<ol style="margin: 15px 0; padding-left: 25px;">${listItems}</ol>`;
+    return `
+      <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
+      <ol style="margin: 15px 0; padding-left: 25px;">${listItems}</ol>
+    `;
   }
   
   // Handle string format (legacy API with potential markdown)
   if (typeof recommendations !== 'string' || !recommendations.trim()) {
-    return '<p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>';
+    return `
+      <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
+      <p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>
+    `;
   }
   
   // Clean up duplicate headers for recommendations
@@ -357,7 +381,10 @@ function formatRecommendations(recommendations: string | string[]): string {
     .trim();
   
   if (!cleanedRecs) {
-    return '<p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>';
+    return `
+      <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
+      <p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>
+    `;
   }
   
   // Convert markdown to HTML
@@ -368,12 +395,15 @@ function formatRecommendations(recommendations: string | string[]): string {
     return `<ol style="margin: 15px 0; padding-left: 25px;">${match}</ol>`;
   });
   
+  // Add header to final content
+  const contentWithHeader = `<h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>${finalContent}`;
+  
   // Wrap in paragraph if no other block elements
   if (!finalContent.includes('<ol>') && !finalContent.includes('<ul>') && !finalContent.includes('<h1>') && !finalContent.includes('<h2>') && !finalContent.includes('<h3>')) {
-    return `<p style="margin: 15px 0; line-height: 1.6;">${finalContent}</p>`;
+    return `<h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2><p style="margin: 15px 0; line-height: 1.6;">${finalContent}</p>`;
   }
   
-  return finalContent;
+  return contentWithHeader;
 }
 
 // Send email using native Node.js fetch (no external dependencies for MVP)
@@ -506,7 +536,6 @@ export default async function handler(
         <!-- AI Insights -->
         ${report.insights ? `
         <div style="background: white; padding: 20px; border: 1px solid #e9ecef; border-radius: 10px; margin-bottom: 30px;">
-          <h2 style="margin-top: 0; color: #495057;">Key Insights</h2>
           <div style="color: #333;">${formatInsights(report.insights)}</div>
         </div>
         ` : ''}
@@ -514,7 +543,6 @@ export default async function handler(
         <!-- Recommendations -->
         ${report.recommendations ? `
         <div style="background: #fff3cd; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #ffc107;">
-          <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
           <div style="color: #333;">${formatRecommendations(report.recommendations)}</div>
         </div>
         ` : ''}
