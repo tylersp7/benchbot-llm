@@ -76,106 +76,158 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return formatted.trim();
     };
 
-    // Create email HTML content
+    // Create email HTML content matching the sample report exactly
     const clientName = report.client_name || report.clientName || 'Your Business';
     const formattedInsights = formatInsights(report.insights);
     const formattedRecommendations = formatRecommendations(report.recommendations);
+    
+    // Format metrics table
+    const formatMetricsTable = (metrics: any) => {
+      if (!metrics) return '';
+      
+      const metricRows = Object.keys(metrics)
+        .filter(key => key !== 'summary' && key !== 'date')
+        .map(key => {
+          const metric = metrics[key];
+          if (!metric || typeof metric !== 'object') return '';
+          
+          const current = metric.current || 0;
+          const previous = metric.previous || 0;
+          const change = metric.change || 0;
+          
+          // Format values based on metric type
+          const formatValue = (value: any, metricName: string) => {
+            if (typeof value !== 'number') return String(value);
+            if (['Spend', 'CPL', 'CPA', 'Cost'].some(m => metricName.includes(m))) {
+              return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+            }
+            if (['CTR', 'CVR'].some(m => metricName.includes(m))) {
+              return `${(value * 100).toFixed(1)}%`;
+            }
+            return value.toLocaleString();
+          };
+          
+          const changeColor = change >= 0 ? '#10b981' : '#ef4444';
+          const changeSymbol = change >= 0 ? '+' : '';
+          
+          return `
+            <tr>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;">${key}</td>
+              <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; font-weight: bold;">${formatValue(current, key)}</td>
+              <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">${formatValue(previous, key)}</td>
+              <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee; color: ${changeColor}; font-weight: bold;">${changeSymbol}${change.toFixed(1)}%</td>
+            </tr>`;
+        }).join('');
+      
+      return `
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+          <thead>
+            <tr style="background-color: #f4f4f4;">
+              <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Metric</th>
+              <th style="padding: 12px; text-align: right; border-bottom: 2px solid #ddd;">Current</th>
+              <th style="padding: 12px; text-align: right; border-bottom: 2px solid #ddd;">Previous</th>
+              <th style="padding: 12px; text-align: right; border-bottom: 2px solid #ddd;">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${metricRows}
+          </tbody>
+        </table>`;
+    };
 
     const emailHtml = `
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BenchBot Report for ${clientName}</title>
-    <style>
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
-            line-height: 1.6; 
-            color: #333; 
-            max-width: 600px; 
-            margin: 0 auto; 
-            padding: 20px; 
-        }
-        .header { 
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
-            color: white; 
-            padding: 30px; 
-            border-radius: 10px; 
-            text-align: center; 
-            margin-bottom: 30px; 
-        }
-        .section { 
-            background: #f8f9fa; 
-            padding: 25px; 
-            border-radius: 10px; 
-            margin-bottom: 25px; 
-            border-left: 4px solid #667eea; 
-        }
-        h2 { 
-            color: #2d3748; 
-            margin-top: 0; 
-            border-bottom: 2px solid #e2e8f0; 
-            padding-bottom: 10px; 
-        }
-        ul { 
-            padding-left: 0; 
-            list-style: none; 
-        }
-        li { 
-            background: white; 
-            padding: 15px; 
-            margin: 10px 0; 
-            border-radius: 8px; 
-            border-left: 3px solid #667eea; 
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
-        }
-        .footer { 
-            text-align: center; 
-            padding: 20px; 
-            color: #666; 
-            border-top: 1px solid #e2e8f0; 
-            margin-top: 30px; 
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${clientName} - Weekly Performance Report</title>
 </head>
-<body>
-    <div class="header">
-        <h1>📊 Marketing Performance Report</h1>
-        <p>Generated for <strong>${clientName}</strong></p>
-        <p style="opacity: 0.9; font-size: 0.9em;">Powered by BenchBot AI</p>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <!-- Header -->
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px 10px 0 0; margin-bottom: 30px;">
+    <h1 style="margin: 0; font-size: 28px;">Weekly Performance Report</h1>
+    <p style="margin: 10px 0 0 0; opacity: 0.9;">${clientName}</p>
+    <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.8;">Generated on ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+  </div>
+
+  <!-- Executive Summary -->
+  ${report.executive_summary ? `
+  <div style="background: #e8f5e8; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #28a745;">
+    <h2 style="margin-top: 0; color: #495057;">Executive Summary</h2>
+    <div style="margin: 0; font-style: italic; line-height: 1.6;">${report.executive_summary}</div>
+  </div>` : ''}
+
+  <!-- Key Metrics -->
+  ${report.metrics ? `
+  <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
+    <h2 style="margin-top: 0; color: #495057;">Key Performance Metrics</h2>
+    ${formatMetricsTable(report.metrics)}
+  </div>` : ''}
+
+  <!-- AI Insights -->
+  ${formattedInsights ? `
+  <div style="background: white; padding: 20px; border: 1px solid #e9ecef; border-radius: 10px; margin-bottom: 30px;">
+    <div style="color: #333;">
+      <h2 style="margin-top: 0; color: #495057;">Key Insights</h2>
+      <ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">
+        ${formattedInsights.split('</li><li>').map(insight => 
+          `<li style="margin: 10px 0; line-height: 1.6;">${insight}</li>`
+        ).join('')}
+      </ul>
     </div>
+  </div>` : ''}
 
-    ${formattedInsights ? `
-    <div class="section">
-        <h2>🎯 Key Insights</h2>
-        <ul><li>${formattedInsights}</li></ul>
-    </div>` : ''}
-
-    ${formattedRecommendations ? `
-    <div class="section">
-        <h2>🚀 Strategic Recommendations</h2>
-        <ul><li>${formattedRecommendations}</li></ul>
-    </div>` : ''}
-
-    <div class="footer">
-        <p><strong>BenchBot AI</strong> - From CSV to Client Report in 60 Seconds</p>
-        <p style="font-size: 0.8em; color: #888;">This report was generated automatically using advanced AI analysis.</p>
+  <!-- Recommendations -->
+  ${formattedRecommendations ? `
+  <div style="background: #fff3cd; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #ffc107;">
+    <div style="color: #333;">
+      <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
+      <ol style="margin: 15px 0; padding-left: 25px;">
+        ${formattedRecommendations.split('</li><li>').map((rec, index) => 
+          `<li style="margin: 10px 0; line-height: 1.6;">${rec}</li>`
+        ).join('')}
+      </ol>
     </div>
+  </div>` : ''}
+
+  <!-- Footer -->
+  <div style="text-align: center; padding: 20px; color: #6c757d; font-size: 14px; border-top: 1px solid #e9ecef;">
+    <p style="margin: 10px 0;">
+      This report was generated automatically by BenchBot<br>
+      <a href="https://benchbot.ai" style="color: #667eea; text-decoration: none;">benchbot.ai</a>
+    </p>
+    <p style="margin: 10px 0; font-size: 12px;">
+      Report ID: rpt_${Date.now()}_${clientName.toLowerCase().replace(/[^a-z0-9]/g, '')}
+    </p>
+  </div>
+
 </body>
 </html>`;
 
     // Generate PDF if report data is available
     let pdfBuffer = null;
     try {
-      const pdfResponse = await fetch(`${process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : 'http://localhost:3000'}/api/generate-pdf-report`, {
+      // Construct proper URL for PDF generation
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
+                     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+      
+      const pdfResponse = await fetch(`${baseUrl}/api/generate-pdf-report`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ report })
+        headers: { 
+          'Content-Type': 'application/json',
+          'User-Agent': 'BenchBot-Internal/1.0'
+        },
+        body: JSON.stringify({ report }),
+        timeout: 30000 // 30 second timeout
       });
       
       if (pdfResponse.ok) {
         pdfBuffer = await pdfResponse.arrayBuffer();
+        console.log('PDF generated successfully, size:', pdfBuffer.byteLength);
+      } else {
+        const errorText = await pdfResponse.text();
+        console.log('PDF generation failed with status:', pdfResponse.status, errorText);
       }
     } catch (error) {
       console.log('PDF generation failed, continuing without attachment:', error);
