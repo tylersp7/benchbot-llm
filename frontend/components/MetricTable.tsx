@@ -71,8 +71,18 @@ const getConfidenceBadge = (confidence?: string): JSX.Element | null => {
     low: '⚠️ Low confidence'
   };
   
+  const ariaLabels = {
+    high: 'High confidence level',
+    medium: 'Medium confidence level',
+    low: 'Low confidence level, sample size warning'
+  };
+  
   return (
-    <span className={`text-xs px-2 py-1 rounded ${colors[confidence as keyof typeof colors] || ''}`}>
+    <span 
+      className={`text-xs px-2 py-1 rounded ${colors[confidence as keyof typeof colors] || ''}`}
+      role="status"
+      aria-label={ariaLabels[confidence as keyof typeof ariaLabels] || confidence}
+    >
       {labels[confidence as keyof typeof labels] || confidence}
     </span>
   );
@@ -80,15 +90,18 @@ const getConfidenceBadge = (confidence?: string): JSX.Element | null => {
 
 export default function MetricTable({ metrics }: MetricTableProps) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full table-auto border-collapse">
+    <div className="overflow-x-auto" role="region" aria-label="Key Performance Indicators Table">
+      <table className="w-full table-auto border-collapse" role="table" aria-label="Performance metrics comparison table">
+        <caption className="sr-only">
+          Performance metrics comparing current period to previous period with percentage changes and confidence levels
+        </caption>
         <thead>
-          <tr className="bg-gray-50 border-b">
-            <th className="text-left p-3 font-semibold text-gray-700">Metric</th>
-            <th className="text-right p-3 font-semibold text-gray-700">Current</th>
-            <th className="text-right p-3 font-semibold text-gray-700">Previous</th>
-            <th className="text-right p-3 font-semibold text-gray-700">Change</th>
-            <th className="text-center p-3 font-semibold text-gray-700">Confidence</th>
+          <tr className="bg-gray-50 border-b" role="row">
+            <th className="text-left p-3 font-semibold text-gray-700" scope="col">Metric</th>
+            <th className="text-right p-3 font-semibold text-gray-700" scope="col">Current</th>
+            <th className="text-right p-3 font-semibold text-gray-700" scope="col">Previous</th>
+            <th className="text-right p-3 font-semibold text-gray-700" scope="col">Change</th>
+            <th className="text-center p-3 font-semibold text-gray-700" scope="col">Confidence</th>
           </tr>
         </thead>
         <tbody>
@@ -97,14 +110,24 @@ export default function MetricTable({ metrics }: MetricTableProps) {
             const trendIcon = getTrendIcon(metric.label, metric.trend_direction);
             
             return (
-              <tr key={index} className="border-b hover:bg-gray-50 transition-colors">
-                <td className="p-3">
+              <tr key={index} className="border-b hover:bg-gray-50 transition-colors" role="row">
+                <td className="p-3" scope="row">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-gray-900">{metric.label}</span>
                     {metric.definition && (
                       <div className="group relative">
-                        <span className="text-gray-400 cursor-help text-sm">ⓘ</span>
-                        <div className="absolute z-10 invisible group-hover:visible bg-gray-900 text-white text-xs rounded-lg p-2 max-w-xs left-0 mt-1 shadow-lg">
+                        <span 
+                          className="text-gray-400 cursor-help text-sm"
+                          tabIndex={0}
+                          role="button"
+                          aria-label={`Information about ${metric.label}`}
+                          aria-describedby={`def-${index}`}
+                        >ⓘ</span>
+                        <div 
+                          id={`def-${index}`}
+                          className="absolute z-10 invisible group-hover:visible bg-gray-900 text-white text-xs rounded-lg p-2 max-w-xs left-0 mt-1 shadow-lg"
+                          role="tooltip"
+                        >
                           {metric.definition}
                         </div>
                       </div>
@@ -119,8 +142,8 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                 </td>
                 <td className={`text-right p-3 font-semibold ${deltaColor}`}>
                   <span className="inline-flex items-center gap-1">
-                    <span>{trendIcon}</span>
-                    <span>{formatDelta(metric.pct_change)}</span>
+                    <span role="img" aria-label={`Trend: ${metric.trend_direction || 'flat'}`}>{trendIcon}</span>
+                    <span aria-label={`Change: ${formatDelta(metric.pct_change)}`}>{formatDelta(metric.pct_change)}</span>
                   </span>
                 </td>
                 <td className="text-center p-3">
