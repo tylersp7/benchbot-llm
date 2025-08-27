@@ -1,4 +1,9 @@
 import { NextApiRequest, NextApiResponse } from 'next';
+import { withEmailMonitoring } from '../../lib/monitoring/middleware';
+import { emailDebugger, startEmailTrace } from '../../lib/monitoring/debugger';
+import { productionMonitor, recordBusinessEvent, recordEmailEvent } from '../../lib/monitoring/production';
+import { metricsCollector } from '../../lib/monitoring/metrics';
+import { BenchBotLogger, ErrorCategory } from '../../lib/monitoring/logger';
 
 /**
  * Security and validation constants
@@ -474,9 +479,10 @@ async function sendEmailViaResend(to: string, subject: string, html: string, att
   return response.json();
 }
 
-export default async function handler(
+async function handler(
   req: NextApiRequest,
-  res: NextApiResponse
+  res: NextApiResponse,
+  requestLogger: BenchBotLogger
 ) {
   /**
    * Main handler for email delivery
@@ -493,33 +499,104 @@ export default async function handler(
 
   try {
     const { to, report, sendCopy } = req.body;
+    
+    // Start email flow tracing
+    const traceId = startEmailTrace(
+      report?.client_name || report?.clientName || 'Unknown Client', 
+      to,
+      requestLogger.correlationId
+    );
+    
+    requestLogger.setContext({ 
+      traceId,
+      clientName: report?.client_name || report?.clientName,
+      emailAddress: to?.replace(/(.{2}).*@/, '$1***@') // Mask email for privacy
+    });
 
     // DEBUG: Log the complete report structure
-    console.log('[DEBUG] Email handler - Full report object:', JSON.stringify(report, null, 2));
-    console.log('[DEBUG] Report insights type:', typeof report?.insights, report?.insights);
-    console.log('[DEBUG] Report recommendations type:', typeof report?.recommendations, report?.recommendations);
+    requestLogger.debug('Email handler received request', {
+      traceId,
+      reportFields: Object.keys(report || {}),
+      insightsType: typeof report?.insights,
+      insightsCount: Array.isArray(report?.insights) ? report.insights.length : 0,
+      recommendationsType: typeof report?.recommendations,
+      recommendationsCount: Array.isArray(report?.recommendations) ? report.recommendations.length : 0
+    });
+
+    emailDebugger.addFlowStep(traceId, 'validate_request', 'started');
 
     // Validate required fields
     if (!to || !report) {
-      return res.status(400).json({ error: 'Missing required fields' });
+      emailDebugger.addFlowStep(traceId, 'validate_request', 'failed', {
+        error: 'Missing required fields',
+        hasTo: !!to,
+        hasReport: !!report
+      });
+      recordEmailEvent('failed');
+      return res.status(400).json({ error: 'Missing required fields', traceId });
     }
 
     // Validate email address
     if (!validateEmail(to)) {
-      return res.status(400).json({ error: 'Invalid email address' });
+      emailDebugger.addFlowStep(traceId, 'validate_request', 'failed', {
+        error: 'Invalid email address',
+        email: to?.replace(/(.{2}).*@/, '$1***@')
+      });
+      recordEmailEvent('failed');
+      return res.status(400).json({ error: 'Invalid email address', traceId });
     }
+    
+    emailDebugger.updateFlowStep(traceId, 'validate_request', {
+      status: 'completed',
+      metadata: { emailValid: true, reportValid: true }
+    });
 
     // Validate report data and apply size limits
+    emailDebugger.addFlowStep(traceId, 'validate_report_data', 'started');
+    
     try {
       validateReportData(report);
+      
+      // Perform additional validation using debugger
+      const validationIssues = emailDebugger.validateReportData(report, traceId);
+      const errorIssues = validationIssues.filter(issue => issue.severity === 'error');
+      
+      if (errorIssues.length > 0) {
+        emailDebugger.updateFlowStep(traceId, 'validate_report_data', {
+          status: 'failed',
+          issues: validationIssues,
+          metadata: { errorCount: errorIssues.length }
+        });
+        recordEmailEvent('failed');
+        return res.status(400).json({
+          error: 'Report validation failed',
+          issues: errorIssues.map(issue => issue.message),
+          traceId
+        });
+      }
+      
+      emailDebugger.updateFlowStep(traceId, 'validate_report_data', {
+        status: 'completed',
+        issues: validationIssues,
+        metadata: { warningCount: validationIssues.length - errorIssues.length }
+      });
+      
     } catch (validationError) {
+      emailDebugger.updateFlowStep(traceId, 'validate_report_data', {
+        status: 'failed',
+        metadata: { error: (validationError as Error).message }
+      });
+      recordEmailEvent('failed');
       return res.status(400).json({ 
         error: 'Invalid report data', 
-        message: validationError.message 
+        message: (validationError as Error).message,
+        traceId
       });
     }
 
     // Create email HTML
+    emailDebugger.addFlowStep(traceId, 'generate_email_html', 'started');
+    
     const emailHtml = `
       <!DOCTYPE html>
       <html>
@@ -580,17 +657,38 @@ export default async function handler(
       </html>
     `;
 
+    // Debug email template generation
+    const emailDebugInfo = emailDebugger.debugEmailTemplate(report, traceId);
+    
+    emailDebugger.updateFlowStep(traceId, 'generate_email_html', {
+      status: 'completed',
+      output: { emailSize: emailHtml.length, debugInfo: emailDebugInfo.validationResults }
+    });
+
     // Validate final email size
     const emailSize = Buffer.byteLength(emailHtml, 'utf8');
     if (emailSize > MAX_EMAIL_SIZE) {
+      emailDebugger.addFlowStep(traceId, 'validate_email_size', 'failed', {
+        emailSize,
+        maxSize: MAX_EMAIL_SIZE
+      });
+      recordEmailEvent('failed');
       return res.status(400).json({ 
         error: 'Email content too large',
-        message: `Email size (${Math.round(emailSize / 1024)}KB) exceeds limit (${Math.round(MAX_EMAIL_SIZE / 1024)}KB)`
+        message: `Email size (${Math.round(emailSize / 1024)}KB) exceeds limit (${Math.round(MAX_EMAIL_SIZE / 1024)}KB)`,
+        traceId
       });
     }
+    
+    emailDebugger.addFlowStep(traceId, 'validate_email_size', 'completed', {
+      emailSize,
+      emailSizeKB: Math.round(emailSize / 1024)
+    });
 
     // Generate comprehensive PDF attachment
+    emailDebugger.addFlowStep(traceId, 'generate_pdf_attachment', 'started');
     let pdfAttachment = null;
+    
     try {
       // Construct the correct URL for PDF generation
       const baseUrl = process.env.VERCEL_URL 
@@ -614,45 +712,160 @@ export default async function handler(
           content: pdfData.pdf,
           content_type: 'application/pdf'
         };
+        
+        emailDebugger.updateFlowStep(traceId, 'generate_pdf_attachment', {
+          status: 'completed',
+          metadata: {
+            pdfGenerated: true,
+            filename: pdfData.filename,
+            contentSize: pdfData.pdf?.length || 0
+          }
+        });
+        
+        recordBusinessEvent('pdf', 'generated', report?.client_name || report?.clientName);
+      } else {
+        emailDebugger.updateFlowStep(traceId, 'generate_pdf_attachment', {
+          status: 'failed',
+          metadata: {
+            pdfResponse: pdfResponse.status,
+            error: pdfResponse.statusText
+          }
+        });
       }
     } catch (error) {
-      console.log('PDF generation failed, sending email without attachment:', error);
+      emailDebugger.updateFlowStep(traceId, 'generate_pdf_attachment', {
+        status: 'failed',
+        metadata: { error: (error as Error).message }
+      });
+      requestLogger.warn('PDF generation failed, sending email without attachment', error as Error, { traceId });
     }
 
     // Send email
+    emailDebugger.addFlowStep(traceId, 'send_primary_email', 'started');
     const clientName = report.client_name || report.clientName || 'Client';
-    const emailResult = await sendEmailViaResend(
-      to,
-      `${clientName} - Weekly Performance Report`,
-      emailHtml,
-      pdfAttachment
-    );
+    
+    let emailResult;
+    try {
+      emailResult = await sendEmailViaResend(
+        to,
+        `${clientName} - Weekly Performance Report`,
+        emailHtml,
+        pdfAttachment
+      );
+      
+      emailDebugger.updateFlowStep(traceId, 'send_primary_email', {
+        status: 'completed',
+        metadata: {
+          emailId: emailResult.id,
+          recipient: to?.replace(/(.{2}).*@/, '$1***@'),
+          hasPdfAttachment: !!pdfAttachment
+        }
+      });
+      
+      recordEmailEvent('sent');
+      recordBusinessEvent('email', 'sent', clientName);
+      
+    } catch (emailError) {
+      emailDebugger.updateFlowStep(traceId, 'send_primary_email', {
+        status: 'failed',
+        metadata: { error: (emailError as Error).message }
+      });
+      
+      recordEmailEvent('failed');
+      requestLogger.error('Primary email delivery failed', emailError as Error, {
+        traceId,
+        recipient: to?.replace(/(.{2}).*@/, '$1***@')
+      });
+      
+      throw emailError; // Re-throw to be caught by outer try-catch
+    }
 
     // Send copy to agency if requested
     if (sendCopy && process.env.AGENCY_EMAIL) {
+      emailDebugger.addFlowStep(traceId, 'send_copy_email', 'started');
+      
       if (validateEmail(process.env.AGENCY_EMAIL)) {
-        await sendEmailViaResend(
-          process.env.AGENCY_EMAIL,
-          `[Copy] ${clientName} - Weekly Performance Report`,
-          emailHtml,
-          pdfAttachment
-        );
+        try {
+          await sendEmailViaResend(
+            process.env.AGENCY_EMAIL,
+            `[Copy] ${clientName} - Weekly Performance Report`,
+            emailHtml,
+            pdfAttachment
+          );
+          
+          emailDebugger.updateFlowStep(traceId, 'send_copy_email', {
+            status: 'completed',
+            metadata: { agencyEmail: process.env.AGENCY_EMAIL }
+          });
+          
+          recordEmailEvent('sent');
+        } catch (copyError) {
+          emailDebugger.updateFlowStep(traceId, 'send_copy_email', {
+            status: 'failed',
+            metadata: { error: (copyError as Error).message }
+          });
+          
+          recordEmailEvent('failed');
+          requestLogger.warn('Agency copy email failed', copyError as Error, { traceId });
+        }
       } else {
-        console.warn('Invalid AGENCY_EMAIL environment variable, skipping copy');
+        emailDebugger.updateFlowStep(traceId, 'send_copy_email', {
+          status: 'failed',
+          metadata: { error: 'Invalid AGENCY_EMAIL environment variable' }
+        });
+        
+        requestLogger.warn('Invalid AGENCY_EMAIL environment variable, skipping copy', undefined, { traceId });
       }
     }
+
+    // Complete email flow trace
+    const finalOutput = {
+      emailHtml,
+      emailSize,
+      attachmentCount: pdfAttachment ? 1 : 0
+    };
+    
+    emailDebugger.completeEmailFlowTrace(traceId, 'completed', finalOutput);
+    
+    requestLogger.info('Email delivery completed successfully', {
+      traceId,
+      emailId: emailResult.id,
+      clientName,
+      attachmentIncluded: !!pdfAttachment,
+      copyEmailSent: !!(sendCopy && process.env.AGENCY_EMAIL)
+    });
 
     res.status(200).json({
       success: true,
       message: 'Report sent successfully',
-      emailId: emailResult.id
+      emailId: emailResult.id,
+      traceId,
+      debug: process.env.NODE_ENV === 'development' ? {
+        emailSize: Math.round(emailSize / 1024) + 'KB',
+        pdfGenerated: !!pdfAttachment,
+        validationIssues: emailDebugInfo.validationResults
+      } : undefined
     });
 
   } catch (error) {
-    console.error('Email delivery error:', error);
+    // Complete trace with failure
+    emailDebugger.completeEmailFlowTrace(traceId || 'unknown', 'failed');
+    
+    requestLogger.error('Email delivery error', error as Error, {
+      traceId: traceId || 'unknown',
+      clientName: report?.client_name || report?.clientName,
+      errorCategory: ErrorCategory.EMAIL_DELIVERY
+    });
+    
+    recordEmailEvent('failed');
+    
     res.status(500).json({
       error: 'Failed to send email',
-      message: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+      message: process.env.NODE_ENV === 'development' ? (error as Error).message : 'Internal server error',
+      traceId: traceId || undefined,
+      timestamp: new Date().toISOString()
     });
   }
 }
+
+export default withEmailMonitoring(handler);
