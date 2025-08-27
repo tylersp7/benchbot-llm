@@ -15,12 +15,12 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     const doc = new jsPDF();
     
     // Set up colors
-    const primaryColor = [79, 70, 229]; // Indigo-600
-    const textColor = [31, 41, 55]; // Gray-900
-    const lightGray = [107, 114, 128]; // Gray-500
+    const primaryColor: [number, number, number] = [79, 70, 229]; // Indigo-600
+    const textColor: [number, number, number] = [31, 41, 55]; // Gray-900
+    const lightGray: [number, number, number] = [107, 114, 128]; // Gray-500
     
     // Header
-    doc.setFillColor(...primaryColor);
+    doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
     doc.rect(0, 0, 210, 40, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(24);
@@ -29,7 +29,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     doc.text('Marketing Performance Analysis - December 2024', 105, 30, { align: 'center' });
     
     // Reset text color
-    doc.setTextColor(...textColor);
+    doc.setTextColor(textColor[0], textColor[1], textColor[2]);
     
     // Executive Summary
     let y = 50;
@@ -89,7 +89,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
           }
         }
         doc.text(cell, x + 2, y);
-        doc.setTextColor(...textColor);
+        doc.setTextColor(textColor[0], textColor[1], textColor[2]);
         x += colWidths[j];
       });
       y += 7;
@@ -103,12 +103,12 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     
     y += 10;
     doc.setFontSize(12);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
     doc.text('Meta Ads (Facebook/Instagram)', 20, y);
     
     y += 7;
     doc.setFontSize(11);
-    doc.setTextColor(...textColor);
+    doc.setTextColor(textColor[0], textColor[1], textColor[2]);
     doc.setFont(undefined, 'normal');
     const metaPoints = [
       '• Generated 165 leads at $38.50 CPL (15% below target)',
@@ -155,7 +155,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     doc.text('Immediate Actions (This Week)', 20, y);
     
     y += 7;
-    doc.setTextColor(...textColor);
+    doc.setTextColor(textColor[0], textColor[1], textColor[2]);
     doc.setFontSize(11);
     doc.setFont(undefined, 'normal');
     
@@ -179,7 +179,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     }
     
     doc.setFontSize(10);
-    doc.setTextColor(...lightGray);
+    doc.setTextColor(lightGray[0], lightGray[1], lightGray[2]);
     doc.text('BenchBot | AI-Powered Marketing Intelligence', 105, y, { align: 'center' });
     doc.text('Generated automatically in 60 seconds', 105, y + 5, { align: 'center' });
     
