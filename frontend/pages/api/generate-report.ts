@@ -464,6 +464,12 @@ function formatInterpretation(execSummary: any): string {
   return lines.join('\n');
 }
 
+// Valid API keys for testing (in production, use a database)
+const VALID_API_KEYS = [
+  'bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH', // Test key for production testing
+  'demo_key_123', // Demo key for testing
+];
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   /**
    * Enhanced main handler with file upload support and marketing partner features
@@ -476,6 +482,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  // Check for API key in headers
+  const apiKey = req.headers['x-api-key'] as string;
+  if (!apiKey || !VALID_API_KEYS.includes(apiKey)) {
+    return res.status(401).json({ error: 'Invalid or missing API key' });
   }
 
   try {

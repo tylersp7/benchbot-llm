@@ -112,13 +112,24 @@ export default function SimplifiedHome() {
             </div>
             <nav className="flex items-center space-x-6">
               <button
-                onClick={() => setShowDemo(!showDemo)}
+                onClick={() => {
+                  setShowDemo(true);
+                  // Scroll to sample report section
+                  setTimeout(() => {
+                    document.getElementById('sample-report')?.scrollIntoView({ 
+                      behavior: 'smooth',
+                      block: 'start'
+                    });
+                  }, 100);
+                }}
                 className="text-gray-600 hover:text-gray-900"
               >
-                See Sample Report
+                View Sample Report
               </button>
               <a
-                href={process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK || '#'}
+                href="https://buy.stripe.com/test_8wM03z4gN0Zd7IcaEE"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700"
               >
                 Get API Key ($5/report)
@@ -180,7 +191,12 @@ export default function SimplifiedHome() {
               {!apiKey && (
                 <p className="mt-2 text-sm text-gray-500">
                   Don't have an API key?{' '}
-                  <a href="#" className="text-indigo-600 hover:text-indigo-500">
+                  <a 
+                    href="https://buy.stripe.com/test_8wM03z4gN0Zd7IcaEE"
+                    target="_blank"
+                    rel="noopener noreferrer" 
+                    className="text-indigo-600 hover:text-indigo-500"
+                  >
                     Get one instantly
                   </a>
                 </p>
@@ -302,7 +318,7 @@ export default function SimplifiedHome() {
 
         {/* Sample Report Preview */}
         {showDemo && (
-          <section className="px-6 py-12 max-w-4xl mx-auto">
+          <section id="sample-report" className="px-6 py-12 max-w-4xl mx-auto">
             <div className="bg-white rounded-2xl shadow-xl p-8">
               <h3 className="text-xl font-bold mb-4">Sample Report Preview</h3>
               <div className="bg-gray-50 rounded-lg p-6">
@@ -336,6 +352,19 @@ export default function SimplifiedHome() {
                   <li>1. Shift 20% of desktop budget to mobile campaigns immediately</li>
                   <li>2. Scale "Summer Sale - Lookalike" audience by 2x this week</li>
                 </ul>
+              </div>
+              <div className="mt-6 flex justify-center">
+                <a
+                  href="/sample-report.html"
+                  download="BenchBot_Sample_Report.html"
+                  className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all transform hover:scale-[1.02]"
+                  title="Save this HTML file and open it in your browser, or print to PDF"
+                >
+                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Download Sample Report
+                </a>
               </div>
             </div>
           </section>
