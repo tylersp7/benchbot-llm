@@ -322,49 +322,99 @@ export default function SimplifiedHome() {
           <section id="sample-report" className="px-6 py-12 max-w-4xl mx-auto">
             <div className="bg-white rounded-2xl shadow-xl p-8">
               <h3 className="text-xl font-bold mb-4">Sample Report Preview</h3>
-              <div className="bg-gray-50 rounded-lg p-6">
-                <h4 className="font-semibold mb-3">Key Metrics</h4>
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div>
-                    <span className="text-sm text-gray-600">Total Spend</span>
-                    <p className="text-xl font-bold">$12,450</p>
-                  </div>
-                  <div>
-                    <span className="text-sm text-gray-600">Leads Generated</span>
-                    <p className="text-xl font-bold">287</p>
-                  </div>
-                  <div>
-                    <span className="text-sm text-gray-600">Cost Per Lead</span>
-                    <p className="text-xl font-bold">$43.38</p>
-                  </div>
-                  <div>
-                    <span className="text-sm text-gray-600">Conversion Rate</span>
-                    <p className="text-xl font-bold">2.4%</p>
-                  </div>
-                </div>
-                <h4 className="font-semibold mb-3">AI Insights</h4>
-                <ul className="space-y-2 text-sm text-gray-700">
-                  <li>• CPL increased 22% week-over-week, primarily driven by competitive bidding in your target demographics</li>
-                  <li>• Mobile traffic shows 40% better conversion rates but receives only 25% of budget allocation</li>
-                  <li>• Top performing ad set "Summer Sale - Lookalike" generated 65% of conversions at 30% lower CPA</li>
-                </ul>
-                <h4 className="font-semibold mt-4 mb-2">Recommendations</h4>
-                <ul className="space-y-2 text-sm text-gray-700">
-                  <li>1. Shift 20% of desktop budget to mobile campaigns immediately</li>
-                  <li>2. Scale "Summer Sale - Lookalike" audience by 2x this week</li>
-                </ul>
+              
+              {/* Email-style header preview */}
+              <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-6 rounded-lg mb-6">
+                <h4 className="text-lg font-semibold mb-1">Weekly Performance Report</h4>
+                <p className="opacity-90">Acme Testing</p>
+                <p className="text-sm opacity-80">Generated on December 15, 2024</p>
               </div>
-              <div className="mt-6 flex justify-center">
+              
+              <div className="bg-gray-50 rounded-lg p-6">
+                {/* Executive Summary */}
+                <div className="bg-green-50 border-l-4 border-green-500 p-4 mb-6">
+                  <h4 className="font-semibold mb-2 text-green-800">Executive Summary</h4>
+                  <p className="text-sm text-green-700 italic">This period shows strong overall performance with significant improvements in conversion efficiency. Total spend increased by 18% while maintaining cost efficiency, resulting in a 42% increase in total conversions.</p>
+                </div>
+                
+                {/* Key Metrics Table */}
+                <h4 className="font-semibold mb-3">Key Performance Metrics</h4>
+                <div className="overflow-x-auto mb-6">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="text-left p-2 font-medium">Metric</th>
+                        <th className="text-right p-2 font-medium">Current</th>
+                        <th className="text-right p-2 font-medium">Previous</th>
+                        <th className="text-right p-2 font-medium">Change</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-gray-700">
+                      <tr className="border-b">
+                        <td className="p-2">Spend</td>
+                        <td className="p-2 text-right font-semibold">$12,450.00</td>
+                        <td className="p-2 text-right">$10,534.00</td>
+                        <td className="p-2 text-right text-green-600 font-semibold">+18.2%</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="p-2">Leads</td>
+                        <td className="p-2 text-right font-semibold">287</td>
+                        <td className="p-2 text-right">202</td>
+                        <td className="p-2 text-right text-green-600 font-semibold">+42.1%</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="p-2">Conversions</td>
+                        <td className="p-2 text-right font-semibold">68</td>
+                        <td className="p-2 text-right">48</td>
+                        <td className="p-2 text-right text-green-600 font-semibold">+41.7%</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="p-2">CPL</td>
+                        <td className="p-2 text-right font-semibold">$43.38</td>
+                        <td className="p-2 text-right">$52.15</td>
+                        <td className="p-2 text-right text-green-600 font-semibold">-16.8%</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                
+                <h4 className="font-semibold mb-3">Key Insights</h4>
+                <ul className="space-y-2 text-sm text-gray-700 mb-6">
+                  <li>• Advertising spend increased by 18.2% this week, indicating expanded campaign reach with improved efficiency metrics</li>
+                  <li>• Lead generation improved by 42.1% compared to last week, demonstrating highly effective campaign performance</li>
+                  <li>• Cost per lead improved by 16.8%, indicating more efficient lead generation and better targeting this week</li>
+                </ul>
+                
+                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4">
+                  <h4 className="font-semibold mb-2 text-yellow-800">Strategic Recommendations</h4>
+                  <ol className="space-y-2 text-sm text-yellow-700">
+                    <li>1. Continue monitoring current campaign performance and maintain successful strategies while expanding reach</li>
+                    <li>2. Scale successful campaigns gradually while testing new audience segments for additional growth opportunities</li>
+                  </ol>
+                </div>
+              </div>
+              <div className="mt-6 flex justify-center space-x-4">
                 <a
-                  href="/api/sample-pdf"
-                  download="BenchBot_Sample_Report.pdf"
+                  href="/sample-report.html"
+                  target="_blank"
+                  className="inline-flex items-center px-6 py-3 bg-white border border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50 transition-all transform hover:scale-[1.02]"
+                  title="View complete sample report in new tab"
+                >
+                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                  View Full Report
+                </a>
+                <a
+                  href="/api/create-sample-pdf"
+                  download="Acme_Testing_Sample_Report.pdf"
                   className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all transform hover:scale-[1.02]"
                   title="Download sample report as PDF"
                 >
                   <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  Download Sample Report (PDF)
+                  Download Sample PDF
                 </a>
               </div>
             </div>

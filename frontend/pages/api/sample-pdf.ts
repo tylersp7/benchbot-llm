@@ -2,11 +2,12 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import jsPDF from 'jspdf';
 
 /**
- * Generate a sample PDF report
+ * Generate a sample PDF report matching the actual email attachment format
  * 
  * REASONING:
- * Server-side PDF generation for consistent sample report
- * Uses jsPDF to create a professional PDF document
+ * Server-side PDF generation for consistent sample report that matches
+ * the exact format and data used in actual email PDF attachments
+ * Uses jsPDF to create a professional PDF document with the same styling
  */
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -24,9 +25,9 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     doc.rect(0, 0, 210, 40, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(24);
-    doc.text('BenchBot Sample Report', 105, 20, { align: 'center' });
+    doc.text('BenchBot Performance Report', 105, 20, { align: 'center' });
     doc.setFontSize(12);
-    doc.text('Marketing Performance Analysis - December 2024', 105, 30, { align: 'center' });
+    doc.text('Acme Testing - December 15, 2024', 105, 30, { align: 'center' });
     
     // Reset text color
     doc.setTextColor(textColor[0], textColor[1], textColor[2]);
@@ -53,13 +54,15 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     y += 10;
     doc.setFontSize(11);
     
-    // Metrics table
+    // Metrics table - using same data as email format
     const metrics = [
-      ['Metric', 'Current', 'Previous', 'Change'],
-      ['Total Spend', '$12,450', '$10,534', '+18.2%'],
-      ['Leads Generated', '287', '202', '+42.3%'],
-      ['Cost Per Lead', '$43.38', '$35.55', '+22.1%'],
-      ['Conversion Rate', '2.4%', '1.8%', '+0.6pp']
+      ['Metric', 'Current', 'Previous', 'Change', 'Trend'],
+      ['Spend', '$12,450.00', '$10,534.00', '+18.2%', '↑'],
+      ['Leads', '287', '202', '+42.1%', '↑'],
+      ['Conversions', '68', '48', '+41.7%', '↑'],
+      ['CPL', '$43.38', '$52.15', '-16.8%', '↓'],
+      ['CTR', '2.45%', '2.18%', '+12.4%', '↑'],
+      ['CVR', '2.85%', '2.61%', '+9.2%', '↑']
     ];
     
     // Draw table headers
@@ -68,7 +71,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     doc.rect(20, y - 5, 170, 8, 'F');
     
     let x = 20;
-    const colWidths = [50, 40, 40, 40];
+    const colWidths = [40, 35, 35, 30, 30];
     metrics[0].forEach((header, i) => {
       doc.text(header, x + 2, y);
       x += colWidths[i];
@@ -95,33 +98,6 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       y += 7;
     }
     
-    // Channel Performance
-    y += 10;
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text('Channel Performance Analysis', 20, y);
-    
-    y += 10;
-    doc.setFontSize(12);
-    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('Meta Ads (Facebook/Instagram)', 20, y);
-    
-    y += 7;
-    doc.setFontSize(11);
-    doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-    doc.setFont(undefined, 'normal');
-    const metaPoints = [
-      '• Generated 165 leads at $38.50 CPL (15% below target)',
-      '• Instagram Stories showing 3.2% CTR, exceeding benchmark by 60%',
-      '• Lookalike audiences performing 40% better than interest targeting'
-    ];
-    
-    metaPoints.forEach(point => {
-      const lines = doc.splitTextToSize(point, 170);
-      doc.text(lines, 20, y);
-      y += lines.length * 5;
-    });
-    
     // Key Insights
     y += 10;
     if (y > 250) {
@@ -131,57 +107,63 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
-    doc.text('Key Insights & Opportunities', 20, y);
+    doc.text('Key Insights', 20, y);
     
     y += 10;
-    doc.setFillColor(254, 243, 199); // Yellow background
-    doc.rect(20, y - 5, 170, 25, 'F');
     doc.setFontSize(11);
     doc.setFont(undefined, 'normal');
     
-    const insight = 'Mobile traffic converts at 3.8% vs desktop at 1.4%, but receives only 35% of total budget allocation. This represents a significant optimization opportunity.';
-    const insightLines = doc.splitTextToSize(insight, 165);
-    doc.text(insightLines, 22, y);
+    const insights = [
+      'Advertising spend increased by 18.2% this week, indicating expanded campaign reach with improved efficiency metrics',
+      'Lead generation improved by 42.1% compared to last week, demonstrating highly effective campaign performance and optimization',
+      'Cost per lead improved by 16.8%, indicating more efficient lead generation and better campaign targeting this week'
+    ];
     
-    // Recommendations
-    y += 35;
+    insights.forEach((insight, index) => {
+      const bulletText = `• ${insight}`;
+      const lines = doc.splitTextToSize(bulletText, 170);
+      doc.text(lines, 20, y);
+      y += lines.length * 5 + 5;
+    });
+    
+    y += 15;
+    
+    // Strategic Recommendations
+    if (y > 250) {
+      doc.addPage();
+      y = 20;
+    }
+    
+    
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
     doc.text('Strategic Recommendations', 20, y);
     
     y += 10;
-    doc.setFontSize(12);
-    doc.setTextColor(16, 185, 129);
-    doc.text('Immediate Actions (This Week)', 20, y);
-    
-    y += 7;
-    doc.setTextColor(textColor[0], textColor[1], textColor[2]);
     doc.setFontSize(11);
     doc.setFont(undefined, 'normal');
     
     const recommendations = [
-      '1. Shift 20% of desktop budget to mobile campaigns',
-      '2. Implement dayparting on Google Ads (6 PM - 10 PM)',
-      '3. Scale "Summer Sale - Video 3" creative to all ad sets'
+      'Continue monitoring current campaign performance and maintain successful strategies while expanding reach',
+      'Scale successful campaigns gradually while testing new audience segments for additional growth opportunities'
     ];
     
-    recommendations.forEach(rec => {
-      doc.text(rec, 20, y);
-      y += 7;
+    recommendations.forEach((rec, index) => {
+      const recText = `${index + 1}. ${rec}`;
+      const lines = doc.splitTextToSize(recText, 170);
+      doc.text(lines, 20, y);
+      y += lines.length * 5 + 5;
     });
     
-    // Footer
-    if (y > 270) {
-      doc.addPage();
-      y = 20;
-    } else {
-      y = 270;
-    }
+    y += 15;
     
+    // Footer
+    const footerY = 280;
     doc.setFontSize(10);
     doc.setTextColor(lightGray[0], lightGray[1], lightGray[2]);
-    doc.text('BenchBot | AI-Powered Marketing Intelligence', 105, y, { align: 'center' });
-    doc.text('Generated automatically in 60 seconds', 105, y + 5, { align: 'center' });
+    doc.text('BenchBot | AI-Powered Marketing Intelligence', 105, footerY, { align: 'center' });
+    doc.text('Report ID: rpt_1734307200000_sample', 105, footerY + 5, { align: 'center' });
+    doc.text('Generated automatically in 60 seconds', 105, footerY + 10, { align: 'center' });
     
     // Convert to buffer
     const pdfOutput = doc.output('arraybuffer');
@@ -189,7 +171,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     
     // Set headers for PDF download
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename="BenchBot_Sample_Report.pdf"');
+    res.setHeader('Content-Disposition', 'attachment; filename="Acme_Testing_Sample_Report.pdf"');
     res.setHeader('Content-Length', buffer.length.toString());
     
     return res.send(buffer);

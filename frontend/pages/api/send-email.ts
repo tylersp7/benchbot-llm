@@ -497,11 +497,13 @@ async function handler(
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  let traceId: string = 'unknown';
+  
   try {
     const { to, report, sendCopy } = req.body;
     
     // Start email flow tracing
-    const traceId = startEmailTrace(
+    traceId = startEmailTrace(
       report?.client_name || report?.clientName || 'Unknown Client', 
       to,
       requestLogger.correlationId
@@ -713,22 +715,40 @@ async function handler(
           content_type: 'application/pdf'
         };
         
+        requestLogger.info('PDF generation successful', {
+          traceId,
+          filename: pdfData.filename,
+          contentSize: pdfData.pdf?.length || 0,
+          pdfExists: !!pdfData.pdf,
+          firstChars: pdfData.pdf?.substring(0, 50)
+        });
+        
         emailDebugger.updateFlowStep(traceId, 'generate_pdf_attachment', {
           status: 'completed',
           metadata: {
             pdfGenerated: true,
             filename: pdfData.filename,
-            contentSize: pdfData.pdf?.length || 0
+            contentSize: pdfData.pdf?.length || 0,
+            pdfExists: !!pdfData.pdf
           }
         });
         
         recordBusinessEvent('pdf', 'generated', report?.client_name || report?.clientName);
       } else {
+        const errorText = await pdfResponse.text();
+        requestLogger.warn('PDF generation failed', undefined, {
+          traceId,
+          status: pdfResponse.status,
+          statusText: pdfResponse.statusText,
+          response: errorText
+        });
+        
         emailDebugger.updateFlowStep(traceId, 'generate_pdf_attachment', {
           status: 'failed',
           metadata: {
             pdfResponse: pdfResponse.status,
-            error: pdfResponse.statusText
+            error: pdfResponse.statusText,
+            response: errorText
           }
         });
       }
@@ -746,6 +766,14 @@ async function handler(
     
     let emailResult;
     try {
+      requestLogger.info('Sending email with attachment details', {
+        traceId,
+        recipient: to?.replace(/(.{2}).*@/, '$1***@'),
+        hasAttachment: !!pdfAttachment,
+        attachmentFilename: pdfAttachment?.filename,
+        attachmentSize: pdfAttachment?.content?.length || 0
+      });
+      
       emailResult = await sendEmailViaResend(
         to,
         `${clientName} - Weekly Performance Report`,
@@ -853,7 +881,6 @@ async function handler(
     
     requestLogger.error('Email delivery error', error as Error, {
       traceId: traceId || 'unknown',
-      clientName: report?.client_name || report?.clientName,
       errorCategory: ErrorCategory.EMAIL_DELIVERY
     });
     
