@@ -216,10 +216,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const aiInsights = await generateAIInsights(kCur, kPrev, clientName || 'Client');
 
     // Build report
+    const reportId = `rpt_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
     const report = {
       client_name: clientName || 'Client',
       period: 'This Week vs Last Week',
       generated_at: new Date().toISOString(),
+      report_id: reportId,
       metrics: metricsData,
       executive_summary: aiInsights.executive_summary,
       insights: aiInsights.insights,

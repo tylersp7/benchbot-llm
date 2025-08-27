@@ -127,7 +127,7 @@ function formatInsights(insights: string | string[]): string {
 }
 
 // Send email using native Node.js fetch (no external dependencies for MVP)
-async function sendEmailViaResend(to: string, subject: string, html: string) {
+async function sendEmailViaResend(to: string, subject: string, html: string, attachment?: any) {
   /**
    * REASONING:
    * Resend offers generous free tier (100 emails/day)
@@ -161,7 +161,13 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
       to: [to],
       subject,
       html,
-      text: html.replace(/<[^>]*>/g, '') // Plain text fallback
+      text: html.replace(/<[^>]*>/g, ''), // Plain text fallback
+      ...(attachment && {
+        attachments: [{
+          filename: attachment.filename,
+          content: attachment.content
+        }]
+      })
     })
   });
 
@@ -224,11 +230,34 @@ export default async function handler(
           ${formatMetricsTable(report.metrics)}
         </div>
         
+        <!-- Executive Summary -->
+        ${report.executive_summary ? `
+        <div style="background: #e8f5e8; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #28a745;">
+          <h2 style="margin-top: 0; color: #495057;">Executive Summary</h2>
+          <p style="margin: 0; font-style: italic;">${report.executive_summary}</p>
+        </div>
+        ` : ''}
+        
         <!-- AI Insights -->
+        ${report.insights ? `
         <div style="background: white; padding: 20px; border: 1px solid #e9ecef; border-radius: 10px; margin-bottom: 30px;">
-          <h2 style="margin-top: 0; color: #495057;">Analysis & Recommendations</h2>
+          <h2 style="margin-top: 0; color: #495057;">Key Insights</h2>
           ${formatInsights(report.insights)}
         </div>
+        ` : ''}
+        
+        <!-- Recommendations -->
+        ${report.recommendations ? `
+        <div style="background: #fff3cd; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #ffc107;">
+          <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
+          ${Array.isArray(report.recommendations) ? 
+            `<ul style="margin: 10px 0; padding-left: 20px;">
+              ${report.recommendations.map(rec => `<li style="margin: 10px 0;">${rec}</li>`).join('')}
+            </ul>` :
+            formatInsights(report.recommendations)
+          }
+        </div>
+        ` : ''}
         
         <!-- Footer -->
         <div style="text-align: center; padding: 20px; color: #6c757d; font-size: 14px; border-top: 1px solid #e9ecef;">
@@ -237,7 +266,7 @@ export default async function handler(
             <a href="https://benchbot.ai" style="color: #667eea; text-decoration: none;">benchbot.ai</a>
           </p>
           <p style="margin: 10px 0; font-size: 12px;">
-            Report ID: ${report.reportId}
+            Report ID: ${report.report_id || report.reportId || `rpt_${Date.now()}`}
           </p>
         </div>
         
@@ -245,12 +274,34 @@ export default async function handler(
       </html>
     `;
 
+    // Generate comprehensive PDF attachment
+    let pdfAttachment = null;
+    try {
+      const pdfResponse = await fetch(`${process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : 'http://localhost:3000'}/api/generate-pdf-report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ report })
+      });
+      
+      if (pdfResponse.ok) {
+        const pdfData = await pdfResponse.json();
+        pdfAttachment = {
+          filename: pdfData.filename,
+          content: pdfData.pdf,
+          content_type: 'application/pdf'
+        };
+      }
+    } catch (error) {
+      console.log('PDF generation failed, sending email without attachment:', error);
+    }
+
     // Send email
     const clientName = report.client_name || report.clientName || 'Client';
     const emailResult = await sendEmailViaResend(
       to,
       `${clientName} - Weekly Performance Report`,
-      emailHtml
+      emailHtml,
+      pdfAttachment
     );
 
     // Send copy to agency if requested
@@ -258,7 +309,8 @@ export default async function handler(
       await sendEmailViaResend(
         process.env.AGENCY_EMAIL,
         `[Copy] ${clientName} - Weekly Performance Report`,
-        emailHtml
+        emailHtml,
+        pdfAttachment
       );
     }
 
