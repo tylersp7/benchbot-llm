@@ -5,13 +5,88 @@ import remarkGfm from "remark-gfm";
 import MetricTable from "../components/MetricTable";
 import DataWarnings from "../components/DataWarnings";
 import SpendChangeAnalysis from "../components/SpendChangeAnalysis";
+import ClientCharts from "../components/ClientCharts";
+import PDFGenerator from "../components/PDFGenerator";
+import CSVExporter from "../components/CSVExporter";
 
-const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
+// No longer needed - using local API routes
+// const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
 
-function joinUrl(base: string, path: string) {
-  const b = (base || "").replace(/\/+$/, "");
-  const p = (path || "").replace(/^\/+/, "");
-  return `${b}/${p}`;
+// Helper function to generate markdown from structured report data
+function generateMarkdownFromReport(report: any): string {
+  const lines: string[] = [];
+  
+  // Title and header
+  lines.push(`# BenchBot Report for ${report.client_name}`);
+  lines.push('');
+  lines.push(`**Period:** ${report.period_label}`);
+  
+  if (report.period_dates) {
+    lines.push(`**Current Period:** ${report.period_dates.current}`);
+    lines.push(`**Previous Period:** ${report.period_dates.previous}`);
+  }
+  
+  if (report.timezone) {
+    lines.push(`**Timezone:** ${report.timezone}`);
+  }
+  
+  if (report.data_freshness) {
+    lines.push(`*${report.data_freshness}*`);
+  }
+  
+  lines.push('');
+  
+  // Data warnings section
+  if (report.data_warnings && report.data_warnings.length > 0) {
+    lines.push('## ⚠️ Data Quality Warnings');
+    lines.push('');
+    report.data_warnings.forEach((warning: any) => {
+      const emoji = warning.severity === 'high' ? '🔴' : warning.severity === 'medium' ? '🟡' : '🟢';
+      lines.push(`${emoji} **${warning.message}**`);
+      if (warning.affected_metrics && warning.affected_metrics.length > 0) {
+        lines.push(`   *Affects: ${warning.affected_metrics.join(', ')}*`);
+      }
+    });
+    lines.push('');
+  }
+  
+  // Executive Summary
+  if (report.interpretation) {
+    lines.push('## Executive Summary');
+    lines.push('');
+    lines.push(report.interpretation);
+    lines.push('');
+  }
+  
+  // Spend change analysis
+  if (report.spend_change_analysis && report.spend_change_analysis.length > 0) {
+    lines.push('## 💡 Why Spend Changed');
+    lines.push('');
+    report.spend_change_analysis.forEach((reason: any) => {
+      const emoji = reason.likelihood === 'confirmed' ? '✅' : reason.likelihood === 'likely' ? '🔵' : '⚪';
+      lines.push(`${emoji} **${reason.reason}** (${reason.likelihood})`);
+      if (reason.details) {
+        lines.push(`   *${reason.details}*`);
+      }
+    });
+    lines.push('');
+  }
+  
+  // Charts placeholder
+  lines.push('## 📊 Performance Charts');
+  lines.push('');
+  lines.push('*Interactive charts are displayed above this section.*');
+  lines.push('');
+  
+  // Analyst notes
+  if (report.analyst_notes) {
+    lines.push('## 📝 Analyst Notes');
+    lines.push('');
+    lines.push(report.analyst_notes);
+    lines.push('');
+  }
+  
+  return lines.join('\n');
 }
 
 const RANK_OPTIONS = [
@@ -34,14 +109,11 @@ export default function UploadPage() {
   const [analystNotes, setAnalystNotes] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);   // markdown
-  const [pdfB64, setPdfB64] = useState<string | null>(null);     // base64 PDF from bundle
-  const [filename, setFilename] = useState<string>("benchbot-report.pdf");
   const [debug, setDebug] = useState<any>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
-  const [dataQuality, setDataQuality] = useState<any>(null);
   const [errors, setErrors] = useState<string[]>([]);
-  const [charts, setCharts] = useState<any>(null);
-  const [reportData, setReportData] = useState<any>(null);  // Full report data for enhanced components
+  const [reportData, setReportData] = useState<any>(null);  // Full enhanced report data
+  const [rawData, setRawData] = useState<any[]>([]);  // Raw CSV data for charts
 
   const handleUpload = async () => {
     if (!file) return;
@@ -49,25 +121,22 @@ export default function UploadPage() {
     // Reset state
     setLoading(true);
     setSummary(null);
-    setPdfB64(null);
     setDebug(null);
     setErrors([]);
     setUploadProgress(0);
-    setDataQuality(null);
-    setCharts(null);
+    setReportData(null);
+    setRawData([]);
 
     const formData = new FormData();
     formData.append("file", file);
     formData.append("client_name", clientName || "Test Client");
-    formData.append("user", "test-user");
     if (analystNotes) {
       formData.append("analyst_notes", analystNotes);
     }
 
     try {
-      const qs = new URLSearchParams({ format: "bundle", rank_by: rankBy });
-      if (topChannels && topChannels > 0) qs.set("top_channels", String(topChannels));
-      const url = joinUrl(BACKEND_URL, `/api/generate-report?${qs.toString()}`);
+      // Use local Vercel API route instead of external backend
+      const url = `/api/generate-report`;
 
       // Simulate upload progress
       const progressInterval = setInterval(() => {
@@ -96,27 +165,19 @@ export default function UploadPage() {
         return;
       }
 
-      // Handle response data
+      // Handle response data from simplified API
       if (data?.report) {
-        setReportData(data.report);  // Store full report data
-        if (data.report.markdown) {
-          setSummary(data.report.markdown);
-        }
-      } else if (data?.markdown) {
-        setSummary(data.markdown);
+        setReportData(data.report);  // Store enhanced report data
+        
+        // Generate markdown from structured data for display
+        const markdownContent = generateMarkdownFromReport(data.report);
+        setSummary(markdownContent);
       }
       
-      if (data?.pdf_b64) setPdfB64(data.pdf_b64);
-      if (data?.filename) setFilename(data.filename);
-      
-      // Extract data quality information
-      if (data?.report?.metadata?.data_quality) {
-        setDataQuality(data.report.metadata.data_quality);
-      }
-      
-      // Extract chart data
-      if (data?.charts) {
-        setCharts(data.charts);
+      // No more separate PDF generation - handled by client-side component
+      // Extract raw data for charts
+      if (data?.rawData) {
+        setRawData(data.rawData); // Store raw data for client-side charts
       }
 
     } catch (e) {
@@ -128,15 +189,7 @@ export default function UploadPage() {
     }
   };
 
-  const handleDownloadPdf = () => {
-    if (!pdfB64) return;
-    const blob = b64ToBlob(pdfB64, "application/pdf");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename || `benchbot-report-${clientName.replace(/\s+/g, "-").toLowerCase()}.pdf`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+  // PDF download now handled by PDFGenerator component
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
@@ -154,13 +207,7 @@ export default function UploadPage() {
     maxSize: 10 * 1024 * 1024 // 10MB
   });
 
-  function b64ToBlob(b64: string, mime = "application/octet-stream") {
-    const byteChars = atob(b64);
-    const byteNums = new Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
-    const byteArray = new Uint8Array(byteNums);
-    return new Blob([byteArray], { type: mime });
-  }
+  // b64ToBlob function no longer needed - using client-side PDF generation
 
   return (
     <div className="max-w-xl mx-auto p-6 space-y-4">
@@ -265,13 +312,7 @@ export default function UploadPage() {
           </div>
         )}
 
-        <button
-          onClick={handleDownloadPdf}
-          className="px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          disabled={!pdfB64}
-        >
-          📄 Download PDF
-        </button>
+        {/* PDF download now handled by PDFGenerator component in enhanced display */}
       </div>
 
       {/* Error Display */}
@@ -286,41 +327,24 @@ export default function UploadPage() {
         </div>
       )}
 
-      {/* Data Quality Report */}
-      {dataQuality && (
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-          <h3 className="text-blue-800 font-semibold mb-2">📊 Data Quality Report</h3>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <span className="font-medium">Quality Score:</span>
-              <span className={`ml-2 px-2 py-1 rounded text-white text-xs ${
-                dataQuality.data_quality_score >= 80 ? 'bg-green-500' : 
-                dataQuality.data_quality_score >= 60 ? 'bg-yellow-500' : 'bg-red-500'
-              }`}>
-                {dataQuality.data_quality_score}%
-              </span>
-            </div>
-            <div>
-              <span className="font-medium">Rows Processed:</span>
-              <span className="ml-2">{dataQuality.cleaned_rows} / {dataQuality.original_rows}</span>
-            </div>
-          </div>
-          {dataQuality.fixes_applied && dataQuality.fixes_applied.length > 0 && (
-            <details className="mt-2">
-              <summary className="cursor-pointer text-blue-700 text-sm font-medium">Fixes Applied</summary>
-              <ul className="list-disc list-inside mt-1 text-xs text-blue-600 space-y-1">
-                {dataQuality.fixes_applied.map((fix: string, index: number) => (
-                  <li key={index}>{fix}</li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-      )}
+      {/* Data Quality is now handled by the enhanced warnings system above */}
 
       {/* Enhanced Report Display with new components */}
       {reportData && (
         <div className="space-y-6">
+          {/* Action Buttons */}
+          <div className="flex flex-wrap gap-3 p-4 bg-gray-50 rounded-lg">
+            <PDFGenerator 
+              report={reportData}
+              className="flex-1 sm:flex-none"
+            />
+            <CSVExporter 
+              report={reportData}
+              rawData={rawData}
+              className="flex-1 sm:flex-none"
+            />
+          </div>
+          
           {/* Data Warnings */}
           {reportData.data_warnings && reportData.data_warnings.length > 0 && (
             <DataWarnings warnings={reportData.data_warnings} />
@@ -347,6 +371,13 @@ export default function UploadPage() {
               <MetricTable metrics={reportData.high_level} />
             </div>
           )}
+
+          {/* Client-Side Interactive Charts */}
+          {rawData && rawData.length > 0 && (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <ClientCharts rawData={rawData} />
+            </div>
+          )}
         </div>
       )}
 
@@ -355,14 +386,6 @@ export default function UploadPage() {
         <div className="p-6 bg-white border border-gray-200 rounded-lg shadow-sm mt-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-bold text-gray-800">📈 Full Report</h2>
-            {pdfB64 && (
-              <button
-                onClick={handleDownloadPdf}
-                className="text-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
-              >
-                📄 PDF
-              </button>
-            )}
           </div>
           <div className="prose prose-sm max-w-none">
             <ReactMarkdown 
@@ -372,32 +395,15 @@ export default function UploadPage() {
                   // Convert children to string to check for placeholder
                   const text = Array.isArray(children) ? children.join('') : String(children);
                   
-                  // Replace chart placeholder with actual charts
-                  if (text.includes('Charts will be displayed here when viewing the HTML report')) {
-                    console.log('Found chart placeholder, charts available:', !!charts, charts ? Object.keys(charts) : 'none');
-                    
-                    return charts && (charts.spend_chart || charts.ctr_chart) ? (
-                      <div className="space-y-6 not-prose">
-                        {charts.spend_chart && (
-                          <div className="bg-gray-50 p-4 rounded-lg">
-                            <img 
-                              src={`data:image/png;base64,${charts.spend_chart}`}
-                              alt="Spend by Week Chart"
-                              className="w-full max-w-2xl mx-auto"
-                            />
-                          </div>
-                        )}
-                        {charts.ctr_chart && (
-                          <div className="bg-gray-50 p-4 rounded-lg">
-                            <img 
-                              src={`data:image/png;base64,${charts.ctr_chart}`}
-                              alt="CTR by Week Chart"
-                              className="w-full max-w-2xl mx-auto"
-                            />
-                          </div>
-                        )}
+                  // Charts are now handled separately above, so just show a reference
+                  if (text.includes('Interactive charts are displayed above this section')) {
+                    return (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 not-prose">
+                        <p className="text-blue-800 font-medium">
+                          📊 Interactive charts are displayed in the section above
+                        </p>
                       </div>
-                    ) : null;
+                    );
                   }
                   return <p>{children}</p>;
                 }
