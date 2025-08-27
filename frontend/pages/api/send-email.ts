@@ -245,12 +245,14 @@ function convertMarkdownToHtml(text: string): string {
 function formatInsights(insights: string | string[]): string {
   /**
    * REASONING:
-   * Converts insights to formatted HTML without markdown artifacts
-   * Handles both string (with markdown) and array formats
-   * CRITICAL FIX: Properly removes duplicate headers and converts markdown
+   * CRITICAL FIX: This function now properly handles the generate-report-json.ts format
+   * The main app uses generate-report-json.ts which returns insights as string[]
+   * No markdown processing needed - data comes clean from OpenAI
    */
   
-  // Handle array format (new JSON API)
+  console.log('[DEBUG] formatInsights input:', typeof insights, insights);
+  
+  // Handle array format (generate-report-json.ts format)
   if (Array.isArray(insights)) {
     if (insights.length === 0) {
       return `
@@ -262,12 +264,9 @@ function formatInsights(insights: string | string[]): string {
     const listItems = insights
       .filter(insight => insight && insight.trim())
       .map(insight => {
-        // Process markdown before sanitizing to preserve formatting
-        const processedInsight = insight.replace(/\*\*(.*?)\*\*/, '<strong>$1</strong>');
-        // Sanitize only the text content
-        const sanitizedInsight = processedInsight.replace(/>([^<]+)</g, (match, content) => {
-          return `>${sanitizeHtml(content)}<`;
-        });
+        // Clean and sanitize the insight text directly (no markdown processing needed)
+        const cleanedInsight = insight.trim();
+        const sanitizedInsight = sanitizeHtml(cleanedInsight);
         return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedInsight}</li>`;
       })
       .join('');
@@ -335,11 +334,14 @@ function formatInsights(insights: string | string[]): string {
 function formatRecommendations(recommendations: string | string[]): string {
   /**
    * REASONING:
-   * Ensures recommendations are properly formatted and separated from insights
-   * Handles both string and array formats consistently
+   * CRITICAL FIX: This function now properly handles the generate-report-json.ts format
+   * The main app uses generate-report-json.ts which returns recommendations as string[]
+   * No markdown processing needed - data comes clean from OpenAI
    */
   
-  // Handle array format (new JSON API)
+  console.log('[DEBUG] formatRecommendations input:', typeof recommendations, recommendations);
+  
+  // Handle array format (generate-report-json.ts format)
   if (Array.isArray(recommendations)) {
     if (recommendations.length === 0) {
       return `
@@ -351,12 +353,9 @@ function formatRecommendations(recommendations: string | string[]): string {
     const listItems = recommendations
       .filter(rec => rec && rec.trim())
       .map((rec, index) => {
-        // Process markdown before sanitizing to preserve formatting
-        const processedRec = rec.replace(/\*\*(.*?)\*\*/, '<strong>$1</strong>');
-        // Sanitize only the text content
-        const sanitizedRec = processedRec.replace(/>([^<]+)</g, (match, content) => {
-          return `>${sanitizeHtml(content)}<`;
-        });
+        // Clean and sanitize the recommendation text directly (no markdown processing needed)
+        const cleanedRec = rec.trim();
+        const sanitizedRec = sanitizeHtml(cleanedRec);
         return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedRec}</li>`;
       })
       .join('');
@@ -494,6 +493,11 @@ export default async function handler(
 
   try {
     const { to, report, sendCopy } = req.body;
+
+    // DEBUG: Log the complete report structure
+    console.log('[DEBUG] Email handler - Full report object:', JSON.stringify(report, null, 2));
+    console.log('[DEBUG] Report insights type:', typeof report?.insights, report?.insights);
+    console.log('[DEBUG] Report recommendations type:', typeof report?.recommendations, report?.recommendations);
 
     // Validate required fields
     if (!to || !report) {
