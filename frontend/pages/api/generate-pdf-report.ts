@@ -99,11 +99,11 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
         x += colWidths[0];
         
         // Current value
-        doc.text(metricData.current || 'N/A', x + 2, y);
+        doc.text(String(metricData.current || 'N/A'), x + 2, y);
         x += colWidths[1];
         
         // Previous value
-        doc.text(metricData.previous || 'N/A', x + 2, y);
+        doc.text(String(metricData.previous || 'N/A'), x + 2, y);
         x += colWidths[2];
         
         // Change percentage

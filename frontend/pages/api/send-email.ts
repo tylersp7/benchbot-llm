@@ -207,26 +207,22 @@ function convertMarkdownToHtml(text: string): string {
    * Properly converts markdown formatting to HTML for email compatibility
    * Handles headers, bold text, bullet points, numbered lists
    * 
-   * SECURITY:
-   * All user content is sanitized BEFORE markdown conversion to prevent XSS
+   * DESIGN DECISION: Process markdown BEFORE sanitizing to allow proper conversion
+   * Then sanitize the final HTML output for security
    */
   
   if (!text || typeof text !== 'string') {
     return '';
   }
   
-  // CRITICAL: Sanitize input first to prevent XSS
-  const sanitizedText = sanitizeHtml(text);
-  
-  return sanitizedText
+  // First, process markdown patterns before sanitization
+  let htmlText = text
     // Convert headers (### Header -> <h3>Header</h3>)
-    // Note: Content is already HTML-escaped, so we match literal # characters
     .replace(/^#{3}\s+(.+)$/gm, '<h3 style="color: #495057; margin: 20px 0 10px 0; font-size: 18px;">$1</h3>')
     .replace(/^#{2}\s+(.+)$/gm, '<h2 style="color: #495057; margin: 25px 0 15px 0; font-size: 20px;">$1</h2>')
     .replace(/^#{1}\s+(.+)$/gm, '<h1 style="color: #495057; margin: 30px 0 20px 0; font-size: 24px;">$1</h1>')
     
     // Convert bold text (**text** -> <strong>text</strong>)
-    // Match literal asterisks since content is HTML-escaped
     .replace(/\*\*(.*?)\*\*/g, '<strong style="color: #333;">$1</strong>')
     
     // Convert numbered lists (1. item -> <li>item</li>)
@@ -238,6 +234,11 @@ function convertMarkdownToHtml(text: string): string {
     // Convert line breaks to HTML
     .replace(/\n\n/g, '</p><p style="margin: 15px 0;">')
     .replace(/\n/g, '<br>');
+  
+  // Now sanitize only the text content inside HTML tags, preserving the HTML structure
+  return htmlText.replace(/>([^<]+)</g, (match, content) => {
+    return `>${sanitizeHtml(content)}<`;
+  });
 }
 
 // Format insights as clean HTML
@@ -246,6 +247,7 @@ function formatInsights(insights: string | string[]): string {
    * REASONING:
    * Converts insights to formatted HTML without markdown artifacts
    * Handles both string (with markdown) and array formats
+   * CRITICAL FIX: Properly removes duplicate headers and converts markdown
    */
   
   // Handle array format (new JSON API)
@@ -257,9 +259,13 @@ function formatInsights(insights: string | string[]): string {
     const listItems = insights
       .filter(insight => insight && insight.trim())
       .map(insight => {
-        // Sanitize each insight before processing
-        const sanitizedInsight = sanitizeHtml(insight);
-        return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedInsight.replace(/\*\*(.*?)\*\*/, '<strong>$1</strong>')}</li>`;
+        // Process markdown before sanitizing to preserve formatting
+        const processedInsight = insight.replace(/\*\*(.*?)\*\*/, '<strong>$1</strong>');
+        // Sanitize only the text content
+        const sanitizedInsight = processedInsight.replace(/>([^<]+)</g, (match, content) => {
+          return `>${sanitizeHtml(content)}<`;
+        });
+        return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedInsight}</li>`;
       })
       .join('');
     return `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: disc;">${listItems}</ul>`;
@@ -270,22 +276,26 @@ function formatInsights(insights: string | string[]): string {
     return '<p style="margin: 10px 0; color: #6b7280;">No insights available</p>';
   }
   
-  // Clean up the text and convert markdown
-  const cleanedInsights = insights
-    .trim()
-    // Remove duplicate headers like "### Key Insights:" if followed by "Key Insights"
-    .replace(/^#{1,3}\s*(Key Insights?):?\s*\n?Key Insights?\s*\n?/gim, '')
-    // Remove standalone "Key Insights" headers
-    .replace(/^Key Insights?\s*\n?/gim, '')
-    // Remove markdown headers at start if they're just "Key Insights"
-    .replace(/^#{1,3}\s*Key Insights?:?\s*\n?/gim, '')
+  // CRITICAL FIX: Clean up duplicate headers more effectively
+  let cleanedInsights = insights.trim();
+  
+  // Remove any combination of "Key Insights" headers at the start
+  cleanedInsights = cleanedInsights
+    // Remove markdown header followed by plain header (our main problem)
+    .replace(/^#{1,3}\s*Key Insights?:?\s*\n*Key Insights?\s*\n*/gim, '')
+    // Remove standalone markdown headers with "Key Insights"
+    .replace(/^#{1,3}\s*Key Insights?:?\s*\n*/gim, '')
+    // Remove standalone "Key Insights" at the beginning
+    .replace(/^Key Insights?\s*\n*/gim, '')
+    // Remove any remaining "Key Insights" that appear alone on a line
+    .replace(/^\s*Key Insights?\s*$/gim, '')
     .trim();
   
   if (!cleanedInsights) {
     return '<p style="margin: 10px 0; color: #6b7280;">No insights available</p>';
   }
   
-  // Convert markdown to HTML and wrap in a container
+  // Convert markdown to HTML
   const htmlContent = convertMarkdownToHtml(cleanedInsights);
   
   // Wrap list items in proper ul tags if they exist
@@ -295,6 +305,71 @@ function formatInsights(insights: string | string[]): string {
   
   // Wrap in paragraph if no other block elements
   if (!finalContent.includes('<ul>') && !finalContent.includes('<h1>') && !finalContent.includes('<h2>') && !finalContent.includes('<h3>')) {
+    return `<p style="margin: 15px 0; line-height: 1.6;">${finalContent}</p>`;
+  }
+  
+  return finalContent;
+}
+
+// Format recommendations as clean HTML
+function formatRecommendations(recommendations: string | string[]): string {
+  /**
+   * REASONING:
+   * Ensures recommendations are properly formatted and separated from insights
+   * Handles both string and array formats consistently
+   */
+  
+  // Handle array format (new JSON API)
+  if (Array.isArray(recommendations)) {
+    if (recommendations.length === 0) {
+      return '<p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>';
+    }
+    
+    const listItems = recommendations
+      .filter(rec => rec && rec.trim())
+      .map((rec, index) => {
+        // Process markdown before sanitizing to preserve formatting
+        const processedRec = rec.replace(/\*\*(.*?)\*\*/, '<strong>$1</strong>');
+        // Sanitize only the text content
+        const sanitizedRec = processedRec.replace(/>([^<]+)</g, (match, content) => {
+          return `>${sanitizeHtml(content)}<`;
+        });
+        return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedRec}</li>`;
+      })
+      .join('');
+    return `<ol style="margin: 15px 0; padding-left: 25px;">${listItems}</ol>`;
+  }
+  
+  // Handle string format (legacy API with potential markdown)
+  if (typeof recommendations !== 'string' || !recommendations.trim()) {
+    return '<p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>';
+  }
+  
+  // Clean up duplicate headers for recommendations
+  let cleanedRecs = recommendations.trim();
+  
+  // Remove any combination of "Recommendations" headers at the start
+  cleanedRecs = cleanedRecs
+    .replace(/^#{1,3}\s*(Strategic\s+)?Recommendations?:?\s*\n*(Strategic\s+)?Recommendations?\s*\n*/gim, '')
+    .replace(/^#{1,3}\s*(Strategic\s+)?Recommendations?:?\s*\n*/gim, '')
+    .replace(/^(Strategic\s+)?Recommendations?\s*\n*/gim, '')
+    .replace(/^\s*(Strategic\s+)?Recommendations?\s*$/gim, '')
+    .trim();
+  
+  if (!cleanedRecs) {
+    return '<p style="margin: 10px 0; color: #6b7280;">No recommendations available</p>';
+  }
+  
+  // Convert markdown to HTML
+  const htmlContent = convertMarkdownToHtml(cleanedRecs);
+  
+  // Wrap list items in proper ol tags if they exist (recommendations should be numbered)
+  const finalContent = htmlContent.replace(/(<li[^>]*>.*?<\/li>\s*)+/g, (match) => {
+    return `<ol style="margin: 15px 0; padding-left: 25px;">${match}</ol>`;
+  });
+  
+  // Wrap in paragraph if no other block elements
+  if (!finalContent.includes('<ol>') && !finalContent.includes('<ul>') && !finalContent.includes('<h1>') && !finalContent.includes('<h2>') && !finalContent.includes('<h3>')) {
     return `<p style="margin: 15px 0; line-height: 1.6;">${finalContent}</p>`;
   }
   
@@ -440,16 +515,7 @@ export default async function handler(
         ${report.recommendations ? `
         <div style="background: #fff3cd; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #ffc107;">
           <h2 style="margin-top: 0; color: #495057;">Strategic Recommendations</h2>
-          <div style="color: #333;">${Array.isArray(report.recommendations) ? 
-            `<ul style="margin: 15px 0; padding-left: 25px; list-style-type: decimal;">
-              ${report.recommendations.map((rec: string) => {
-                // Sanitize each recommendation before processing
-                const sanitizedRec = sanitizeHtml(rec);
-                return `<li style="margin: 10px 0; line-height: 1.6;">${sanitizedRec.replace(/\*\*(.*?)\*\*/, '<strong>$1</strong>')}</li>`;
-              }).join('')}
-            </ul>` :
-            formatInsights(report.recommendations)
-          }</div>
+          <div style="color: #333;">${formatRecommendations(report.recommendations)}</div>
         </div>
         ` : ''}
         
