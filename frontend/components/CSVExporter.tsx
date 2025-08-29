@@ -138,6 +138,145 @@ export default function CSVExporter({ report, rawData, className }: CSVExporterP
         csvContent += '\n';
       }
 
+      // Forecasting Data Section
+      if (report.forecasting_data) {
+        const forecastingData = report.forecasting_data;
+        
+        // Overall Trend
+        csvContent += 'FORECASTING OVERVIEW\n';
+        csvContent += 'Overall Trend\n';
+        csvContent += `"${forecastingData.overall_trend}"\n`;
+        csvContent += '\n';
+
+        // Trend Projections
+        if (forecastingData.trend_projections && forecastingData.trend_projections.length > 0) {
+          csvContent += 'TREND PROJECTIONS\n';
+          csvContent += 'Metric,Period (Days),Trend Direction,Growth Rate (%),Confidence,Method,Projected Value 1,Projected Value 2,Projected Value 3\n';
+          
+          forecastingData.trend_projections.forEach((projection: any) => {
+            const projectedValues = projection.projected_values || [];
+            const val1 = projectedValues[0] ? (typeof projectedValues[0] === 'number' ? projectedValues[0].toFixed(2) : projectedValues[0]) : '';
+            const val2 = projectedValues[1] ? (typeof projectedValues[1] === 'number' ? projectedValues[1].toFixed(2) : projectedValues[1]) : '';
+            const val3 = projectedValues[2] ? (typeof projectedValues[2] === 'number' ? projectedValues[2].toFixed(2) : projectedValues[2]) : '';
+            
+            csvContent += [
+              projection.metric,
+              projection.period,
+              projection.trend_direction,
+              projection.growth_rate.toFixed(1),
+              projection.confidence >= 0.8 ? 'High' : projection.confidence >= 0.6 ? 'Medium' : 'Low',
+              projection.method.replace('_', ' '),
+              val1,
+              val2,
+              val3
+            ].map(value => {
+              const stringValue = String(value);
+              if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+                return '"' + stringValue.replace(/"/g, '""') + '"';
+              }
+              return stringValue;
+            }).join(',') + '\n';
+          });
+          csvContent += '\n';
+        }
+
+        // Industry Benchmarks
+        if (forecastingData.industry_benchmarks && forecastingData.industry_benchmarks.length > 0) {
+          csvContent += 'INDUSTRY BENCHMARKS\n';
+          csvContent += 'Metric,Industry,Current Value,Percentile,Performance Assessment,P25,P50,P75,P90,Recommendations\n';
+          
+          forecastingData.industry_benchmarks.forEach((benchmark: any) => {
+            const recommendations = benchmark.recommendations ? benchmark.recommendations.join('; ') : '';
+            csvContent += [
+              benchmark.metric_name,
+              benchmark.industry.replace('_', ' '),
+              benchmark.current_value.toFixed(3),
+              benchmark.percentile.toFixed(0),
+              benchmark.performance_assessment.replace('_', ' '),
+              benchmark.benchmark_data.p25.toFixed(3),
+              benchmark.benchmark_data.p50.toFixed(3),
+              benchmark.benchmark_data.p75.toFixed(3),
+              benchmark.benchmark_data.p90.toFixed(3),
+              recommendations
+            ].map(value => {
+              const stringValue = String(value);
+              if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+                return '"' + stringValue.replace(/"/g, '""') + '"';
+              }
+              return stringValue;
+            }).join(',') + '\n';
+          });
+          csvContent += '\n';
+        }
+
+        // Strategic Insights
+        if (forecastingData.forecast_insights && forecastingData.forecast_insights.length > 0) {
+          csvContent += 'STRATEGIC INSIGHTS\n';
+          csvContent += 'Insight Type,Title,Description,Impact Level,Confidence\n';
+          
+          forecastingData.forecast_insights.forEach((insight: any) => {
+            csvContent += [
+              insight.insight_type.replace('_', ' '),
+              insight.title,
+              insight.description,
+              insight.impact_level || '',
+              insight.confidence ? (insight.confidence >= 0.8 ? 'High' : insight.confidence >= 0.6 ? 'Medium' : 'Low') : ''
+            ].map(value => {
+              const stringValue = String(value);
+              if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+                return '"' + stringValue.replace(/"/g, '""') + '"';
+              }
+              return stringValue;
+            }).join(',') + '\n';
+          });
+          csvContent += '\n';
+        }
+
+        // Growth Opportunities
+        if (forecastingData.growth_opportunities && forecastingData.growth_opportunities.length > 0) {
+          csvContent += 'GROWTH OPPORTUNITIES\n';
+          csvContent += 'Opportunity Type,Description,Potential Impact,Priority\n';
+          
+          forecastingData.growth_opportunities.forEach((opportunity: any) => {
+            csvContent += [
+              opportunity.opportunity_type.replace('_', ' '),
+              opportunity.description,
+              opportunity.potential_impact || '',
+              opportunity.priority || ''
+            ].map(value => {
+              const stringValue = String(value);
+              if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+                return '"' + stringValue.replace(/"/g, '""') + '"';
+              }
+              return stringValue;
+            }).join(',') + '\n';
+          });
+          csvContent += '\n';
+        }
+
+        // Danger Zones
+        if (forecastingData.danger_zones && forecastingData.danger_zones.length > 0) {
+          csvContent += 'DANGER ZONES\n';
+          csvContent += 'Risk Type,Description,Severity Level,Impact Timeline\n';
+          
+          forecastingData.danger_zones.forEach((danger: any) => {
+            csvContent += [
+              danger.risk_type.replace('_', ' '),
+              danger.description,
+              danger.severity_level || '',
+              danger.impact_timeline || ''
+            ].map(value => {
+              const stringValue = String(value);
+              if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+                return '"' + stringValue.replace(/"/g, '""') + '"';
+              }
+              return stringValue;
+            }).join(',') + '\n';
+          });
+          csvContent += '\n';
+        }
+      }
+
       // Raw Data Section (if available)
       if (rawData && rawData.length > 0) {
         csvContent += 'RAW DATA\n';
