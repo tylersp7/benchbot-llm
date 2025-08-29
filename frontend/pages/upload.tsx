@@ -152,7 +152,13 @@ export default function UploadPage() {
         setUploadProgress(prev => Math.min(prev + Math.random() * 30, 90));
       }, 200);
       
-      const res = await fetch(url, { method: "POST", body: formData });
+      const res = await fetch(url, { 
+        method: "POST", 
+        body: formData,
+        headers: {
+          'x-api-key': 'bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH'
+        }
+      });
       const text = await res.text();
       
       clearInterval(progressInterval);
