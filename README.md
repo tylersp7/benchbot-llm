@@ -1,35 +1,98 @@
 🧠 BenchBot README
 
+BenchBot is an AI-powered business intelligence tool that transforms CSV marketing reports into strategic insights with advanced forecasting, monitoring, and comprehensive analytics.
+
+## 🌟 Key Features
+- **Advanced Forecasting**: Predictive analytics with trend projections and industry benchmarking
+- **Strategic AI Insights**: "What to do next" recommendations beyond just "what happened"
+- **Comprehensive Monitoring**: Real-time system health, performance metrics, and automated alerting
+- **Professional PDF Reports**: Enhanced reports with forecasting charts and strategic recommendations
+- **Production-Ready**: Full logging, diagnostics, and testing infrastructure
+
 📦 Local Setup Guide
 1. Clone the Repo
+```bash
 git clone https://github.com/your-username/benchbot.git
 cd benchbot
+```
 
 2. Install Python Backend Dependencies
+```bash
 cd backend
 pip install -r requirements.txt
-# or individually:
-pip install fastapi uvicorn pandas openai python-multipart
+```
+
+New dependencies include:
+- **Monitoring & Diagnostics**: psutil, memory-profiler, cachetools
+- **Testing Suite**: pytest, pytest-asyncio, pytest-cov, pytest-benchmark
+- **Advanced Testing**: hypothesis, faker, factory-boy
 
 3. Install Frontend Dependencies
+```bash
 cd ../frontend
 npm install
+```
 
 4. Set Environment Variables
-Backend (.env or system env)
+**Backend** (.env or system env):
+```
 OPENAI_API_KEY=your_openai_key
-Frontend (Vercel or .env.local)
+# Optional: Enable monitoring features
+ENABLE_MONITORING=true
+LOG_LEVEL=INFO
+```
+
+**Frontend** (Vercel or .env.local):
+```
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_key
 NEXT_PUBLIC_STRIPE_PUBLIC_KEY=your_stripe_key
+```
 
 5. Run Locally
-Backend
+**Backend**:
+```bash
 uvicorn benchbot_api:app --reload
-Frontend
-npm run dev
+```
 
-6. Access App
-Visit: http://localhost:3000
+**Frontend**:
+```bash
+npm run dev
+```
+
+6. Run Tests (Optional)
+**Backend Testing**:
+```bash
+# Unit tests
+pytest tests/unit/ -v
+
+# Integration tests
+pytest tests/integration/ -v
+
+# Full test suite with coverage
+pytest --cov=. --cov-report=html
+
+# Performance benchmarks
+pytest tests/performance/ --benchmark-only
+```
+
+**Frontend Testing**:
+```bash
+# All tests
+npm test
+
+# Specific test types
+npm run test:unit
+npm run test:integration
+npm run test:e2e
+npm run test:production
+```
+
+7. Access Application
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8000
+- **API Documentation**: http://localhost:8000/docs
+- **Monitoring Dashboard**: http://localhost:8000/api/monitoring/status
+- **System Diagnostics**: http://localhost:8000/api/diagnostics/run
 
 🚀 Deployment
 Frontend: Vercel
@@ -46,16 +109,53 @@ Start command: uvicorn benchbot_api:app --host 0.0.0.0 --port 8000
 Expose port 8000
 Set OPENAI_API_KEY in environment variables
 
-🧪 Test Flow
-Login via Clerk on frontend
-Upload CSV report
-Generate AI business summary
-Download report / subscribe via Stripe
+## 🧪 Test Flow
+1. Login via Clerk on frontend
+2. Upload CSV marketing report
+3. Generate AI business summary with forecasting
+4. View strategic recommendations and trend projections
+5. Download comprehensive PDF report
+6. Subscribe via Stripe for additional features
 
-🧰 Tech Stack
-Frontend: React + Clerk + Stripe + Tailwind
-Backend: FastAPI + OpenAI + Pandas
-Hosting: Vercel + Render
+## 📊 New Forecasting Features
+- **Trend Projections**: 7-day, 14-day, and 30-day forecasts
+- **Industry Benchmarking**: Performance comparison across 5 industries
+- **Danger Zone Detection**: Automated alerts for declining metrics
+- **Growth Opportunities**: AI-identified optimization areas
+- **Strategic Recommendations**: Immediate, short-term, and mid-term action plans
 
-🧑‍💻 Contributors
-Built by Tyler Sparks with ❤️ and GPT help!
+## 🧰 Tech Stack
+**Frontend**: Next.js + React + TypeScript + Tailwind CSS + Clerk + Stripe
+**Backend**: FastAPI + OpenAI + Pandas + Matplotlib + FPDF2
+**Forecasting**: Linear Regression + Moving Averages + Industry Benchmarks
+**Monitoring**: Custom metrics + Health checks + Performance profiling
+**Testing**: Pytest + Jest + Comprehensive test suites
+**Hosting**: Vercel (Frontend) + Fly.io (Backend)
+
+## 🔧 System Architecture
+- **API Layer**: FastAPI with enhanced forecasting endpoints
+- **Data Processing**: Pandas-based CSV analysis with validation
+- **AI Engine**: OpenAI GPT with strategic advisory prompts
+- **Forecasting Engine**: Multi-algorithm prediction system
+- **Monitoring System**: Real-time metrics and automated alerts
+- **PDF Generation**: Professional reports with charts and insights
+- **Testing Framework**: Unit, integration, E2E, and performance tests
+
+## 📚 Documentation
+- **API Documentation**: Available at `/docs` endpoint
+- **Architecture Guide**: See `ARCHITECTURE.md`
+- **Testing Guide**: See `TESTING.md`
+- **Logging Guide**: See `LOGGING.md`
+
+## 🚨 Monitoring & Diagnostics
+BenchBot includes comprehensive monitoring capabilities:
+- **Health Checks**: System dependencies and resource monitoring
+- **Performance Metrics**: API response times and resource usage
+- **Automated Alerts**: Configurable thresholds and notifications
+- **Diagnostics**: Advanced system profiling and issue detection
+
+## 🧑‍💻 Contributors
+Built by Tyler Sparks with ❤️ and AI assistance!
+
+## 📝 License
+MIT License - See LICENSE file for details

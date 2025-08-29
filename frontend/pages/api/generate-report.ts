@@ -4,6 +4,7 @@ import { promises as fs } from 'fs';
 import Papa from 'papaparse';
 import OpenAI from 'openai';
 import crypto from 'crypto';
+import { ForecastingService, ForecastingResult } from '../../lib/forecasting';
 
 // Disable body parsing for file uploads
 export const config = {
@@ -82,6 +83,44 @@ interface SpendChangeReason {
   details?: string;
 }
 
+// NEW: Forecasting interfaces from BenchBot Forecasting Update
+interface ForecastProjection {
+  metric: string;
+  current_value: number;
+  projected_value: number;
+  projection_period: string;
+  confidence_level: number; // 0.0 to 1.0
+  confidence_range?: { low: number; high: number };
+  trend_direction: 'up' | 'down' | 'stable';
+  assumptions: string[];
+}
+
+interface IndustryBenchmark {
+  industry: string;
+  metric: string;
+  benchmark_value: number;
+  percentile_position?: number; // Where client sits (0-100)
+  comparison_text: string;
+}
+
+interface GrowthOpportunity {
+  opportunity_type: 'channel_expansion' | 'audience_optimization' | 'budget_reallocation';
+  title: string;
+  description: string;
+  potential_impact: string;
+  effort_level: 'low' | 'medium' | 'high';
+  time_to_implement: string;
+  success_probability: number;
+  specific_actions: string[];
+}
+
+interface CompetitiveIntelligence {
+  market_position: string;
+  competitive_gaps: string[];
+  channel_opportunities: string[];
+  benchmark_summary: string;
+}
+
 interface ClientReport {
   client_name: string;
   period_label: string;
@@ -96,6 +135,14 @@ interface ClientReport {
   spend_change_analysis: SpendChangeReason[];
   data_warnings: DataWarning[];
   analyst_notes?: string;
+  // NEW: Forecasting features
+  business_type?: string;
+  forecasts?: ForecastProjection[];
+  industry_benchmarks?: IndustryBenchmark[];
+  growth_opportunities?: GrowthOpportunity[];
+  competitive_intelligence?: CompetitiveIntelligence;
+  predicted_warnings?: string[];
+  forecasting_data?: ForecastingResult;
 }
 
 // Request caching implementation
@@ -171,6 +218,73 @@ const METRIC_DEFINITIONS = {
   "CPA": "Cost Per Acquisition (Spend ÷ Conversions)",
   "CPC": "Cost Per Click (Spend ÷ Clicks)", // NEW
   "CPM": "Cost Per Mille/Thousand Impressions (Spend ÷ Impressions × 1000)" // NEW
+};
+
+// NEW: Industry benchmark data (from BenchBot Forecasting Update)
+const INDUSTRY_BENCHMARKS = {
+  "ecommerce": {
+    "CPL": { average: 35, p75: 28, p90: 22 },
+    "CVR": { average: 0.028, p75: 0.035, p90: 0.045 },
+    "CTR": { average: 0.025, p75: 0.032, p90: 0.041 },
+    "CPC": { average: 1.2, p75: 0.9, p90: 0.7 },
+    "CPM": { average: 8.5, p75: 6.2, p90: 4.8 },
+    seasonality: { Q4: 1.3, Q1: 0.8, Q2: 1.0, Q3: 1.1 }
+  },
+  "real_estate": {
+    "CPL": { average: 85, p75: 65, p90: 45 },
+    "CVR": { average: 0.012, p75: 0.018, p90: 0.025 },
+    "CTR": { average: 0.018, p75: 0.025, p90: 0.032 },
+    "CPC": { average: 2.8, p75: 2.1, p90: 1.6 },
+    seasonal_peaks: ["March", "September", "October"]
+  },
+  "saas": {
+    "CPL": { average: 125, p75: 95, p90: 70 },
+    "CVR": { average: 0.08, p75: 0.12, p90: 0.18 },
+    "CTR": { average: 0.035, p75: 0.045, p90: 0.065 },
+    "CPC": { average: 4.2, p75: 3.1, p90: 2.4 },
+    trial_conversion: { average: 0.14, p75: 0.18, p90: 0.25 }
+  },
+  "b2b_services": {
+    "CPL": { average: 95, p75: 72, p90: 52 },
+    "CVR": { average: 0.015, p75: 0.022, p90: 0.035 },
+    "CTR": { average: 0.022, p75: 0.028, p90: 0.038 },
+    "CPC": { average: 3.5, p75: 2.7, p90: 1.9 }
+  },
+  "general": {
+    "CPL": { average: 65, p75: 48, p90: 35 },
+    "CVR": { average: 0.02, p75: 0.028, p90: 0.04 },
+    "CTR": { average: 0.025, p75: 0.032, p90: 0.045 },
+    "CPC": { average: 2.1, p75: 1.6, p90: 1.2 },
+    "CPM": { average: 7.8, p75: 5.9, p90: 4.2 }
+  }
+};
+
+// NEW: Channel recommendation templates (from BenchBot Forecasting Update)
+const CHANNEL_RECOMMENDATIONS = {
+  'high_cpl': {
+    diagnosis: "Your acquisition costs are above industry average",
+    recommendations: [
+      "Test organic social (TikTok/Reels) - 0 CAC for first 1000 leads",
+      "Implement retargeting - typically 50% lower CPL",
+      "Try YouTube Shorts ads - currently underpriced"
+    ]
+  },
+  'low_volume': {
+    diagnosis: "Lead volume declining despite stable spend",
+    recommendations: [
+      "Expand keyword targeting by 20%",
+      "Test broad match with negative keywords", 
+      "Add Spanish language campaigns (+30% reach)"
+    ]
+  },
+  'poor_efficiency': {
+    diagnosis: "CTR and CVR both declining",
+    recommendations: [
+      "Refresh ad creative - test video ads",
+      "Audit landing page alignment with ads",
+      "Test lookalike audiences based on high-value customers"
+    ]
+  }
 };
 
 // Enhanced business logic functions (migrated and improved from FastAPI backend)
@@ -498,6 +612,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const clientName = Array.isArray(fields.client_name) ? fields.client_name[0] : fields.client_name || 'Client';
     const analystNotes = Array.isArray(fields.analyst_notes) ? fields.analyst_notes[0] : fields.analyst_notes;
     
+    // NEW: Parse forecasting options
+    const enableForecasting = Array.isArray(fields.enable_forecasting) 
+      ? fields.enable_forecasting[0] === 'true' 
+      : fields.enable_forecasting === 'true';
+    const industry = Array.isArray(fields.industry) ? fields.industry[0] : fields.industry || 'b2b_saas';
+    
     // Get uploaded file
     const file = Array.isArray(files.file) ? files.file[0] : files.file;
     if (!file) {
@@ -563,6 +683,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Generate AI insights using GPT-4o-mini (95% cost reduction)
     const aiInsights = await generateInsights(kCur, kPrev, clientName);
     
+    // NEW: Generate forecasting data if enabled
+    let forecastingData: ForecastingResult | undefined;
+    if (enableForecasting) {
+      try {
+        const forecastingService = new ForecastingService();
+        forecastingData = forecastingService.generateForecast(sortedData, industry);
+        console.log(`[BenchBot] Generated forecasting data with ${forecastingData.trend_projections.length} projections`);
+      } catch (error) {
+        console.warn('[BenchBot] Forecasting failed, continuing without forecasting data:', error);
+        // Don't fail the entire request if forecasting fails
+      }
+    }
+    
     // Build comprehensive client report (marketing partner enhanced)
     const report: ClientReport = {
       client_name: clientName,
@@ -574,7 +707,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       interpretation: formatInterpretation(aiInsights.executive_summary || {}),
       spend_change_analysis: spendChangeAnalysis,
       data_warnings: dataWarnings,
-      analyst_notes: analystNotes
+      analyst_notes: analystNotes,
+      business_type: industry,
+      forecasting_data: forecastingData
     };
 
     const response = {
