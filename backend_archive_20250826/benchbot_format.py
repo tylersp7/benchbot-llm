@@ -237,6 +237,58 @@ def render_markdown(report, include_charts: bool = True) -> str:
         lines.append(interpretation_text.strip())
         lines.append("")
 
+    # NEW: Forecasting & Predictive Analytics (if available)
+    if hasattr(report, 'forecasting') and report.forecasting:
+        forecasting = report.forecasting
+        
+        lines.append("## 🚀 Forecasting & Strategic Insights")
+        lines.append("")
+        
+        # Market Position Summary
+        if forecasting.competitive_positioning:
+            lines.append("### 📊 Market Position")
+            lines.append("")
+            lines.append(forecasting.competitive_positioning)
+            lines.append("")
+        
+        # 30-Day Projections (Key insights for frontend summary)
+        thirty_day_projections = [p for p in forecasting.trend_projections if p.projection_period == "30d"]
+        if thirty_day_projections:
+            lines.append("### 📈 30-Day Projections")
+            lines.append("")
+            for proj in thirty_day_projections[:4]:  # Top 4 for summary
+                change_pct = ((proj.projected_value - proj.current_value) / proj.current_value * 100) if proj.current_value != 0 else 0
+                direction = "📈" if change_pct > 0 else "📉" if change_pct < 0 else "➡️"
+                lines.append(f"**{proj.metric}**: {proj.current_value:.2f} → {proj.projected_value:.2f} {direction} ({change_pct:+.1f}%)")
+                if proj.business_impact:
+                    lines.append(f"*{proj.business_impact}*")
+                lines.append("")
+        
+        # Industry Benchmarks (Top opportunities)
+        underperforming = [b for b in forecasting.industry_benchmarks if b.percentile < 25]
+        if underperforming:
+            lines.append("### ⚡ Priority Improvements")
+            lines.append("")
+            for benchmark in underperforming[:3]:  # Top 3 priorities
+                lines.append(f"**{benchmark.metric}**: {benchmark.percentile}th percentile (vs avg {benchmark.industry_average:.2f})")
+            lines.append("")
+        
+        # Growth Opportunities (Key for frontend)
+        if forecasting.growth_opportunities:
+            lines.append("### 🎯 Growth Opportunities")
+            lines.append("")
+            for opportunity in forecasting.growth_opportunities[:3]:  # Top 3 for summary
+                lines.append(f"• {opportunity}")
+            lines.append("")
+        
+        # Warning Signals (Critical for immediate action)
+        if forecasting.danger_zone_alerts:
+            lines.append("### ⚠️ Warning Signals")
+            lines.append("")
+            for alert in forecasting.danger_zone_alerts:
+                lines.append(f"🔴 {alert}")
+            lines.append("")
+    
     # Performance Charts placeholder (only if enabled)
     if include_charts:
         lines.append("## 📊 Performance Charts")

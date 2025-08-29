@@ -39,6 +39,43 @@ class SpendChangeReason(BaseModel):
     likelihood: str  # "confirmed", "likely", "possible"
     details: Optional[str] = None
 
+class TrendProjection(BaseModel):
+    metric: str
+    current_value: float
+    projected_value: float
+    projection_period: str  # "7d", "30d", "90d"
+    confidence_interval: Dict[str, float]  # {"lower": 45.2, "upper": 52.8}
+    trend_strength: str  # "strong", "moderate", "weak"
+    projection_method: str  # "linear_regression", "moving_average", "seasonal"
+    business_impact: Optional[str] = None  # Human-readable impact statement
+
+class IndustryBenchmark(BaseModel):
+    metric: str
+    industry_average: float
+    client_value: float
+    percentile: int  # Client's percentile vs industry (0-100)
+    benchmark_source: str
+    sample_size: Optional[int] = None
+    performance_category: str  # "underperforming", "average", "above_average", "top_performer"
+
+class ForecastInsight(BaseModel):
+    category: str  # "growth_opportunity", "warning_signal", "competitive_positioning"
+    title: str
+    description: str
+    projected_impact: Optional[str] = None
+    timeline: str  # "immediate", "7d", "30d"
+    confidence: str  # "high", "medium", "low"
+    specific_actions: List[str] = Field(default_factory=list)
+
+class PredictiveReport(BaseModel):
+    trend_projections: List[TrendProjection]
+    industry_benchmarks: List[IndustryBenchmark] 
+    forecast_insights: List[ForecastInsight]
+    danger_zone_alerts: List[str]
+    growth_opportunities: List[str]
+    competitive_positioning: Optional[str] = None  # Overall positioning summary
+    generated_at: datetime
+
 class ClientReportV1(BaseModel):
     version: str = "client_v1"
     client_name: str
@@ -54,4 +91,5 @@ class ClientReportV1(BaseModel):
     recommendations: List[Recommendation]
     monitoring: MonitoringPlan
     analyst_notes: Optional[str] = None  # For manual context
+    forecasting: Optional[PredictiveReport] = None  # NEW: Forecasting and predictive analytics
 
