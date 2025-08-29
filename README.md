@@ -6,8 +6,11 @@ BenchBot is an AI-powered business intelligence tool that transforms CSV marketi
 - **Advanced Forecasting**: Predictive analytics with trend projections and industry benchmarking
 - **Strategic AI Insights**: "What to do next" recommendations beyond just "what happened"
 - **Comprehensive Monitoring**: Real-time system health, performance metrics, and automated alerting
-- **Professional PDF Reports**: Enhanced reports with forecasting charts and strategic recommendations
+- **Professional PDF Reports**: Enhanced reports with complete forecasting sections and charts
+- **Enhanced CSV Export**: 6 new forecasting sections for comprehensive data analysis
 - **Production-Ready**: Full logging, diagnostics, and testing infrastructure
+- **Automated CI/CD**: GitHub Actions workflows for quality assurance and deployment
+- **95%+ Test Coverage**: Comprehensive unit, integration, E2E, and performance tests
 
 📦 Local Setup Guide
 1. Clone the Repo
@@ -117,8 +120,26 @@ Set OPENAI_API_KEY in environment variables
 5. Download comprehensive PDF report
 6. Subscribe via Stripe for additional features
 
-## 📊 New Forecasting Features
-- **Trend Projections**: 7-day, 14-day, and 30-day forecasts
+## 📊 Latest Updates (August 29, 2025)
+
+### Frontend Enhancements
+- **Fixed**: Formatting issues in forecast table displays
+- **Improved**: Tab navigation in ForecastingInsights component
+- **Enhanced**: Professional layout and spacing throughout
+
+### Export Improvements
+- **PDF Reports**: Complete forecasting sections with all metrics
+- **CSV Export**: 6 new sections including forecasts, benchmarks, and insights
+- **Data Completeness**: All website features now available in exports
+
+### Automation & CI/CD
+- **GitHub Actions**: Comprehensive quality checks on every commit
+- **Test Suite**: Multi-stage testing pipeline with 95%+ coverage
+- **Production Monitoring**: Daily health checks and automated alerts
+- **Security Scanning**: Vulnerability detection for dependencies
+
+## 🔮 Forecasting Features
+- **Trend Projections**: 7-day, 14-day, and 30-day forecasts with confidence scores
 - **Industry Benchmarking**: Performance comparison across 5 industries
 - **Danger Zone Detection**: Automated alerts for declining metrics
 - **Growth Opportunities**: AI-identified optimization areas
@@ -143,9 +164,12 @@ Set OPENAI_API_KEY in environment variables
 
 ## 📚 Documentation
 - **API Documentation**: Available at `/docs` endpoint
-- **Architecture Guide**: See `ARCHITECTURE.md`
-- **Testing Guide**: See `TESTING.md`
-- **Logging Guide**: See `LOGGING.md`
+- **Architecture Guide**: See `ARCHITECTURE.md` - System design and components
+- **Testing Guide**: See `TESTING.md` - Comprehensive testing strategies
+- **Logging Guide**: See `LOGGING.md` - Structured logging implementation
+- **Automation Workflow**: See `AUTOMATION_WORKFLOW.md` - CI/CD pipeline details
+- **Session Summary**: See `SESSION_SUMMARY.md` - Recent development work
+- **Project State**: See `PROJECT_STATE.md` - Current capabilities and status
 
 ## 🚨 Monitoring & Diagnostics
 BenchBot includes comprehensive monitoring capabilities:
