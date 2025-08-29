@@ -70,11 +70,13 @@ from contextlib import asynccontextmanager
 
 from openai import OpenAI
 
-from benchbot_schema import ClientReportV1
+from benchbot_schema import ClientReportV1, PredictiveReport, TrendProjection, IndustryBenchmark, ForecastInsight
 from benchbot_format import (
     build_high_level, to_report_from_ai_json, render_markdown, build_channel_rollup,
     fmt_value, fmt_delta,
 )
+from benchbot_forecasting import ForecastingService
+from benchbot_benchmarks import BenchmarkService
 from benchbot_exceptions import (
     benchbot_exception_handler, CSVValidationError, DataProcessingError, 
     AIGenerationError, PDFGenerationError, validate_csv_structure
@@ -378,6 +380,65 @@ def build_pdf(report: ClientReportV1, df: pd.DataFrame | None = None) -> bytes:
             # Keep PDF generation resilient; skip charts if anything goes wrong
             pdf.body("(Charts unavailable for this dataset.)")                
 
+    # NEW: 4.5) Forecasting & Predictive Analytics (if available)
+    if hasattr(report, 'forecasting') and report.forecasting:
+        forecasting = report.forecasting
+        
+        # Forecasting Overview
+        next_section("📈 Forecasting & Competitive Analysis")
+        
+        # Industry Benchmarks
+        if forecasting.industry_benchmarks:
+            pdf.set_font("DejaVu", "B", 12)
+            pdf.cell(0, 7, "Industry Performance Comparison", ln=True)
+            pdf.set_font("DejaVu", "", 11)
+            
+            for benchmark in forecasting.industry_benchmarks[:5]:  # Top 5 benchmarks
+                performance_text = f"{benchmark.metric}: {benchmark.client_value:.2f} vs industry avg {benchmark.industry_average:.2f} ({benchmark.performance_category})"
+                pdf.body(f"• {performance_text}")
+            pdf.ln(2)
+        
+        # Competitive Positioning
+        if forecasting.competitive_positioning:
+            pdf.set_font("DejaVu", "B", 12)
+            pdf.cell(0, 7, "Market Position", ln=True)
+            pdf.set_font("DejaVu", "", 11)
+            pdf.body(forecasting.competitive_positioning)
+            pdf.ln(2)
+            
+        # Growth Opportunities
+        if forecasting.growth_opportunities:
+            pdf.set_font("DejaVu", "B", 12)
+            pdf.cell(0, 7, "Growth Opportunities", ln=True)
+            pdf.set_font("DejaVu", "", 11)
+            for opportunity in forecasting.growth_opportunities[:4]:  # Top 4 opportunities
+                pdf.body(f"• {opportunity}")
+            pdf.ln(2)
+            
+        # Warning Signals
+        if forecasting.danger_zone_alerts:
+            pdf.set_font("DejaVu", "B", 12)
+            pdf.cell(0, 7, "⚠️ Warning Signals", ln=True)
+            pdf.set_font("DejaVu", "", 11)
+            for alert in forecasting.danger_zone_alerts[:3]:  # Top 3 alerts
+                pdf.body(f"• {alert}")
+            pdf.ln(2)
+            
+        # Trend Projections Summary
+        if forecasting.trend_projections:
+            pdf.set_font("DejaVu", "B", 12)
+            pdf.cell(0, 7, "30-Day Projections", ln=True)
+            pdf.set_font("DejaVu", "", 11)
+            
+            for projection in forecasting.trend_projections:
+                if projection.projection_period == "30d":  # Focus on 30-day projections
+                    change_direction = "↗" if projection.projected_value > projection.current_value else "↘" if projection.projected_value < projection.current_value else "→"
+                    projection_text = f"{change_direction} {projection.metric}: {projection.current_value:.2f} → {projection.projected_value:.2f} ({projection.trend_strength} confidence)"
+                    if projection.business_impact:
+                        projection_text += f" - {projection.business_impact}"
+                    pdf.body(projection_text)
+            pdf.ln(3)
+
     # 5) Recommendations (bold timeframe; extra spacing)
     next_section("Recommendations")
     label_map = {
@@ -646,7 +707,10 @@ def _render_exec_summary(pdf, text: str):
 
 @app.get("/health")
 def health():
-    """Enhanced health check with system status."""
+    """Enhanced health check with comprehensive system status."""
+    from benchbot_monitoring import get_health_status, get_monitoring_summary
+    from benchbot_diagnostics import get_diagnostic_summary
+    
     cache_stats = cache.stats()
     
     # Check OpenAI connectivity (if not in dry run mode)
@@ -657,13 +721,108 @@ def health():
         except Exception:
             openai_status = "unavailable"
     
+    # Get monitoring data
+    try:
+        overall_health = get_health_status()
+        monitoring_summary = get_monitoring_summary()
+        diagnostic_summary = get_diagnostic_summary()
+    except Exception as e:
+        logger.error("Failed to get monitoring data", custom_fields={"error": str(e)})
+        overall_health = "unknown"
+        monitoring_summary = {"error": str(e)}
+        diagnostic_summary = {"error": str(e)}
+    
     return {
         "status": "ok",
         "timestamp": pd.Timestamp.now().isoformat(),
         "cache": cache_stats,
         "openai_status": openai_status,
-        "dry_run_mode": BENCHBOT_DRY_RUN
+        "dry_run_mode": BENCHBOT_DRY_RUN,
+        "overall_health": overall_health.value if hasattr(overall_health, 'value') else str(overall_health),
+        "monitoring": monitoring_summary,
+        "diagnostics": diagnostic_summary
     }
+
+@app.get("/api/monitoring/status")
+def monitoring_status():
+    """Get detailed monitoring status."""
+    from benchbot_monitoring import get_monitoring_summary, get_active_alerts
+    
+    try:
+        monitoring_summary = get_monitoring_summary()
+        active_alerts = get_active_alerts()
+        
+        return {
+            "monitoring_summary": monitoring_summary,
+            "active_alerts": [
+                {
+                    "id": alert.id,
+                    "severity": alert.severity.value,
+                    "title": alert.title,
+                    "description": alert.description,
+                    "timestamp": alert.timestamp.isoformat()
+                } for alert in active_alerts
+            ],
+            "alert_count_by_severity": {
+                "critical": len([a for a in active_alerts if a.severity.value == "critical"]),
+                "high": len([a for a in active_alerts if a.severity.value == "high"]),
+                "medium": len([a for a in active_alerts if a.severity.value == "medium"]),
+                "low": len([a for a in active_alerts if a.severity.value == "low"])
+            }
+        }
+    except Exception as e:
+        logger.error("Failed to get monitoring status", custom_fields={"error": str(e)})
+        return {"error": str(e), "timestamp": pd.Timestamp.now().isoformat()}
+
+@app.get("/api/diagnostics/run")
+async def run_diagnostics_endpoint():
+    """Run comprehensive system diagnostics."""
+    from benchbot_diagnostics import run_diagnostics
+    
+    try:
+        logger.info("Running system diagnostics via API")
+        diagnostics_result = await run_diagnostics()
+        return diagnostics_result
+    except Exception as e:
+        logger.error("Diagnostics API call failed", custom_fields={"error": str(e)}, exc_info=True)
+        return {
+            "error": str(e),
+            "timestamp": pd.Timestamp.now().isoformat(),
+            "status": "error"
+        }
+
+@app.post("/api/monitoring/start")
+def start_monitoring_endpoint(interval_seconds: int = Query(60)):
+    """Start system monitoring."""
+    from benchbot_monitoring import start_monitoring
+    
+    try:
+        start_monitoring(interval_seconds)
+        logger.info("Monitoring started via API", custom_fields={"interval_seconds": interval_seconds})
+        return {
+            "status": "monitoring_started",
+            "interval_seconds": interval_seconds,
+            "timestamp": pd.Timestamp.now().isoformat()
+        }
+    except Exception as e:
+        logger.error("Failed to start monitoring", custom_fields={"error": str(e)})
+        return {"error": str(e), "timestamp": pd.Timestamp.now().isoformat()}
+
+@app.post("/api/monitoring/stop")
+def stop_monitoring_endpoint():
+    """Stop system monitoring."""
+    from benchbot_monitoring import stop_monitoring
+    
+    try:
+        stop_monitoring()
+        logger.info("Monitoring stopped via API")
+        return {
+            "status": "monitoring_stopped",
+            "timestamp": pd.Timestamp.now().isoformat()
+        }
+    except Exception as e:
+        logger.error("Failed to stop monitoring", custom_fields={"error": str(e)})
+        return {"error": str(e), "timestamp": pd.Timestamp.now().isoformat()}
 
 @app.get("/api/cache/stats")
 def cache_stats():
@@ -675,6 +834,125 @@ def clear_cache():
     """Clear cache (admin function)."""
     cache.clear()
     return {"status": "cache_cleared", "timestamp": pd.Timestamp.now().isoformat()}
+
+@app.post("/api/generate-forecast")
+async def generate_forecast(
+    file: UploadFile,
+    client_name: str = Form(...),
+    industry: str = Form("general"),
+    forecast_periods: List[str] = Query(["7d", "30d"]),
+    projection_method: str = Query("linear_regression")
+):
+    """
+    Generate standalone forecasting and predictive analytics report.
+    
+    This endpoint provides dedicated forecasting capabilities as outlined in the 
+    BenchBot Forecasting Update, focusing on predictive insights and strategic recommendations.
+    
+    Args:
+        file: CSV file with historical marketing data
+        client_name: Name of the client for personalized insights
+        industry: Industry category for benchmark comparisons
+        forecast_periods: List of forecasting horizons (e.g., ["7d", "30d"])  
+        projection_method: Forecasting algorithm to use
+        
+    Returns:
+        JSON response with comprehensive forecasting analysis including:
+        - Trend projections with confidence intervals
+        - Industry benchmark comparisons
+        - Growth opportunities and competitive positioning
+        - Warning signals and danger zone alerts
+    """
+    try:
+        # Read and validate CSV
+        content = await file.read()
+        df = pd.read_csv(io.BytesIO(content), parse_dates=["Date"])
+        
+        # Enhanced data validation
+        df_clean, quality_report = validate_and_enrich_data(df)
+        df = df_clean
+        
+        # Calculate current metrics for benchmarking
+        w_now = int(df["Week"].max())
+        w_prev = w_now - 1
+        cur = df[df["Week"] == w_now]
+        prev = df[df["Week"] == w_prev]
+        
+        if prev.empty:
+            prev_weeks = sorted(df["Week"].unique())
+            prev = df[df["Week"] == (prev_weeks[-2] if len(prev_weeks) >= 2 else w_now)]
+        
+        k_cur, k_prev = kpis_for(cur, prev)
+        
+        # Initialize forecasting services
+        forecasting_service = ForecastingService()
+        benchmark_service = BenchmarkService()
+        
+        # Generate comprehensive forecasting analysis
+        trend_projections = forecasting_service.generate_trend_projections(df, forecast_periods)
+        industry_benchmarks = benchmark_service.compare_to_industry(k_cur, industry)
+        danger_zone_alerts = forecasting_service.detect_danger_zones(k_cur, trend_projections)
+        growth_opportunities = forecasting_service.identify_growth_opportunities(trend_projections, industry_benchmarks)
+        competitive_positioning = benchmark_service.get_competitive_positioning(industry_benchmarks)
+        strategic_recommendations = benchmark_service.get_strategic_recommendations(industry_benchmarks, {})
+        
+        # Create forecast insights
+        forecast_insights = []
+        for projection in trend_projections:
+            forecast_insights.append(ForecastInsight(
+                category="trend_projection",
+                title=f"{projection.metric} Forecast ({projection.projection_period})",
+                description=projection.business_impact or f"Projected to reach {projection.projected_value:.2f}",
+                timeline=projection.projection_period,
+                confidence=projection.trend_strength,
+                specific_actions=[f"Monitor {projection.metric} closely", "Adjust budget allocation accordingly"]
+            ))
+        
+        # Add benchmark insights
+        for benchmark in industry_benchmarks:
+            if benchmark.percentile < 25:  # Underperforming metrics
+                forecast_insights.append(ForecastInsight(
+                    category="competitive_positioning",
+                    title=f"{benchmark.metric} Below Industry Average",
+                    description=f"Currently at {benchmark.percentile}th percentile - significant improvement opportunity",
+                    timeline="immediate",
+                    confidence="high",
+                    specific_actions=[f"Focus on improving {benchmark.metric}", "Benchmark against top performers"]
+                ))
+        
+        # Assemble final forecast report
+        forecasting_report = PredictiveReport(
+            trend_projections=trend_projections,
+            industry_benchmarks=industry_benchmarks,
+            forecast_insights=forecast_insights,
+            danger_zone_alerts=danger_zone_alerts,
+            growth_opportunities=growth_opportunities + strategic_recommendations,
+            competitive_positioning=competitive_positioning,
+            generated_at=datetime.now()
+        )
+        
+        return JSONResponse({
+            "client_name": client_name,
+            "industry": industry,
+            "forecast_periods": forecast_periods,
+            "forecasting": forecasting_report.model_dump(),
+            "summary": {
+                "total_projections": len(trend_projections),
+                "benchmarks_analyzed": len(industry_benchmarks), 
+                "opportunities_identified": len(growth_opportunities),
+                "warning_signals": len(danger_zone_alerts),
+                "market_position": competitive_positioning
+            },
+            "metadata": {
+                "data_quality": quality_report,
+                "projection_method": projection_method,
+                "generated_at": pd.Timestamp.now().isoformat()
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Forecasting endpoint error: {e}")
+        raise DataProcessingError(f"Forecasting failed: {str(e)}", "forecasting")
 
 def get_openai():
     key = os.getenv("OPENAI_API_KEY")
@@ -917,23 +1195,118 @@ def rank_channels(cur: pd.DataFrame, top_channels: int | None, rank_by: str) -> 
         names = names[: max(1, min(int(top_channels), len(names)))]
     return names
 
-def ai_prompt_for(client: str, period_label: str, channels: list, k_cur: Dict[str,float], k_prev: Dict[str,float]) -> str:
+def ai_prompt_for_forecasting(client: str, period_label: str, channels: list, k_cur: Dict[str,float], k_prev: Dict[str,float], industry: str = "general", forecasting_data: Optional[Dict] = None) -> str:
     """
-    Generate AI prompt for business insights.
+    Enhanced AI prompt for forecasting and predictive analytics.
     
     PROMPT ENGINEERING RATIONALE:
-    This prompt is carefully crafted to get consistent, actionable insights from the AI.
+    Based on the BenchBot Forecasting Update, this transforms the prompt from 
+    "what happened" to "what to do next" strategic advisory approach.
     
-    KEY DESIGN DECISIONS:
-    1. Structured JSON output: Ensures consistent parsing and reduces hallucination
-    2. Specific metrics included: AI needs context about both absolute values and changes
-    3. Time horizons for recommendations: Helps prioritize actions for marketing teams
-    4. Focus on B2B: Tailors language and recommendations to business audience
+    KEY ENHANCEMENTS FROM PDF:
+    1. FORECAST section with projected values and confidence ranges
+    2. GROWTH OPPORTUNITIES based on industry benchmarks and patterns
+    3. COMPETITIVE POSITIONING against industry standards  
+    4. WARNING SIGNALS for proactive issue detection
     
-    WHY THIS FORMAT:
-    - Pre-calculated percentages: Reduces AI computation errors
-    - Explicit structure request: Improves response consistency
-    - Business-focused language: Ensures recommendations are practical
+    REASONING:
+    - Predictive focus: Moves beyond historical analysis to future-oriented insights
+    - Industry context: Provides competitive intelligence for strategic decisions
+    - Actionable forecasts: Specific projections businesses can plan around
+    - Strategic recommendations: Channel-specific tactics from best practices
+    """
+    # Calculate key changes for prompt
+    def pct_change(cur, prev):
+        return ((cur - prev) / prev * 100) if prev > 0 else 0
+    
+    spend_delta = pct_change(k_cur['Spend'], k_prev['Spend'])
+    lead_delta = pct_change(k_cur['Leads'], k_prev['Leads'])
+    cpl_delta = pct_change(k_cur['CPL'], k_prev['CPL'])
+    ctr_delta = pct_change(k_cur['CTR'], k_prev['CTR'])
+    cvr_delta = pct_change(k_cur['CVR'], k_prev['CVR'])
+    
+    # Industry benchmarks context (simplified for prompt)
+    industry_context = {
+        "b2b_saas": "Industry avg: CPL $45, CVR 3.5%, CTR 1.8%",
+        "ecommerce": "Industry avg: CPL $35, CVR 2.5%, CTR 1.5%", 
+        "real_estate": "Industry avg: CPL $85, CVR 2.0%, CTR 1.6%",
+        "professional_services": "Industry avg: CPL $65, CVR 4.2%, CTR 2.2%",
+        "general": "Industry avg: CPL $50, CVR 3.0%, CTR 1.7%"
+    }.get(industry, "Industry avg: CPL $50, CVR 3.0%, CTR 1.7%")
+    
+    # Historical data context for trend analysis
+    historical_context = ""
+    if forecasting_data and forecasting_data.get('historical_metrics'):
+        historical_context = f"\nHISTORICAL TRENDS (last 8 weeks):\n{forecasting_data.get('trend_summary', '')}"
+    
+    return f"""
+You are analyzing {client} marketing data ({period_label}) as a virtual CMO focused on PREDICTIVE INSIGHTS and GROWTH STRATEGY.
+
+CURRENT PERFORMANCE:
+Spend: ${k_cur['Spend']:,.0f} ({spend_delta:+.1f}% vs ${k_prev['Spend']:,.0f})
+Leads: {k_cur['Leads']:.0f} ({lead_delta:+.1f}% vs {k_prev['Leads']:.0f})  
+CTR: {k_cur['CTR']*100:.2f}% ({ctr_delta:+.1f}% vs {k_prev['CTR']*100:.2f}%)
+CVR: {k_cur['CVR']*100:.2f}% ({cvr_delta:+.1f}% vs {k_prev['CVR']*100:.2f}%)
+CPL: ${k_cur['CPL']:.2f} ({cpl_delta:+.1f}% vs ${k_prev['CPL']:.2f})
+
+INDUSTRY CONTEXT ({industry}):
+{industry_context}{historical_context}
+
+Return ONLY this JSON structure focused on FORWARD-LOOKING insights:
+{{
+  "executive_summary": {{
+    "what_happened": ["2-3 key metric changes"],
+    "efficiency": "1-2 sentences on efficiency vs industry standards",
+    "interpretation": "1 paragraph on strategic implications and next steps"
+  }},
+  "forecast_30_days": {{
+    "projected_leads": "Based on current trends, projected lead volume",
+    "projected_cpl": "Expected CPL trajectory with confidence range", 
+    "projected_spend": "Forecasted spend requirements to maintain performance",
+    "key_assumptions": ["Current budget maintained", "No major market changes", "Seasonal adjustments if applicable"]
+  }},
+  "growth_opportunities": [
+    "Top 3 untapped channels for this business type",
+    "Audience segments showing highest engagement potential", 
+    "Budget reallocation strategies for 20%+ improvement",
+    "Specific tactics from high-performing competitors"
+  ],
+  "competitive_positioning": {{
+    "performance_vs_industry": "How metrics compare to {industry} benchmarks",
+    "key_advantages": "What you're doing better than competitors",
+    "improvement_areas": "Specific gaps vs top performers",
+    "market_opportunities": "Underutilized channels in your industry"
+  }},
+  "warning_signals": [
+    "Metrics approaching danger zones with predicted timeline",
+    "Early indicators of campaign fatigue or budget issues", 
+    "Seasonal risks or market changes to monitor"
+  ],
+  "recommendations": [
+    {{"horizon": "immediate", "title": "...", "actions": ["..."], "success_metric": "...", "expected_impact": "..."}},
+    {{"horizon": "short_term", "title": "...", "actions": ["..."], "success_metric": "...", "expected_impact": "..."}},
+    {{"horizon": "mid_term", "title": "...", "actions": ["..."], "success_metric": "...", "expected_impact": "..."}}
+  ],
+  "monitoring_plan": {{
+    "daily_metrics": ["Key metrics to track daily for trend detection"],
+    "alerts": ["Specific thresholds that trigger action"],
+    "weekly_reviews": ["Strategic KPIs to assess weekly progress"]
+  }}
+}}
+
+CRITICAL: Focus on WHAT TO DO NEXT, not just what happened. Include specific tactics like:
+- "Test organic social (TikTok/Reels) for zero-CAC lead generation"
+- "Implement retargeting campaigns - typically 50% lower CPL"  
+- "Try YouTube Shorts ads - currently underpriced in most markets"
+- "Shift 40% of budget to Tue-Thu for 15% CPL reduction based on engagement peaks"
+
+Transform insights into actionable business strategy.
+"""
+
+def ai_prompt_for(client: str, period_label: str, channels: list, k_cur: Dict[str,float], k_prev: Dict[str,float]) -> str:
+    """
+    Legacy AI prompt function - maintained for backward compatibility.
+    For new forecasting features, use ai_prompt_for_forecasting instead.
     """
     # Calculate key changes for prompt (more concise)
     def pct_change(cur, prev):
@@ -984,7 +1357,12 @@ async def generate_report(
     top_channels: int | None = Query(None, ge=1, le=20),
     rank_by: str = Query("spend"),
     enable_charts: bool = Query(False),  # Disabled by default for performance
-    analyst_notes: str | None = Form(None)  # Optional analyst notes
+    analyst_notes: str | None = Form(None),  # Optional analyst notes
+    # NEW: Forecasting and predictive analytics parameters
+    include_forecasting: bool = Query(False),  # Enable forecasting features
+    industry: str = Query("general"),  # Industry context for benchmarks
+    forecast_periods: List[str] = Query(["7d", "30d"]),  # Forecasting horizons
+    projection_method: str = Query("linear_regression")  # Forecasting method
 ):
     """
     Generate AI-powered marketing performance report from CSV data.
@@ -1061,8 +1439,73 @@ async def generate_report(
         except Exception as e:
             raise DataProcessingError(f"KPI calculation failed: {str(e)}", "kpi_calculation")
 
-        # Generate AI insights (with caching)
-        prompt = ai_prompt_for(client_name, "This Week vs Prior Week", channels, k_cur, k_prev)
+        # NEW: Generate forecasting insights if enabled
+        forecasting_report = None
+        forecasting_data = {}
+        
+        if include_forecasting:
+            try:
+                logger.info(f"Generating forecasting insights for {client_name} in {industry} industry")
+                
+                # Initialize forecasting services
+                forecasting_service = ForecastingService()
+                benchmark_service = BenchmarkService()
+                
+                # Generate trend projections
+                trend_projections = forecasting_service.generate_trend_projections(df, forecast_periods)
+                
+                # Compare to industry benchmarks
+                industry_benchmarks = benchmark_service.compare_to_industry(k_cur, industry)
+                
+                # Detect danger zones and opportunities
+                danger_zone_alerts = forecasting_service.detect_danger_zones(k_cur, trend_projections)
+                growth_opportunities = forecasting_service.identify_growth_opportunities(trend_projections, industry_benchmarks)
+                
+                # Get competitive positioning summary
+                competitive_positioning = benchmark_service.get_competitive_positioning(industry_benchmarks)
+                
+                # Create forecasting insights for AI prompt
+                forecast_insights = []
+                for projection in trend_projections:
+                    forecast_insights.append(ForecastInsight(
+                        category="trend_projection",
+                        title=f"{projection.metric} Forecast",
+                        description=projection.business_impact or f"Projected to reach {projection.projected_value:.2f} in {projection.projection_period}",
+                        timeline=projection.projection_period,
+                        confidence=projection.trend_strength
+                    ))
+                
+                # Assemble predictive report
+                forecasting_report = PredictiveReport(
+                    trend_projections=trend_projections,
+                    industry_benchmarks=industry_benchmarks,
+                    forecast_insights=forecast_insights,
+                    danger_zone_alerts=danger_zone_alerts,
+                    growth_opportunities=growth_opportunities,
+                    competitive_positioning=competitive_positioning,
+                    generated_at=datetime.now()
+                )
+                
+                # Prepare data for AI prompt
+                forecasting_data = {
+                    'historical_metrics': df[['Date', 'Spend', 'Leads', 'CPL', 'CTR', 'CVR']].tail(56).to_dict('records') if len(df) >= 56 else [],
+                    'trend_summary': f"Trends: CPL {trend_projections[0].trend_strength if trend_projections else 'stable'}, Volume trending {'up' if k_cur['Leads'] > k_prev['Leads'] else 'down'}",
+                    'industry_position': competitive_positioning
+                }
+                
+                logger.info(f"Generated {len(trend_projections)} trend projections and {len(industry_benchmarks)} benchmarks")
+                
+            except Exception as e:
+                logger.error(f"Forecasting generation failed: {e}")
+                # Continue without forecasting if it fails
+                include_forecasting = False
+
+        # Generate AI insights (enhanced with forecasting if available)
+        if include_forecasting and forecasting_report:
+            prompt = ai_prompt_for_forecasting(client_name, "This Week vs Prior Week", channels, k_cur, k_prev, industry, forecasting_data)
+        else:
+            prompt = ai_prompt_for(client_name, "This Week vs Prior Week", channels, k_cur, k_prev)
+        
         prompt_hash = hash_prompt(prompt)
         
         if BENCHBOT_DRY_RUN:
@@ -1149,6 +1592,11 @@ async def generate_report(
             report.spend_change_analysis = spend_change_analysis
             report.data_warnings = data_warnings
             report.analyst_notes = analyst_notes  # Add analyst notes if provided
+            
+            # NEW: Add forecasting report if generated
+            if forecasting_report:
+                report.forecasting = forecasting_report
+                logger.info("Forecasting data integrated into report")
             
             # Add quality report metadata
             report_dict = report.model_dump()
