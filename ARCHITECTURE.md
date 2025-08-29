@@ -17,6 +17,8 @@ BenchBot is a business intelligence platform that transforms CSV marketing data 
 │ • Auth (Clerk)  │    │ • Data Process  │    │ • Embeddings    │
 │ • Payments      │    │ • Forecasting   │    │                 │
 │ • Report View   │    │ • Monitoring    │    │                 │
+│ • PDF Export    │    │ • Benchmarks    │    │                 │
+│ • CSV Export    │    │                 │    │                 │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
          │                       │
          │                       ▼
@@ -27,6 +29,7 @@ BenchBot is a business intelligence platform that transforms CSV marketing data 
          │              │ • Monitoring    │
          │              │ • Diagnostics   │
          └──────────────▶│ • Testing       │
+                        │ • CI/CD         │
                         │ • Benchmarks    │
                         └─────────────────┘
 ```
@@ -57,9 +60,14 @@ App
 │   └── Settings (user preferences)
 ├── Components
 │   ├── ReportCard (summary display)
-│   ├── ForecastingCharts (trend visualization)
-│   ├── FileUpload (drag-drop interface)
-│   └── PaymentModal (Stripe checkout)
+│   ├── ForecastingInsights (forecasting UI with tabs)
+│   ├── ClientCharts (interactive Recharts)
+│   ├── MetricTable (KPI display with tooltips)
+│   ├── DataWarnings (quality alerts)
+│   ├── SpendChangeAnalysis (AI insights)
+│   ├── PDFGenerator (client-side PDF export)
+│   ├── CSVExporter (comprehensive data export)
+│   └── FileUpload (drag-drop interface)
 └── API Routes
     ├── /api/health (backend health check)
     ├── /api/generate-report (report generation)
@@ -607,6 +615,90 @@ class ScalabilityMonitor:
         """Predict when scaling is needed."""
         # Implement predictive scaling logic
         pass
+```
+
+## CI/CD and Automation Architecture
+
+### 1. GitHub Actions Workflows
+
+The project uses GitHub Actions for continuous integration and deployment with comprehensive quality checks:
+
+#### Quality Checks Workflow (`quality-checks.yml`)
+```yaml
+# Runs on every push and pull request
+- Type checking (TypeScript compilation)
+- Linting (ESLint)
+- Test execution (Jest)
+- Code review with specialized agent
+- Documentation validation
+```
+
+#### Comprehensive Test Suite (`test.yml`)
+```yaml
+# Multi-stage testing pipeline
+├── Unit Tests (Node 18.x, 20.x)
+├── Integration Tests
+├── End-to-End Tests
+├── Performance Benchmarks
+├── Production Health Checks (daily)
+├── Security Audits
+└── Code Quality Metrics
+```
+
+### 2. Automated Quality Assurance
+
+#### Test Automation Strategy
+```
+┌─────────────┐     ┌──────────────┐     ┌─────────────┐
+│   Commit    │────▶│  Pre-checks  │────▶│    Build    │
+└─────────────┘     └──────────────┘     └─────────────┘
+                            │                     │
+                            ▼                     ▼
+                    ┌──────────────┐     ┌─────────────┐
+                    │    Tests     │────▶│   Deploy    │
+                    └──────────────┘     └─────────────┘
+                            │
+                            ▼
+                    ┌──────────────┐
+                    │  Monitoring  │
+                    └──────────────┘
+```
+
+#### Quality Gates
+- **Pre-commit**: Type checking, linting
+- **Pull Request**: All tests must pass
+- **Main Branch**: Full test suite + security audit
+- **Production**: Daily health checks at 6 AM UTC
+
+### 3. Test Coverage Requirements
+
+```
+Test Type           | Coverage | Frequency
+--------------------|----------|------------
+Unit Tests          | >95%     | Every commit
+Integration Tests   | >80%     | Every PR
+E2E Tests          | Critical | Every PR
+Performance Tests   | Baseline | Daily
+Security Audits     | Full     | Weekly
+Production Health   | 100%     | Daily
+```
+
+### 4. Deployment Pipeline
+
+#### Frontend Deployment (Vercel)
+```
+Git Push → Vercel Build → Preview Deploy → Production Deploy
+    │           │              │                │
+    ▼           ▼              ▼                ▼
+Webhook → Next.js Build → Test URLs → Automatic Rollout
+```
+
+#### Backend Deployment (Fly.io)
+```
+Git Push → Docker Build → Fly Deploy → Health Check
+    │           │             │            │
+    ▼           ▼             ▼            ▼
+CI Tests → Container → Rolling Update → Monitoring
 ```
 
 ## Future Architecture Enhancements
