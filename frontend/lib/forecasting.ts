@@ -1,11 +1,11 @@
 /**
  * BenchBot Forecasting System - TypeScript Implementation
- * 
+ *
  * REASONING:
  * Ported from Python backend to provide client-side forecasting capabilities
  * without requiring backend infrastructure. Focuses on core algorithms that
  * provide strategic "what to do next" insights.
- * 
+ *
  * DESIGN DECISIONS:
  * - Moving average predictor for trend-based forecasting
  * - Linear regression for statistical predictions
@@ -19,7 +19,7 @@ export interface TrendProjection {
   method: string; // "moving_average", "linear_regression"
   projected_values: number[];
   confidence: number;
-  trend_direction: 'increasing' | 'decreasing' | 'stable';
+  trend_direction: "increasing" | "decreasing" | "stable";
   growth_rate: number; // percentage change
 }
 
@@ -34,18 +34,22 @@ export interface IndustryBenchmark {
     p75: number;
     p90: number;
   };
-  performance_assessment: 'excellent' | 'good' | 'average' | 'needs_improvement';
+  performance_assessment:
+    | "excellent"
+    | "good"
+    | "average"
+    | "needs_improvement";
   recommendations: string[];
 }
 
 export interface ForecastInsight {
-  type: 'opportunity' | 'warning' | 'trend';
+  type: "opportunity" | "warning" | "trend";
   title: string;
   description: string;
   metrics_involved: string[];
   confidence: number;
   recommended_actions: string[];
-  time_horizon: 'immediate' | 'short_term' | 'mid_term';
+  time_horizon: "immediate" | "short_term" | "mid_term";
 }
 
 export interface ForecastingResult {
@@ -54,12 +58,12 @@ export interface ForecastingResult {
   forecast_insights: ForecastInsight[];
   danger_zones: string[];
   growth_opportunities: string[];
-  overall_trend: 'positive' | 'negative' | 'stable';
+  overall_trend: "positive" | "negative" | "stable";
 }
 
 /**
  * Moving Average Predictor
- * 
+ *
  * REASONING:
  * Simple but effective algorithm for trend-based forecasting.
  * Works well with marketing data that often has clear trends.
@@ -71,27 +75,31 @@ class MovingAveragePredictor {
     this.windowSize = windowSize;
   }
 
-  predict(data: number[], periods: number): { values: number[], confidence: number } {
+  predict(
+    data: number[],
+    periods: number
+  ): { values: number[]; confidence: number } {
     if (data.length < this.windowSize) {
       // Not enough data, use simple average
       const avg = data.reduce((sum, val) => sum + val, 0) / data.length;
       return {
         values: Array(periods).fill(avg),
-        confidence: 0.3 // Low confidence due to insufficient data
+        confidence: 0.3, // Low confidence due to insufficient data
       };
     }
 
     // Calculate recent mean and trend
     const recentData = data.slice(-this.windowSize);
-    const recentMean = recentData.reduce((sum, val) => sum + val, 0) / recentData.length;
-    
+    const recentMean =
+      recentData.reduce((sum, val) => sum + val, 0) / recentData.length;
+
     // Calculate trend using linear regression on recent window
     const trend = this.calculateTrend(recentData);
-    
+
     // Generate projections
     const projections: number[] = [];
     for (let i = 1; i <= periods; i++) {
-      const projected = recentMean + (trend * i);
+      const projected = recentMean + trend * i;
       projections.push(Math.max(0, projected)); // Ensure non-negative values
     }
 
@@ -116,7 +124,8 @@ class MovingAveragePredictor {
     if (data.length < 2) return 0.3;
 
     // Calculate coefficient of variation (CV)
-    const variance = data.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / data.length;
+    const variance =
+      data.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / data.length;
     const stdDev = Math.sqrt(variance);
     const cv = mean > 0 ? stdDev / mean : 1;
 
@@ -129,13 +138,16 @@ class MovingAveragePredictor {
 
 /**
  * Linear Regression Predictor
- * 
+ *
  * REASONING:
  * Statistical approach for detecting linear trends in marketing data.
  * Provides R-squared confidence measure.
  */
 class LinearRegressionPredictor {
-  predict(data: number[], periods: number): { values: number[], confidence: number } {
+  predict(
+    data: number[],
+    periods: number
+  ): { values: number[]; confidence: number } {
     if (data.length < 3) {
       return new MovingAveragePredictor().predict(data, periods);
     }
@@ -173,9 +185,14 @@ class LinearRegressionPredictor {
     return { values: projections, confidence };
   }
 
-  private calculateRSquared(y: number[], x: number[], slope: number, intercept: number): number {
+  private calculateRSquared(
+    y: number[],
+    x: number[],
+    slope: number,
+    intercept: number
+  ): number {
     const yMean = y.reduce((sum, val) => sum + val, 0) / y.length;
-    
+
     let totalSumSquares = 0;
     let residualSumSquares = 0;
 
@@ -185,14 +202,15 @@ class LinearRegressionPredictor {
       residualSumSquares += Math.pow(y[i] - predicted, 2);
     }
 
-    const rSquared = totalSumSquares > 0 ? 1 - (residualSumSquares / totalSumSquares) : 0;
+    const rSquared =
+      totalSumSquares > 0 ? 1 - residualSumSquares / totalSumSquares : 0;
     return Math.max(0, Math.min(1, rSquared));
   }
 }
 
 /**
  * Main Forecasting Service
- * 
+ *
  * REASONING:
  * Orchestrates all forecasting algorithms and provides unified interface.
  * Automatically selects best algorithm based on data characteristics.
@@ -208,7 +226,7 @@ export class ForecastingService {
 
   /**
    * Generate comprehensive forecasting analysis for CSV data
-   * 
+   *
    * DESIGN DECISIONS:
    * - Focus on key marketing metrics: CTR, CVR, CPA, Spend, Conversions
    * - Provide 7, 14, and 30-day projections
@@ -216,27 +234,38 @@ export class ForecastingService {
    * - Industry benchmarking for performance context
    */
   generateForecast(
-    csvData: any[], 
-    industry: string = 'general',
-    periods: string[] = ['7_day', '14_day', '30_day']
+    csvData: any[],
+    industry: string = "general",
+    periods: string[] = ["7_day", "14_day", "30_day"]
   ): ForecastingResult {
-    
     // Extract time series data for key metrics
     const metricsData = this.extractMetricsTimeSeries(csvData);
-    
+
     // Generate trend projections
-    const trendProjections = this.generateTrendProjections(metricsData, periods);
-    
+    const trendProjections = this.generateTrendProjections(
+      metricsData,
+      periods
+    );
+
     // Generate industry benchmarks
-    const industryBenchmarks = this.generateIndustryBenchmarks(metricsData, industry);
-    
+    const industryBenchmarks = this.generateIndustryBenchmarks(
+      metricsData,
+      industry
+    );
+
     // Generate insights and recommendations
-    const forecastInsights = this.generateForecastInsights(trendProjections, industryBenchmarks);
-    
+    const forecastInsights = this.generateForecastInsights(
+      trendProjections,
+      industryBenchmarks
+    );
+
     // Identify danger zones and opportunities
     const dangerZones = this.identifyDangerZones(trendProjections);
-    const growthOpportunities = this.identifyGrowthOpportunities(trendProjections, industryBenchmarks);
-    
+    const growthOpportunities = this.identifyGrowthOpportunities(
+      trendProjections,
+      industryBenchmarks
+    );
+
     // Determine overall trend
     const overallTrend = this.determineOverallTrend(trendProjections);
 
@@ -246,115 +275,159 @@ export class ForecastingService {
       forecast_insights: forecastInsights,
       danger_zones: dangerZones,
       growth_opportunities: growthOpportunities,
-      overall_trend: overallTrend
+      overall_trend: overallTrend,
     };
   }
 
   private extractMetricsTimeSeries(csvData: any[]): Record<string, number[]> {
     const metricsData: Record<string, number[]> = {};
-    
+
     // Key metrics to forecast
-    const targetMetrics = ['CTR', 'CVR', 'CPA', 'Spend', 'Conversions', 'Clicks', 'Impressions'];
-    
+    const targetMetrics = [
+      "CTR",
+      "CVR",
+      "CPA",
+      "Spend",
+      "Conversions",
+      "Clicks",
+      "Impressions",
+    ];
+
     for (const metric of targetMetrics) {
       const values = csvData
         .map(row => parseFloat(row[metric]) || 0)
         .filter(val => !isNaN(val) && val >= 0);
-      
+
       if (values.length > 0) {
         metricsData[metric] = values;
       }
     }
-    
+
     return metricsData;
   }
 
-  private generateTrendProjections(metricsData: Record<string, number[]>, periods: string[]): TrendProjection[] {
+  private generateTrendProjections(
+    metricsData: Record<string, number[]>,
+    periods: string[]
+  ): TrendProjection[] {
     const projections: TrendProjection[] = [];
-    
+
     for (const [metricName, data] of Object.entries(metricsData)) {
       for (const period of periods) {
-        const numPeriods = parseInt(period.split('_')[0]);
-        
+        const numPeriods = parseInt(period.split("_")[0]);
+
         // Select best predictor based on data characteristics
         const predictor = this.selectBestPredictor(data);
         const prediction = predictor.predict(data, numPeriods);
-        
-        const trendDirection = this.determineTrendDirection(data, prediction.values);
+
+        const trendDirection = this.determineTrendDirection(
+          data,
+          prediction.values
+        );
         const growthRate = this.calculateGrowthRate(data, prediction.values);
-        
+
         projections.push({
           metric_name: metricName,
           period,
-          method: predictor instanceof MovingAveragePredictor ? 'moving_average' : 'linear_regression',
+          method:
+            predictor instanceof MovingAveragePredictor
+              ? "moving_average"
+              : "linear_regression",
           projected_values: prediction.values,
           confidence: prediction.confidence,
           trend_direction: trendDirection,
-          growth_rate: growthRate
+          growth_rate: growthRate,
         });
       }
     }
-    
+
     return projections;
   }
 
-  private selectBestPredictor(data: number[]): MovingAveragePredictor | LinearRegressionPredictor {
+  private selectBestPredictor(
+    data: number[]
+  ): MovingAveragePredictor | LinearRegressionPredictor {
     if (data.length < 7) {
       return this.movingAveragePredictor;
     }
-    
+
     // Test both predictors and select based on stability
     const maResult = this.movingAveragePredictor.predict(data, 7);
     const lrResult = this.linearRegressionPredictor.predict(data, 7);
-    
+
     // Prefer linear regression for stable trends, moving average for volatile data
-    if (lrResult.confidence > 0.7 && lrResult.confidence > maResult.confidence) {
+    if (
+      lrResult.confidence > 0.7 &&
+      lrResult.confidence > maResult.confidence
+    ) {
       return this.linearRegressionPredictor;
     }
-    
+
     return this.movingAveragePredictor;
   }
 
-  private determineTrendDirection(historical: number[], projected: number[]): 'increasing' | 'decreasing' | 'stable' {
-    if (historical.length === 0 || projected.length === 0) return 'stable';
-    
-    const recentAvg = historical.slice(-Math.min(7, historical.length))
-      .reduce((sum, val) => sum + val, 0) / Math.min(7, historical.length);
-    const projectedAvg = projected.reduce((sum, val) => sum + val, 0) / projected.length;
-    
+  private determineTrendDirection(
+    historical: number[],
+    projected: number[]
+  ): "increasing" | "decreasing" | "stable" {
+    if (historical.length === 0 || projected.length === 0) return "stable";
+
+    const recentAvg =
+      historical
+        .slice(-Math.min(7, historical.length))
+        .reduce((sum, val) => sum + val, 0) / Math.min(7, historical.length);
+    const projectedAvg =
+      projected.reduce((sum, val) => sum + val, 0) / projected.length;
+
     const changePercent = ((projectedAvg - recentAvg) / recentAvg) * 100;
-    
-    if (changePercent > 5) return 'increasing';
-    if (changePercent < -5) return 'decreasing';
-    return 'stable';
+
+    if (changePercent > 5) return "increasing";
+    if (changePercent < -5) return "decreasing";
+    return "stable";
   }
 
-  private calculateGrowthRate(historical: number[], projected: number[]): number {
+  private calculateGrowthRate(
+    historical: number[],
+    projected: number[]
+  ): number {
     if (historical.length === 0 || projected.length === 0) return 0;
-    
-    const recentAvg = historical.slice(-Math.min(7, historical.length))
-      .reduce((sum, val) => sum + val, 0) / Math.min(7, historical.length);
-    const projectedAvg = projected.reduce((sum, val) => sum + val, 0) / projected.length;
-    
+
+    const recentAvg =
+      historical
+        .slice(-Math.min(7, historical.length))
+        .reduce((sum, val) => sum + val, 0) / Math.min(7, historical.length);
+    const projectedAvg =
+      projected.reduce((sum, val) => sum + val, 0) / projected.length;
+
     if (recentAvg === 0) return 0;
     return ((projectedAvg - recentAvg) / recentAvg) * 100;
   }
 
-  private generateIndustryBenchmarks(metricsData: Record<string, number[]>, industry: string): IndustryBenchmark[] {
+  private generateIndustryBenchmarks(
+    metricsData: Record<string, number[]>,
+    industry: string
+  ): IndustryBenchmark[] {
     const benchmarks: IndustryBenchmark[] = [];
     const industryData = this.getIndustryBenchmarkData(industry);
-    
+
     for (const [metricName, data] of Object.entries(metricsData)) {
       if (data.length === 0) continue;
-      
+
       const currentValue = data[data.length - 1]; // Most recent value
       const benchmarkData = industryData[metricName];
-      
+
       if (benchmarkData) {
-        const percentile = this.calculatePercentile(currentValue, benchmarkData);
+        const percentile = this.calculatePercentile(
+          currentValue,
+          benchmarkData
+        );
         const performance = this.assessPerformance(percentile);
-        const recommendations = this.getPerformanceRecommendations(metricName, performance, percentile);
-        
+        const recommendations = this.getPerformanceRecommendations(
+          metricName,
+          performance,
+          percentile
+        );
+
         benchmarks.push({
           metric_name: metricName,
           industry,
@@ -362,204 +435,280 @@ export class ForecastingService {
           percentile,
           benchmark_data: benchmarkData,
           performance_assessment: performance,
-          recommendations
+          recommendations,
         });
       }
     }
-    
+
     return benchmarks;
   }
 
-  private generateForecastInsights(projections: TrendProjection[], benchmarks: IndustryBenchmark[]): ForecastInsight[] {
+  private generateForecastInsights(
+    projections: TrendProjection[],
+    benchmarks: IndustryBenchmark[]
+  ): ForecastInsight[] {
     const insights: ForecastInsight[] = [];
-    
+
     // Analyze trend patterns
-    const increasingMetrics = projections.filter(p => p.trend_direction === 'increasing' && p.confidence > 0.6);
-    const decreasingMetrics = projections.filter(p => p.trend_direction === 'decreasing' && p.confidence > 0.6);
-    
+    const increasingMetrics = projections.filter(
+      p => p.trend_direction === "increasing" && p.confidence > 0.6
+    );
+    const decreasingMetrics = projections.filter(
+      p => p.trend_direction === "decreasing" && p.confidence > 0.6
+    );
+
     if (increasingMetrics.length > 0) {
       insights.push({
-        type: 'opportunity',
-        title: 'Positive Growth Trends Detected',
-        description: `${increasingMetrics.map(m => m.metric_name).join(', ')} showing upward trends with good confidence.`,
+        type: "opportunity",
+        title: "Positive Growth Trends Detected",
+        description: `${increasingMetrics.map(m => m.metric_name).join(", ")} showing upward trends with good confidence.`,
         metrics_involved: increasingMetrics.map(m => m.metric_name),
         confidence: Math.max(...increasingMetrics.map(m => m.confidence)),
         recommended_actions: [
-          'Monitor these metrics closely for continued growth',
-          'Consider increasing investment in successful channels',
-          'Document winning strategies for replication'
+          "Monitor these metrics closely for continued growth",
+          "Consider increasing investment in successful channels",
+          "Document winning strategies for replication",
         ],
-        time_horizon: 'immediate'
+        time_horizon: "immediate",
       });
     }
-    
+
     if (decreasingMetrics.length > 0) {
       insights.push({
-        type: 'warning',
-        title: 'Declining Performance Alert',
-        description: `${decreasingMetrics.map(m => m.metric_name).join(', ')} showing concerning downward trends.`,
+        type: "warning",
+        title: "Declining Performance Alert",
+        description: `${decreasingMetrics.map(m => m.metric_name).join(", ")} showing concerning downward trends.`,
         metrics_involved: decreasingMetrics.map(m => m.metric_name),
         confidence: Math.max(...decreasingMetrics.map(m => m.confidence)),
         recommended_actions: [
-          'Investigate root causes of decline',
-          'Review recent campaign changes',
-          'Consider strategy adjustments or budget reallocation'
+          "Investigate root causes of decline",
+          "Review recent campaign changes",
+          "Consider strategy adjustments or budget reallocation",
         ],
-        time_horizon: 'immediate'
+        time_horizon: "immediate",
       });
     }
-    
+
     // Analyze benchmark performance
-    const excellentPerformers = benchmarks.filter(b => b.performance_assessment === 'excellent');
-    const underPerformers = benchmarks.filter(b => b.performance_assessment === 'needs_improvement');
-    
+    const excellentPerformers = benchmarks.filter(
+      b => b.performance_assessment === "excellent"
+    );
+    const underPerformers = benchmarks.filter(
+      b => b.performance_assessment === "needs_improvement"
+    );
+
     if (excellentPerformers.length > 0) {
       insights.push({
-        type: 'opportunity',
-        title: 'Industry-Leading Performance',
-        description: `You're outperforming industry benchmarks in ${excellentPerformers.map(b => b.metric_name).join(', ')}.`,
+        type: "opportunity",
+        title: "Industry-Leading Performance",
+        description: `You're outperforming industry benchmarks in ${excellentPerformers.map(b => b.metric_name).join(", ")}.`,
         metrics_involved: excellentPerformers.map(b => b.metric_name),
         confidence: 0.9,
         recommended_actions: [
-          'Share successful strategies across other channels',
-          'Consider scaling successful campaigns',
-          'Document best practices for team knowledge'
+          "Share successful strategies across other channels",
+          "Consider scaling successful campaigns",
+          "Document best practices for team knowledge",
         ],
-        time_horizon: 'short_term'
+        time_horizon: "short_term",
       });
     }
-    
+
     return insights;
   }
 
   private identifyDangerZones(projections: TrendProjection[]): string[] {
     const dangerZones: string[] = [];
-    
-    const criticalDeclines = projections.filter(p => 
-      p.trend_direction === 'decreasing' && 
-      p.confidence > 0.7 && 
-      Math.abs(p.growth_rate) > 15
+
+    const criticalDeclines = projections.filter(
+      p =>
+        p.trend_direction === "decreasing" &&
+        p.confidence > 0.7 &&
+        Math.abs(p.growth_rate) > 15
     );
-    
+
     for (const decline of criticalDeclines) {
       dangerZones.push(
-        `${decline.metric_name} projected to decline ${Math.abs(decline.growth_rate).toFixed(1)}% over ${decline.period.replace('_', ' ')}`
+        `${decline.metric_name} projected to decline ${Math.abs(decline.growth_rate).toFixed(1)}% over ${decline.period.replace("_", " ")}`
       );
     }
-    
+
     return dangerZones;
   }
 
-  private identifyGrowthOpportunities(projections: TrendProjection[], benchmarks: IndustryBenchmark[]): string[] {
+  private identifyGrowthOpportunities(
+    projections: TrendProjection[],
+    benchmarks: IndustryBenchmark[]
+  ): string[] {
     const opportunities: string[] = [];
-    
+
     // High confidence growth projections
-    const growthProjections = projections.filter(p => 
-      p.trend_direction === 'increasing' && 
-      p.confidence > 0.7 && 
-      p.growth_rate > 10
+    const growthProjections = projections.filter(
+      p =>
+        p.trend_direction === "increasing" &&
+        p.confidence > 0.7 &&
+        p.growth_rate > 10
     );
-    
+
     for (const growth of growthProjections) {
       opportunities.push(
-        `${growth.metric_name} showing strong ${growth.growth_rate.toFixed(1)}% growth potential over ${growth.period.replace('_', ' ')}`
+        `${growth.metric_name} showing strong ${growth.growth_rate.toFixed(1)}% growth potential over ${growth.period.replace("_", " ")}`
       );
     }
-    
+
     // Benchmark improvement opportunities
-    const improvementOpportunities = benchmarks.filter(b => 
-      b.performance_assessment === 'needs_improvement' && b.percentile < 50
+    const improvementOpportunities = benchmarks.filter(
+      b => b.performance_assessment === "needs_improvement" && b.percentile < 50
     );
-    
+
     for (const opp of improvementOpportunities) {
       opportunities.push(
         `${opp.metric_name} has significant room for improvement (currently ${opp.percentile}th percentile for your industry)`
       );
     }
-    
+
     return opportunities;
   }
 
-  private determineOverallTrend(projections: TrendProjection[]): 'positive' | 'negative' | 'stable' {
-    if (projections.length === 0) return 'stable';
-    
-    const positiveSignals = projections.filter(p => p.trend_direction === 'increasing' && p.confidence > 0.6).length;
-    const negativeSignals = projections.filter(p => p.trend_direction === 'decreasing' && p.confidence > 0.6).length;
-    
-    if (positiveSignals > negativeSignals) return 'positive';
-    if (negativeSignals > positiveSignals) return 'negative';
-    return 'stable';
+  private determineOverallTrend(
+    projections: TrendProjection[]
+  ): "positive" | "negative" | "stable" {
+    if (projections.length === 0) return "stable";
+
+    const positiveSignals = projections.filter(
+      p => p.trend_direction === "increasing" && p.confidence > 0.6
+    ).length;
+    const negativeSignals = projections.filter(
+      p => p.trend_direction === "decreasing" && p.confidence > 0.6
+    ).length;
+
+    if (positiveSignals > negativeSignals) return "positive";
+    if (negativeSignals > positiveSignals) return "negative";
+    return "stable";
   }
 
-  private getIndustryBenchmarkData(industry: string): Record<string, { p25: number, p50: number, p75: number, p90: number }> {
+  private getIndustryBenchmarkData(
+    industry: string
+  ): Record<string, { p25: number; p50: number; p75: number; p90: number }> {
     // Industry benchmark data (static JSON equivalent to Python backend)
-    const benchmarkData: Record<string, Record<string, { p25: number, p50: number, p75: number, p90: number }>> = {
-      'b2b_saas': {
-        'CTR': { p25: 0.012, p50: 0.018, p75: 0.025, p90: 0.035 },
-        'CVR': { p25: 0.015, p50: 0.025, p75: 0.040, p90: 0.060 },
-        'CPA': { p25: 150, p50: 250, p75: 400, p90: 600 }
+    const benchmarkData: Record<
+      string,
+      Record<string, { p25: number; p50: number; p75: number; p90: number }>
+    > = {
+      b2b_saas: {
+        CTR: { p25: 0.012, p50: 0.018, p75: 0.025, p90: 0.035 },
+        CVR: { p25: 0.015, p50: 0.025, p75: 0.04, p90: 0.06 },
+        CPA: { p25: 150, p50: 250, p75: 400, p90: 600 },
       },
-      'ecommerce': {
-        'CTR': { p25: 0.008, p50: 0.015, p75: 0.022, p90: 0.032 },
-        'CVR': { p25: 0.010, p50: 0.020, p75: 0.035, p90: 0.055 },
-        'CPA': { p25: 80, p50: 120, p75: 180, p90: 250 }
+      ecommerce: {
+        CTR: { p25: 0.008, p50: 0.015, p75: 0.022, p90: 0.032 },
+        CVR: { p25: 0.01, p50: 0.02, p75: 0.035, p90: 0.055 },
+        CPA: { p25: 80, p50: 120, p75: 180, p90: 250 },
       },
-      'healthcare': {
-        'CTR': { p25: 0.010, p50: 0.016, p75: 0.024, p90: 0.034 },
-        'CVR': { p25: 0.012, p50: 0.022, p75: 0.038, p90: 0.058 },
-        'CPA': { p25: 200, p50: 350, p75: 500, p90: 750 }
+      healthcare: {
+        CTR: { p25: 0.01, p50: 0.016, p75: 0.024, p90: 0.034 },
+        CVR: { p25: 0.012, p50: 0.022, p75: 0.038, p90: 0.058 },
+        CPA: { p25: 200, p50: 350, p75: 500, p90: 750 },
       },
-      'real_estate': {
-        'CTR': { p25: 0.006, p50: 0.012, p75: 0.020, p90: 0.030 },
-        'CVR': { p25: 0.008, p50: 0.015, p75: 0.025, p90: 0.040 },
-        'CPA': { p25: 300, p50: 500, p75: 800, p90: 1200 }
+      real_estate: {
+        CTR: { p25: 0.006, p50: 0.012, p75: 0.02, p90: 0.03 },
+        CVR: { p25: 0.008, p50: 0.015, p75: 0.025, p90: 0.04 },
+        CPA: { p25: 300, p50: 500, p75: 800, p90: 1200 },
       },
-      'professional_services': {
-        'CTR': { p25: 0.014, p50: 0.020, p75: 0.028, p90: 0.038 },
-        'CVR': { p25: 0.018, p50: 0.030, p75: 0.045, p90: 0.065 },
-        'CPA': { p25: 180, p50: 300, p75: 450, p90: 650 }
-      }
+      professional_services: {
+        CTR: { p25: 0.014, p50: 0.02, p75: 0.028, p90: 0.038 },
+        CVR: { p25: 0.018, p50: 0.03, p75: 0.045, p90: 0.065 },
+        CPA: { p25: 180, p50: 300, p75: 450, p90: 650 },
+      },
     };
-    
-    return benchmarkData[industry] || benchmarkData['b2b_saas']; // Default to B2B SaaS
+
+    return benchmarkData[industry] || benchmarkData["b2b_saas"]; // Default to B2B SaaS
   }
 
-  private calculatePercentile(value: number, benchmarkData: { p25: number, p50: number, p75: number, p90: number }): number {
+  private calculatePercentile(
+    value: number,
+    benchmarkData: { p25: number; p50: number; p75: number; p90: number }
+  ): number {
     if (value <= benchmarkData.p25) return 25;
-    if (value <= benchmarkData.p50) return 25 + ((value - benchmarkData.p25) / (benchmarkData.p50 - benchmarkData.p25)) * 25;
-    if (value <= benchmarkData.p75) return 50 + ((value - benchmarkData.p50) / (benchmarkData.p75 - benchmarkData.p50)) * 25;
-    if (value <= benchmarkData.p90) return 75 + ((value - benchmarkData.p75) / (benchmarkData.p90 - benchmarkData.p75)) * 15;
-    return 90 + Math.min(10, ((value - benchmarkData.p90) / benchmarkData.p90) * 10);
+    if (value <= benchmarkData.p50)
+      return (
+        25 +
+        ((value - benchmarkData.p25) /
+          (benchmarkData.p50 - benchmarkData.p25)) *
+          25
+      );
+    if (value <= benchmarkData.p75)
+      return (
+        50 +
+        ((value - benchmarkData.p50) /
+          (benchmarkData.p75 - benchmarkData.p50)) *
+          25
+      );
+    if (value <= benchmarkData.p90)
+      return (
+        75 +
+        ((value - benchmarkData.p75) /
+          (benchmarkData.p90 - benchmarkData.p75)) *
+          15
+      );
+    return (
+      90 + Math.min(10, ((value - benchmarkData.p90) / benchmarkData.p90) * 10)
+    );
   }
 
-  private assessPerformance(percentile: number): 'excellent' | 'good' | 'average' | 'needs_improvement' {
-    if (percentile >= 75) return 'excellent';
-    if (percentile >= 50) return 'good';
-    if (percentile >= 25) return 'average';
-    return 'needs_improvement';
+  private assessPerformance(
+    percentile: number
+  ): "excellent" | "good" | "average" | "needs_improvement" {
+    if (percentile >= 75) return "excellent";
+    if (percentile >= 50) return "good";
+    if (percentile >= 25) return "average";
+    return "needs_improvement";
   }
 
-  private getPerformanceRecommendations(metricName: string, performance: string, percentile: number): string[] {
+  private getPerformanceRecommendations(
+    metricName: string,
+    performance: string,
+    percentile: number
+  ): string[] {
     const recommendations: string[] = [];
-    
-    if (performance === 'needs_improvement') {
+
+    if (performance === "needs_improvement") {
       switch (metricName) {
-        case 'CTR':
-          recommendations.push('Improve ad copy and targeting', 'A/B test different creative formats', 'Review audience segmentation');
+        case "CTR":
+          recommendations.push(
+            "Improve ad copy and targeting",
+            "A/B test different creative formats",
+            "Review audience segmentation"
+          );
           break;
-        case 'CVR':
-          recommendations.push('Optimize landing pages', 'Improve call-to-action placement', 'Test different offer structures');
+        case "CVR":
+          recommendations.push(
+            "Optimize landing pages",
+            "Improve call-to-action placement",
+            "Test different offer structures"
+          );
           break;
-        case 'CPA':
-          recommendations.push('Optimize bidding strategies', 'Improve targeting precision', 'Focus on higher-converting audiences');
+        case "CPA":
+          recommendations.push(
+            "Optimize bidding strategies",
+            "Improve targeting precision",
+            "Focus on higher-converting audiences"
+          );
           break;
         default:
-          recommendations.push('Analyze top performers in your industry', 'Consider strategy optimization', 'Review current tactics');
+          recommendations.push(
+            "Analyze top performers in your industry",
+            "Consider strategy optimization",
+            "Review current tactics"
+          );
       }
-    } else if (performance === 'excellent') {
-      recommendations.push('Maintain current successful strategies', 'Scale proven approaches', 'Share learnings across campaigns');
+    } else if (performance === "excellent") {
+      recommendations.push(
+        "Maintain current successful strategies",
+        "Scale proven approaches",
+        "Share learnings across campaigns"
+      );
     }
-    
+
     return recommendations;
   }
 }

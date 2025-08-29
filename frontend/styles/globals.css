@@ -12,7 +12,7 @@ body {
 }
 
 .prose th {
-  @apply bg-gray-100 border border-gray-300 px-4 py-2 text-left font-semibold text-gray-800;
+  @apply border border-gray-300 bg-gray-100 px-4 py-2 text-left font-semibold text-gray-800;
 }
 
 .prose td {
@@ -25,11 +25,10 @@ body {
 
 /* Executive summary subsections */
 .prose h3 {
-  @apply text-lg font-semibold text-gray-800 mt-6 mb-3;
+  @apply mb-3 mt-6 text-lg font-semibold text-gray-800;
 }
 
 /* Success metrics styling */
 .prose p:has(strong:first-child:contains("Success Metric")) {
-  @apply mt-3 mb-3 pl-4 border-l-4 border-blue-400 bg-blue-50 py-2;
+  @apply mb-3 mt-3 border-l-4 border-blue-400 bg-blue-50 py-2 pl-4;
 }
-

@@ -1,94 +1,95 @@
-const nextJest = require('next/jest')
+const nextJest = require("next/jest");
 
 const createJestConfig = nextJest({
   // Provide the path to your Next.js app to load next.config.js and .env files in your test environment
-  dir: './',
-})
+  dir: "./",
+});
 
 // Add any custom config to be passed to Jest
 const customJestConfig = {
-  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
-  testEnvironment: 'jest-environment-jsdom',
+  setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
+  testEnvironment: "jest-environment-jsdom",
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/$1',
+    "^@/(.*)$": "<rootDir>/$1",
   },
   testMatch: [
-    '**/__tests__/**/*.test.[jt]s?(x)',
-    '**/?(*.)+(spec|test).[jt]s?(x)',
+    "**/__tests__/**/*.test.[jt]s?(x)",
+    "**/?(*.)+(spec|test).[jt]s?(x)",
   ],
   collectCoverageFrom: [
-    'pages/**/*.{js,jsx,ts,tsx}',
-    'components/**/*.{js,jsx,ts,tsx}',
-    'lib/**/*.{js,jsx,ts,tsx}',
-    '!pages/_app.tsx',
-    '!pages/_document.tsx',
-    '!**/*.d.ts',
-    '!**/node_modules/**',
+    "pages/**/*.{js,jsx,ts,tsx}",
+    "components/**/*.{js,jsx,ts,tsx}",
+    "lib/**/*.{js,jsx,ts,tsx}",
+    "!pages/_app.tsx",
+    "!pages/_document.tsx",
+    "!**/*.d.ts",
+    "!**/node_modules/**",
   ],
-  coverageReporters: [
-    'text',
-    'lcov',
-    'html',
-    'json-summary'
-  ],
-  coverageDirectory: 'coverage',
+  coverageReporters: ["text", "lcov", "html", "json-summary"],
+  coverageDirectory: "coverage",
   coverageThreshold: {
     global: {
       branches: 70,
       functions: 70,
       lines: 70,
-      statements: 70
-    }
+      statements: 70,
+    },
   },
   testTimeout: 30000,
   projects: [
     {
-      displayName: 'unit',
-      testMatch: ['<rootDir>/__tests__/unit/**/*.test.[jt]s?(x)'],
-      testEnvironment: 'jest-environment-jsdom',
+      displayName: "unit",
+      testMatch: ["<rootDir>/__tests__/unit/**/*.test.[jt]s?(x)"],
+      testEnvironment: "jest-environment-jsdom",
     },
     {
-      displayName: 'integration',
-      testMatch: ['<rootDir>/__tests__/integration/**/*.test.[jt]s?(x)'],
-      testEnvironment: 'jest-environment-node',
+      displayName: "integration",
+      testMatch: ["<rootDir>/__tests__/integration/**/*.test.[jt]s?(x)"],
+      testEnvironment: "jest-environment-node",
       testTimeout: 30000,
     },
     {
-      displayName: 'e2e',
-      testMatch: ['<rootDir>/__tests__/e2e/**/*.test.[jt]s?(x)'],
-      testEnvironment: 'jest-environment-node',
+      displayName: "e2e",
+      testMatch: ["<rootDir>/__tests__/e2e/**/*.test.[jt]s?(x)"],
+      testEnvironment: "jest-environment-node",
       testTimeout: 60000,
     },
     {
-      displayName: 'production',
-      testMatch: ['<rootDir>/__tests__/production/**/*.test.[jt]s?(x)'],
-      testEnvironment: 'jest-environment-node',
+      displayName: "production",
+      testMatch: ["<rootDir>/__tests__/production/**/*.test.[jt]s?(x)"],
+      testEnvironment: "jest-environment-node",
       testTimeout: 60000,
-    }
+    },
   ],
   reporters: [
-    'default',
-    ['jest-html-reporters', {
-      publicPath: './test-results',
-      filename: 'test-report.html',
-      expand: true,
-      hideIcon: false,
-      pageTitle: 'BenchBot Test Report',
-      logoImgPath: undefined,
-      darkTheme: false,
-      includeConsoleLog: true,
-      includeFailureMsg: true
-    }],
-    ['jest-junit', {
-      outputDirectory: './test-results',
-      outputName: 'junit.xml',
-      classNameTemplate: '{classname}',
-      titleTemplate: '{title}',
-      ancestorSeparator: ' › ',
-      usePathForSuiteName: true
-    }]
+    "default",
+    [
+      "jest-html-reporters",
+      {
+        publicPath: "./test-results",
+        filename: "test-report.html",
+        expand: true,
+        hideIcon: false,
+        pageTitle: "BenchBot Test Report",
+        logoImgPath: undefined,
+        darkTheme: false,
+        includeConsoleLog: true,
+        includeFailureMsg: true,
+      },
+    ],
+    [
+      "jest-junit",
+      {
+        outputDirectory: "./test-results",
+        outputName: "junit.xml",
+        classNameTemplate: "{classname}",
+        titleTemplate: "{title}",
+        ancestorSeparator: " › ",
+        usePathForSuiteName: true,
+      },
+    ],
   ],
-}
+};
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = createJestConfig(customJestConfig)
+module.exports = createJestConfig(customJestConfig);

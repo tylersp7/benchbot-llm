@@ -1,12 +1,12 @@
 {
   "low": false,
-  "moderate": false,
+  "moderate": true,
   "high": true,
   "critical": true,
-  "report-type": "summary",
-  "advisories": [
-  ],
-  "allowlist": [
-  ],
-  "registry": "https://registry.npmjs.org"
+  "report-type": "full",
+  "advisories": [],
+  "allowlist": [],
+  "registry": "https://registry.npmjs.org",
+  "output-format": "text",
+  "pass-enoaudit": true
 }

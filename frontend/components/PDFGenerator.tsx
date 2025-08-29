@@ -1,6 +1,7 @@
-import React from 'react';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import React from "react";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+import { sanitizeHTML, sanitizeText } from "../lib/security";
 
 interface PDFGeneratorProps {
   report: any;
@@ -8,59 +9,83 @@ interface PDFGeneratorProps {
   className?: string;
 }
 
-export default function PDFGenerator({ report, onGenerate, className }: PDFGeneratorProps) {
+export default function PDFGenerator({
+  report,
+  onGenerate,
+  className,
+}: PDFGeneratorProps) {
   const generatePDF = async () => {
     try {
       // Create a temporary container for the PDF content
-      const container = document.createElement('div');
-      container.style.position = 'fixed';
-      container.style.left = '-9999px';
-      container.style.top = '-9999px';
-      container.style.width = '800px';
-      container.style.padding = '20px';
-      container.style.backgroundColor = 'white';
-      container.style.fontFamily = 'Arial, sans-serif';
+      const container = document.createElement("div");
+      container.style.position = "fixed";
+      container.style.left = "-9999px";
+      container.style.top = "-9999px";
+      container.style.width = "800px";
+      container.style.padding = "20px";
+      container.style.backgroundColor = "white";
+      container.style.fontFamily = "Arial, sans-serif";
+
+      // Build the HTML content for the PDF (sanitized for security)
+      const sanitizedClientName = sanitizeText(report.client_name || 'Unknown Client');
+      const sanitizedPeriodLabel = sanitizeText(report.period_label || '');
+      const sanitizedDataFreshness = sanitizeText(report.data_freshness || '');
       
-      // Build the HTML content for the PDF
-      container.innerHTML = `
+      container.innerHTML = sanitizeHTML(`
         <div style="max-width: 760px; margin: 0 auto; color: #333;">
           <!-- Header -->
           <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #e5e7eb; padding-bottom: 20px;">
             <h1 style="font-size: 24px; font-weight: bold; margin: 0 0 10px 0; color: #1f2937;">
-              BenchBot Report for ${report.client_name}
+              BenchBot Report for ${sanitizedClientName}
             </h1>
             <p style="font-size: 14px; color: #6b7280; margin: 0;">
-              ${report.period_label} | ${report.data_freshness}
+              ${sanitizedPeriodLabel} | ${sanitizedDataFreshness}
             </p>
-            ${report.period_dates ? `
+            ${
+              report.period_dates
+                ? `
               <div style="font-size: 12px; color: #6b7280; margin-top: 8px;">
-                <div>Current: ${report.period_dates.current}</div>
-                <div>Previous: ${report.period_dates.previous}</div>
+                <div>Current: ${sanitizeText(report.period_dates.current)}</div>
+                <div>Previous: ${sanitizeText(report.period_dates.previous)}</div>
               </div>
-            ` : ''}
+            `
+                : ""
+            }
           </div>
 
           <!-- Data Warnings -->
-          ${report.data_warnings && report.data_warnings.length > 0 ? `
+          ${
+            report.data_warnings && report.data_warnings.length > 0
+              ? `
             <div style="margin-bottom: 25px;">
               <h2 style="font-size: 18px; font-weight: bold; color: #dc2626; margin: 0 0 15px 0;">
                 ⚠️ Data Quality Warnings
               </h2>
-              ${report.data_warnings.map((warning: any) => `
+              ${report.data_warnings
+                .map(
+                  (warning: any) => `
                 <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 12px; margin-bottom: 10px;">
                   <div style="font-weight: bold; color: #dc2626; margin-bottom: 4px;">
-                    ${warning.severity.toUpperCase()} - ${warning.type.replace('_', ' ').toUpperCase()}
+                    ${warning.severity.toUpperCase()} - ${warning.type.replace("_", " ").toUpperCase()}
                   </div>
                   <div style="color: #7f1d1d;">${warning.message}</div>
-                  ${warning.affected_metrics ? `
+                  ${
+                    warning.affected_metrics
+                      ? `
                     <div style="font-size: 11px; color: #991b1b; margin-top: 4px;">
-                      Affects: ${warning.affected_metrics.join(', ')}
+                      Affects: ${warning.affected_metrics.join(", ")}
                     </div>
-                  ` : ''}
+                  `
+                      : ""
+                  }
                 </div>
-              `).join('')}
+              `
+                )
+                .join("")}
             </div>
-          ` : ''}
+          `
+              : ""
+          }
 
           <!-- KPI Summary Table -->
           <div style="margin-bottom: 25px;">
@@ -78,32 +103,50 @@ export default function PDFGenerator({ report, onGenerate, className }: PDFGener
                 </tr>
               </thead>
               <tbody>
-                ${report.high_level ? report.high_level.map((metric: any, index: number) => {
-                  const formatValue = (label: string, value: number) => {
-                    const currencyMetrics = ['Spend', 'CPL', 'CPA', 'CPC', 'CPM'];
-                    const percentMetrics = ['CTR', 'CVR'];
-                    
-                    if (currencyMetrics.includes(label)) {
-                      return `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                    }
-                    if (percentMetrics.includes(label)) {
-                      return `${(value * 100).toFixed(2)}%`;
-                    }
-                    return value.toLocaleString();
-                  };
-                  
-                  const pctChange = metric.pct_change !== null && metric.pct_change !== undefined
-                    ? `${metric.pct_change >= 0 ? '+' : ''}${metric.pct_change.toFixed(1)}%`
-                    : 'N/A';
-                  
-                  const confidenceColor = metric.confidence === 'low' ? '#dc2626' : 
-                                        metric.confidence === 'medium' ? '#d97706' : '#059669';
-                  
-                  return `
-                    <tr style="border-bottom: 1px solid #e5e7eb; ${index % 2 === 1 ? 'background: #f9fafb;' : ''}">
+                ${
+                  report.high_level
+                    ? report.high_level
+                        .map((metric: any, index: number) => {
+                          const formatValue = (
+                            label: string,
+                            value: number
+                          ) => {
+                            const currencyMetrics = [
+                              "Spend",
+                              "CPL",
+                              "CPA",
+                              "CPC",
+                              "CPM",
+                            ];
+                            const percentMetrics = ["CTR", "CVR"];
+
+                            if (currencyMetrics.includes(label)) {
+                              return `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                            }
+                            if (percentMetrics.includes(label)) {
+                              return `${(value * 100).toFixed(2)}%`;
+                            }
+                            return value.toLocaleString();
+                          };
+
+                          const pctChange =
+                            metric.pct_change !== null &&
+                            metric.pct_change !== undefined
+                              ? `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`
+                              : "N/A";
+
+                          const confidenceColor =
+                            metric.confidence === "low"
+                              ? "#dc2626"
+                              : metric.confidence === "medium"
+                                ? "#d97706"
+                                : "#059669";
+
+                          return `
+                    <tr style="border-bottom: 1px solid #e5e7eb; ${index % 2 === 1 ? "background: #f9fafb;" : ""}">
                       <td style="padding: 8px; font-weight: 500;">
                         ${metric.label}
-                        ${metric.definition ? `<br><span style="font-size: 10px; color: #6b7280;">${metric.definition}</span>` : ''}
+                        ${metric.definition ? `<br><span style="font-size: 10px; color: #6b7280;">${metric.definition}</span>` : ""}
                       </td>
                       <td style="text-align: right; padding: 8px; font-family: monospace;">
                         ${formatValue(metric.label, metric.current)}
@@ -112,66 +155,88 @@ export default function PDFGenerator({ report, onGenerate, className }: PDFGener
                         ${formatValue(metric.label, metric.previous)}
                       </td>
                       <td style="text-align: right; padding: 8px; font-family: monospace; font-weight: bold;">
-                        ${metric.trend_direction === 'up' ? '↑' : metric.trend_direction === 'down' ? '↓' : '→'} ${pctChange}
+                        ${metric.trend_direction === "up" ? "↑" : metric.trend_direction === "down" ? "↓" : "→"} ${pctChange}
                       </td>
                       <td style="text-align: center; padding: 8px;">
                         <span style="color: ${confidenceColor}; font-weight: bold; font-size: 10px;">
-                          ${metric.confidence === 'low' ? '⚠️ LOW' : metric.confidence === 'medium' ? 'MED' : 'HIGH'}
+                          ${metric.confidence === "low" ? "⚠️ LOW" : metric.confidence === "medium" ? "MED" : "HIGH"}
                         </span>
                       </td>
                     </tr>
                   `;
-                }).join('') : ''}
+                        })
+                        .join("")
+                    : ""
+                }
               </tbody>
             </table>
           </div>
 
           <!-- Spend Change Analysis -->
-          ${report.spend_change_analysis && report.spend_change_analysis.length > 0 ? `
+          ${
+            report.spend_change_analysis &&
+            report.spend_change_analysis.length > 0
+              ? `
             <div style="margin-bottom: 25px;">
               <h2 style="font-size: 18px; font-weight: bold; color: #1f2937; margin: 0 0 15px 0;">
                 💡 Why Spend Changed
               </h2>
-              ${report.spend_change_analysis.map((reason: any) => `
+              ${report.spend_change_analysis
+                .map(
+                  (reason: any) => `
                 <div style="margin-bottom: 10px; padding: 10px; background: #f0f9ff; border-left: 4px solid #3b82f6; border-radius: 4px;">
                   <div style="font-weight: bold; color: #1e40af;">
-                    ${reason.likelihood === 'confirmed' ? '✅' : reason.likelihood === 'likely' ? '🔵' : '⚪'} ${reason.reason}
+                    ${reason.likelihood === "confirmed" ? "✅" : reason.likelihood === "likely" ? "🔵" : "⚪"} ${reason.reason}
                     <span style="font-size: 11px; background: #dbeafe; color: #1d4ed8; padding: 2px 6px; border-radius: 10px; margin-left: 8px;">
                       ${reason.likelihood}
                     </span>
                   </div>
-                  ${reason.details ? `<div style="font-size: 11px; color: #1e40af; margin-top: 4px; font-style: italic;">${reason.details}</div>` : ''}
+                  ${reason.details ? `<div style="font-size: 11px; color: #1e40af; margin-top: 4px; font-style: italic;">${reason.details}</div>` : ""}
                 </div>
-              `).join('')}
+              `
+                )
+                .join("")}
             </div>
-          ` : ''}
+          `
+              : ""
+          }
 
           <!-- Executive Summary -->
-          ${report.interpretation ? `
+          ${
+            report.interpretation
+              ? `
             <div style="margin-bottom: 25px;">
               <h2 style="font-size: 18px; font-weight: bold; color: #1f2937; margin: 0 0 15px 0;">
                 Executive Summary
               </h2>
               <div style="line-height: 1.6; font-size: 13px;">
-                ${report.interpretation.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}
+                ${report.interpretation.replace(/\n/g, "<br>").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}
               </div>
             </div>
-          ` : ''}
+          `
+              : ""
+          }
 
           <!-- Analyst Notes -->
-          ${report.analyst_notes ? `
+          ${
+            report.analyst_notes
+              ? `
             <div style="margin-bottom: 25px;">
               <h2 style="font-size: 18px; font-weight: bold; color: #1f2937; margin: 0 0 15px 0;">
                 📝 Analyst Notes
               </h2>
               <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 12px; font-size: 13px; line-height: 1.6;">
-                ${report.analyst_notes.replace(/\n/g, '<br>')}
+                ${report.analyst_notes.replace(/\n/g, "<br>")}
               </div>
             </div>
-          ` : ''}
+          `
+              : ""
+          }
 
           <!-- Forecasting Data -->
-          ${report.forecasting_data ? `
+          ${
+            report.forecasting_data
+              ? `
             <div style="margin-bottom: 25px; page-break-inside: avoid;">
               <h2 style="font-size: 18px; font-weight: bold; color: #1f2937; margin: 0 0 15px 0;">
                 🔮 Forecasting Insights
@@ -180,67 +245,92 @@ export default function PDFGenerator({ report, onGenerate, className }: PDFGener
                 <div style="font-size: 13px; color: #64748b; margin-bottom: 10px;">
                   Strategic analysis and predictions based on your marketing data trends and industry benchmarks.
                 </div>
-                <div style="display: inline-block; background: ${report.forecasting_data.overall_trend === 'positive' ? '#dcfce7' : report.forecasting_data.overall_trend === 'negative' ? '#fecaca' : '#f3f4f6'}; 
-                          color: ${report.forecasting_data.overall_trend === 'positive' ? '#166534' : report.forecasting_data.overall_trend === 'negative' ? '#991b1b' : '#374151'}; 
+                <div style="display: inline-block; background: ${report.forecasting_data.overall_trend === "positive" ? "#dcfce7" : report.forecasting_data.overall_trend === "negative" ? "#fecaca" : "#f3f4f6"}; 
+                          color: ${report.forecasting_data.overall_trend === "positive" ? "#166534" : report.forecasting_data.overall_trend === "negative" ? "#991b1b" : "#374151"}; 
                           padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 500;">
                   Overall Trend: ${report.forecasting_data.overall_trend}
                 </div>
               </div>
 
               <!-- Trend Projections -->
-              ${report.forecasting_data.trend_projections && report.forecasting_data.trend_projections.length > 0 ? `
+              ${
+                report.forecasting_data.trend_projections &&
+                report.forecasting_data.trend_projections.length > 0
+                  ? `
                 <div style="margin-bottom: 20px;">
                   <h3 style="font-size: 16px; font-weight: bold; color: #374151; margin: 0 0 12px 0;">
                     📈 Trend Projections (${report.forecasting_data.trend_projections.length})
                   </h3>
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px;">
-                    ${report.forecasting_data.trend_projections.slice(0, 12).map((projection: any) => `
+                    ${report.forecasting_data.trend_projections
+                      .slice(0, 12)
+                      .map(
+                        (projection: any) => `
                       <div style="background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; font-size: 11px;">
                         <div style="display: flex; align-items: center; justify-content: between; margin-bottom: 8px;">
                           <div style="font-weight: bold; color: #111827;">${projection.metric}</div>
-                          <div style="font-size: 16px;">${projection.trend_direction === 'increasing' ? '📈' : projection.trend_direction === 'decreasing' ? '📉' : '➡️'}</div>
+                          <div style="font-size: 16px;">${projection.trend_direction === "increasing" ? "📈" : projection.trend_direction === "decreasing" ? "📉" : "➡️"}</div>
                         </div>
                         <div style="margin-bottom: 6px;">
                           <div style="color: #6b7280;">Period: <strong>${projection.period}-day</strong></div>
                           <div style="color: #6b7280;">Growth Rate: 
-                            <strong style="color: ${projection.growth_rate > 0 ? '#059669' : projection.growth_rate < 0 ? '#dc2626' : '#6b7280'}">
-                              ${projection.growth_rate > 0 ? '+' : ''}${projection.growth_rate.toFixed(1)}%
+                            <strong style="color: ${projection.growth_rate > 0 ? "#059669" : projection.growth_rate < 0 ? "#dc2626" : "#6b7280"}">
+                              ${projection.growth_rate > 0 ? "+" : ""}${projection.growth_rate.toFixed(1)}%
                             </strong>
                           </div>
                           <div style="color: #6b7280;">Confidence: 
-                            <strong style="color: ${projection.confidence >= 0.8 ? '#059669' : projection.confidence >= 0.6 ? '#d97706' : '#dc2626'}">
-                              ${projection.confidence >= 0.8 ? 'High' : projection.confidence >= 0.6 ? 'Medium' : 'Low'}
+                            <strong style="color: ${projection.confidence >= 0.8 ? "#059669" : projection.confidence >= 0.6 ? "#d97706" : "#dc2626"}">
+                              ${projection.confidence >= 0.8 ? "High" : projection.confidence >= 0.6 ? "Medium" : "Low"}
                             </strong>
                           </div>
                         </div>
-                        ${projection.projected_values && projection.projected_values.length > 0 ? `
+                        ${
+                          projection.projected_values &&
+                          projection.projected_values.length > 0
+                            ? `
                           <div style="border-top: 1px solid #f3f4f6; padding-top: 6px; margin-top: 6px;">
                             <div style="color: #6b7280; font-size: 10px; margin-bottom: 3px;">Projected Values:</div>
                             <div style="font-weight: 500; color: #374151;">
-                              ${projection.projected_values.slice(0, 3).map((val: any) => typeof val === 'number' ? val.toFixed(2) : val).join(', ')}
+                              ${projection.projected_values
+                                .slice(0, 3)
+                                .map((val: any) =>
+                                  typeof val === "number" ? val.toFixed(2) : val
+                                )
+                                .join(", ")}
                             </div>
                           </div>
-                        ` : ''}
+                        `
+                            : ""
+                        }
                       </div>
-                    `).join('')}
+                    `
+                      )
+                      .join("")}
                   </div>
                 </div>
-              ` : ''}
+              `
+                  : ""
+              }
 
               <!-- Industry Benchmarks -->
-              ${report.forecasting_data.industry_benchmarks && report.forecasting_data.industry_benchmarks.length > 0 ? `
+              ${
+                report.forecasting_data.industry_benchmarks &&
+                report.forecasting_data.industry_benchmarks.length > 0
+                  ? `
                 <div style="margin-bottom: 20px;">
                   <h3 style="font-size: 16px; font-weight: bold; color: #374151; margin: 0 0 12px 0;">
                     📊 Industry Benchmarks (${report.forecasting_data.industry_benchmarks.length})
                   </h3>
-                  ${report.forecasting_data.industry_benchmarks.map((benchmark: any) => `
+                  ${report.forecasting_data.industry_benchmarks
+                    .map(
+                      (benchmark: any) => `
                     <div style="background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; margin-bottom: 10px; font-size: 11px;">
                       <div style="display: flex; align-items: center; justify-content: between; margin-bottom: 8px;">
                         <div style="font-weight: bold; color: #111827;">${benchmark.metric_name}</div>
-                        <div style="background: ${benchmark.performance_assessment === 'above_average' ? '#dcfce7' : benchmark.performance_assessment === 'below_average' ? '#fecaca' : '#f3f4f6'}; 
-                                  color: ${benchmark.performance_assessment === 'above_average' ? '#166534' : benchmark.performance_assessment === 'below_average' ? '#991b1b' : '#374151'}; 
+                        <div style="background: ${benchmark.performance_assessment === "above_average" ? "#dcfce7" : benchmark.performance_assessment === "below_average" ? "#fecaca" : "#f3f4f6"}; 
+                                  color: ${benchmark.performance_assessment === "above_average" ? "#166534" : benchmark.performance_assessment === "below_average" ? "#991b1b" : "#374151"}; 
                                   padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 500;">
-                          ${benchmark.performance_assessment.replace('_', ' ')}
+                          ${benchmark.performance_assessment.replace("_", " ")}
                         </div>
                       </div>
                       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -255,78 +345,121 @@ export default function PDFGenerator({ report, onGenerate, className }: PDFGener
                         </div>
                       </div>
                     </div>
-                  `).join('')}
+                  `
+                    )
+                    .join("")}
                 </div>
-              ` : ''}
+              `
+                  : ""
+              }
 
               <!-- Strategic Insights -->
-              ${report.forecasting_data.forecast_insights && report.forecasting_data.forecast_insights.length > 0 ? `
+              ${
+                report.forecasting_data.forecast_insights &&
+                report.forecasting_data.forecast_insights.length > 0
+                  ? `
                 <div style="margin-bottom: 20px;">
                   <h3 style="font-size: 16px; font-weight: bold; color: #374151; margin: 0 0 12px 0;">
                     💡 Strategic Insights (${report.forecasting_data.forecast_insights.length})
                   </h3>
-                  ${report.forecasting_data.forecast_insights.map((insight: any) => `
+                  ${report.forecasting_data.forecast_insights
+                    .map(
+                      (insight: any) => `
                     <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 12px; margin-bottom: 8px; font-size: 12px;">
                       <div style="font-weight: bold; color: #92400e; margin-bottom: 4px;">
-                        ${insight.insight_type.replace('_', ' ').toUpperCase()}: ${insight.title}
+                        ${insight.insight_type.replace("_", " ").toUpperCase()}: ${insight.title}
                       </div>
                       <div style="color: #78350f; line-height: 1.4;">
                         ${insight.description}
                       </div>
-                      ${insight.impact_level ? `
+                      ${
+                        insight.impact_level
+                          ? `
                         <div style="margin-top: 6px; font-size: 11px; color: #a16207;">
                           Impact Level: <strong>${insight.impact_level}</strong>
                         </div>
-                      ` : ''}
+                      `
+                          : ""
+                      }
                     </div>
-                  `).join('')}
+                  `
+                    )
+                    .join("")}
                 </div>
-              ` : ''}
+              `
+                  : ""
+              }
 
               <!-- Opportunities & Danger Zones -->
-              ${(report.forecasting_data.growth_opportunities && report.forecasting_data.growth_opportunities.length > 0) || 
-                (report.forecasting_data.danger_zones && report.forecasting_data.danger_zones.length > 0) ? `
+              ${
+                (report.forecasting_data.growth_opportunities &&
+                  report.forecasting_data.growth_opportunities.length > 0) ||
+                (report.forecasting_data.danger_zones &&
+                  report.forecasting_data.danger_zones.length > 0)
+                  ? `
                 <div style="margin-bottom: 20px;">
                   <h3 style="font-size: 16px; font-weight: bold; color: #374151; margin: 0 0 12px 0;">
                     🚀 Opportunities & Risks
                   </h3>
                   
-                  ${report.forecasting_data.growth_opportunities && report.forecasting_data.growth_opportunities.length > 0 ? `
+                  ${
+                    report.forecasting_data.growth_opportunities &&
+                    report.forecasting_data.growth_opportunities.length > 0
+                      ? `
                     <div style="margin-bottom: 15px;">
                       <h4 style="font-size: 14px; font-weight: bold; color: #059669; margin: 0 0 8px 0;">✅ Growth Opportunities</h4>
-                      ${report.forecasting_data.growth_opportunities.map((opp: any) => `
+                      ${report.forecasting_data.growth_opportunities
+                        .map(
+                          (opp: any) => `
                         <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 10px; margin-bottom: 6px; font-size: 11px;">
-                          <div style="font-weight: bold; color: #065f46; margin-bottom: 3px;">${opp.opportunity_type.replace('_', ' ').toUpperCase()}</div>
+                          <div style="font-weight: bold; color: #065f46; margin-bottom: 3px;">${opp.opportunity_type.replace("_", " ").toUpperCase()}</div>
                           <div style="color: #047857;">${opp.description}</div>
-                          ${opp.potential_impact ? `<div style="color: #059669; font-size: 10px; margin-top: 3px;">Impact: <strong>${opp.potential_impact}</strong></div>` : ''}
+                          ${opp.potential_impact ? `<div style="color: #059669; font-size: 10px; margin-top: 3px;">Impact: <strong>${opp.potential_impact}</strong></div>` : ""}
                         </div>
-                      `).join('')}
+                      `
+                        )
+                        .join("")}
                     </div>
-                  ` : ''}
+                  `
+                      : ""
+                  }
 
-                  ${report.forecasting_data.danger_zones && report.forecasting_data.danger_zones.length > 0 ? `
+                  ${
+                    report.forecasting_data.danger_zones &&
+                    report.forecasting_data.danger_zones.length > 0
+                      ? `
                     <div>
                       <h4 style="font-size: 14px; font-weight: bold; color: #dc2626; margin: 0 0 8px 0;">⚠️ Danger Zones</h4>
-                      ${report.forecasting_data.danger_zones.map((danger: any) => `
+                      ${report.forecasting_data.danger_zones
+                        .map(
+                          (danger: any) => `
                         <div style="background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 10px; margin-bottom: 6px; font-size: 11px;">
-                          <div style="font-weight: bold; color: #991b1b; margin-bottom: 3px;">${danger.risk_type.replace('_', ' ').toUpperCase()}</div>
+                          <div style="font-weight: bold; color: #991b1b; margin-bottom: 3px;">${danger.risk_type.replace("_", " ").toUpperCase()}</div>
                           <div style="color: #dc2626;">${danger.description}</div>
-                          ${danger.severity_level ? `<div style="color: #b91c1c; font-size: 10px; margin-top: 3px;">Severity: <strong>${danger.severity_level}</strong></div>` : ''}
+                          ${danger.severity_level ? `<div style="color: #b91c1c; font-size: 10px; margin-top: 3px;">Severity: <strong>${danger.severity_level}</strong></div>` : ""}
                         </div>
-                      `).join('')}
+                      `
+                        )
+                        .join("")}
                     </div>
-                  ` : ''}
+                  `
+                      : ""
+                  }
                 </div>
-              ` : ''}
+              `
+                  : ""
+              }
             </div>
-          ` : ''}
+          `
+              : ""
+          }
 
           <!-- Footer -->
           <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 11px; color: #6b7280;">
             Generated by BenchBot | ${new Date().toLocaleDateString()} | Page 1 of 1
           </div>
         </div>
-      `;
+      `);
 
       document.body.appendChild(container);
 
@@ -335,47 +468,46 @@ export default function PDFGenerator({ report, onGenerate, className }: PDFGener
         scale: 2,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#ffffff'
+        backgroundColor: "#ffffff",
       });
 
       document.body.removeChild(container);
 
       // Create PDF
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF("p", "mm", "a4");
+
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-      
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      
+
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+
       // Generate blob and trigger download
-      const pdfBlob = pdf.output('blob');
-      
+      const pdfBlob = pdf.output("blob");
+
       if (onGenerate) {
         onGenerate(pdfBlob);
       }
-      
+
       // Trigger download
       const url = URL.createObjectURL(pdfBlob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
-      a.download = `benchbot-report-${report.client_name.replace(/\s+/g, '-').toLowerCase()}.pdf`;
+      a.download = `benchbot-report-${report.client_name.replace(/\s+/g, "-").toLowerCase()}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      
     } catch (error) {
-      console.error('PDF generation failed:', error);
-      alert('Failed to generate PDF. Please try again.');
+      console.error("PDF generation failed:", error);
+      alert("Failed to generate PDF. Please try again.");
     }
   };
 
   return (
     <button
       onClick={generatePDF}
-      className={`px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2 ${className}`}
+      className={`flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       📄 Download PDF
     </button>

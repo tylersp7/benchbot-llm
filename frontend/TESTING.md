@@ -80,6 +80,7 @@ __tests__/
 Test individual functions and modules in isolation.
 
 **Scope:**
+
 - Logger functionality and formatting
 - Monitoring system components
 - Email formatting functions
@@ -89,6 +90,7 @@ Test individual functions and modules in isolation.
 **Configuration:** Uses `jest.config.comprehensive.js` with Node.js environment.
 
 **Key Features:**
+
 - Mocked external dependencies
 - Fast execution
 - High code coverage requirements
@@ -99,6 +101,7 @@ Test individual functions and modules in isolation.
 Test API endpoints and service integration with mocked external services.
 
 **Scope:**
+
 - Complete email sending flow
 - PDF generation with various inputs
 - Error handling and recovery
@@ -107,6 +110,7 @@ Test API endpoints and service integration with mocked external services.
 **Configuration:** Uses integration test setup with nock for HTTP mocking.
 
 **Key Features:**
+
 - Realistic API responses
 - Performance thresholds
 - Error scenario testing
@@ -117,6 +121,7 @@ Test API endpoints and service integration with mocked external services.
 Test complete user workflows from start to finish.
 
 **Scope:**
+
 - CSV upload to email delivery
 - User interface interactions
 - Full system integration
@@ -125,6 +130,7 @@ Test complete user workflows from start to finish.
 **Configuration:** Extended timeout (60 seconds) with comprehensive mocking.
 
 **Key Features:**
+
 - Complete workflow validation
 - Performance monitoring
 - User experience testing
@@ -135,6 +141,7 @@ Test complete user workflows from start to finish.
 Monitor production system health and performance.
 
 **Scope:**
+
 - API availability and response times
 - System health validation
 - Service dependency checks
@@ -143,6 +150,7 @@ Monitor production system health and performance.
 **Configuration:** Optimized for speed with minimal overhead.
 
 **Key Features:**
+
 - Real production endpoints
 - Automated health monitoring
 - Performance benchmarks
@@ -153,11 +161,13 @@ Monitor production system health and performance.
 ### Local Development Setup
 
 1. **Install Dependencies**
+
    ```bash
    npm install
    ```
 
 2. **Environment Variables**
+
    ```bash
    # Create .env.test.local for test environment
    OPENAI_API_KEY=test-openai-key
@@ -175,6 +185,7 @@ Monitor production system health and performance.
 ### Production Testing Setup
 
 1. **Environment Configuration**
+
    ```bash
    # Production test environment
    TEST_BASE_URL=https://your-production-url.com
@@ -266,6 +277,7 @@ The project includes a comprehensive GitHub Actions workflow (`.github/workflows
 ### Artifacts
 
 Test results are uploaded as artifacts:
+
 - Test reports (JUnit XML)
 - Coverage reports (lcov)
 - Performance metrics
@@ -276,6 +288,7 @@ Test results are uploaded as artifacts:
 ### Benchmarks
 
 Performance tests validate:
+
 - API response times
 - Memory usage stability
 - Concurrent request handling
@@ -286,12 +299,12 @@ Performance tests validate:
 
 ```javascript
 performanceThresholds = {
-  healthCheck: 2000,        // 2 seconds max
-  emailSending: 15000,      // 15 seconds max
-  pdfGeneration: 10000,     // 10 seconds max
+  healthCheck: 2000, // 2 seconds max
+  emailSending: 15000, // 15 seconds max
+  pdfGeneration: 10000, // 10 seconds max
   memoryUsage: 200 * 1024 * 1024, // 200MB max
-  concurrentRequests: 30000 // 30 seconds max
-}
+  concurrentRequests: 30000, // 30 seconds max
+};
 ```
 
 ### Running Performance Tests
@@ -309,6 +322,7 @@ TEST_BASE_URL=https://production-url.com npm run test:performance
 ### Health Checks
 
 Production monitoring includes:
+
 - API endpoint availability
 - Response time validation
 - Memory usage monitoring
@@ -328,6 +342,7 @@ npm run test:smoke
 ### Alerting
 
 The CI/CD pipeline automatically creates GitHub issues for:
+
 - Production health check failures
 - Performance regression detection
 - Security vulnerability discoveries
@@ -338,36 +353,40 @@ The CI/CD pipeline automatically creates GitHub issues for:
 ### Common Issues
 
 1. **Test Timeouts**
+
    ```bash
    # Increase timeout for specific tests
    jest --testTimeout=30000
-   
+
    # Check for async operations not properly awaited
    ```
 
 2. **Memory Issues**
+
    ```bash
    # Enable garbage collection
    NODE_OPTIONS=--expose-gc npm test
-   
+
    # Monitor memory usage
    npm run test:unit -- --logHeapUsage
    ```
 
 3. **Mock Issues**
+
    ```bash
    # Clear mocks between tests
    jest.clearAllMocks()
-   
+
    # Reset modules
    jest.resetModules()
    ```
 
 4. **Network Issues**
+
    ```bash
    # Check nock interceptors
    console.log(nock.pendingMocks())
-   
+
    # Verify mock setup
    nock.recorder.rec()
    ```
@@ -400,13 +419,14 @@ npm run test:ci -- --reporters=default --reporters=jest-html-reporters
 ### Writing Tests
 
 1. **Test Structure**
+
    ```javascript
-   describe('Feature Name', () => {
+   describe("Feature Name", () => {
      beforeEach(() => {
        // Setup
      });
-     
-     test('should do specific thing', async () => {
+
+     test("should do specific thing", async () => {
        // Arrange
        // Act
        // Assert
@@ -415,9 +435,10 @@ npm run test:ci -- --reporters=default --reporters=jest-html-reporters
    ```
 
 2. **Async Testing**
+
    ```javascript
    // Always use async/await
-   test('async operation', async () => {
+   test("async operation", async () => {
      const result = await asyncOperation();
      expect(result).toBeDefined();
    });
@@ -457,7 +478,7 @@ npm run test:ci -- --reporters=default --reporters=jest-html-reporters
 ### Metrics to Monitor
 
 1. **Test Performance**: Execution time trends
-2. **Coverage**: Code coverage over time  
+2. **Coverage**: Code coverage over time
 3. **Flakiness**: Test stability and failure rates
 4. **Production Health**: System performance metrics
 

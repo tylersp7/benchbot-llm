@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Client bundle",
+    "path": ".next/static/chunks/pages/**/*.js",
+    "limit": "200 KB",
+    "running": false
+  },
+  {
+    "name": "Main bundle", 
+    "path": ".next/static/chunks/main*.js",
+    "limit": "50 KB"
+  },
+  {
+    "name": "Framework bundle",
+    "path": ".next/static/chunks/framework*.js", 
+    "limit": "150 KB"
+  },
+  {
+    "name": "Page: Home",
+    "path": ".next/static/chunks/pages/index*.js",
+    "limit": "30 KB"
+  },
+  {
+    "name": "Page: Upload",
+    "path": ".next/static/chunks/pages/upload*.js", 
+    "limit": "50 KB"
+  }
+]
