@@ -8,6 +8,7 @@ import SpendChangeAnalysis from "../components/SpendChangeAnalysis";
 import ClientCharts from "../components/ClientCharts";
 import PDFGenerator from "../components/PDFGenerator";
 import CSVExporter from "../components/CSVExporter";
+import { ForecastingInsights } from "../components/ForecastingInsights";
 
 // No longer needed - using local API routes
 // const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
@@ -114,6 +115,10 @@ export default function UploadPage() {
   const [errors, setErrors] = useState<string[]>([]);
   const [reportData, setReportData] = useState<any>(null);  // Full enhanced report data
   const [rawData, setRawData] = useState<any[]>([]);  // Raw CSV data for charts
+  
+  // NEW: Forecasting options
+  const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
+  const [industry, setIndustry] = useState<string>("b2b_saas");
 
   const handleUpload = async () => {
     if (!file) return;
@@ -133,6 +138,10 @@ export default function UploadPage() {
     if (analystNotes) {
       formData.append("analyst_notes", analystNotes);
     }
+    
+    // NEW: Add forecasting options to form data
+    formData.append("enable_forecasting", enableForecasting.toString());
+    formData.append("industry", industry);
 
     try {
       // Use local Vercel API route instead of external backend
@@ -260,6 +269,49 @@ export default function UploadPage() {
         </p>
       </div>
 
+      {/* NEW: Forecasting Options Section */}
+      <div className="space-y-3 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-200">
+        <div className="flex items-center space-x-2">
+          <span className="text-2xl">🔮</span>
+          <h3 className="text-sm font-medium text-gray-900">Forecasting & Benchmarking (Beta)</h3>
+        </div>
+        
+        <div className="flex items-center space-x-3">
+          <label className="flex items-center space-x-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={enableForecasting}
+              onChange={(e) => setEnableForecasting(e.target.checked)}
+              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-sm text-gray-700 font-medium">Enable Forecasting</span>
+          </label>
+          
+          {enableForecasting && (
+            <div className="flex items-center space-x-2">
+              <label className="text-sm text-gray-600">Industry:</label>
+              <select
+                value={industry}
+                onChange={(e) => setIndustry(e.target.value)}
+                className="border rounded px-2 py-1 text-sm"
+              >
+                <option value="b2b_saas">B2B SaaS</option>
+                <option value="ecommerce">E-commerce</option>
+                <option value="healthcare">Healthcare</option>
+                <option value="real_estate">Real Estate</option>
+                <option value="professional_services">Professional Services</option>
+              </select>
+            </div>
+          )}
+        </div>
+        
+        {enableForecasting && (
+          <p className="text-xs text-gray-600 bg-white bg-opacity-80 p-2 rounded">
+            ⚡ Includes 7/14/30-day trend projections, industry benchmarking, danger zone detection, and strategic recommendations
+          </p>
+        )}
+      </div>
+
       {/* Enhanced File Upload with Drag & Drop */}
       <div
         {...getRootProps()}
@@ -377,6 +429,14 @@ export default function UploadPage() {
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <ClientCharts rawData={rawData} />
             </div>
+          )}
+
+          {/* NEW: Forecasting Insights */}
+          {reportData.forecasting_data && (
+            <ForecastingInsights 
+              forecastingData={reportData.forecasting_data}
+              className="mt-6"
+            />
           )}
         </div>
       )}
