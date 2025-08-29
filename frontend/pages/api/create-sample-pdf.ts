@@ -1,8 +1,8 @@
-import { NextApiRequest, NextApiResponse } from 'next';
+import { NextApiRequest, NextApiResponse } from "next";
 
 /**
  * Create sample PDF using the actual PDF generation endpoint
- * 
+ *
  * REASONING:
  * Uses the same generate-pdf-report endpoint with consistent sample data
  * to ensure perfect alignment between sample and actual reports
@@ -10,122 +10,128 @@ import { NextApiRequest, NextApiResponse } from 'next';
 
 // Consistent sample data that matches email format exactly
 const SAMPLE_REPORT_DATA = {
-  client_name: 'Acme Testing',
-  period: 'This Week vs Last Week',
-  generated_at: new Date('2024-12-15').toISOString(),
-  report_id: 'rpt_1734307200000_sample',
+  client_name: "Acme Testing",
+  period: "This Week vs Last Week",
+  generated_at: new Date("2024-12-15").toISOString(),
+  report_id: "rpt_1734307200000_sample",
   metrics: {
     Spend: {
-      current: '$12,450.00',
-      previous: '$10,534.00',
+      current: "$12,450.00",
+      previous: "$10,534.00",
       change_percent: 18.2,
-      trend: 'up'
+      trend: "up",
     },
     Leads: {
-      current: '287',
-      previous: '202',
+      current: "287",
+      previous: "202",
       change_percent: 42.1,
-      trend: 'up'
+      trend: "up",
     },
     Conversions: {
-      current: '68',
-      previous: '48',
+      current: "68",
+      previous: "48",
       change_percent: 41.7,
-      trend: 'up'
+      trend: "up",
     },
     CPL: {
-      current: '$43.38',
-      previous: '$52.15',
+      current: "$43.38",
+      previous: "$52.15",
       change_percent: -16.8,
-      trend: 'down'
+      trend: "down",
     },
     CPC: {
-      current: '$1.85',
-      previous: '$2.12',
+      current: "$1.85",
+      previous: "$2.12",
       change_percent: -12.7,
-      trend: 'down'
+      trend: "down",
     },
     CPM: {
-      current: '$8.45',
-      previous: '$9.88',
+      current: "$8.45",
+      previous: "$9.88",
       change_percent: -14.5,
-      trend: 'down'
+      trend: "down",
     },
     CTR: {
-      current: '2.45%',
-      previous: '2.18%',
+      current: "2.45%",
+      previous: "2.18%",
       change_percent: 12.4,
-      trend: 'up'
+      trend: "up",
     },
     CVR: {
-      current: '2.85%',
-      previous: '2.61%',
+      current: "2.85%",
+      previous: "2.61%",
       change_percent: 9.2,
-      trend: 'up'
+      trend: "up",
     },
     Impressions: {
-      current: '1473250',
-      previous: '1065890',
+      current: "1473250",
+      previous: "1065890",
       change_percent: 38.2,
-      trend: 'up'
+      trend: "up",
     },
     Clicks: {
-      current: '36095',
-      previous: '23235',
+      current: "36095",
+      previous: "23235",
       change_percent: 55.4,
-      trend: 'up'
-    }
+      trend: "up",
+    },
   },
-  executive_summary: 'This period shows strong overall performance with significant improvements in conversion efficiency. Total spend increased by 18% while maintaining cost efficiency, resulting in a 42% increase in total conversions. The strategic shift toward mobile-optimized campaigns has yielded exceptional results.',
+  executive_summary:
+    "This period shows strong overall performance with significant improvements in conversion efficiency. Total spend increased by 18% while maintaining cost efficiency, resulting in a 42% increase in total conversions. The strategic shift toward mobile-optimized campaigns has yielded exceptional results.",
   insights: [
-    'Advertising spend increased by 18.2% this week, indicating expanded campaign reach with improved efficiency metrics',
-    'Lead generation improved by 42.1% compared to last week, demonstrating highly effective campaign performance and optimization', 
-    'Cost per lead improved by 16.8%, indicating more efficient lead generation and better campaign targeting this week'
+    "Advertising spend increased by 18.2% this week, indicating expanded campaign reach with improved efficiency metrics",
+    "Lead generation improved by 42.1% compared to last week, demonstrating highly effective campaign performance and optimization",
+    "Cost per lead improved by 16.8%, indicating more efficient lead generation and better campaign targeting this week",
   ],
   recommendations: [
-    'Continue monitoring current campaign performance and maintain successful strategies while expanding reach',
-    'Scale successful campaigns gradually while testing new audience segments for additional growth opportunities'
-  ]
+    "Continue monitoring current campaign performance and maintain successful strategies while expanding reach",
+    "Scale successful campaigns gradually while testing new audience segments for additional growth opportunities",
+  ],
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "GET") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     // Use the actual PDF generation endpoint with sample data
-    const baseUrl = process.env.VERCEL_URL 
-      ? `https://${process.env.VERCEL_URL}` 
+    const baseUrl = process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
       : process.env.NEXT_PUBLIC_APP_URL
-      ? process.env.NEXT_PUBLIC_APP_URL
-      : process.env.NODE_ENV === 'production'
-      ? 'https://benchbot.ai'
-      : 'http://localhost:3000';
-        
+        ? process.env.NEXT_PUBLIC_APP_URL
+        : process.env.NODE_ENV === "production"
+          ? "https://benchbot.ai"
+          : "http://localhost:3000";
+
     const pdfResponse = await fetch(`${baseUrl}/api/generate-pdf-report`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ report: SAMPLE_REPORT_DATA })
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ report: SAMPLE_REPORT_DATA }),
     });
-    
+
     if (!pdfResponse.ok) {
       throw new Error(`PDF generation failed: ${pdfResponse.statusText}`);
     }
 
     const pdfData = await pdfResponse.json();
-    const buffer = Buffer.from(pdfData.pdf, 'base64');
-    
+    const buffer = Buffer.from(pdfData.pdf, "base64");
+
     // Set headers for PDF download
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${pdfData.filename}"`);
-    res.setHeader('Content-Length', buffer.length.toString());
-    
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${pdfData.filename}"`
+    );
+    res.setHeader("Content-Length", buffer.length.toString());
+
     return res.send(buffer);
-    
   } catch (error) {
-    console.error('Sample PDF generation error:', error);
-    return res.status(500).json({ error: 'Failed to generate sample PDF' });
+    console.error("Sample PDF generation error:", error);
+    return res.status(500).json({ error: "Failed to generate sample PDF" });
   }
 }
 

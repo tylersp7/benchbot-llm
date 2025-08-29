@@ -1,0 +1,258 @@
+/**
+ * Next.js Configuration with Performance Optimizations
+ *
+ * REASONING:
+ * Comprehensive performance tuning for BenchBot application
+ * focusing on bundle optimization, caching, and loading performance.
+ *
+ * DESIGN DECISIONS:
+ * - Enable SWC minification for faster builds
+ * - Configure image optimization
+ * - Set up bundle analysis
+ * - Enable compression
+ * - Configure caching headers
+ */
+
+const withBundleAnalyzer = require("@next/bundle-analyzer")({
+  enabled: process.env.ANALYZE === "true",
+});
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // Enable React strict mode for better error detection
+  reactStrictMode: true,
+
+  // Enable SWC minifier for better performance
+  swcMinify: true,
+
+  // Optimize production builds
+  productionBrowserSourceMaps: false,
+
+  // Configure image optimization
+  images: {
+    // Use default Next.js image optimization
+    domains: ["localhost", "benchbot.ai"],
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
+    dangerouslyAllowSVG: true,
+    contentDispositionType: "attachment",
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+  },
+
+  // Compression configuration
+  compress: true,
+
+  // Configure headers for caching and security
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "X-DNS-Prefetch-Control",
+            value: "on",
+          },
+          {
+            key: "X-XSS-Protection",
+            value: "1; mode=block",
+          },
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "origin-when-cross-origin",
+          },
+        ],
+      },
+      {
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/fonts/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, must-revalidate",
+          },
+        ],
+      },
+    ];
+  },
+
+  // Webpack configuration for optimizations
+  webpack: (config, { dev, isServer, webpack }) => {
+    // Production optimizations
+    if (!dev && !isServer) {
+      // Enable module concatenation
+      config.optimization.concatenateModules = true;
+
+      // Configure split chunks for better caching
+      config.optimization.splitChunks = {
+        chunks: "all",
+        cacheGroups: {
+          default: false,
+          vendors: false,
+          framework: {
+            name: "framework",
+            chunks: "all",
+            test: /(?<!node_modules.*)[\\/]node_modules[\\/](react|react-dom|scheduler|prop-types|use-subscription)[\\/]/,
+            priority: 40,
+            enforce: true,
+          },
+          lib: {
+            test(module) {
+              return (
+                module.size() > 160000 &&
+                /node_modules[/\\]/.test(module.identifier())
+              );
+            },
+            name(module) {
+              const hash = require("crypto").createHash("sha1");
+              hash.update(module.identifier());
+              return hash.digest("hex").substring(0, 8);
+            },
+            priority: 30,
+            minChunks: 1,
+            reuseExistingChunk: true,
+          },
+          commons: {
+            name: "commons",
+            chunks: "all",
+            minChunks: 2,
+            priority: 20,
+          },
+          shared: {
+            name(module, chunks) {
+              return (
+                require("crypto")
+                  .createHash("sha1")
+                  .update(chunks.reduce((acc, chunk) => acc + chunk.name, ""))
+                  .digest("hex") + (isServer ? "-server" : "")
+              );
+            },
+            priority: 10,
+            minChunks: 2,
+            reuseExistingChunk: true,
+          },
+        },
+      };
+
+      // Minimize main bundle
+      config.optimization.minimize = true;
+
+      // Configure webpack plugins for performance
+      config.plugins.push(
+        new webpack.DefinePlugin({
+          "process.env.NODE_ENV": JSON.stringify("production"),
+        })
+      );
+
+      // Add bundle size limit warnings
+      config.performance = {
+        maxAssetSize: 250000, // 250KB
+        maxEntrypointSize: 250000, // 250KB
+        hints: "warning",
+      };
+    }
+
+    // Configure aliases for better imports
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "@components": require("path").resolve(__dirname, "components"),
+      "@lib": require("path").resolve(__dirname, "lib"),
+      "@styles": require("path").resolve(__dirname, "styles"),
+      "@utils": require("path").resolve(__dirname, "utils"),
+    };
+
+    // Ignore unnecessary files
+    config.module.rules.push({
+      test: /\.(test|spec)\.(js|jsx|ts|tsx)$/,
+      loader: "ignore-loader",
+    });
+
+    return config;
+  },
+
+  // Experimental features for better performance
+  experimental: {
+    // Enable optimized loading of third-party scripts
+    optimizeFonts: true,
+
+    // Enable modern JavaScript for modern browsers
+    modern: true,
+
+    // Configure runtime
+    runtime: "nodejs",
+
+    // Server components configuration
+    serverComponents: false,
+  },
+
+  // Configure redirects for better routing
+  async redirects() {
+    return [
+      {
+        source: "/index",
+        destination: "/",
+        permanent: true,
+      },
+    ];
+  },
+
+  // Environment variables that should be available on the client
+  env: {
+    NEXT_PUBLIC_APP_VERSION: process.env.npm_package_version || "2.0.0",
+    NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
+  },
+
+  // Configure module transpilation
+  transpilePackages: ["recharts", "react-markdown"],
+
+  // PoweredByHeader
+  poweredByHeader: false,
+
+  // Generate build ID based on git commit
+  generateBuildId: async () => {
+    // Use git commit hash as build ID for better caching
+    const { execSync } = require("child_process");
+    try {
+      const revision = execSync("git rev-parse HEAD").toString().trim();
+      return revision.substring(0, 8);
+    } catch {
+      // Fallback to timestamp if git is not available
+      return `build-${Date.now()}`;
+    }
+  },
+};
+
+module.exports = withBundleAnalyzer(nextConfig);

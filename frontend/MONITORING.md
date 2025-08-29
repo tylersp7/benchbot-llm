@@ -5,6 +5,7 @@ This document describes the comprehensive logging and monitoring system implemen
 ## Overview
 
 The monitoring system provides:
+
 - **Comprehensive logging** with structured data and correlation IDs
 - **Request/response monitoring** for all API endpoints
 - **Health checks** for all critical system components
@@ -32,6 +33,7 @@ The monitoring system provides:
 ### 1. Central Logging System (`lib/monitoring/logger.ts`)
 
 **Features:**
+
 - Structured logging with JSON format
 - Correlation IDs for request tracing
 - Error categorization and severity levels
@@ -40,19 +42,21 @@ The monitoring system provides:
 - Environment-based log levels
 
 **Usage:**
+
 ```typescript
-import { logger, createRequestLogger } from 'lib/monitoring/logger';
+import { logger, createRequestLogger } from "lib/monitoring/logger";
 
 // Basic logging
-logger.info('Operation completed', { userId: 123 });
-logger.error('Database error', error, { query: 'SELECT * FROM users' });
+logger.info("Operation completed", { userId: 123 });
+logger.error("Database error", error, { query: "SELECT * FROM users" });
 
 // Request-scoped logging
 const requestLogger = createRequestLogger(req);
-requestLogger.info('Processing request');
+requestLogger.info("Processing request");
 ```
 
 **Log Levels:**
+
 - `DEBUG`: Detailed debugging information
 - `INFO`: General operational information
 - `WARN`: Warning conditions that should be addressed
@@ -62,6 +66,7 @@ requestLogger.info('Processing request');
 ### 2. Request/Response Monitoring (`lib/monitoring/middleware.ts`)
 
 **Features:**
+
 - Automatic request/response logging
 - Performance tracking with thresholds
 - Request validation with customizable rules
@@ -70,17 +75,22 @@ requestLogger.info('Processing request');
 - Content validation for email APIs
 
 **Usage:**
+
 ```typescript
-import { withBenchBotMonitoring, withEmailMonitoring } from 'lib/monitoring/middleware';
+import {
+  withBenchBotMonitoring,
+  withEmailMonitoring,
+} from "lib/monitoring/middleware";
 
 // Wrap API handlers with monitoring
-export default withBenchBotMonitoring(handler, '/api/endpoint');
+export default withBenchBotMonitoring(handler, "/api/endpoint");
 
 // Special email monitoring with content validation
 export default withEmailMonitoring(emailHandler);
 ```
 
 **Validation Rules:**
+
 - Required fields validation
 - Data type checking
 - Size limits enforcement
@@ -90,6 +100,7 @@ export default withEmailMonitoring(emailHandler);
 ### 3. Health Monitoring (`lib/monitoring/health.ts`)
 
 **Features:**
+
 - Comprehensive system health checks
 - External service monitoring (OpenAI, Resend)
 - Environment validation
@@ -98,6 +109,7 @@ export default withEmailMonitoring(emailHandler);
 - Trend analysis and predictions
 
 **Health Checks:**
+
 - **Environment Variables**: Required config validation
 - **System Resources**: Memory, CPU, disk usage
 - **OpenAI API**: Connectivity, quota, response times
@@ -106,8 +118,9 @@ export default withEmailMonitoring(emailHandler);
 - **API Endpoints**: Internal endpoint health
 
 **Usage:**
+
 ```typescript
-import { healthMonitor, checkSystemHealth } from 'lib/monitoring/health';
+import { healthMonitor, checkSystemHealth } from "lib/monitoring/health";
 
 // Get current health status
 const health = await healthMonitor.getCurrentStatus();
@@ -122,6 +135,7 @@ healthMonitor.startMonitoring(5 * 60 * 1000); // 5 minutes
 ### 4. Email Flow Debugging (`lib/monitoring/debugger.ts`)
 
 **Features:**
+
 - Step-by-step email generation tracing
 - Content validation at each transformation
 - Duplicate header detection (fixes recent issues)
@@ -130,8 +144,9 @@ healthMonitor.startMonitoring(5 * 60 * 1000); // 5 minutes
 - Content comparison tools
 
 **Email Flow Steps:**
+
 1. `validate_request` - Input validation
-2. `validate_report_data` - Report structure validation  
+2. `validate_report_data` - Report structure validation
 3. `generate_email_html` - Template generation
 4. `validate_email_size` - Size limit checking
 5. `generate_pdf_attachment` - PDF creation
@@ -139,26 +154,28 @@ healthMonitor.startMonitoring(5 * 60 * 1000); // 5 minutes
 7. `send_copy_email` - Agency copy (if requested)
 
 **Usage:**
+
 ```typescript
-import { startEmailTrace, emailDebugger } from 'lib/monitoring/debugger';
+import { startEmailTrace, emailDebugger } from "lib/monitoring/debugger";
 
 // Start email flow tracing
 const traceId = startEmailTrace(clientName, emailAddress);
 
 // Add flow steps
-emailDebugger.addFlowStep(traceId, 'validate_data', 'started');
-emailDebugger.updateFlowStep(traceId, 'validate_data', { 
-  status: 'completed',
-  issues: validationIssues 
+emailDebugger.addFlowStep(traceId, "validate_data", "started");
+emailDebugger.updateFlowStep(traceId, "validate_data", {
+  status: "completed",
+  issues: validationIssues,
 });
 
 // Complete trace
-emailDebugger.completeEmailFlowTrace(traceId, 'completed');
+emailDebugger.completeEmailFlowTrace(traceId, "completed");
 ```
 
 ### 5. Production Monitoring (`lib/monitoring/production.ts`)
 
 **Features:**
+
 - Real-time error tracking
 - Success rate monitoring
 - API quota tracking
@@ -168,6 +185,7 @@ emailDebugger.completeEmailFlowTrace(traceId, 'completed');
 - Business metrics tracking
 
 **Metrics Tracked:**
+
 - Request success/failure rates
 - Average response times
 - Error counts by category
@@ -177,35 +195,38 @@ emailDebugger.completeEmailFlowTrace(traceId, 'completed');
 - Business KPIs
 
 **Alert Rules:**
+
 - High error rate (>5% over 5 minutes)
-- API failures (>10% over 3 minutes)  
+- API failures (>10% over 3 minutes)
 - Slow responses (>5 seconds average)
 - Email delivery issues (>15% failure rate)
 - High memory usage (>80%)
 - OpenAI quota warnings
 
 **Usage:**
+
 ```typescript
-import { 
-  recordRequest, 
-  recordError, 
-  recordEmailEvent 
-} from 'lib/monitoring/production';
+import {
+  recordRequest,
+  recordError,
+  recordEmailEvent,
+} from "lib/monitoring/production";
 
 // Record request metrics
 recordRequest(true, 1250); // success, 1.25s response time
 
 // Record errors
-recordError(ErrorCategory.EMAIL_DELIVERY, 'high', 'SMTP timeout');
+recordError(ErrorCategory.EMAIL_DELIVERY, "high", "SMTP timeout");
 
 // Record email events
-recordEmailEvent('sent');
-recordEmailEvent('delivered');
+recordEmailEvent("sent");
+recordEmailEvent("delivered");
 ```
 
 ### 6. Metrics Collection (`lib/monitoring/metrics.ts`)
 
 **Features:**
+
 - Time-series metrics storage
 - Performance profiling per endpoint
 - Business metrics tracking
@@ -214,6 +235,7 @@ recordEmailEvent('delivered');
 - Multiple export formats (JSON, Prometheus, CSV)
 
 **Metric Types:**
+
 - **Counter**: Incrementing values (requests, errors)
 - **Gauge**: Current values (memory usage, connections)
 - **Histogram**: Value distributions (response times)
@@ -221,21 +243,22 @@ recordEmailEvent('delivered');
 - **Rate**: Events per time unit
 
 **Usage:**
+
 ```typescript
-import { 
-  recordMetric, 
+import {
+  recordMetric,
   recordHttpRequest,
-  metricsCollector 
-} from 'lib/monitoring/metrics';
+  metricsCollector,
+} from "lib/monitoring/metrics";
 
 // Record custom metrics
-recordMetric('custom_operations', 1, { type: 'upload' });
+recordMetric("custom_operations", 1, { type: "upload" });
 
 // Record HTTP requests (automatic)
-recordHttpRequest('POST', '/api/generate-report', 200, 1500);
+recordHttpRequest("POST", "/api/generate-report", 200, 1500);
 
 // Get performance profiles
-const profile = metricsCollector.getPerformanceProfile('/api/send-email');
+const profile = metricsCollector.getPerformanceProfile("/api/send-email");
 ```
 
 ## Monitoring Dashboard
@@ -243,12 +266,14 @@ const profile = metricsCollector.getPerformanceProfile('/api/send-email');
 ### API Endpoints
 
 #### Dashboard Data (`/api/monitoring/dashboard`)
+
 ```http
 GET /api/monitoring/dashboard?view=overview&period=1h
 X-API-Key: your-monitoring-api-key
 ```
 
 **Views Available:**
+
 - `overview`: Complete system overview
 - `health`: Health check details
 - `performance`: Performance metrics
@@ -258,11 +283,13 @@ X-API-Key: your-monitoring-api-key
 - `debug`: Debug information
 
 #### Health Check (`/api/monitoring/health`)
+
 ```http
 GET /api/monitoring/health?detailed=true&force=false
 ```
 
 #### Metrics Export (`/api/monitoring/metrics`)
+
 ```http
 GET /api/monitoring/metrics?format=json&period=1h
 GET /api/monitoring/metrics?format=prometheus
@@ -270,6 +297,7 @@ GET /api/monitoring/metrics?format=business
 ```
 
 #### Alerts Management (`/api/monitoring/alerts`)
+
 ```http
 GET /api/monitoring/alerts?action=active
 POST /api/monitoring/alerts?action=acknowledge&alertId=alert-123
@@ -313,13 +341,13 @@ MONITORING_API_KEY=your-secure-monitoring-key
 ### Initialization
 
 ```typescript
-import { initializeMonitoring } from 'lib/monitoring';
+import { initializeMonitoring } from "lib/monitoring";
 
 // Initialize monitoring system
 await initializeMonitoring();
 
 // Or manual initialization
-import { monitoringSystem } from 'lib/monitoring';
+import { monitoringSystem } from "lib/monitoring";
 await monitoringSystem.initialize();
 ```
 
@@ -328,41 +356,48 @@ await monitoringSystem.initialize();
 ### Basic API Monitoring
 
 ```typescript
-import { withBenchBotMonitoring } from 'lib/monitoring/middleware';
+import { withBenchBotMonitoring } from "lib/monitoring/middleware";
 
-async function handler(req: NextApiRequest, res: NextApiResponse, requestLogger: BenchBotLogger) {
+async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse,
+  requestLogger: BenchBotLogger
+) {
   try {
-    requestLogger.info('Processing request', { userId: req.body.userId });
-    
+    requestLogger.info("Processing request", { userId: req.body.userId });
+
     const result = await someOperation();
-    
-    requestLogger.info('Request completed successfully');
+
+    requestLogger.info("Request completed successfully");
     res.status(200).json({ success: true, result });
-    
   } catch (error) {
-    requestLogger.error('Request failed', error, { context: 'operation' });
-    res.status(500).json({ error: 'Internal server error' });
+    requestLogger.error("Request failed", error, { context: "operation" });
+    res.status(500).json({ error: "Internal server error" });
   }
 }
 
-export default withBenchBotMonitoring(handler, '/api/my-endpoint');
+export default withBenchBotMonitoring(handler, "/api/my-endpoint");
 ```
 
 ### Email Flow Monitoring
 
 ```typescript
-import { withEmailMonitoring, startEmailTrace } from 'lib/monitoring';
+import { withEmailMonitoring, startEmailTrace } from "lib/monitoring";
 
-async function emailHandler(req: NextApiRequest, res: NextApiResponse, requestLogger: BenchBotLogger) {
+async function emailHandler(
+  req: NextApiRequest,
+  res: NextApiResponse,
+  requestLogger: BenchBotLogger
+) {
   const traceId = startEmailTrace(clientName, emailAddress);
-  
+
   try {
     // Your email logic here
-    requestLogger.info('Email sent successfully', { traceId });
+    requestLogger.info("Email sent successfully", { traceId });
     res.status(200).json({ success: true, traceId });
   } catch (error) {
-    requestLogger.error('Email failed', error, { traceId });
-    res.status(500).json({ error: 'Email delivery failed', traceId });
+    requestLogger.error("Email failed", error, { traceId });
+    res.status(500).json({ error: "Email delivery failed", traceId });
   }
 }
 
@@ -372,16 +407,16 @@ export default withEmailMonitoring(emailHandler);
 ### Custom Metrics
 
 ```typescript
-import { recordMetric, recordBusinessEvent } from 'lib/monitoring';
+import { recordMetric, recordBusinessEvent } from "lib/monitoring";
 
 // Record custom business metrics
-recordBusinessEvent('report', 'generated', clientName);
-recordBusinessEvent('email', 'sent', clientName);
+recordBusinessEvent("report", "generated", clientName);
+recordBusinessEvent("email", "sent", clientName);
 
 // Record custom performance metrics
-recordMetric('report_generation_time', 2500, { 
+recordMetric("report_generation_time", 2500, {
   client: clientName,
-  type: 'weekly' 
+  type: "weekly",
 });
 ```
 
@@ -446,6 +481,7 @@ GET /api/monitoring/dashboard?view=debug
 ```
 
 Provides:
+
 - Active email traces
 - Recent system logs
 - Error patterns

@@ -1,0 +1,39 @@
+#!/bin/bash
+
+# BenchBot Commit Message Hook
+# Validates commit message format
+
+commit_regex='^(feat|fix|docs|style|refactor|perf|test|chore|ci)(\(.+\))?: .{1,50}'
+
+error_msg="Invalid commit message format. 
+Please use the conventional commits format:
+
+<type>[optional scope]: <description>
+
+Types:
+  feat     - New feature
+  fix      - Bug fix  
+  docs     - Documentation changes
+  style    - Code style changes (formatting, etc.)
+  refactor - Code refactoring
+  perf     - Performance improvements
+  test     - Adding or updating tests
+  chore    - Maintenance tasks
+  ci       - CI/CD changes
+
+Examples:
+  feat: add user authentication
+  fix(api): resolve CSV parsing error
+  docs: update installation guide
+  style: format code with prettier
+  refactor(components): simplify ReportCard logic
+  perf: optimize PDF generation
+  test: add unit tests for forecasting
+  chore: update dependencies
+  ci: add automated deployment
+"
+
+if ! grep -qE "$commit_regex" "$1"; then
+    echo "$error_msg" >&2
+    exit 1
+fi

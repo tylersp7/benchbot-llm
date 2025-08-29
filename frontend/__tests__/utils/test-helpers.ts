@@ -1,11 +1,11 @@
 /**
  * Test Helper Functions
- * 
+ *
  * Common utilities, data generators, and helper functions
  * used across all test suites to ensure consistency and reduce duplication
  */
 
-import { NextApiRequest, NextApiResponse } from 'next';
+import { NextApiRequest, NextApiResponse } from "next";
 
 export interface MockApiRequest extends Partial<NextApiRequest> {
   method: string;
@@ -19,7 +19,9 @@ export interface MockApiResponse extends Partial<NextApiResponse> {
   status: jest.MockedFunction<(code: number) => NextApiResponse>;
   json: jest.MockedFunction<(data: any) => NextApiResponse>;
   end: jest.MockedFunction<() => NextApiResponse>;
-  setHeader: jest.MockedFunction<(name: string, value: string) => NextApiResponse>;
+  setHeader: jest.MockedFunction<
+    (name: string, value: string) => NextApiResponse
+  >;
   getHeader: jest.MockedFunction<(name: string) => string | undefined>;
   statusCode: number;
   headers: Record<string, string>;
@@ -30,7 +32,7 @@ export interface MockApiResponse extends Partial<NextApiResponse> {
  * Creates a mock Next.js API request object
  */
 export function createMockApiRequest(
-  method = 'GET',
+  method = "GET",
   body: any = {},
   headers: Record<string, string> = {}
 ): MockApiRequest {
@@ -38,11 +40,11 @@ export function createMockApiRequest(
     method,
     body,
     headers: {
-      'content-type': 'application/json',
-      ...headers
+      "content-type": "application/json",
+      ...headers,
     },
     query: {},
-    cookies: {}
+    cookies: {},
   };
 }
 
@@ -60,18 +62,18 @@ export function createMockApiResponse(): MockApiResponse {
     setHeader: jest.fn().mockReturnThis(),
     getHeader: jest.fn(),
   };
-  
+
   // Mock the fluent interface
   res.status!.mockImplementation((code: number) => {
     res.statusCode = code;
     return res as any;
   });
-  
+
   res.json!.mockImplementation((data: any) => {
     res.body = data;
     return res as any;
   });
-  
+
   return res;
 }
 
@@ -81,49 +83,50 @@ export function createMockApiResponse(): MockApiResponse {
 export class ReportDataGenerator {
   static createBasicReport(overrides: any = {}) {
     return {
-      client_name: 'Test Client',
-      executive_summary: 'This is a test executive summary showcasing performance improvements.',
+      client_name: "Test Client",
+      executive_summary:
+        "This is a test executive summary showcasing performance improvements.",
       metrics: {
-        'Spend': { current: 1000, previous: 900, change: '+11.1%' },
-        'Clicks': { current: 500, previous: 450, change: '+11.1%' },
-        'Leads': { current: 50, previous: 45, change: '+11.1%' },
-        'CTR': { current: 0.05, previous: 0.048, change: '+4.2%' },
-        'CVR': { current: 0.1, previous: 0.1, change: '0.0%' },
-        'CPL': { current: 20, previous: 20, change: '0.0%' }
+        Spend: { current: 1000, previous: 900, change: "+11.1%" },
+        Clicks: { current: 500, previous: 450, change: "+11.1%" },
+        Leads: { current: 50, previous: 45, change: "+11.1%" },
+        CTR: { current: 0.05, previous: 0.048, change: "+4.2%" },
+        CVR: { current: 0.1, previous: 0.1, change: "0.0%" },
+        CPL: { current: 20, previous: 20, change: "0.0%" },
       },
       insights: [
-        'Spend increased by 11.1% with proportional improvements in key metrics',
-        'Click-through rate improved by 4.2% indicating better ad relevance',
-        'Cost per lead remained stable despite increased spend volume'
+        "Spend increased by 11.1% with proportional improvements in key metrics",
+        "Click-through rate improved by 4.2% indicating better ad relevance",
+        "Cost per lead remained stable despite increased spend volume",
       ],
       recommendations: [
-        'Continue current campaign strategy with gradual budget increases',
-        'Test new ad creative variations to maintain engagement rates',
-        'Monitor competitor activity and adjust bidding strategy accordingly'
+        "Continue current campaign strategy with gradual budget increases",
+        "Test new ad creative variations to maintain engagement rates",
+        "Monitor competitor activity and adjust bidding strategy accordingly",
       ],
-      ...overrides
+      ...overrides,
     };
   }
 
   static createReportWithNaNValues() {
     return this.createBasicReport({
-      client_name: 'NaN Test Client',
+      client_name: "NaN Test Client",
       metrics: {
-        'Spend': { current: NaN, previous: 1000, change: undefined },
-        'Clicks': { current: 500, previous: NaN, change: undefined },
-        'Leads': { current: 0, previous: 0, change: undefined },
-        'CTR': { current: Infinity, previous: 0.05, change: undefined },
-        'CVR': { current: 0.1, previous: -Infinity, change: undefined }
-      }
+        Spend: { current: NaN, previous: 1000, change: undefined },
+        Clicks: { current: 500, previous: NaN, change: undefined },
+        Leads: { current: 0, previous: 0, change: undefined },
+        CTR: { current: Infinity, previous: 0.05, change: undefined },
+        CVR: { current: 0.1, previous: -Infinity, change: undefined },
+      },
     });
   }
 
   static createMinimalReport() {
     return {
-      client_name: 'Minimal Client',
+      client_name: "Minimal Client",
       metrics: {},
       insights: [],
-      recommendations: []
+      recommendations: [],
     };
   }
 
@@ -134,40 +137,45 @@ export class ReportDataGenerator {
         {
           current: Math.round(Math.random() * 10000),
           previous: Math.round(Math.random() * 10000),
-          change: `${Math.random() > 0.5 ? '+' : '-'}${(Math.random() * 50).toFixed(1)}%`
-        }
+          change: `${Math.random() > 0.5 ? "+" : "-"}${(Math.random() * 50).toFixed(1)}%`,
+        },
       ])
     );
 
-    const insights = Array.from({ length: 15 }, (_, i) => 
-      `Detailed insight ${i + 1}: This is a comprehensive analysis of performance trends and patterns observed in the data, providing actionable recommendations for optimization.`
+    const insights = Array.from(
+      { length: 15 },
+      (_, i) =>
+        `Detailed insight ${i + 1}: This is a comprehensive analysis of performance trends and patterns observed in the data, providing actionable recommendations for optimization.`
     );
 
-    const recommendations = Array.from({ length: 12 }, (_, i) => 
-      `Strategic recommendation ${i + 1}: Implement advanced optimization strategies to enhance performance across multiple channels and touchpoints.`
+    const recommendations = Array.from(
+      { length: 12 },
+      (_, i) =>
+        `Strategic recommendation ${i + 1}: Implement advanced optimization strategies to enhance performance across multiple channels and touchpoints.`
     );
 
     return this.createBasicReport({
-      client_name: 'Large Data Test Client',
-      executive_summary: 'x'.repeat(2000), // Very long summary
+      client_name: "Large Data Test Client",
+      executive_summary: "x".repeat(2000), // Very long summary
       metrics,
       insights,
-      recommendations
+      recommendations,
     });
   }
 
   static createUnicodeReport() {
     return this.createBasicReport({
-      client_name: 'Unicöde Tëst Çlient 🚀',
-      executive_summary: 'Résumé exécutif avec des caractères spéciaux: àáâãäåæçèéêë €£¥¢',
+      client_name: "Unicöde Tëst Çlient 🚀",
+      executive_summary:
+        "Résumé exécutif avec des caractères spéciaux: àáâãäåæçèéêë €£¥¢",
       insights: [
-        'Insîght with émojis 📊📈: Performance has been exçellent',
-        'Spëcial characters tëst: äöüß αβγδ 中文测试 🎯'
+        "Insîght with émojis 📊📈: Performance has been exçellent",
+        "Spëcial characters tëst: äöüß αβγδ 中文测试 🎯",
       ],
       recommendations: [
-        'Recommandation avec açcents: Continuez là stratégie âçtuelle',
-        'Unicode test récommendation: ñáéíóú 🎉'
-      ]
+        "Recommandation avec açcents: Continuez là stratégie âçtuelle",
+        "Unicode test récommendation: ñáéíóú 🎉",
+      ],
     });
   }
 
@@ -175,45 +183,53 @@ export class ReportDataGenerator {
     return [
       // Zero values
       {
-        name: 'zero-values',
+        name: "zero-values",
         data: this.createBasicReport({
           metrics: {
-            'Spend': { current: 0, previous: 0, change: '0.0%' },
-            'Clicks': { current: 0, previous: 100, change: '-100.0%' }
-          }
-        })
+            Spend: { current: 0, previous: 0, change: "0.0%" },
+            Clicks: { current: 0, previous: 100, change: "-100.0%" },
+          },
+        }),
       },
       // Very large numbers
       {
-        name: 'large-numbers',
+        name: "large-numbers",
         data: this.createBasicReport({
           metrics: {
-            'Spend': { current: 999999999, previous: 888888888, change: '+12.5%' },
-            'Impressions': { current: 1000000000, previous: 950000000, change: '+5.3%' }
-          }
-        })
+            Spend: {
+              current: 999999999,
+              previous: 888888888,
+              change: "+12.5%",
+            },
+            Impressions: {
+              current: 1000000000,
+              previous: 950000000,
+              change: "+5.3%",
+            },
+          },
+        }),
       },
       // Very small decimal values
       {
-        name: 'small-decimals',
+        name: "small-decimals",
         data: this.createBasicReport({
           metrics: {
-            'CTR': { current: 0.0001, previous: 0.0002, change: '-50.0%' },
-            'CVR': { current: 0.00001, previous: 0.00002, change: '-50.0%' }
-          }
-        })
+            CTR: { current: 0.0001, previous: 0.0002, change: "-50.0%" },
+            CVR: { current: 0.00001, previous: 0.00002, change: "-50.0%" },
+          },
+        }),
       },
       // Mixed valid and invalid data
       {
-        name: 'mixed-validity',
+        name: "mixed-validity",
         data: this.createBasicReport({
           metrics: {
-            'Spend': { current: 1000, previous: 900, change: '+11.1%' },
-            'Clicks': { current: NaN, previous: 'invalid', change: null },
-            'Leads': { current: undefined, previous: 50, change: 'N/A' }
-          }
-        })
-      }
+            Spend: { current: 1000, previous: 900, change: "+11.1%" },
+            Clicks: { current: NaN, previous: "invalid", change: null },
+            Leads: { current: undefined, previous: 50, change: "N/A" },
+          },
+        }),
+      },
     ];
   }
 }
@@ -228,7 +244,7 @@ export class PerformanceTestUtils {
     const startTime = Date.now();
     const result = await operation();
     const duration = Date.now() - startTime;
-    
+
     return { result, duration };
   }
 
@@ -256,7 +272,7 @@ export class PerformanceTestUtils {
       durations,
       avgDuration: durations.reduce((a, b) => a + b, 0) / durations.length,
       minDuration: Math.min(...durations),
-      maxDuration: Math.max(...durations)
+      maxDuration: Math.max(...durations),
     };
   }
 
@@ -271,23 +287,27 @@ export class PerformanceTestUtils {
     isGood: boolean;
     isAcceptable: boolean;
     withinMaximum: boolean;
-    level: 'excellent' | 'good' | 'acceptable' | 'slow' | 'timeout';
+    level: "excellent" | "good" | "acceptable" | "slow" | "timeout";
   } {
     const isGood = thresholds.good ? duration <= thresholds.good : false;
-    const isAcceptable = thresholds.acceptable ? duration <= thresholds.acceptable : false;
-    const withinMaximum = thresholds.maximum ? duration <= thresholds.maximum : true;
+    const isAcceptable = thresholds.acceptable
+      ? duration <= thresholds.acceptable
+      : false;
+    const withinMaximum = thresholds.maximum
+      ? duration <= thresholds.maximum
+      : true;
 
-    let level: 'excellent' | 'good' | 'acceptable' | 'slow' | 'timeout';
+    let level: "excellent" | "good" | "acceptable" | "slow" | "timeout";
     if (isGood) {
-      level = 'excellent';
+      level = "excellent";
     } else if (isAcceptable) {
-      level = 'good';
+      level = "good";
     } else if (withinMaximum) {
-      level = 'acceptable';
+      level = "acceptable";
     } else if (thresholds.maximum && duration <= thresholds.maximum * 2) {
-      level = 'slow';
+      level = "slow";
     } else {
-      level = 'timeout';
+      level = "timeout";
     }
 
     return { isGood, isAcceptable, withinMaximum, level };
@@ -300,40 +320,43 @@ export class PerformanceTestUtils {
 export class EmailTestUtils {
   static createValidEmailRequest(overrides: any = {}) {
     return {
-      to: 'test@example.com',
+      to: "test@example.com",
       report: ReportDataGenerator.createBasicReport(),
       sendCopy: false,
-      ...overrides
+      ...overrides,
     };
   }
 
   static createInvalidEmailRequests() {
     return [
       {
-        name: 'missing-to',
+        name: "missing-to",
         request: { report: ReportDataGenerator.createBasicReport() },
-        expectedError: 'Missing required fields'
+        expectedError: "Missing required fields",
       },
       {
-        name: 'missing-report',
-        request: { to: 'test@example.com' },
-        expectedError: 'Missing required fields'
+        name: "missing-report",
+        request: { to: "test@example.com" },
+        expectedError: "Missing required fields",
       },
       {
-        name: 'invalid-email',
-        request: { to: 'invalid-email-format', report: ReportDataGenerator.createBasicReport() },
-        expectedError: 'Invalid email address format'
+        name: "invalid-email",
+        request: {
+          to: "invalid-email-format",
+          report: ReportDataGenerator.createBasicReport(),
+        },
+        expectedError: "Invalid email address format",
       },
       {
-        name: 'empty-email',
-        request: { to: '', report: ReportDataGenerator.createBasicReport() },
-        expectedError: 'Invalid email address format'
+        name: "empty-email",
+        request: { to: "", report: ReportDataGenerator.createBasicReport() },
+        expectedError: "Invalid email address format",
       },
       {
-        name: 'null-report',
-        request: { to: 'test@example.com', report: null },
-        expectedError: 'Missing required fields'
-      }
+        name: "null-report",
+        request: { to: "test@example.com", report: null },
+        expectedError: "Missing required fields",
+      },
     ];
   }
 
@@ -343,7 +366,7 @@ export class EmailTestUtils {
   }
 
   static sanitizeForReportId(clientName: string): string {
-    return clientName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return clientName.toLowerCase().replace(/[^a-z0-9]/g, "");
   }
 }
 
@@ -352,7 +375,7 @@ export class EmailTestUtils {
  */
 export class DataValidationUtils {
   static isValidNumber(value: any): boolean {
-    return typeof value === 'number' && !isNaN(value) && isFinite(value);
+    return typeof value === "number" && !isNaN(value) && isFinite(value);
   }
 
   static isValidPercentage(value: any): boolean {
@@ -368,55 +391,69 @@ export class DataValidationUtils {
     errors: string[];
   } {
     const errors: string[] = [];
-    
-    if (!metric || typeof metric !== 'object') {
-      errors.push('Metric must be an object');
+
+    if (!metric || typeof metric !== "object") {
+      errors.push("Metric must be an object");
       return { isValid: false, errors };
     }
 
-    if (!('current' in metric)) {
-      errors.push('Missing current value');
+    if (!("current" in metric)) {
+      errors.push("Missing current value");
     }
 
-    if (!('previous' in metric)) {
-      errors.push('Missing previous value');
+    if (!("previous" in metric)) {
+      errors.push("Missing previous value");
     }
 
-    if ('current' in metric && metric.current !== null && metric.current !== undefined) {
-      if (typeof metric.current !== 'number' && typeof metric.current !== 'string') {
-        errors.push('Current value must be number or string');
+    if (
+      "current" in metric &&
+      metric.current !== null &&
+      metric.current !== undefined
+    ) {
+      if (
+        typeof metric.current !== "number" &&
+        typeof metric.current !== "string"
+      ) {
+        errors.push("Current value must be number or string");
       }
     }
 
-    if ('previous' in metric && metric.previous !== null && metric.previous !== undefined) {
-      if (typeof metric.previous !== 'number' && typeof metric.previous !== 'string') {
-        errors.push('Previous value must be number or string');
+    if (
+      "previous" in metric &&
+      metric.previous !== null &&
+      metric.previous !== undefined
+    ) {
+      if (
+        typeof metric.previous !== "number" &&
+        typeof metric.previous !== "string"
+      ) {
+        errors.push("Previous value must be number or string");
       }
     }
 
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
   static sanitizeMetricValue(value: any): number | null {
     if (value === null || value === undefined) return null;
-    
-    if (typeof value === 'number') {
+
+    if (typeof value === "number") {
       if (isNaN(value) || !isFinite(value)) return null;
       return value;
     }
-    
-    if (typeof value === 'string') {
+
+    if (typeof value === "string") {
       // Remove currency symbols and commas
-      const cleaned = value.replace(/[$,%]/g, '');
+      const cleaned = value.replace(/[$,%]/g, "");
       const parsed = parseFloat(cleaned);
-      
+
       if (isNaN(parsed) || !isFinite(parsed)) return null;
       return parsed;
     }
-    
+
     return null;
   }
 }
@@ -427,17 +464,17 @@ export class DataValidationUtils {
 export class MonitoringTestUtils {
   static createMockSystemHealth(overrides: any = {}) {
     return {
-      status: 'healthy' as const,
+      status: "healthy" as const,
       timestamp: new Date().toISOString(),
       uptime: 3600,
       memory: {
         used: 512,
         total: 1024,
-        percent: 50
+        percent: 50,
       },
       services: {
-        openai: 'operational' as const,
-        resend: 'operational' as const
+        openai: "operational" as const,
+        resend: "operational" as const,
       },
       errors: [],
       performance: {
@@ -445,29 +482,40 @@ export class MonitoringTestUtils {
         p95ResponseTime: 2000,
         successRate: 99.5,
         errorRate: 0.5,
-        requestCount: 1000
+        requestCount: 1000,
       },
-      recommendations: ['System is operating normally'],
-      ...overrides
+      recommendations: ["System is operating normally"],
+      ...overrides,
     };
   }
 
   static createErrorPattern(overrides: any = {}) {
     return {
-      type: 'test_error',
+      type: "test_error",
       count: 1,
       lastOccurrence: new Date().toISOString(),
-      severity: 'MEDIUM' as const,
-      message: 'Test error message',
-      suggestedFix: 'Test suggested fix',
-      ...overrides
+      severity: "MEDIUM" as const,
+      message: "Test error message",
+      suggestedFix: "Test suggested fix",
+      ...overrides,
     };
   }
 
-  static validateSystemHealthStructure(health: any): { isValid: boolean; errors: string[] } {
+  static validateSystemHealthStructure(health: any): {
+    isValid: boolean;
+    errors: string[];
+  } {
     const errors: string[] = [];
-    const required = ['status', 'timestamp', 'uptime', 'memory', 'services', 'errors', 'performance'];
-    
+    const required = [
+      "status",
+      "timestamp",
+      "uptime",
+      "memory",
+      "services",
+      "errors",
+      "performance",
+    ];
+
     required.forEach(field => {
       if (!(field in health)) {
         errors.push(`Missing required field: ${field}`);
@@ -475,7 +523,7 @@ export class MonitoringTestUtils {
     });
 
     if (health.memory) {
-      const memoryRequired = ['used', 'total', 'percent'];
+      const memoryRequired = ["used", "total", "percent"];
       memoryRequired.forEach(field => {
         if (!(field in health.memory)) {
           errors.push(`Missing memory field: ${field}`);
@@ -484,7 +532,13 @@ export class MonitoringTestUtils {
     }
 
     if (health.performance) {
-      const perfRequired = ['avgResponseTime', 'p95ResponseTime', 'successRate', 'errorRate', 'requestCount'];
+      const perfRequired = [
+        "avgResponseTime",
+        "p95ResponseTime",
+        "successRate",
+        "errorRate",
+        "requestCount",
+      ];
       perfRequired.forEach(field => {
         if (!(field in health.performance)) {
           errors.push(`Missing performance field: ${field}`);
@@ -502,10 +556,10 @@ export class MonitoringTestUtils {
 export class AssertionHelpers {
   static expectValidTimestamp(timestamp: string) {
     expect(timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-    
+
     const date = new Date(timestamp);
     expect(date.getTime()).not.toBeNaN();
-    
+
     // Should be recent (within last 30 seconds)
     const age = Date.now() - date.getTime();
     expect(age).toBeLessThan(30000);
@@ -515,9 +569,9 @@ export class AssertionHelpers {
     expect(memory).toMatchObject({
       used: expect.any(Number),
       total: expect.any(Number),
-      percent: expect.any(Number)
+      percent: expect.any(Number),
     });
-    
+
     expect(memory.used).toBeGreaterThan(0);
     expect(memory.total).toBeGreaterThan(memory.used);
     expect(memory.percent).toBeGreaterThanOrEqual(0);
@@ -527,14 +581,18 @@ export class AssertionHelpers {
 
   static expectValidApiResponse(response: any, requiredFields: string[] = []) {
     expect(response).toBeDefined();
-    expect(typeof response).toBe('object');
-    
+    expect(typeof response).toBe("object");
+
     requiredFields.forEach(field => {
       expect(response).toHaveProperty(field);
     });
   }
 
-  static expectWithinPercentage(actual: number, expected: number, percentage: number) {
+  static expectWithinPercentage(
+    actual: number,
+    expected: number,
+    percentage: number
+  ) {
     const diff = Math.abs(actual - expected);
     const threshold = Math.abs(expected * (percentage / 100));
     expect(diff).toBeLessThanOrEqual(threshold);
@@ -558,42 +616,42 @@ declare global {
 expect.extend({
   toBeOneOf(received: any, expected: any[]) {
     const pass = expected.includes(received);
-    const message = () => 
-      pass 
-        ? `Expected ${received} not to be one of ${expected.join(', ')}`
-        : `Expected ${received} to be one of ${expected.join(', ')}`;
-    
+    const message = () =>
+      pass
+        ? `Expected ${received} not to be one of ${expected.join(", ")}`
+        : `Expected ${received} to be one of ${expected.join(", ")}`;
+
     return { pass, message };
   },
-  
+
   toBeValidTimestamp(received: string) {
     const timestampRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
     const matchesFormat = timestampRegex.test(received);
     const date = new Date(received);
     const isValidDate = !isNaN(date.getTime());
     const isRecent = Date.now() - date.getTime() < 30000; // Within 30 seconds
-    
+
     const pass = matchesFormat && isValidDate && isRecent;
-    const message = () => 
-      pass 
+    const message = () =>
+      pass
         ? `Expected ${received} not to be a valid recent timestamp`
         : `Expected ${received} to be a valid recent timestamp (ISO format, within 30 seconds)`;
-    
+
     return { pass, message };
   },
-  
+
   toBeWithinPercentage(received: number, expected: number, percentage: number) {
     const diff = Math.abs(received - expected);
     const threshold = Math.abs(expected * (percentage / 100));
     const pass = diff <= threshold;
-    
-    const message = () => 
-      pass 
+
+    const message = () =>
+      pass
         ? `Expected ${received} not to be within ${percentage}% of ${expected}`
         : `Expected ${received} to be within ${percentage}% of ${expected} (difference: ${diff}, threshold: ${threshold})`;
-    
+
     return { pass, message };
-  }
+  },
 });
 
 export {
@@ -602,5 +660,5 @@ export {
   EmailTestUtils,
   DataValidationUtils,
   MonitoringTestUtils,
-  AssertionHelpers
+  AssertionHelpers,
 };
