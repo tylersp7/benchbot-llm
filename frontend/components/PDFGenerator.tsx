@@ -516,6 +516,11 @@ export default function PDFGenerator({
       URL.revokeObjectURL(url);
       
       console.log("[PDFGenerator] PDF generation completed successfully");
+      
+      // Add user-visible feedback for debugging
+      if (process.env.NODE_ENV === 'development') {
+        alert("PDF generated successfully! Check browser downloads.");
+      }
     } catch (error) {
       const isDevelopment = process.env.NODE_ENV === 'development';
       console.error("[PDFGenerator] PDF generation failed:", {

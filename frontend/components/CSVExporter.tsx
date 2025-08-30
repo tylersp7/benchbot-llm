@@ -356,6 +356,11 @@ export default function CSVExporter({
       URL.revokeObjectURL(url);
       
       console.log("[CSVExporter] CSV export completed successfully");
+      
+      // Add user-visible feedback for debugging
+      if (process.env.NODE_ENV === 'development') {
+        alert("CSV exported successfully! Check browser downloads.");
+      }
     } catch (error) {
       const isDevelopment = process.env.NODE_ENV === 'development';
       console.error("[CSVExporter] CSV export failed:", {
