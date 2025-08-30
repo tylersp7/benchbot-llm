@@ -683,26 +683,50 @@ export default async function handler(
       ? fields.industry[0]
       : fields.industry || "b2b_saas";
 
+    console.log(`[BenchBot] Request details:`, {
+      clientName,
+      enableForecasting,
+      industry,
+      hasAnalystNotes: !!analystNotes,
+      fieldsKeys: Object.keys(fields),
+      filesKeys: Object.keys(files)
+    });
+
     // Get uploaded file
     const file = Array.isArray(files.file) ? files.file[0] : files.file;
     if (!file) {
+      console.error("[BenchBot] No file uploaded in request");
       return res.status(400).json({ error: "No file uploaded" });
     }
 
     // Read and parse CSV
     const csvContent = await fs.readFile(file.filepath, "utf8");
+    console.log(`[BenchBot] CSV file details:`, {
+      filepath: file.filepath,
+      size: file.size,
+      mimetype: file.mimetype,
+      contentPreview: csvContent.substring(0, 200) + '...'
+    });
 
     // Check cache first
     const cacheKey = getCacheKey(csvContent, clientName, analystNotes);
     const cachedResult = getCachedResult(cacheKey);
 
     if (cachedResult) {
+      console.log("[BenchBot] Returning cached result");
       return res.status(200).json(cachedResult);
     }
 
     const parseResult = Papa.parse(csvContent, { header: true });
+    console.log(`[BenchBot] CSV parse result:`, {
+      dataLength: parseResult.data.length,
+      errorsCount: parseResult.errors.length,
+      errors: parseResult.errors,
+      headers: parseResult.data[0] ? Object.keys(parseResult.data[0]) : []
+    });
 
     if (parseResult.errors.length > 0) {
+      console.error("[BenchBot] CSV parsing errors:", parseResult.errors);
       return res
         .status(400)
         .json({ error: "Invalid CSV format", details: parseResult.errors });
@@ -715,8 +739,22 @@ export default async function handler(
       .filter(row => row.Date && row.Spend)
       .sort((a, b) => new Date(a.Date).getTime() - new Date(b.Date).getTime());
 
+    console.log(`[BenchBot] Data filtering and sorting:`, {
+      originalDataLength: data.length,
+      filteredDataLength: sortedData.length,
+      sampleRows: sortedData.slice(0, 3),
+      dateRange: sortedData.length > 0 ? {
+        earliest: sortedData[0].Date,
+        latest: sortedData[sortedData.length - 1].Date
+      } : null
+    });
+
     if (sortedData.length === 0) {
-      return res.status(400).json({ error: "No valid data rows found" });
+      console.error("[BenchBot] No valid data rows found after filtering");
+      return res.status(400).json({ 
+        error: "No valid data rows found",
+        details: "CSV must contain rows with both Date and Spend columns"
+      });
     }
 
     const latestDate = new Date(sortedData[sortedData.length - 1].Date);
@@ -731,10 +769,29 @@ export default async function handler(
       return date <= weekAgo && date > twoWeeksAgo;
     });
 
+    console.log(`[BenchBot] Week-over-week analysis:`, {
+      latestDate: latestDate.toISOString(),
+      weekAgo: weekAgo.toISOString(),
+      twoWeeksAgo: twoWeeksAgo.toISOString(),
+      currentWeekLength: currentWeek.length,
+      previousWeekLength: previousWeek.length,
+      currentWeekSample: currentWeek.slice(0, 2),
+      previousWeekSample: previousWeek.slice(0, 2)
+    });
+
     if (currentWeek.length === 0 || previousWeek.length === 0) {
+      console.error("[BenchBot] Insufficient data for week-over-week comparison", {
+        currentWeekLength: currentWeek.length,
+        previousWeekLength: previousWeek.length,
+        dataSpan: sortedData.length > 0 ? 
+          `${sortedData[0].Date} to ${sortedData[sortedData.length - 1].Date}` : 'no data'
+      });
       return res
         .status(400)
-        .json({ error: "Insufficient data for week-over-week comparison" });
+        .json({ 
+          error: "Insufficient data for week-over-week comparison",
+          details: `Need data from at least 2 weeks. Found ${currentWeek.length} current week rows, ${previousWeek.length} previous week rows`
+        });
     }
 
     // Enhanced KPI calculations with CPC/CPM
@@ -757,27 +814,53 @@ export default async function handler(
     // NEW: Generate forecasting data if enabled
     let forecastingData: ForecastingResult | undefined;
     if (enableForecasting) {
+      console.log(`[BenchBot] Starting forecasting analysis for industry: ${industry}`);
       try {
+        console.log(`[BenchBot] Initializing ForecastingService...`);
         const forecastingService = new ForecastingService();
+        
+        console.log(`[BenchBot] Generating forecast with data:`, {
+          dataLength: sortedData.length,
+          industry: industry,
+          sampleData: sortedData.slice(0, 2),
+          dataColumns: sortedData.length > 0 ? Object.keys(sortedData[0]) : []
+        });
+        
         forecastingData = forecastingService.generateForecast(
           sortedData,
           industry
         );
-        console.log(
-          `[BenchBot] Generated forecasting data with ${forecastingData.trend_projections.length} projections`
-        );
+        
+        console.log(`[BenchBot] Forecasting completed successfully:`, {
+          trendProjections: forecastingData.trend_projections.length,
+          industryBenchmarks: forecastingData.industry_benchmarks.length,
+          forecastInsights: forecastingData.forecast_insights.length,
+          dangerZones: forecastingData.danger_zones.length,
+          growthOpportunities: forecastingData.growth_opportunities.length,
+          overallTrend: forecastingData.overall_trend
+        });
       } catch (error) {
+        console.error("[BenchBot] Forecasting failed with error:", {
+          errorMessage: error instanceof Error ? error.message : String(error),
+          errorStack: error instanceof Error ? error.stack : undefined,
+          errorName: error instanceof Error ? error.name : typeof error,
+          enableForecasting: enableForecasting,
+          industry: industry,
+          sortedDataLength: sortedData.length
+        });
         console.warn(
-          "[BenchBot] Forecasting failed, continuing without forecasting data:",
+          "[BenchBot] Continuing without forecasting data due to error:",
           error
         );
         // Don't fail the entire request if forecasting fails
       }
+    } else {
+      console.log("[BenchBot] Forecasting disabled in request");
     }
 
     // Build comprehensive client report (marketing partner enhanced)
     const report: ClientReport = {
-      client_name: clientName,
+      client_name: clientName || "Unknown Client",
       period_label: "This Week vs Prior Week",
       period_dates: periodDates,
       timezone: "UTC",
@@ -786,7 +869,7 @@ export default async function handler(
       interpretation: formatInterpretation(aiInsights.executive_summary || {}),
       spend_change_analysis: spendChangeAnalysis,
       data_warnings: dataWarnings,
-      analyst_notes: analystNotes,
+      analyst_notes: analystNotes || undefined,
       business_type: industry,
       forecasting_data: forecastingData,
     };
@@ -804,7 +887,14 @@ export default async function handler(
 
     res.status(200).json(response);
   } catch (error) {
-    console.error("Report generation error:", error);
+    console.error("[BenchBot] Report generation failed with detailed error:", {
+      errorMessage: error instanceof Error ? error.message : String(error),
+      errorStack: error instanceof Error ? error.stack : undefined,
+      errorName: error instanceof Error ? error.name : typeof error,
+      requestMethod: req.method,
+      hasApiKey: !!req.headers["x-api-key"],
+      userAgent: req.headers["user-agent"]
+    });
     res.status(500).json({
       error: "Failed to generate report",
       details: error instanceof Error ? error.message : "Unknown error",
