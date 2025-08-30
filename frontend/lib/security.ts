@@ -15,18 +15,24 @@
 import DOMPurify from 'dompurify';
 import { z } from 'zod';
 
-// Configure DOMPurify for server-side usage
+// Configure DOMPurify for browser-only usage (disable server-side rendering)
 const createPurifier = () => {
   if (typeof window !== 'undefined') {
     return DOMPurify;
   }
   
-  // Server-side DOMPurify setup
-  const { JSDOM } = require('jsdom');
-  const window = new JSDOM('').window;
-  const purifier = DOMPurify(window as unknown as Window);
-  
-  return purifier;
+  // For server-side rendering, return a simple fallback
+  return {
+    sanitize: (html: string) => {
+      // Basic HTML escaping for server-side
+      return html
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  };
 };
 
 /**
@@ -34,12 +40,18 @@ const createPurifier = () => {
  */
 export function sanitizeHTML(html: string): string {
   const purifier = createPurifier();
-  return purifier.sanitize(html, {
-    ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'p', 'br', 'ul', 'ol', 'li'],
-    ALLOWED_ATTR: ['class'],
-    FORBID_SCRIPT: true,
-    FORBID_TAGS: ['script', 'object', 'embed', 'link', 'style']
-  });
+  if (typeof window !== 'undefined') {
+    // Browser-side with full DOMPurify options
+    return (purifier as typeof DOMPurify).sanitize(html, {
+      ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'p', 'br', 'ul', 'ol', 'li'],
+      ALLOWED_ATTR: ['class'],
+      FORBID_SCRIPT: true,
+      FORBID_TAGS: ['script', 'object', 'embed', 'link', 'style']
+    });
+  } else {
+    // Server-side with fallback sanitizer
+    return purifier.sanitize(html);
+  }
 }
 
 /**
