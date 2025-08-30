@@ -15,6 +15,15 @@ export default function PDFGenerator({
   className,
 }: PDFGeneratorProps) {
   const generatePDF = async () => {
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    console.log("[PDFGenerator] Starting PDF generation with report:", {
+      hasReport: !!report,
+      clientName: isDevelopment ? report?.client_name : (report?.client_name ? "[REDACTED]" : undefined),
+      hasHighLevel: !!report?.high_level,
+      hasForecastingData: !!report?.forecasting_data,
+      reportKeys: isDevelopment ? (report ? Object.keys(report) : []) : undefined
+    });
+    
     try {
       // Create a temporary container for the PDF content
       const container = document.createElement("div");
@@ -489,17 +498,36 @@ export default function PDFGenerator({
         onGenerate(pdfBlob);
       }
 
-      // Trigger download
+      // Trigger download with safe filename generation
       const url = URL.createObjectURL(pdfBlob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `benchbot-report-${report.client_name.replace(/\s+/g, "-").toLowerCase()}.pdf`;
+      const safeClientName = (report?.client_name || "Client")
+        .replace(/[^a-zA-Z0-9-_\s]/g, "")
+        .replace(/\s+/g, "-")
+        .toLowerCase()
+        .slice(0, 50)
+        .replace(/^-+|-+$/g, "")
+        || "client";
+      a.download = `benchbot-report-${safeClientName}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      
+      console.log("[PDFGenerator] PDF generation completed successfully");
     } catch (error) {
-      console.error("PDF generation failed:", error);
+      const isDevelopment = process.env.NODE_ENV === 'development';
+      console.error("[PDFGenerator] PDF generation failed:", {
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: isDevelopment ? (error instanceof Error ? error.stack : undefined) : undefined,
+        reportData: {
+          hasReport: !!report,
+          clientName: isDevelopment ? report?.client_name : (report?.client_name ? "[REDACTED]" : undefined),
+          reportStructure: isDevelopment ? (report ? Object.keys(report) : []) : undefined
+        },
+        timestamp: new Date().toISOString()
+      });
       alert("Failed to generate PDF. Please try again.");
     }
   };

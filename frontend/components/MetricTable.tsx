@@ -93,7 +93,7 @@ const getConfidenceBadge = (confidence?: string): JSX.Element | null => {
 export default function MetricTable({ metrics }: MetricTableProps) {
   return (
     <div
-      className="overflow-x-auto"
+      className="w-full"
       role="region"
       aria-label="Key Performance Indicators Table"
     >

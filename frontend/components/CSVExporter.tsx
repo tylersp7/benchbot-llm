@@ -13,6 +13,17 @@ export default function CSVExporter({
   className,
 }: CSVExporterProps) {
   const exportToCSV = () => {
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    console.log("[CSVExporter] Starting CSV export with report:", {
+      hasReport: !!report,
+      clientName: isDevelopment ? report?.client_name : (report?.client_name ? "[REDACTED]" : undefined),
+      hasHighLevel: !!report?.high_level,
+      hasForecastingData: !!report?.forecasting_data,
+      hasRawData: !!rawData,
+      rawDataLength: rawData?.length,
+      reportKeys: isDevelopment ? (report ? Object.keys(report) : []) : undefined
+    });
+    
     try {
       // Prepare KPI Summary data
       const kpiData = report.high_level
@@ -326,18 +337,39 @@ export default function CSVExporter({
         });
       }
 
-      // Create and download file
+      // Create and download file with safe filename generation
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `benchbot-report-${report.client_name.replace(/\s+/g, "-").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+      const safeClientName = (report?.client_name || "Client")
+        .replace(/[^a-zA-Z0-9-_\s]/g, "")
+        .replace(/\s+/g, "-")
+        .toLowerCase()
+        .slice(0, 50)
+        .replace(/^-+|-+$/g, "")
+        || "client";
+      a.download = `benchbot-report-${safeClientName}-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      
+      console.log("[CSVExporter] CSV export completed successfully");
     } catch (error) {
-      console.error("CSV export failed:", error);
+      const isDevelopment = process.env.NODE_ENV === 'development';
+      console.error("[CSVExporter] CSV export failed:", {
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: isDevelopment ? (error instanceof Error ? error.stack : undefined) : undefined,
+        reportData: {
+          hasReport: !!report,
+          clientName: isDevelopment ? report?.client_name : (report?.client_name ? "[REDACTED]" : undefined),
+          reportStructure: isDevelopment ? (report ? Object.keys(report) : []) : undefined,
+          hasRawData: !!rawData,
+          rawDataLength: rawData?.length
+        },
+        timestamp: new Date().toISOString()
+      });
       alert("Failed to export CSV. Please try again.");
     }
   };
