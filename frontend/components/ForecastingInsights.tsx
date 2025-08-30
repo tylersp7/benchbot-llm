@@ -400,7 +400,7 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
   );
 
   return (
-    <div className={`rounded-lg bg-gray-50 p-6 ${className}`}>
+    <div className={`rounded-lg border border-gray-200 bg-white p-6 shadow-sm ${className}`}>
       <div className="mb-6">
         <h2 className="mb-2 flex items-center text-xl font-bold text-gray-900">
           <span className="mr-2">🔮</span>
