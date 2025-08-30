@@ -15,6 +15,27 @@ export default function PDFGenerator({
   className,
 }: PDFGeneratorProps) {
   const generatePDF = async () => {
+    // Log button click immediately
+    console.log("[PDFGenerator] Button clicked - PDF generation requested");
+    
+    // Check for critical dependencies early
+    if (!report) {
+      console.error("[PDFGenerator] CRITICAL: No report data provided!");
+      alert("Cannot generate PDF: No report data available");
+      return;
+    }
+    
+    // Check for html2canvas and jsPDF availability
+    try {
+      const html2canvas = (await import('html2canvas')).default;
+      const jsPDF = (await import('jspdf')).default;
+      console.log("[PDFGenerator] Dependencies loaded successfully");
+    } catch (error) {
+      console.error("[PDFGenerator] CRITICAL: Failed to load dependencies:", error);
+      alert("Cannot generate PDF: Required libraries failed to load");
+      return;
+    }
+    
     const isDevelopment = process.env.NODE_ENV === 'development';
     console.log("[PDFGenerator] Starting PDF generation with report:", {
       hasReport: !!report,
@@ -537,12 +558,24 @@ export default function PDFGenerator({
     }
   };
 
+  const [isGenerating, setIsGenerating] = React.useState(false);
+
+  const handleClick = async () => {
+    setIsGenerating(true);
+    try {
+      await generatePDF();
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   return (
     <button
-      onClick={generatePDF}
+      onClick={handleClick}
+      disabled={isGenerating}
       className={`flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
-      📄 Download PDF
+      {isGenerating ? "⏳ Generating..." : "📄 Download PDF"}
     </button>
   );
 }

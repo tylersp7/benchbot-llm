@@ -12,7 +12,49 @@ export default function CSVExporter({
   rawData,
   className,
 }: CSVExporterProps) {
-  const exportToCSV = () => {
+  const [isExporting, setIsExporting] = React.useState(false);
+  
+  const exportToCSV = async () => {
+    // Log button click immediately
+    console.log("[CSVExporter] Button clicked - CSV export requested");
+    
+    // Check for critical dependencies early
+    try {
+      // Verify File and Blob APIs are available
+      if (!window.Blob) {
+        console.error("[CSVExporter] CRITICAL: Blob API not available!");
+        alert("Cannot export CSV: Blob API not supported in this browser");
+        return;
+      }
+      
+      if (!window.URL || !window.URL.createObjectURL) {
+        console.error("[CSVExporter] CRITICAL: URL.createObjectURL not available!");
+        alert("Cannot export CSV: URL API not supported in this browser");
+        return;
+      }
+      
+      console.log("[CSVExporter] Browser APIs available - proceeding with export");
+    } catch (error) {
+      console.error("[CSVExporter] CRITICAL: Browser compatibility check failed:", error);
+      alert("Cannot export CSV: Browser compatibility issues detected");
+      return;
+    }
+    
+    // Check for critical data early
+    if (!report) {
+      console.error("[CSVExporter] CRITICAL: No report data provided!");
+      alert("Cannot export CSV: No report data available");
+      return;
+    }
+    
+    if (!rawData || rawData.length === 0) {
+      console.error("[CSVExporter] CRITICAL: No raw data provided!");
+      alert("Cannot export CSV: No raw data available");
+      return;
+    }
+    
+    console.log("[CSVExporter] Critical data validation passed");
+    
     const isDevelopment = process.env.NODE_ENV === 'development';
     console.log("[CSVExporter] Starting CSV export with report:", {
       hasReport: !!report,
@@ -379,12 +421,22 @@ export default function CSVExporter({
     }
   };
 
+  const handleClick = async () => {
+    setIsExporting(true);
+    try {
+      await exportToCSV();
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <button
-      onClick={exportToCSV}
+      onClick={handleClick}
+      disabled={isExporting}
       className={`flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-white transition-colors hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
-      📊 Export CSV
+      {isExporting ? "⏳ Exporting..." : "📊 Export CSV"}
     </button>
   );
 }
