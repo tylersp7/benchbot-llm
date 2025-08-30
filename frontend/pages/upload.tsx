@@ -238,8 +238,10 @@ export default function UploadPage() {
   // b64ToBlob function no longer needed - using client-side PDF generation
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold">Upload CSV</h1>
+    <div className="mx-auto max-w-7xl space-y-4 p-6">
+      {/* Form Section - Constrained Width */}
+      <div className="mx-auto max-w-2xl space-y-4">
+        <h1 className="text-2xl font-bold">Upload CSV</h1>
 
       <input
         type="text"
@@ -414,8 +416,9 @@ export default function UploadPage() {
       )}
 
       {/* Data Quality is now handled by the enhanced warnings system above */}
+      </div>
 
-      {/* Enhanced Report Display with new components */}
+      {/* Enhanced Report Display with new components - Full Width */}
       {reportData && (
         <div className="space-y-6">
           {/* Action Buttons */}
