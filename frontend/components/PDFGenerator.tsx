@@ -1,6 +1,4 @@
 import React from "react";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 import { sanitizeHTML, sanitizeText } from "../lib/security";
 
 interface PDFGeneratorProps {
@@ -26,9 +24,10 @@ export default function PDFGenerator({
     }
     
     // Check for html2canvas and jsPDF availability
+    let html2canvas, jsPDF;
     try {
-      const html2canvas = (await import('html2canvas')).default;
-      const jsPDF = (await import('jspdf')).default;
+      html2canvas = (await import('html2canvas')).default;
+      jsPDF = (await import('jspdf')).default;
       console.log("[PDFGenerator] Dependencies loaded successfully");
     } catch (error) {
       console.error("[PDFGenerator] CRITICAL: Failed to load dependencies:", error);
@@ -39,7 +38,7 @@ export default function PDFGenerator({
     const isDevelopment = process.env.NODE_ENV === 'development';
     console.log("[PDFGenerator] Starting PDF generation with report:", {
       hasReport: !!report,
-      clientName: isDevelopment ? report?.client_name : (report?.client_name ? "[REDACTED]" : undefined),
+      clientName: isDevelopment ? report?.client_name : undefined,
       hasHighLevel: !!report?.high_level,
       hasForecastingData: !!report?.forecasting_data,
       reportKeys: isDevelopment ? (report ? Object.keys(report) : []) : undefined
@@ -549,7 +548,7 @@ export default function PDFGenerator({
         errorStack: isDevelopment ? (error instanceof Error ? error.stack : undefined) : undefined,
         reportData: {
           hasReport: !!report,
-          clientName: isDevelopment ? report?.client_name : (report?.client_name ? "[REDACTED]" : undefined),
+          clientName: isDevelopment ? report?.client_name : undefined,
           reportStructure: isDevelopment ? (report ? Object.keys(report) : []) : undefined
         },
         timestamp: new Date().toISOString()

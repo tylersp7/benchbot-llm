@@ -14,7 +14,7 @@ export default function CSVExporter({
 }: CSVExporterProps) {
   const [isExporting, setIsExporting] = React.useState(false);
   
-  const exportToCSV = async () => {
+  const exportToCSV = () => {
     // Log button click immediately
     console.log("[CSVExporter] Button clicked - CSV export requested");
     
@@ -58,7 +58,7 @@ export default function CSVExporter({
     const isDevelopment = process.env.NODE_ENV === 'development';
     console.log("[CSVExporter] Starting CSV export with report:", {
       hasReport: !!report,
-      clientName: isDevelopment ? report?.client_name : (report?.client_name ? "[REDACTED]" : undefined),
+      clientName: isDevelopment ? report?.client_name : undefined,
       hasHighLevel: !!report?.high_level,
       hasForecastingData: !!report?.forecasting_data,
       hasRawData: !!rawData,
@@ -410,7 +410,7 @@ export default function CSVExporter({
         errorStack: isDevelopment ? (error instanceof Error ? error.stack : undefined) : undefined,
         reportData: {
           hasReport: !!report,
-          clientName: isDevelopment ? report?.client_name : (report?.client_name ? "[REDACTED]" : undefined),
+          clientName: isDevelopment ? report?.client_name : undefined,
           reportStructure: isDevelopment ? (report ? Object.keys(report) : []) : undefined,
           hasRawData: !!rawData,
           rawDataLength: rawData?.length
@@ -421,10 +421,10 @@ export default function CSVExporter({
     }
   };
 
-  const handleClick = async () => {
+  const handleClick = () => {
     setIsExporting(true);
     try {
-      await exportToCSV();
+      exportToCSV();
     } finally {
       setIsExporting(false);
     }
