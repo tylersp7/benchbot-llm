@@ -136,9 +136,10 @@ export default function PDFGenerator({
       
       // Helper function to add text with word wrapping and better spacing
       const addText = (text: string, fontSize: number = 10, isBold: boolean = false, color: [number, number, number] = [0, 0, 0], extraSpacing: number = 2) => {
-        // Clean text of problematic Unicode characters and replace with ASCII equivalents
+        // Clean only dangerous control characters while preserving international text
         const cleanText = text
-          .replace(/[^\x20-\x7E]/g, ' ') // Replace non-ASCII with spaces
+          .replace(/[\u0000-\u001F\u007F-\u009F]/g, '') // Remove only control characters
+          .replace(/[\u2028\u2029]/g, ' ') // Replace line/paragraph separators with space
           .replace(/\s+/g, ' ') // Normalize multiple spaces
           .trim();
         
@@ -323,10 +324,10 @@ export default function PDFGenerator({
       if (report.interpretation) {
         addSectionHeader("Executive Summary", 16);
         
-        // Clean and format the interpretation text
+        // Clean and format the interpretation text while preserving international characters
         const cleanInterpretation = (report.interpretation || '')
           .replace(/\*\*(.*?)\*\*/g, '$1') // Remove markdown bold
-          .replace(/[^\x20-\x7E]/g, ' ') // Replace non-ASCII characters
+          .replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029]+/g, ' ') // Remove only control characters
           .replace(/\s+/g, ' ') // Normalize spaces
           .trim();
         
@@ -415,51 +416,6 @@ export default function PDFGenerator({
         
         // Industry Benchmarks
         if (report.forecasting_data.industry_benchmarks && report.forecasting_data.industry_benchmarks.length > 0) {
-          yPosition += 3;
-          addText(`📊 Industry Benchmarks (${report.forecasting_data.industry_benchmarks.length})`, 14, true, [55, 65, 81]);
-          
-          report.forecasting_data.industry_benchmarks.forEach((benchmark: any) => {
-            checkPageBreak(15);
-            
-            const metricName = benchmark.metric_name || 'Unknown Metric';
-            const assessment = (benchmark.performance_assessment || '').replace("_", " ");
-            const currentValue = (benchmark.current_value || 0).toFixed(3);
-            const percentile = (benchmark.percentile || 0).toFixed(0);
-            
-            addText(`${metricName} - ${assessment}`, 11, true);
-            addText(`Your Value: ${currentValue} | Percentile: ${percentile}th`, 10);
-            
-            if (benchmark.benchmark_data) {
-              const p25 = (benchmark.benchmark_data.p25 || 0).toFixed(3);
-              const p75 = (benchmark.benchmark_data.p75 || 0).toFixed(3);
-              addText(`Industry 25th: ${p25} | 75th: ${p75}`, 9, false, [107, 114, 128]);
-            }
-            yPosition += 2;
-          });
-        }
-        
-        // Strategic Insights
-        if (report.forecasting_data.forecast_insights && report.forecasting_data.forecast_insights.length > 0) {
-          yPosition += 3;
-          addText(`💡 Strategic Insights (${report.forecasting_data.forecast_insights.length})`, 14, true, [55, 65, 81]);
-          
-          report.forecasting_data.forecast_insights.forEach((insight: any) => {
-            checkPageBreak(15);
-            
-            const insightType = (insight.insight_type || '').replace("_", " ").toUpperCase();
-            const title = insight.title || '';
-            addText(`${insightType}: ${title}`, 11, true, [146, 64, 14]);
-            addText(insight.description, 10, false, [120, 53, 15]);
-            
-            if (insight.impact_level) {
-              addText(`Impact Level: ${insight.impact_level}`, 9, false, [161, 98, 7]);
-            }
-            yPosition += 2;
-          });
-        }
-        
-        // Industry Benchmarks
-        if (report.forecasting_data.industry_benchmarks && report.forecasting_data.industry_benchmarks.length > 0) {
           addSectionHeader(`Industry Benchmarks (${report.forecasting_data.industry_benchmarks.length})`, 14, false);
           
           report.forecasting_data.industry_benchmarks.forEach((benchmark: any) => {
@@ -514,12 +470,22 @@ export default function PDFGenerator({
             checkPageBreak(8);
             
             if (typeof opp === 'string') {
-              // Parse growth opportunity strings like "Spend showing strong 13.6% growth potential over 7 day"
-              const match = opp.match(/(\w+)\s+showing\s+strong\s+([\d.]+)%\s+growth\s+potential\s+over\s+(\d+)\s+(\w+)/);
-              if (match) {
-                const [, metric, rate, period, unit] = match;
-                addText(`+ ${metric}: ${rate}% growth potential (${period} ${unit} forecast)`, 10, false, [4, 120, 87]);
-              } else {
+              try {
+                // Parse growth opportunity strings like "Spend showing strong 13.6% growth potential over 7 day"
+                const match = opp.match(/(\w+)\s+showing\s+strong\s+([\d.]+)%\s+growth\s+potential\s+over\s+(\d+)\s+(\w+)/);
+                if (match && match.length >= 5) {
+                  const [, metric, rate, period, unit] = match;
+                  // Validate captured groups
+                  if (metric && rate && period && unit) {
+                    addText(`+ ${metric}: ${rate}% growth potential (${period} ${unit} forecast)`, 10, false, [4, 120, 87]);
+                  } else {
+                    addText(`+ ${sanitizeText(opp)}`, 10, false, [4, 120, 87]);
+                  }
+                } else {
+                  addText(`+ ${sanitizeText(opp)}`, 10, false, [4, 120, 87]);
+                }
+              } catch (error) {
+                console.warn('Error parsing growth opportunity string:', error);
                 addText(`+ ${sanitizeText(opp)}`, 10, false, [4, 120, 87]);
               }
             } else {
