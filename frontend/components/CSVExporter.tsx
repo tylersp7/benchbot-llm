@@ -422,6 +422,10 @@ export default function CSVExporter({
   };
 
   const handleClick = () => {
+    // FIRST LOG - This should appear immediately when button is clicked
+    console.log("🔴 [CSVExporter] HANDLE CLICK - Button handler triggered");
+    console.warn("🔴 [CSVExporter] WARNING LEVEL LOG - Button click detected");
+    
     setIsExporting(true);
     try {
       exportToCSV();
