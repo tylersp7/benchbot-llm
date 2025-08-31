@@ -175,7 +175,7 @@ export default function CSVExporter({
       if (report.interpretation) {
         csvContent += "EXECUTIVE SUMMARY\n";
         csvContent += "Content\n";
-        const cleanInterpretation = report.interpretation
+        const cleanInterpretation = (report.interpretation || '')
           .replace(/\*\*/g, "") // Remove markdown bold
           .replace(/\n/g, " ") // Replace newlines with spaces
           .replace(/"/g, '""'); // Escape quotes
@@ -187,7 +187,7 @@ export default function CSVExporter({
       if (report.analyst_notes) {
         csvContent += "ANALYST NOTES\n";
         csvContent += "Notes\n";
-        const cleanNotes = report.analyst_notes
+        const cleanNotes = (report.analyst_notes || '')
           .replace(/\n/g, " ")
           .replace(/"/g, '""');
         csvContent += '"' + cleanNotes + '"\n';
@@ -242,7 +242,7 @@ export default function CSVExporter({
                   : projection.confidence >= 0.6
                     ? "Medium"
                     : "Low",
-                projection.method.replace("_", " "),
+                (projection.method || '').replace("_", " "),
                 val1,
                 val2,
                 val3,
@@ -269,10 +269,10 @@ export default function CSVExporter({
             csvContent +=
               [
                 benchmark.metric_name,
-                benchmark.industry.replace("_", " "),
+                (benchmark.industry || '').replace("_", " "),
                 benchmark.current_value.toFixed(3),
                 benchmark.percentile.toFixed(0),
-                benchmark.performance_assessment.replace("_", " "),
+                (benchmark.performance_assessment || '').replace("_", " "),
                 benchmark.benchmark_data.p25.toFixed(3),
                 benchmark.benchmark_data.p50.toFixed(3),
                 benchmark.benchmark_data.p75.toFixed(3),
@@ -297,7 +297,7 @@ export default function CSVExporter({
           forecastingData.forecast_insights.forEach((insight: any) => {
             csvContent +=
               [
-                insight.insight_type.replace("_", " "),
+                (insight.insight_type || '').replace("_", " "),
                 insight.title,
                 insight.description,
                 insight.impact_level || "",
@@ -327,7 +327,7 @@ export default function CSVExporter({
           forecastingData.growth_opportunities.forEach((opportunity: any) => {
             csvContent +=
               [
-                opportunity.opportunity_type.replace("_", " "),
+                (opportunity.opportunity_type || '').replace("_", " "),
                 opportunity.description,
                 opportunity.potential_impact || "",
                 opportunity.priority || "",
@@ -350,7 +350,7 @@ export default function CSVExporter({
           forecastingData.danger_zones.forEach((danger: any) => {
             csvContent +=
               [
-                danger.risk_type.replace("_", " "),
+                (danger.risk_type || '').replace("_", " "),
                 danger.description,
                 danger.severity_level || "",
                 danger.impact_timeline || "",
