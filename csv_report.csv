@@ -1,0 +1,89 @@
+BenchBot Report for Acme Co
+Period: This Week vs Prior Week
+Generated: Last updated: 2025-08-31 03:20:18 UTC
+Current Period: 2024-08-15 to 2024-08-15
+Previous Period: 2024-08-08 to 2024-08-08
+
+KPI SUMMARY
+Metric,Definition,Current,Previous,Percent Change,Trend Direction,Confidence
+Spend,Total advertising spend,2100,1950,7.6923076923076925,up,high
+Impressions,Number of times ads were shown,100000,94000,6.382978723404255,up,high
+Clicks,Number of clicks on ads,5000,4700,6.382978723404255,up,high
+Leads,Number of leads generated,255,235,8.51063829787234,up,high
+Conversions,Number of conversions/sales,53,47,12.76595744680851,up,high
+CPL,Cost Per Lead (Spend ÷ Leads),8.235294117647058,8.297872340425531,'-0.7541478129713443,flat,high
+CVR,Conversion Rate (Conversions ÷ Clicks),1.06,1,5.999999999999998,up,low
+CPA,Cost Per Acquisition (Spend ÷ Conversions),39.62264150943396,41.48936170212766,'-4.499274310595068,flat,medium
+CPC,Cost Per Click (Spend ÷ Clicks),0.42,0.4148936170212766,1.23076923076923,flat,high
+CPM,Cost Per Mille/Thousand Impressions (Spend ÷ Impressions × 1000),21,20.74468085106383,1.2307692307692304,flat,high
+CTR,Click-Through Rate (Clicks ÷ Impressions),5,5,0,flat,high
+
+EXECUTIVE SUMMARY
+Content
+"What happened - Spend increased by 7.7% to $2100. - Leads grew by 8.5% to 255, while CPL improved slightly to $8.24.  Efficiency The cost per lead (CPL) decreased, indicating improved efficiency in lead generation. The conversion rate (CVR) also saw a positive uptick, suggesting better engagement with leads.  Interpretation Overall, Acme Co's marketing performance shows a positive trend with increased spending resulting in higher lead generation and improved efficiency metrics. However, while the CTR remained stable, the slight increase in CPC and CPM indicates that while more leads are being generated, the cost of acquiring them is also rising, necessitating careful monitoring."
+
+FORECASTING OVERVIEW
+Overall Trend
+"positive"
+
+TREND PROJECTIONS
+Metric,Period (Days),Trend Direction,Growth Rate (%),Confidence,Method,Projected Value 1,Projected Value 2,Projected Value 3
+undefined,7_day,stable,0.0,Low,moving average,,,
+undefined,14_day,stable,0.0,Low,moving average,,,
+undefined,30_day,stable,0.0,Low,moving average,,,
+undefined,7_day,stable,0.0,Low,moving average,,,
+undefined,14_day,stable,0.0,Low,moving average,,,
+undefined,30_day,stable,0.0,Low,moving average,,,
+undefined,7_day,stable,0.0,Low,moving average,,,
+undefined,14_day,stable,0.0,Low,moving average,,,
+undefined,30_day,stable,0.0,Low,moving average,,,
+undefined,7_day,increasing,13.6,High,moving average,975.00,1007.14,1039.29
+undefined,14_day,increasing,25.6,High,moving average,975.00,1007.14,1039.29
+undefined,30_day,increasing,52.8,High,moving average,975.00,1007.14,1039.29
+undefined,7_day,increasing,16.0,High,moving average,24.21,25.14,26.07
+undefined,14_day,increasing,29.9,High,moving average,24.21,25.14,26.07
+undefined,30_day,increasing,61.8,High,moving average,24.21,25.14,26.07
+undefined,7_day,increasing,11.2,High,moving average,2357.14,2421.43,2485.71
+undefined,14_day,increasing,21.0,High,moving average,2357.14,2421.43,2485.71
+undefined,30_day,increasing,43.5,High,moving average,2357.14,2421.43,2485.71
+undefined,7_day,increasing,11.2,High,moving average,47142.86,48428.57,49714.29
+undefined,14_day,increasing,21.0,High,moving average,47142.86,48428.57,49714.29
+undefined,30_day,increasing,43.5,High,moving average,47142.86,48428.57,49714.29
+
+INDUSTRY BENCHMARKS
+Metric,Industry,Current Value,Percentile,Performance Assessment,P25,P50,P75,P90,Recommendations
+CTR,b2b saas,0.000,25,average,0.012,0.018,0.025,0.035,
+CVR,b2b saas,0.000,25,average,0.015,0.025,0.040,0.060,
+CPA,b2b saas,0.000,25,average,150.000,250.000,400.000,600.000,
+
+STRATEGIC INSIGHTS
+Insight Type,Title,Description,Impact Level,Confidence
+,Positive Growth Trends Detected,"Spend, Spend, Spend, Conversions, Conversions, Conversions, Clicks, Clicks, Clicks, Impressions, Impressions, Impressions showing upward trends with good confidence.",,High
+
+GROWTH OPPORTUNITIES
+Opportunity Type,Description,Potential Impact,Priority
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+,undefined,,
+
+RAW DATA
+Channel,Date,Spend,Impressions,Clicks,Leads,Conversions
+Google Ads,2024-07-20,900,45000,2250,112,22
+Facebook Ads,2024-07-20,700,35000,1750,87,17
+Google Ads,2024-07-25,950,47000,2350,118,23
+Facebook Ads,2024-07-25,750,37000,1850,93,18
+Google Ads,2024-08-01,1000,50000,2500,125,25
+Facebook Ads,2024-08-01,800,40000,2000,100,20
+Google Ads,2024-08-08,1100,52000,2600,130,26
+Facebook Ads,2024-08-08,850,42000,2100,105,21
+Google Ads,2024-08-15,1200,55000,2750,140,30
+Facebook Ads,2024-08-15,900,45000,2250,115,23
