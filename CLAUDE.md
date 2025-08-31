@@ -182,6 +182,13 @@ The system uses structured Pydantic models in `benchbot_schema.py`:
 - **Value formatting**: Currency, percentage, and numeric formatting with error handling
 - **Performance**: Fast generation without DOM manipulation or canvas rendering
 
+#### PDF Formatting Improvements (Latest):
+- **Unicode Safety**: Preserves international characters (é, ñ, ö) while removing only dangerous control characters
+- **Visual Design**: Section headers with separators, color-coded confidence levels, background styling for notes
+- **Content Intelligence**: Smart filtering removes meaningless projections, groups repeated data to reduce clutter
+- **Error Resilience**: Try-catch blocks around regex parsing, validation of captured groups
+- **Professional Layout**: Individual KPI cards with proper spacing, trend symbols, and visual hierarchy matching website design
+
 #### Backend PDF Generation (Legacy - `/backend`)
 - Custom `_PDF` class extends FPDF with Unicode font support
 - Uses DejaVuSans TTF fonts from `/backend/fonts/` directory for Unicode character rendering
