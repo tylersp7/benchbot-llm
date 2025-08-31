@@ -163,6 +163,26 @@ The system uses structured Pydantic models in `benchbot_schema.py`:
 6. PDF generation uses fpdf2 with DejaVu Unicode fonts for professional output with custom header/section styling
 
 ### PDF Generation Architecture
+
+**UPDATED 2025-08-31**: PDF generation completely rewritten for better performance and proper multi-page support.
+
+#### Frontend PDF Generation (`components/PDFGenerator.tsx`)
+- **Text-based PDF generation**: Uses jsPDF with native text rendering (replaced html2canvas image approach)
+- **Multi-page support**: Automatic page breaks with smart content flow across pages
+- **Proper TypeScript types**: Comprehensive interfaces for `ReportData`, `MetricData`, and component props
+- **Error handling**: Robust null/undefined checks and graceful fallbacks for malformed data
+- **File size optimization**: Reduced from 19MB (single-page image) to ~50KB (multi-page text)
+- **Content preservation**: Maintains all visual hierarchy, colors, and formatting from original design
+- **Security**: Uses `sanitizeText()` for all user-generated content and safe filename generation
+
+#### Key Features:
+- **Automatic pagination**: `checkPageBreak()` function manages content flow across pages
+- **Professional formatting**: Proper fonts, colors, spacing, and page numbering
+- **Comprehensive sections**: Header, KPI summary, spend analysis, executive summary, analyst notes, forecasting insights
+- **Value formatting**: Currency, percentage, and numeric formatting with error handling
+- **Performance**: Fast generation without DOM manipulation or canvas rendering
+
+#### Backend PDF Generation (Legacy - `/backend`)
 - Custom `_PDF` class extends FPDF with Unicode font support
 - Uses DejaVuSans TTF fonts from `/backend/fonts/` directory for Unicode character rendering
 - Matplotlib integration for chart generation with headless rendering (`Agg` backend)
