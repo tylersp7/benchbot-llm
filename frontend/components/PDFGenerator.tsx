@@ -266,50 +266,54 @@ export default function PDFGenerator({
           ${
             report.forecasting_data
               ? `
-            <div style="margin-bottom: 25px; page-break-inside: avoid;">
-              <h2 style="font-size: 18px; font-weight: bold; color: #1f2937; margin: 0 0 15px 0;">
+            <div style="margin-bottom: 30px; page-break-inside: avoid;">
+              <h2 style="font-size: 20px; font-weight: bold; color: #1f2937; margin: 0 0 20px 0; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px;">
                 🔮 Forecasting Insights
               </h2>
-              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 15px; margin-bottom: 15px;">
-                <div style="font-size: 13px; color: #64748b; margin-bottom: 10px;">
+              
+              <!-- Overview Section -->
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 25px;">
+                <h3 style="font-size: 16px; font-weight: bold; color: #374151; margin: 0 0 12px 0;">📊 Overview</h3>
+                <div style="font-size: 14px; color: #64748b; margin-bottom: 15px;">
                   Strategic analysis and predictions based on your marketing data trends and industry benchmarks.
                 </div>
                 <div style="display: inline-block; background: ${report.forecasting_data.overall_trend === "positive" ? "#dcfce7" : report.forecasting_data.overall_trend === "negative" ? "#fecaca" : "#f3f4f6"}; 
                           color: ${report.forecasting_data.overall_trend === "positive" ? "#166534" : report.forecasting_data.overall_trend === "negative" ? "#991b1b" : "#374151"}; 
-                          padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 500;">
-                  Overall Trend: ${report.forecasting_data.overall_trend}
+                          padding: 6px 16px; border-radius: 20px; font-size: 14px; font-weight: 600;">
+                  Overall Trend: ${(report.forecasting_data.overall_trend || 'neutral').charAt(0).toUpperCase() + (report.forecasting_data.overall_trend || 'neutral').slice(1)}
                 </div>
               </div>
 
-              <!-- Trend Projections -->
+              <!-- Trend Projections Section -->
               ${
                 report.forecasting_data.trend_projections &&
                 report.forecasting_data.trend_projections.length > 0
                   ? `
-                <div style="margin-bottom: 20px;">
-                  <h3 style="font-size: 16px; font-weight: bold; color: #374151; margin: 0 0 12px 0;">
+                <div style="background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 25px;">
+                  <h3 style="font-size: 18px; font-weight: bold; color: #374151; margin: 0 0 20px 0; border-bottom: 1px solid #f3f4f6; padding-bottom: 8px;">
                     📈 Trend Projections (${report.forecasting_data.trend_projections.length})
                   </h3>
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px;">
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
                     ${report.forecasting_data.trend_projections
-                      .slice(0, 12)
+                      .slice(0, 9)
                       .map(
                         (projection: any) => `
-                      <div style="background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; font-size: 11px;">
-                        <div style="display: flex; align-items: center; justify-content: between; margin-bottom: 8px;">
-                          <div style="font-weight: bold; color: #111827;">${projection.metric}</div>
-                          <div style="font-size: 16px;">${projection.trend_direction === "increasing" ? "📈" : projection.trend_direction === "decreasing" ? "📉" : "➡️"}</div>
+                      <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; font-size: 12px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                          <div style="font-weight: bold; color: #111827; font-size: 14px;">${projection.metric_name || projection.metric || 'Unknown Metric'}</div>
+                          <div style="font-size: 20px;">${projection.trend_direction === "increasing" ? "📈" : projection.trend_direction === "decreasing" ? "📉" : "➡️"}</div>
                         </div>
-                        <div style="margin-bottom: 6px;">
-                          <div style="color: #6b7280;">Period: <strong>${projection.period}-day</strong></div>
-                          <div style="color: #6b7280;">Growth Rate: 
-                            <strong style="color: ${projection.growth_rate > 0 ? "#059669" : projection.growth_rate < 0 ? "#dc2626" : "#6b7280"}">
-                              ${projection.growth_rate > 0 ? "+" : ""}${projection.growth_rate.toFixed(1)}%
+                        <div style="margin-bottom: 10px;">
+                          <div style="color: #6b7280; margin-bottom: 4px;">Period: <strong>${(projection.period || '').replace('_day', ' day')}</strong></div>
+                          <div style="color: #6b7280; margin-bottom: 4px;">Growth Rate: 
+                            <strong style="color: ${(projection.growth_rate || 0) > 0 ? "#059669" : (projection.growth_rate || 0) < 0 ? "#dc2626" : "#6b7280"}">
+                              ${(projection.growth_rate || 0) > 0 ? "+" : ""}${(projection.growth_rate || 0).toFixed(1)}%
                             </strong>
                           </div>
+                          <div style="color: #6b7280; margin-bottom: 4px;">Method: <strong>${(projection.method || 'moving_average').replace('_', ' ')}</strong></div>
                           <div style="color: #6b7280;">Confidence: 
-                            <strong style="color: ${projection.confidence >= 0.8 ? "#059669" : projection.confidence >= 0.6 ? "#d97706" : "#dc2626"}">
-                              ${projection.confidence >= 0.8 ? "High" : projection.confidence >= 0.6 ? "Medium" : "Low"}
+                            <strong style="color: ${(projection.confidence || 0) >= 0.8 ? "#059669" : (projection.confidence || 0) >= 0.6 ? "#d97706" : "#dc2626"}">
+                              ${(projection.confidence || 0) >= 0.8 ? "High" : (projection.confidence || 0) >= 0.6 ? "Medium" : "Low"}
                             </strong>
                           </div>
                         </div>
@@ -347,7 +351,7 @@ export default function PDFGenerator({
                 report.forecasting_data.industry_benchmarks.length > 0
                   ? `
                 <div style="margin-bottom: 20px;">
-                  <h3 style="font-size: 16px; font-weight: bold; color: #374151; margin: 0 0 12px 0;">
+                  <h3 style="font-size: 18px; font-weight: bold; color: #374151; margin: 0 0 20px 0; border-bottom: 1px solid #f3f4f6; padding-bottom: 8px;">
                     📊 Industry Benchmarks (${report.forecasting_data.industry_benchmarks.length})
                   </h3>
                   ${report.forecasting_data.industry_benchmarks
@@ -355,7 +359,7 @@ export default function PDFGenerator({
                       (benchmark: any) => `
                     <div style="background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; margin-bottom: 10px; font-size: 11px;">
                       <div style="display: flex; align-items: center; justify-content: between; margin-bottom: 8px;">
-                        <div style="font-weight: bold; color: #111827;">${benchmark.metric_name}</div>
+                        <div style="font-weight: bold; color: #111827;">${benchmark.metric_name || 'Unknown Metric'}</div>
                         <div style="background: ${benchmark.performance_assessment === "above_average" ? "#dcfce7" : benchmark.performance_assessment === "below_average" ? "#fecaca" : "#f3f4f6"}; 
                                   color: ${benchmark.performance_assessment === "above_average" ? "#166534" : benchmark.performance_assessment === "below_average" ? "#991b1b" : "#374151"}; 
                                   padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 500;">
@@ -364,13 +368,13 @@ export default function PDFGenerator({
                       </div>
                       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         <div>
-                          <div style="color: #6b7280; margin-bottom: 4px;">Your Value: <strong>${benchmark.current_value.toFixed(3)}</strong></div>
-                          <div style="color: #6b7280;">Percentile: <strong>${benchmark.percentile.toFixed(0)}th</strong></div>
+                          <div style="color: #6b7280; margin-bottom: 4px;">Your Value: <strong>${(benchmark.current_value || 0).toFixed(3)}</strong></div>
+                          <div style="color: #6b7280;">Percentile: <strong>${(benchmark.percentile || 0).toFixed(0)}th</strong></div>
                         </div>
                         <div style="font-size: 10px;">
                           <div style="color: #6b7280; margin-bottom: 2px;">Industry Benchmarks:</div>
-                          <div style="color: #6b7280;">25th: ${benchmark.benchmark_data.p25.toFixed(3)}</div>
-                          <div style="color: #6b7280;">75th: ${benchmark.benchmark_data.p75.toFixed(3)}</div>
+                          <div style="color: #6b7280;">25th: ${(benchmark.benchmark_data?.p25 || 0).toFixed(3)}</div>
+                          <div style="color: #6b7280;">75th: ${(benchmark.benchmark_data?.p75 || 0).toFixed(3)}</div>
                         </div>
                       </div>
                     </div>
@@ -426,9 +430,9 @@ export default function PDFGenerator({
                 (report.forecasting_data.danger_zones &&
                   report.forecasting_data.danger_zones.length > 0)
                   ? `
-                <div style="margin-bottom: 20px;">
-                  <h3 style="font-size: 16px; font-weight: bold; color: #374151; margin: 0 0 12px 0;">
-                    🚀 Opportunities & Risks
+                <div style="background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 25px;">
+                  <h3 style="font-size: 18px; font-weight: bold; color: #374151; margin: 0 0 20px 0; border-bottom: 1px solid #f3f4f6; padding-bottom: 8px;">
+                    🚀 Growth Opportunities & Risk Alerts
                   </h3>
                   
                   ${
@@ -439,13 +443,25 @@ export default function PDFGenerator({
                       <h4 style="font-size: 14px; font-weight: bold; color: #059669; margin: 0 0 8px 0;">✅ Growth Opportunities</h4>
                       ${report.forecasting_data.growth_opportunities
                         .map(
-                          (opp: any) => `
-                        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 10px; margin-bottom: 6px; font-size: 11px;">
-                          <div style="font-weight: bold; color: #065f46; margin-bottom: 3px;">${(opp.opportunity_type || '').replace("_", " ").toUpperCase()}</div>
-                          <div style="color: #047857;">${opp.description}</div>
-                          ${opp.potential_impact ? `<div style="color: #059669; font-size: 10px; margin-top: 3px;">Impact: <strong>${opp.potential_impact}</strong></div>` : ""}
-                        </div>
-                      `
+                          (opp: any) => {
+                            // Handle string format like "Spend showing strong 13.6% growth potential over 7 day"
+                            if (typeof opp === 'string') {
+                              const match = opp.match(/(\w+)\s+showing\s+strong\s+([\d.]+)%\s+growth\s+potential\s+over\s+(\d+)\s+(\w+)/);
+                              return `
+                              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 12px; margin-bottom: 8px; font-size: 12px;">
+                                <div style="font-weight: bold; color: #065f46; margin-bottom: 4px;">🚀 GROWTH OPPORTUNITY</div>
+                                <div style="color: #047857; margin-bottom: 4px;">${opp}</div>
+                                ${match ? `<div style="color: #059669; font-size: 11px;">Growth Rate: <strong>+${match[2]}%</strong> | Timeline: <strong>${match[3]} ${match[4]}</strong></div>` : ''}
+                              </div>`;
+                            } else {
+                              return `
+                              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 12px; margin-bottom: 8px; font-size: 12px;">
+                                <div style="font-weight: bold; color: #065f46; margin-bottom: 4px;">${(opp.opportunity_type || 'growth opportunity').replace("_", " ").toUpperCase()}</div>
+                                <div style="color: #047857; margin-bottom: 4px;">${opp.description || 'Growth potential identified'}</div>
+                                ${opp.potential_impact ? `<div style="color: #059669; font-size: 11px;">Impact: <strong>${opp.potential_impact}</strong></div>` : ""}
+                              </div>`;
+                            }
+                          }
                         )
                         .join("")}
                     </div>

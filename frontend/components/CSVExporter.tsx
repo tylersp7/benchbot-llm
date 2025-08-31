@@ -75,12 +75,12 @@ export default function CSVExporter({
               const percentMetrics = ["CTR", "CVR"];
 
               if (currencyMetrics.includes(label)) {
-                return value; // Keep as number for CSV
+                return `$${value.toFixed(2)}`; // Format as currency for CSV
               }
               if (percentMetrics.includes(label)) {
-                return value * 100; // Convert to percentage
+                return `${(value * 100).toFixed(2)}%`; // Convert to percentage with % symbol
               }
-              return value;
+              return typeof value === 'number' ? value.toFixed(2) : value;
             };
 
             return {
@@ -119,19 +119,19 @@ export default function CSVExporter({
       // Create CSV content
       let csvContent = "";
 
-      // Report Header
-      csvContent += `BenchBot Report for ${sanitizeCSVValue(report.client_name)}\n`;
-      csvContent += `Period: ${sanitizeCSVValue(report.period_label)}\n`;
-      csvContent += `Generated: ${sanitizeCSVValue(report.data_freshness)}\n`;
+      // Report Header with proper null handling
+      csvContent += `BenchBot Report for ${sanitizeCSVValue(report.client_name || 'Client')}\n`;
+      csvContent += `Period: ${sanitizeCSVValue(report.period_label || 'Not specified')}\n`;
+      csvContent += `Generated: ${sanitizeCSVValue(report.data_freshness || new Date().toISOString())}\n`;
       if (report.period_dates) {
-        csvContent += `Current Period: ${report.period_dates.current}\n`;
-        csvContent += `Previous Period: ${report.period_dates.previous}\n`;
+        csvContent += `Current Period: ${sanitizeCSVValue(report.period_dates.current || 'Not specified')}\n`;
+        csvContent += `Previous Period: ${sanitizeCSVValue(report.period_dates.previous || 'Not specified')}\n`;
       }
       csvContent += "\n";
 
-      // KPI Summary Section
+      // KPI Summary Section with improved headers
       if (kpiData.length > 0) {
-        csvContent += "KPI SUMMARY\n";
+        csvContent += "=== KPI PERFORMANCE SUMMARY ===\n";
         csvContent += Object.keys(kpiData[0]).join(",") + "\n";
 
         kpiData.forEach(row => {
@@ -145,7 +145,7 @@ export default function CSVExporter({
 
       // Data Warnings Section
       if (warningsData.length > 0) {
-        csvContent += "DATA WARNINGS\n";
+        csvContent += "=== DATA QUALITY WARNINGS ===\n";
         csvContent += Object.keys(warningsData[0]).join(",") + "\n";
 
         warningsData.forEach(row => {
@@ -159,7 +159,7 @@ export default function CSVExporter({
 
       // Spend Change Analysis Section
       if (spendAnalysisData.length > 0) {
-        csvContent += "SPEND CHANGE ANALYSIS\n";
+        csvContent += "=== SPEND CHANGE ANALYSIS ===\n";
         csvContent += Object.keys(spendAnalysisData[0]).join(",") + "\n";
 
         spendAnalysisData.forEach(row => {
@@ -173,7 +173,7 @@ export default function CSVExporter({
 
       // Executive Summary Section
       if (report.interpretation) {
-        csvContent += "EXECUTIVE SUMMARY\n";
+        csvContent += "=== EXECUTIVE SUMMARY ===\n";
         csvContent += "Content\n";
         const cleanInterpretation = (report.interpretation || '')
           .replace(/\*\*/g, "") // Remove markdown bold
@@ -185,7 +185,7 @@ export default function CSVExporter({
 
       // Analyst Notes Section
       if (report.analyst_notes) {
-        csvContent += "ANALYST NOTES\n";
+        csvContent += "=== ANALYST NOTES ===\n";
         csvContent += "Notes\n";
         const cleanNotes = (report.analyst_notes || '')
           .replace(/\n/g, " ")
@@ -199,7 +199,7 @@ export default function CSVExporter({
         const forecastingData = report.forecasting_data;
 
         // Overall Trend
-        csvContent += "FORECASTING OVERVIEW\n";
+        csvContent += "=== FORECASTING OVERVIEW ===\n";
         csvContent += "Overall Trend\n";
         csvContent += `"${forecastingData.overall_trend}"\n`;
         csvContent += "\n";
@@ -209,7 +209,7 @@ export default function CSVExporter({
           forecastingData.trend_projections &&
           forecastingData.trend_projections.length > 0
         ) {
-          csvContent += "TREND PROJECTIONS\n";
+          csvContent += "=== TREND PROJECTIONS ===\n";
           csvContent +=
             "Metric,Period (Days),Trend Direction,Growth Rate (%),Confidence,Method,Projected Value 1,Projected Value 2,Projected Value 3\n";
 
@@ -233,16 +233,16 @@ export default function CSVExporter({
 
             csvContent +=
               [
-                projection.metric,
-                projection.period,
-                projection.trend_direction,
-                projection.growth_rate.toFixed(1),
+                projection.metric_name || projection.metric || 'Unknown Metric',
+                projection.period || 'Unknown Period',
+                projection.trend_direction || 'stable',
+                (projection.growth_rate || 0).toFixed(1),
                 projection.confidence >= 0.8
                   ? "High"
                   : projection.confidence >= 0.6
                     ? "Medium"
                     : "Low",
-                (projection.method || '').replace("_", " "),
+                (projection.method || 'moving_average').replace("_", " "),
                 val1,
                 val2,
                 val3,
@@ -258,7 +258,7 @@ export default function CSVExporter({
           forecastingData.industry_benchmarks &&
           forecastingData.industry_benchmarks.length > 0
         ) {
-          csvContent += "INDUSTRY BENCHMARKS\n";
+          csvContent += "=== INDUSTRY BENCHMARKS ===\n";
           csvContent +=
             "Metric,Industry,Current Value,Percentile,Performance Assessment,P25,P50,P75,P90,Recommendations\n";
 
@@ -268,15 +268,15 @@ export default function CSVExporter({
               : "";
             csvContent +=
               [
-                benchmark.metric_name,
-                (benchmark.industry || '').replace("_", " "),
-                benchmark.current_value.toFixed(3),
-                benchmark.percentile.toFixed(0),
-                (benchmark.performance_assessment || '').replace("_", " "),
-                benchmark.benchmark_data.p25.toFixed(3),
-                benchmark.benchmark_data.p50.toFixed(3),
-                benchmark.benchmark_data.p75.toFixed(3),
-                benchmark.benchmark_data.p90.toFixed(3),
+                benchmark.metric_name || 'Unknown Metric',
+                (benchmark.industry || 'unknown').replace("_", " "),
+                (benchmark.current_value || 0).toFixed(3),
+                (benchmark.percentile || 0).toFixed(0),
+                (benchmark.performance_assessment || 'average').replace("_", " "),
+                (benchmark.benchmark_data?.p25 || 0).toFixed(3),
+                (benchmark.benchmark_data?.p50 || 0).toFixed(3),
+                (benchmark.benchmark_data?.p75 || 0).toFixed(3),
+                (benchmark.benchmark_data?.p90 || 0).toFixed(3),
                 recommendations,
               ]
                 .map(value => sanitizeCSVValue(String(value)))
@@ -290,24 +290,24 @@ export default function CSVExporter({
           forecastingData.forecast_insights &&
           forecastingData.forecast_insights.length > 0
         ) {
-          csvContent += "STRATEGIC INSIGHTS\n";
+          csvContent += "=== STRATEGIC INSIGHTS ===\n";
           csvContent +=
             "Insight Type,Title,Description,Impact Level,Confidence\n";
 
           forecastingData.forecast_insights.forEach((insight: any) => {
             csvContent +=
               [
-                (insight.insight_type || '').replace("_", " "),
-                insight.title,
-                insight.description,
-                insight.impact_level || "",
+                (insight.insight_type || insight.type || 'general').replace("_", " "),
+                insight.title || 'Strategic Insight',
+                insight.description || '',
+                insight.impact_level || 'medium',
                 insight.confidence
                   ? insight.confidence >= 0.8
                     ? "High"
                     : insight.confidence >= 0.6
                       ? "Medium"
                       : "Low"
-                  : "",
+                  : "Medium",
               ]
                 .map(value => sanitizeCSVValue(String(value)))
                 .join(",") + "\n";
@@ -320,20 +320,52 @@ export default function CSVExporter({
           forecastingData.growth_opportunities &&
           forecastingData.growth_opportunities.length > 0
         ) {
-          csvContent += "GROWTH OPPORTUNITIES\n";
+          csvContent += "=== GROWTH OPPORTUNITIES ===\n";
           csvContent +=
             "Opportunity Type,Description,Potential Impact,Priority\n";
 
-          forecastingData.growth_opportunities.forEach((opportunity: any) => {
-            csvContent +=
-              [
-                (opportunity.opportunity_type || '').replace("_", " "),
-                opportunity.description,
-                opportunity.potential_impact || "",
-                opportunity.priority || "",
-              ]
-                .map(value => sanitizeCSVValue(String(value)))
-                .join(",") + "\n";
+          // Handle both string array and object array formats
+          const opportunities = Array.isArray(forecastingData.growth_opportunities)
+            ? forecastingData.growth_opportunities
+            : [];
+          
+          opportunities.forEach((opportunity: any, index: number) => {
+            // Handle string format (like "Spend showing strong 13.6% growth potential over 7 day")
+            if (typeof opportunity === 'string') {
+              const parts = opportunity.match(/(\w+)\s+showing\s+strong\s+([\d.]+)%\s+growth\s+potential\s+over\s+(\d+)\s+(\w+)/);
+              if (parts) {
+                csvContent +=
+                  [
+                    'growth opportunity',
+                    opportunity,
+                    `${parts[2]}% over ${parts[3]} ${parts[4]}`,
+                    'high',
+                  ]
+                    .map(value => sanitizeCSVValue(String(value)))
+                    .join(",") + "\n";
+              } else {
+                csvContent +=
+                  [
+                    'growth opportunity',
+                    opportunity,
+                    'positive',
+                    'medium',
+                  ]
+                    .map(value => sanitizeCSVValue(String(value)))
+                    .join(",") + "\n";
+              }
+            } else {
+              // Handle object format
+              csvContent +=
+                [
+                  (opportunity.opportunity_type || 'growth opportunity').replace("_", " "),
+                  opportunity.description || `Opportunity ${index + 1}`,
+                  opportunity.potential_impact || 'positive',
+                  opportunity.priority || 'medium',
+                ]
+                  .map(value => sanitizeCSVValue(String(value)))
+                  .join(",") + "\n";
+            }
           });
           csvContent += "\n";
         }
@@ -343,17 +375,17 @@ export default function CSVExporter({
           forecastingData.danger_zones &&
           forecastingData.danger_zones.length > 0
         ) {
-          csvContent += "DANGER ZONES\n";
+          csvContent += "=== RISK ALERTS & DANGER ZONES ===\n";
           csvContent +=
             "Risk Type,Description,Severity Level,Impact Timeline\n";
 
           forecastingData.danger_zones.forEach((danger: any) => {
             csvContent +=
               [
-                (danger.risk_type || '').replace("_", " "),
-                danger.description,
-                danger.severity_level || "",
-                danger.impact_timeline || "",
+                (danger.risk_type || 'general risk').replace("_", " "),
+                danger.description || 'Risk identified',
+                danger.severity_level || 'medium',
+                danger.impact_timeline || 'unknown',
               ]
                 .map(value => sanitizeCSVValue(String(value)))
                 .join(",") + "\n";
