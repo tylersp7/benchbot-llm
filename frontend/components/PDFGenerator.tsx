@@ -95,7 +95,7 @@ export default function PDFGenerator({
                   (warning: any) => `
                 <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 12px; margin-bottom: 10px;">
                   <div style="font-weight: bold; color: #dc2626; margin-bottom: 4px;">
-                    ${warning.severity.toUpperCase()} - ${warning.type.replace("_", " ").toUpperCase()}
+                    ${(warning.severity || '').toUpperCase()} - ${(warning.type || '').replace("_", " ").toUpperCase()}
                   </div>
                   <div style="color: #7f1d1d;">${warning.message}</div>
                   ${
@@ -239,7 +239,7 @@ export default function PDFGenerator({
                 Executive Summary
               </h2>
               <div style="line-height: 1.6; font-size: 13px;">
-                ${report.interpretation.replace(/\n/g, "<br>").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}
+                ${(report.interpretation || '').replace(/\n/g, "<br>").replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}
               </div>
             </div>
           `
@@ -255,7 +255,7 @@ export default function PDFGenerator({
                 📝 Analyst Notes
               </h2>
               <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 12px; font-size: 13px; line-height: 1.6;">
-                ${report.analyst_notes.replace(/\n/g, "<br>")}
+                ${(report.analyst_notes || '').replace(/\n/g, "<br>")}
               </div>
             </div>
           `
@@ -359,7 +359,7 @@ export default function PDFGenerator({
                         <div style="background: ${benchmark.performance_assessment === "above_average" ? "#dcfce7" : benchmark.performance_assessment === "below_average" ? "#fecaca" : "#f3f4f6"}; 
                                   color: ${benchmark.performance_assessment === "above_average" ? "#166534" : benchmark.performance_assessment === "below_average" ? "#991b1b" : "#374151"}; 
                                   padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: 500;">
-                          ${benchmark.performance_assessment.replace("_", " ")}
+                          ${(benchmark.performance_assessment || '').replace("_", " ")}
                         </div>
                       </div>
                       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -396,7 +396,7 @@ export default function PDFGenerator({
                       (insight: any) => `
                     <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 12px; margin-bottom: 8px; font-size: 12px;">
                       <div style="font-weight: bold; color: #92400e; margin-bottom: 4px;">
-                        ${insight.insight_type.replace("_", " ").toUpperCase()}: ${insight.title}
+                        ${(insight.insight_type || '').replace("_", " ").toUpperCase()}: ${insight.title || ''}
                       </div>
                       <div style="color: #78350f; line-height: 1.4;">
                         ${insight.description}
@@ -441,7 +441,7 @@ export default function PDFGenerator({
                         .map(
                           (opp: any) => `
                         <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 10px; margin-bottom: 6px; font-size: 11px;">
-                          <div style="font-weight: bold; color: #065f46; margin-bottom: 3px;">${opp.opportunity_type.replace("_", " ").toUpperCase()}</div>
+                          <div style="font-weight: bold; color: #065f46; margin-bottom: 3px;">${(opp.opportunity_type || '').replace("_", " ").toUpperCase()}</div>
                           <div style="color: #047857;">${opp.description}</div>
                           ${opp.potential_impact ? `<div style="color: #059669; font-size: 10px; margin-top: 3px;">Impact: <strong>${opp.potential_impact}</strong></div>` : ""}
                         </div>
@@ -463,7 +463,7 @@ export default function PDFGenerator({
                         .map(
                           (danger: any) => `
                         <div style="background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 10px; margin-bottom: 6px; font-size: 11px;">
-                          <div style="font-weight: bold; color: #991b1b; margin-bottom: 3px;">${danger.risk_type.replace("_", " ").toUpperCase()}</div>
+                          <div style="font-weight: bold; color: #991b1b; margin-bottom: 3px;">${(danger.risk_type || '').replace("_", " ").toUpperCase()}</div>
                           <div style="color: #dc2626;">${danger.description}</div>
                           ${danger.severity_level ? `<div style="color: #b91c1c; font-size: 10px; margin-top: 3px;">Severity: <strong>${danger.severity_level}</strong></div>` : ""}
                         </div>
