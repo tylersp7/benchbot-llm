@@ -560,6 +560,10 @@ export default function PDFGenerator({
   const [isGenerating, setIsGenerating] = React.useState(false);
 
   const handleClick = async () => {
+    // FIRST LOG - This should appear immediately when button is clicked
+    console.log("🔴 [PDFGenerator] HANDLE CLICK - Button handler triggered");
+    console.warn("🔴 [PDFGenerator] WARNING LEVEL LOG - Button click detected");
+    
     setIsGenerating(true);
     try {
       await generatePDF();
