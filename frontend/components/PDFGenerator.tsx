@@ -134,19 +134,102 @@ export default function PDFGenerator({
         return false;
       };
       
-      // Helper function to add text with word wrapping
-      const addText = (text: string, fontSize: number = 10, isBold: boolean = false, color: [number, number, number] = [0, 0, 0]) => {
+      // Helper function to add text with word wrapping and better spacing
+      const addText = (text: string, fontSize: number = 10, isBold: boolean = false, color: [number, number, number] = [0, 0, 0], extraSpacing: number = 2) => {
+        // Clean text of problematic Unicode characters and replace with ASCII equivalents
+        const cleanText = text
+          .replace(/[^\x20-\x7E]/g, ' ') // Replace non-ASCII with spaces
+          .replace(/\s+/g, ' ') // Normalize multiple spaces
+          .trim();
+        
         pdf.setFontSize(fontSize);
         pdf.setFont("helvetica", isBold ? "bold" : "normal");
         pdf.setTextColor(color[0], color[1], color[2]);
         
-        const lines = pdf.splitTextToSize(text, usableWidth);
-        const lineHeight = fontSize * 0.3527; // Convert pt to mm
+        const lines = pdf.splitTextToSize(cleanText, usableWidth);
+        const lineHeight = fontSize * 0.4; // Better line height for readability
         
-        checkPageBreak(lines.length * lineHeight);
+        checkPageBreak(lines.length * lineHeight + extraSpacing);
         
         pdf.text(lines, margin, yPosition);
-        yPosition += lines.length * lineHeight + 2;
+        yPosition += lines.length * lineHeight + extraSpacing;
+      };
+
+      // Helper function to add section headers with better styling
+      const addSectionHeader = (title: string, fontSize: number = 16, addLine: boolean = true) => {
+        yPosition += 8; // Add space before section
+        addText(title, fontSize, true, [31, 41, 55], 4);
+        
+        if (addLine) {
+          // Add a subtle line under major headers
+          pdf.setDrawColor(229, 231, 235);
+          pdf.setLineWidth(0.5);
+          pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+          yPosition += 6;
+        }
+      };
+
+      // Helper function to add KPI rows in table format
+      const addKPIRow = (metric: MetricData) => {
+        checkPageBreak(20);
+        
+        const label = sanitizeText(metric.label || 'Unknown Metric');
+        const current = formatValue(label, metric.current);
+        const previous = formatValue(label, metric.previous);
+        
+        let pctChange = "N/A";
+        let trendSymbol = "->";
+        if (metric.pct_change !== null && metric.pct_change !== undefined && typeof metric.pct_change === 'number') {
+          try {
+            pctChange = `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`;
+            trendSymbol = metric.pct_change > 0 ? "↑" : metric.pct_change < 0 ? "↓" : "→";
+          } catch (error) {
+            console.warn('Error formatting percentage change:', error);
+          }
+        }
+        
+        // Create a table-like layout
+        const startY = yPosition;
+        
+        // Metric name (bold)
+        pdf.setFontSize(12);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(31, 41, 55);
+        pdf.text(label, margin, yPosition);
+        yPosition += 5;
+        
+        // Definition (if available)
+        if (metric.definition) {
+          pdf.setFontSize(9);
+          pdf.setFont("helvetica", "normal");
+          pdf.setTextColor(107, 114, 128);
+          const defLines = pdf.splitTextToSize(sanitizeText(metric.definition), usableWidth * 0.7);
+          pdf.text(defLines, margin, yPosition);
+          yPosition += defLines.length * 3.5;
+        }
+        
+        // Values row
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(0, 0, 0);
+        
+        const valuesText = `Current: ${current}  |  Previous: ${previous}  |  Change: ${trendSymbol} ${pctChange}`;
+        pdf.text(valuesText, margin, yPosition);
+        yPosition += 4;
+        
+        // Confidence
+        pdf.setFontSize(8);
+        const confidenceColor = metric.confidence === "low" ? [220, 38, 38] : 
+                               metric.confidence === "medium" ? [217, 119, 6] : [5, 150, 105];
+        pdf.setTextColor(confidenceColor[0], confidenceColor[1], confidenceColor[2]);
+        pdf.text(`Confidence: ${(metric.confidence || 'unknown').toUpperCase()}`, margin, yPosition);
+        
+        yPosition += 8; // Space between metrics
+        
+        // Add subtle separator line
+        pdf.setDrawColor(243, 244, 246);
+        pdf.setLineWidth(0.2);
+        pdf.line(margin, yPosition - 2, pageWidth - margin, yPosition - 2);
       };
       
       // Helper function to format values with proper error handling
@@ -172,24 +255,26 @@ export default function PDFGenerator({
         }
       };
       
-      // Header
+      // Header Section with better formatting
       const clientName = sanitizeText(report.client_name || 'Unknown Client');
       const periodLabel = sanitizeText(report.period_label || '');
       const dataFreshness = sanitizeText(report.data_freshness || '');
       
-      addText(`BenchBot Report for ${clientName}`, 18, true, [31, 41, 55]);
-      addText(`${periodLabel} | ${dataFreshness}`, 12, false, [107, 114, 128]);
+      // Main title
+      addText(`BenchBot Report for ${clientName}`, 20, true, [31, 41, 55], 6);
       
+      // Subtitle
+      addText(`${periodLabel} | ${dataFreshness}`, 12, false, [107, 114, 128], 4);
+      
+      // Period dates
       if (report.period_dates) {
-        addText(`Current: ${sanitizeText(report.period_dates.current)}`, 10, false, [107, 114, 128]);
-        addText(`Previous: ${sanitizeText(report.period_dates.previous)}`, 10, false, [107, 114, 128]);
+        addText(`Current Period: ${sanitizeText(report.period_dates.current)}`, 10, false, [107, 114, 128]);
+        addText(`Previous Period: ${sanitizeText(report.period_dates.previous)}`, 10, false, [107, 114, 128]);
       }
       
-      yPosition += 5;
-      
-      // Data Warnings
+      // Data Warnings Section
       if (report.data_warnings && report.data_warnings.length > 0) {
-        addText("⚠️ Data Quality Warnings", 16, true, [220, 38, 38]);
+        addSectionHeader("WARNING: Data Quality Issues", 16);
         
         report.data_warnings.forEach((warning: any) => {
           const severity = (warning.severity || '').toUpperCase();
@@ -198,14 +283,14 @@ export default function PDFGenerator({
           addText(warning.message, 10, false, [127, 29, 29]);
           
           if (warning.affected_metrics) {
-            addText(`Affects: ${warning.affected_metrics.join(", ")}`, 9, false, [153, 27, 27]);
+            addText(`Affected Metrics: ${warning.affected_metrics.join(", ")}`, 9, false, [153, 27, 27]);
           }
-          yPosition += 3;
+          yPosition += 4;
         });
       }
       
-      // KPI Summary
-      addText("KPI Summary", 16, true, [31, 41, 55]);
+      // KPI Summary Section with improved table layout
+      addSectionHeader("Key Performance Indicators", 18);
       
       if (report.high_level && Array.isArray(report.high_level)) {
         report.high_level.forEach((metric) => {
@@ -214,102 +299,117 @@ export default function PDFGenerator({
             return;
           }
           
-          checkPageBreak(15);
-          
-          const label = sanitizeText(metric.label || 'Unknown Metric');
-          const current = formatValue(label, metric.current);
-          const previous = formatValue(label, metric.previous);
-          
-          let pctChange = "N/A";
-          if (metric.pct_change !== null && metric.pct_change !== undefined && typeof metric.pct_change === 'number') {
-            try {
-              pctChange = `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`;
-            } catch (error) {
-              console.warn('Error formatting percentage change:', error);
-            }
-          }
-          
-          const trend = metric.trend_direction === "up" ? "↑" : 
-                       metric.trend_direction === "down" ? "↓" : "→";
-          
-          addText(label, 11, true);
-          if (metric.definition) {
-            addText(sanitizeText(metric.definition), 9, false, [107, 114, 128]);
-          }
-          addText(`Current: ${current} | Previous: ${previous} | Change: ${trend} ${pctChange}`, 10);
-          addText(`Confidence: ${metric.confidence?.toUpperCase() || 'UNKNOWN'}`, 9, false, [107, 114, 128]);
-          yPosition += 2;
+          addKPIRow(metric);
         });
       }
       
-      // Spend Change Analysis
+      // Spend Change Analysis Section
       if (report.spend_change_analysis && report.spend_change_analysis.length > 0) {
-        yPosition += 5;
-        addText("💡 Why Spend Changed", 16, true, [31, 41, 55]);
+        addSectionHeader("Spend Change Analysis", 16);
         
         report.spend_change_analysis.forEach((reason: any) => {
-          const likelihood = reason.likelihood === "confirmed" ? "✅" : reason.likelihood === "likely" ? "🔵" : "⚪";
-          addText(`${likelihood} ${reason.reason} (${reason.likelihood})`, 11, true, [30, 64, 175]);
+          const likelihood = reason.likelihood === "confirmed" ? "[CONFIRMED]" : 
+                           reason.likelihood === "likely" ? "[LIKELY]" : "[POSSIBLE]";
+          
+          addText(`${likelihood} ${reason.reason}`, 11, true, [30, 64, 175]);
           if (reason.details) {
-            addText(reason.details, 10, false, [30, 64, 175]);
+            addText(`Details: ${reason.details}`, 10, false, [30, 64, 175]);
           }
-          yPosition += 2;
+          yPosition += 4;
         });
       }
       
-      // Executive Summary
+      // Executive Summary Section
       if (report.interpretation) {
-        yPosition += 5;
-        addText("Executive Summary", 16, true, [31, 41, 55]);
-        const cleanInterpretation = (report.interpretation || '').replace(/\*\*(.*?)\*\*/g, '$1');
-        addText(cleanInterpretation, 10);
-        yPosition += 3;
-      }
-      
-      // Analyst Notes
-      if (report.analyst_notes) {
-        yPosition += 5;
-        addText("📝 Analyst Notes", 16, true, [31, 41, 55]);
-        addText(report.analyst_notes, 10);
-        yPosition += 3;
-      }
-      
-      // Forecasting Data
-      if (report.forecasting_data) {
-        yPosition += 5;
-        addText("🔮 Forecasting Insights", 18, true, [31, 41, 55]);
+        addSectionHeader("Executive Summary", 16);
         
-        // Overall trend
+        // Clean and format the interpretation text
+        const cleanInterpretation = (report.interpretation || '')
+          .replace(/\*\*(.*?)\*\*/g, '$1') // Remove markdown bold
+          .replace(/[^\x20-\x7E]/g, ' ') // Replace non-ASCII characters
+          .replace(/\s+/g, ' ') // Normalize spaces
+          .trim();
+        
+        addText(cleanInterpretation, 11, false, [0, 0, 0], 4);
+      }
+      
+      // Analyst Notes Section
+      if (report.analyst_notes) {
+        addSectionHeader("Analyst Notes", 16);
+        
+        // Add background box for analyst notes
+        const notesStartY = yPosition;
+        const cleanNotes = sanitizeText(report.analyst_notes);
+        
+        // Calculate text height for background box
+        const noteLines = pdf.splitTextToSize(cleanNotes, usableWidth - 10);
+        const notesHeight = noteLines.length * 4.4 + 8;
+        
+        checkPageBreak(notesHeight);
+        
+        // Draw background box
+        pdf.setFillColor(255, 251, 235); // Light yellow background
+        pdf.setDrawColor(253, 230, 138); // Yellow border
+        pdf.setLineWidth(0.5);
+        pdf.roundedRect(margin, yPosition - 2, usableWidth, notesHeight, 2, 2, 'FD');
+        
+        yPosition += 4;
+        addText(cleanNotes, 11, false, [0, 0, 0], 4);
+        yPosition += 4;
+      }
+      
+      // Forecasting Data Section
+      if (report.forecasting_data) {
+        addSectionHeader("Forecasting Insights", 18);
+        
+        // Overall trend with visual emphasis
         if (report.forecasting_data.overall_trend) {
           const trend = report.forecasting_data.overall_trend.charAt(0).toUpperCase() + report.forecasting_data.overall_trend.slice(1);
-          addText(`Overall Trend: ${trend}`, 12, true);
+          const trendColor: [number, number, number] = report.forecasting_data.overall_trend === "positive" ? [5, 150, 105] : 
+                                                      report.forecasting_data.overall_trend === "negative" ? [220, 38, 38] : [107, 114, 128];
+          
+          addText(`Overall Market Trend: ${trend}`, 14, true, trendColor, 6);
         }
         
-        // Trend Projections
+        // Trend Projections with better grouping
         if (report.forecasting_data.trend_projections && report.forecasting_data.trend_projections.length > 0) {
-          yPosition += 3;
-          addText(`📈 Trend Projections (${report.forecasting_data.trend_projections.length})`, 14, true, [55, 65, 81]);
+          addSectionHeader(`Trend Projections (${report.forecasting_data.trend_projections.length} metrics)`, 14, false);
           
-          report.forecasting_data.trend_projections.slice(0, 15).forEach((projection: any) => {
-            checkPageBreak(20);
-            
+          // Group projections by metric to avoid repetition
+          const groupedProjections: { [key: string]: any[] } = {};
+          report.forecasting_data.trend_projections.forEach((projection: any) => {
             const metricName = projection.metric_name || projection.metric || 'Unknown Metric';
-            const trendDirection = projection.trend_direction === "increasing" ? "📈" : projection.trend_direction === "decreasing" ? "📉" : "➡️";
-            const period = (projection.period || '').replace('_day', ' day');
-            const growthRate = (projection.growth_rate || 0) > 0 ? "+" : "";
-            const confidence = (projection.confidence || 0) >= 0.8 ? "High" : (projection.confidence || 0) >= 0.6 ? "Medium" : "Low";
-            
-            addText(`${trendDirection} ${metricName}`, 11, true);
-            addText(`Period: ${period} | Growth Rate: ${growthRate}${(projection.growth_rate || 0).toFixed(1)}%`, 10);
-            addText(`Method: ${(projection.method || 'moving_average').replace('_', ' ')} | Confidence: ${confidence}`, 10);
-            
-            if (projection.projected_values && projection.projected_values.length > 0) {
-              const values = projection.projected_values.slice(0, 3).map((val: any) => 
-                typeof val === "number" ? val.toFixed(2) : val
-              ).join(", ");
-              addText(`Projected Values: ${values}`, 9, false, [107, 114, 128]);
+            if (!groupedProjections[metricName]) {
+              groupedProjections[metricName] = [];
             }
-            yPosition += 3;
+            groupedProjections[metricName].push(projection);
+          });
+          
+          // Display only meaningful projections (skip zero growth)
+          Object.entries(groupedProjections).forEach(([metricName, projections]) => {
+            const meaningfulProjections = projections.filter(p => 
+              Math.abs(p.growth_rate || 0) > 0.1 && (p.confidence || 0) > 0.3
+            );
+            
+            if (meaningfulProjections.length > 0) {
+              checkPageBreak(25);
+              
+              // Metric name
+              addText(sanitizeText(metricName), 12, true, [31, 41, 55]);
+              
+              meaningfulProjections.forEach((projection: any) => {
+                const period = (projection.period || '').replace('_day', ' day');
+                const growthRate = projection.growth_rate || 0;
+                const growthText = growthRate > 0 ? `+${growthRate.toFixed(1)}%` : `${growthRate.toFixed(1)}%`;
+                const confidence = (projection.confidence || 0) >= 0.8 ? "High" : (projection.confidence || 0) >= 0.6 ? "Medium" : "Low";
+                const trendSymbol = growthRate > 5 ? "↗" : growthRate < -5 ? "↘" : "→";
+                
+                const projectionText = `${trendSymbol} ${period}: ${growthText} growth (${confidence} confidence)`;
+                addText(projectionText, 10, false, growthRate > 0 ? [5, 150, 105] : [220, 38, 38]);
+              });
+              
+              yPosition += 4;
+            }
           });
         }
         
@@ -358,22 +458,78 @@ export default function PDFGenerator({
           });
         }
         
+        // Industry Benchmarks
+        if (report.forecasting_data.industry_benchmarks && report.forecasting_data.industry_benchmarks.length > 0) {
+          addSectionHeader(`Industry Benchmarks (${report.forecasting_data.industry_benchmarks.length})`, 14, false);
+          
+          report.forecasting_data.industry_benchmarks.forEach((benchmark: any) => {
+            checkPageBreak(15);
+            
+            const metricName = sanitizeText(benchmark.metric_name || 'Unknown Metric');
+            const assessment = (benchmark.performance_assessment || '').replace("_", " ");
+            const currentValue = (benchmark.current_value || 0).toFixed(3);
+            const percentile = Math.round(benchmark.percentile || 0);
+            
+            // Metric name and assessment
+            const assessmentColor: [number, number, number] = assessment.includes("above") ? [5, 150, 105] : 
+                                                            assessment.includes("below") ? [220, 38, 38] : [107, 114, 128];
+            
+            addText(`${metricName} - ${assessment.toUpperCase()}`, 12, true, assessmentColor);
+            addText(`Your Value: ${currentValue} (${percentile}th percentile)`, 10);
+            
+            if (benchmark.benchmark_data) {
+              const p25 = (benchmark.benchmark_data.p25 || 0).toFixed(3);
+              const p75 = (benchmark.benchmark_data.p75 || 0).toFixed(3);
+              addText(`Industry Range: 25th percentile: ${p25}, 75th percentile: ${p75}`, 9, false, [107, 114, 128]);
+            }
+            yPosition += 4;
+          });
+        }
+
+        // Strategic Insights
+        if (report.forecasting_data.forecast_insights && report.forecasting_data.forecast_insights.length > 0) {
+          addSectionHeader(`Strategic Insights (${report.forecasting_data.forecast_insights.length})`, 14, false);
+          
+          report.forecasting_data.forecast_insights.forEach((insight: any) => {
+            checkPageBreak(15);
+            
+            const insightType = (insight.insight_type || '').replace("_", " ").toUpperCase();
+            const title = sanitizeText(insight.title || '');
+            
+            addText(`${insightType}: ${title}`, 12, true, [146, 64, 14]);
+            addText(sanitizeText(insight.description), 10, false, [120, 53, 15]);
+            
+            if (insight.impact_level) {
+              addText(`Impact Level: ${insight.impact_level.toUpperCase()}`, 9, false, [161, 98, 7]);
+            }
+            yPosition += 4;
+          });
+        }
+        
         // Growth Opportunities
         if (report.forecasting_data.growth_opportunities && report.forecasting_data.growth_opportunities.length > 0) {
-          yPosition += 3;
-          addText("✅ Growth Opportunities", 14, true, [5, 150, 105]);
+          addSectionHeader("Growth Opportunities", 14, false);
           
-          report.forecasting_data.growth_opportunities.forEach((opp: any) => {
-            checkPageBreak(10);
+          report.forecasting_data.growth_opportunities.slice(0, 10).forEach((opp: any) => {
+            checkPageBreak(8);
             
             if (typeof opp === 'string') {
-              addText(`🚀 ${opp}`, 10, false, [4, 120, 87]);
+              // Parse growth opportunity strings like "Spend showing strong 13.6% growth potential over 7 day"
+              const match = opp.match(/(\w+)\s+showing\s+strong\s+([\d.]+)%\s+growth\s+potential\s+over\s+(\d+)\s+(\w+)/);
+              if (match) {
+                const [, metric, rate, period, unit] = match;
+                addText(`+ ${metric}: ${rate}% growth potential (${period} ${unit} forecast)`, 10, false, [4, 120, 87]);
+              } else {
+                addText(`+ ${sanitizeText(opp)}`, 10, false, [4, 120, 87]);
+              }
             } else {
-              const oppType = (opp.opportunity_type || 'growth opportunity').replace("_", " ").toUpperCase();
-              addText(`🚀 ${oppType}`, 11, true, [6, 95, 70]);
-              addText(opp.description || 'Growth potential identified', 10, false, [4, 120, 87]);
+              const oppType = (opp.opportunity_type || 'Growth Opportunity').replace("_", " ");
+              addText(`+ ${oppType}`, 11, true, [6, 95, 70]);
+              if (opp.description) {
+                addText(`  ${sanitizeText(opp.description)}`, 10, false, [4, 120, 87]);
+              }
               if (opp.potential_impact) {
-                addText(`Impact: ${opp.potential_impact}`, 9, false, [5, 150, 105]);
+                addText(`  Impact: ${opp.potential_impact}`, 9, false, [5, 150, 105]);
               }
             }
             yPosition += 2;
@@ -382,20 +538,19 @@ export default function PDFGenerator({
         
         // Danger Zones
         if (report.forecasting_data.danger_zones && report.forecasting_data.danger_zones.length > 0) {
-          yPosition += 3;
-          addText("⚠️ Danger Zones", 14, true, [220, 38, 38]);
+          addSectionHeader("Risk Alerts", 14, false);
           
           report.forecasting_data.danger_zones.forEach((danger: any) => {
             checkPageBreak(10);
             
-            const riskType = (danger.risk_type || '').replace("_", " ").toUpperCase();
-            addText(riskType, 11, true, [153, 27, 27]);
-            addText(danger.description, 10, false, [220, 38, 38]);
+            const riskType = (danger.risk_type || 'Risk').replace("_", " ").toUpperCase();
+            addText(`⚠ ${riskType}`, 11, true, [153, 27, 27]);
+            addText(sanitizeText(danger.description), 10, false, [220, 38, 38]);
             
             if (danger.severity_level) {
-              addText(`Severity: ${danger.severity_level}`, 9, false, [185, 28, 28]);
+              addText(`Severity Level: ${danger.severity_level.toUpperCase()}`, 9, true, [185, 28, 28]);
             }
-            yPosition += 2;
+            yPosition += 4;
           });
         }
       }
