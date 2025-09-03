@@ -300,7 +300,7 @@ test.describe("BenchBot User Workflows", () => {
   test.describe("Complete Report Generation Workflow", () => {
     test("user can upload CSV and generate comprehensive report", async () => {
       // Navigate to upload page
-      await page.goto("/upload");
+      await page.goto("/");
 
       // Verify page loaded correctly
       await expect(page.locator("h1")).toContainText("Upload CSV");
@@ -392,7 +392,7 @@ test.describe("BenchBot User Workflows", () => {
     });
 
     test("user can enable forecasting and see advanced insights", async () => {
-      await page.goto("/upload");
+      await page.goto("/");
 
       // Fill in basic information
       await page.fill(
@@ -465,7 +465,7 @@ test.describe("BenchBot User Workflows", () => {
         });
       });
 
-      await page.goto("/upload");
+      await page.goto("/");
 
       // Upload invalid file
       await page.setInputFiles('input[type="file"]', {
@@ -497,7 +497,7 @@ test.describe("BenchBot User Workflows", () => {
         await route.abort("failed");
       });
 
-      await page.goto("/upload");
+      await page.goto("/");
 
       await page.setInputFiles('input[type="file"]', {
         name: "test.csv",
@@ -519,7 +519,7 @@ test.describe("BenchBot User Workflows", () => {
 
   test.describe("User Interface and Experience", () => {
     test("provides clear visual feedback during upload process", async () => {
-      await page.goto("/upload");
+      await page.goto("/");
 
       // Test drag and drop visual states
       const dropzone = page.locator('[data-testid="file-dropzone"]');
@@ -542,7 +542,7 @@ test.describe("BenchBot User Workflows", () => {
     });
 
     test("maintains form state during report generation", async () => {
-      await page.goto("/upload");
+      await page.goto("/");
 
       // Fill form
       await page.fill('input[placeholder="Client name"]', "State Test Client");
@@ -596,7 +596,7 @@ test.describe("BenchBot User Workflows", () => {
         });
       });
 
-      await page.goto("/upload");
+      await page.goto("/");
 
       await page.setInputFiles('input[type="file"]', {
         name: "progress-test.csv",
@@ -632,7 +632,7 @@ test.describe("BenchBot User Workflows", () => {
       // Switch to mobile viewport
       await page.setViewportSize({ width: 375, height: 667 });
 
-      await page.goto("/upload");
+      await page.goto("/");
 
       // Verify mobile layout
       await expect(page.locator('h1:has-text("Upload CSV")')).toBeVisible();
@@ -686,7 +686,7 @@ test.describe("BenchBot User Workflows", () => {
 
       const largeCsvContent = [headers, ...rows].join("\n");
 
-      await page.goto("/upload");
+      await page.goto("/");
 
       const startTime = Date.now();
 
@@ -716,7 +716,7 @@ test.describe("BenchBot User Workflows", () => {
 
   test.describe("Data Export Functionality", () => {
     test("PDF and CSV export buttons are functional", async () => {
-      await page.goto("/upload");
+      await page.goto("/");
 
       await page.setInputFiles('input[type="file"]', {
         name: "export-test.csv",
