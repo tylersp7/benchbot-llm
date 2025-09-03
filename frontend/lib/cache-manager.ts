@@ -13,7 +13,7 @@
  * - LRU eviction for memory management
  */
 
-import crypto from "crypto";
+import { createHash } from "crypto";
 
 // Cache configuration
 export const CACHE_CONFIG = {
@@ -415,8 +415,7 @@ export class CacheKeyGenerator {
       .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
       .join("&");
 
-    const hash = crypto
-      .createHash("sha256")
+    const hash = createHash("sha256")
       .update(paramString)
       .digest("hex")
       .substring(0, 8);
@@ -438,8 +437,7 @@ export class CacheKeyGenerator {
    * Generate cache key for CSV processing
    */
   static forCSV(fileContent: string): string {
-    const hash = crypto
-      .createHash("sha256")
+    const hash = createHash("sha256")
       .update(fileContent)
       .digest("hex")
       .substring(0, 16);

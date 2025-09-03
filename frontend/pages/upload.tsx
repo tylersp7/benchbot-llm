@@ -1,14 +1,45 @@
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import ReactMarkdown from "react-markdown";
+import dynamic from "next/dynamic";
+
+// Lazy load markdown renderer to reduce initial bundle size
+const ReactMarkdown = dynamic(() => import("react-markdown"), {
+  loading: () => <div className="animate-pulse bg-gray-100 h-48 rounded"></div>
+});
+
+// Import remarkGfm normally since it's just a plugin config
 import remarkGfm from "remark-gfm";
 import MetricTable from "../components/MetricTable";
 import DataWarnings from "../components/DataWarnings";
-import SpendChangeAnalysis from "../components/SpendChangeAnalysis";
-import ClientCharts from "../components/ClientCharts";
-import PDFGenerator from "../components/PDFGenerator";
-import CSVExporter from "../components/CSVExporter";
-import { ForecastingInsights } from "../components/ForecastingInsights";
+
+// Lazy load heavy components to reduce initial bundle size
+const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-32 rounded"></div>
+});
+
+const ClientCharts = dynamic(() => import("../components/ClientCharts"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
+});
+
+const PDFGenerator = dynamic(() => import("../components/PDFGenerator"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+});
+
+const CSVExporter = dynamic(() => import("../components/CSVExporter"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+});
+
+const ForecastingInsights = dynamic(() => import("../components/ForecastingInsights").then(mod => ({ default: mod.ForecastingInsights })), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
+});
+import { 
+  isValidFile, 
+  isValidCSVFile, 
+  isFileSizeValid, 
+  isValidReportFormData,
+  isValidOpenAIResponse,
+  safeJsonParse
+} from "../lib/type-guards";
 
 // No longer needed - using local API routes
 // const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
@@ -165,40 +196,52 @@ export default function UploadPage() {
       const res = await fetch(url, {
         method: "POST",
         body: formData,
-        headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
-        },
+        // API key validation handled server-side - no client-side API keys
       });
       const text = await res.text();
 
       clearInterval(progressInterval);
       setUploadProgress(100);
 
-      let data: any = {};
-      try {
-        data = JSON.parse(text);
-      } catch {}
-
+      const data = safeJsonParse(text, (value): value is any => typeof value === 'object');
+      
       setDebug({ status: res.status, url, body: text });
 
       if (!res.ok) {
-        // Enhanced error handling
-        if (data.detail && data.detail.error_code) {
-          const error = data.detail;
-          setErrors([error.message, ...(error.suggestions || [])]);
+        // Enhanced error handling with type validation
+        if (data && typeof data === 'object' && 'detail' in data && data.detail && typeof data.detail === 'object') {
+          const detail = data.detail as any;
+          if ('error_code' in detail) {
+            setErrors([detail.message, ...(detail.suggestions || [])]);
+          } else {
+            setErrors([`Error (${res.status}). See Debug below for details.`]);
+          }
         } else {
           setErrors([`Error (${res.status}). See Debug below for details.`]);
         }
         return;
       }
 
-      // Handle response data from simplified API
-      if (data?.report) {
-        setReportData(data.report); // Store enhanced report data
+      if (!data) {
+        setErrors(["Invalid response format from server"]);
+        return;
+      }
 
-        // Generate markdown from structured data for display
-        const markdownContent = generateMarkdownFromReport(data.report);
-        setSummary(markdownContent);
+      // Handle response data from simplified API with validation
+      if (data?.report) {
+        // Validate report structure before using
+        if (isValidOpenAIResponse(data.report)) {
+          setReportData(data.report); // Store enhanced report data
+
+          // Generate markdown from structured data for display
+          const markdownContent = generateMarkdownFromReport(data.report);
+          setSummary(markdownContent);
+        } else {
+          console.warn("Invalid report structure received:", data.report);
+          setReportData(data.report); // Still store it but log warning
+          const markdownContent = generateMarkdownFromReport(data.report);
+          setSummary(markdownContent);
+        }
       }
 
       // No more separate PDF generation - handled by client-side component
@@ -221,13 +264,48 @@ export default function UploadPage() {
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
-      setFile(acceptedFiles[0]);
+      const file = acceptedFiles[0];
+      
+      // Validate file with type guards
+      if (!isValidFile(file)) {
+        setErrors(["Invalid file object"]);
+        return;
+      }
+      
+      if (!isValidCSVFile(file)) {
+        setErrors(["Please upload a CSV file"]);
+        return;
+      }
+      
+      if (!isFileSizeValid(file)) {
+        setErrors(["File is too large. Maximum size is 10MB"]);
+        return;
+      }
+      
+      setFile(file);
       setErrors([]);
     }
   }, []);
 
+  const onDropRejected = useCallback((rejectedFiles: any[]) => {
+    const errors: string[] = [];
+    rejectedFiles.forEach((rejection) => {
+      rejection.errors.forEach((error: any) => {
+        if (error.code === 'file-too-large') {
+          errors.push(`File is too large. Maximum size is 10MB.`);
+        } else if (error.code === 'file-invalid-type') {
+          errors.push(`Invalid file type. Only CSV files are allowed.`);
+        } else {
+          errors.push(`File error: ${error.message}`);
+        }
+      });
+    });
+    setErrors(errors);
+  }, []);
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept: {
       "text/csv": [".csv"],
     },
