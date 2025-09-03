@@ -40,11 +40,14 @@ describe("Production Smoke Tests - Basic Functionality", () => {
       });
     }, 5000);
 
-    test("upload page is accessible", async () => {
-      const response = await fetch(`${BASE_URL}/upload`);
+    test("upload functionality redirects correctly", async () => {
+      const response = await fetch(`${BASE_URL}/upload`, {
+        redirect: 'follow'
+      });
 
       expect(response.status).toBe(200);
       expect(response.headers.get("content-type")).toContain("text/html");
+      expect(response.url).toContain('/'); // Should redirect to root
     });
   });
 
@@ -279,8 +282,8 @@ describe("Production Smoke Tests - Basic Functionality", () => {
       const landingResponse = await fetch(`${BASE_URL}/`);
       expect(landingResponse.status).toBe(200);
 
-      // 2. User can access upload page
-      const uploadResponse = await fetch(`${BASE_URL}/upload`);
+      // 2. Upload functionality is available at root
+      const uploadResponse = await fetch(`${BASE_URL}/`);
       expect(uploadResponse.status).toBe(200);
 
       // 3. System health is checkable

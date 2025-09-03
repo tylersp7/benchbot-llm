@@ -172,8 +172,8 @@ global.productionUtils = {
       timeout: 10000,
     },
     {
-      name: "upload-page-accessibility",
-      endpoint: "/upload",
+      name: "upload-functionality-accessibility",
+      endpoint: "/",
       method: "GET",
       expectedStatus: [200],
       timeout: 10000,

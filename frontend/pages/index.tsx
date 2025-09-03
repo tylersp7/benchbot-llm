@@ -1,101 +1,346 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import Head from "next/head";
-import Papa from "papaparse";
+import { useDropzone } from "react-dropzone";
+import dynamic from "next/dynamic";
+
+// Lazy load markdown renderer and components to reduce initial bundle size
+const ReactMarkdown = dynamic(() => import("react-markdown"), {
+  loading: () => <div className="animate-pulse bg-gray-100 h-48 rounded"></div>
+});
+
+import remarkGfm from "remark-gfm";
+import MetricTable from "../components/MetricTable";
+import DataWarnings from "../components/DataWarnings";
+
+// Lazy load heavy components to reduce initial bundle size
+const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-32 rounded"></div>
+});
+
+const ClientCharts = dynamic(() => import("../components/ClientCharts"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
+});
+
+const PDFGenerator = dynamic(() => import("../components/PDFGenerator"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+});
+
+const CSVExporter = dynamic(() => import("../components/CSVExporter"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+});
+
+const ForecastingInsights = dynamic(() => import("../components/ForecastingInsights").then(mod => ({ default: mod.ForecastingInsights })), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
+});
+
+import { 
+  isValidFile, 
+  isValidCSVFile, 
+  isFileSizeValid, 
+  isValidOpenAIResponse,
+  safeJsonParse
+} from "../lib/type-guards";
+
+// Helper function to generate markdown from structured report data
+function generateMarkdownFromReport(report: any): string {
+  const lines: string[] = [];
+
+  // Title and header
+  lines.push(`# BenchBot Report for ${report.client_name}`);
+  lines.push("");
+  lines.push(`**Period:** ${report.period_label}`);
+
+  if (report.period_dates) {
+    lines.push(`**Current Period:** ${report.period_dates.current}`);
+    lines.push(`**Previous Period:** ${report.period_dates.previous}`);
+  }
+
+  if (report.timezone) {
+    lines.push(`**Timezone:** ${report.timezone}`);
+  }
+
+  if (report.data_freshness) {
+    lines.push(`*${report.data_freshness}*`);
+  }
+
+  lines.push("");
+
+  // Data warnings section
+  if (report.data_warnings && report.data_warnings.length > 0) {
+    lines.push("## ⚠️ Data Quality Warnings");
+    lines.push("");
+    report.data_warnings.forEach((warning: any) => {
+      const emoji =
+        warning.severity === "high"
+          ? "🔴"
+          : warning.severity === "medium"
+            ? "🟡"
+            : "🟢";
+      lines.push(`${emoji} **${warning.message}**`);
+      if (warning.affected_metrics && warning.affected_metrics.length > 0) {
+        lines.push(`   *Affects: ${warning.affected_metrics.join(", ")}*`);
+      }
+    });
+    lines.push("");
+  }
+
+  // Executive Summary
+  if (report.interpretation) {
+    lines.push("## Executive Summary");
+    lines.push("");
+    lines.push(report.interpretation);
+    lines.push("");
+  }
+
+  // Spend change analysis
+  if (report.spend_change_analysis && report.spend_change_analysis.length > 0) {
+    lines.push("## 💡 Why Spend Changed");
+    lines.push("");
+    report.spend_change_analysis.forEach((reason: any) => {
+      const emoji =
+        reason.likelihood === "confirmed"
+          ? "✅"
+          : reason.likelihood === "likely"
+            ? "🔵"
+            : "⚪";
+      lines.push(`${emoji} **${reason.reason}** (${reason.likelihood})`);
+      if (reason.details) {
+        lines.push(`   *${reason.details}*`);
+      }
+    });
+    lines.push("");
+  }
+
+  // Charts placeholder
+  lines.push("## 📊 Performance Charts");
+  lines.push("");
+  lines.push("*Interactive charts are displayed above this section.*");
+  lines.push("");
+
+  // Analyst notes
+  if (report.analyst_notes) {
+    lines.push("## 📝 Analyst Notes");
+    lines.push("");
+    lines.push(report.analyst_notes);
+    lines.push("");
+  }
+
+  return lines.join("\n");
+}
+
+const RANK_OPTIONS = [
+  { value: "spend", label: "Spend (desc)" },
+  { value: "conversions", label: "Conversions (desc)" },
+  { value: "leads", label: "Leads (desc)" },
+  { value: "clicks", label: "Clicks (desc)" },
+  { value: "impressions", label: "Impressions (desc)" },
+  { value: "ctr", label: "CTR (desc)" },
+  { value: "cvr", label: "CVR (desc)" },
+  { value: "cpl", label: "CPL (asc)" },
+  { value: "cpa", label: "CPA (asc)" },
+];
 
 /**
- * Simplified BenchBot Landing Page
+ * Unified BenchBot Homepage
  *
  * REASONING:
- * Complete redesign focusing on the core value proposition:
- * "From CSV to Client Report in 60 Seconds"
+ * Combines landing page marketing with full upload functionality
+ * for seamless user experience from discovery to report generation.
  *
  * DESIGN DECISIONS:
- * - No authentication (API key only)
- * - Direct CSV upload and processing
- * - Email delivery instead of PDF download
- * - Clear pricing: $5 per report
+ * - Progressive disclosure: Landing → Upload → Report → Downloads
+ * - Preserves all advanced features from upload page
+ * - Maintains performance with dynamic imports
+ * - Single page experience with conditional sections
+ * - API key validation and purchase flow integrated
  */
 
-export default function SimplifiedHome() {
+export default function UnifiedHomepage() {
+  // Landing page state
   const [apiKey, setApiKey] = useState("");
-  const [email, setEmail] = useState("");
-  const [clientName, setClientName] = useState("");
-  const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
   const [showDemo, setShowDemo] = useState(false);
+  
+  // Upload functionality state (from upload.tsx)
+  const [file, setFile] = useState<File | null>(null);
+  const [clientName, setClientName] = useState("Acme Co");
+  const [topChannels, setTopChannels] = useState<number>(3);
+  const [rankBy, setRankBy] = useState<string>("spend");
+  const [analystNotes, setAnalystNotes] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [summary, setSummary] = useState<string | null>(null); // markdown
+  const [debug, setDebug] = useState<any>(null);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [reportData, setReportData] = useState<any>(null); // Full enhanced report data
+  const [rawData, setRawData] = useState<any[]>([]); // Raw CSV data for charts
+  
+  // Forecasting options
+  const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
+  const [industry, setIndustry] = useState<string>("b2b_saas");
+  
+  // UI State for progressive disclosure
+  const [currentSection, setCurrentSection] = useState<'landing' | 'upload' | 'results'>('landing');
 
-  // Parse CSV and generate report
-  const handleGenerateReport = async () => {
+  // Enhanced upload handler from upload.tsx
+  const handleUpload = async () => {
+    if (!file) return;
+
+    // Reset state
     setLoading(true);
-    setError("");
-    setSuccess(false);
+    setSummary(null);
+    setDebug(null);
+    setErrors([]);
+    setUploadProgress(0);
+    setReportData(null);
+    setRawData([]);
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("client_name", clientName || "Test Client");
+    if (analystNotes) {
+      formData.append("analyst_notes", analystNotes);
+    }
+
+    // Add forecasting options to form data
+    formData.append("enable_forecasting", enableForecasting.toString());
+    formData.append("industry", industry);
 
     try {
-      // Parse CSV file
-      const csvData = await new Promise((resolve, reject) => {
-        Papa.parse(csvFile!, {
-          header: true,
-          complete: results => resolve(results.data),
-          error: err => reject(err),
-        });
-      });
+      // Use local Vercel API route instead of external backend
+      const url = `/api/generate-report`;
 
-      // Generate report via API
-      const reportResponse = await fetch("/api/generate-report-json", {
+      // Simulate upload progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => Math.min(prev + Math.random() * 30, 90));
+      }, 200);
+
+      const res = await fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          csvData,
-          clientName: clientName || "Client",
-          email,
-        }),
+        body: formData,
+        // API key validation handled server-side - no client-side API keys
       });
+      const text = await res.text();
 
-      if (!reportResponse.ok) {
-        const errorData = await reportResponse.json();
-        throw new Error(
-          errorData.error ||
-            `Failed to generate report (${reportResponse.status})`
-        );
+      clearInterval(progressInterval);
+      setUploadProgress(100);
+
+      const data = safeJsonParse(text, (value): value is any => typeof value === 'object');
+      
+      setDebug({ status: res.status, url, body: text });
+
+      if (!res.ok) {
+        // Enhanced error handling with type validation
+        if (data && typeof data === 'object' && 'detail' in data && data.detail && typeof data.detail === 'object') {
+          const detail = data.detail as any;
+          if ('error_code' in detail) {
+            setErrors([detail.message, ...(detail.suggestions || [])]);
+          } else {
+            setErrors([`Error (${res.status}). See Debug below for details.`]);
+          }
+        } else {
+          setErrors([`Error (${res.status}). See Debug below for details.`]);
+        }
+        return;
       }
 
-      const { report } = await reportResponse.json();
-
-      // Send email with report
-      const emailResponse = await fetch("/api/send-email", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          to: email,
-          report,
-          sendCopy: true,
-        }),
-      });
-
-      if (!emailResponse.ok) {
-        throw new Error("Failed to send email");
+      if (!data) {
+        setErrors(["Invalid response format from server"]);
+        return;
       }
 
-      setSuccess(true);
-      // Reset form
-      setTimeout(() => {
-        setCsvFile(null);
-        setClientName("");
-        setEmail("");
-      }, 3000);
-    } catch (err) {
-      setError(err.message || "Something went wrong");
+      // Handle response data from simplified API with validation
+      if (data?.report) {
+        // Validate report structure before using
+        if (isValidOpenAIResponse(data.report)) {
+          setReportData(data.report); // Store enhanced report data
+
+          // Generate markdown from structured data for display
+          const markdownContent = generateMarkdownFromReport(data.report);
+          setSummary(markdownContent);
+        } else {
+          console.warn("Invalid report structure received:", data.report);
+          setReportData(data.report); // Still store it but log warning
+          const markdownContent = generateMarkdownFromReport(data.report);
+          setSummary(markdownContent);
+        }
+      }
+
+      // Extract raw data for charts
+      if (data?.rawData) {
+        setRawData(data.rawData); // Store raw data for client-side charts
+      }
+      
+      // Move to results section
+      setCurrentSection('results');
+    } catch (e) {
+      console.error(e);
+      setErrors([
+        "Network error generating report. Please check your connection and try again.",
+      ]);
     } finally {
       setLoading(false);
+      setUploadProgress(0);
     }
   };
+
+  // Handler to move from landing to upload section
+  const handleProceedToUpload = () => {
+    if (apiKey.trim()) {
+      setCurrentSection('upload');
+    }
+  };
+
+  // Dropzone handlers from upload.tsx
+  const onDrop = useCallback((acceptedFiles: File[]) => {
+    if (acceptedFiles.length > 0) {
+      const file = acceptedFiles[0];
+      
+      // Validate file with type guards
+      if (!isValidFile(file)) {
+        setErrors(["Invalid file object"]);
+        return;
+      }
+      
+      if (!isValidCSVFile(file)) {
+        setErrors(["Please upload a CSV file"]);
+        return;
+      }
+      
+      if (!isFileSizeValid(file)) {
+        setErrors(["File is too large. Maximum size is 10MB"]);
+        return;
+      }
+      
+      setFile(file);
+      setErrors([]);
+    }
+  }, []);
+
+  const onDropRejected = useCallback((rejectedFiles: any[]) => {
+    const errors: string[] = [];
+    rejectedFiles.forEach((rejection) => {
+      rejection.errors.forEach((error: any) => {
+        if (error.code === 'file-too-large') {
+          errors.push(`File is too large. Maximum size is 10MB.`);
+        } else if (error.code === 'file-invalid-type') {
+          errors.push(`Invalid file type. Only CSV files are allowed.`);
+        } else {
+          errors.push(`File error: ${error.message}`);
+        }
+      });
+    });
+    setErrors(errors);
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    onDropRejected,
+    accept: {
+      "text/csv": [".csv"],
+    },
+    multiple: false,
+    maxSize: 10 * 1024 * 1024, // 10MB
+  });
 
   return (
     <>
@@ -144,8 +389,9 @@ export default function SimplifiedHome() {
           </div>
         </header>
 
-        {/* Hero Section */}
-        <section className="mx-auto max-w-4xl px-6 py-16 text-center">
+        {/* Landing Section - Show when no API key or section is 'landing' */}
+        {currentSection === 'landing' && (
+          <section className="mx-auto max-w-4xl px-6 py-16 text-center">
           <h1 className="mb-6 text-5xl font-bold text-gray-900">
             From CSV to Client Report
             <br />
@@ -179,29 +425,20 @@ export default function SimplifiedHome() {
               <p className="text-sm text-gray-600">Pass cost to clients</p>
             </div>
           </div>
-        </section>
-
-        {/* Report Generator */}
-        <section className="mx-auto max-w-2xl px-6 py-12">
-          <div className="rounded-2xl bg-white p-8 shadow-xl">
-            <h2 className="mb-6 text-center text-2xl font-bold">
-              Generate Your Report
-            </h2>
-
-            {/* Step 1: API Key */}
-            <div className="mb-6">
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Step 1: Enter Your API Key
-              </label>
+          
+          {/* API Key Input */}
+          <div className="mx-auto max-w-md">
+            <div className="mb-6 rounded-2xl bg-white p-6 shadow-xl">
+              <h2 className="mb-4 text-xl font-bold">Get Started</h2>
               <input
                 type="text"
-                placeholder="Your API key (get one for $5/report)"
+                placeholder="Enter your API key"
                 value={apiKey}
                 onChange={e => setApiKey(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500"
+                className="mb-4 w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500"
               />
               {!apiKey && (
-                <p className="mt-2 text-sm text-gray-500">
+                <p className="mb-4 text-sm text-gray-500">
                   Don't have an API key?{" "}
                   <a
                     href="https://buy.stripe.com/test_8wM03z4gN0Zd7IcaEE"
@@ -213,186 +450,323 @@ export default function SimplifiedHome() {
                   </a>
                 </p>
               )}
+              <button
+                onClick={handleProceedToUpload}
+                disabled={!apiKey.trim()}
+                className={`w-full rounded-lg py-3 font-semibold transition-all ${
+                  !apiKey.trim()
+                    ? "cursor-not-allowed bg-gray-300 text-gray-500"
+                    : "transform bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:scale-[1.02] hover:from-indigo-700 hover:to-purple-700"
+                }`}
+              >
+                Continue to Upload
+              </button>
             </div>
+          </div>
+          </section>
+        )}
 
-            {/* Step 2: Client Info */}
-            <div className="mb-6">
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Step 2: Client Information
-              </label>
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  placeholder="Client name (e.g., Acme Corp)"
-                  value={clientName}
-                  onChange={e => setClientName(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:ring-2 focus:ring-indigo-500"
-                />
-                <input
-                  type="email"
-                  placeholder="Email to send report"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-            </div>
-
-            {/* Step 3: CSV Upload */}
-            <div className="mb-8">
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Step 3: Upload Marketing Data (CSV)
-              </label>
-              <div className="relative">
-                <input
-                  type="file"
-                  accept=".csv"
-                  onChange={e => setCsvFile(e.target.files?.[0] || null)}
-                  className="hidden"
-                  id="csv-upload"
-                />
-                <label
-                  htmlFor="csv-upload"
-                  className="flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 transition-colors hover:border-indigo-500"
+        {/* Upload Section - Show when API key entered */}
+        {currentSection === 'upload' && (
+          <div className="mx-auto max-w-7xl space-y-4 p-6">
+            {/* Form Section - Constrained Width */}
+            <div className="mx-auto max-w-2xl space-y-4">
+              <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-bold">Upload CSV</h1>
+                <button
+                  onClick={() => setCurrentSection('landing')}
+                  className="text-sm text-gray-600 hover:text-gray-900"
                 >
-                  {csvFile ? (
-                    <>
-                      <svg
-                        className="mb-2 h-8 w-8 text-green-500"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+                  ← Back
+                </button>
+              </div>
+
+              <input
+                type="text"
+                className="w-full rounded border p-2"
+                placeholder="Client name"
+                value={clientName}
+                onChange={e => setClientName(e.target.value)}
+              />
+
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="text-sm text-gray-700">Top channels:</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={topChannels}
+                  onChange={e => setTopChannels(parseInt(e.target.value || "3", 10))}
+                  className="w-20 rounded border p-2"
+                  title="Limit the number of channel sections in the report"
+                />
+
+                <label className="ml-2 text-sm text-gray-700">Rank by:</label>
+                <select
+                  value={rankBy}
+                  onChange={e => setRankBy(e.target.value)}
+                  className="rounded border p-2"
+                  title="Choose the metric to rank channels by"
+                >
+                  {RANK_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Analyst Notes Section */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Analyst Notes (Optional)
+                </label>
+                <textarea
+                  placeholder="Add context about campaign changes, known issues, or other relevant information..."
+                  value={analystNotes}
+                  onChange={e => setAnalystNotes(e.target.value)}
+                  className="min-h-[100px] w-full resize-y rounded-lg border p-3 text-sm"
+                />
+                <p className="text-xs text-gray-500">
+                  These notes will be included in the report for additional context.
+                </p>
+              </div>
+
+              {/* Forecasting Options Section */}
+              <div className="space-y-3 rounded-lg border border-blue-200 bg-gradient-to-r from-blue-50 to-purple-50 p-4">
+                <div className="flex items-center space-x-2">
+                  <span className="text-2xl">🔮</span>
+                  <h3 className="text-sm font-medium text-gray-900">
+                    Forecasting & Benchmarking (Beta)
+                  </h3>
+                </div>
+
+                <div className="flex items-center space-x-3">
+                  <label className="flex cursor-pointer items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={enableForecasting}
+                      onChange={e => setEnableForecasting(e.target.checked)}
+                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span className="text-sm font-medium text-gray-700">
+                      Enable Forecasting
+                    </span>
+                  </label>
+
+                  {enableForecasting && (
+                    <div className="flex items-center space-x-2">
+                      <label className="text-sm text-gray-600">Industry:</label>
+                      <select
+                        value={industry}
+                        onChange={e => setIndustry(e.target.value)}
+                        className="rounded border px-2 py-1 text-sm"
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                      <span className="text-gray-700">{csvFile.name}</span>
-                      <span className="mt-1 text-sm text-gray-500">
-                        Click to change file
-                      </span>
+                        <option value="b2b_saas">B2B SaaS</option>
+                        <option value="ecommerce">E-commerce</option>
+                        <option value="healthcare">Healthcare</option>
+                        <option value="real_estate">Real Estate</option>
+                        <option value="professional_services">
+                          Professional Services
+                        </option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {enableForecasting && (
+                  <p className="rounded bg-white bg-opacity-80 p-2 text-xs text-gray-600">
+                    ⚡ Includes 7/14/30-day trend projections, industry benchmarking,
+                    danger zone detection, and strategic recommendations
+                  </p>
+                )}
+              </div>
+
+              {/* Enhanced File Upload with Drag & Drop */}
+              <div
+                {...getRootProps()}
+                className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
+                  isDragActive
+                    ? "border-blue-400 bg-blue-50"
+                    : file
+                      ? "border-green-400 bg-green-50"
+                      : "border-gray-300 hover:border-gray-400"
+                }`}
+              >
+                <input {...getInputProps()} />
+                {isDragActive ? (
+                  <p className="text-blue-600">Drop the CSV file here...</p>
+                ) : file ? (
+                  <div>
+                    <p className="font-medium text-green-600">✓ {file.name}</p>
+                    <p className="text-sm text-gray-500">Click or drag to replace</p>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-gray-600">
+                      Drag & drop a CSV file here, or click to select
+                    </p>
+                    <p className="mt-1 text-sm text-gray-400">Max file size: 10MB</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleUpload}
+                  className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={loading || !file}
+                >
+                  {loading ? (
+                    <>
+                      <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-white"></div>
+                      Processing...
                     </>
                   ) : (
-                    <>
-                      <svg
-                        className="mb-2 h-8 w-8 text-gray-400"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                        />
-                      </svg>
-                      <span className="text-gray-700">
-                        Drop CSV here or click to browse
-                      </span>
-                      <span className="mt-1 text-sm text-gray-500">
-                        Supports Meta, Google, TikTok exports
-                      </span>
-                    </>
+                    "🚀 Generate Report"
                   )}
-                </label>
+                </button>
+
+                {loading && uploadProgress > 0 && (
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
+                    <div
+                      className="h-2 rounded-full bg-blue-600 transition-all duration-300"
+                      style={{ width: `${uploadProgress}%` }}
+                    ></div>
+                  </div>
+                )}
               </div>
-              <p className="mt-2 text-xs text-gray-500">
-                Required columns: Spend, Impressions, Clicks, Leads, Conversions
-              </p>
+
+              {/* Error Display */}
+              {errors.length > 0 && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+                  <h3 className="mb-2 font-semibold text-red-800">⚠️ Issues Found</h3>
+                  <ul className="list-inside list-disc space-y-1 text-red-700">
+                    {errors.map((error, index) => (
+                      <li key={index} className="text-sm">
+                        {error}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Results Section - Show when report generated */}
+        {currentSection === 'results' && reportData && (
+          <div className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="flex items-center justify-between">
+              <h1 className="text-2xl font-bold">📊 Report Results</h1>
+              <button
+                onClick={() => setCurrentSection('upload')}
+                className="text-sm text-gray-600 hover:text-gray-900"
+              >
+                ← New Report
+              </button>
             </div>
 
-            {/* Generate Button */}
-            <button
-              onClick={handleGenerateReport}
-              disabled={!apiKey || !csvFile || !email || loading}
-              className={`w-full rounded-lg py-4 font-semibold transition-all ${
-                !apiKey || !csvFile || !email || loading
-                  ? "cursor-not-allowed bg-gray-300 text-gray-500"
-                  : "transform bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:scale-[1.02] hover:from-indigo-700 hover:to-purple-700"
-              }`}
-            >
-              {loading ? (
-                <span className="flex items-center justify-center">
-                  <svg
-                    className="mr-3 h-5 w-5 animate-spin"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                      fill="none"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    />
-                  </svg>
-                  Generating Report...
-                </span>
-              ) : (
-                "Generate & Send Report"
-              )}
-            </button>
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4">
+              <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
+              <CSVExporter
+                report={reportData}
+                rawData={rawData}
+                className="flex-1 sm:flex-none"
+              />
+            </div>
 
-            {/* Success Message */}
-            {success && (
-              <div className="mt-6 rounded-lg border border-green-200 bg-green-50 p-4">
-                <div className="flex items-center">
-                  <svg
-                    className="mr-2 h-5 w-5 text-green-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <span className="text-green-800">
-                    Report sent successfully! Check your email.
-                  </span>
-                </div>
+            {/* Data Warnings */}
+            {reportData.data_warnings && reportData.data_warnings.length > 0 && (
+              <DataWarnings warnings={reportData.data_warnings} />
+            )}
+
+            {/* Spend Change Analysis */}
+            {reportData.spend_change_analysis &&
+              reportData.spend_change_analysis.length > 0 && (
+                <SpendChangeAnalysis reasons={reportData.spend_change_analysis} />
+              )}
+
+            {/* Enhanced Metrics Table */}
+            {reportData.high_level && (
+              <div className="rounded-lg border border-gray-200 bg-white p-6">
+                <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                  KPI Summary
+                </h3>
+                {reportData.period_dates && (
+                  <div className="mb-4 space-y-1 text-sm text-gray-600">
+                    <div>📅 Current: {reportData.period_dates.current}</div>
+                    <div>📅 Previous: {reportData.period_dates.previous}</div>
+                    {reportData.data_freshness && (
+                      <div className="italic">🕐 {reportData.data_freshness}</div>
+                    )}
+                  </div>
+                )}
+                <MetricTable metrics={reportData.high_level} />
               </div>
             )}
 
-            {/* Error Message */}
-            {error && (
-              <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4">
-                <div className="flex items-center">
-                  <svg
-                    className="mr-2 h-5 w-5 text-red-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+            {/* Client-Side Interactive Charts */}
+            {rawData && rawData.length > 0 && (
+              <div className="rounded-lg border border-gray-200 bg-white p-6">
+                <ClientCharts rawData={rawData} />
+              </div>
+            )}
+
+            {/* Forecasting Insights */}
+            {reportData.forecasting_data && (
+              <ForecastingInsights
+                forecastingData={reportData.forecasting_data}
+                className="mt-6"
+              />
+            )}
+
+            {/* Report Display */}
+            {summary && (
+              <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-xl font-bold text-gray-800">📈 Full Report</h2>
+                </div>
+                <div className="prose prose-sm max-w-none">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      p: ({ children }) => {
+                        // Convert children to string to check for placeholder
+                        const text = Array.isArray(children)
+                          ? children.join("")
+                          : String(children);
+
+                        // Charts are now handled separately above, so just show a reference
+                        if (
+                          text.includes(
+                            "Interactive charts are displayed above this section"
+                          )
+                        ) {
+                          return (
+                            <div className="not-prose rounded-lg border border-blue-200 bg-blue-50 p-4">
+                              <p className="font-medium text-blue-800">
+                                📊 Interactive charts are displayed in the section
+                                above
+                              </p>
+                            </div>
+                          );
+                        }
+                        return <p>{children}</p>;
+                      },
+                    }}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <span className="text-red-800">{error}</span>
+                    {summary}
+                  </ReactMarkdown>
                 </div>
               </div>
             )}
           </div>
-        </section>
+        )}
 
-        {/* Sample Report Preview */}
-        {showDemo && (
+        {/* Sample Report Preview - Show on landing page */}
+        {showDemo && currentSection === 'landing' && (
           <section id="sample-report" className="mx-auto max-w-4xl px-6 py-12">
             <div className="rounded-2xl bg-white p-8 shadow-xl">
               <h3 className="mb-4 text-xl font-bold">Sample Report Preview</h3>
@@ -553,8 +927,9 @@ export default function SimplifiedHome() {
           </section>
         )}
 
-        {/* Social Proof */}
-        <section className="mx-auto max-w-4xl px-6 py-16">
+        {/* Social Proof - Show only on landing */}
+        {currentSection === 'landing' && (
+          <section className="mx-auto max-w-4xl px-6 py-16">
           <div className="mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold">
               Trusted by Growing Agencies
@@ -587,7 +962,20 @@ export default function SimplifiedHome() {
               <p className="text-sm text-gray-500">Meta Ads Specialist</p>
             </div>
           </div>
-        </section>
+          </section>
+        )}
+
+        {/* Debug Information */}
+        {debug && process.env.NODE_ENV === "development" && (
+          <details className="mx-auto max-w-4xl rounded border border-gray-200 px-6 text-sm">
+            <summary className="cursor-pointer bg-gray-50 p-2 hover:bg-gray-100">
+              🔍 Debug Information
+            </summary>
+            <pre className="max-h-60 overflow-auto bg-gray-50 p-4 text-xs">
+              {JSON.stringify(debug, null, 2)}
+            </pre>
+          </details>
+        )}
 
         {/* Footer */}
         <footer className="border-t border-gray-200 px-6 py-12">
