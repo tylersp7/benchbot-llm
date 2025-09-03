@@ -1,6 +1,131 @@
 import React from "react";
 import { sanitizeText } from "../lib/security";
 
+// PDF Generation Constants
+const PDF_CONSTANTS = {
+  MARGIN: 20,
+  HEADER_HEIGHT: 45,
+  CARD_HEIGHT: {
+    DEFAULT: 35,
+    WITH_DETAILS: 28,
+    ANALYSIS: 20
+  },
+  LINE_HEIGHT: 0.4,
+  PAGE_BREAK_THRESHOLD: 20
+} as const;
+
+// Color Theme System
+const PDF_COLORS = {
+  // Base colors
+  primary: [79, 70, 229] as const,
+  accent: [124, 58, 237] as const,
+  gray: {
+    50: [249, 250, 251] as const,
+    100: [243, 244, 246] as const,
+    400: [156, 163, 175] as const,
+    600: [107, 114, 128] as const,
+    700: [75, 85, 99] as const,
+    800: [31, 41, 55] as const,
+    900: [17, 24, 39] as const
+  },
+  // Status colors
+  success: [5, 150, 105] as const,
+  warning: [217, 119, 6] as const,
+  error: [220, 38, 38] as const,
+  info: [59, 130, 246] as const,
+  // Background colors
+  successBg: [220, 252, 231] as const,
+  warningBg: [254, 240, 138] as const,
+  errorBg: [254, 226, 226] as const,
+  infoBg: [219, 234, 254] as const
+} as const;
+
+type PDFColor = readonly [number, number, number];
+type MutablePDFColor = [number, number, number];
+
+// Utility to convert readonly color arrays to mutable arrays for jsPDF
+const toMutableColor = (color: PDFColor): MutablePDFColor => {
+  return [color[0], color[1], color[2]];
+};
+
+// Utility functions
+const isValidPercentage = (value: number): boolean => {
+  return isFinite(value) && value >= -10000 && value <= 10000;
+};
+
+const isValidNumeric = (value: unknown): value is number => {
+  return typeof value === 'number' && isFinite(value);
+};
+
+// Standardized text sanitization
+const sanitizeForPDF = (text: string): string => {
+  if (!text || typeof text !== 'string') return '';
+  
+  return text
+    // Remove dangerous control characters but preserve international text
+    .replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, '')
+    // Normalize whitespace
+    .replace(/\s+/g, ' ')
+    // Remove markdown formatting
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .trim();
+};
+
+// Color management utilities
+const getThemeColor = (type: 'trend' | 'confidence' | 'performance' | 'likelihood', value: string | number): PDFColor => {
+  switch (type) {
+    case 'trend':
+      if (typeof value === 'number') {
+        return value > 0 ? toMutableColor(PDF_COLORS.success) : value < 0 ? PDF_COLORS.error : PDF_COLORS.gray[600];
+      }
+      return PDF_COLORS.gray[600];
+    
+    case 'confidence':
+      if (value === 'high') return toMutableColor(PDF_COLORS.success);
+      if (value === 'medium') return PDF_COLORS.warning;
+      if (value === 'low') return PDF_COLORS.error;
+      return PDF_COLORS.gray[600];
+    
+    case 'performance':
+      if (value === 'excellent') return toMutableColor(PDF_COLORS.success);
+      if (value === 'good') return PDF_COLORS.info;
+      if (value === 'average') return PDF_COLORS.warning;
+      return PDF_COLORS.error;
+    
+    case 'likelihood':
+      if (value === 'confirmed') return toMutableColor(PDF_COLORS.success);
+      if (value === 'likely') return PDF_COLORS.info;
+      return PDF_COLORS.warning;
+    
+    default:
+      return PDF_COLORS.gray[600];
+  }
+};
+
+const getThemeBackground = (type: 'trend' | 'confidence' | 'performance' | 'likelihood', value: string | number): PDFColor => {
+  switch (type) {
+    case 'confidence':
+      if (value === 'high') return toMutableColor(PDF_COLORS.successBg);
+      if (value === 'medium') return PDF_COLORS.warningBg;
+      if (value === 'low') return PDF_COLORS.errorBg;
+      return PDF_COLORS.gray[50];
+    
+    case 'performance':
+      if (value === 'excellent') return toMutableColor(PDF_COLORS.successBg);
+      if (value === 'good') return PDF_COLORS.infoBg;
+      if (value === 'average') return PDF_COLORS.warningBg;
+      return PDF_COLORS.errorBg;
+    
+    case 'likelihood':
+      if (value === 'confirmed') return toMutableColor(PDF_COLORS.successBg);
+      if (value === 'likely') return PDF_COLORS.infoBg;
+      return PDF_COLORS.warningBg;
+    
+    default:
+      return PDF_COLORS.gray[50];
+  }
+};
+
 interface MetricData {
   label: string;
   current: number;
@@ -120,7 +245,7 @@ export default function PDFGenerator({
       const pdf = new jsPDF("p", "mm", "a4");
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 20;
+      const margin = PDF_CONSTANTS.MARGIN;
       const usableWidth = pageWidth - (margin * 2);
       let yPosition = margin;
       
@@ -172,18 +297,23 @@ export default function PDFGenerator({
 
       // Helper function to add KPI cards in website-style format
       const addKPICard = (metric: MetricData) => {
-        const cardHeight = 35;
+        if (!metric || typeof metric !== 'object') {
+          console.warn('Invalid metric data, skipping:', metric);
+          return;
+        }
+        
+        const cardHeight = PDF_CONSTANTS.CARD_HEIGHT.DEFAULT;
         checkPageBreak(cardHeight + 5);
         
-        const label = sanitizeText(metric.label || 'Unknown Metric');
+        const label = sanitizeForPDF(metric.label || 'Unknown Metric');
         const current = formatValue(label, metric.current);
         const previous = formatValue(label, metric.previous);
         
         let pctChange = "N/A";
         let trendSymbol = "→";
-        let changeColor: [number, number, number] = [107, 114, 128]; // default gray
+        let changeColor: PDFColor = PDF_COLORS.gray[600]; // default gray
         
-        if (metric.pct_change !== null && metric.pct_change !== undefined && typeof metric.pct_change === 'number') {
+        if (isValidNumeric(metric.pct_change) && isValidPercentage(metric.pct_change)) {
           try {
             pctChange = `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`;
             trendSymbol = metric.pct_change > 0 ? "↑" : metric.pct_change < 0 ? "↓" : "→";
@@ -194,10 +324,10 @@ export default function PDFGenerator({
             
             if (metric.pct_change > 0) {
               // Up trend: good for volume metrics (green), bad for cost metrics (red)
-              changeColor = isCostMetric ? [220, 38, 38] : [5, 150, 105];
+              changeColor = isCostMetric ? PDF_COLORS.error : toMutableColor(PDF_COLORS.success);
             } else if (metric.pct_change < 0) {
               // Down trend: bad for volume metrics (red), good for cost metrics (green)
-              changeColor = isCostMetric ? [5, 150, 105] : [220, 38, 38];
+              changeColor = isCostMetric ? toMutableColor(PDF_COLORS.success) : PDF_COLORS.error;
             }
           } catch (error) {
             console.warn('Error formatting percentage change:', error);
@@ -207,8 +337,8 @@ export default function PDFGenerator({
         const startY = yPosition;
         
         // Draw card background (light gray)
-        pdf.setFillColor(249, 250, 251);
-        pdf.setDrawColor(229, 231, 235);
+        pdf.setFillColor(...toMutableColor(PDF_COLORS.gray[50]));
+        pdf.setDrawColor(...toMutableColor(PDF_COLORS.gray[100]));
         pdf.setLineWidth(0.5);
         pdf.roundedRect(margin, startY, usableWidth, cardHeight, 3, 3, 'FD');
         
@@ -243,12 +373,10 @@ export default function PDFGenerator({
         pdf.text(`Previous: ${previous}`, cardMargin, cardY + 16);
         
         // Confidence badge (bottom right)
-        if (metric.confidence) {
-          const confidenceText = `${(metric.confidence || 'unknown').toUpperCase()} CONFIDENCE`;
-          const badgeColor = metric.confidence === "low" ? [254, 226, 226] : 
-                           metric.confidence === "medium" ? [254, 240, 138] : [220, 252, 231];
-          const textColor = metric.confidence === "low" ? [153, 27, 27] : 
-                          metric.confidence === "medium" ? [146, 64, 14] : [5, 150, 105];
+        if (metric.confidence && typeof metric.confidence === 'string') {
+          const confidenceText = `${metric.confidence.toUpperCase()} CONFIDENCE`;
+          const badgeColor = getThemeBackground('confidence', metric.confidence);
+          const textColor = getThemeColor('confidence', metric.confidence);
           
           const badgeWidth = pdf.getTextWidth(confidenceText) + 6;
           const badgeHeight = 6;
@@ -256,13 +384,13 @@ export default function PDFGenerator({
           const badgeY = startY + cardHeight - badgeHeight - 4;
           
           // Draw confidence badge
-          pdf.setFillColor(badgeColor[0], badgeColor[1], badgeColor[2]);
+          pdf.setFillColor(...badgeColor);
           pdf.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 1, 1, 'F');
           
           // Badge text
           pdf.setFontSize(7);
           pdf.setFont("helvetica", "bold");
-          pdf.setTextColor(textColor[0], textColor[1], textColor[2]);
+          pdf.setTextColor(...textColor);
           pdf.text(confidenceText, badgeX + 3, badgeY + 4);
         }
         
@@ -701,24 +829,38 @@ export default function PDFGenerator({
           report.forecasting_data.growth_opportunities.slice(0, 10).forEach((opp: any) => {
             checkPageBreak(8);
             
-            if (typeof opp === 'string') {
+            if (typeof opp === 'string' && opp.trim()) {
               try {
-                // Parse growth opportunity strings like "Spend showing strong 13.6% growth potential over 7 day"
-                const match = opp.match(/(\w+)\s+showing\s+strong\s+([\d.]+)%\s+growth\s+potential\s+over\s+(\d+)\s+(\w+)/);
+                // Safe regex parsing with validation
+                const cleanOpp = sanitizeForPDF(opp);
+                const match = cleanOpp.match(/(\w+)\s+showing\s+strong\s+([\d.]+)%\s+growth\s+potential\s+over\s+(\d+)\s+(\w+)/);
+                
                 if (match && match.length >= 5) {
                   const [, metric, rate, period, unit] = match;
-                  // Validate captured groups
-                  if (metric && rate && period && unit) {
-                    addText(`+ ${metric}: ${rate}% growth potential (${period} ${unit} forecast)`, 10, false, [4, 120, 87]);
+                  
+                  // Validate all captured groups are non-empty strings
+                  if (metric?.trim() && rate?.trim() && period?.trim() && unit?.trim()) {
+                    const numericRate = parseFloat(rate);
+                    const numericPeriod = parseInt(period, 10);
+                    
+                    // Validate numeric values are reasonable
+                    if (isValidPercentage(numericRate) && numericPeriod > 0 && numericPeriod <= 365) {
+                      addText(`+ ${metric}: ${rate}% growth potential (${period} ${unit} forecast)`, 10, false, toMutableColor(PDF_COLORS.success));
+                    } else {
+                      // Fallback if values are out of reasonable range
+                      addText(`+ ${cleanOpp}`, 10, false, toMutableColor(PDF_COLORS.success));
+                    }
                   } else {
-                    addText(`+ ${sanitizeText(opp)}`, 10, false, [4, 120, 87]);
+                    // Fallback if any group is empty
+                    addText(`+ ${cleanOpp}`, 10, false, toMutableColor(PDF_COLORS.success));
                   }
                 } else {
-                  addText(`+ ${sanitizeText(opp)}`, 10, false, [4, 120, 87]);
+                  // No regex match, use original text
+                  addText(`+ ${cleanOpp}`, 10, false, toMutableColor(PDF_COLORS.success));
                 }
               } catch (error) {
                 console.warn('Error parsing growth opportunity string:', error);
-                addText(`+ ${sanitizeText(opp)}`, 10, false, [4, 120, 87]);
+                addText(`+ ${sanitizeForPDF(opp)}`, 10, false, toMutableColor(PDF_COLORS.success));
               }
             } else {
               const oppType = (opp.opportunity_type || 'Growth Opportunity').replace("_", " ");
