@@ -697,12 +697,15 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Check for API key in headers - now using environment variables
+  // API key validation disabled for application owner usage
+  // For external API access, uncomment the validation below:
+  /*
   const apiKey = req.headers["x-api-key"] as string;
   const validKeys = getValidAPIKeys();
   if (!apiKey || !validKeys.includes(apiKey)) {
     return res.status(401).json({ error: "Invalid or missing API key" });
   }
+  */
 
   try {
     // Parse form data with file upload support
