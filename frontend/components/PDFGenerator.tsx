@@ -22,6 +22,7 @@ const PDF_COLORS = {
   gray: {
     50: [249, 250, 251] as const,
     100: [243, 244, 246] as const,
+    200: [229, 231, 235] as const,
     400: [156, 163, 175] as const,
     600: [107, 114, 128] as const,
     700: [75, 85, 99] as const,
@@ -57,7 +58,7 @@ const isValidNumeric = (value: unknown): value is number => {
   return typeof value === 'number' && isFinite(value);
 };
 
-// Standardized text sanitization
+// Standardized text sanitization with emoji/Unicode handling
 const sanitizeForPDF = (text: string): string => {
   if (!text || typeof text !== 'string') return '';
   
@@ -71,60 +72,28 @@ const sanitizeForPDF = (text: string): string => {
     .trim();
 };
 
-// Color management utilities
-const getThemeColor = (type: 'trend' | 'confidence' | 'performance' | 'likelihood', value: string | number): PDFColor => {
-  switch (type) {
-    case 'trend':
-      if (typeof value === 'number') {
-        return value > 0 ? toMutableColor(PDF_COLORS.success) : value < 0 ? PDF_COLORS.error : PDF_COLORS.gray[600];
-      }
-      return PDF_COLORS.gray[600];
-    
-    case 'confidence':
-      if (value === 'high') return toMutableColor(PDF_COLORS.success);
-      if (value === 'medium') return PDF_COLORS.warning;
-      if (value === 'low') return PDF_COLORS.error;
-      return PDF_COLORS.gray[600];
-    
-    case 'performance':
-      if (value === 'excellent') return toMutableColor(PDF_COLORS.success);
-      if (value === 'good') return PDF_COLORS.info;
-      if (value === 'average') return PDF_COLORS.warning;
-      return PDF_COLORS.error;
-    
-    case 'likelihood':
-      if (value === 'confirmed') return toMutableColor(PDF_COLORS.success);
-      if (value === 'likely') return PDF_COLORS.info;
-      return PDF_COLORS.warning;
-    
-    default:
-      return PDF_COLORS.gray[600];
-  }
+// Safe emoji/icon replacements for PDF compatibility
+const safeIconForPDF = (text: string): string => {
+  return text
+    .replace(/🤖/g, 'AI')  // Robot emoji
+    .replace(/📊/g, 'Chart')  // Chart emoji  
+    .replace(/📅/g, 'Date')  // Calendar emoji
+    .replace(/🕐/g, 'Time')  // Clock emoji
+    .replace(/📈/g, 'Trend+')  // Trending up
+    .replace(/📉/g, 'Trend-')  // Trending down
+    .replace(/🔮/g, 'Forecast')  // Crystal ball
+    .replace(/💡/g, 'Insight')  // Lightbulb
+    .replace(/⚠️/g, 'Alert')  // Warning
+    .replace(/↗/g, '/')  // Diagonal up arrow
+    .replace(/↘/g, '\\')  // Diagonal down arrow
+    .replace(/➡️/g, '->')  // Right arrow
+    .replace(/↑/g, '^')  // Up arrow
+    .replace(/↓/g, 'v')  // Down arrow
+    .replace(/→/g, '-')  // Right arrow (simple)
+    // Add more replacements as needed
+    .replace(/[^\x00-\x7F\u00A0-\u024F\u1E00-\u1EFF]/g, ''); // Remove problematic Unicode
 };
 
-const getThemeBackground = (type: 'trend' | 'confidence' | 'performance' | 'likelihood', value: string | number): PDFColor => {
-  switch (type) {
-    case 'confidence':
-      if (value === 'high') return toMutableColor(PDF_COLORS.successBg);
-      if (value === 'medium') return PDF_COLORS.warningBg;
-      if (value === 'low') return PDF_COLORS.errorBg;
-      return PDF_COLORS.gray[50];
-    
-    case 'performance':
-      if (value === 'excellent') return toMutableColor(PDF_COLORS.successBg);
-      if (value === 'good') return PDF_COLORS.infoBg;
-      if (value === 'average') return PDF_COLORS.warningBg;
-      return PDF_COLORS.errorBg;
-    
-    case 'likelihood':
-      if (value === 'confirmed') return toMutableColor(PDF_COLORS.successBg);
-      if (value === 'likely') return PDF_COLORS.infoBg;
-      return PDF_COLORS.warningBg;
-    
-    default:
-      return PDF_COLORS.gray[50];
-  }
-};
 
 interface MetricData {
   label: string;
@@ -295,107 +264,121 @@ export default function PDFGenerator({
         }
       };
 
-      // Helper function to add KPI cards in website-style format
-      const addKPICard = (metric: MetricData) => {
-        if (!metric || typeof metric !== 'object') {
-          console.warn('Invalid metric data, skipping:', metric);
-          return;
+      // Helper function to add KPI table in website-style format  
+      const addKPITable = (metrics: MetricData[]) => {
+        if (!metrics || !Array.isArray(metrics)) return;
+        
+        checkPageBreak(120); // Reserve space for table
+        
+        // Table dimensions
+        const rowHeight = 14;
+        const headerHeight = 16;
+        const colWidths = [45, 30, 30, 25, 35]; // Metric, Current, Previous, Change, Confidence
+        const colPositions = [margin + 8];
+        for (let i = 1; i < colWidths.length; i++) {
+          colPositions[i] = (colPositions[i-1] || 0) + (colWidths[i-1] || 0);
         }
         
-        const cardHeight = PDF_CONSTANTS.CARD_HEIGHT.DEFAULT;
-        checkPageBreak(cardHeight + 5);
-        
-        const label = sanitizeForPDF(metric.label || 'Unknown Metric');
-        const current = formatValue(label, metric.current);
-        const previous = formatValue(label, metric.previous);
-        
-        let pctChange = "N/A";
-        let trendSymbol = "→";
-        let changeColor: PDFColor = PDF_COLORS.gray[600]; // default gray
-        
-        if (isValidNumeric(metric.pct_change) && isValidPercentage(metric.pct_change)) {
-          try {
-            pctChange = `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`;
-            trendSymbol = metric.pct_change > 0 ? "↑" : metric.pct_change < 0 ? "↓" : "→";
-            
-            // Color logic based on metric type and trend
-            const costMetrics = ["CPL", "CPA", "CPC", "CPM"];
-            const isCostMetric = costMetrics.includes(label);
-            
-            if (metric.pct_change > 0) {
-              // Up trend: good for volume metrics (green), bad for cost metrics (red)
-              changeColor = isCostMetric ? PDF_COLORS.error : toMutableColor(PDF_COLORS.success);
-            } else if (metric.pct_change < 0) {
-              // Down trend: bad for volume metrics (red), good for cost metrics (green)
-              changeColor = isCostMetric ? toMutableColor(PDF_COLORS.success) : PDF_COLORS.error;
-            }
-          } catch (error) {
-            console.warn('Error formatting percentage change:', error);
-          }
-        }
-        
-        const startY = yPosition;
-        
-        // Draw card background (light gray)
+        // Table header
+        const tableStartY = yPosition;
         pdf.setFillColor(...toMutableColor(PDF_COLORS.gray[50]));
-        pdf.setDrawColor(...toMutableColor(PDF_COLORS.gray[100]));
-        pdf.setLineWidth(0.5);
-        pdf.roundedRect(margin, startY, usableWidth, cardHeight, 3, 3, 'FD');
+        pdf.setDrawColor(...toMutableColor(PDF_COLORS.gray[200]));
+        pdf.roundedRect(margin, tableStartY, usableWidth, headerHeight, 2, 2, 'FD');
         
-        // Card content layout
-        const cardMargin = margin + 8;
-        let cardY = startY + 6;
-        
-        // Metric name (top left)
-        pdf.setFontSize(12);
+        pdf.setFontSize(11);
         pdf.setFont("helvetica", "bold");
-        pdf.setTextColor(31, 41, 55);
-        pdf.text(label, cardMargin, cardY);
+        pdf.setTextColor(...toMutableColor(PDF_COLORS.gray[700]));
+        const headers = ['Metric', 'Current', 'Previous', 'Change', 'Confidence'];
+        headers.forEach((header, i) => {
+          const xPos = colPositions[i] || margin;
+          pdf.text(header, xPos, tableStartY + 10);
+        });
         
-        // Current value (large, prominent)
-        pdf.setFontSize(16);
-        pdf.setFont("helvetica", "bold");
-        pdf.setTextColor(17, 24, 39);
-        pdf.text(current, cardMargin, cardY + 8);
+        yPosition += headerHeight + 4;
         
-        // Change indicator (right side with trend arrow)
-        const changeText = `${trendSymbol} ${pctChange}`;
-        pdf.setFontSize(12);
-        pdf.setFont("helvetica", "bold");
-        pdf.setTextColor(changeColor[0], changeColor[1], changeColor[2]);
-        const changeWidth = pdf.getTextWidth(changeText);
-        pdf.text(changeText, pageWidth - margin - 8 - changeWidth, cardY + 8);
-        
-        // Previous value (smaller, below current)
-        pdf.setFontSize(9);
-        pdf.setFont("helvetica", "normal");
-        pdf.setTextColor(107, 114, 128);
-        pdf.text(`Previous: ${previous}`, cardMargin, cardY + 16);
-        
-        // Confidence badge (bottom right)
-        if (metric.confidence && typeof metric.confidence === 'string') {
-          const confidenceText = `${metric.confidence.toUpperCase()} CONFIDENCE`;
-          const badgeColor = getThemeBackground('confidence', metric.confidence);
-          const textColor = getThemeColor('confidence', metric.confidence);
+        // Table rows
+        metrics.forEach((metric, index) => {
+          if (!metric || typeof metric !== 'object') return;
           
-          const badgeWidth = pdf.getTextWidth(confidenceText) + 6;
-          const badgeHeight = 6;
-          const badgeX = pageWidth - margin - 8 - badgeWidth;
-          const badgeY = startY + cardHeight - badgeHeight - 4;
+          checkPageBreak(rowHeight + 2);
           
-          // Draw confidence badge
-          pdf.setFillColor(...badgeColor);
-          pdf.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 1, 1, 'F');
+          const label = sanitizeForPDF(metric.label || 'Unknown Metric');
+          const current = formatValue(label, metric.current);
+          const previous = formatValue(label, metric.previous);
           
-          // Badge text
-          pdf.setFontSize(7);
+          let pctChange = "N/A";
+          let trendSymbol = "-";
+          let changeColor = toMutableColor(PDF_COLORS.gray[600]);
+          
+          if (isValidNumeric(metric.pct_change) && isValidPercentage(metric.pct_change)) {
+            try {
+              pctChange = `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`;
+              trendSymbol = metric.pct_change > 0 ? "^" : metric.pct_change < 0 ? "v" : "-";
+              
+              const costMetrics = ["CPL", "CPA", "CPC", "CPM"];
+              const isCostMetric = costMetrics.includes(label);
+              
+              if (metric.pct_change > 0) {
+                changeColor = isCostMetric ? toMutableColor(PDF_COLORS.error) : toMutableColor(PDF_COLORS.success);
+              } else if (metric.pct_change < 0) {
+                changeColor = isCostMetric ? toMutableColor(PDF_COLORS.success) : toMutableColor(PDF_COLORS.error);
+              }
+            } catch (error) {
+              console.warn('Error formatting percentage change:', error);
+            }
+          }
+          
+          // Row background (subtle alternating)
+          if (index % 2 === 1) {
+            pdf.setFillColor(...toMutableColor(PDF_COLORS.gray[50]));
+            pdf.rect(margin, yPosition - 2, usableWidth, rowHeight, 'F');
+          }
+          
+          // Row data with proper alignment
+          pdf.setFontSize(10);
+          
+          // Metric name (bold)
           pdf.setFont("helvetica", "bold");
-          pdf.setTextColor(...textColor);
-          pdf.text(confidenceText, badgeX + 3, badgeY + 4);
-        }
+          pdf.setTextColor(...toMutableColor(PDF_COLORS.gray[900]));
+          pdf.text(label, colPositions[0] || margin, yPosition + 8);
+          
+          // Current value
+          pdf.setFont("helvetica", "normal");
+          pdf.setTextColor(...toMutableColor(PDF_COLORS.gray[800]));
+          pdf.text(current, colPositions[1] || margin, yPosition + 8);
+          
+          // Previous value (lighter)
+          pdf.setTextColor(...toMutableColor(PDF_COLORS.gray[600]));
+          pdf.text(previous, colPositions[2] || margin, yPosition + 8);
+          
+          // Change (with color and trend)
+          pdf.setTextColor(...changeColor);
+          pdf.setFont("helvetica", "bold");
+          pdf.text(`${trendSymbol} ${pctChange}`, colPositions[3] || margin, yPosition + 8);
+          
+          // Confidence level with color coding
+          if (metric.confidence) {
+            const confText = metric.confidence.charAt(0).toUpperCase() + metric.confidence.slice(1);
+            const confColor = metric.confidence === 'high' ? toMutableColor(PDF_COLORS.success) :
+                             metric.confidence === 'medium' ? toMutableColor(PDF_COLORS.warning) :
+                             toMutableColor(PDF_COLORS.error);
+            pdf.setTextColor(...confColor);
+            pdf.setFontSize(9);
+            pdf.setFont("helvetica", "bold");
+            pdf.text(confText, colPositions[4] || margin, yPosition + 8);
+          }
+          
+          yPosition += rowHeight;
+        });
         
-        yPosition += cardHeight + 8; // Space between cards
+        // Table border
+        pdf.setDrawColor(...toMutableColor(PDF_COLORS.gray[200]));
+        pdf.setLineWidth(0.5);
+        pdf.rect(margin, tableStartY, usableWidth, yPosition - tableStartY + 2, 'S');
+        
+        yPosition += 12;
       };
+
       
       // Helper function to format values with proper error handling
       const formatValue = (label: string, value: number): string => {
@@ -438,7 +421,7 @@ export default function PDFGenerator({
       pdf.setFontSize(22);
       pdf.setFont("helvetica", "bold");
       pdf.setTextColor(255, 255, 255);
-      pdf.text("🤖 BenchBot Report", margin + 18, yPosition + 6);
+      pdf.text(safeIconForPDF("🤖 BenchBot Report"), margin + 18, yPosition + 6);
       
       // Client name
       pdf.setFontSize(16);
@@ -478,7 +461,7 @@ export default function PDFGenerator({
         pdf.setFontSize(10);
         pdf.setFont("helvetica", "normal");
         pdf.setTextColor(75, 85, 99);
-        pdf.text("📅 Analysis Period:", margin + 8, yPosition);
+        pdf.text(safeIconForPDF("📅 Analysis Period:"), margin + 8, yPosition);
         
         pdf.setFontSize(9);
         pdf.setTextColor(107, 114, 128);
@@ -515,20 +498,13 @@ export default function PDFGenerator({
       }
       
       // KPI Summary Section with website-style cards
-      addSectionHeader("📊 Key Performance Indicators", 18);
+      addSectionHeader(safeIconForPDF("📊 Key Performance Indicators"), 18);
       
       if (report.high_level && Array.isArray(report.high_level)) {
         // Add description
         addText("Performance metrics comparing current period to previous period:", 10, false, [107, 114, 128], 6);
         
-        report.high_level.forEach((metric) => {
-          if (!metric || typeof metric !== 'object') {
-            console.warn('Invalid metric data, skipping:', metric);
-            return;
-          }
-          
-          addKPICard(metric);
-        });
+        addKPITable(report.high_level);
       }
       
       // Spend Change Analysis Section with visual likelihood indicators
@@ -601,7 +577,7 @@ export default function PDFGenerator({
       
       // Executive Summary Section with enhanced presentation
       if (report.interpretation) {
-        addSectionHeader("📈 Executive Summary", 16);
+        addSectionHeader(safeIconForPDF("📈 Executive Summary"), 16);
         
         // Clean and format the interpretation text while preserving international characters
         const cleanInterpretation = (report.interpretation || '')
@@ -657,7 +633,7 @@ export default function PDFGenerator({
       
       // Forecasting Data Section with enhanced visual design
       if (report.forecasting_data) {
-        addSectionHeader("🔮 Forecasting & Strategic Insights", 18);
+        addSectionHeader(safeIconForPDF("🔮 Forecasting & Strategic Insights"), 18);
         
         // Overall trend with visual emphasis and background
         if (report.forecasting_data.overall_trend) {
@@ -677,8 +653,8 @@ export default function PDFGenerator({
           pdf.roundedRect(margin, yPosition, usableWidth, boxHeight, 3, 3, 'FD');
           
           // Trend text with icon
-          const trendIcon = report.forecasting_data.overall_trend === "positive" ? "📈" : 
-                           report.forecasting_data.overall_trend === "negative" ? "📉" : "➡️";
+          const trendIcon = report.forecasting_data.overall_trend === "positive" ? safeIconForPDF("📈") : 
+                           report.forecasting_data.overall_trend === "negative" ? safeIconForPDF("📉") : safeIconForPDF("➡️");
           
           yPosition += 10;
           addText(`${trendIcon} Overall Market Trend: ${trend.toUpperCase()}`, 14, true, trendColor, 8);
@@ -686,7 +662,7 @@ export default function PDFGenerator({
         
         // Trend Projections with tabbed design aesthetics
         if (report.forecasting_data.trend_projections && report.forecasting_data.trend_projections.length > 0) {
-          addSectionHeader(`📈 Trend Projections (${report.forecasting_data.trend_projections.length} metrics)`, 14, false);
+          addSectionHeader(safeIconForPDF(`📈 Trend Projections (${report.forecasting_data.trend_projections.length} metrics)`), 14, false);
           
           // Group projections by metric to avoid repetition
           const groupedProjections: { [key: string]: any[] } = {};
@@ -715,7 +691,7 @@ export default function PDFGenerator({
                 const growthRate = projection.growth_rate || 0;
                 const growthText = growthRate > 0 ? `+${growthRate.toFixed(1)}%` : `${growthRate.toFixed(1)}%`;
                 const confidence = (projection.confidence || 0) >= 0.8 ? "High" : (projection.confidence || 0) >= 0.6 ? "Medium" : "Low";
-                const trendSymbol = growthRate > 5 ? "↗" : growthRate < -5 ? "↘" : "→";
+                const trendSymbol = growthRate > 5 ? safeIconForPDF("↗") : growthRate < -5 ? safeIconForPDF("↘") : safeIconForPDF("→");
                 
                 const projectionText = `${trendSymbol} ${period}: ${growthText} growth (${confidence} confidence)`;
                 addText(projectionText, 10, false, growthRate > 0 ? [5, 150, 105] : [220, 38, 38]);
@@ -757,11 +733,11 @@ export default function PDFGenerator({
             } else if (assessment.includes("average") || percentile >= 50) {
               performanceColor = [217, 119, 6]; // yellow/orange
               performanceBg = [254, 240, 138]; // light yellow
-              performanceIcon = "⚠️";
+              performanceIcon = safeIconForPDF("⚠️");
             } else {
               performanceColor = [220, 38, 38]; // red
               performanceBg = [254, 226, 226]; // light red
-              performanceIcon = "📉";
+              performanceIcon = safeIconForPDF("📉");
             }
             
             // Draw benchmark card
@@ -804,7 +780,7 @@ export default function PDFGenerator({
 
         // Strategic Insights with enhanced visual design
         if (report.forecasting_data.forecast_insights && report.forecasting_data.forecast_insights.length > 0) {
-          addSectionHeader(`💡 Strategic Insights (${report.forecasting_data.forecast_insights.length})`, 14, false);
+          addSectionHeader(safeIconForPDF(`💡 Strategic Insights (${report.forecasting_data.forecast_insights.length})`), 14, false);
           
           report.forecasting_data.forecast_insights.forEach((insight: any) => {
             checkPageBreak(15);
@@ -878,13 +854,13 @@ export default function PDFGenerator({
         
         // Danger Zones with enhanced visual alerts
         if (report.forecasting_data.danger_zones && report.forecasting_data.danger_zones.length > 0) {
-          addSectionHeader("⚠️ Risk Alerts & Danger Zones", 14, false);
+          addSectionHeader(safeIconForPDF("⚠️ Risk Alerts & Danger Zones"), 14, false);
           
           report.forecasting_data.danger_zones.forEach((danger: any) => {
             checkPageBreak(10);
             
             const riskType = (danger.risk_type || 'Risk').replace("_", " ").toUpperCase();
-            addText(`⚠ ${riskType}`, 11, true, [153, 27, 27]);
+            addText(safeIconForPDF(`⚠️ ${riskType}`), 11, true, [153, 27, 27]);
             addText(sanitizeText(danger.description), 10, false, [220, 38, 38]);
             
             if (danger.severity_level) {
