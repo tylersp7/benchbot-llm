@@ -170,67 +170,103 @@ export default function PDFGenerator({
         }
       };
 
-      // Helper function to add KPI rows in table format
-      const addKPIRow = (metric: MetricData) => {
-        checkPageBreak(20);
+      // Helper function to add KPI cards in website-style format
+      const addKPICard = (metric: MetricData) => {
+        const cardHeight = 35;
+        checkPageBreak(cardHeight + 5);
         
         const label = sanitizeText(metric.label || 'Unknown Metric');
         const current = formatValue(label, metric.current);
         const previous = formatValue(label, metric.previous);
         
         let pctChange = "N/A";
-        let trendSymbol = "->";
+        let trendSymbol = "→";
+        let changeColor: [number, number, number] = [107, 114, 128]; // default gray
+        
         if (metric.pct_change !== null && metric.pct_change !== undefined && typeof metric.pct_change === 'number') {
           try {
             pctChange = `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`;
             trendSymbol = metric.pct_change > 0 ? "↑" : metric.pct_change < 0 ? "↓" : "→";
+            
+            // Color logic based on metric type and trend
+            const costMetrics = ["CPL", "CPA", "CPC", "CPM"];
+            const isCostMetric = costMetrics.includes(label);
+            
+            if (metric.pct_change > 0) {
+              // Up trend: good for volume metrics (green), bad for cost metrics (red)
+              changeColor = isCostMetric ? [220, 38, 38] : [5, 150, 105];
+            } else if (metric.pct_change < 0) {
+              // Down trend: bad for volume metrics (red), good for cost metrics (green)
+              changeColor = isCostMetric ? [5, 150, 105] : [220, 38, 38];
+            }
           } catch (error) {
             console.warn('Error formatting percentage change:', error);
           }
         }
         
-        // Create a table-like layout
         const startY = yPosition;
         
-        // Metric name (bold)
+        // Draw card background (light gray)
+        pdf.setFillColor(249, 250, 251);
+        pdf.setDrawColor(229, 231, 235);
+        pdf.setLineWidth(0.5);
+        pdf.roundedRect(margin, startY, usableWidth, cardHeight, 3, 3, 'FD');
+        
+        // Card content layout
+        const cardMargin = margin + 8;
+        let cardY = startY + 6;
+        
+        // Metric name (top left)
         pdf.setFontSize(12);
         pdf.setFont("helvetica", "bold");
         pdf.setTextColor(31, 41, 55);
-        pdf.text(label, margin, yPosition);
-        yPosition += 5;
+        pdf.text(label, cardMargin, cardY);
         
-        // Definition (if available)
-        if (metric.definition) {
-          pdf.setFontSize(9);
-          pdf.setFont("helvetica", "normal");
-          pdf.setTextColor(107, 114, 128);
-          const defLines = pdf.splitTextToSize(sanitizeText(metric.definition), usableWidth * 0.7);
-          pdf.text(defLines, margin, yPosition);
-          yPosition += defLines.length * 3.5;
+        // Current value (large, prominent)
+        pdf.setFontSize(16);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(17, 24, 39);
+        pdf.text(current, cardMargin, cardY + 8);
+        
+        // Change indicator (right side with trend arrow)
+        const changeText = `${trendSymbol} ${pctChange}`;
+        pdf.setFontSize(12);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(changeColor[0], changeColor[1], changeColor[2]);
+        const changeWidth = pdf.getTextWidth(changeText);
+        pdf.text(changeText, pageWidth - margin - 8 - changeWidth, cardY + 8);
+        
+        // Previous value (smaller, below current)
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(107, 114, 128);
+        pdf.text(`Previous: ${previous}`, cardMargin, cardY + 16);
+        
+        // Confidence badge (bottom right)
+        if (metric.confidence) {
+          const confidenceText = `${(metric.confidence || 'unknown').toUpperCase()} CONFIDENCE`;
+          const badgeColor = metric.confidence === "low" ? [254, 226, 226] : 
+                           metric.confidence === "medium" ? [254, 240, 138] : [220, 252, 231];
+          const textColor = metric.confidence === "low" ? [153, 27, 27] : 
+                          metric.confidence === "medium" ? [146, 64, 14] : [5, 150, 105];
+          
+          const badgeWidth = pdf.getTextWidth(confidenceText) + 6;
+          const badgeHeight = 6;
+          const badgeX = pageWidth - margin - 8 - badgeWidth;
+          const badgeY = startY + cardHeight - badgeHeight - 4;
+          
+          // Draw confidence badge
+          pdf.setFillColor(badgeColor[0], badgeColor[1], badgeColor[2]);
+          pdf.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 1, 1, 'F');
+          
+          // Badge text
+          pdf.setFontSize(7);
+          pdf.setFont("helvetica", "bold");
+          pdf.setTextColor(textColor[0], textColor[1], textColor[2]);
+          pdf.text(confidenceText, badgeX + 3, badgeY + 4);
         }
         
-        // Values row
-        pdf.setFontSize(10);
-        pdf.setFont("helvetica", "normal");
-        pdf.setTextColor(0, 0, 0);
-        
-        const valuesText = `Current: ${current}  |  Previous: ${previous}  |  Change: ${trendSymbol} ${pctChange}`;
-        pdf.text(valuesText, margin, yPosition);
-        yPosition += 4;
-        
-        // Confidence
-        pdf.setFontSize(8);
-        const confidenceColor = metric.confidence === "low" ? [220, 38, 38] : 
-                               metric.confidence === "medium" ? [217, 119, 6] : [5, 150, 105];
-        pdf.setTextColor(confidenceColor[0], confidenceColor[1], confidenceColor[2]);
-        pdf.text(`Confidence: ${(metric.confidence || 'unknown').toUpperCase()}`, margin, yPosition);
-        
-        yPosition += 8; // Space between metrics
-        
-        // Add subtle separator line
-        pdf.setDrawColor(243, 244, 246);
-        pdf.setLineWidth(0.2);
-        pdf.line(margin, yPosition - 2, pageWidth - margin, yPosition - 2);
+        yPosition += cardHeight + 8; // Space between cards
       };
       
       // Helper function to format values with proper error handling
@@ -256,21 +292,81 @@ export default function PDFGenerator({
         }
       };
       
-      // Header Section with better formatting
+      // Professional Header Section matching website design
       const clientName = sanitizeText(report.client_name || 'Unknown Client');
       const periodLabel = sanitizeText(report.period_label || '');
       const dataFreshness = sanitizeText(report.data_freshness || '');
       
-      // Main title
-      addText(`BenchBot Report for ${clientName}`, 20, true, [31, 41, 55], 6);
+      // Header background with gradient-like effect
+      const headerHeight = 45;
+      pdf.setFillColor(79, 70, 229); // Indigo gradient start
+      pdf.roundedRect(margin, yPosition - 5, usableWidth, headerHeight, 5, 5, 'F');
       
-      // Subtitle
-      addText(`${periodLabel} | ${dataFreshness}`, 12, false, [107, 114, 128], 4);
+      // BenchBot logo area (simulated)
+      pdf.setFillColor(124, 58, 237); // Purple accent
+      pdf.roundedRect(margin + 5, yPosition, 8, 8, 2, 2, 'F');
       
-      // Period dates
+      // Main title in white
+      pdf.setFontSize(22);
+      pdf.setFont("helvetica", "bold");
+      pdf.setTextColor(255, 255, 255);
+      pdf.text("🤖 BenchBot Report", margin + 18, yPosition + 6);
+      
+      // Client name
+      pdf.setFontSize(16);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(`for ${clientName}`, margin + 18, yPosition + 16);
+      
+      // Generated date (top right)
+      const dateText = new Date().toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric'
+      });
+      pdf.setFontSize(9);
+      const dateWidth = pdf.getTextWidth(dateText);
+      pdf.text(dateText, pageWidth - margin - 5 - dateWidth, yPosition + 6);
+      
+      // Period info (bottom right)
+      pdf.setFontSize(8);
+      const periodText = `${periodLabel}`;
+      const periodWidth = pdf.getTextWidth(periodText);
+      pdf.text(periodText, pageWidth - margin - 5 - periodWidth, yPosition + 16);
+      
+      yPosition += headerHeight + 10;
+      
+      // Period dates in a subtle info box
       if (report.period_dates) {
-        addText(`Current Period: ${sanitizeText(report.period_dates.current)}`, 10, false, [107, 114, 128]);
-        addText(`Previous Period: ${sanitizeText(report.period_dates.previous)}`, 10, false, [107, 114, 128]);
+        checkPageBreak(20);
+        const infoBoxHeight = 16;
+        
+        // Light info background
+        pdf.setFillColor(249, 250, 251);
+        pdf.setDrawColor(209, 213, 219);
+        pdf.setLineWidth(0.5);
+        pdf.roundedRect(margin, yPosition, usableWidth, infoBoxHeight, 2, 2, 'FD');
+        
+        yPosition += 6;
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(75, 85, 99);
+        pdf.text("📅 Analysis Period:", margin + 8, yPosition);
+        
+        pdf.setFontSize(9);
+        pdf.setTextColor(107, 114, 128);
+        pdf.text(`Current: ${sanitizeText(report.period_dates.current)}`, margin + 8, yPosition + 6);
+        pdf.text(`Previous: ${sanitizeText(report.period_dates.previous)}`, margin + 100, yPosition + 6);
+        
+        yPosition += 14;
+      }
+      
+      // Data freshness info
+      if (dataFreshness) {
+        pdf.setFontSize(8);
+        pdf.setFont("helvetica", "italic");
+        pdf.setTextColor(156, 163, 175);
+        pdf.text(`🕒 ${dataFreshness}`, margin, yPosition);
+        yPosition += 8;
       }
       
       // Data Warnings Section
@@ -290,39 +386,94 @@ export default function PDFGenerator({
         });
       }
       
-      // KPI Summary Section with improved table layout
-      addSectionHeader("Key Performance Indicators", 18);
+      // KPI Summary Section with website-style cards
+      addSectionHeader("📊 Key Performance Indicators", 18);
       
       if (report.high_level && Array.isArray(report.high_level)) {
+        // Add description
+        addText("Performance metrics comparing current period to previous period:", 10, false, [107, 114, 128], 6);
+        
         report.high_level.forEach((metric) => {
           if (!metric || typeof metric !== 'object') {
             console.warn('Invalid metric data, skipping:', metric);
             return;
           }
           
-          addKPIRow(metric);
+          addKPICard(metric);
         });
       }
       
-      // Spend Change Analysis Section
+      // Spend Change Analysis Section with visual likelihood indicators
       if (report.spend_change_analysis && report.spend_change_analysis.length > 0) {
-        addSectionHeader("Spend Change Analysis", 16);
+        addSectionHeader("💰 Spend Change Analysis", 16);
+        addText("Why spend changed - analysis of potential contributing factors:", 10, false, [107, 114, 128], 6);
         
         report.spend_change_analysis.forEach((reason: any) => {
-          const likelihood = reason.likelihood === "confirmed" ? "[CONFIRMED]" : 
-                           reason.likelihood === "likely" ? "[LIKELY]" : "[POSSIBLE]";
+          checkPageBreak(20);
           
-          addText(`${likelihood} ${reason.reason}`, 11, true, [30, 64, 175]);
-          if (reason.details) {
-            addText(`Details: ${reason.details}`, 10, false, [30, 64, 175]);
+          let likelihoodColor: [number, number, number];
+          let likelihoodBg: [number, number, number];
+          let likelihoodIcon: string;
+          let likelihoodLabel: string;
+          
+          if (reason.likelihood === "confirmed") {
+            likelihoodColor = [5, 150, 105]; // green
+            likelihoodBg = [220, 252, 231]; // light green
+            likelihoodIcon = "✓";
+            likelihoodLabel = "CONFIRMED";
+          } else if (reason.likelihood === "likely") {
+            likelihoodColor = [59, 130, 246]; // blue
+            likelihoodBg = [219, 234, 254]; // light blue
+            likelihoodIcon = "●";
+            likelihoodLabel = "LIKELY";
+          } else {
+            likelihoodColor = [217, 119, 6]; // orange
+            likelihoodBg = [254, 240, 138]; // light orange
+            likelihoodIcon = "?";
+            likelihoodLabel = "POSSIBLE";
           }
-          yPosition += 4;
+          
+          const cardHeight = reason.details ? 20 : 14;
+          const startY = yPosition;
+          
+          // Draw analysis card
+          pdf.setFillColor(likelihoodBg[0], likelihoodBg[1], likelihoodBg[2]);
+          pdf.setDrawColor(likelihoodColor[0], likelihoodColor[1], likelihoodColor[2]);
+          pdf.setLineWidth(0.5);
+          pdf.roundedRect(margin, startY, usableWidth, cardHeight, 3, 3, 'FD');
+          
+          const cardMargin = margin + 8;
+          let cardY = startY + 6;
+          
+          // Likelihood badge
+          const badgeText = `${likelihoodIcon} ${likelihoodLabel}`;
+          pdf.setFontSize(9);
+          pdf.setFont("helvetica", "bold");
+          pdf.setTextColor(likelihoodColor[0], likelihoodColor[1], likelihoodColor[2]);
+          pdf.text(badgeText, cardMargin, cardY);
+          
+          // Reason text
+          pdf.setFontSize(11);
+          pdf.setFont("helvetica", "normal");
+          pdf.setTextColor(31, 41, 55);
+          const reasonLines = pdf.splitTextToSize(reason.reason, usableWidth - 20);
+          pdf.text(reasonLines, cardMargin, cardY + 6);
+          
+          // Details (if available)
+          if (reason.details) {
+            pdf.setFontSize(9);
+            pdf.setTextColor(75, 85, 99);
+            const detailLines = pdf.splitTextToSize(`Details: ${reason.details}`, usableWidth - 20);
+            pdf.text(detailLines, cardMargin, cardY + 12);
+          }
+          
+          yPosition += cardHeight + 6;
         });
       }
       
-      // Executive Summary Section
+      // Executive Summary Section with enhanced presentation
       if (report.interpretation) {
-        addSectionHeader("Executive Summary", 16);
+        addSectionHeader("📈 Executive Summary", 16);
         
         // Clean and format the interpretation text while preserving international characters
         const cleanInterpretation = (report.interpretation || '')
@@ -331,7 +482,25 @@ export default function PDFGenerator({
           .replace(/\s+/g, ' ') // Normalize spaces
           .trim();
         
-        addText(cleanInterpretation, 11, false, [0, 0, 0], 4);
+        // Calculate text height for background box
+        const summaryLines = pdf.splitTextToSize(cleanInterpretation, usableWidth - 16);
+        const summaryHeight = summaryLines.length * 4.4 + 12;
+        
+        checkPageBreak(summaryHeight);
+        
+        // Draw summary background box with subtle gradient effect
+        pdf.setFillColor(248, 250, 252); // Very light blue-gray
+        pdf.setDrawColor(148, 163, 184); // Subtle border
+        pdf.setLineWidth(0.5);
+        pdf.roundedRect(margin, yPosition - 2, usableWidth, summaryHeight, 4, 4, 'FD');
+        
+        // Add a small accent line on the left
+        pdf.setFillColor(79, 70, 229); // Indigo accent
+        pdf.roundedRect(margin + 4, yPosition + 2, 2, summaryHeight - 8, 1, 1, 'F');
+        
+        yPosition += 6;
+        addText(cleanInterpretation, 11, false, [30, 41, 59], 4);
+        yPosition += 6;
       }
       
       // Analyst Notes Section
@@ -339,7 +508,6 @@ export default function PDFGenerator({
         addSectionHeader("Analyst Notes", 16);
         
         // Add background box for analyst notes
-        const notesStartY = yPosition;
         const cleanNotes = sanitizeText(report.analyst_notes);
         
         // Calculate text height for background box
@@ -359,22 +527,38 @@ export default function PDFGenerator({
         yPosition += 4;
       }
       
-      // Forecasting Data Section
+      // Forecasting Data Section with enhanced visual design
       if (report.forecasting_data) {
-        addSectionHeader("Forecasting Insights", 18);
+        addSectionHeader("🔮 Forecasting & Strategic Insights", 18);
         
-        // Overall trend with visual emphasis
+        // Overall trend with visual emphasis and background
         if (report.forecasting_data.overall_trend) {
           const trend = report.forecasting_data.overall_trend.charAt(0).toUpperCase() + report.forecasting_data.overall_trend.slice(1);
           const trendColor: [number, number, number] = report.forecasting_data.overall_trend === "positive" ? [5, 150, 105] : 
                                                       report.forecasting_data.overall_trend === "negative" ? [220, 38, 38] : [107, 114, 128];
           
-          addText(`Overall Market Trend: ${trend}`, 14, true, trendColor, 6);
+          // Create a highlighted box for overall trend
+          checkPageBreak(20);
+          const boxHeight = 16;
+          const boxColor: [number, number, number] = report.forecasting_data.overall_trend === "positive" ? [220, 252, 231] : 
+                          report.forecasting_data.overall_trend === "negative" ? [254, 226, 226] : [249, 250, 251];
+          
+          pdf.setFillColor(boxColor[0], boxColor[1], boxColor[2]);
+          pdf.setDrawColor(trendColor[0], trendColor[1], trendColor[2]);
+          pdf.setLineWidth(1);
+          pdf.roundedRect(margin, yPosition, usableWidth, boxHeight, 3, 3, 'FD');
+          
+          // Trend text with icon
+          const trendIcon = report.forecasting_data.overall_trend === "positive" ? "📈" : 
+                           report.forecasting_data.overall_trend === "negative" ? "📉" : "➡️";
+          
+          yPosition += 10;
+          addText(`${trendIcon} Overall Market Trend: ${trend.toUpperCase()}`, 14, true, trendColor, 8);
         }
         
-        // Trend Projections with better grouping
+        // Trend Projections with tabbed design aesthetics
         if (report.forecasting_data.trend_projections && report.forecasting_data.trend_projections.length > 0) {
-          addSectionHeader(`Trend Projections (${report.forecasting_data.trend_projections.length} metrics)`, 14, false);
+          addSectionHeader(`📈 Trend Projections (${report.forecasting_data.trend_projections.length} metrics)`, 14, false);
           
           // Group projections by metric to avoid repetition
           const groupedProjections: { [key: string]: any[] } = {};
@@ -414,37 +598,85 @@ export default function PDFGenerator({
           });
         }
         
-        // Industry Benchmarks
+        // Industry Benchmarks with visual performance indicators
         if (report.forecasting_data.industry_benchmarks && report.forecasting_data.industry_benchmarks.length > 0) {
-          addSectionHeader(`Industry Benchmarks (${report.forecasting_data.industry_benchmarks.length})`, 14, false);
+          addSectionHeader(`🏆 Industry Benchmarks (${report.forecasting_data.industry_benchmarks.length})`, 14, false);
           
           report.forecasting_data.industry_benchmarks.forEach((benchmark: any) => {
-            checkPageBreak(15);
+            const cardHeight = 28;
+            checkPageBreak(cardHeight + 5);
             
             const metricName = sanitizeText(benchmark.metric_name || 'Unknown Metric');
             const assessment = (benchmark.performance_assessment || '').replace("_", " ");
             const currentValue = (benchmark.current_value || 0).toFixed(3);
             const percentile = Math.round(benchmark.percentile || 0);
             
-            // Metric name and assessment
-            const assessmentColor: [number, number, number] = assessment.includes("above") ? [5, 150, 105] : 
-                                                            assessment.includes("below") ? [220, 38, 38] : [107, 114, 128];
+            const startY = yPosition;
             
-            addText(`${metricName} - ${assessment.toUpperCase()}`, 12, true, assessmentColor);
-            addText(`Your Value: ${currentValue} (${percentile}th percentile)`, 10);
+            // Performance color coding
+            let performanceColor: [number, number, number];
+            let performanceBg: [number, number, number];
+            let performanceIcon: string;
             
+            if (assessment.includes("excellent") || percentile >= 90) {
+              performanceColor = [5, 150, 105]; // green
+              performanceBg = [220, 252, 231]; // light green
+              performanceIcon = "⭐";
+            } else if (assessment.includes("good") || percentile >= 75) {
+              performanceColor = [59, 130, 246]; // blue
+              performanceBg = [219, 234, 254]; // light blue
+              performanceIcon = "💪";
+            } else if (assessment.includes("average") || percentile >= 50) {
+              performanceColor = [217, 119, 6]; // yellow/orange
+              performanceBg = [254, 240, 138]; // light yellow
+              performanceIcon = "⚠️";
+            } else {
+              performanceColor = [220, 38, 38]; // red
+              performanceBg = [254, 226, 226]; // light red
+              performanceIcon = "📉";
+            }
+            
+            // Draw benchmark card
+            pdf.setFillColor(performanceBg[0], performanceBg[1], performanceBg[2]);
+            pdf.setDrawColor(performanceColor[0], performanceColor[1], performanceColor[2]);
+            pdf.setLineWidth(0.5);
+            pdf.roundedRect(margin, startY, usableWidth, cardHeight, 3, 3, 'FD');
+            
+            const cardMargin = margin + 8;
+            let cardY = startY + 6;
+            
+            // Metric name with icon
+            pdf.setFontSize(12);
+            pdf.setFont("helvetica", "bold");
+            pdf.setTextColor(performanceColor[0], performanceColor[1], performanceColor[2]);
+            pdf.text(`${performanceIcon} ${metricName}`, cardMargin, cardY);
+            
+            // Assessment and percentile
+            pdf.setFontSize(10);
+            pdf.setFont("helvetica", "bold");
+            pdf.text(`${assessment.toUpperCase()} (${percentile}th percentile)`, cardMargin, cardY + 6);
+            
+            // Current value
+            pdf.setFontSize(9);
+            pdf.setFont("helvetica", "normal");
+            pdf.setTextColor(31, 41, 55);
+            pdf.text(`Your Value: ${currentValue}`, cardMargin, cardY + 12);
+            
+            // Industry range (if available)
             if (benchmark.benchmark_data) {
               const p25 = (benchmark.benchmark_data.p25 || 0).toFixed(3);
               const p75 = (benchmark.benchmark_data.p75 || 0).toFixed(3);
-              addText(`Industry Range: 25th percentile: ${p25}, 75th percentile: ${p75}`, 9, false, [107, 114, 128]);
+              pdf.setTextColor(107, 114, 128);
+              pdf.text(`Industry Range: P25: ${p25}, P75: ${p75}`, cardMargin, cardY + 18);
             }
-            yPosition += 4;
+            
+            yPosition += cardHeight + 6;
           });
         }
 
-        // Strategic Insights
+        // Strategic Insights with enhanced visual design
         if (report.forecasting_data.forecast_insights && report.forecasting_data.forecast_insights.length > 0) {
-          addSectionHeader(`Strategic Insights (${report.forecasting_data.forecast_insights.length})`, 14, false);
+          addSectionHeader(`💡 Strategic Insights (${report.forecasting_data.forecast_insights.length})`, 14, false);
           
           report.forecasting_data.forecast_insights.forEach((insight: any) => {
             checkPageBreak(15);
@@ -462,9 +694,9 @@ export default function PDFGenerator({
           });
         }
         
-        // Growth Opportunities
+        // Growth Opportunities with enhanced visual design
         if (report.forecasting_data.growth_opportunities && report.forecasting_data.growth_opportunities.length > 0) {
-          addSectionHeader("Growth Opportunities", 14, false);
+          addSectionHeader("🚀 Growth Opportunities", 14, false);
           
           report.forecasting_data.growth_opportunities.slice(0, 10).forEach((opp: any) => {
             checkPageBreak(8);
@@ -502,9 +734,9 @@ export default function PDFGenerator({
           });
         }
         
-        // Danger Zones
+        // Danger Zones with enhanced visual alerts
         if (report.forecasting_data.danger_zones && report.forecasting_data.danger_zones.length > 0) {
-          addSectionHeader("Risk Alerts", 14, false);
+          addSectionHeader("⚠️ Risk Alerts & Danger Zones", 14, false);
           
           report.forecasting_data.danger_zones.forEach((danger: any) => {
             checkPageBreak(10);
