@@ -8,6 +8,18 @@ interface MetricDelta {
   definition?: string;
   confidence?: string;
   trend_direction?: string;
+  confidence_score?: number;
+  confidence_factors?: string[];
+  methodology?: {
+    formula: string;
+    adjustments?: string;
+    why_it_matters?: string;
+  };
+  sample_size?: number;
+  adjusted_value?: number;
+  stability_index?: number;
+  recent_change?: number;
+  anomaly_count?: number;
 }
 
 interface MetricTableProps {
@@ -56,7 +68,10 @@ const getTrendIcon = (label: string, trend_direction?: string): string => {
   return "→";
 };
 
-const getConfidenceBadge = (confidence?: string): JSX.Element | null => {
+const getConfidenceBadge = (
+  confidence?: string,
+  score?: number
+): JSX.Element | null => {
   if (!confidence) return null;
 
   const colors = {
@@ -85,7 +100,9 @@ const getConfidenceBadge = (confidence?: string): JSX.Element | null => {
         ariaLabels[confidence as keyof typeof ariaLabels] || confidence
       }
     >
-      {labels[confidence as keyof typeof labels] || confidence}
+      {`${labels[confidence as keyof typeof labels] || confidence}${
+        score !== undefined ? ` (${score})` : ""
+      }`}
     </span>
   );
 };
@@ -157,12 +174,12 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                 className="border-b transition-colors hover:bg-gray-50"
                 role="row"
               >
-                <td className="p-3" scope="row">
-                  <div className="flex items-center gap-2">
+                <td className="p-3 align-top" scope="row">
+                  <div className="flex items-start gap-2">
                     <span className="font-medium text-gray-900">
                       {metric.label}
                     </span>
-                    {metric.definition && (
+                    {(metric.definition || metric.methodology) && (
                       <div className="group relative">
                         <span
                           className="cursor-help text-sm text-gray-400"
@@ -175,17 +192,55 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                         </span>
                         <div
                           id={`def-${index}`}
-                          className="invisible absolute left-0 z-10 mt-1 max-w-xs rounded-lg bg-gray-900 p-2 text-xs text-white shadow-lg group-hover:visible"
+                          className="invisible absolute left-0 z-10 mt-1 max-w-sm rounded-lg bg-gray-900 p-3 text-xs text-white shadow-lg group-hover:visible"
                           role="tooltip"
                         >
-                          {metric.definition}
+                          {metric.definition && (
+                            <div className="font-semibold">{metric.definition}</div>
+                          )}
+                          {metric.methodology && (
+                            <div className="mt-2 space-y-1 text-gray-200">
+                              <div>
+                                <span className="font-semibold text-white">
+                                  Formula:
+                                </span>{" "}
+                                {metric.methodology.formula}
+                              </div>
+                              {metric.methodology.adjustments && (
+                                <div>
+                                  <span className="font-semibold text-white">
+                                    Adjustments:
+                                  </span>{" "}
+                                  {metric.methodology.adjustments}
+                                </div>
+                              )}
+                              {metric.methodology.why_it_matters && (
+                                <div>
+                                  <span className="font-semibold text-white">
+                                    Why it matters:
+                                  </span>{" "}
+                                  {metric.methodology.why_it_matters}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
                   </div>
+                  {metric.sample_size !== undefined && (
+                    <div className="mt-1 text-xs text-gray-500">
+                      Sample size: {metric.sample_size.toLocaleString()}
+                    </div>
+                  )}
                 </td>
                 <td className="p-3 text-right font-mono text-gray-900">
-                  {formatValue(metric.label, metric.current)}
+                  <div>{formatValue(metric.label, metric.current)}</div>
+                  {metric.adjusted_value !== undefined && (
+                    <div className="mt-1 text-xs text-gray-500">
+                      Smoothed: {formatValue(metric.label, metric.adjusted_value)}
+                    </div>
+                  )}
                 </td>
                 <td className="p-3 text-right font-mono text-gray-600">
                   {formatValue(metric.label, metric.previous)}
@@ -205,8 +260,31 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                     </span>
                   </span>
                 </td>
-                <td className="p-3 text-center">
-                  {getConfidenceBadge(metric.confidence)}
+                <td className="p-3 text-center align-top">
+                  <div className="flex flex-col items-center gap-1 text-xs text-gray-500">
+                    {getConfidenceBadge(metric.confidence, metric.confidence_score)}
+                    {metric.confidence_factors && metric.confidence_factors.length > 0 && (
+                      <ul className="max-w-xs space-y-1 text-left leading-snug">
+                        {metric.confidence_factors.slice(0, 3).map((factor, factorIndex) => (
+                          <li key={factorIndex}>{factor}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {metric.stability_index !== undefined && (
+                      <div>
+                        Stability: ±{Math.abs(metric.stability_index).toFixed(1)}%
+                      </div>
+                    )}
+                    {metric.recent_change !== undefined && (
+                      <div>
+                        Recent Δ: {metric.recent_change >= 0 ? "+" : "-"}
+                        {Math.abs(metric.recent_change).toFixed(1)}%
+                      </div>
+                    )}
+                    {metric.anomaly_count !== undefined && metric.anomaly_count > 0 && (
+                      <div>Anomalies: {metric.anomaly_count}</div>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

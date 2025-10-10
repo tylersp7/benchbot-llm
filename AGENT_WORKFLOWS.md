@@ -1,0 +1,37 @@
+# BenchBot Agent Workflows
+
+Use these coordinated flows when collaborating with the new BenchBot subagents. Each workflow references existing documentation, scripts, and automation to keep changes consistent with project standards.
+
+## 1. Change Request Intake
+1. `benchbot-context-curator` reviews the request, scans `docs/AGENT_NOTES.md`, `PROJECT_STATE.md`, and `ARCHITECTURE.md`, then shares a 5-bullet situational brief with file references.
+2. Confirm related historical context (e.g., `HISTORY_ANALYSIS.md`, relevant PDFs) and flag mandated documentation updates (`SESSION_SUMMARY.md`, `README.md`, etc.).
+3. Hand off to the specialist best suited for implementation (frontend, quality, or other future agents).
+
+## 2. Frontend Feature or Fix
+1. `benchbot-frontend-specialist` scopes impacted components/pages using the intake brief.
+2. Follow `frontend/DEV_QUICKSTART.md` to start the environment (`npm run dev` or `make dev`).
+3. Implement changes respecting naming/style rules in `AGENTS.md` and configurations in `frontend/.prettierrc.json`, `tailwind.config.js`.
+4. Update or create tests in `frontend/__tests__/` and fixtures (`test_forecasting_data.csv`, etc.); confidence features live in `integration/generate-report-api.test.ts` and `unit/components/metric-table.test.tsx`.
+5. Run local gates: `npm run lint`, `npm run type-check`, `CI=1 npm run test:unit -- --selectProjects unit --runInBand`, and `npm run quality:check` if broader validation is needed.
+6. Record notable outcomes in `frontend/SESSION_SUMMARY.md` and notify `benchbot-quality-ops`.
+
+## 3. Quality Verification & Release Prep
+1. `benchbot-quality-ops` reviews the implementation summary and determines required suites (`npm run test:ci`, `scripts/test-runner.sh`, `npm run security:audit`, `npm run perf:size`).
+2. Execute relevant commands, capturing pass/fail results and coverage notes (target ≥95%); when confidence logic changes, re-run `CI=1 npm run test:unit -- --runTestsByPath __tests__/unit/components/metric-table.test.tsx --runInBand` and the API suite via `CI=1 npm run test:integration`.
+3. Confirm CI alignment with `AUTOMATION_WORKFLOW.md` expectations; update issue trackers if failures persist.
+4. Validate documentation updates per `CLAUDE.md` (SESSION_SUMMARY, PROJECT_STATE, DECISION_LOG if architectural).
+5. Provide a deployment readiness note including risks and follow-up actions.
+
+## 4. Documentation & Knowledge Refresh
+1. All agents ensure `docs/AGENT_NOTES.md` and `AGENTS.md` reflect new components, scripts, or processes.
+2. If new insights emerge (e.g., security findings, performance data), append to `SECURITY_AUDIT_REPORT.md`, `PERFORMANCE_OPTIMIZATION_REPORT.md`, or create a specialized memo.
+3. Archive legacy patterns in `backend_archive_20250826/` only if historical context is needed; otherwise, prefer updating active frontend docs.
+4. When external artifacts change (PDFs, CSVs), update references in `docs/AGENT_NOTES.md` and note storage expectations.
+
+## Dry-Run Scenario Checklist
+Use this simulated walkthrough when onboarding teammates or rehearsing collaboration:
+1. **Intake** — `benchbot-context-curator` summarizes a hypothetical request to tweak PDF download UX, citing `PROJECT_STATE.md`, `docs/AGENT_NOTES.md`, and `frontend/SESSION_SUMMARY.md`; flags the chart memory leak risk.
+2. **Implementation** — `benchbot-frontend-specialist` plans changes in `frontend/components/DownloadPanel/`, updates tests under `frontend/__tests__/integration/`, and prepares commands (`npm run dev`, `npm run lint`, `npm run test:unit`).
+3. **Validation** — `benchbot-quality-ops` queues `npm run test:ci`, `npm run security:audit`, and `npm run perf:size`, confirming expectations from `AUTOMATION_WORKFLOW.md`.
+4. **Docs Refresh** — All agents log outcomes in `frontend/SESSION_SUMMARY.md`, update `PROJECT_STATE.md` if capabilities shift, and append any new insights to `docs/AGENT_NOTES.md`.
+5. **Handoff** — Provide a concise deployment readiness note referencing the commands run and any outstanding risks (e.g., PDF emoji rendering).

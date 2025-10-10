@@ -63,14 +63,30 @@ try {
 }
 
 // Enhanced TypeScript interfaces (migrated from backend)
+type ConfidenceBand = "high" | "medium" | "low";
+
+interface MetricMethodology {
+  formula: string;
+  adjustments?: string;
+  why_it_matters?: string;
+}
+
 interface MetricDelta {
   label: string;
   current: number;
   previous: number;
   pct_change?: number | null;  // Allow null for division by zero cases
   definition?: string;
-  confidence?: "high" | "medium" | "low";
+  confidence?: ConfidenceBand;
   trend_direction?: "up" | "down" | "flat";
+  confidence_score?: number;
+  confidence_factors?: string[];
+  methodology?: MetricMethodology;
+  sample_size?: number;
+  adjusted_value?: number;
+  stability_index?: number;
+  recent_change?: number;
+  anomaly_count?: number;
 }
 
 interface DataWarning {
@@ -127,6 +143,26 @@ interface CompetitiveIntelligence {
   benchmark_summary: string;
 }
 
+interface ConfidenceDetail {
+  score: number;
+  band: ConfidenceBand;
+  factors: string[];
+  sampleSize?: number;
+  stability?: number;
+  recentDelta?: number;
+  anomalyCount?: number;
+  volumeDescriptor?: string;
+}
+
+interface ConfidenceSummary {
+  average_score?: number;
+  high_confidence_metrics: string[];
+  medium_confidence_metrics: string[];
+  low_confidence_metrics: string[];
+  methodology_notes: string[];
+  total_metrics: number;
+}
+
 interface ClientReport {
   client_name: string;
   period_label: string;
@@ -149,6 +185,7 @@ interface ClientReport {
   competitive_intelligence?: CompetitiveIntelligence;
   predicted_warnings?: string[];
   forecasting_data?: ForecastingResult;
+  confidence_summary?: ConfidenceSummary;
 }
 
 // Request caching implementation
@@ -297,6 +334,508 @@ const CHANNEL_RECOMMENDATIONS = {
   },
 };
 
+const METRIC_METHODS: Record<string, MetricMethodology> = {
+  Spend: {
+    formula: "Sum of daily advertising spend",
+    adjustments:
+      "Outlier days capped at the 2nd and 98th percentile before aggregation to prevent spikes from skewing trends.",
+    why_it_matters:
+      "Stable spend baselines make budget shifts and efficiency swings easier to interpret.",
+  },
+  Impressions: {
+    formula: "Sum of daily impressions",
+    adjustments:
+      "Winsorization trims extreme delivery days so reach trends reflect typical performance.",
+  },
+  Clicks: {
+    formula: "Sum of daily clicks",
+    adjustments:
+      "Outlier filtering avoids short-lived traffic spikes overwhelming engagement trends.",
+  },
+  Leads: {
+    formula: "Sum of daily qualified leads",
+    adjustments:
+      "Stabilized lead totals prevent single campaign bursts from distorting CPL readings.",
+  },
+  Conversions: {
+    formula: "Sum of daily conversions or sales",
+    adjustments:
+      "Outlier suppression and tracking anomaly checks keep downstream efficiency metrics reliable.",
+  },
+  CTR: {
+    formula: "Clicks ÷ Impressions",
+    adjustments:
+      "Calculated from winsorized daily totals; anomaly-flagged days reduce the confidence score.",
+    why_it_matters:
+      "Shows creative and targeting effectiveness at the top of the funnel.",
+  },
+  CVR: {
+    formula: "Conversions ÷ Clicks",
+    adjustments:
+      "Applies Bayesian smoothing (α=1, β=20) when click volume is thin; anomaly days are flagged.",
+    why_it_matters:
+      "Signals landing page strength and message-market fit; smoothing avoids misleading swings.",
+  },
+  CPL: {
+    formula: "Spend ÷ Leads",
+    adjustments:
+      "Uses stabilized spend and lead totals so acquisition costs trend reliably.",
+  },
+  CPA: {
+    formula: "Spend ÷ Conversions",
+    adjustments:
+      "Outlier handling guards against one-off conversions inflating cost per acquisition.",
+  },
+  CPC: {
+    formula: "Spend ÷ Clicks",
+    adjustments:
+      "Derived from smoothed spend and click totals for steady efficiency tracking.",
+  },
+  CPM: {
+    formula: "Spend ÷ (Impressions ÷ 1000)",
+    adjustments:
+      "Removes delivery spikes so reach efficiency comparisons stay trustworthy.",
+  },
+};
+
+const METRIC_UNITS: Record<string, string> = {
+  Spend: "USD",
+  Impressions: "impressions",
+  Clicks: "clicks",
+  Leads: "leads",
+  Conversions: "conversions",
+  CTR: "%",
+  CVR: "%",
+  CPL: "USD",
+  CPA: "USD",
+  CPC: "USD",
+  CPM: "USD",
+};
+
+const METRIC_VOLUME_THRESHOLDS: Record<string, number> = {
+  Spend: 5000,
+  Impressions: 50000,
+  Clicks: 1000,
+  Leads: 80,
+  Conversions: 40,
+  CTR: 50000,
+  CVR: 800,
+  CPL: 80,
+  CPA: 40,
+  CPC: 1000,
+  CPM: 50000,
+};
+
+const METRIC_VOLUME_SOURCES: Record<string, (totals: Record<string, number>) => number> = {
+  Spend: totals => totals.Spend ?? 0,
+  Impressions: totals => totals.Impressions ?? 0,
+  Clicks: totals => totals.Clicks ?? 0,
+  Leads: totals => totals.Leads ?? 0,
+  Conversions: totals => totals.Conversions ?? 0,
+  CTR: totals => totals.Impressions ?? 0,
+  CVR: totals => totals.Clicks ?? 0,
+  CPL: totals => totals.Leads ?? 0,
+  CPA: totals => totals.Conversions ?? 0,
+  CPC: totals => totals.Clicks ?? 0,
+  CPM: totals => totals.Impressions ?? 0,
+};
+
+const METRIC_ANOMALY_BASE: Record<string, string> = {
+  CTR: "Impressions",
+  CVR: "Clicks",
+  CPL: "Leads",
+  CPA: "Conversions",
+  CPC: "Clicks",
+  CPM: "Impressions",
+};
+
+const safeRatio = (num: number, den: number): number => {
+  if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) {
+    return 0;
+  }
+  return num / den;
+};
+
+type DailyAggregatedRow = {
+  Date: string;
+  Spend: number;
+  Impressions: number;
+  Clicks: number;
+  Leads: number;
+  Conversions: number;
+  CTR: number;
+  CVR: number;
+  CPL: number;
+  CPA: number;
+  CPC: number;
+  CPM: number;
+};
+
+interface PreprocessDiagnostics {
+  winsorBounds: Record<string, { lower: number; upper: number }>;
+  anomalyDates: Record<string, string[]>;
+}
+
+const DAILY_NUMERIC_KEYS: Array<keyof DailyAggregatedRow> = [
+  "Spend",
+  "Impressions",
+  "Clicks",
+  "Leads",
+  "Conversions",
+];
+
+function aggregateDailyTotals(rows: any[]): DailyAggregatedRow[] {
+  const dayMap = new Map<string, DailyAggregatedRow>();
+
+  rows.forEach(row => {
+    if (!row.Date) return;
+    const dateObj = new Date(row.Date);
+    if (Number.isNaN(dateObj.getTime())) return;
+    const dateKey = dateObj.toISOString().split("T")[0];
+
+    if (!dayMap.has(dateKey)) {
+      dayMap.set(dateKey, {
+        Date: dateKey,
+        Spend: 0,
+        Impressions: 0,
+        Clicks: 0,
+        Leads: 0,
+        Conversions: 0,
+        CTR: 0,
+        CVR: 0,
+        CPL: 0,
+        CPA: 0,
+        CPC: 0,
+        CPM: 0,
+      });
+    }
+
+    const entry = dayMap.get(dateKey)!;
+    entry.Spend += parseFloat(row.Spend) || 0;
+    entry.Impressions += parseFloat(row.Impressions) || 0;
+    entry.Clicks += parseFloat(row.Clicks) || 0;
+    entry.Leads += parseFloat(row.Leads) || 0;
+    entry.Conversions += parseFloat(row.Conversions) || 0;
+  });
+
+  const aggregated = Array.from(dayMap.values()).sort(
+    (a, b) => new Date(a.Date).getTime() - new Date(b.Date).getTime()
+  );
+
+  aggregated.forEach(entry => {
+    entry.CTR = safeRatio(entry.Clicks, entry.Impressions);
+    entry.CVR = safeRatio(entry.Conversions, entry.Clicks);
+    entry.CPL = safeRatio(entry.Spend, entry.Leads);
+    entry.CPA = safeRatio(entry.Spend, entry.Conversions);
+    entry.CPC = safeRatio(entry.Spend, entry.Clicks);
+    entry.CPM = entry.Impressions > 0 ? safeRatio(entry.Spend, entry.Impressions / 1000) : 0;
+  });
+
+  return aggregated;
+}
+
+function percentile(values: number[], percentileRank: number): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const index = (sorted.length - 1) * percentileRank;
+  const lower = Math.floor(index);
+  const upper = Math.ceil(index);
+  if (lower === upper) return sorted[lower];
+  const weight = index - lower;
+  return sorted[lower] * (1 - weight) + sorted[upper] * weight;
+}
+
+function preprocessDailyData(
+  daily: DailyAggregatedRow[]
+): { processedDaily: DailyAggregatedRow[]; diagnostics: PreprocessDiagnostics } {
+  const processedDaily = daily.map(row => ({ ...row }));
+  const winsorBounds: Record<string, { lower: number; upper: number }> = {};
+  const anomalyDates: Record<string, string[]> = {};
+
+  DAILY_NUMERIC_KEYS.forEach(metric => {
+    const values = processedDaily
+      .map(row => row[metric] as number)
+      .filter(value => Number.isFinite(value));
+
+    if (values.length < 5) {
+      return;
+    }
+
+    const lowerBound = percentile(values, 0.02);
+    const upperBound = percentile(values, 0.98);
+    winsorBounds[metric] = { lower: lowerBound, upper: upperBound };
+
+    const q1 = percentile(values, 0.25);
+    const q3 = percentile(values, 0.75);
+    const iqr = Math.max(q3 - q1, 1);
+    const anomalyLower = q1 - 1.5 * iqr;
+    const anomalyUpper = q3 + 1.5 * iqr;
+
+    anomalyDates[metric] = [];
+
+    processedDaily.forEach(day => {
+      const original = day[metric] as number;
+      if (original < anomalyLower || original > anomalyUpper) {
+        anomalyDates[metric].push(day.Date);
+      }
+      if (original < lowerBound) {
+        day[metric] = lowerBound;
+      } else if (original > upperBound) {
+        day[metric] = upperBound;
+      }
+    });
+  });
+
+  processedDaily.forEach(day => {
+    day.CTR = safeRatio(day.Clicks, day.Impressions);
+    day.CVR = safeRatio(day.Conversions, day.Clicks);
+    day.CPL = safeRatio(day.Spend, day.Leads);
+    day.CPA = safeRatio(day.Spend, day.Conversions);
+    day.CPC = safeRatio(day.Spend, day.Clicks);
+    day.CPM = day.Impressions > 0 ? safeRatio(day.Spend, day.Impressions / 1000) : 0;
+  });
+
+  return {
+    processedDaily,
+    diagnostics: { winsorBounds, anomalyDates },
+  };
+}
+
+function formatVolumeDescriptor(label: string, value: number): string {
+  const unit = METRIC_UNITS[label] || "";
+  if (["Spend", "CPL", "CPA", "CPC", "CPM"].includes(label)) {
+    return `$${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  }
+  if (["CTR", "CVR"].includes(label)) {
+    return `${(value * 100).toFixed(1)}%`;
+  }
+  return `${value.toLocaleString()} ${unit}`.trim();
+}
+
+function calculateConfidenceDetails(
+  daily: DailyAggregatedRow[],
+  diagnostics: PreprocessDiagnostics,
+  warnings: DataWarning[],
+  kCur: Record<string, number>
+): Record<string, ConfidenceDetail> {
+  const confidenceMap: Record<string, ConfidenceDetail> = {};
+  if (daily.length === 0) return confidenceMap;
+
+  const recentWindow = daily.slice(-Math.min(daily.length, 28));
+
+  const totals = recentWindow.reduce(
+    (acc, day) => {
+      acc.Spend += day.Spend;
+      acc.Impressions += day.Impressions;
+      acc.Clicks += day.Clicks;
+      acc.Leads += day.Leads;
+      acc.Conversions += day.Conversions;
+      return acc;
+    },
+    { Spend: 0, Impressions: 0, Clicks: 0, Leads: 0, Conversions: 0 }
+  );
+
+  const warningCounts = new Map<string, number>();
+  warnings.forEach(warning => {
+    (warning.affected_metrics || []).forEach(metric => {
+      warningCounts.set(metric, (warningCounts.get(metric) || 0) + 1);
+    });
+  });
+
+  const metrics = [
+    "Spend",
+    "Impressions",
+    "Clicks",
+    "Leads",
+    "Conversions",
+    "CTR",
+    "CVR",
+    "CPL",
+    "CPA",
+    "CPC",
+    "CPM",
+  ];
+
+  metrics.forEach(label => {
+    const values = recentWindow
+      .map(day => day[label as keyof DailyAggregatedRow] as number)
+      .filter(value => Number.isFinite(value));
+
+    if (values.length === 0) {
+      return;
+    }
+
+    const volumeSource = METRIC_VOLUME_SOURCES[label];
+    const rawVolume =
+      volumeSource && typeof volumeSource === "function"
+        ? volumeSource(totals)
+        : totals[label as keyof typeof totals] || 0;
+    const volumeValue = Math.max(0, rawVolume);
+    const threshold =
+      METRIC_VOLUME_THRESHOLDS[label] && METRIC_VOLUME_THRESHOLDS[label] > 0
+        ? METRIC_VOLUME_THRESHOLDS[label]
+        : 1;
+    const volumeFactor = Math.max(0, Math.min(1, volumeValue / threshold));
+
+    const mean =
+      values.reduce((acc, value) => acc + value, 0) / Math.max(values.length, 1);
+    const variance =
+      values.reduce((acc, value) => acc + Math.pow(value - mean, 2), 0) /
+      Math.max(values.length, 1);
+    const stdDev = Math.sqrt(variance);
+    const cv = mean !== 0 ? Math.min(Math.abs(stdDev / mean), 5) : 1;
+    const stabilityFactor = Math.max(0, Math.min(1, 1 / (1 + cv * 3.5)));
+
+    const recentCount = Math.min(values.length, 3);
+    const recentValues = values.slice(-recentCount);
+    const priorValues = values.slice(Math.max(0, values.length - 10), values.length - recentCount);
+    const recentAvg =
+      recentValues.reduce((acc, value) => acc + value, 0) / Math.max(recentValues.length, 1);
+    const baselineAvg =
+      priorValues.length > 0
+        ? priorValues.reduce((acc, value) => acc + value, 0) / priorValues.length
+        : recentAvg;
+
+    let recencyChange = 0;
+    if (baselineAvg !== 0) {
+      recencyChange = (recentAvg - baselineAvg) / Math.abs(baselineAvg);
+    }
+    const recencyFactor = Math.max(0, Math.min(1, 1 - Math.min(Math.abs(recencyChange), 1)));
+
+    const baseMetric = METRIC_ANOMALY_BASE[label] || label;
+    const anomalyCount = (diagnostics.anomalyDates[baseMetric] || []).length;
+    const warningCount = warningCounts.get(label) || 0;
+    const anomalyPenalty = Math.min((anomalyCount + warningCount) / 5, 1);
+
+    const score = Math.round(
+      40 * volumeFactor + 30 * stabilityFactor + 20 * recencyFactor + 10 * (1 - anomalyPenalty)
+    );
+
+    const band: ConfidenceBand = score >= 70 ? "high" : score >= 45 ? "medium" : "low";
+
+    const factors: string[] = [];
+
+    const baseForVolume = METRIC_ANOMALY_BASE[label] || label;
+    const volumeDescriptor = formatVolumeDescriptor(baseForVolume, volumeValue);
+
+    factors.push(
+      `Volume factor: ${volumeDescriptor} observed in the last ${recentWindow.length} days (${Math.round(
+        volumeFactor * 100
+      )}/100)`
+    );
+    factors.push(
+      `Stability factor: daily variability ≈ ${(cv * 100).toFixed(1)}% (${Math.round(
+        stabilityFactor * 100
+      )}/100)`
+    );
+    factors.push(
+      `Recency factor: last ${recentCount} days vs prior window change ${recencyChange >= 0 ? "+" : ""}${(
+        recencyChange * 100
+      ).toFixed(1)}% (${Math.round(recencyFactor * 100)}/100)`
+    );
+    if (anomalyCount + warningCount > 0) {
+      factors.push(
+        `Quality adjustments: ${anomalyCount} anomaly flags, ${warningCount} warnings (${Math.round(
+          (1 - anomalyPenalty) * 100
+        )}/100 impact)`
+      );
+    }
+
+    let sampleSize: number | undefined;
+    if (label === "CVR" || label === "CPC") {
+      sampleSize = kCur.Clicks || 0;
+    } else if (label === "CTR" || label === "CPM") {
+      sampleSize = kCur.Impressions || 0;
+    } else if (label === "CPL") {
+      sampleSize = kCur.Leads || 0;
+    } else if (label === "CPA") {
+      sampleSize = kCur.Conversions || 0;
+    } else if (["Leads", "Conversions", "Clicks", "Impressions"].includes(label)) {
+      sampleSize = kCur[label] || 0;
+    }
+
+    confidenceMap[label] = {
+      score,
+      band,
+      factors,
+      sampleSize,
+      stability: parseFloat((cv * 100).toFixed(2)),
+      recentDelta: parseFloat((recencyChange * 100).toFixed(2)),
+      anomalyCount: anomalyCount + warningCount,
+      volumeDescriptor,
+    };
+  });
+
+  return confidenceMap;
+}
+
+function summarizeConfidence(metrics: MetricDelta[]): ConfidenceSummary | undefined {
+  const scoredMetrics = metrics.filter(
+    metric => typeof metric.confidence_score === "number" && !Number.isNaN(metric.confidence_score)
+  );
+
+  if (scoredMetrics.length === 0) {
+    return undefined;
+  }
+
+  const average =
+    scoredMetrics.reduce((acc, metric) => acc + (metric.confidence_score || 0), 0) /
+    scoredMetrics.length;
+
+  const methodologyNotes = metrics
+    .filter(metric => metric.methodology?.adjustments)
+    .map(metric => `${metric.label}: ${metric.methodology?.adjustments}`);
+
+  return {
+    average_score: Math.round(average),
+    high_confidence_metrics: metrics
+      .filter(metric => metric.confidence === "high")
+      .map(metric => metric.label),
+    medium_confidence_metrics: metrics
+      .filter(metric => metric.confidence === "medium")
+      .map(metric => metric.label),
+    low_confidence_metrics: metrics
+      .filter(metric => metric.confidence === "low")
+      .map(metric => metric.label),
+    methodology_notes: methodologyNotes,
+    total_metrics: metrics.length,
+  };
+}
+
+function buildConfidenceNarrative(metrics: MetricDelta[]): string {
+  if (metrics.length === 0) return "No confidence diagnostics available.";
+
+  const summary = summarizeConfidence(metrics);
+  const lines: string[] = [];
+
+  if (summary?.average_score !== undefined) {
+    lines.push(
+      `Average confidence score: ${summary.average_score}/100 across ${summary.total_metrics} metrics.`
+    );
+  }
+
+  if (summary && summary.high_confidence_metrics.length > 0) {
+    lines.push(`High confidence metrics: ${summary.high_confidence_metrics.join(", ")}.`);
+  }
+
+  if (summary && summary.low_confidence_metrics.length > 0) {
+    lines.push(
+      `Low confidence metrics flagged for review: ${summary.low_confidence_metrics.join(", ")}.`
+    );
+  }
+
+  metrics
+    .filter(metric => metric.confidence_factors && metric.confidence_factors.length > 0)
+    .slice(0, 6)
+    .forEach(metric => {
+      const prefix = `${metric.label} (${metric.confidence_score ?? "n/a"})`;
+      const details = metric.confidence_factors?.[0] || "";
+      lines.push(`${prefix}: ${details}`);
+    });
+
+  return lines.join("\n");
+}
+
 // Enhanced business logic functions (migrated and improved from FastAPI backend)
 
 function calculateKPIs(
@@ -329,9 +868,6 @@ function calculateKPIs(
   const kCur = sumMetrics(dataCur);
   const kPrev = sumMetrics(dataPrev);
 
-  // Calculate derived metrics including new CPC/CPM
-  const safeRatio = (num: number, den: number) => (den > 0 ? num / den : 0);
-
   for (const k of [kCur, kPrev]) {
     k.CTR = safeRatio(k.Clicks, k.Impressions);
     k.CVR = safeRatio(k.Conversions, k.Clicks);
@@ -346,7 +882,8 @@ function calculateKPIs(
 
 function buildHighLevelMetrics(
   kCur: Record<string, number>,
-  kPrev: Record<string, number>
+  kPrev: Record<string, number>,
+  confidenceDetails: Record<string, ConfidenceDetail>
 ): MetricDelta[] {
   /**
    * REASONING:
@@ -377,10 +914,13 @@ function buildHighLevelMetrics(
       previous > 0 ? ((current - previous) / previous) * 100 : null;
 
     // Determine confidence based on sample size (marketing partner feedback)
-    let confidence: "high" | "medium" | "low" = "high";
-    if (["Conversions", "CVR", "CPA"].includes(label)) {
-      if (current < 20) confidence = "low";
-      else if (current < 50) confidence = "medium";
+    let confidenceBand: ConfidenceBand = "high";
+    const detail = confidenceDetails[label];
+    if (detail) {
+      confidenceBand = detail.band;
+    } else if (["Conversions", "CVR", "CPA"].includes(label)) {
+      if (current < 20) confidenceBand = "low";
+      else if (current < 50) confidenceBand = "medium";
     }
 
     // Determine trend direction for visual indicators
@@ -390,15 +930,39 @@ function buildHighLevelMetrics(
       else if (pct_change < -5) trend_direction = "down";
     }
 
-    return {
+    const methodology = METRIC_METHODS[label];
+    const factors = detail?.factors ? [...detail.factors] : [];
+    let adjustedValue: number | undefined;
+
+    if (label === "CVR") {
+      const smoothedCurrent = safeRatio(kCur.Conversions + 1, kCur.Clicks + 21);
+      adjustedValue = smoothedCurrent;
+      factors.push(
+        `Bayesian smoothing: ${(current * 100).toFixed(2)}% raw → ${(smoothedCurrent * 100).toFixed(
+          2
+        )}% smoothed`
+      );
+    }
+
+    const metric: MetricDelta = {
       label,
       current,
       previous,
       pct_change,
       definition: METRIC_DEFINITIONS[label as keyof typeof METRIC_DEFINITIONS],
-      confidence,
+      confidence: confidenceBand,
       trend_direction,
+      confidence_score: detail?.score,
+      confidence_factors: factors.length > 0 ? factors : undefined,
+      methodology,
+      sample_size: detail?.sampleSize,
+      adjusted_value: adjustedValue,
+      stability_index: detail?.stability,
+      recent_change: detail?.recentDelta,
+      anomaly_count: detail?.anomalyCount,
     };
+
+    return metric;
   });
 }
 
@@ -512,7 +1076,8 @@ function detectAnomalies(
 function createGPTPrompt(
   clientName: string,
   kCur: Record<string, number>,
-  kPrev: Record<string, number>
+  kPrev: Record<string, number>,
+  confidenceNarrative?: string
 ): string {
   /**
    * REASONING:
@@ -538,6 +1103,9 @@ CPL: $${kCur.CPL.toFixed(2)} (vs $${kPrev.CPL.toFixed(2)})
 CPC: $${kCur.CPC.toFixed(2)} (vs $${kPrev.CPC.toFixed(2)})
 CPM: $${kCur.CPM.toFixed(2)} (vs $${kPrev.CPM.toFixed(2)})
 
+CONFIDENCE CONTEXT:
+${confidenceNarrative || "Confidence diagnostics unavailable. Base reasoning on the metric deltas above."}
+
 Return ONLY this JSON structure:
 {
   "executive_summary": {
@@ -557,13 +1125,15 @@ Return ONLY this JSON structure:
 }
 
 Focus on actionable B2B insights. Be concise.
+For every recommendation, begin the first action with a confidence call-out citing CVR, CTR, and CPL changes (e.g., "Confidence High – CVR +3.2%, CPL -5.0%, CTR +1.1%").
 `;
 }
 
 async function generateInsights(
   kCur: Record<string, number>,
   kPrev: Record<string, number>,
-  clientName: string
+  clientName: string,
+  confidenceNarrative?: string
 ) {
   /**
    * REASONING:
@@ -579,7 +1149,7 @@ async function generateInsights(
     // Create cache key based on the input data
     const dataHash = crypto
       .createHash('sha256')
-      .update(JSON.stringify({ kCur, kPrev, clientName }))
+      .update(JSON.stringify({ kCur, kPrev, clientName, confidenceNarrative }))
       .digest('hex')
       .substring(0, 12);
     
@@ -602,7 +1172,7 @@ async function generateInsights(
       apiKey: process.env.OPENAI_API_KEY,
     });
 
-    const prompt = createGPTPrompt(clientName, kCur, kPrev);
+    const prompt = createGPTPrompt(clientName, kCur, kPrev, confidenceNarrative);
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini", // 95% cheaper than GPT-4
@@ -787,28 +1357,54 @@ export default async function handler(
       originalDataLength: data.length,
       filteredDataLength: sortedData.length,
       sampleRows: sortedData.slice(0, 3),
-      dateRange: sortedData.length > 0 ? {
-        earliest: sortedData[0].Date,
-        latest: sortedData[sortedData.length - 1].Date
-      } : null
+      dateRange:
+        sortedData.length > 0
+          ? {
+              earliest: sortedData[0].Date,
+              latest: sortedData[sortedData.length - 1].Date,
+            }
+          : null,
     });
 
     if (sortedData.length === 0) {
       console.error("[BenchBot] No valid data rows found after filtering");
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: "No valid data rows found",
-        details: "CSV must contain rows with both Date and Spend columns"
+        details: "CSV must contain rows with both Date and Spend columns",
       });
     }
 
-    const latestDate = new Date(sortedData[sortedData.length - 1].Date);
+    const aggregatedDaily = aggregateDailyTotals(sortedData);
+    const { processedDaily, diagnostics } = preprocessDailyData(aggregatedDaily);
+
+    console.log(`[BenchBot] Daily preprocessing summary:`, {
+      aggregatedLength: aggregatedDaily.length,
+      processedLength: processedDaily.length,
+      winsorizedMetrics: Object.keys(diagnostics.winsorBounds),
+      anomalySample: Object.fromEntries(
+        Object.entries(diagnostics.anomalyDates).map(([metric, dates]) => [
+          metric,
+          dates.slice(-3),
+        ])
+      ),
+    });
+
+    if (processedDaily.length === 0) {
+      console.error("[BenchBot] No daily metrics available after preprocessing");
+      return res.status(400).json({
+        error: "Unable to derive daily metrics",
+        details: "Preprocessing removed all usable rows. Check for valid Date and Spend columns.",
+      });
+    }
+
+    const latestDate = new Date(processedDaily[processedDaily.length - 1].Date);
     const weekAgo = new Date(latestDate.getTime() - 7 * 24 * 60 * 60 * 1000);
     const twoWeeksAgo = new Date(
       latestDate.getTime() - 14 * 24 * 60 * 60 * 1000
     );
 
-    const currentWeek = sortedData.filter(row => new Date(row.Date) > weekAgo);
-    const previousWeek = sortedData.filter(row => {
+    const currentWeek = processedDaily.filter(row => new Date(row.Date) > weekAgo);
+    const previousWeek = processedDaily.filter(row => {
       const date = new Date(row.Date);
       return date <= weekAgo && date > twoWeeksAgo;
     });
@@ -827,8 +1423,10 @@ export default async function handler(
       console.error("[BenchBot] Insufficient data for week-over-week comparison", {
         currentWeekLength: currentWeek.length,
         previousWeekLength: previousWeek.length,
-        dataSpan: sortedData.length > 0 ? 
-          `${sortedData[0].Date} to ${sortedData[sortedData.length - 1].Date}` : 'no data'
+        dataSpan:
+          processedDaily.length > 0
+            ? `${processedDaily[0].Date} to ${processedDaily[processedDaily.length - 1].Date}`
+            : "no data",
       });
       return res
         .status(400)
@@ -841,19 +1439,36 @@ export default async function handler(
     // Enhanced KPI calculations with CPC/CPM
     const [kCur, kPrev] = calculateKPIs(currentWeek, previousWeek);
 
-    // Build comprehensive report components (marketing partner features)
-    const highLevel = buildHighLevelMetrics(kCur, kPrev);
+    // Build comprehensive report components with confidence diagnostics
     const spendChangeAnalysis = analyzeSpendChange(kCur, kPrev);
     const dataWarnings = detectAnomalies(kCur, kPrev);
+    const confidenceDetails = calculateConfidenceDetails(
+      processedDaily,
+      diagnostics,
+      dataWarnings,
+      kCur
+    );
+    const highLevel = buildHighLevelMetrics(kCur, kPrev, confidenceDetails);
+    const confidenceSummary = summarizeConfidence(highLevel);
+    const confidenceNarrative = buildConfidenceNarrative(highLevel);
 
     // Calculate period dates with timezone
     const periodDates = {
-      current: `${currentWeek[0]?.Date} to ${currentWeek[currentWeek.length - 1]?.Date}`,
-      previous: `${previousWeek[0]?.Date} to ${previousWeek[previousWeek.length - 1]?.Date}`,
+      current: `${currentWeek[0]?.Date} to ${
+        currentWeek[currentWeek.length - 1]?.Date
+      }`,
+      previous: `${previousWeek[0]?.Date} to ${
+        previousWeek[previousWeek.length - 1]?.Date
+      }`,
     };
 
     // Generate AI insights using GPT-4o-mini (95% cost reduction)
-    const aiInsights = await generateInsights(kCur, kPrev, clientName);
+    const aiInsights = await generateInsights(
+      kCur,
+      kPrev,
+      clientName,
+      confidenceNarrative
+    );
 
     // NEW: Generate forecasting data if enabled
     let forecastingData: ForecastingResult | undefined;
@@ -864,14 +1479,14 @@ export default async function handler(
         const forecastingService = new ForecastingService();
         
         console.log(`[BenchBot] Generating forecast with data:`, {
-          dataLength: sortedData.length,
+          dataLength: processedDaily.length,
           industry: industry,
-          sampleData: sortedData.slice(0, 2),
-          dataColumns: sortedData.length > 0 ? Object.keys(sortedData[0]) : []
+          sampleData: processedDaily.slice(0, 2),
+          dataColumns: processedDaily.length > 0 ? Object.keys(processedDaily[0]) : []
         });
         
         forecastingData = forecastingService.generateForecast(
-          sortedData,
+          processedDaily,
           industry
         );
         
@@ -890,7 +1505,7 @@ export default async function handler(
           errorName: error instanceof Error ? error.name : typeof error,
           enableForecasting: enableForecasting,
           industry: industry,
-          sortedDataLength: sortedData.length
+          sortedDataLength: processedDaily.length
         });
         console.warn(
           "[BenchBot] Continuing without forecasting data due to error:",
@@ -916,6 +1531,7 @@ export default async function handler(
       ...(analystNotes && { analyst_notes: analystNotes }),  // Only include if truthy
       business_type: industry,
       forecasting_data: forecastingData,
+      ...(confidenceSummary && { confidence_summary: confidenceSummary }),
     };
 
     const response = {
@@ -923,6 +1539,7 @@ export default async function handler(
       report,
       rawData: sortedData, // For frontend chart generation
       aiInsights, // For additional frontend processing
+      confidenceNarrative,
       message: "Enhanced report generated successfully",
     };
 
