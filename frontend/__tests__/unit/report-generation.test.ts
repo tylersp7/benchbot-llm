@@ -9,30 +9,45 @@
  * - Report display components
  */
 
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import Papa from 'papaparse';
+import React from "react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import Papa from "papaparse";
 
 // Mock Next.js modules
-jest.mock('next/router', () => ({
+jest.mock("next/router", () => ({
   useRouter: () => ({
     push: jest.fn(),
-    pathname: '/upload',
+    pathname: "/upload",
     query: {},
-    asPath: '/upload'
-  })
+    asPath: "/upload",
+  }),
 }));
 
 // Mock Clerk authentication
-jest.mock('@clerk/nextjs', () => ({
-  useUser: () => ({
-    user: { id: 'test-user-123', emailAddresses: [{ emailAddress: 'test@example.com' }] },
-    isLoaded: true,
-    isSignedIn: true
-  }),
-  SignInButton: ({ children }: { children: React.ReactNode }) => <button>{children}</button>,
-  UserButton: () => <div data-testid="user-button">User</div>
-}));
+jest.mock("@clerk/nextjs", () => {
+  const React = require("react");
+  return {
+    useUser: () => ({
+      user: {
+        id: "test-user-123",
+        emailAddresses: [{ emailAddress: "test@example.com" }],
+      },
+      isLoaded: true,
+      isSignedIn: true,
+    }),
+    SignInButton: ({ children }) =>
+      React.createElement("button", null, children),
+    UserButton: () =>
+      React.createElement(
+        "div",
+        {
+          "data-testid": "user-button",
+        },
+        "User"
+      ),
+  };
+});
 
 
 describe('CSV Processing', () => {
