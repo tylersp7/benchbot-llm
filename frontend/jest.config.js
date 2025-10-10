@@ -12,10 +12,20 @@ const customJestConfig = {
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/$1",
   },
+  moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
   testMatch: [
     "**/__tests__/**/*.test.[jt]s?(x)",
     "**/?(*.)+(spec|test).[jt]s?(x)",
   ],
+  transform: {
+    "^.+\\.(t|j)sx?$": [
+      "ts-jest",
+      {
+        tsconfig: "<rootDir>/tsconfig.json",
+        isolatedModules: true,
+      },
+    ],
+  },
   collectCoverageFrom: [
     "pages/**/*.{js,jsx,ts,tsx}",
     "components/**/*.{js,jsx,ts,tsx}",
@@ -35,30 +45,30 @@ const customJestConfig = {
       statements: 70,
     },
   },
-  testTimeout: 30000,
   projects: [
     {
       displayName: "unit",
       testMatch: ["<rootDir>/__tests__/unit/**/*.test.[jt]s?(x)"],
       testEnvironment: "jest-environment-jsdom",
+      setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
     {
       displayName: "integration",
       testMatch: ["<rootDir>/__tests__/integration/**/*.test.[jt]s?(x)"],
       testEnvironment: "jest-environment-node",
-      testTimeout: 30000,
+      setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
     {
       displayName: "e2e",
       testMatch: ["<rootDir>/__tests__/e2e/**/*.test.[jt]s?(x)"],
       testEnvironment: "jest-environment-node",
-      testTimeout: 60000,
+      setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
     {
       displayName: "production",
       testMatch: ["<rootDir>/__tests__/production/**/*.test.[jt]s?(x)"],
       testEnvironment: "jest-environment-node",
-      testTimeout: 60000,
+      setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
   ],
   reporters: [
