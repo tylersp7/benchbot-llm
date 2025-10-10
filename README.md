@@ -2,6 +2,11 @@
 
 BenchBot is an AI-powered business intelligence tool that transforms CSV marketing reports into strategic insights with advanced forecasting, monitoring, and comprehensive analytics.
 
+📚 Documentation Shortcuts
+- `AGENTS.md` — Contributor quickstart with structure, commands, and conventions
+- `docs/AGENT_NOTES.md` — Curated knowledge base linking core guides, reports, and assets
+- `AGENT_WORKFLOWS.md` — Agent collaboration playbooks aligned with existing automation
+
 ## 🌟 Key Features
 - **Advanced Forecasting**: Predictive analytics with trend projections and industry benchmarking
 - **Strategic AI Insights**: "What to do next" recommendations beyond just "what happened"
