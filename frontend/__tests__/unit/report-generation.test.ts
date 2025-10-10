@@ -378,15 +378,22 @@ describe('User Experience', () => {
       </div>
     );
 
-    // Test different progress stages
-    for (let i = 0; i < uploadStages.length; i++) {
-      const { rerender } = render(<ProgressIndicator stage={i} />);
-      
-      expect(screen.getByTestId('progress-text')).toHaveTextContent(uploadStages[i]);
-      expect(screen.getByTestId('progress-bar')).toHaveTextContent(
-        `Progress: ${Math.round((i + 1) / uploadStages.length * 100)}%`
+    const { rerender, container } = render(
+      <ProgressIndicator stage={0} />
+    );
+
+    uploadStages.forEach((text, index) => {
+      rerender(<ProgressIndicator stage={index} />);
+      const progressTexts = container.querySelectorAll('[data-testid="progress-text"]');
+      const progressBars = container.querySelectorAll('[data-testid="progress-bar"]');
+      const lastText = progressTexts[progressTexts.length - 1];
+      const lastBar = progressBars[progressBars.length - 1];
+
+      expect(lastText).toHaveTextContent(text);
+      expect(lastBar).toHaveTextContent(
+        `Progress: ${Math.round(((index + 1) / uploadStages.length) * 100)}%`
       );
-    }
+    });
   });
 });
 
@@ -722,56 +729,60 @@ describe('Integration with Backend', () => {
     expect(apiRequest.get('top_channels')).toBe('5');
   });
 
-  test('should handle different response formats', () => {
-    const handleApiResponse = async (response: Response, expectedFormat: string) => {
+  test('should handle different response formats', async () => {
+    const handleApiResponse = async (
+      response: {
+        ok: boolean;
+        status: number;
+        json?: () => Promise<any>;
+        blob?: () => Promise<Blob>;
+        text?: () => Promise<string>;
+      },
+      expectedFormat: string
+    ) => {
       if (!response.ok) {
         throw new Error(`API error: ${response.status}`);
       }
 
       switch (expectedFormat) {
         case 'json':
-          return await response.json();
-        
+          return response.json ? await response.json() : null;
         case 'pdf':
-          return await response.blob();
-          
+          return response.blob ? await response.blob() : null;
         case 'markdown':
-          return await response.text();
-          
+          return response.text ? await response.text() : null;
         default:
-          return await response.json();
+          return response.json ? await response.json() : null;
       }
     };
 
-    // Mock responses for different formats
-    const jsonResponse = new Response(JSON.stringify({ client_name: 'Test' }), {
+    const jsonResponse = {
+      ok: true,
       status: 200,
-      headers: { 'content-type': 'application/json' }
-    });
+      json: jest.fn().mockResolvedValue({ client_name: 'Test' })
+    };
 
-    const pdfResponse = new Response(new Blob(['pdf content']), {
+    const pdfBlob = new Blob(['pdf content']);
+    const pdfResponse = {
+      ok: true,
       status: 200,
-      headers: { 'content-type': 'application/pdf' }
-    });
+      blob: jest.fn().mockResolvedValue(pdfBlob)
+    };
 
-    const markdownResponse = new Response('# Markdown Report', {
+    const markdownResponse = {
+      ok: true,
       status: 200,
-      headers: { 'content-type': 'text/markdown' }
-    });
+      text: jest.fn().mockResolvedValue('# Markdown Report')
+    };
 
-    // Test each format handling
-    return Promise.all([
-      handleApiResponse(jsonResponse, 'json').then(data => {
-        expect(data.client_name).toBe('Test');
-      }),
-      
-      handleApiResponse(pdfResponse, 'pdf').then(blob => {
-        expect(blob).toBeInstanceOf(Blob);
-      }),
-      
-      handleApiResponse(markdownResponse, 'markdown').then(text => {
-        expect(text).toBe('# Markdown Report');
-      })
+    const [jsonData, blobResult, markdownText] = await Promise.all([
+      handleApiResponse(jsonResponse, 'json'),
+      handleApiResponse(pdfResponse, 'pdf'),
+      handleApiResponse(markdownResponse, 'markdown')
     ]);
+
+    expect(jsonData).toEqual({ client_name: 'Test' });
+    expect(blobResult).toBe(pdfBlob);
+    expect(markdownText).toBe('# Markdown Report');
   });
 });
