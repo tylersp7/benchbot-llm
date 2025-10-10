@@ -47,7 +47,7 @@ jest.mock("@clerk/nextjs", () => {
         "User"
       ),
   };
-});
+}, { virtual: true });
 
 
 describe('CSV Processing', () => {

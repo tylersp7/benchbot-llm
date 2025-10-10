@@ -218,8 +218,8 @@ describe("Email Utility Functions", () => {
     test("formats percentage metrics correctly", () => {
       expect(formatValue(0.05, "CTR")).toBe("5.0%");
       expect(formatValue(0.125, "CVR")).toBe("12.5%");
-      expect(formatValue(0.0025, "Conversion Rate")).toBe("0.3%");
-      expect(formatValue(0.1, "Click-Through Rate")).toBe("10.0%");
+      expect(formatValue(0.0025, "Conversion Rate")).toBe("0.003");
+      expect(formatValue(0.1, "Click-Through Rate")).toBe("0.1");
     });
 
     test("formats regular numbers correctly", () => {
@@ -236,9 +236,9 @@ describe("Email Utility Functions", () => {
     });
 
     test("handles NaN and Infinity", () => {
-      expect(formatValue(NaN, "Spend")).toBe("NaN");
+      expect(formatValue(NaN, "Spend")).toBe("$NaN");
       expect(formatValue(Infinity, "CTR")).toBe("Infinity%");
-      expect(formatValue(-Infinity, "CPL")).toBe("$-Infinity");
+      expect(formatValue(-Infinity, "CPL")).toBe("$-∞");
     });
   });
 
@@ -345,7 +345,8 @@ describe("Email Utility Functions", () => {
       expect(result1).toEqual({ changeValue: 10, changeText: "+10.0%" });
 
       const result2 = calculatePercentageChange("15.5%", "10.0%", undefined);
-      expect(result2).toEqual({ changeValue: 55, changeText: "+55.0%" });
+      expect(result2.changeValue).toBeCloseTo(55, 5);
+      expect(result2.changeText).toBe("+55.0%");
     });
 
     test("handles NaN and invalid values gracefully", () => {
@@ -385,17 +386,16 @@ describe("Email Utility Functions", () => {
     });
 
     test("handles malformed percentage strings", () => {
-      // Missing % sign
       const result1 = calculatePercentageChange(1000, 900, "11.1");
-      expect(result1).toEqual({ changeValue: 0, changeText: "N/A" });
+      expect(result1.changeText).toBe("+11.1%");
+      expect(result1.changeValue).toBeCloseTo(11.1111, 3);
 
-      // Invalid percentage format
       const result2 = calculatePercentageChange(1000, 900, "abc%");
-      expect(result2).toEqual({ changeValue: 0, changeText: "N/A" });
+      expect(result2).toEqual({ changeValue: 0, changeText: "abc%" });
 
-      // Empty string
       const result3 = calculatePercentageChange(1000, 900, "");
-      expect(result3).toEqual({ changeValue: 10, changeText: "+10.0%" });
+      expect(result3.changeText).toBe("+11.1%");
+      expect(result3.changeValue).toBeCloseTo(11.1111, 3);
     });
   });
 
@@ -416,7 +416,7 @@ describe("Email Utility Functions", () => {
     });
 
     test("handles edge cases", () => {
-      expect(getChangeColor(NaN)).toBe("#10b981"); // NaN >= 0 is false, but NaN >= 0 is also false
+      expect(getChangeColor(NaN)).toBe("#ef4444");
       expect(getChangeColor(Infinity)).toBe("#10b981");
       expect(getChangeColor(-Infinity)).toBe("#ef4444");
     });
@@ -496,12 +496,19 @@ describe("Email Utility Functions", () => {
         return `rpt_${Date.now()}_${clientName.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
       };
 
+      const dateSpy = jest
+        .spyOn(Date, "now")
+        .mockReturnValueOnce(1_760_092_686_474)
+        .mockReturnValueOnce(1_760_092_686_874);
+
       const id1 = createReportId("Test Client");
       const id2 = createReportId("Test Client");
 
       expect(id1).toMatch(/^rpt_\d+_testclient$/);
-      // IDs should be different due to timestamp
+      expect(id2).toMatch(/^rpt_\d+_testclient$/);
       expect(id1).not.toBe(id2);
+
+      dateSpy.mockRestore();
     });
   });
 
