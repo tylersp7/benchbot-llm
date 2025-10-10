@@ -348,6 +348,8 @@ temp/
 # ================================
 test_data.csv
 sample_data.csv
+frontend/test-results/
+frontend/coverage/
 
 # ================================
 # End BenchBot .gitignore
