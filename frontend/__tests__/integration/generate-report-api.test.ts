@@ -296,6 +296,11 @@ describe("/api/generate-report Integration Tests", () => {
       expect(responseData.report.client_name).toBe("Test Client");
       expect(responseData.report.high_level).toBeDefined();
       expect(responseData.report.high_level.length).toBeGreaterThan(0);
+      expect(responseData.report.confidence_summary).toBeDefined();
+      expect(responseData.report.confidence_summary.total_metrics).toBeGreaterThan(0);
+      expect(responseData.confidenceNarrative).toEqual(
+        expect.stringContaining("Average confidence score")
+      );
 
       // Check that KPIs are calculated correctly
       const spendMetric = responseData.report.high_level.find(
@@ -304,6 +309,15 @@ describe("/api/generate-report Integration Tests", () => {
       expect(spendMetric).toBeDefined();
       expect(spendMetric.current).toBeGreaterThan(0);
       expect(spendMetric.previous).toBeGreaterThan(0);
+      expect(spendMetric.confidence).toBeDefined();
+      expect(spendMetric.confidence_score).toEqual(
+        expect.any(Number)
+      );
+      const cvrMetric = responseData.report.high_level.find(
+        (m: any) => m.label === "CVR"
+      );
+      expect(cvrMetric?.adjusted_value).toEqual(expect.any(Number));
+      expect(Array.isArray(cvrMetric?.confidence_factors)).toBe(true);
     });
 
     test("handles CSV with missing columns", async () => {

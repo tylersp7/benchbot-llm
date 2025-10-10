@@ -104,12 +104,38 @@ export interface MetricDelta {
   definition?: string;
   confidence?: "high" | "medium" | "low";
   trend_direction?: "up" | "down" | "flat";
+  confidence_score?: number;
+  confidence_factors?: string[];
+  methodology?: {
+    formula: string;
+    adjustments?: string;
+    why_it_matters?: string;
+  };
+  sample_size?: number;
+  adjusted_value?: number;
+  stability_index?: number;
+  recent_change?: number;
+  anomaly_count?: number;
 }
 
 export function isValidMetricDelta(delta: unknown): delta is MetricDelta {
   if (!isObject(delta)) return false;
   
   const d = delta as Record<string, unknown>;
+
+  const hasValidMethodology =
+    d.methodology === undefined ||
+    (isObject(d.methodology) &&
+      isString((d.methodology as Record<string, unknown>).formula) &&
+      ((d.methodology as Record<string, unknown>).adjustments === undefined ||
+        isString((d.methodology as Record<string, unknown>).adjustments)) &&
+      ((d.methodology as Record<string, unknown>).why_it_matters === undefined ||
+        isString((d.methodology as Record<string, unknown>).why_it_matters)));
+
+  const hasValidFactors =
+    d.confidence_factors === undefined ||
+    (Array.isArray(d.confidence_factors) &&
+      d.confidence_factors.every(item => isString(item)));
   
   return (
     isString(d.label) &&
@@ -118,7 +144,15 @@ export function isValidMetricDelta(delta: unknown): delta is MetricDelta {
     (d.pct_change === undefined || isNumber(d.pct_change)) &&
     (d.definition === undefined || isString(d.definition)) &&
     (d.confidence === undefined || ['high', 'medium', 'low'].includes(d.confidence as string)) &&
-    (d.trend_direction === undefined || ['up', 'down', 'flat'].includes(d.trend_direction as string))
+    (d.trend_direction === undefined || ['up', 'down', 'flat'].includes(d.trend_direction as string)) &&
+    (d.confidence_score === undefined || isNumber(d.confidence_score)) &&
+    hasValidFactors &&
+    hasValidMethodology &&
+    (d.sample_size === undefined || isNumber(d.sample_size)) &&
+    (d.adjusted_value === undefined || isNumber(d.adjusted_value)) &&
+    (d.stability_index === undefined || isNumber(d.stability_index)) &&
+    (d.recent_change === undefined || isNumber(d.recent_change)) &&
+    (d.anomaly_count === undefined || isNumber(d.anomaly_count))
   );
 }
 
