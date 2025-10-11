@@ -29,6 +29,10 @@ const CSVExporter = dynamic(() => import("../components/CSVExporter"), {
   loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
 });
 
+const ExcelExporter = dynamic(() => import("../components/ExcelExporter"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+});
+
 const ForecastingInsights = dynamic(() => import("../components/ForecastingInsights").then(mod => ({ default: mod.ForecastingInsights })), {
   loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
 });
@@ -742,6 +746,7 @@ export default function UnifiedHomepage() {
             <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4">
               <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
               <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
+              <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
             </div>
 
             {/* Data Warnings */}

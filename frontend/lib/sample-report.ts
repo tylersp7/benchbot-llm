@@ -37,20 +37,17 @@ function trendFromChange(change: number | null): "up" | "down" | "flat" {
   return "flat";
 }
 
-const METRIC_ORDER = [
-  "Spend",
-  "Impressions",
-  "Clicks",
-  "Leads",
-  "Conversions",
-  "CTR",
-  "CVR",
-  "CPC",
-  "CPL",
-  "CPM",
-] as const;
-
-type MetricLabel = (typeof METRIC_ORDER)[number];
+type MetricLabel =
+  | "Spend"
+  | "Impressions"
+  | "Clicks"
+  | "Leads"
+  | "Conversions"
+  | "CTR"
+  | "CVR"
+  | "CPC"
+  | "CPL"
+  | "CPM";
 
 interface MetricConfig {
   label: MetricLabel;

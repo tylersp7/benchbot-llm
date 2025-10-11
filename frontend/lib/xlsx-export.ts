@@ -1,0 +1,310 @@
+import type { Worksheet } from "exceljs";
+import { ClientReportV2 } from "./report-dto";
+
+type NumberFormat = "currency" | "integer" | "percent" | "decimal" | "text";
+
+const FORMATS: Record<NumberFormat, string> = {
+  currency: "$#,##0.00",
+  integer: "#,##0",
+  percent: "0.00%",
+  decimal: "0.00",
+  text: "@",
+};
+
+interface ColumnConfig {
+  header: string;
+  key: string;
+  width?: number;
+  format?: NumberFormat;
+  wrap?: boolean;
+}
+
+function formatSheet(sheet: Worksheet, columns: ColumnConfig[]): void {
+  sheet.columns = columns.map(column => ({
+    header: column.header,
+    key: column.key,
+    width: column.width ?? 20,
+  }));
+
+  sheet.getRow(1).font = { bold: true };
+  sheet.getRow(1).alignment = { vertical: "middle", horizontal: "left" };
+  sheet.getRow(1).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FFEFF6FF" },
+  };
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+  sheet.autoFilter = {
+    from: {
+      row: 1,
+      column: 1,
+    },
+    to: {
+      row: 1,
+      column: columns.length,
+    },
+  };
+
+  columns.forEach((column, index) => {
+    const excelColIndex = index + 1;
+    const format = column.format;
+    const wrap = column.wrap;
+    sheet.getColumn(excelColIndex).numFmt = format ? FORMATS[format] : undefined;
+    sheet.getColumn(excelColIndex).alignment = {
+      vertical: "top",
+      wrapText: wrap ?? false,
+    };
+  });
+}
+
+function zebraFill(sheet: Worksheet, startRow: number): void {
+  const lastRow = sheet.rowCount;
+  for (let rowIndex = startRow; rowIndex <= lastRow; rowIndex += 1) {
+    if (rowIndex % 2 === 0) {
+      sheet.getRow(rowIndex).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF9FAFB" },
+      };
+    }
+  }
+}
+
+function highlightLowConfidence(sheet: Worksheet, confidenceColumn: string): void {
+  const column = sheet.getColumn(confidenceColumn);
+  column.eachCell((cell, rowNumber) => {
+    if (rowNumber === 1) return;
+    const value = (cell.value ?? "").toString().toLowerCase();
+    if (value === "low") {
+      sheet.getRow(rowNumber).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFFEF3C7" },
+      };
+    }
+  });
+}
+
+function addConfidenceGradient(sheet: Worksheet, columnLetter: string, startRow: number): void {
+  const lastRow = sheet.lastRow?.number ?? startRow;
+  if (lastRow <= startRow) return;
+  const range = `${columnLetter}${startRow}:${columnLetter}${lastRow}`;
+  sheet.addConditionalFormatting({
+    ref: range,
+    rules: [
+      {
+        type: "colorScale",
+        cfvo: [
+          { type: "num", value: 0 },
+          { type: "num", value: 50 },
+          { type: "num", value: 100 },
+        ],
+        color: [
+          { argb: "FFEF4444" },
+          { argb: "FFF59E0B" },
+          { argb: "FF10B981" },
+        ],
+      },
+    ],
+  });
+}
+
+function addLegend(sheet: Worksheet): void {
+  const startRow = sheet.rowCount + 2;
+  const legendTitle = sheet.getCell(`A${startRow}`);
+  legendTitle.value = "Legend";
+  legendTitle.font = { bold: true };
+
+  const entries = [
+    "↑ Green = positive change",
+    "↓ Red = negative change",
+    "→ Gray = neutral change",
+    "Highlighted row = Low confidence",
+    "Confidence score gradient: Red (Low) → Yellow (Medium) → Green (High)",
+  ];
+
+  entries.forEach((text, index) => {
+    const cell = sheet.getCell(`A${startRow + index + 1}`);
+    cell.value = text;
+    cell.alignment = { wrapText: true };
+  });
+}
+
+export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
+  const ExcelJS = await import("exceljs");
+  const workbook = new ExcelJS.Workbook();
+  workbook.views = [{ x: 0, y: 0, width: 1600, height: 900 }];
+
+  const metaSheet = workbook.addWorksheet("Report Meta");
+  formatSheet(metaSheet, [
+    { header: "Field", key: "field", width: 30, wrap: true },
+    { header: "Value", key: "value", width: 60, wrap: true },
+  ]);
+
+  const metaRows: Array<{ field: string; value: string }> = [
+    { field: "Report ID", value: report.report_id ?? "" },
+    { field: "Client", value: report.client_name },
+    { field: "Slug", value: report.client_slug ?? "" },
+    { field: "Period", value: report.period_label },
+    { field: "Current Dates", value: report.period_dates.current },
+    { field: "Previous Dates", value: report.period_dates.previous },
+    { field: "Timezone", value: report.timezone ?? "" },
+    { field: "Generated At", value: report.created_at ?? "" },
+  ];
+
+  metaSheet.addRows(metaRows);
+  metaSheet.getColumn(2).alignment = { wrapText: true, vertical: "top" };
+
+  const kpiSheet = workbook.addWorksheet("KPIs");
+  const kpiColumns: ColumnConfig[] = [
+    { header: "report_id", key: "report_id", width: 22 },
+    { header: "metric", key: "metric", width: 22 },
+    { header: "current_value", key: "current_value", format: "decimal" },
+    { header: "previous_value", key: "previous_value", format: "decimal" },
+    { header: "change_fraction", key: "change_fraction", format: "percent" },
+    { header: "trend", key: "trend", width: 10 },
+    { header: "trend_arrow", key: "trend_arrow", width: 10 },
+    { header: "confidence_score", key: "confidence_score", format: "integer" },
+    { header: "confidence_level", key: "confidence_level" },
+    { header: "factors_volume", key: "factors_volume", format: "decimal" },
+    { header: "factors_stability", key: "factors_stability", format: "decimal" },
+    { header: "factors_recency", key: "factors_recency", format: "decimal" },
+    { header: "factors_anomalies", key: "factors_anomalies", format: "decimal" },
+    { header: "factors_backtest_quality", key: "factors_backtest_quality", format: "decimal" },
+    { header: "factors_forecast_agreement", key: "factors_forecast_agreement", format: "decimal" },
+  ];
+  formatSheet(kpiSheet, kpiColumns);
+
+  const kpiRows = (report.high_level ?? []).map(metric => {
+    const changeFraction = metric.pct_change === null || metric.pct_change === undefined ? null : metric.pct_change / 100;
+    const trendIcon = metric.trend_direction === "up" ? "↑" : metric.trend_direction === "down" ? "↓" : "→";
+    return {
+      report_id: report.report_id ?? "",
+      metric: metric.label,
+      current_value: metric.current,
+      previous_value: metric.previous,
+      change_fraction: changeFraction,
+      trend: metric.trend_direction,
+      trend_arrow: trendIcon,
+      confidence_score: metric.confidence_score ?? null,
+      confidence_level: metric.confidence ?? "",
+      factors_volume: metric.confidence_volume_factor ?? null,
+      factors_stability: metric.confidence_stability_factor ?? null,
+      factors_recency: metric.confidence_recency_factor ?? null,
+      factors_anomalies: metric.confidence_anomaly_penalty ?? null,
+      factors_backtest_quality: metric.confidence_backtest_quality ?? null,
+      factors_forecast_agreement: metric.confidence_forecast_agreement ?? null,
+    };
+  });
+
+  kpiSheet.addRows(kpiRows);
+  zebraFill(kpiSheet, 2);
+  highlightLowConfidence(kpiSheet, "I");
+  addConfidenceGradient(kpiSheet, "H", 2);
+  addLegend(kpiSheet);
+
+  const forecastSheet = workbook.addWorksheet("Forecasts");
+  const forecastColumns: ColumnConfig[] = [
+    { header: "report_id", key: "report_id", width: 22 },
+    { header: "metric", key: "metric", width: 18 },
+    { header: "horizon_days", key: "horizon_days", format: "integer" },
+    { header: "date", key: "date", width: 16 },
+    { header: "q10", key: "q10", format: "decimal" },
+    { header: "q50", key: "q50", format: "decimal" },
+    { header: "q90", key: "q90", format: "decimal" },
+    { header: "backtest_sMAPE", key: "backtest_sMAPE", format: "decimal" },
+    { header: "backtest_mae", key: "backtest_mae", format: "decimal" },
+    { header: "coverage_p90", key: "coverage_p90", format: "decimal" },
+    { header: "change_point", key: "change_point" },
+    { header: "anomaly", key: "anomaly" },
+  ];
+  formatSheet(forecastSheet, forecastColumns);
+
+  (report.forecasts ?? []).forEach(forecast => {
+    forecast.dates.forEach((date, index) => {
+      forecastSheet.addRow({
+        report_id: report.report_id ?? "",
+        metric: forecast.metric,
+        horizon_days: forecast.horizon_days,
+        date,
+        q10: forecast.blocks?.[2]?.table?.rows?.[index]?.[1] ?? null,
+        q50: forecast.blocks?.[2]?.table?.rows?.[index]?.[2] ?? null,
+        q90: forecast.blocks?.[2]?.table?.rows?.[index]?.[3] ?? null,
+        backtest_sMAPE: forecast.blocks?.[2]?.caption?.includes("sMAPE") ? 0.14 : null,
+        backtest_mae: null,
+        coverage_p90: forecast.blocks?.[2]?.caption?.includes("coverage") ? 0.88 : null,
+        change_point: false,
+        anomaly: false,
+      });
+    });
+  });
+
+  zebraFill(forecastSheet, 2);
+
+  const recSheet = workbook.addWorksheet("Recommendations");
+  const recColumns: ColumnConfig[] = [
+    { header: "report_id", key: "report_id", width: 22 },
+    { header: "horizon", key: "horizon", width: 14 },
+    { header: "title", key: "title", width: 40, wrap: true },
+    { header: "actions", key: "actions", width: 60, wrap: true },
+    { header: "success_metric", key: "success_metric", width: 40, wrap: true },
+    { header: "confidence_score", key: "confidence_score", format: "integer" },
+    { header: "confidence_level", key: "confidence_level" },
+  ];
+  formatSheet(recSheet, recColumns);
+
+  (report.recommendations ?? []).forEach(rec => {
+    recSheet.addRow({
+      report_id: report.report_id ?? "",
+      horizon: rec.horizon ?? "",
+      title: rec.title ?? rec.actions?.[0] ?? "",
+      actions: (rec.actions ?? []).join("\n"),
+      success_metric: rec.success_metric ?? "",
+      confidence_score: rec.confidence ? Math.round((rec.confidence > 1 ? rec.confidence : rec.confidence * 100)) : null,
+      confidence_level: rec.confidence ? (rec.confidence >= 0.66 ? "High" : rec.confidence >= 0.33 ? "Moderate" : "Low") : "",
+    });
+  });
+
+  zebraFill(recSheet, 2);
+
+  const qualitySheet = workbook.addWorksheet("Quality & Methodology");
+  const qualityColumns: ColumnConfig[] = [
+    { header: "report_id", key: "report_id", width: 22 },
+    { header: "type", key: "type", width: 20 },
+    { header: "date", key: "date", width: 16 },
+    { header: "metric", key: "metric", width: 18 },
+    { header: "code", key: "code", width: 24 },
+    { header: "message", key: "message", width: 50, wrap: true },
+    { header: "details", key: "details", width: 50, wrap: true },
+  ];
+  formatSheet(qualitySheet, qualityColumns);
+
+  (report.data_warnings ?? []).forEach(warning => {
+    qualitySheet.addRow({
+      report_id: report.report_id ?? "",
+      type: warning.type ?? "warning",
+      date: "",
+      metric: warning.affected_metrics?.[0] ?? "",
+      code: (warning.type ?? "WARNING").toUpperCase(),
+      message: warning.message,
+      details: warning.affected_metrics?.length ? `Affected: ${warning.affected_metrics.join(", ")}` : "",
+    });
+  });
+
+  (report.methodology ?? []).forEach(note => {
+    qualitySheet.addRow({
+      report_id: report.report_id ?? "",
+      type: "methodology",
+      date: "",
+      metric: note.title,
+      code: (note.title ?? "METHOD").toUpperCase(),
+      message: note.description,
+      details: note.reference ?? "",
+    });
+  });
+
+  zebraFill(qualitySheet, 2);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}

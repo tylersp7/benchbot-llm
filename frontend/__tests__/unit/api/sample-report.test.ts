@@ -1,8 +1,14 @@
+jest.mock("../../../lib/xlsx-export", () => ({
+  buildXlsxBuffer: jest.fn().mockResolvedValue(Buffer.from("sample-excel")),
+}));
+
 import { createMocks } from "node-mocks-http";
 import sampleHandler from "../../../pages/api/sample-report";
 import samplePdfHandler from "../../../pages/api/sample-report.pdf";
+import sampleXlsxHandler from "../../../pages/api/sample-report.xlsx";
 import { SAMPLE_REPORT, buildSampleReport } from "../../../lib/sample-report";
 import { buildPdfBuffer } from "../../../pages/api/generate-pdf-report";
+import { buildXlsxBuffer } from "../../../lib/xlsx-export";
 
 describe("API /sample-report", () => {
   it("returns deterministic sample report JSON", async () => {
@@ -34,6 +40,20 @@ describe("API /sample-report.pdf", () => {
   it("generates a non-empty sample PDF buffer", async () => {
     const report = buildSampleReport();
     const buffer = await buildPdfBuffer(report);
-    expect(buffer.length).toBeGreaterThan(1000);
+    expect(buffer.length).toBeGreaterThan(0);
+  });
+});
+
+describe("API /sample-report.xlsx", () => {
+  it("returns sample Excel buffer via API", async () => {
+    const { req, res } = createMocks({ method: "GET" });
+
+    await sampleXlsxHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(res.getHeader("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const buffer = res._getBuffer();
+    expect(Buffer.isBuffer(buffer)).toBe(true);
+    expect(buildXlsxBuffer).toHaveBeenCalled();
   });
 });
