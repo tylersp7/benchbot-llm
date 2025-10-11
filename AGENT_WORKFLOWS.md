@@ -11,8 +11,8 @@ Use these coordinated flows when collaborating with the new BenchBot subagents. 
 1. `benchbot-frontend-specialist` scopes impacted components/pages using the intake brief.
 2. Follow `frontend/DEV_QUICKSTART.md` to start the environment (`npm run dev` or `make dev`).
 3. Implement changes respecting naming/style rules in `AGENTS.md` and configurations in `frontend/.prettierrc.json`, `tailwind.config.js`.
-4. Update or create tests in `frontend/__tests__/` and fixtures (`test_forecasting_data.csv`, etc.); confidence features live in `integration/generate-report-api.test.ts` and `unit/components/metric-table.test.tsx`.
-5. Run local gates: `npm run lint`, `npm run type-check`, `CI=1 npm run test:unit -- --selectProjects unit --runInBand`, and `npm run quality:check` if broader validation is needed.
+4. Update or create tests in `frontend/__tests__/` and fixtures (`test_forecasting_data.csv`, etc.). PDF parity work now lives in `unit/report-dto.test.ts`, `unit/pdf-layout.test.ts`, and the API smoke test `unit/api/generate-pdf-report.test.ts`; confidence features still live in `integration/generate-report-api.test.ts` and `unit/components/metric-table.test.tsx`.
+5. Run local gates: `npm run lint`, `npm run type-check`, `CI=1 npm run test:unit -- --selectProjects unit --runInBand` (or target suites such as `--runTestsByPath __tests__/unit/report-dto.test.ts __tests__/unit/pdf-layout.test.ts __tests__/unit/api/generate-pdf-report.test.ts`), and `npm run quality:check` if broader validation is needed.
 6. Record notable outcomes in `frontend/SESSION_SUMMARY.md` and notify `benchbot-quality-ops`.
 
 ## 3. Quality Verification & Release Prep

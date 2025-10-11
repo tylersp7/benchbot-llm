@@ -207,7 +207,7 @@ export function adaptReportToV2(raw: any): ClientReportV2 {
     period_dates: raw?.period_dates || raw?.periodDates || { current: "", previous: "" },
     timezone: raw?.timezone,
     data_freshness: raw?.data_freshness,
-    high_level,
+    high_level: highLevel,
     interpretation: raw?.interpretation,
     spend_change_analysis: raw?.spend_change_analysis || [],
     data_warnings: raw?.data_warnings || [],
