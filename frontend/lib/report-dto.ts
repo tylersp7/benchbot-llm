@@ -47,9 +47,30 @@ export interface MetricEntry {
   confidence?: NumericBand;
   trend_direction?: "up" | "down" | "flat";
   definition?: string;
+  confidence_score?: number;
+  confidence_factors?: string[];
+  methodology?: {
+    formula?: string;
+    adjustments?: string;
+    why_it_matters?: string;
+  };
+  sample_size?: number;
+  adjusted_value?: number;
+  stability_index?: number;
+  recent_change?: number;
+  anomaly_count?: number;
+  confidence_volume_factor?: number;
+  confidence_stability_factor?: number;
+  confidence_recency_factor?: number;
+  confidence_anomaly_penalty?: number;
+  confidence_backtest_quality?: number;
+  confidence_forecast_agreement?: number;
 }
 
 export interface ClientReportV2 {
+  report_id?: string;
+  client_slug?: string;
+  created_at?: string;
   client_name: string;
   period_label: string;
   period_dates: {
@@ -81,6 +102,7 @@ export interface ClientReportV2 {
   }>;
   methodology: MethodologyNote[];
   confidence: Record<string, ConfidenceExplanation>;
+  forecasting_data?: ForecastingResult;
   forecasts?: ForecastDTO[];
   pdf_meta?: {
     brandColor?: [number, number, number];
@@ -100,6 +122,14 @@ export const DEFAULT_BRAND: [number, number, number] = [79, 70, 229];
 
 const currencyMetrics = new Set(["Spend", "CPL", "CPA", "CPC", "CPM"]);
 const percentMetrics = new Set(["CTR", "CVR"]);
+
+function toClientSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60) || "client";
+}
 
 export function formatMetricValue(label: string, value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
@@ -202,6 +232,12 @@ export function adaptReportToV2(raw: any): ClientReportV2 {
   });
 
   const reportV2: ClientReportV2 = {
+    report_id: raw?.report_id || raw?.reportId,
+    client_slug:
+      raw?.client_slug ||
+      raw?.clientSlug ||
+      toClientSlug(raw?.client_name || raw?.clientName || "client"),
+    created_at: raw?.created_at || raw?.generated_at,
     client_name: raw?.client_name || raw?.clientName || "Client",
     period_label: raw?.period_label || raw?.periodLabel || "This Period vs Prior",
     period_dates: raw?.period_dates || raw?.periodDates || { current: "", previous: "" },
@@ -216,6 +252,7 @@ export function adaptReportToV2(raw: any): ClientReportV2 {
     recommendations: raw?.recommendations || raw?.aiInsights?.recommendations,
     methodology: raw?.methodology || [],
     confidence,
+    forecasting_data: raw?.forecasting_data,
     pdf_meta: raw?.pdf_meta || {},
     ai: raw?.aiInsights
       ? { executive_summary: raw.aiInsights.executive_summary }

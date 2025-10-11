@@ -670,11 +670,7 @@ export default function UnifiedHomepage() {
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4">
               <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
-              <CSVExporter
-                report={reportData}
-                rawData={rawData}
-                className="flex-1 sm:flex-none"
-              />
+              <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
             </div>
 
             {/* Data Warnings */}

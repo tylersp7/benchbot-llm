@@ -62,4 +62,19 @@ describe("ForecastingService", () => {
       });
     });
   });
+
+  it("calculates quantiles and backtest metrics for each projection", () => {
+    const result = service.generateForecast(buildSeries(), "b2b_saas", [
+      "7_day",
+    ]);
+    const projection = result.trend_projections[0];
+
+    expect(projection.quantiles).toBeDefined();
+    expect(projection.quantiles?.p50.length).toBeGreaterThan(0);
+    expect(projection.quantiles?.p10.length).toBeGreaterThan(0);
+    expect(projection.backtest).toBeDefined();
+    expect(projection.backtest?.mae).toBeGreaterThanOrEqual(0);
+    expect(projection.backtest?.coverage).toBeGreaterThanOrEqual(0);
+    expect(projection.backtest?.coverage).toBeLessThanOrEqual(1);
+  });
 });

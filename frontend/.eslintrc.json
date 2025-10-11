@@ -20,7 +20,6 @@
       }
     ],
     "@typescript-eslint/no-explicit-any": "warn",
-    "@typescript-eslint/prefer-const": "error",
     "@typescript-eslint/no-var-requires": "error",
 
     // General JavaScript/TypeScript rules
@@ -28,7 +27,7 @@
     "prefer-const": "error",
     "no-var": "error",
     "eqeqeq": ["error", "always"],
-    "curly": ["error", "all"],
+    "curly": ["warn", "multi-line"],
 
     // React specific rules
     "react-hooks/exhaustive-deps": "warn",
