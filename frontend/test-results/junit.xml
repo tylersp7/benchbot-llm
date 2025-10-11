@@ -1,213 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="97" failures="0" errors="0" time="4.297">
-  <testsuite name="Upload redirect page" errors="0" failures="0" skipped="0" timestamp="2025-10-10T10:54:02" time="1.618" tests="2">
-    <testcase classname="Upload redirect page" name="informs the user about the unified homepage" time="0.145">
+<testsuites name="jest tests" tests="10" failures="0" errors="0" time="1.234">
+  <testsuite name="pdf-layout helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-11T08:29:04" time="0.488" tests="4">
+    <testcase classname="pdf-layout helpers" name="draws header band without throwing" time="0.022">
     </testcase>
-    <testcase classname="Upload redirect page" name="triggers a redirect to the homepage" time="0.011">
+    <testcase classname="pdf-layout helpers" name="applies footer across pages" time="0.004">
     </testcase>
-  </testsuite>
-  <testsuite name="CSV Processing" errors="0" failures="0" skipped="0" timestamp="2025-10-10T10:54:04" time="0.785" tests="30">
-    <testcase classname="CSV Processing" name="should parse valid CSV data correctly" time="0.002">
+    <testcase classname="pdf-layout helpers" name="renders tables with automatic pagination" time="0.018">
     </testcase>
-    <testcase classname="CSV Processing" name="should detect missing required columns" time="0.002">
-    </testcase>
-    <testcase classname="CSV Processing" name="should handle malformed CSV data" time="0.001">
-    </testcase>
-    <testcase classname="CSV Processing" name="should validate numeric data types" time="0.001">
-    </testcase>
-    <testcase classname="API Integration" name="should format API request correctly" time="0.002">
-    </testcase>
-    <testcase classname="API Integration" name="should handle successful API response" time="0.001">
-    </testcase>
-    <testcase classname="API Integration" name="should handle API errors gracefully" time="0.001">
-    </testcase>
-    <testcase classname="API Integration" name="should handle network timeouts" time="0.125">
-    </testcase>
-    <testcase classname="Report Display Components" name="should render report data correctly" time="0.008">
-    </testcase>
-    <testcase classname="Report Display Components" name="should handle missing data gracefully" time="0.005">
-    </testcase>
-    <testcase classname="Report Display Components" name="should display percentage changes correctly" time="0.001">
-    </testcase>
-    <testcase classname="Error Handling" name="should display user-friendly error messages" time="0.002">
-    </testcase>
-    <testcase classname="Error Handling" name="should validate file types before upload" time="0.002">
-    </testcase>
-    <testcase classname="User Experience" name="should show loading states during processing" time="0.013">
-    </testcase>
-    <testcase classname="User Experience" name="should validate form inputs before submission" time="0.002">
-    </testcase>
-    <testcase classname="User Experience" name="should provide progress feedback during upload" time="0.018">
-    </testcase>
-    <testcase classname="Data Formatting" name="should format currency values correctly" time="0.013">
-    </testcase>
-    <testcase classname="Data Formatting" name="should format percentage values correctly" time="0.001">
-    </testcase>
-    <testcase classname="Data Formatting" name="should format percentage changes with proper signs" time="0">
-    </testcase>
-    <testcase classname="Data Formatting" name="should handle large numbers with appropriate formatting" time="0">
-    </testcase>
-    <testcase classname="Report Validation" name="should validate report data structure" time="0">
-    </testcase>
-    <testcase classname="Report Validation" name="should validate metric data types" time="0.001">
-    </testcase>
-    <testcase classname="Chart Data Processing" name="should process chart data for visualization" time="0.001">
-    </testcase>
-    <testcase classname="Chart Data Processing" name="should handle chart data with missing values" time="0.001">
-    </testcase>
-    <testcase classname="Accessibility" name="should have proper ARIA labels for form elements" time="0.02">
-    </testcase>
-    <testcase classname="Accessibility" name="should have proper heading hierarchy" time="0.03">
-    </testcase>
-    <testcase classname="Performance Optimization" name="should memoize expensive calculations" time="0.002">
-    </testcase>
-    <testcase classname="Performance Optimization" name="should debounce user input" time="0.352">
-    </testcase>
-    <testcase classname="Integration with Backend" name="should construct proper API requests" time="0.002">
-    </testcase>
-    <testcase classname="Integration with Backend" name="should handle different response formats" time="0.004">
+    <testcase classname="pdf-layout helpers" name="renders bullet lists with wrapping" time="0.002">
     </testcase>
   </testsuite>
-  <testsuite name="PDFGenerator" errors="0" failures="0" skipped="0" timestamp="2025-10-10T10:54:05" time="0.399" tests="4">
-    <testcase classname="PDFGenerator" name="renders download button with expected label" time="0.018">
+  <testsuite name="API /generate-pdf-report" errors="0" failures="0" skipped="0" timestamp="2025-10-11T08:29:05" time="0.162" tests="2">
+    <testcase classname="API /generate-pdf-report" name="returns base64 PDF when valid report is provided" time="0.058">
     </testcase>
-    <testcase classname="PDFGenerator" name="generates a PDF blob and triggers download with safe filename" time="0.046">
-    </testcase>
-    <testcase classname="PDFGenerator" name="sanitizes client name when generating filename" time="0.034">
-    </testcase>
-    <testcase classname="PDFGenerator" name="handles missing forecasting data without throwing" time="0.041">
+    <testcase classname="API /generate-pdf-report" name="rejects requests without report payload" time="0">
     </testcase>
   </testsuite>
-  <testsuite name="Logger" errors="0" failures="0" skipped="0" timestamp="2025-10-10T10:54:05" time="0.175" tests="19">
-    <testcase classname="Logger › Basic logging" name="logs debug messages with metadata" time="0.004">
+  <testsuite name="API /sample-report" errors="0" failures="0" skipped="0" timestamp="2025-10-11T08:29:04" time="0.664" tests="4">
+    <testcase classname="API /sample-report" name="returns deterministic sample report JSON" time="0.009">
     </testcase>
-    <testcase classname="Logger › Basic logging" name="logs info messages" time="0.001">
+    <testcase classname="API /sample-report.pdf" name="returns sample PDF buffer via API" time="0.092">
     </testcase>
-    <testcase classname="Logger › Basic logging" name="logs warnings" time="0.001">
+    <testcase classname="API /sample-report.pdf" name="generates a non-empty sample PDF buffer" time="0.03">
     </testcase>
-    <testcase classname="Logger › Basic logging" name="logs errors with stack trace" time="0.01">
-    </testcase>
-    <testcase classname="Logger › Basic logging" name="logs fatal messages" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Context management" name="merges contextual information" time="0">
-    </testcase>
-    <testcase classname="Logger › Context management" name="adds custom tags" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Email logging helpers" name="logs successful email sends" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Email logging helpers" name="logs email failures with error context" time="0.001">
-    </testcase>
-    <testcase classname="Logger › PDF logging helpers" name="logs successful PDF generation" time="0.001">
-    </testcase>
-    <testcase classname="Logger › PDF logging helpers" name="logs PDF failures" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Data processing logging" name="logs data processing errors with snapshot" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Performance logging" name="logs performance warnings with slowdown metrics" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Log level handling" name="respects LOG_LEVEL threshold" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Log level handling" name="defaults to INFO level when LOG_LEVEL unset" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Environment-specific behaviour" name="produces structured JSON in production" time="0.007">
-    </testcase>
-    <testcase classname="Logger › Environment-specific behaviour" name="outputs colored logs in development" time="0.002">
-    </testcase>
-    <testcase classname="Logger › Error edge cases" name="handles errors without stack traces" time="0.001">
-    </testcase>
-    <testcase classname="Logger › Error edge cases" name="handles null or undefined errors gracefully" time="0.002">
-    </testcase>
-  </testsuite>
-  <testsuite name="MetricTable" errors="0" failures="0" skipped="0" timestamp="2025-10-10T10:54:05" time="0.253" tests="1">
-    <testcase classname="MetricTable" name="renders methodology and confidence details" time="0.025">
-    </testcase>
-  </testsuite>
-  <testsuite name="Email Utility Functions" errors="0" failures="0" skipped="0" timestamp="2025-10-10T10:54:05" time="0.137" tests="33">
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles array of string insights" time="0.002">
-    </testcase>
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles array of object insights" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles single string insight" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="removes various markdown header formats" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles null and undefined inputs" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="filters out empty insights" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles mixed case variations" time="0.007">
-    </testcase>
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatRecommendations" name="removes strategic recommendations headers" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Email Formatting Functions › formatRecommendations" name="handles singular and plural forms" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats currency metrics correctly" time="0.003">
-    </testcase>
-    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats percentage metrics correctly" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats regular numbers correctly" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="handles non-number values" time="0.002">
-    </testcase>
-    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="handles NaN and Infinity" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles pre-formatted percentage strings" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles numeric change values" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="calculates percentage change from current and previous values" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles division by zero cases" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles string values with currency and percentage symbols" time="0.002">
-    </testcase>
-    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles NaN and invalid values gracefully" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles edge cases with very small and large numbers" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles malformed percentage strings" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Color Determination for Changes" name="returns green for positive changes" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Color Determination for Changes" name="returns red for negative changes" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Color Determination for Changes" name="handles edge cases" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="validates email format" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="sanitizes client names for report IDs" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="handles missing or invalid data gracefully" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="generates safe HTML without XSS vulnerabilities" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="generates proper date formatting" time="0.001">
-    </testcase>
-    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="creates unique report IDs" time="0.002">
-    </testcase>
-    <testcase classname="Email Utility Functions › Error Handling and Edge Cases" name="handles circular references in report data" time="0">
-    </testcase>
-    <testcase classname="Email Utility Functions › Error Handling and Edge Cases" name="handles undefined metrics gracefully" time="0.001">
-    </testcase>
-  </testsuite>
-  <testsuite name="ServerPerformanceMonitor" errors="0" failures="0" skipped="0" timestamp="2025-10-10T10:54:06" time="0.202" tests="4">
-    <testcase classname="ServerPerformanceMonitor" name="tracks request performance and flags budget violations" time="0.004">
-    </testcase>
-    <testcase classname="ServerPerformanceMonitor" name="reports health issues when budgets are breached" time="0.002">
-    </testcase>
-    <testcase classname="ServerPerformanceMonitor" name="returns null when completing unknown requests" time="0.001">
-    </testcase>
-    <testcase classname="ServerPerformanceMonitor" name="honours API performance budgets" time="0">
-    </testcase>
-  </testsuite>
-  <testsuite name="ForecastingService" errors="0" failures="0" skipped="0" timestamp="2025-10-10T10:54:06" time="0.102" tests="4">
-    <testcase classname="ForecastingService" name="returns structured forecast data for populated series" time="0.005">
-    </testcase>
-    <testcase classname="ForecastingService" name="handles empty datasets gracefully" time="0.001">
-    </testcase>
-    <testcase classname="ForecastingService" name="falls back to default benchmarks for unknown industries" time="0.001">
-    </testcase>
-    <testcase classname="ForecastingService" name="produces non-negative projections for metrics that should not be negative" time="0.007">
+    <testcase classname="API /sample-report.xlsx" name="returns sample Excel buffer via API" time="0.003">
     </testcase>
   </testsuite>
 </testsuites>
