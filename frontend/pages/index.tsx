@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import Head from "next/head";
-import { useDropzone } from "react-dropzone";
+import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
 
 // Lazy load markdown renderer and components to reduce initial bundle size
@@ -33,16 +33,104 @@ const ForecastingInsights = dynamic(() => import("../components/ForecastingInsig
   loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
 });
 
-import { 
-  isValidFile, 
-  isValidCSVFile, 
-  isFileSizeValid, 
-  isValidOpenAIResponse,
+import {
+  isValidFile,
+  isValidCSVFile,
+  isFileSizeValid,
+  isObject,
+  isValidCSVRow,
   safeJsonParse
 } from "../lib/type-guards";
+import type { ClientReportV2 } from "../lib/report-dto";
+import type { CSVRow } from "../lib/type-guards";
+
+interface DebugInfo {
+  status: number;
+  url: string;
+  body: string;
+}
+
+interface ErrorDetail {
+  error_code?: string;
+  message?: string;
+  suggestions?: string[];
+}
+
+interface ReportApiResponse {
+  report?: ClientReportV2;
+  rawData?: CSVRow[];
+  detail?: ErrorDetail;
+  [key: string]: unknown;
+}
+
+const isMetricEntry = (value: unknown): value is ClientReportV2["high_level"][number] => {
+  if (!isObject(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry.label === "string" &&
+    typeof entry.current === "number" &&
+    typeof entry.previous === "number"
+  );
+};
+
+const isClientReport = (value: unknown): value is ClientReportV2 => {
+  if (!isObject(value)) return false;
+  const report = value as Record<string, unknown>;
+  const dates = report.period_dates;
+
+  const hasValidDates =
+    !dates ||
+    (isObject(dates) &&
+      (dates as Record<string, unknown>).current !== undefined &&
+      typeof (dates as Record<string, unknown>).current === "string");
+
+  const highLevel = report.high_level;
+
+  return (
+    typeof report.client_name === "string" &&
+    typeof report.period_label === "string" &&
+    hasValidDates &&
+    Array.isArray(highLevel) &&
+    highLevel.every(isMetricEntry)
+  );
+};
+
+const isCsvRowArray = (value: unknown): value is CSVRow[] =>
+  Array.isArray(value) && value.every(isValidCSVRow);
+
+const isErrorDetail = (value: unknown): value is ErrorDetail => {
+  if (!isObject(value)) return false;
+  const detail = value as Record<string, unknown>;
+  return (
+    (detail.error_code === undefined || typeof detail.error_code === "string") &&
+    (detail.message === undefined || typeof detail.message === "string") &&
+    (detail.suggestions === undefined ||
+      (Array.isArray(detail.suggestions) &&
+        detail.suggestions.every(item => typeof item === "string")))
+  );
+};
+
+const isReportApiResponse = (value: unknown): value is ReportApiResponse => {
+  if (!isObject(value)) return false;
+  const candidate = value as Record<string, unknown>;
+
+  if (candidate.report !== undefined && !isClientReport(candidate.report)) {
+    return false;
+  }
+
+  if (candidate.rawData !== undefined && !isCsvRowArray(candidate.rawData)) {
+    return false;
+  }
+
+  if (candidate.detail !== undefined && !isErrorDetail(candidate.detail)) {
+    return false;
+  }
+
+  return true;
+};
 
 // Helper function to generate markdown from structured report data
-function generateMarkdownFromReport(report: any): string {
+function generateMarkdownFromReport(report: ClientReportV2): string {
   const lines: string[] = [];
 
   // Title and header
@@ -69,15 +157,11 @@ function generateMarkdownFromReport(report: any): string {
   if (report.data_warnings && report.data_warnings.length > 0) {
     lines.push("## ⚠️ Data Quality Warnings");
     lines.push("");
-    report.data_warnings.forEach((warning: any) => {
-      const emoji =
-        warning.severity === "high"
-          ? "🔴"
-          : warning.severity === "medium"
-            ? "🟡"
-            : "🟢";
+    report.data_warnings.forEach(warning => {
+      const severity = warning.severity ?? "low";
+      const emoji = severity === "high" ? "🔴" : severity === "medium" ? "🟡" : "🟢";
       lines.push(`${emoji} **${warning.message}**`);
-      if (warning.affected_metrics && warning.affected_metrics.length > 0) {
+      if (warning.affected_metrics?.length) {
         lines.push(`   *Affects: ${warning.affected_metrics.join(", ")}*`);
       }
     });
@@ -96,7 +180,7 @@ function generateMarkdownFromReport(report: any): string {
   if (report.spend_change_analysis && report.spend_change_analysis.length > 0) {
     lines.push("## 💡 Why Spend Changed");
     lines.push("");
-    report.spend_change_analysis.forEach((reason: any) => {
+    report.spend_change_analysis.forEach(reason => {
       const emoji =
         reason.likelihood === "confirmed"
           ? "✅"
@@ -168,11 +252,11 @@ export default function UnifiedHomepage() {
   const [analystNotes, setAnalystNotes] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
-  const [debug, setDebug] = useState<any>(null);
+  const [debug, setDebug] = useState<DebugInfo | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [errors, setErrors] = useState<string[]>([]);
-  const [reportData, setReportData] = useState<any>(null); // Full enhanced report data
-  const [rawData, setRawData] = useState<any[]>([]); // Raw CSV data for charts
+  const [reportData, setReportData] = useState<ClientReportV2 | null>(null); // Full enhanced report data
+  const [rawData, setRawData] = useState<CSVRow[]>([]); // Raw CSV data for charts
   
   // Forecasting options
   const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
@@ -224,19 +308,14 @@ export default function UnifiedHomepage() {
       clearInterval(progressInterval);
       setUploadProgress(100);
 
-      const data = safeJsonParse(text, (value): value is any => typeof value === 'object');
-      
+      const data = safeJsonParse<ReportApiResponse>(text, isReportApiResponse);
+
       setDebug({ status: res.status, url, body: text });
 
       if (!res.ok) {
-        // Enhanced error handling with type validation
-        if (data && typeof data === 'object' && 'detail' in data && data.detail && typeof data.detail === 'object') {
-          const detail = data.detail as any;
-          if ('error_code' in detail) {
-            setErrors([detail.message, ...(detail.suggestions || [])]);
-          } else {
-            setErrors([`Error (${res.status}). See Debug below for details.`]);
-          }
+        const detail = data?.detail;
+        if (detail?.error_code && detail.message) {
+          setErrors([detail.message, ...(detail.suggestions ?? [])]);
         } else {
           setErrors([`Error (${res.status}). See Debug below for details.`]);
         }
@@ -250,24 +329,16 @@ export default function UnifiedHomepage() {
 
       // Handle response data from simplified API with validation
       if (data?.report) {
-        // Validate report structure before using
-        if (isValidOpenAIResponse(data.report)) {
-          setReportData(data.report); // Store enhanced report data
+        setReportData(data.report); // Store enhanced report data
 
-          // Generate markdown from structured data for display
-          const markdownContent = generateMarkdownFromReport(data.report);
-          setSummary(markdownContent);
-        } else {
-          console.warn("Invalid report structure received:", data.report);
-          setReportData(data.report); // Still store it but log warning
-          const markdownContent = generateMarkdownFromReport(data.report);
-          setSummary(markdownContent);
-        }
+        // Generate markdown from structured data for display
+        const markdownContent = generateMarkdownFromReport(data.report);
+        setSummary(markdownContent);
       }
 
       // Extract raw data for charts
       if (data?.rawData) {
-        setRawData(data.rawData); // Store raw data for client-side charts
+        setRawData(data.rawData);
       }
       
       // Move to results section
@@ -316,20 +387,20 @@ export default function UnifiedHomepage() {
     }
   }, []);
 
-  const onDropRejected = useCallback((rejectedFiles: any[]) => {
-    const errors: string[] = [];
-    rejectedFiles.forEach((rejection) => {
-      rejection.errors.forEach((error: any) => {
-        if (error.code === 'file-too-large') {
-          errors.push(`File is too large. Maximum size is 10MB.`);
-        } else if (error.code === 'file-invalid-type') {
-          errors.push(`Invalid file type. Only CSV files are allowed.`);
+  const onDropRejected = useCallback((rejectedFiles: FileRejection[]) => {
+    const messages: string[] = [];
+    rejectedFiles.forEach(rejection => {
+      rejection.errors.forEach(({ code, message }) => {
+        if (code === "file-too-large") {
+          messages.push("File is too large. Maximum size is 10MB.");
+        } else if (code === "file-invalid-type") {
+          messages.push("Invalid file type. Only CSV files are allowed.");
         } else {
-          errors.push(`File error: ${error.message}`);
+          messages.push(`File error: ${message}`);
         }
       });
     });
-    setErrors(errors);
+    setErrors(messages);
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -670,11 +741,7 @@ export default function UnifiedHomepage() {
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4">
               <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
-              <CSVExporter
-                report={reportData}
-                rawData={rawData}
-                className="flex-1 sm:flex-none"
-              />
+              <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
             </div>
 
             {/* Data Warnings */}

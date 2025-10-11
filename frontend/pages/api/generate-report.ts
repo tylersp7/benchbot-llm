@@ -87,6 +87,12 @@ interface MetricDelta {
   stability_index?: number;
   recent_change?: number;
   anomaly_count?: number;
+  confidence_volume_factor?: number;
+  confidence_stability_factor?: number;
+  confidence_recency_factor?: number;
+  confidence_anomaly_penalty?: number;
+  confidence_backtest_quality?: number;
+  confidence_forecast_agreement?: number;
 }
 
 interface DataWarning {
@@ -152,6 +158,12 @@ interface ConfidenceDetail {
   recentDelta?: number;
   anomalyCount?: number;
   volumeDescriptor?: string;
+  volumeFactor?: number;
+  stabilityFactor?: number;
+  recencyFactor?: number;
+  anomalyPenalty?: number;
+  backtestQuality?: number;
+  forecastAgreement?: number;
 }
 
 interface ConfidenceSummary {
@@ -164,6 +176,9 @@ interface ConfidenceSummary {
 }
 
 interface ClientReport {
+  report_id: string;
+  client_slug: string;
+  created_at: string;
   client_name: string;
   period_label: string;
   period_dates: {
@@ -197,6 +212,14 @@ interface CacheEntry {
 
 const cache = new Map<string, CacheEntry>();
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache TTL
+
+function toClientSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60) || "client";
+}
 
 function getCacheKey(
   fileContent: string,
@@ -763,6 +786,10 @@ function calculateConfidenceDetails(
       recentDelta: parseFloat((recencyChange * 100).toFixed(2)),
       anomalyCount: anomalyCount + warningCount,
       volumeDescriptor,
+      volumeFactor: parseFloat(volumeFactor.toFixed(3)),
+      stabilityFactor: parseFloat(stabilityFactor.toFixed(3)),
+      recencyFactor: parseFloat(recencyFactor.toFixed(3)),
+      anomalyPenalty: parseFloat(anomalyPenalty.toFixed(3)),
     };
   });
 
@@ -960,6 +987,12 @@ function buildHighLevelMetrics(
       stability_index: detail?.stability,
       recent_change: detail?.recentDelta,
       anomaly_count: detail?.anomalyCount,
+      confidence_volume_factor: detail?.volumeFactor,
+      confidence_stability_factor: detail?.stabilityFactor,
+      confidence_recency_factor: detail?.recencyFactor,
+      confidence_anomaly_penalty: detail?.anomalyPenalty,
+      confidence_backtest_quality: detail?.backtestQuality,
+      confidence_forecast_agreement: detail?.forecastAgreement,
     };
 
     return metric;
@@ -1331,6 +1364,10 @@ export default async function handler(
       return res.status(200).json(cachedResult);
     }
 
+    const reportId = `rpt_${cacheKey.slice(0, 12)}`;
+    const clientSlug = toClientSlug(clientName || "client");
+    const createdAt = new Date().toISOString();
+
     const parseResult = Papa.parse(csvContent, { header: true });
     console.log(`[BenchBot] CSV parse result:`, {
       dataLength: parseResult.data.length,
@@ -1519,6 +1556,9 @@ export default async function handler(
 
     // Build comprehensive client report (marketing partner enhanced)
     const report: ClientReport = {
+      report_id: reportId,
+      client_slug: clientSlug,
+      created_at: createdAt,
       client_name: clientName || "Unknown Client",
       period_label: "This Week vs Prior Week",
       period_dates: periodDates,

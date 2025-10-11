@@ -13,6 +13,8 @@
  * - Confidence scoring based on historical variance
  */
 
+import type { CSVRow } from "./type-guards";
+
 export interface TrendProjection {
   metric_name: string;
   period: string; // "7_day", "14_day", "30_day"
@@ -21,6 +23,21 @@ export interface TrendProjection {
   confidence: number;
   trend_direction: "increasing" | "decreasing" | "stable";
   growth_rate: number; // percentage change
+  quantiles?: {
+    p10: number[];
+    p50: number[];
+    p90: number[];
+  };
+  backtest?: {
+    mae?: number;
+    sMAPE?: number;
+    coverage?: number;
+  };
+  diagnostics?: {
+    residualStd?: number;
+    changePoints?: number[];
+    anomalies?: number[];
+  };
 }
 
 export interface IndustryBenchmark {
@@ -59,6 +76,13 @@ export interface ForecastingResult {
   danger_zones: string[];
   growth_opportunities: string[];
   overall_trend: "positive" | "negative" | "stable";
+}
+
+interface BacktestStats {
+  residualStd: number;
+  mae: number;
+  sMAPE: number;
+  coverage: number;
 }
 
 /**
@@ -234,7 +258,7 @@ export class ForecastingService {
    * - Industry benchmarking for performance context
    */
   generateForecast(
-    csvData: any[],
+    csvData: CSVRow[],
     industry: string = "general",
     periods: string[] = ["7_day", "14_day", "30_day"]
   ): ForecastingResult {
@@ -279,7 +303,7 @@ export class ForecastingService {
     };
   }
 
-  private extractMetricsTimeSeries(csvData: any[]): Record<string, number[]> {
+  private extractMetricsTimeSeries(csvData: CSVRow[]): Record<string, number[]> {
     const metricsData: Record<string, number[]> = {};
 
     // Key metrics to forecast
@@ -325,6 +349,19 @@ export class ForecastingService {
           prediction.values
         );
         const growthRate = this.calculateGrowthRate(data, prediction.values);
+        const backtestStats = this.computeBacktestStats(
+          data,
+          predictor,
+          numPeriods
+        );
+        const quantiles = this.computeQuantiles(
+          metricName,
+          data,
+          prediction.values,
+          backtestStats
+        );
+        const changePoints = this.detectChangePoints(data, backtestStats);
+        const anomalies = this.detectAnomalies(data, backtestStats);
 
         projections.push({
           metric_name: metricName,
@@ -337,11 +374,216 @@ export class ForecastingService {
           confidence: prediction.confidence,
           trend_direction: trendDirection,
           growth_rate: growthRate,
+          quantiles,
+          backtest: backtestStats
+            ? {
+                mae: backtestStats.mae,
+                sMAPE: backtestStats.sMAPE,
+                coverage: backtestStats.coverage,
+              }
+            : undefined,
+          diagnostics: backtestStats
+            ? {
+                residualStd: backtestStats.residualStd,
+                changePoints,
+                anomalies,
+              }
+            : {
+                changePoints,
+                anomalies,
+              },
         });
       }
     }
 
     return projections;
+  }
+
+  private computeBacktestStats(
+    data: number[],
+    predictor: MovingAveragePredictor | LinearRegressionPredictor,
+    horizon: number
+  ): BacktestStats | null {
+    if (data.length < 6) {
+      return null;
+    }
+
+    const evaluationWindow = Math.min(
+      Math.max(horizon, 5),
+      Math.max(0, data.length - 3)
+    );
+    if (evaluationWindow <= 0) {
+      return null;
+    }
+
+    const startIndex = data.length - evaluationWindow;
+    const residuals: number[] = [];
+    const actuals: number[] = [];
+    const predictions: number[] = [];
+
+    for (let index = startIndex; index < data.length; index += 1) {
+      const history = data.slice(0, index);
+      if (history.length < 3) {
+        continue;
+      }
+      const forecast = predictor.predict(history, 1).values[0];
+      const actual = data[index];
+      predictions.push(forecast);
+      actuals.push(actual);
+      residuals.push(actual - forecast);
+    }
+
+    if (actuals.length === 0) {
+      return null;
+    }
+
+    const mae =
+      residuals.reduce((sum, value) => sum + Math.abs(value), 0) /
+      actuals.length;
+
+    const sMAPE =
+      actuals.reduce((sum, actual, idx) => {
+        const forecast = predictions[idx];
+        const denominator = Math.abs(actual) + Math.abs(forecast);
+        if (denominator === 0) {
+          return sum;
+        }
+        return sum + (2 * Math.abs(forecast - actual)) / denominator;
+      }, 0) / actuals.length;
+
+    const residualStd = this.calculateStd(residuals);
+    const zScore = 1.2815515655446004; // q10 / q90 bounds
+
+    const coverageHits = actuals.reduce((count, actual, idx) => {
+      const forecast = predictions[idx];
+      const lower = forecast - zScore * residualStd;
+      const upper = forecast + zScore * residualStd;
+      if (actual >= lower && actual <= upper) {
+        return count + 1;
+      }
+      return count;
+    }, 0);
+
+    const coverage = coverageHits / actuals.length;
+
+    return {
+      residualStd: residualStd || 0,
+      mae,
+      sMAPE,
+      coverage,
+    };
+  }
+
+  private computeQuantiles(
+    metricName: string,
+    historical: number[],
+    predictions: number[],
+    backtestStats: BacktestStats | null
+  ): { p10: number[]; p50: number[]; p90: number[] } {
+    const zScore = 1.2815515655446004;
+    const recentWindow = historical.slice(-Math.min(28, historical.length));
+    const baselineStd = this.calculateStd(recentWindow);
+    const residualStd =
+      (backtestStats?.residualStd ?? 0) > 0
+        ? backtestStats?.residualStd ?? 0
+        : baselineStd || (predictions.length > 0 ? Math.abs(predictions[0]) * 0.05 : 0.1);
+
+    const clamp = (value: number) => this.clampForecast(metricName, value);
+
+    const p50 = predictions.map(value => Number(clamp(value).toFixed(3)));
+    const p10 = predictions.map(value =>
+      Number(clamp(value - zScore * residualStd).toFixed(3))
+    );
+    const p90 = predictions.map(value =>
+      Number(clamp(value + zScore * residualStd).toFixed(3))
+    );
+
+    return { p10, p50, p90 };
+  }
+
+  private detectChangePoints(
+    data: number[],
+    backtestStats: BacktestStats | null
+  ): number[] {
+    if (data.length < 8) {
+      return [];
+    }
+
+    const recent = data.slice(-4);
+    const prior = data.slice(-8, -4);
+    const priorAverage = this.average(prior);
+    const recentAverage = this.average(recent);
+
+    if (priorAverage === 0) {
+      return [];
+    }
+
+    const relativeShift = Math.abs(recentAverage - priorAverage) / Math.abs(priorAverage);
+    if (relativeShift >= 0.2) {
+      return [0];
+    }
+
+    if (backtestStats && backtestStats.residualStd > 0) {
+      const latest = data[data.length - 1];
+      const expected = recentAverage;
+      if (Math.abs(latest - expected) > 2.5 * backtestStats.residualStd) {
+        return [0];
+      }
+    }
+
+    return [];
+  }
+
+  private detectAnomalies(
+    data: number[],
+    backtestStats: BacktestStats | null
+  ): number[] {
+    if (!backtestStats || backtestStats.residualStd === 0 || data.length < 6) {
+      return [];
+    }
+
+    const recentWindow = data.slice(-6);
+    const mean = this.average(recentWindow);
+    const latest = data[data.length - 1];
+    if (Math.abs(latest - mean) > 3 * backtestStats.residualStd) {
+      return [0];
+    }
+
+    return [];
+  }
+
+  private clampForecast(metricName: string, value: number): number {
+    const lowerBound = 0;
+    let upperBound = Number.POSITIVE_INFINITY;
+
+    if (["CTR", "CVR"].includes(metricName.toUpperCase())) {
+      upperBound = 1;
+    }
+
+    if (metricName.toLowerCase().includes("rate")) {
+      upperBound = 1;
+    }
+
+    const clamped = Math.max(lowerBound, Math.min(upperBound, value));
+    return Number.isFinite(clamped) ? clamped : 0;
+  }
+
+  private calculateStd(values: number[]): number {
+    if (!values.length) {
+      return 0;
+    }
+    const mean = this.average(values);
+    const variance =
+      values.reduce((sum, value) => sum + Math.pow(value - mean, 2), 0) /
+      values.length;
+    return Math.sqrt(variance);
+  }
+
+  private average(values: number[]): number {
+    if (!values.length) {
+      return 0;
+    }
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
   }
 
   private selectBestPredictor(
@@ -513,6 +755,38 @@ export class ForecastingService {
       });
     }
 
+    if (underPerformers.length > 0) {
+      const metricsInvolved = underPerformers.map(b => b.metric_name);
+      const uniqueRecommendations = Array.from(
+        new Set(
+          underPerformers.flatMap(benchmark =>
+            this.getPerformanceRecommendations(
+              benchmark.metric_name,
+              benchmark.performance_assessment,
+              benchmark.percentile
+            )
+          )
+        )
+      );
+
+      insights.push({
+        type: "warning",
+        title: "Metrics Below Industry Benchmarks",
+        description: `${metricsInvolved.join(", ")} currently trail industry peers (≤50th percentile).`,
+        metrics_involved: metricsInvolved,
+        confidence: 0.75,
+        recommended_actions:
+          uniqueRecommendations.length > 0
+            ? uniqueRecommendations.slice(0, 5)
+            : [
+                "Audit funnel performance to identify bottlenecks",
+                "Review creative and targeting against high performers",
+                "Set up rapid experiments to close the gap",
+              ],
+        time_horizon: "short_term",
+      });
+    }
+
     return insights;
   }
 
@@ -628,28 +902,33 @@ export class ForecastingService {
     value: number,
     benchmarkData: { p25: number; p50: number; p75: number; p90: number }
   ): number {
-    if (value <= benchmarkData.p25) return 25;
-    if (value <= benchmarkData.p50)
+    if (value <= benchmarkData.p25) {
+      return 25;
+    }
+    if (value <= benchmarkData.p50) {
       return (
         25 +
         ((value - benchmarkData.p25) /
           (benchmarkData.p50 - benchmarkData.p25)) *
           25
       );
-    if (value <= benchmarkData.p75)
+    }
+    if (value <= benchmarkData.p75) {
       return (
         50 +
         ((value - benchmarkData.p50) /
           (benchmarkData.p75 - benchmarkData.p50)) *
           25
       );
-    if (value <= benchmarkData.p90)
+    }
+    if (value <= benchmarkData.p90) {
       return (
         75 +
         ((value - benchmarkData.p75) /
           (benchmarkData.p90 - benchmarkData.p75)) *
           15
       );
+    }
     return (
       90 + Math.min(10, ((value - benchmarkData.p90) / benchmarkData.p90) * 10)
     );
@@ -670,8 +949,12 @@ export class ForecastingService {
     percentile: number
   ): string[] {
     const recommendations: string[] = [];
+    const roundedPercentile = Math.max(0, Math.round(percentile));
 
     if (performance === "needs_improvement") {
+      recommendations.push(
+        `Current performance sits near the ${roundedPercentile}th percentile — focus on closing the gap to peer benchmarks.`
+      );
       switch (metricName) {
         case "CTR":
           recommendations.push(
@@ -702,6 +985,9 @@ export class ForecastingService {
           );
       }
     } else if (performance === "excellent") {
+      recommendations.push(
+        `Maintain momentum — you're operating around the ${roundedPercentile}th percentile among peers.`
+      );
       recommendations.push(
         "Maintain current successful strategies",
         "Scale proven approaches",
