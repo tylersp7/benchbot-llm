@@ -11,7 +11,7 @@ Recent work has focused on fixing PDF character encoding issues, expanding expor
 
 ### 1. PDF Character Encoding & Text Sanitization ✅ (October 11, 2025)
 
-**Problem**: PDF reports displayed corrupted characters (â€" instead of —, â€™ instead of ', etc.) and potential XSS vulnerabilities from unsanitized markdown content.
+**Problem**: PDF reports displayed corrupted characters (â€" instead of —, â€™ instead of ', etc.) and potential XSS vulnerabilities from unsanitized markdown content. This affected both server-side API PDF generation AND client-side PDF downloads.
 
 **Solution Implemented**:
 - Comprehensive text sanitization pipeline with proper ordering
@@ -21,14 +21,22 @@ Recent work has focused on fixing PDF character encoding issues, expanding expor
 - Lightweight sanitization for performance-critical paths
 
 **Technical Implementation**:
+
+**Server-Side PDF API** (`generate-pdf-report.ts` + `pdf-layout.ts`):
 - Created `sanitizeText()` function in `generate-pdf-report.ts` for full markdown removal
 - Created `sanitizePdfText()` function in `pdf-layout.ts` for performance-optimized table/callout rendering
 - Applied sanitization to all PDF rendering functions (tables, callouts, KPI tables, headers)
 - Fixed TypeScript strict mode issues with optional property handling
 
+**Client-Side PDF Component** (`PDFGenerator.tsx`):
+- Replaced simple `sanitizeForPDF()` with comprehensive 5-step sanitization pipeline
+- Applied same sanitization strategy as API for consistency
+- Updated all text rendering calls to use enhanced sanitization
+- Removed external `sanitizeText` dependency in favor of inline comprehensive version
+
 **Sanitization Pipeline Order** (Critical for correctness):
 1. Unicode normalization (NFC) - Ensures consistent character composition
-2. Encoding corruption fixes - Repairs UTF-8→Latin-1→UTF-8 double-encoding
+2. Encoding corruption fixes - Repairs UTF-8→Latin-1→UTF-8 double-encoding (â€" → —, etc.)
 3. Control character removal - Strips invisible/problematic characters
 4. Markdown removal - Strips formatting and prevents XSS attacks
 5. Whitespace normalization - Cleans up spacing
@@ -37,15 +45,18 @@ Recent work has focused on fixing PDF character encoding issues, expanding expor
 - XSS prevention via markdown link stripping: `[text](javascript:alert(1))` → `text`
 - Control character removal prevents PDF rendering issues
 - Input validation for all user-generated content
+- Consistent security across both server and client PDF generation
 
 **Files Modified**:
-- `frontend/pages/api/generate-pdf-report.ts` - Enhanced `sanitizeText()` function
-- `frontend/lib/pdf-layout.ts` - Added `sanitizePdfText()` and applied to all rendering functions
+- `frontend/pages/api/generate-pdf-report.ts` - Enhanced `sanitizeText()` function (server-side)
+- `frontend/lib/pdf-layout.ts` - Added `sanitizePdfText()` and applied to all rendering functions (server-side)
+- `frontend/components/PDFGenerator.tsx` - Comprehensive `sanitizeForPDF()` overhaul (client-side)
 
 **Testing**:
 - ✅ Build verification completed (TypeScript compilation successful)
 - ✅ Visual inspection of PDF output confirms proper character rendering
 - ✅ Code review completed for security and performance
+- ✅ Both API and component PDF generation sanitized consistently
 
 ### 2. Excel Export Implementation ✅ (October 2025)
 

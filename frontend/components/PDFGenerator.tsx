@@ -1,5 +1,4 @@
 import React from "react";
-import { sanitizeText } from "../lib/security";
 
 // PDF Generation Constants
 const PDF_CONSTANTS = {
@@ -58,18 +57,58 @@ const isValidNumeric = (value: unknown): value is number => {
   return typeof value === 'number' && isFinite(value);
 };
 
-// Standardized text sanitization with emoji/Unicode handling
-const sanitizeForPDF = (text: string): string => {
+/**
+ * Comprehensive text sanitization for PDF rendering
+ * Follows BenchBot_PDF_Spec.md and BenchBot_Visual_Spec.md requirements
+ *
+ * PIPELINE ORDER (Critical for correctness):
+ * 1. Unicode normalization (NFC) - Ensures consistent character composition
+ * 2. Encoding corruption fixes - Repairs UTF-8→Latin-1→UTF-8 double-encoding
+ * 3. Control character removal - Strips invisible/problematic characters
+ * 4. Markdown removal - Strips formatting and prevents XSS attacks
+ * 5. Whitespace normalization - Cleans up spacing
+ *
+ * @param text - Text to sanitize (may be undefined/null)
+ * @returns Clean, PDF-safe text string
+ */
+const sanitizeForPDF = (text: string | undefined | null): string => {
   if (!text || typeof text !== 'string') return '';
-  
-  return text
-    // Remove dangerous control characters but preserve international text
-    .replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, '')
-    // Normalize whitespace
-    .replace(/\s+/g, ' ')
-    // Remove markdown formatting
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .trim();
+
+  // Step 1: Normalize Unicode to composed form (NFC) for consistent rendering
+  let cleaned = text.normalize("NFC");
+
+  // Step 2: Fix common encoding corruption FIRST (before other operations)
+  // These patterns appear when UTF-8 is decoded as Latin-1 then re-encoded as UTF-8
+  cleaned = cleaned
+    .replace(/â€"/g, "—")    // Em dash
+    .replace(/â€"/g, "–")    // En dash
+    .replace(/â€™/g, "'")    // Right single quote
+    .replace(/â€œ/g, '"')    // Left double quote
+    .replace(/â€/g, '"')     // Right double quote
+    .replace(/Ã—/g, "×")     // Multiplication sign
+    .replace(/Ã·/g, "÷")     // Division sign
+    .replace(/Â°/g, "°");    // Degree sign
+
+  // Step 3: Remove control characters and invalid Unicode
+  cleaned = cleaned
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '') // Control chars (preserve \t, \n, \r)
+    .replace(/\uFFFD/g, '')          // Replacement character (invalid UTF-8)
+    .replace(/[\u200B-\u200D\uFEFF]/g, '') // Zero-width characters
+    .replace(/[\u2028\u2029]/g, ' ')       // Line and paragraph separators
+    .replace(/[\r\n\t]+/g, ' ');           // Normalize all whitespace to spaces (PDF context)
+
+  // Step 4: Remove markdown formatting (after encoding fixes to prevent breaking multi-byte sequences)
+  cleaned = cleaned
+    .replace(/\*\*(.*?)\*\*/g, '$1')        // Bold **text**
+    .replace(/\*(.*?)\*/g, '$1')            // Italic *text*
+    .replace(/__(.*?)__/g, '$1')            // Bold __text__
+    .replace(/_(.*?)_/g, '$1')              // Italic _text_
+    .replace(/`(.*?)`/g, '$1')              // Code `text`
+    .replace(/~~(.*?)~~/g, '$1')            // Strikethrough ~~text~~
+    .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1'); // Links [text](url) - XSS prevention
+
+  // Step 5: Final whitespace normalization
+  return cleaned.replace(/\s+/g, ' ').trim();
 };
 
 // Safe emoji/icon replacements for PDF compatibility
@@ -404,9 +443,9 @@ export default function PDFGenerator({
       };
       
       // Professional Header Section matching website design
-      const clientName = sanitizeText(report.client_name || 'Unknown Client');
-      const periodLabel = sanitizeText(report.period_label || '');
-      const dataFreshness = sanitizeText(report.data_freshness || '');
+      const clientName = sanitizeForPDF(report.client_name || 'Unknown Client');
+      const periodLabel = sanitizeForPDF(report.period_label || '');
+      const dataFreshness = sanitizeForPDF(report.data_freshness || '');
       
       // Header background with gradient-like effect
       const headerHeight = 45;
@@ -465,8 +504,8 @@ export default function PDFGenerator({
         
         pdf.setFontSize(9);
         pdf.setTextColor(107, 114, 128);
-        pdf.text(`Current: ${sanitizeText(report.period_dates.current)}`, margin + 8, yPosition + 6);
-        pdf.text(`Previous: ${sanitizeText(report.period_dates.previous)}`, margin + 100, yPosition + 6);
+        pdf.text(`Current: ${sanitizeForPDF(report.period_dates.current)}`, margin + 8, yPosition + 6);
+        pdf.text(`Previous: ${sanitizeForPDF(report.period_dates.previous)}`, margin + 100, yPosition + 6);
         
         yPosition += 14;
       }
@@ -612,7 +651,7 @@ export default function PDFGenerator({
         addSectionHeader("Analyst Notes", 16);
         
         // Add background box for analyst notes
-        const cleanNotes = sanitizeText(report.analyst_notes);
+        const cleanNotes = sanitizeForPDF(report.analyst_notes);
         
         // Calculate text height for background box
         const noteLines = pdf.splitTextToSize(cleanNotes, usableWidth - 10);
@@ -684,7 +723,7 @@ export default function PDFGenerator({
               checkPageBreak(25);
               
               // Metric name
-              addText(sanitizeText(metricName), 12, true, [31, 41, 55]);
+              addText(sanitizeForPDF(metricName), 12, true, [31, 41, 55]);
               
               meaningfulProjections.forEach((projection: any) => {
                 const period = (projection.period || '').replace('_day', ' day');
@@ -710,7 +749,7 @@ export default function PDFGenerator({
             const cardHeight = 28;
             checkPageBreak(cardHeight + 5);
             
-            const metricName = sanitizeText(benchmark.metric_name || 'Unknown Metric');
+            const metricName = sanitizeForPDF(benchmark.metric_name || 'Unknown Metric');
             const assessment = (benchmark.performance_assessment || '').replace("_", " ");
             const currentValue = (benchmark.current_value || 0).toFixed(3);
             const percentile = Math.round(benchmark.percentile || 0);
@@ -786,10 +825,10 @@ export default function PDFGenerator({
             checkPageBreak(15);
             
             const insightType = (insight.insight_type || '').replace("_", " ").toUpperCase();
-            const title = sanitizeText(insight.title || '');
-            
+            const title = sanitizeForPDF(insight.title || '');
+
             addText(`${insightType}: ${title}`, 12, true, [146, 64, 14]);
-            addText(sanitizeText(insight.description), 10, false, [120, 53, 15]);
+            addText(sanitizeForPDF(insight.description), 10, false, [120, 53, 15]);
             
             if (insight.impact_level) {
               addText(`Impact Level: ${insight.impact_level.toUpperCase()}`, 9, false, [161, 98, 7]);
@@ -842,7 +881,7 @@ export default function PDFGenerator({
               const oppType = (opp.opportunity_type || 'Growth Opportunity').replace("_", " ");
               addText(`+ ${oppType}`, 11, true, [6, 95, 70]);
               if (opp.description) {
-                addText(`  ${sanitizeText(opp.description)}`, 10, false, [4, 120, 87]);
+                addText(`  ${sanitizeForPDF(opp.description)}`, 10, false, [4, 120, 87]);
               }
               if (opp.potential_impact) {
                 addText(`  Impact: ${opp.potential_impact}`, 9, false, [5, 150, 105]);
@@ -861,7 +900,7 @@ export default function PDFGenerator({
             
             const riskType = (danger.risk_type || 'Risk').replace("_", " ").toUpperCase();
             addText(safeIconForPDF(`⚠️ ${riskType}`), 11, true, [153, 27, 27]);
-            addText(sanitizeText(danger.description), 10, false, [220, 38, 38]);
+            addText(sanitizeForPDF(danger.description), 10, false, [220, 38, 38]);
             
             if (danger.severity_level) {
               addText(`Severity Level: ${danger.severity_level.toUpperCase()}`, 9, true, [185, 28, 28]);
