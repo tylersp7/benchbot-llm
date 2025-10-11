@@ -25,6 +25,21 @@ export const FONTS = {
   small: 9,
 };
 
+export const BACKGROUNDS = {
+  info: [237, 245, 255] as [number, number, number],
+  neutral: [249, 250, 251] as [number, number, number],
+  accent: [237, 233, 254] as [number, number, number],
+};
+
+export function setFont(
+  doc: jsPDF,
+  size: number,
+  weight: "normal" | "bold" = "normal"
+): void {
+  doc.setFont("NotoSans", weight);
+  doc.setFontSize(size);
+}
+
 export function addPageIfNeeded(doc: jsPDF, y: number, needed: number): number {
   if (y + needed > PAGE.height - PAGE.marginY) {
     doc.addPage();
@@ -54,8 +69,7 @@ export function sectionHeader(
   options?: { subtitle?: string; color?: [number, number, number] }
 ): number {
   y = addPageIfNeeded(doc, y, 12);
-  doc.setFontSize(FONTS.h2);
-  doc.setFont(undefined, "bold");
+  setFont(doc, FONTS.h2, "bold");
   if (options?.color) {
     doc.setTextColor(...options.color);
   }
@@ -63,8 +77,7 @@ export function sectionHeader(
 
   doc.setTextColor(...COLORS.text);
   if (options?.subtitle) {
-    doc.setFontSize(FONTS.body);
-    doc.setFont(undefined, "normal");
+    setFont(doc, FONTS.body);
     doc.text(options.subtitle, PAGE.marginX, y + 6);
     return y + 12;
   }
@@ -78,8 +91,7 @@ export function renderBullets(
   startY: number
 ): number {
   let y = startY;
-  doc.setFontSize(FONTS.body);
-  doc.setFont(undefined, "normal");
+  setFont(doc, FONTS.body);
 
   bullets.forEach(bullet => {
     y = addPageIfNeeded(doc, y, 10);
@@ -134,8 +146,7 @@ export function renderTable(doc: jsPDF, options: TableOptions): number {
 
   const drawHeader = () => {
     doc.setFillColor(...headerFill);
-    doc.setFont(undefined, "bold");
-    doc.setFontSize(FONTS.body);
+    setFont(doc, FONTS.body, "bold");
 
     const baseline = y + headerHeight - 2;
     doc.rect(PAGE.marginX, y, availableWidth, headerHeight, "F");
@@ -153,7 +164,7 @@ export function renderTable(doc: jsPDF, options: TableOptions): number {
       headerX += columnWidths[index];
     });
 
-    doc.setFont(undefined, "normal");
+    setFont(doc, FONTS.body);
     y += headerHeight + 2;
   };
 
@@ -198,6 +209,160 @@ export function renderTable(doc: jsPDF, options: TableOptions): number {
   return y;
 }
 
+interface CalloutOptions {
+  title: string;
+  icon?: string;
+  body?: string;
+  bullets?: string[];
+  footnote?: string;
+  background?: [number, number, number];
+  borderColor?: [number, number, number];
+}
+
+export function renderCallout(
+  doc: jsPDF,
+  startY: number,
+  options: CalloutOptions
+): number {
+  const {
+    title,
+    icon,
+    body,
+    bullets = [],
+    footnote,
+    background = BACKGROUNDS.info,
+    borderColor = COLORS.primary,
+  } = options;
+
+  const contentWidth = PAGE.width - PAGE.marginX * 2 - 12;
+  const lineHeight = 5;
+  let y = addPageIfNeeded(doc, startY, 24);
+
+  const titleText = `${icon ? `${icon} ` : ""}${title}`;
+  const titleLines = doc.splitTextToSize(titleText, contentWidth);
+  const bodyLines = body ? doc.splitTextToSize(body, contentWidth) : [];
+  const bulletLines = bullets.flatMap(item => doc.splitTextToSize(`• ${item}`, contentWidth));
+  const footnoteLines = footnote ? doc.splitTextToSize(footnote, contentWidth) : [];
+
+  const totalHeight =
+    18 +
+    titleLines.length * lineHeight +
+    bodyLines.length * lineHeight +
+    bulletLines.length * lineHeight +
+    (bullets.length > 0 ? 4 : 0) +
+    footnoteLines.length * (lineHeight - 1);
+
+  y = addPageIfNeeded(doc, y, totalHeight);
+
+  doc.setFillColor(...background);
+  doc.setDrawColor(...borderColor);
+  doc.roundedRect(PAGE.marginX, y, PAGE.width - PAGE.marginX * 2, totalHeight, 4, 4, "FD");
+
+  let cursorY = y + 10;
+  setFont(doc, FONTS.h3, "bold");
+  doc.text(titleLines, PAGE.marginX + 6, cursorY);
+  cursorY += titleLines.length * lineHeight + 2;
+
+  setFont(doc, FONTS.body);
+  if (bodyLines.length) {
+    doc.text(bodyLines, PAGE.marginX + 6, cursorY);
+    cursorY += bodyLines.length * lineHeight + 2;
+  }
+
+  if (bullets.length) {
+    bullets.forEach(item => {
+      const lines = doc.splitTextToSize(`• ${item}`, contentWidth);
+      doc.text(lines, PAGE.marginX + 6, cursorY);
+      cursorY += lines.length * lineHeight;
+    });
+  }
+
+  if (footnoteLines.length) {
+    setFont(doc, FONTS.small);
+    doc.setTextColor(...COLORS.muted);
+    doc.text(footnoteLines, PAGE.marginX + 6, cursorY + 2);
+    doc.setTextColor(...COLORS.text);
+    cursorY += footnoteLines.length * (lineHeight - 1) + 4;
+  }
+
+  return y + totalHeight + 6;
+}
+
+export interface KpiTableRow {
+  metric: string;
+  current: string;
+  previous: string;
+  changeLabel: string;
+  changeValue: number | null;
+  trend: "up" | "down" | "flat";
+}
+
+export function renderKpiTable(
+  doc: jsPDF,
+  rows: KpiTableRow[],
+  startY: number
+): number {
+  if (!rows.length) return startY;
+
+  const columnWidths = [55, 35, 35, 35, 30];
+  const totalWidth = columnWidths.reduce((sum, width) => sum + width, 0);
+  let y = addPageIfNeeded(doc, startY, 18);
+
+  setFont(doc, FONTS.body, "bold");
+  doc.setFillColor(237, 233, 254);
+  doc.roundedRect(PAGE.marginX, y, totalWidth, 10, 3, 3, "F");
+  doc.setTextColor(...COLORS.primary);
+  const headers = ["Metric", "Current", "Previous", "Change", "Trend"];
+  let headerX = PAGE.marginX + 4;
+  headers.forEach((header, idx) => {
+    doc.text(header, headerX, y + 7);
+    headerX += columnWidths[idx];
+  });
+
+  y += 14;
+  doc.setTextColor(...COLORS.text);
+
+  rows.forEach((row, index) => {
+    y = addPageIfNeeded(doc, y, 10);
+    const rowFill = index % 2 === 0 ? BACKGROUNDS.neutral : [255, 255, 255];
+    doc.setFillColor(...rowFill);
+    doc.roundedRect(PAGE.marginX, y - 6, totalWidth, 9, 2, 2, "F");
+
+    let cellX = PAGE.marginX + 4;
+    setFont(doc, FONTS.body, "bold");
+    doc.text(row.metric, cellX, y);
+
+    setFont(doc, FONTS.body);
+    cellX += columnWidths[0];
+    doc.text(row.current, cellX, y);
+    cellX += columnWidths[1];
+    doc.text(row.previous, cellX, y);
+
+    cellX += columnWidths[2];
+    if (row.changeValue !== null) {
+      const color =
+        row.changeValue > 0
+          ? COLORS.good
+          : row.changeValue < 0
+            ? COLORS.bad
+            : COLORS.muted;
+      doc.setTextColor(...color);
+      doc.text(row.changeLabel, cellX, y, { align: "right" });
+      doc.setTextColor(...COLORS.text);
+    } else {
+      doc.text("—", cellX, y, { align: "right" });
+    }
+
+    cellX += columnWidths[3];
+    const trendIcon = row.trend === "up" ? "↑" : row.trend === "down" ? "↓" : "→";
+    doc.text(trendIcon, cellX + columnWidths[4] / 2, y, { align: "center" });
+
+    y += 11;
+  });
+
+  return y + 2;
+}
+
 export function drawHeaderBand(
   doc: jsPDF,
   report: { client_name: string; period_label?: string; period_dates?: { current: string; previous: string } },
@@ -207,17 +372,15 @@ export function drawHeaderBand(
   doc.rect(0, 0, PAGE.width, 38, "F");
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(FONTS.h1);
-  doc.setFont(undefined, "bold");
+  setFont(doc, FONTS.h1, "bold");
   doc.text("BenchBot Performance Report", PAGE.width / 2, 16, { align: "center" });
 
-  doc.setFontSize(FONTS.body);
-  doc.setFont(undefined, "normal");
+  setFont(doc, FONTS.body);
   const subtitle = `${report.client_name} • ${report.period_label ?? ""}`;
   doc.text(subtitle, PAGE.width / 2, 26, { align: "center" });
 
   if (report.period_dates?.current) {
-    doc.setFontSize(FONTS.small);
+    setFont(doc, FONTS.small);
     doc.text(
       `Current: ${report.period_dates.current} | Previous: ${report.period_dates.previous ?? "n/a"}`,
       PAGE.width / 2,
@@ -234,8 +397,7 @@ export function applyFooter(doc: jsPDF, tagline?: string) {
 
   for (let page = 1; page <= totalPages; page++) {
     doc.setPage(page);
-    doc.setFontSize(FONTS.small);
-    doc.setFont(undefined, "normal");
+    setFont(doc, FONTS.small);
     doc.setTextColor(...COLORS.muted);
 
     const footerY = PAGE.height - 10;

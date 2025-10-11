@@ -1,10 +1,11 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import jsPDF from "jspdf";
+import { readFileSync } from "fs";
+import path from "path";
 import {
   drawHeaderBand,
   sectionHeader,
   renderTable,
-  renderBullets,
   textBlock,
   addPageIfNeeded,
   applyFooter,
@@ -12,6 +13,10 @@ import {
   COLORS,
   PAGE,
   FONTS,
+  renderCallout,
+  renderKpiTable,
+  BACKGROUNDS,
+  setFont,
 } from "../../lib/pdf-layout";
 import {
   adaptReportToV2,
@@ -20,6 +25,41 @@ import {
   DEFAULT_BRAND,
   ForecastDTO,
 } from "../../lib/report-dto";
+
+const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
+const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
+const FONT_REGULAR_FALLBACK = "next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf";
+
+let cachedFonts: { regular?: string; bold?: string } = {};
+
+function registerNotoSans(doc: jsPDF) {
+  if (!cachedFonts.regular) {
+    let regularPath: string;
+    try {
+      regularPath = require.resolve(FONT_REGULAR_PATH);
+    } catch {
+      regularPath = require.resolve(FONT_REGULAR_FALLBACK);
+    }
+    cachedFonts.regular = readFileSync(path.resolve(regularPath), "base64");
+  }
+
+  if (!cachedFonts.bold) {
+    let boldPath: string;
+    try {
+      boldPath = require.resolve(FONT_BOLD_PATH);
+      cachedFonts.bold = readFileSync(path.resolve(boldPath), "base64");
+    } catch {
+      // Fallback: reuse regular weight when bold is unavailable
+      cachedFonts.bold = cachedFonts.regular;
+    }
+  }
+
+  doc.addFileToVFS("NotoSans-Regular.ttf", cachedFonts.regular!);
+  doc.addFont("NotoSans-Regular.ttf", "NotoSans", "normal");
+  doc.addFileToVFS("NotoSans-Bold.ttf", cachedFonts.bold!);
+  doc.addFont("NotoSans-Bold.ttf", "NotoSans", "bold");
+  doc.setFont("NotoSans", "normal");
+}
 
 function stripMarkdown(value: string | undefined): string {
   if (!value) return "";
@@ -38,39 +78,41 @@ function renderExecutiveSummary(
   const summary = report.ai?.executive_summary;
   const interpretation = stripMarkdown(report.interpretation);
 
-  if (!summary && !interpretation) {
+  const bulletPoints = summary?.what_happened?.map(stripMarkdown) ?? [];
+  const bodyText =
+    summary?.efficiency || summary?.interpretation || interpretation || "";
+
+  if (bulletPoints.length === 0 && !bodyText) {
     return y;
   }
 
-  y = sectionHeader(doc, "Executive Summary", y);
+  y = renderCallout(doc, y, {
+    title: "Executive Summary",
+    icon: "💡",
+    body: stripMarkdown(bodyText),
+    bullets: bulletPoints.map(text => stripMarkdown(text)),
+    background: BACKGROUNDS.info,
+    borderColor: COLORS.primary,
+  });
 
-  if (summary?.what_happened?.length) {
-    y = renderBullets(doc, summary.what_happened, y);
-  }
+  return drawDivider(doc, y);
+}
 
-  if (summary?.efficiency) {
-    const result = textBlock(
-      doc,
-      stripMarkdown(summary.efficiency),
-      PAGE.marginX,
-      y,
-      PAGE.width - PAGE.marginX * 2
-    );
-    y = result.y + 6;
-  }
+function renderInsights(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  const insights = report.insights ?? [];
+  if (!insights.length) return y;
 
-  const interpretationText =
-    summary?.interpretation || interpretation || undefined;
-  if (interpretationText) {
-    const result = textBlock(
-      doc,
-      stripMarkdown(interpretationText),
-      PAGE.marginX,
-      y,
-      PAGE.width - PAGE.marginX * 2
-    );
-    y = result.y + 8;
-  }
+  y = renderCallout(doc, y, {
+    title: "Key Insights",
+    icon: "📊",
+    bullets: insights.map(stripMarkdown),
+    background: BACKGROUNDS.accent,
+    borderColor: COLORS.primary,
+  });
 
   return drawDivider(doc, y);
 }
@@ -80,36 +122,29 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
     return y;
   }
 
-  y = sectionHeader(doc, "Key Performance Metrics", y);
-
-  const rows = report.high_level.map(metric => [
-    metric.label,
-    formatMetricValue(metric.label, metric.current),
-    formatMetricValue(metric.label, metric.previous),
-    metric.pct_change === null || metric.pct_change === undefined
-      ? "N/A"
-      : `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`,
-    metric.trend_direction === "up"
-      ? "↑"
-      : metric.trend_direction === "down"
-        ? "↓"
-        : "→",
-  ]);
-
-  y = renderTable(doc, {
-    startY: y,
-    columns: [
-      { label: "Metric", width: 50 },
-      { label: "Current", width: 40, align: "right" },
-      { label: "Previous", width: 40, align: "right" },
-      { label: "Change", width: 35, align: "right" },
-      { label: "Trend", width: 25, align: "center" },
-    ],
-    rows,
-    zebra: true,
+  y = sectionHeader(doc, "Key Performance Metrics", y, {
+    subtitle: "Current vs previous period with direction of travel",
   });
 
-  return y + 6;
+  const rows = report.high_level.map(metric => {
+    const change =
+      metric.pct_change === null || metric.pct_change === undefined
+        ? null
+        : metric.pct_change;
+    return {
+      metric: metric.label,
+      current: formatMetricValue(metric.label, metric.current),
+      previous: formatMetricValue(metric.label, metric.previous),
+      changeLabel:
+        change === null ? "—" : `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`,
+      changeValue: change,
+      trend: metric.trend_direction ?? "flat",
+    };
+  });
+
+  y = renderKpiTable(doc, rows, y + 4);
+
+  return drawDivider(doc, y);
 }
 
 function renderSpendChange(
@@ -121,7 +156,6 @@ function renderSpendChange(
     return y;
   }
 
-  y = sectionHeader(doc, "Spend Change Analysis", y);
   const bullets = report.spend_change_analysis.map(reason =>
     [
       reason.reason,
@@ -131,7 +165,15 @@ function renderSpendChange(
       .filter(Boolean)
       .join(" — ")
   );
-  y = renderBullets(doc, bullets, y);
+
+  y = renderCallout(doc, y, {
+    title: "Spend Change Analysis",
+    icon: "💰",
+    bullets,
+    background: BACKGROUNDS.accent,
+    borderColor: COLORS.primary,
+  });
+
   return drawDivider(doc, y);
 }
 
@@ -143,16 +185,22 @@ function renderDataWarnings(
   const warnings = report.data_warnings ?? [];
   if (warnings.length === 0) return y;
 
-  y = sectionHeader(doc, "Data Quality Warnings", y, {
-    subtitle: "Potential anomalies detected during ingestion",
-    color: COLORS.warning,
+  const bullets = warnings.map(warning => {
+    const severity = warning.severity ? `[${warning.severity.toUpperCase()}] ` : "";
+    const affected =
+      warning.affected_metrics?.length ? ` (Affects: ${warning.affected_metrics.join(", ")})` : "";
+    return `${severity}${warning.message}${affected}`;
   });
 
-  const bullets = warnings.map(
-    warning =>
-      `${warning.severity ? `[${warning.severity}] ` : ""}${warning.message}`
-  );
-  y = renderBullets(doc, bullets, y);
+  y = renderCallout(doc, y, {
+    title: "Data Quality Alerts",
+    icon: "⚠️",
+    bullets,
+    background: [255, 247, 237],
+    borderColor: COLORS.warning,
+    footnote: "Check source platforms for tracking issues or reconcile anomalies before presenting.",
+  });
+
   return drawDivider(doc, y);
 }
 
@@ -165,24 +213,34 @@ function renderRecommendations(
     return y;
   }
 
-  y = sectionHeader(doc, "Strategic Recommendations", y);
-
-  const bullets = report.recommendations.map(rec => {
-    const label = rec.title || rec.actions?.[0] || "Recommendation";
-    const horizon = rec.horizon ? `[${rec.horizon}] ` : "";
-    const actions =
-      rec.actions?.length && rec.actions.length > 1
-        ? `Actions: ${rec.actions
-            .slice(1)
-            .map(action => action.trim())
-            .join("; ")}`
-        : rec.actions?.[0];
-    return [horizon + label, actions, rec.success_metric]
-      .filter(Boolean)
-      .join(" — ");
+  y = sectionHeader(doc, "Strategic Recommendations", y, {
+    subtitle: "Prioritized opportunities with confidence signals",
   });
 
-  y = renderBullets(doc, bullets, y);
+  const numberIcons = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"];
+
+  report.recommendations.forEach((rec, index) => {
+    const icon = numberIcons[index] ?? "🔹";
+    const actions = rec.actions?.map(action => action.trim()).filter(Boolean) ?? [];
+    const bullets = actions.length > 0 ? actions : rec.success_metric ? [rec.success_metric] : [];
+    const confidence =
+      typeof rec.confidence === "number"
+        ? `Confidence: ${(
+            rec.confidence > 1 ? rec.confidence : rec.confidence * 100
+          ).toFixed(0)}%`
+        : undefined;
+
+    y = renderCallout(doc, y, {
+      title: `${rec.title || actions[0] || "Recommendation"}${rec.horizon ? ` (${rec.horizon})` : ""}`,
+      icon,
+      bullets,
+      body: confidence,
+      footnote: rec.success_metric ? `Target: ${rec.success_metric}` : undefined,
+      background: BACKGROUNDS.neutral,
+      borderColor: COLORS.primary,
+    });
+  });
+
   return drawDivider(doc, y);
 }
 
@@ -190,14 +248,43 @@ function renderAnalystNotes(doc: jsPDF, report: ClientReportV2, y: number): numb
   if (!report.analyst_notes) return y;
 
   y = sectionHeader(doc, "Analyst Notes", y);
-  const result = textBlock(
-    doc,
-    stripMarkdown(report.analyst_notes),
-    PAGE.marginX,
-    y,
-    PAGE.width - PAGE.marginX * 2
+  y = renderCallout(doc, y, {
+    title: "Analyst Commentary",
+    icon: "🧾",
+    body: stripMarkdown(report.analyst_notes),
+    background: BACKGROUNDS.neutral,
+    borderColor: COLORS.muted,
+  });
+
+  return drawDivider(doc, y);
+}
+
+function renderMethodology(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  if (!report.methodology?.length) {
+    return y;
+  }
+
+  const bullets = report.methodology.map(note =>
+    [note.title, note.description, note.reference]
+      .filter(Boolean)
+      .map(value => stripMarkdown(String(value)))
+      .join(" — ")
   );
-  return drawDivider(doc, result.y + 6);
+
+  y = sectionHeader(doc, "Methodology Snapshot", y);
+  y = renderCallout(doc, y, {
+    title: "How Metrics Are Calculated",
+    icon: "🧮",
+    bullets,
+    background: BACKGROUNDS.neutral,
+    borderColor: COLORS.muted,
+  });
+
+  return drawDivider(doc, y);
 }
 
 function renderConfidenceSummary(
@@ -208,7 +295,22 @@ function renderConfidenceSummary(
   const entries = Object.entries(report.confidence);
   if (!entries.length) return y;
 
-  y = sectionHeader(doc, "Confidence Summary", y);
+  const averageScore =
+    entries.reduce((total, [, entry]) => total + entry.score, 0) / entries.length;
+
+  y = sectionHeader(doc, "Confidence Summary", y, {
+    subtitle: `Average confidence score ${averageScore.toFixed(0)} across ${entries.length} metrics`,
+  });
+
+  y = renderCallout(doc, y, {
+    title: "Highlights",
+    icon: "🛡️",
+    bullets: entries
+      .slice(0, 3)
+      .map(([metric, entry]) => `${metric}: ${entry.band} (${entry.score.toFixed(0)})`),
+    background: BACKGROUNDS.accent,
+    borderColor: COLORS.primary,
+  });
 
   const rows = entries.map(([metric, entry]) => [
     metric,
@@ -238,38 +340,29 @@ function renderForecastBlocks(
   y: number
 ): number {
   y = addPageIfNeeded(doc, y, 16);
-  doc.setFontSize(FONTS.h3);
-  doc.setFont(undefined, "bold");
+  setFont(doc, FONTS.h3, "bold");
   doc.text(
-    `${forecast.metric} Forecast (${forecast.horizon_days} day horizon)`,
+    `${forecast.metric} Forecast (${forecast.horizon_days}-day horizon)`,
     PAGE.marginX,
     y
   );
-  y += 8;
-  doc.setFont(undefined, "normal");
-  doc.setFontSize(FONTS.body);
+  y += 10;
 
   forecast.blocks.forEach((block, index) => {
-    y = addPageIfNeeded(doc, y, 12);
-    doc.setFont(undefined, "bold");
-    doc.text(block.title, PAGE.marginX, y);
-    y += 6;
-    doc.setFont(undefined, "normal");
+    const icon = block.title.toLowerCase().includes("driver")
+      ? "🔍"
+      : block.title.toLowerCase().includes("monitor")
+        ? "🛎️"
+        : "🔮";
 
-    if (block.summary) {
-      const result = textBlock(
-        doc,
-        block.summary,
-        PAGE.marginX,
-        y,
-        PAGE.width - PAGE.marginX * 2
-      );
-      y = result.y + 4;
-    }
-
-    if (block.bullets?.length) {
-      y = renderBullets(doc, block.bullets, y);
-    }
+    y = renderCallout(doc, y, {
+      title: block.title,
+      icon,
+      body: block.summary ?? undefined,
+      bullets: block.bullets ?? [],
+      background: BACKGROUNDS.info,
+      borderColor: COLORS.primary,
+    });
 
     if (block.table) {
       y = renderTable(doc, {
@@ -296,10 +389,6 @@ function renderForecastBlocks(
       y = captionResult.y + 4;
       doc.setTextColor(...COLORS.text);
     }
-
-    if (index < forecast.blocks.length - 1) {
-      y += 4;
-    }
   });
 
   return drawDivider(doc, y);
@@ -321,6 +410,33 @@ function renderForecasting(
   return y;
 }
 
+export async function buildPdfBuffer(report: ClientReportV2): Promise<Buffer> {
+  const doc = new jsPDF();
+  registerNotoSans(doc);
+  setFont(doc, FONTS.body);
+  doc.setTextColor(...COLORS.text);
+
+  const brandColor = report.pdf_meta?.brandColor ?? DEFAULT_BRAND;
+  drawHeaderBand(doc, report, brandColor);
+
+  let y = 48;
+  y = renderExecutiveSummary(doc, report, y);
+  y = renderInsights(doc, report, y);
+  y = renderMetricsTable(doc, report, y);
+  y = renderSpendChange(doc, report, y);
+  y = renderForecasting(doc, report, y);
+  y = renderRecommendations(doc, report, y);
+  y = renderConfidenceSummary(doc, report, y);
+  y = renderDataWarnings(doc, report, y);
+  y = renderAnalystNotes(doc, report, y);
+  y = renderMethodology(doc, report, y);
+
+  applyFooter(doc, report.pdf_meta?.footerTagline);
+
+  const pdfOutput = doc.output("arraybuffer");
+  return Buffer.from(pdfOutput);
+}
+
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -333,31 +449,19 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     }
 
     const reportV2 = adaptReportToV2(report);
-    const brandColor = reportV2.pdf_meta?.brandColor ?? DEFAULT_BRAND;
 
-    const doc = new jsPDF();
-    drawHeaderBand(doc, reportV2, brandColor);
-
-    let y = 48;
-    y = renderExecutiveSummary(doc, reportV2, y);
-    y = renderMetricsTable(doc, reportV2, y);
-    y = renderConfidenceSummary(doc, reportV2, y);
-    y = renderSpendChange(doc, reportV2, y);
-    y = renderDataWarnings(doc, reportV2, y);
-    y = renderRecommendations(doc, reportV2, y);
-    y = renderAnalystNotes(doc, reportV2, y);
-    y = renderForecasting(doc, reportV2, y);
-
-    applyFooter(doc, reportV2.pdf_meta?.footerTagline);
-
-    const pdfOutput = doc.output("arraybuffer");
-    const buffer = Buffer.from(pdfOutput);
-
-    return res.status(200).json({
-      success: true,
-      pdf: buffer.toString("base64"),
-      filename: `${reportV2.client_name.replace(/\s+/g, "_")}_Report_${new Date().toISOString().split("T")[0]}.pdf`,
-    });
+    return buildPdfBuffer(reportV2)
+      .then(buffer =>
+        res.status(200).json({
+          success: true,
+          pdf: buffer.toString("base64"),
+          filename: `${reportV2.client_name.replace(/\s+/g, "_")}_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+        })
+      )
+      .catch(error => {
+        console.error("PDF generation error:", error);
+        res.status(500).json({ error: "Failed to generate PDF" });
+      });
   } catch (error) {
     console.error("PDF generation error:", error);
     return res.status(500).json({ error: "Failed to generate PDF" });
