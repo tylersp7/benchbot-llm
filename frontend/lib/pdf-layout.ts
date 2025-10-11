@@ -160,7 +160,7 @@ export function renderTable(doc: jsPDF, options: TableOptions): number {
           : align === "center"
             ? headerX + columnWidths[index] / 2
             : headerX + 2;
-      doc.text(column.label, textX, baseline, { align });
+      doc.text(sanitizePdfText(column.label), textX, baseline, { align });
       headerX += columnWidths[index];
     });
 
@@ -191,7 +191,8 @@ export function renderTable(doc: jsPDF, options: TableOptions): number {
       const column = columns[colIndex];
       const width = columnWidths[colIndex];
       const align = column.align ?? "left";
-      const text = typeof cell === "number" ? cell.toLocaleString() : String(cell);
+      const cellText = typeof cell === "number" ? cell.toLocaleString() : String(cell);
+      const text = sanitizePdfText(cellText);
       const textX =
         align === "right"
           ? x + width - 2
@@ -219,6 +220,42 @@ interface CalloutOptions {
   borderColor?: [number, number, number];
 }
 
+/**
+ * Sanitize text for safe PDF rendering
+ * Lightweight version for performance-critical paths (tables, callouts)
+ *
+ * @param text - Text to sanitize
+ * @returns Clean, PDF-safe text string
+ */
+function sanitizePdfText(text: string): string {
+  if (!text) return "";
+
+  // Normalize Unicode first for consistent rendering
+  let cleaned = text.normalize("NFC");
+
+  // Fix encoding corruption (UTF-8 decoded as Latin-1)
+  cleaned = cleaned
+    .replace(/â€"/g, "—")
+    .replace(/â€"/g, "–")
+    .replace(/â€™/g, "'")
+    .replace(/â€œ/g, '"')
+    .replace(/â€/g, '"')
+    .replace(/Ã—/g, "×")
+    .replace(/Ã·/g, "÷")
+    .replace(/Â°/g, "°");
+
+  // Remove control characters and invalid Unicode
+  cleaned = cleaned
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, "")
+    .replace(/\uFFFD/g, "")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[\u2028\u2029]/g, " ")
+    .replace(/[\r\n\t]+/g, " ");
+
+  // Normalize whitespace
+  return cleaned.replace(/\s+/g, " ").trim();
+}
+
 export function renderCallout(
   doc: jsPDF,
   startY: number,
@@ -238,11 +275,14 @@ export function renderCallout(
   const lineHeight = 5;
   let y = addPageIfNeeded(doc, startY, 24);
 
-  const titleText = `${icon ? `${icon} ` : ""}${title}`;
+  // Sanitize all text inputs
+  const sanitizedTitle = sanitizePdfText(title);
+  const titleText = icon ? `${icon} ${sanitizedTitle}` : sanitizedTitle;
   const titleLines = doc.splitTextToSize(titleText, contentWidth);
-  const bodyLines = body ? doc.splitTextToSize(body, contentWidth) : [];
-  const bulletLines = bullets.flatMap(item => doc.splitTextToSize(`• ${item}`, contentWidth));
-  const footnoteLines = footnote ? doc.splitTextToSize(footnote, contentWidth) : [];
+  const bodyLines = body ? doc.splitTextToSize(sanitizePdfText(body), contentWidth) : [];
+  const sanitizedBullets = bullets.map(b => sanitizePdfText(b));
+  const bulletLines = sanitizedBullets.flatMap(item => doc.splitTextToSize(`• ${item}`, contentWidth));
+  const footnoteLines = footnote ? doc.splitTextToSize(sanitizePdfText(footnote), contentWidth) : [];
 
   const totalHeight =
     18 +
@@ -269,8 +309,8 @@ export function renderCallout(
     cursorY += bodyLines.length * lineHeight + 2;
   }
 
-  if (bullets.length) {
-    bullets.forEach(item => {
+  if (sanitizedBullets.length) {
+    sanitizedBullets.forEach(item => {
       const lines = doc.splitTextToSize(`• ${item}`, contentWidth);
       doc.text(lines, PAGE.marginX + 6, cursorY);
       cursorY += lines.length * lineHeight;
@@ -316,7 +356,7 @@ export function renderKpiTable(
   let headerX = PAGE.marginX + 4;
   headers.forEach((header, idx) => {
     doc.text(header, headerX, y + 7);
-    headerX += columnWidths[idx];
+    headerX += columnWidths[idx] ?? 0;
   });
 
   y += 14;
@@ -324,21 +364,21 @@ export function renderKpiTable(
 
   rows.forEach((row, index) => {
     y = addPageIfNeeded(doc, y, 10);
-    const rowFill = index % 2 === 0 ? BACKGROUNDS.neutral : [255, 255, 255];
+    const rowFill = index % 2 === 0 ? BACKGROUNDS.neutral : ([255, 255, 255] as [number, number, number]);
     doc.setFillColor(...rowFill);
     doc.roundedRect(PAGE.marginX, y - 6, totalWidth, 9, 2, 2, "F");
 
     let cellX = PAGE.marginX + 4;
     setFont(doc, FONTS.body, "bold");
-    doc.text(row.metric, cellX, y);
+    doc.text(sanitizePdfText(row.metric), cellX, y);
 
     setFont(doc, FONTS.body);
-    cellX += columnWidths[0];
-    doc.text(row.current, cellX, y);
-    cellX += columnWidths[1];
-    doc.text(row.previous, cellX, y);
+    cellX += columnWidths[0] ?? 0;
+    doc.text(sanitizePdfText(row.current), cellX, y);
+    cellX += columnWidths[1] ?? 0;
+    doc.text(sanitizePdfText(row.previous), cellX, y);
 
-    cellX += columnWidths[2];
+    cellX += columnWidths[2] ?? 0;
     if (row.changeValue !== null) {
       const color =
         row.changeValue > 0
@@ -347,15 +387,15 @@ export function renderKpiTable(
             ? COLORS.bad
             : COLORS.muted;
       doc.setTextColor(...color);
-      doc.text(row.changeLabel, cellX, y, { align: "right" });
+      doc.text(sanitizePdfText(row.changeLabel), cellX, y, { align: "right" });
       doc.setTextColor(...COLORS.text);
     } else {
       doc.text("—", cellX, y, { align: "right" });
     }
 
-    cellX += columnWidths[3];
+    cellX += columnWidths[3] ?? 0;
     const trendIcon = row.trend === "up" ? "↑" : row.trend === "down" ? "↓" : "→";
-    doc.text(trendIcon, cellX + columnWidths[4] / 2, y, { align: "center" });
+    doc.text(trendIcon, cellX + (columnWidths[4] ?? 0) / 2, y, { align: "center" });
 
     y += 11;
   });

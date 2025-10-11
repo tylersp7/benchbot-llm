@@ -61,13 +61,59 @@ function registerNotoSans(doc: jsPDF) {
   doc.setFont("NotoSans", "normal");
 }
 
-function stripMarkdown(value: string | undefined): string {
+/**
+ * Sanitize text for PDF rendering
+ * Removes markdown, control characters, and problematic Unicode that may not render correctly
+ *
+ * SECURITY: Prevents XSS via markdown links and control character injection
+ * PERFORMANCE: Single-pass string processing with Unicode normalization
+ *
+ * @param value - Text to sanitize (may be undefined)
+ * @returns Clean, PDF-safe text string
+ */
+function sanitizeText(value: string | undefined | null): string {
   if (!value) return "";
-  return value
-    .replace(/\*\*(.*?)\*\*/g, "$1")
-    .replace(/[_`]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+
+  // Step 1: Normalize Unicode to composed form (NFC) for consistent rendering
+  let cleaned = value.normalize("NFC");
+
+  // Step 2: Fix common encoding corruption FIRST (before other operations)
+  // These patterns appear when UTF-8 is decoded as Latin-1 then re-encoded as UTF-8
+  cleaned = cleaned
+    .replace(/â€"/g, "—") // Em dash
+    .replace(/â€"/g, "–") // En dash
+    .replace(/â€™/g, "'") // Right single quote
+    .replace(/â€œ/g, '"') // Left double quote
+    .replace(/â€/g, '"') // Right double quote
+    .replace(/Ã—/g, "×") // Multiplication sign
+    .replace(/Ã·/g, "÷") // Division sign
+    .replace(/Â°/g, "°"); // Degree sign
+
+  // Step 3: Remove control characters and invalid Unicode
+  cleaned = cleaned
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, "") // Control chars (preserve \t, \n, \r)
+    .replace(/\uFFFD/g, "") // Replacement character (invalid UTF-8)
+    .replace(/[\u200B-\u200D\uFEFF]/g, "") // Zero-width characters
+    .replace(/[\u2028\u2029]/g, " ") // Line and paragraph separators
+    .replace(/[\r\n\t]+/g, " "); // Normalize all whitespace to spaces (PDF context)
+
+  // Step 4: Remove markdown formatting (after encoding fixes to prevent breaking multi-byte sequences)
+  cleaned = cleaned
+    .replace(/\*\*(.*?)\*\*/g, "$1") // Bold **text**
+    .replace(/\*(.*?)\*/g, "$1") // Italic *text*
+    .replace(/__(.*?)__/g, "$1") // Bold __text__
+    .replace(/_(.*?)_/g, "$1") // Italic _text_
+    .replace(/`(.*?)`/g, "$1") // Code `text`
+    .replace(/~~(.*?)~~/g, "$1") // Strikethrough ~~text~~
+    .replace(/\[([^\]]+)\]\([^\)]+\)/g, "$1"); // Links [text](url) - XSS prevention
+
+  // Step 5: Final whitespace normalization
+  return cleaned.replace(/\s+/g, " ").trim();
+}
+
+// Alias for backward compatibility
+function stripMarkdown(value: string | undefined): string {
+  return sanitizeText(value);
 }
 
 function renderExecutiveSummary(
@@ -86,10 +132,11 @@ function renderExecutiveSummary(
     return y;
   }
 
+  const sanitizedBody = stripMarkdown(bodyText);
   y = renderCallout(doc, y, {
     title: "Executive Summary",
     icon: "💡",
-    body: stripMarkdown(bodyText),
+    body: sanitizedBody || undefined,
     bullets: bulletPoints.map(text => stripMarkdown(text)),
     background: BACKGROUNDS.info,
     borderColor: COLORS.primary,
@@ -234,7 +281,7 @@ function renderRecommendations(
       title: `${rec.title || actions[0] || "Recommendation"}${rec.horizon ? ` (${rec.horizon})` : ""}`,
       icon,
       bullets,
-      body: confidence,
+      body: confidence || undefined,
       footnote: rec.success_metric ? `Target: ${rec.success_metric}` : undefined,
       background: BACKGROUNDS.neutral,
       borderColor: COLORS.primary,
@@ -248,10 +295,11 @@ function renderAnalystNotes(doc: jsPDF, report: ClientReportV2, y: number): numb
   if (!report.analyst_notes) return y;
 
   y = sectionHeader(doc, "Analyst Notes", y);
+  const sanitizedNotes = stripMarkdown(report.analyst_notes);
   y = renderCallout(doc, y, {
     title: "Analyst Commentary",
     icon: "🧾",
-    body: stripMarkdown(report.analyst_notes),
+    body: sanitizedNotes || "",
     background: BACKGROUNDS.neutral,
     borderColor: COLORS.muted,
   });
@@ -348,7 +396,7 @@ function renderForecastBlocks(
   );
   y += 10;
 
-  forecast.blocks.forEach((block, index) => {
+  forecast.blocks.forEach((block) => {
     const icon = block.title.toLowerCase().includes("driver")
       ? "🔍"
       : block.title.toLowerCase().includes("monitor")
@@ -358,8 +406,8 @@ function renderForecastBlocks(
     y = renderCallout(doc, y, {
       title: block.title,
       icon,
-      body: block.summary ?? undefined,
-      bullets: block.bullets ?? [],
+      body: block.summary || undefined,
+      bullets: block.bullets || [],
       background: BACKGROUNDS.info,
       borderColor: COLORS.primary,
     });
@@ -369,7 +417,7 @@ function renderForecastBlocks(
         startY: y,
         columns: block.table.headers.map((header, idx) => ({
           label: header,
-          align: block.table?.columnAlign?.[idx],
+          align: block.table?.columnAlign?.[idx] || "left",
         })),
         rows: block.table.rows,
         zebra: true,
