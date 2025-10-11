@@ -1,13 +1,325 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import jsPDF from "jspdf";
+import {
+  drawHeaderBand,
+  sectionHeader,
+  renderTable,
+  renderBullets,
+  textBlock,
+  addPageIfNeeded,
+  applyFooter,
+  drawDivider,
+  COLORS,
+  PAGE,
+  FONTS,
+} from "../../lib/pdf-layout";
+import {
+  adaptReportToV2,
+  formatMetricValue,
+  ClientReportV2,
+  DEFAULT_BRAND,
+  ForecastDTO,
+} from "../../lib/report-dto";
 
-/**
- * Generate comprehensive PDF report for email attachment
- *
- * REASONING:
- * Creates a full PDF report matching the website summary but with all sections
- * Designed for email attachment to provide complete client deliverable
- */
+function stripMarkdown(value: string | undefined): string {
+  if (!value) return "";
+  return value
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/[_`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function renderExecutiveSummary(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  const summary = report.ai?.executive_summary;
+  const interpretation = stripMarkdown(report.interpretation);
+
+  if (!summary && !interpretation) {
+    return y;
+  }
+
+  y = sectionHeader(doc, "Executive Summary", y);
+
+  if (summary?.what_happened?.length) {
+    y = renderBullets(doc, summary.what_happened, y);
+  }
+
+  if (summary?.efficiency) {
+    const result = textBlock(
+      doc,
+      stripMarkdown(summary.efficiency),
+      PAGE.marginX,
+      y,
+      PAGE.width - PAGE.marginX * 2
+    );
+    y = result.y + 6;
+  }
+
+  const interpretationText =
+    summary?.interpretation || interpretation || undefined;
+  if (interpretationText) {
+    const result = textBlock(
+      doc,
+      stripMarkdown(interpretationText),
+      PAGE.marginX,
+      y,
+      PAGE.width - PAGE.marginX * 2
+    );
+    y = result.y + 8;
+  }
+
+  return drawDivider(doc, y);
+}
+
+function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): number {
+  if (!Array.isArray(report.high_level) || report.high_level.length === 0) {
+    return y;
+  }
+
+  y = sectionHeader(doc, "Key Performance Metrics", y);
+
+  const rows = report.high_level.map(metric => [
+    metric.label,
+    formatMetricValue(metric.label, metric.current),
+    formatMetricValue(metric.label, metric.previous),
+    metric.pct_change === null || metric.pct_change === undefined
+      ? "N/A"
+      : `${metric.pct_change >= 0 ? "+" : ""}${metric.pct_change.toFixed(1)}%`,
+    metric.trend_direction === "up"
+      ? "↑"
+      : metric.trend_direction === "down"
+        ? "↓"
+        : "→",
+  ]);
+
+  y = renderTable(doc, {
+    startY: y,
+    columns: [
+      { label: "Metric", width: 50 },
+      { label: "Current", width: 40, align: "right" },
+      { label: "Previous", width: 40, align: "right" },
+      { label: "Change", width: 35, align: "right" },
+      { label: "Trend", width: 25, align: "center" },
+    ],
+    rows,
+    zebra: true,
+  });
+
+  return y + 6;
+}
+
+function renderSpendChange(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  if (!report.spend_change_analysis?.length) {
+    return y;
+  }
+
+  y = sectionHeader(doc, "Spend Change Analysis", y);
+  const bullets = report.spend_change_analysis.map(reason =>
+    [
+      reason.reason,
+      reason.likelihood ? `Likelihood: ${reason.likelihood}` : undefined,
+      reason.details,
+    ]
+      .filter(Boolean)
+      .join(" — ")
+  );
+  y = renderBullets(doc, bullets, y);
+  return drawDivider(doc, y);
+}
+
+function renderDataWarnings(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  const warnings = report.data_warnings ?? [];
+  if (warnings.length === 0) return y;
+
+  y = sectionHeader(doc, "Data Quality Warnings", y, {
+    subtitle: "Potential anomalies detected during ingestion",
+    color: COLORS.warning,
+  });
+
+  const bullets = warnings.map(
+    warning =>
+      `${warning.severity ? `[${warning.severity}] ` : ""}${warning.message}`
+  );
+  y = renderBullets(doc, bullets, y);
+  return drawDivider(doc, y);
+}
+
+function renderRecommendations(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  if (!report.recommendations?.length) {
+    return y;
+  }
+
+  y = sectionHeader(doc, "Strategic Recommendations", y);
+
+  const bullets = report.recommendations.map(rec => {
+    const label = rec.title || rec.actions?.[0] || "Recommendation";
+    const horizon = rec.horizon ? `[${rec.horizon}] ` : "";
+    const actions =
+      rec.actions?.length && rec.actions.length > 1
+        ? `Actions: ${rec.actions
+            .slice(1)
+            .map(action => action.trim())
+            .join("; ")}`
+        : rec.actions?.[0];
+    return [horizon + label, actions, rec.success_metric]
+      .filter(Boolean)
+      .join(" — ");
+  });
+
+  y = renderBullets(doc, bullets, y);
+  return drawDivider(doc, y);
+}
+
+function renderAnalystNotes(doc: jsPDF, report: ClientReportV2, y: number): number {
+  if (!report.analyst_notes) return y;
+
+  y = sectionHeader(doc, "Analyst Notes", y);
+  const result = textBlock(
+    doc,
+    stripMarkdown(report.analyst_notes),
+    PAGE.marginX,
+    y,
+    PAGE.width - PAGE.marginX * 2
+  );
+  return drawDivider(doc, result.y + 6);
+}
+
+function renderConfidenceSummary(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  const entries = Object.entries(report.confidence);
+  if (!entries.length) return y;
+
+  y = sectionHeader(doc, "Confidence Summary", y);
+
+  const rows = entries.map(([metric, entry]) => [
+    metric,
+    entry.band.toUpperCase(),
+    entry.score.toFixed(0),
+    entry.factors.join("; ") || "—",
+  ]);
+
+  y = renderTable(doc, {
+    startY: y,
+    columns: [
+      { label: "Metric", width: 55 },
+      { label: "Level", width: 35 },
+      { label: "Score", width: 30, align: "right" },
+      { label: "Drivers", width: 70 },
+    ],
+    rows,
+    zebra: true,
+  });
+
+  return y + 6;
+}
+
+function renderForecastBlocks(
+  doc: jsPDF,
+  forecast: ForecastDTO,
+  y: number
+): number {
+  y = addPageIfNeeded(doc, y, 16);
+  doc.setFontSize(FONTS.h3);
+  doc.setFont(undefined, "bold");
+  doc.text(
+    `${forecast.metric} Forecast (${forecast.horizon_days} day horizon)`,
+    PAGE.marginX,
+    y
+  );
+  y += 8;
+  doc.setFont(undefined, "normal");
+  doc.setFontSize(FONTS.body);
+
+  forecast.blocks.forEach((block, index) => {
+    y = addPageIfNeeded(doc, y, 12);
+    doc.setFont(undefined, "bold");
+    doc.text(block.title, PAGE.marginX, y);
+    y += 6;
+    doc.setFont(undefined, "normal");
+
+    if (block.summary) {
+      const result = textBlock(
+        doc,
+        block.summary,
+        PAGE.marginX,
+        y,
+        PAGE.width - PAGE.marginX * 2
+      );
+      y = result.y + 4;
+    }
+
+    if (block.bullets?.length) {
+      y = renderBullets(doc, block.bullets, y);
+    }
+
+    if (block.table) {
+      y = renderTable(doc, {
+        startY: y,
+        columns: block.table.headers.map((header, idx) => ({
+          label: header,
+          align: block.table?.columnAlign?.[idx],
+        })),
+        rows: block.table.rows,
+        zebra: true,
+      });
+    }
+
+    if (block.caption) {
+      doc.setFontSize(FONTS.small);
+      doc.setTextColor(...COLORS.muted);
+      const captionResult = textBlock(
+        doc,
+        block.caption,
+        PAGE.marginX,
+        y,
+        PAGE.width - PAGE.marginX * 2
+      );
+      y = captionResult.y + 4;
+      doc.setTextColor(...COLORS.text);
+    }
+
+    if (index < forecast.blocks.length - 1) {
+      y += 4;
+    }
+  });
+
+  return drawDivider(doc, y);
+}
+
+function renderForecasting(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  if (!report.forecasts?.length) return y;
+
+  y = sectionHeader(doc, "Forecasting Insights", y);
+
+  report.forecasts.forEach(forecast => {
+    y = renderForecastBlocks(doc, forecast, y);
+  });
+
+  return y;
+}
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -15,269 +327,36 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   try {
-    const { report } = req.body;
-
+    const { report } = req.body || {};
     if (!report) {
       return res.status(400).json({ error: "Report data required" });
     }
 
-    // Create new PDF document
+    const reportV2 = adaptReportToV2(report);
+    const brandColor = reportV2.pdf_meta?.brandColor ?? DEFAULT_BRAND;
+
     const doc = new jsPDF();
+    drawHeaderBand(doc, reportV2, brandColor);
 
-    // Set up colors
-    const primaryColor: [number, number, number] = [79, 70, 229]; // Indigo-600
-    const textColor: [number, number, number] = [31, 41, 55]; // Gray-900
-    const lightGray: [number, number, number] = [107, 114, 128]; // Gray-500
-    const greenColor: [number, number, number] = [16, 185, 129]; // Green-500
-    const redColor: [number, number, number] = [239, 68, 68]; // Red-500
+    let y = 48;
+    y = renderExecutiveSummary(doc, reportV2, y);
+    y = renderMetricsTable(doc, reportV2, y);
+    y = renderConfidenceSummary(doc, reportV2, y);
+    y = renderSpendChange(doc, reportV2, y);
+    y = renderDataWarnings(doc, reportV2, y);
+    y = renderRecommendations(doc, reportV2, y);
+    y = renderAnalystNotes(doc, reportV2, y);
+    y = renderForecasting(doc, reportV2, y);
 
-    // Header
-    doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.rect(0, 0, 210, 40, "F");
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(24);
-    doc.text("BenchBot Performance Report", 105, 20, { align: "center" });
-    doc.setFontSize(12);
-    doc.text(
-      `${report.client_name || report.clientName || "Client"} - ${new Date(report.generated_at || report.generatedAt || Date.now()).toLocaleDateString()}`,
-      105,
-      30,
-      { align: "center" }
-    );
+    applyFooter(doc, reportV2.pdf_meta?.footerTagline);
 
-    // Reset text color
-    doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-
-    let y = 50;
-
-    // Executive Summary
-    if (report.executive_summary) {
-      doc.setFontSize(16);
-      doc.setFont(undefined, "bold");
-      doc.text("Executive Summary", 20, y);
-
-      y += 10;
-      doc.setFontSize(11);
-      doc.setFont(undefined, "normal");
-      const summaryLines = doc.splitTextToSize(report.executive_summary, 170);
-      doc.text(summaryLines, 20, y);
-      y += summaryLines.length * 5 + 15;
-    }
-
-    // Key Metrics
-    doc.setFontSize(16);
-    doc.setFont(undefined, "bold");
-    doc.text("Key Performance Metrics", 20, y);
-
-    y += 10;
-    doc.setFontSize(11);
-
-    // Metrics table
-    if (report.metrics) {
-      const keyMetrics = [
-        "Spend",
-        "Leads",
-        "Conversions",
-        "CPL",
-        "CPC",
-        "CTR",
-        "CVR",
-      ];
-
-      // Table headers
-      doc.setFont(undefined, "bold");
-      doc.setFillColor(249, 250, 251);
-      doc.rect(20, y - 5, 170, 8, "F");
-
-      let x = 20;
-      const colWidths = [40, 35, 35, 30, 30];
-      const headers = ["Metric", "Current", "Previous", "Change", "Trend"];
-
-      headers.forEach((header, i) => {
-        doc.text(header, x + 2, y);
-        x += colWidths[i];
-      });
-
-      y += 8;
-      doc.setFont(undefined, "normal");
-
-      keyMetrics.forEach(metric => {
-        const metricData = report.metrics[metric];
-        if (!metricData) return;
-
-        x = 20;
-
-        // Metric name
-        doc.text(metric, x + 2, y);
-        x += colWidths[0];
-
-        // Current value
-        doc.text(String(metricData.current || "N/A"), x + 2, y);
-        x += colWidths[1];
-
-        // Previous value
-        doc.text(String(metricData.previous || "N/A"), x + 2, y);
-        x += colWidths[2];
-
-        // Change percentage
-        if (metricData.change_percent !== undefined) {
-          const changeText =
-            metricData.change_percent > 0
-              ? `+${metricData.change_percent.toFixed(1)}%`
-              : `${metricData.change_percent.toFixed(1)}%`;
-
-          if (metricData.change_percent > 0) {
-            doc.setTextColor(greenColor[0], greenColor[1], greenColor[2]);
-          } else if (metricData.change_percent < 0) {
-            doc.setTextColor(redColor[0], redColor[1], redColor[2]);
-          }
-
-          doc.text(changeText, x + 2, y);
-          doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-        }
-        x += colWidths[3];
-
-        // Trend indicator
-        const trendText =
-          metricData.trend === "up"
-            ? "↑"
-            : metricData.trend === "down"
-              ? "↓"
-              : "→";
-        doc.text(trendText, x + 2, y);
-
-        y += 7;
-      });
-
-      y += 10;
-    }
-
-    // Key Insights
-    if (report.insights) {
-      if (y > 250) {
-        doc.addPage();
-        y = 20;
-      }
-
-      doc.setFontSize(16);
-      doc.setFont(undefined, "bold");
-      doc.text("Key Insights", 20, y);
-
-      y += 10;
-      doc.setFontSize(11);
-      doc.setFont(undefined, "normal");
-
-      if (Array.isArray(report.insights)) {
-        report.insights.forEach((insight, index) => {
-          const bulletText = `• ${insight}`;
-          const lines = doc.splitTextToSize(bulletText, 170);
-          doc.text(lines, 20, y);
-          y += lines.length * 5 + 5;
-        });
-      } else if (typeof report.insights === "string") {
-        const lines = doc.splitTextToSize(report.insights, 170);
-        doc.text(lines, 20, y);
-        y += lines.length * 5;
-      }
-
-      y += 15;
-    }
-
-    // Recommendations
-    if (report.recommendations) {
-      if (y > 250) {
-        doc.addPage();
-        y = 20;
-      }
-
-      doc.setFontSize(16);
-      doc.setFont(undefined, "bold");
-      doc.text("Strategic Recommendations", 20, y);
-
-      y += 10;
-      doc.setFontSize(11);
-      doc.setFont(undefined, "normal");
-
-      if (Array.isArray(report.recommendations)) {
-        report.recommendations.forEach((rec, index) => {
-          const recText = `${index + 1}. ${rec}`;
-          const lines = doc.splitTextToSize(recText, 170);
-          doc.text(lines, 20, y);
-          y += lines.length * 5 + 5;
-        });
-      }
-
-      y += 15;
-    }
-
-    // Data Quality & Notes
-    if (report.data_warnings || report.analyst_notes) {
-      if (y > 240) {
-        doc.addPage();
-        y = 20;
-      }
-
-      doc.setFontSize(16);
-      doc.setFont(undefined, "bold");
-      doc.text("Additional Notes", 20, y);
-
-      y += 10;
-      doc.setFontSize(10);
-      doc.setFont(undefined, "normal");
-
-      if (report.data_warnings && report.data_warnings.length > 0) {
-        doc.setFont(undefined, "bold");
-        doc.text("Data Quality Notes:", 20, y);
-        y += 7;
-        doc.setFont(undefined, "normal");
-
-        report.data_warnings.forEach((warning: any) => {
-          const warningText = `• ${warning.message}`;
-          const lines = doc.splitTextToSize(warningText, 170);
-          doc.text(lines, 22, y);
-          y += lines.length * 4 + 3;
-        });
-        y += 5;
-      }
-
-      if (report.analyst_notes) {
-        doc.setFont(undefined, "bold");
-        doc.text("Analyst Notes:", 20, y);
-        y += 7;
-        doc.setFont(undefined, "normal");
-
-        const notesLines = doc.splitTextToSize(report.analyst_notes, 170);
-        doc.text(notesLines, 22, y);
-        y += notesLines.length * 4;
-      }
-    }
-
-    // Footer
-    const footerY = 280;
-    doc.setFontSize(10);
-    doc.setTextColor(lightGray[0], lightGray[1], lightGray[2]);
-    doc.text("BenchBot | AI-Powered Marketing Intelligence", 105, footerY, {
-      align: "center",
-    });
-    doc.text(
-      `Report ID: ${report.report_id || report.reportId || "N/A"}`,
-      105,
-      footerY + 5,
-      { align: "center" }
-    );
-    doc.text("Generated automatically in 60 seconds", 105, footerY + 10, {
-      align: "center",
-    });
-
-    // Convert to buffer
     const pdfOutput = doc.output("arraybuffer");
     const buffer = Buffer.from(pdfOutput);
 
-    // Return PDF data
     return res.status(200).json({
       success: true,
       pdf: buffer.toString("base64"),
-      filename: `${(report.client_name || report.clientName || "Client").replace(/\s+/g, "_")}_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+      filename: `${reportV2.client_name.replace(/\s+/g, "_")}_Report_${new Date().toISOString().split("T")[0]}.pdf`,
     });
   } catch (error) {
     console.error("PDF generation error:", error);

@@ -1,0 +1,252 @@
+import { ForecastingResult, TrendProjection } from "./forecasting";
+
+export type NumericBand = "high" | "medium" | "low";
+
+export interface MethodologyNote {
+  title: string;
+  description: string;
+  reference?: string;
+}
+
+export interface ConfidenceExplanation {
+  score: number;
+  band: NumericBand;
+  factors: string[];
+  notes?: string;
+}
+
+export type ForecastInsightBlock = {
+  title: string;
+  summary?: string;
+  bullets?: string[];
+  table?: {
+    headers: string[];
+    rows: (string | number)[][];
+    columnAlign?: Array<"left" | "right" | "center">;
+  };
+  chart?: {
+    type: "band" | "line";
+    series: Record<string, number[]>;
+    notes?: string[];
+  };
+  caption?: string;
+};
+
+export interface ForecastDTO {
+  metric: string;
+  horizon_days: number;
+  dates: string[];
+  blocks: ForecastInsightBlock[];
+}
+
+export interface MetricEntry {
+  label: string;
+  current: number;
+  previous: number;
+  pct_change?: number | null;
+  confidence?: NumericBand;
+  trend_direction?: "up" | "down" | "flat";
+  definition?: string;
+}
+
+export interface ClientReportV2 {
+  client_name: string;
+  period_label: string;
+  period_dates: {
+    current: string;
+    previous: string;
+  };
+  timezone?: string;
+  data_freshness?: string;
+  high_level: MetricEntry[];
+  interpretation?: string;
+  spend_change_analysis?: Array<{
+    reason: string;
+    likelihood: string;
+    details?: string;
+  }>;
+  data_warnings?: Array<{
+    message: string;
+    severity?: string;
+    type?: string;
+  }>;
+  analyst_notes?: string;
+  insights?: string[];
+  recommendations?: Array<{
+    horizon?: string;
+    title?: string;
+    actions?: string[];
+    success_metric?: string;
+    confidence?: number;
+  }>;
+  methodology: MethodologyNote[];
+  confidence: Record<string, ConfidenceExplanation>;
+  forecasts?: ForecastDTO[];
+  pdf_meta?: {
+    brandColor?: [number, number, number];
+    footerTagline?: string;
+    debug?: boolean;
+  };
+  ai?: {
+    executive_summary?: {
+      what_happened?: string[];
+      efficiency?: string;
+      interpretation?: string;
+    };
+  };
+}
+
+export const DEFAULT_BRAND: [number, number, number] = [79, 70, 229];
+
+const currencyMetrics = new Set(["Spend", "CPL", "CPA", "CPC", "CPM"]);
+const percentMetrics = new Set(["CTR", "CVR"]);
+
+export function formatMetricValue(label: string, value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return "N/A";
+  }
+
+  if (currencyMetrics.has(label)) {
+    return `$${value.toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  }
+
+  if (percentMetrics.has(label)) {
+    return `${(value * 100).toFixed(2)}%`;
+  }
+
+  return value.toLocaleString();
+}
+
+export function mapTrendProjectionToBlocks(
+  projection: TrendProjection,
+  insights: string[],
+  dates: string[]
+): ForecastInsightBlock[] {
+  const horizon = parseInt(projection.period, 10) || projection.projected_values.length;
+  const overviewBlock: ForecastInsightBlock = {
+    title: `${projection.metric_name} Forecast (${projection.period.replace("_", " ")})`,
+    summary: `Trend is ${projection.trend_direction} with projected growth of ${projection.growth_rate.toFixed(
+      1
+    )}% over the next ${horizon} days. Confidence score ${Math.round(
+      projection.confidence * 100
+    )}/100.`,
+    bullets: [
+      `Projected values (next ${projection.projected_values.length}): ${projection.projected_values
+        .map(val => val.toFixed(2))
+        .join(", ")}`,
+    ],
+  };
+
+  const tableBlock: ForecastInsightBlock = {
+    title: `${projection.metric_name} Forecast Table`,
+    table: {
+      headers: ["Step", "Projected"],
+      rows: projection.projected_values.map((value, index) => [
+        dates[index] ?? `Day ${index + 1}`,
+        value.toFixed(2),
+      ]),
+      columnAlign: ["left", "right"],
+    },
+    caption: "Projected values based on recent trends.",
+  };
+
+  const driverBlock: ForecastInsightBlock = insights.length
+    ? {
+        title: "Drivers & Notes",
+        bullets: insights,
+      }
+    : {
+        title: "Drivers & Notes",
+        bullets: ["No significant drivers detected for this metric."],
+      };
+
+  return [overviewBlock, driverBlock, tableBlock];
+}
+
+function defaultConfidenceEntry(): ConfidenceExplanation {
+  return {
+    score: 60,
+    band: "medium",
+    factors: ["Confidence data unavailable"],
+  };
+}
+
+function deriveConfidenceBand(score: number | undefined): NumericBand {
+  if (score === undefined) return "medium";
+  if (score >= 80) return "high";
+  if (score >= 50) return "medium";
+  return "low";
+}
+
+export function adaptReportToV2(raw: any): ClientReportV2 {
+  const highLevel: MetricEntry[] = Array.isArray(raw?.high_level)
+    ? raw.high_level
+    : Array.isArray(raw?.highLevel)
+      ? raw.highLevel
+      : [];
+
+  const confidenceSummary = raw?.confidence_summary ?? {};
+  const confidence: Record<string, ConfidenceExplanation> = {};
+
+  (highLevel || []).forEach(metric => {
+    const label = metric.label || "Metric";
+    confidence[label] = {
+      score: confidenceSummary?.average_score ?? (metric.confidence_score ?? 60),
+      band: metric.confidence ?? deriveConfidenceBand(metric.confidence_score ?? confidenceSummary?.average_score),
+      factors: metric.confidence_factors ?? [],
+      notes: metric.methodology?.adjustments,
+    };
+  });
+
+  const reportV2: ClientReportV2 = {
+    client_name: raw?.client_name || raw?.clientName || "Client",
+    period_label: raw?.period_label || raw?.periodLabel || "This Period vs Prior",
+    period_dates: raw?.period_dates || raw?.periodDates || { current: "", previous: "" },
+    timezone: raw?.timezone,
+    data_freshness: raw?.data_freshness,
+    high_level,
+    interpretation: raw?.interpretation,
+    spend_change_analysis: raw?.spend_change_analysis || [],
+    data_warnings: raw?.data_warnings || [],
+    analyst_notes: raw?.analyst_notes,
+    insights: raw?.insights || (raw?.aiInsights?.executive_summary?.what_happened ?? []),
+    recommendations: raw?.recommendations || raw?.aiInsights?.recommendations,
+    methodology: raw?.methodology || [],
+    confidence,
+    pdf_meta: raw?.pdf_meta || {},
+    ai: raw?.aiInsights
+      ? { executive_summary: raw.aiInsights.executive_summary }
+      : undefined,
+  };
+
+  if (raw?.forecasting_data) {
+    const forecasting = raw.forecasting_data as ForecastingResult;
+    const insightMap: Record<string, string[]> = {};
+
+    forecasting.forecast_insights?.forEach(insight => {
+      insight.metrics_involved.forEach(metric => {
+        if (!insightMap[metric]) insightMap[metric] = [];
+        insightMap[metric].push(insight.description);
+      });
+    });
+
+    reportV2.forecasts = forecasting.trend_projections.map(projection => {
+      const horizon = parseInt(projection.period, 10) || projection.projected_values.length;
+      const dates = Array.from({ length: projection.projected_values.length }, (_, index) =>
+        `Day ${index + 1}`
+      );
+      const blocks = mapTrendProjectionToBlocks(projection, insightMap[projection.metric_name] || [], dates);
+      return {
+        metric: projection.metric_name,
+        horizon_days: horizon,
+        dates,
+        blocks,
+      };
+    });
+  }
+
+  return reportV2;
+}
