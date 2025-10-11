@@ -15,6 +15,9 @@ Use these coordinated flows when collaborating with the new BenchBot subagents. 
 5. Run local gates: `npm run lint`, `npm run type-check`, `CI=1 npm run test:unit -- --selectProjects unit --runInBand` (or target suites such as `--runTestsByPath __tests__/unit/report-dto.test.ts __tests__/unit/pdf-layout.test.ts __tests__/unit/api/generate-pdf-report.test.ts`), and `npm run quality:check` if broader validation is needed.
 6. Record notable outcomes in `frontend/SESSION_SUMMARY.md` and notify `benchbot-quality-ops`.
 
+### Test/Doc/Commit Loop
+- After any major batch of changes, ensure new behaviour is covered by tests (add/adjust suites under `__tests__`), capture workflow/documentation updates, and commit all touched files before moving on.
+
 ## 3. Quality Verification & Release Prep
 1. `benchbot-quality-ops` reviews the implementation summary and determines required suites (`npm run test:ci`, `scripts/test-runner.sh`, `npm run security:audit`, `npm run perf:size`).
 2. Execute relevant commands, capturing pass/fail results and coverage notes (target ≥95%); when confidence logic changes, re-run `CI=1 npm run test:unit -- --runTestsByPath __tests__/unit/components/metric-table.test.tsx --runInBand` and the API suite via `CI=1 npm run test:integration`.
