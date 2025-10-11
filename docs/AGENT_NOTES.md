@@ -19,6 +19,8 @@
 ## Frontend Developer Resources
 - `frontend/DEV_QUICKSTART.md`, `frontend/DEVELOPMENT.md`, `frontend/SESSION_SUMMARY.md` — Local workflows (`make` wrappers, scripts/dev-workflow.sh), VS Code configuration, and recent sprint notes.
 - Key directories: `frontend/components/`, `frontend/lib/`, `frontend/pages/`, `frontend/styles/`, `frontend/scripts/` (quality, security, and setup runners).
+- PDF generation pipeline lives in `frontend/lib/report-dto.ts` (shared DTO adapters) and `frontend/lib/pdf-layout.ts` (jsPDF layout helpers). The parity blueprint sits in `BenchBot_PDF_Spec.md`.
+- Unit coverage for the export flow: `__tests__/unit/report-dto.test.ts`, `__tests__/unit/pdf-layout.test.ts`, `__tests__/unit/api/generate-pdf-report.test.ts`, alongside the long-standing `__tests__/unit/components/pdf-generator.test.tsx`.
 - Jest configs (`jest.config*.js`) handle layered suites; Playwright config reserved for browser automation if re-enabled.
 - Tailwind + Prettier enforced via `.prettierrc.json` (2 spaces, double quotes, Tailwind plugin) and ESLint rules in `.eslintrc.json`.
 - `frontend/package.json` scripts include `quality:check`, `workflow:*`, `perf:*`, `security:*`, and setup automation hooks.
