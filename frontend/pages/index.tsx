@@ -756,6 +756,47 @@ export default function UnifiedHomepage() {
               <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
             </div>
 
+            {/* Report Display */}
+            {summary && (
+              <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-xl font-bold text-gray-800">📈 Full Report</h2>
+                </div>
+                <div className="prose prose-sm max-w-none">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      p: ({ children }) => {
+                        // Convert children to string to check for placeholder
+                        const text = Array.isArray(children)
+                          ? children.join("")
+                          : String(children);
+
+                        // Charts are now handled separately above, so just show a reference
+                        if (
+                          text.includes(
+                            "Interactive charts are displayed above this section"
+                          )
+                        ) {
+                          return (
+                            <div className="not-prose rounded-lg border border-blue-200 bg-blue-50 p-4">
+                              <p className="font-medium text-blue-800">
+                                📊 Interactive charts are displayed in the section
+                                above
+                              </p>
+                            </div>
+                          );
+                        }
+                        return <p>{children}</p>;
+                      },
+                    }}
+                  >
+                    {summary}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            )}
+
             {/* Data Warnings */}
             {reportData.data_warnings && reportData.data_warnings.length > 0 && (
               <DataWarnings warnings={reportData.data_warnings} />
@@ -801,46 +842,6 @@ export default function UnifiedHomepage() {
               />
             )}
 
-            {/* Report Display */}
-            {summary && (
-              <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-xl font-bold text-gray-800">📈 Full Report</h2>
-                </div>
-                <div className="prose prose-sm max-w-none">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      p: ({ children }) => {
-                        // Convert children to string to check for placeholder
-                        const text = Array.isArray(children)
-                          ? children.join("")
-                          : String(children);
-
-                        // Charts are now handled separately above, so just show a reference
-                        if (
-                          text.includes(
-                            "Interactive charts are displayed above this section"
-                          )
-                        ) {
-                          return (
-                            <div className="not-prose rounded-lg border border-blue-200 bg-blue-50 p-4">
-                              <p className="font-medium text-blue-800">
-                                📊 Interactive charts are displayed in the section
-                                above
-                              </p>
-                            </div>
-                          );
-                        }
-                        return <p>{children}</p>;
-                      },
-                    }}
-                  >
-                    {summary}
-                  </ReactMarkdown>
-                </div>
-              </div>
-            )}
           </div>
         )}
 

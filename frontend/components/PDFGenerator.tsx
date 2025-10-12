@@ -57,6 +57,7 @@ export default function PDFGenerator({
   onGenerate,
   className = "",
 }: PDFGeneratorProps) {
+  const buttonRef = React.useRef<HTMLButtonElement | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
@@ -75,6 +76,12 @@ export default function PDFGenerator({
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (isReady && buttonRef.current) {
+      buttonRef.current.focus();
+    }
+  }, [isReady]);
 
   const handleDownload = async () => {
     if (isGenerating) return;
@@ -157,6 +164,8 @@ export default function PDFGenerator({
       onClick={handleDownload}
       disabled={!isReady || isGenerating}
       className={`flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      ref={buttonRef}
+      data-pdf-exclude
     >
       {isGenerating ? "⏳ Generating..." : "📄 Download PDF"}
     </button>
