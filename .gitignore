@@ -46,6 +46,7 @@ yarn.lock.backup
 # BenchBot Specific
 # ================================
 # Generated PDF reports and temporary files
+BenchBot_Fixes.md
 backend/generated_reports/
 backend/temp_reports/
 reports/
