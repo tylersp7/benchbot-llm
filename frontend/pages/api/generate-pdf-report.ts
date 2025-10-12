@@ -1,7 +1,7 @@
 
 import { NextApiRequest, NextApiResponse } from "next";
 import jsPDF from "jspdf";
-import { readFileSync } from "fs";
+import { readFileSync, existsSync } from "fs";
 import path from "path";
 import {
   drawHeaderBand,
@@ -29,30 +29,44 @@ import {
 
 const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
 const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
+const FONT_REGULAR_PUBLIC = path.join(process.cwd(), "public", "fonts", "NotoSans-Regular.ttf");
+const FONT_BOLD_PUBLIC = path.join(process.cwd(), "public", "fonts", "NotoSans-Bold.ttf");
 const FONT_REGULAR_FALLBACK = "next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf";
+
+function loadFontSource(candidates: string[]): string {
+  for (const candidate of candidates) {
+    try {
+      if (candidate.endsWith(".ttf") && existsSync(candidate)) {
+        return readFileSync(candidate, "base64");
+      }
+
+      const resolved = require.resolve(candidate);
+      return readFileSync(path.resolve(resolved), "base64");
+    } catch {
+      // try next candidate
+    }
+  }
+
+  throw new Error(`Unable to load font from candidates: ${candidates.join(", ")}`);
+}
 
 const cachedFonts: { regular?: string; bold?: string } = {};
 
 function registerNotoSans(doc: jsPDF) {
   if (!cachedFonts.regular) {
-    let regularPath: string;
-    try {
-      regularPath = require.resolve(FONT_REGULAR_PATH);
-    } catch {
-      regularPath = require.resolve(FONT_REGULAR_FALLBACK);
-    }
-    cachedFonts.regular = readFileSync(path.resolve(regularPath), "base64");
+    cachedFonts.regular = loadFontSource([
+      FONT_REGULAR_PATH,
+      FONT_REGULAR_PUBLIC,
+      FONT_REGULAR_FALLBACK,
+    ]);
   }
 
   if (!cachedFonts.bold) {
-    let boldPath: string;
-    try {
-      boldPath = require.resolve(FONT_BOLD_PATH);
-      cachedFonts.bold = readFileSync(path.resolve(boldPath), "base64");
-    } catch {
-      // Fallback: reuse regular weight when bold is unavailable
-      cachedFonts.bold = cachedFonts.regular;
-    }
+    cachedFonts.bold = loadFontSource([
+      FONT_BOLD_PATH,
+      FONT_BOLD_PUBLIC,
+      FONT_REGULAR_FALLBACK,
+    ]);
   }
 
   doc.addFileToVFS("NotoSans-Regular.ttf", cachedFonts.regular!);
