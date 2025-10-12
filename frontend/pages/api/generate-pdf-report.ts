@@ -160,6 +160,116 @@ function stripMarkdown(value: string | undefined): string {
   return sanitizeText(value);
 }
 
+const COST_METRICS = new Set(["CPL", "CPA", "CPC", "CPM"]);
+
+const normalizeZero = (value: number, epsilon = 1e-6) =>
+  Math.abs(value) < epsilon ? 0 : value;
+
+const tidySentence = (input?: string | null) =>
+  sanitizeText(input || "")
+    .replace(/\s*-\s*/g, " — ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/(Efficiency|Interpretation)\s+/g, "$1. ")
+    .replace(/-0\.0%/g, "0.0%")
+    .trim();
+
+const fmtPercent = (value?: number | null) => {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  const normalized = normalizeZero(value);
+  if (normalized === 0) return "0.0%";
+  const sign = normalized > 0 ? "+" : "−";
+  return `${sign}${(Math.abs(normalized) * 100).toFixed(1)}%`;
+};
+
+const levelFromScore = (score: number) => {
+  if (score >= 80) return "High";
+  if (score >= 60) return "Moderate";
+  return "Low";
+};
+
+const uniqueSentences = (source: string[] = [], cap = 4) => {
+  const parts = source
+    .flatMap(item => item.split(/[.,•;]\s*/))
+    .map(part => sanitizeText(part))
+    .filter(Boolean);
+  return Array.from(new Set(parts)).slice(0, cap);
+};
+
+function ensurePage(doc: jsPDF, y: number, neededHeight: number): number {
+  const limit = doc.internal.pageSize.getHeight() - PAGE.marginY;
+  if (y + neededHeight > limit) {
+    doc.addPage();
+    return PAGE.marginY;
+  }
+  return y;
+}
+
+function drawPagedCallout(
+  doc: jsPDF,
+  startY: number,
+  options: {
+    title: string;
+    body?: string;
+    bullets?: string[];
+  }
+): number {
+  const title = sanitizeText(options.title);
+  const body = sanitizeText(options.body || "");
+  const bullets = (options.bullets || []).map(b => sanitizeText(b)).filter(Boolean);
+
+  const x = PAGE.marginX;
+  const width = PAGE.width - PAGE.marginX * 2;
+  const pad = 4;
+  const lineHeight = 5;
+  const radius = 3;
+
+  const titleLines = doc.splitTextToSize(title, width - 12);
+  const bodyLines = body ? doc.splitTextToSize(body, width - 12) : [];
+  const bulletLines = bullets.flatMap(item => doc.splitTextToSize(`• ${item}`, width - 12));
+
+  let cursorY = startY;
+
+  // Render title block
+  const titleHeight = pad * 2 + titleLines.length * lineHeight;
+  cursorY = ensurePage(doc, cursorY, titleHeight);
+  doc.setFillColor(...BACKGROUNDS.info);
+  doc.setDrawColor(...COLORS.info);
+  doc.setLineWidth(2.5);
+  doc.roundedRect(x, cursorY, width, titleHeight, radius, radius, "FD");
+  doc.line(x + 4, cursorY + 4, x + 4, cursorY + titleHeight - 4);
+  doc.setTextColor(...COLORS.text);
+  setFont(doc, FONTS.h3, "bold");
+  doc.text(titleLines, x + 10, cursorY + pad + 4, { lineHeightFactor: 1.25 });
+  cursorY += titleHeight + 4;
+
+  const renderSection = (lines: string[], extraGap = 6) => {
+    if (!lines.length) return;
+    const height = pad * 2 + lines.length * lineHeight;
+    cursorY = ensurePage(doc, cursorY, height);
+    doc.setFillColor(...BACKGROUNDS.info);
+    doc.setDrawColor(...COLORS.info);
+    doc.setLineWidth(2.5);
+    doc.roundedRect(x, cursorY, width, height, radius, radius, "FD");
+    doc.line(x + 4, cursorY + 4, x + 4, cursorY + height - 4);
+    doc.setTextColor(...COLORS.text);
+    setFont(doc, FONTS.body);
+    doc.text(lines, x + 10, cursorY + pad + 4, { lineHeightFactor: 1.3 });
+    cursorY += height + extraGap;
+  };
+
+  if (bodyLines.length) {
+    renderSection(bodyLines);
+  }
+
+  if (bulletLines.length) {
+    renderSection(bulletLines);
+  }
+
+  doc.setLineWidth(0.2);
+  doc.setDrawColor(...COLORS.light);
+  return cursorY;
+}
+
 function renderExecutiveSummary(
   doc: jsPDF,
   report: ClientReportV2,
@@ -168,22 +278,19 @@ function renderExecutiveSummary(
   const summary = report.ai?.executive_summary;
   const interpretation = stripMarkdown(report.interpretation);
 
-  const bulletPoints = summary?.what_happened?.map(stripMarkdown) ?? [];
-  const bodyText =
-    summary?.efficiency || summary?.interpretation || interpretation || "";
+  const bulletPoints = summary?.what_happened?.map(tidySentence) ?? [];
+  const bodyCandidates = [summary?.efficiency, summary?.interpretation, interpretation]
+    .map(tidySentence)
+    .filter(Boolean);
 
-  if (bulletPoints.length === 0 && !bodyText) {
+  if (bulletPoints.length === 0 && bodyCandidates.length === 0) {
     return y;
   }
 
-  const sanitizedBody = stripMarkdown(bodyText);
-  y = renderCallout(doc, y, {
+  y = drawPagedCallout(doc, y, {
     title: "Executive Summary",
-    icon: "💡",
-    body: sanitizedBody || undefined,
-    bullets: bulletPoints.map(text => stripMarkdown(text)),
-    background: BACKGROUNDS.info,
-    borderColor: COLORS.primary,
+    body: bodyCandidates.join("\n\n"),
+    bullets: uniqueSentences(bulletPoints, 5),
   });
 
   return drawDivider(doc, y);
@@ -221,11 +328,7 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
       return { label: "—", numeric: null };
     }
     const normalized = normalizeZero(value);
-    if (normalized === 0) {
-      return { label: "0.0%", numeric: 0 };
-    }
-    const sign = normalized > 0 ? "+" : "";
-    return { label: `${sign}${normalized.toFixed(1)}%`, numeric: normalized };
+    return { label: fmtPercent(value), numeric: normalized };
   };
 
   y = sectionHeader(doc, "Key Performance Metrics", y, {
@@ -238,10 +341,27 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
         ? null
         : metric.pct_change;
     const changeFormatting = formatChange(change);
+    let currentDisplay = formatMetricValue(metric.label, metric.current);
+    let previousDisplay = formatMetricValue(metric.label, metric.previous);
+
+    if (
+      COST_METRICS.has(metric.label) &&
+      normalizeZero(metric.current ?? 0) === 0
+    ) {
+      currentDisplay = "N/A";
+    }
+
+    if (
+      COST_METRICS.has(metric.label) &&
+      normalizeZero(metric.previous ?? 0) === 0
+    ) {
+      previousDisplay = "N/A";
+    }
+
     return {
       metric: metric.label,
-      current: formatMetricValue(metric.label, metric.current),
-      previous: formatMetricValue(metric.label, metric.previous),
+      current: currentDisplay,
+      previous: previousDisplay,
       changeLabel: changeFormatting.label,
       changeValue: changeFormatting.numeric,
       trend: metric.trend_direction ?? "flat",
@@ -414,14 +534,17 @@ function renderConfidenceSummary(
     icon: "🛡️",
     bullets: entries
       .slice(0, 3)
-      .map(([metric, entry]) => `${metric}: ${entry.band} (${entry.score.toFixed(0)})`),
+      .map(([metric, entry]) => {
+        const bandLabel = levelFromScore(entry.score);
+        return `${metric}: ${bandLabel} (${entry.score.toFixed(0)})`;
+      }),
     background: BACKGROUNDS.accent,
     borderColor: COLORS.primary,
   });
 
   const rows = entries.map(([metric, entry]) => [
     metric,
-    entry.band.toUpperCase(),
+    levelFromScore(entry.score).toUpperCase(),
     entry.score.toFixed(0),
     entry.factors.join("; ") || "—",
   ]);
@@ -456,31 +579,54 @@ function renderForecastBlocks(
   y += 10;
 
   forecast.blocks.forEach((block) => {
-    const icon = block.title.toLowerCase().includes("driver")
+    const titleLower = block.title.toLowerCase();
+    const icon = titleLower.includes("driver")
       ? "🔍"
-      : block.title.toLowerCase().includes("monitor")
+      : titleLower.includes("monitor")
         ? "🛎️"
         : "🔮";
+
+    const sanitizedSummary = tidySentence(block.summary);
+    const isDriverBlock = titleLower.includes("driver") || titleLower.includes("note");
+    const bulletList = block.bullets
+      ? (isDriverBlock ? uniqueSentences(block.bullets) : block.bullets.map(tidySentence))
+      : [];
 
     y = renderCallout(doc, y, {
       title: block.title,
       icon,
-      body: block.summary || undefined,
-      bullets: block.bullets || [],
+      body: sanitizedSummary || undefined,
+      bullets: bulletList,
       background: BACKGROUNDS.info,
       borderColor: COLORS.primary,
     });
 
     if (block.table) {
+      const MAX_ROWS = 7;
+      const totalRows = block.table.rows.length;
+      const trimmedRows = block.table.rows.slice(0, MAX_ROWS);
+
       y = renderTable(doc, {
         startY: y,
         columns: block.table.headers.map((header, idx) => ({
           label: header,
           align: block.table?.columnAlign?.[idx] || "left",
         })),
-        rows: block.table.rows,
+        rows: trimmedRows,
         zebra: true,
       });
+
+      if (totalRows > MAX_ROWS) {
+        setFont(doc, FONTS.small);
+        doc.setTextColor(...COLORS.muted);
+        doc.text(
+          `+ ${totalRows - MAX_ROWS} additional rows available in the full web report`,
+          PAGE.marginX,
+          y
+        );
+        doc.setTextColor(...COLORS.text);
+        y += 6;
+      }
     }
 
     if (block.caption) {
