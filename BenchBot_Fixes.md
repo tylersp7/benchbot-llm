@@ -1,229 +1,420 @@
-## Implementation log — 2025-02-14
+Got it—no Canvas/html2canvas. Here’s a lean, server-side plan to keep PDFs small, selectable, and matching the website while fixing the font/encoding issues you hit.
 
-- ♻️ Reordered the “Full Report” markdown panel directly beneath the export buttons and autofocus the PDF download button so the viewport starts at the top of the results section.
-- ♻️ Swapped the client download back to the `/api/generate-pdf-report` route so PDFs use the jsPDF layout engine (fonts & sanitization preserved; no html2canvas rasterization).
-- ✅ Embedded `Noto Sans PDF` (regular + bold) under `frontend/public/fonts/` and registered the faces in `frontend/styles/globals.css` and the server PDF builder.
-- ✅ Added `.pdf-snapshot` utilities plus pseudo-element suppression and bounded callout accents so html2canvas captures clean glyphs.
-- ✅ Rebuilt `frontend/components/PDFGenerator.tsx` to wait for `document.fonts`, clone the `[data-pdf-root]` subtree, hide `[data-pdf-exclude]` controls, and generate multi-page A4 PDFs with slugged filenames.
-- ✅ Tagged the live results layout with `data-pdf-root` / `data-pdf-exclude` attributes to mirror the web UI while hiding buttons in exports (`frontend/pages/index.tsx`).
-- ✅ Added unit coverage for filename sanitisation (`frontend/__tests__/unit/components/pdfGenerator.test.ts`).
+Final approach (summary)
 
-Manual QA checklist:
+Generate PDF on the server (Node runtime) with jsPDF (or pdf-lib).
 
-1. Generate a report via the UI.
-2. Click “Download PDF” and confirm the PDF opens at the top, uses Noto Sans, and matches the on-page layout.
-3. Verify callouts show a short blue accent bar (no full-height purple stripe).
-4. Validate the filename pattern `client-slug_period_BenchBot_Report.pdf`.
+Embed local Noto Sans TTFs from /public/fonts once per cold start (you already wired this).
 
----
+Sanitize all text before writing (HTML entity decode, zero-width removal, heading prefix cleanup).
 
-The original fix notes are retained below for historical context.
+Programmatic layout that mirrors your web sections (tokens for spacing, radii, colors).
 
----
-
-Yep — those artifacts are coming from how PDFGenerator.tsx captures the page (font not embedded + pseudo-element “icons” + a leaking callout accent style). Here’s a focused fix set you can apply in PDFGenerator.tsx (and a tiny CSS tweak) to make the download match the website:
-
-
----
-
-What’s broken (from your latest PDF)
-
-Garbage prefixes in headings like Ø=Ü° … Ø<ßÆ … Ø=ÝR → font/pseudo-icon glyphs being rasterized wrong. 
-
-Tall purple line down the left of cards → accent line style leaking / full-height positioning during the capture. 
+Vectors > bitmaps: draw accents, borders, sparklines with vector ops; only embed images when necessary and compress.
 
 
 
 ---
 
-Fix, step by step
+Concrete implementation details
 
-1) Embed a Unicode webfont and wait for it before capture
+1) Fonts & encoding (server only)
 
-Add Noto Sans (or the exact web font you use on the site) and force the capture wrapper to use it. html2canvas will then rasterize actual glyphs instead of broken icon-font remnants.
+You already switched to the API route—keep this pattern tight:
 
-globals.css (or a PDF-only CSS file)
+// pages/api/generate-pdf-report.ts (Node runtime)
+import { jsPDF } from 'jspdf';
+import fs from 'fs';
+import path from 'path';
+import { decode as htmlDecode } from 'he';
 
-/* /public/fonts/NotoSans-*.ttf (or WOFF2) */
-@font-face {
-  font-family: "Noto Sans PDF";
-  src: url("/fonts/NotoSans-Regular.woff2") format("woff2"),
-       url("/fonts/NotoSans-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Noto Sans PDF";
-  src: url("/fonts/NotoSans-Bold.woff2") format("woff2"),
-       url("/fonts/NotoSans-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
+const fontCache: { reg?: string; bold?: string } = {};
+
+function loadFont(name: 'reg'|'bold') {
+  if (fontCache[name]) return fontCache[name]!;
+  const file = name === 'reg' ? 'NotoSans-Regular.ttf' : 'NotoSans-Bold.ttf';
+  const p = path.join(process.cwd(), 'public', 'fonts', file);
+  fontCache[name] = fs.readFileSync(p, 'base64');
+  return fontCache[name]!;
 }
 
-/* Force the snapshot subtree to use the embedded font */
-.pdf-snapshot {
-  font-family: "Noto Sans PDF", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+function registerFonts() {
+  (jsPDF as any).API.events.push(['addFonts', function () {
+    this.addFileToVFS('NotoSans-Regular.ttf', loadFont('reg'));
+    this.addFont('NotoSans-Regular.ttf', 'NotoSans', 'normal');
+    this.addFileToVFS('NotoSans-Bold.ttf', loadFont('bold'));
+    this.addFont('NotoSans-Bold.ttf', 'NotoSans', 'bold');
+  }]);
 }
 
-> Commit the font files under /public/fonts/…. No install is needed on Vercel.
+const cleanText = (s = '') =>
+  htmlDecode(s).replace(/\u200B/g, '').trim();
+
+const normalizeHeading = (s = '') =>
+  cleanText(s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
+
+This removes the Ø… garbage, fixes You&#x27;re, and guarantees Unicode glyphs render.
+
+Confirm the route is Node runtime (Edge cannot read files).
+
+
+2) Drawing helpers to avoid style “leaks” + match web UI
+
+const TOKENS = {
+  brand: [79,70,229], border: [209,213,219],
+  text: [31,41,55], muted: [107,114,128],
+  info: [59,130,246], bgInfo: [240,249,255]
+};
+
+function resetG(doc: jsPDF) {
+  doc.setTextColor(...TOKENS.text);
+  doc.setDrawColor(...TOKENS.border);
+  doc.setFillColor(255,255,255);
+  doc.setLineWidth(0.2);
+}
+
+function h2(doc: jsPDF, title: string, x: number, y: number) {
+  resetG(doc); doc.setFont('NotoSans','bold'); doc.setFontSize(16);
+  doc.text(normalizeHeading(title), x, y);
+  return y + 8;
+}
+
+function callout(doc: jsPDF, title: string, body: string, x: number, y: number, w: number) {
+  resetG(doc);
+
+  doc.setFont('NotoSans','bold'); doc.setFontSize(12);
+  const t = doc.splitTextToSize(cleanText(title), w - 12);
+  doc.setFont('NotoSans','normal'); doc.setFontSize(11);
+  const b = doc.splitTextToSize(cleanText(body), w - 12);
+  const pad = 4, lh = 5;
+  const h = pad*2 + (t.length + b.length) * lh;
+
+  // card
+  doc.setFillColor(...TOKENS.bgInfo);
+  doc.roundedRect(x, y, w, h, 3, 3, 'FD');
+
+  // left accent (bounded)
+  doc.setDrawColor(...TOKENS.info);
+  doc.setLineWidth(2.5);
+  doc.line(x + 3, y + 3, x + 3, y + h - 3);
+
+  // text
+  resetG(doc);
+  doc.setFont('NotoSans','bold'); doc.setFontSize(12);
+  doc.text(t, x + 8, y + pad + 4, { lineHeightFactor: 1.25 });
+
+  doc.setFont('NotoSans','normal'); doc.setFontSize(11);
+  doc.text(b, x + 8, y + pad + 4 + t.length*lh, { lineHeightFactor: 1.25 });
+
+  return y + h + 6;
+}
+
+This reproduces the rounded info cards with a short internal accent—no more purple page-tall bar.
+
+
+3) Formatting utilities (consistent with website copy)
+
+Use these for KPI deltas, “stable” wording, and N/A math:
+
+const normalizeZero = (v: number, eps = 1e-6) => (Math.abs(v) < eps ? 0 : v);
+const fmtPercent = (d?: number|null) => {
+  if (d == null || !isFinite(d)) return '—';
+  const v = normalizeZero(d);
+  if (v === 0) return '0.0%';
+  const s = v > 0 ? '+' : '−';
+  return `${s}${(Math.abs(v)*100).toFixed(1)}%`;
+};
+const safeDivide = (num?: number|null, den?: number|null) =>
+  den ? (den === 0 ? null : (num ?? 0)/den) : null;
+const fmtMoney = (v?: number|null) => v == null ? 'N/A' : `$${v.toFixed(2)}`;
+const levelFromScore = (s: number) => (s>=80?'High':s>=60?'Moderate':'Low');
+
+Prevents “−0.0%”, shows N/A when denominator is zero, and aligns confidence level with score.
+
+
+4) Keep it lightweight (size tactics)
+
+No full-page images. Use jsPDF text + shapes; reserve addImage only for small charts/logos.
+
+Charts as vectors: draw simple sparkline paths instead of PNGs:
+
+
+function sparkline(doc: jsPDF, xs: number[], ys: number[], x0: number, y0: number, w: number, h: number) {
+  if (!xs.length) return;
+  const min = Math.min(...ys), max = Math.max(...ys) || 1;
+  doc.setDrawColor(...TOKENS.info); doc.setLineWidth(0.6);
+  for (let i=0;i<ys.length;i++){
+    const x = x0 + (i/(ys.length-1)) * w;
+    const y = y0 + h - ((ys[i]-min)/(max-min)) * h;
+    if (i===0) doc.moveTo(x,y); else doc.lineTo(x,y);
+  }
+  doc.stroke();
+}
+
+If you must embed charts, use JPEG with compression: 'SLOW' and reasonable quality (0.75–0.8). PNGs balloon size on gradients.
+
+
+5) Forecast tables: compact in PDF
+
+Render a preview (first 7 rows + “… n more days”) to keep page count small; keep the full table on the website. (You can add a QR/link in the PDF to “View full table”.)
+
+6) Parity checklist with the website
+
+Typography: Noto Sans 16/12/11 for H2/H3/body; same spacing tokens.
+
+Colors: brand indigo header, gray borders, blue callouts—map to hex/RGB constants used in the site.
+
+Content order: Header → KPIs → Insights/Drivers → Recommendations (with confidence) → Forecast Insights (block split) → Methodology & Meta.
+
+Signs/units: fmtPercent, fmtMoney, and no duplicated bullets (unique + cap to 4).
 
 
 
-PDFGenerator.tsx (key bits)
+---
 
-// ensure this component runs on the client
-'use client';
+Minimal change to the client (PDFGenerator.tsx)
 
-import { useEffect, useRef, useState } from 'react';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+You already moved off Canvas; keep the component thin:
 
-export default function PDFGenerator({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+It POSTs the DTO to /api/generate-pdf-report and downloads the returned bytes.
 
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      // wait for fonts & images before capture
-      if (document?.fonts?.ready) await document.fonts.ready;
-      // small settle for charts/images if needed
-      await new Promise(r => setTimeout(r, 100));
-      if (mounted) setReady(true);
-    })();
-    return () => { mounted = false; };
-  }, []);
+It doesn’t handle fonts or pseudo-elements anymore.
 
-  async function handleDownload() {
-    if (!ref.current) return;
+You can keep data-pdf-root / data-pdf-exclude attributes for future tooling—they’re inert now.
 
-    // capture options that reduce glyph issues
-    const canvas = await html2canvas(ref.current, {
-      useCORS: true,
-      backgroundColor: '#ffffff',
-      scale: 2,                       // crisp
-      windowWidth: 1280,              // match your site width
-      foreignObjectRendering: true,   // render real DOM, better with fonts
-      logging: false
-    });
 
-    const img = canvas.toDataURL('image/png');
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
 
-    // size image to page width, auto height
-    const imgWidth = pageWidth;
-    const imgHeight = canvas.height * (imgWidth / canvas.width);
+---
 
-    // multi-page slice
-    let y = 0;
-    while (y < imgHeight) {
-      if (y > 0) pdf.addPage();
-      pdf.addImage(img, 'PNG', 0, -y, imgWidth, imgHeight);
-      y += pageHeight;
-    }
-    pdf.save('benchbot-report.pdf');
+Quick QA after you patch
+
+Headings have no Ø… prefixes; quotes/dashes render correctly.
+
+“Executive Summary” is 2 clean paragraphs; no “Efficiency Despite / Interpretation The” run-ons.
+
+KPI deltas show +x.x% / −x.x% / 0.0%, not −0.0%.
+
+CPL/CPA show N/A when leads/conversions are 0.
+
+Confidence labels match scores (≥80 High, ≥60 Moderate, else Low).
+
+Forecast tables are short; charts render as vectors or compressed JPEG; total PDF stays well under ~1–2 MB for ~3–6 pages.
+
+
+If you want, paste your current generate-pdf-report.ts header + one section render, and I’ll drop in the exact, ready-to-paste code using these helpers so your PDF matches the website layout and stays tiny.
+
+Yes—that’s the one. Since I can’t open it here, I’ll give you a drop-in patch you can paste into generate-pdf-report.ts to fix the last issues (encoding, fonts, purple line, 0.0%/N/A, and keep size small). It’s self-contained and safe.
+
+
+---
+
+1) Add at the top (imports + font embed + sanitizers)
+
+import { jsPDF } from 'jspdf';
+import fs from 'fs';
+import path from 'path';
+import { decode as htmlDecode } from 'he';
+
+// ---- Font embed (local TTFs in /public/fonts) ----
+let FONTS_ADDED = false;
+function registerFonts() {
+  if (FONTS_ADDED) return;
+  const root = process.cwd();
+  const regB64  = fs.readFileSync(path.join(root, 'public', 'fonts', 'NotoSans-Regular.ttf'), 'base64');
+  const boldB64 = fs.readFileSync(path.join(root, 'public', 'fonts', 'NotoSans-Bold.ttf'), 'base64');
+
+  (jsPDF as any).API.events.push(['addFonts', function() {
+    this.addFileToVFS('NotoSans-Regular.ttf', regB64);
+    this.addFont('NotoSans-Regular.ttf', 'NotoSans', 'normal');
+    this.addFileToVFS('NotoSans-Bold.ttf', boldB64);
+    this.addFont('NotoSans-Bold.ttf', 'NotoSans', 'bold');
+  }]);
+
+  FONTS_ADDED = true;
+}
+
+// ---- Text/number helpers (encoding + formatting) ----
+const cleanText = (s = '') => htmlDecode(s).replace(/\u200B/g, '').trim();
+const normalizeHeading = (s = '') =>
+  cleanText(s).replace(/^[^\p{L}\p{N}]+/u, '').trim(); // strips the Ø… junk
+
+const normalizeZero = (v: number, eps = 1e-6) => (Math.abs(v) < eps ? 0 : v);
+const fmtPercent = (d?: number | null) => {
+  if (d == null || !isFinite(d)) return '—';
+  const v = normalizeZero(d);
+  if (v === 0) return '0.0%';
+  const sign = v > 0 ? '+' : '−';
+  return `${sign}${(Math.abs(v) * 100).toFixed(1)}%`;
+};
+const safeDivide = (num?: number | null, den?: number | null) =>
+  den ? (den === 0 ? null : (num ?? 0) / den) : null;
+const fmtMoney = (v?: number | null) => (v == null ? 'N/A' : `$${v.toFixed(2)}`);
+const levelFromScore = (s: number) => (s >= 80 ? 'High' : s >= 60 ? 'Moderate' : 'Low');
+
+
+---
+
+2) Drawing tokens + leak-proof primitives
+
+const C = {
+  text:  [31,41,55] as [number,number,number],
+  muted: [107,114,128],
+  border:[209,213,219],
+  brand: [79,70,229],
+  info:  [59,130,246],
+  infoBg:[240,249,255]
+};
+
+function resetG(doc: jsPDF) {
+  doc.setTextColor(...C.text);
+  doc.setDrawColor(...C.border);
+  doc.setFillColor(255,255,255);
+  doc.setLineWidth(0.2);
+}
+
+function h2(doc: jsPDF, title: string, x: number, y: number) {
+  resetG(doc);
+  doc.setFont('NotoSans','bold'); doc.setFontSize(16);
+  doc.text(normalizeHeading(title), x, y);
+  return y + 8;
+}
+
+function callout(doc: jsPDF, title: string, body: string, x: number, y: number, w: number) {
+  resetG(doc);
+
+  doc.setFont('NotoSans','bold'); doc.setFontSize(12);
+  const t = doc.splitTextToSize(cleanText(title), w - 12);
+  doc.setFont('NotoSans','normal'); doc.setFontSize(11);
+  const b = doc.splitTextToSize(cleanText(body),  w - 12);
+
+  const pad = 4, lh = 5;
+  const h = pad*2 + (t.length + b.length) * lh;
+
+  // rounded card with bounded left accent (no page-tall purple line)
+  doc.setFillColor(...C.infoBg);
+  doc.roundedRect(x, y, w, h, 3, 3, 'FD');
+
+  doc.setDrawColor(...C.info);
+  doc.setLineWidth(2.5);
+  doc.line(x + 3, y + 3, x + 3, y + h - 3);
+
+  resetG(doc);
+  doc.setFont('NotoSans','bold'); doc.setFontSize(12);
+  doc.text(t, x + 8, y + pad + 4, { lineHeightFactor: 1.25 });
+  doc.setFont('NotoSans','normal'); doc.setFontSize(11);
+  doc.text(b, x + 8, y + pad + 4 + t.length*lh, { lineHeightFactor: 1.25 });
+
+  return y + h + 6;
+}
+
+
+---
+
+3) In your main export, initialize once and use helpers
+
+export async function generatePdfReport(report: any): Promise<Uint8Array|Buffer> {
+  // Node runtime only
+  registerFonts();
+
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.setFont('NotoSans', 'normal');
+  resetG(doc);
+
+  // header band (brand)
+  doc.setFillColor(...C.brand);
+  doc.rect(0, 0, 210, 20, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('NotoSans','bold'); doc.setFontSize(18);
+  doc.text(cleanText('AI BenchBot Report'), 20, 13);
+  doc.setFont('NotoSans','normal'); doc.setFontSize(11);
+  doc.text(cleanText(report?.currentWeekEnd || ''), 190, 13, { align: 'right' });
+
+  resetG(doc);
+
+  let y = 30;
+  const x = 20, w = 170;
+
+  // Example sections (mirror website order)
+  y = h2(doc, 'Executive Summary', y);
+  y = callout(
+    doc,
+    'What happened',
+    cleanText(report?.summary?.what || ''),
+    x, y + 2, w
+  );
+  y = callout(
+    doc,
+    'Interpretation',
+    cleanText(report?.summary?.why || ''),
+    x, y, w
+  );
+
+  // KPI example with safe formats
+  y = h2(doc, 'Key Performance Metrics', y);
+  const spend = report?.kpis?.find((m:any)=>m.metric==='Spend');
+  const leads = report?.kpis?.find((m:any)=>m.metric==='Leads');
+  const cpl   = safeDivide(spend?.current?.value, leads?.current?.value);
+  doc.setFont('NotoSans','bold'); doc.text('CPL:', x, y+6);
+  doc.setFont('NotoSans','normal'); doc.text(fmtMoney(cpl), x+12, y+6);
+  doc.text(`Spend Δ ${fmtPercent(spend?.delta)}`, x+60, y+6);
+  y += 12;
+
+  // Forecast table preview (keep PDF short)
+  y = h2(doc, 'Forecast Insights', y);
+  const f = report?.forecasts?.[0];
+  const rows: any[] = f?.blocks?.find((b:any)=>b.table)?.table?.rows || [];
+  const preview = rows.slice(0, 7);
+  doc.setFont('NotoSans','bold'); doc.text('Date   P10   P50   P90', x, y+6);
+  doc.setFont('NotoSans','normal');
+  preview.forEach((r, i) => {
+    const line = `${r[0]}   ${r[1]}   ${r[2]}   ${r[3]}`;
+    doc.text(line, x, y + 12 + i*6);
+  });
+  if (rows.length > 7) {
+    doc.setTextColor(...C.muted);
+    doc.text(`… ${rows.length - 7} more days`, x, y + 12 + preview.length*6 + 4);
+    resetG(doc);
   }
 
-  return (
-    <>
-      <div className="pdf-snapshot" ref={ref}>
-        {children}
-      </div>
-
-      <button onClick={handleDownload} disabled={!ready} className="btn btn-primary">
-        Download PDF
-      </button>
-    </>
-  );
+  return doc.output('arraybuffer'); // or 'nodebuffer'
 }
-
-Why this helps:
-
-foreignObjectRendering: true + waiting for document.fonts.ready ensures text uses the loaded webfont, not a fallback bitmap that produces Ø=….
-
-scale: 2 and windowWidth give consistent layout/spacing with your site.
-
-
-2) Remove/replace pseudo-element “icons” during capture
-
-Those headers in the PDF contain invisible “icon font” prefixes (Tailwind before: utilities, etc.). When html2canvas rasterizes them, you’re getting Ø=Ü°–style junk. Hide pseudo-icons only for the snapshot subtree:
-
-/* Kill pseudo content inside the snapshot to avoid odd glyphs */
-.pdf-snapshot *::before,
-.pdf-snapshot *::after {
-  content: none !important;
-}
-
-If you want the icons, replace them with inline SVGs or plain Unicode (↑ ↓ ✓) directly in the JSX so html2canvas renders actual characters, not CSS-generated content.
-
-3) Fix the purple accent bar (callouts)
-
-In your site CSS the accent likely uses border-left or a ::before with height: 100%. During rasterization, transforms/rounding can make it run the full column. Make the accent explicitly bound to the card’s padding:
-
-/* Callout card (what shows the long purple line) */
-.pdf-snapshot .callout {
-  position: relative;
-  border: 1px solid #D1D5DB;        /* gray-300 */
-  border-radius: 12px;
-  background: #F0F9FF;              /* blue-50 */
-  box-shadow: none;                  /* shadows rasterize poorly */
-}
-
-/* Replace border-left with a bounded accent bar inside the card */
-.pdf-snapshot .callout::before {
-  content: "";
-  position: absolute;
-  left: 8px;                         /* inside the card */
-  top: 10px;
-  bottom: 10px;                      /* bounded! not 100% */
-  width: 4px;
-  border-radius: 2px;
-  background: #3B82F6;               /* blue-500 */
-}
-
-Then ensure the element that renders those “LIKELY / Budget reduction…” messages has className="callout".
-
-4) Normalize headings/text before render (optional but safe)
-
-If any strings still arrive with odd prefixes, strip them in JSX right before rendering:
-
-const clean = (s = '') =>
-  s.replace(/\u200B/g, '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
-
-<h2 className="text-2xl font-semibold">
-  {clean(titleFromApi)}
-</h2>
 
 
 ---
 
-Optional (rock-solid parity): server render with headless Chrome
+4) Keep it small (size tips)
 
-If you want pixel-perfect PDF without screenshot tricks:
+Use text + shapes (vectors) for everything you can.
 
-Render the same report route on a Puppeteer/Chromium Lambda (e.g., @sparticuz/chromium, puppeteer-core), page.setContent(html) → page.pdf(); or
+If you must add charts, use JPEG with moderate quality, not PNG:
 
-Use Satori/Resvg for charts + pdf-lib for composition.
+// const imgData = canvas.toDataURL('image/jpeg', 0.78);
+// pdf.addImage(imgData, 'JPEG', x, y, w, h);
 
+Avoid embedding large base64 images; prefer small sparklines (vector path).
 
-This avoids html2canvas entirely and uses the browser’s layout engine, but requires a serverless function (Node runtime) and a small amount of setup.
 
 
 ---
 
-Quick checklist to confirm the fix
+Sanity checklist
 
-The headings no longer show Ø=Ü°… or Ø<ßÆ…. 
+Headings no longer show the weird Ø… prefixes.
 
-The callout has a short blue accent inside the card, not a page-tall purple line.
+Quotes/dashes render correctly (You’re, —).
 
-Emoji/unicode arrows render as expected (or are replaced by inline SVG).
+No page-tall purple line—accents are short and inside cards.
 
-The PDF text looks like the website (spacing/weights match your Tailwind styles).
+Deltas: +x.x% / −x.x% / 0.0% (never −0.0%).
+
+CPL/CPA show N/A when denominator is zero.
+
+Confidence text uses levelFromScore(score).
+
+Forecast tables are compact (7 rows + “… more”).
+
+File size stays low (vector text, minimal images).
 
 
-If you paste the relevant parts of PDFGenerator.tsx (the html2canvas call and the JSX for your callout/cards), I’ll drop in exact line edits with your component/prop names.
+If you want, paste the first ~40 lines of your current generate-pdf-report.ts and one section block; I’ll splice these edits into your exact file layout so you can drop it in verbatim.
+

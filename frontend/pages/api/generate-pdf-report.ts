@@ -86,11 +86,37 @@ function registerNotoSans(doc: jsPDF) {
  * @param value - Text to sanitize (may be undefined)
  * @returns Clean, PDF-safe text string
  */
+const HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+function decodeHtmlEntities(input: string): string {
+  return input.replace(/&(#\d+|#x[a-f0-9]+|[a-z]+);/gi, (_match, entity) => {
+    if (entity[0] === "#") {
+      const code =
+        entity[1] === "x" || entity[1] === "X"
+          ? parseInt(entity.slice(2), 16)
+          : parseInt(entity.slice(1), 10);
+      if (Number.isFinite(code)) {
+        return String.fromCodePoint(code);
+      }
+      return "";
+    }
+    const key = entity.toLowerCase();
+    return HTML_ENTITIES[key] ?? `&${entity};`;
+  });
+}
+
 function sanitizeText(value: string | undefined | null): string {
   if (!value) return "";
 
   // Step 1: Normalize Unicode to composed form (NFC) for consistent rendering
-  let cleaned = value.normalize("NFC");
+  let cleaned = decodeHtmlEntities(value).normalize("NFC");
 
   // Step 2: Fix common encoding corruption FIRST (before other operations)
   // These patterns appear when UTF-8 is decoded as Latin-1 then re-encoded as UTF-8
@@ -123,7 +149,10 @@ function sanitizeText(value: string | undefined | null): string {
     .replace(/\[([^\]]+)\]\([^\)]+\)/g, "$1"); // Links [text](url) - XSS prevention
 
   // Step 5: Final whitespace normalization
-  return cleaned.replace(/\s+/g, " ").trim();
+  cleaned = cleaned.replace(/\s+/g, " ").trim();
+
+  // Remove stray punctuation prefixes introduced by encoding bugs
+  return cleaned.replace(/^[^\p{L}\p{N}]+/u, "").trim();
 }
 
 // Alias for backward compatibility
@@ -184,6 +213,21 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
     return y;
   }
 
+  const normalizeZero = (value: number, epsilon = 1e-6) =>
+    Math.abs(value) < epsilon ? 0 : value;
+
+  const formatChange = (value: number | null | undefined): { label: string; numeric: number | null } => {
+    if (value === null || value === undefined || !Number.isFinite(value)) {
+      return { label: "—", numeric: null };
+    }
+    const normalized = normalizeZero(value);
+    if (normalized === 0) {
+      return { label: "0.0%", numeric: 0 };
+    }
+    const sign = normalized > 0 ? "+" : "";
+    return { label: `${sign}${normalized.toFixed(1)}%`, numeric: normalized };
+  };
+
   y = sectionHeader(doc, "Key Performance Metrics", y, {
     subtitle: "Current vs previous period with direction of travel",
   });
@@ -193,13 +237,13 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
       metric.pct_change === null || metric.pct_change === undefined
         ? null
         : metric.pct_change;
+    const changeFormatting = formatChange(change);
     return {
       metric: metric.label,
       current: formatMetricValue(metric.label, metric.current),
       previous: formatMetricValue(metric.label, metric.previous),
-      changeLabel:
-        change === null ? "—" : `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`,
-      changeValue: change,
+      changeLabel: changeFormatting.label,
+      changeValue: changeFormatting.numeric,
       trend: metric.trend_direction ?? "flat",
     };
   });

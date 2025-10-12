@@ -15,6 +15,7 @@ export const COLORS = {
   good: [16, 185, 129] as [number, number, number],
   bad: [239, 68, 68] as [number, number, number],
   warning: [217, 119, 6] as [number, number, number],
+  info: [59, 130, 246] as [number, number, number],
 };
 
 export const FONTS = {
@@ -26,7 +27,7 @@ export const FONTS = {
 };
 
 export const BACKGROUNDS = {
-  info: [237, 245, 255] as [number, number, number],
+  info: [240, 249, 255] as [number, number, number],
   neutral: [249, 250, 251] as [number, number, number],
   accent: [237, 233, 254] as [number, number, number],
 };
@@ -220,6 +221,32 @@ interface CalloutOptions {
   borderColor?: [number, number, number];
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+function decodeHtmlEntities(input: string): string {
+  return input.replace(/&(#\d+|#x[a-f0-9]+|[a-z]+);/gi, (_match, entity) => {
+    if (entity[0] === "#") {
+      const code =
+        entity[1] === "x" || entity[1] === "X"
+          ? parseInt(entity.slice(2), 16)
+          : parseInt(entity.slice(1), 10);
+      if (Number.isFinite(code)) {
+        return String.fromCodePoint(code);
+      }
+      return "";
+    }
+    const key = entity.toLowerCase();
+    return HTML_ENTITIES[key] ?? `&${entity};`;
+  });
+}
+
 /**
  * Sanitize text for safe PDF rendering
  * Lightweight version for performance-critical paths (tables, callouts)
@@ -231,7 +258,7 @@ function sanitizePdfText(text: string): string {
   if (!text) return "";
 
   // Normalize Unicode first for consistent rendering
-  let cleaned = text.normalize("NFC");
+  let cleaned = decodeHtmlEntities(text).normalize("NFC");
 
   // Fix encoding corruption (UTF-8 decoded as Latin-1)
   cleaned = cleaned
@@ -253,7 +280,9 @@ function sanitizePdfText(text: string): string {
     .replace(/[\r\n\t]+/g, " ");
 
   // Normalize whitespace
-  return cleaned.replace(/\s+/g, " ").trim();
+  cleaned = cleaned.replace(/\s+/g, " ").trim();
+
+  return cleaned.replace(/^[^\p{L}\p{N}]+/u, "").trim();
 }
 
 export function renderCallout(
@@ -268,7 +297,7 @@ export function renderCallout(
     bullets = [],
     footnote,
     background = BACKGROUNDS.info,
-    borderColor = COLORS.primary,
+    borderColor = COLORS.info,
   } = options;
 
   const contentWidth = PAGE.width - PAGE.marginX * 2 - 12;
@@ -295,24 +324,31 @@ export function renderCallout(
   y = addPageIfNeeded(doc, y, totalHeight);
 
   doc.setFillColor(...background);
-  doc.setDrawColor(...borderColor);
+  doc.setDrawColor(...COLORS.light);
   doc.roundedRect(PAGE.marginX, y, PAGE.width - PAGE.marginX * 2, totalHeight, 4, 4, "FD");
+
+  // Accent bar
+  doc.setDrawColor(...borderColor);
+  doc.setLineWidth(2.5);
+  doc.line(PAGE.marginX + 4, y + 6, PAGE.marginX + 4, y + totalHeight - 6);
+  doc.setLineWidth(0.2);
+  doc.setDrawColor(...COLORS.light);
 
   let cursorY = y + 10;
   setFont(doc, FONTS.h3, "bold");
-  doc.text(titleLines, PAGE.marginX + 6, cursorY);
+  doc.text(titleLines, PAGE.marginX + 10, cursorY);
   cursorY += titleLines.length * lineHeight + 2;
 
   setFont(doc, FONTS.body);
   if (bodyLines.length) {
-    doc.text(bodyLines, PAGE.marginX + 6, cursorY);
+    doc.text(bodyLines, PAGE.marginX + 10, cursorY);
     cursorY += bodyLines.length * lineHeight + 2;
   }
 
   if (sanitizedBullets.length) {
     sanitizedBullets.forEach(item => {
       const lines = doc.splitTextToSize(`• ${item}`, contentWidth);
-      doc.text(lines, PAGE.marginX + 6, cursorY);
+      doc.text(lines, PAGE.marginX + 10, cursorY);
       cursorY += lines.length * lineHeight;
     });
   }
@@ -320,7 +356,7 @@ export function renderCallout(
   if (footnoteLines.length) {
     setFont(doc, FONTS.small);
     doc.setTextColor(...COLORS.muted);
-    doc.text(footnoteLines, PAGE.marginX + 6, cursorY + 2);
+    doc.text(footnoteLines, PAGE.marginX + 10, cursorY + 2);
     doc.setTextColor(...COLORS.text);
     cursorY += footnoteLines.length * (lineHeight - 1) + 4;
   }
