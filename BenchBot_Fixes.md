@@ -1,6 +1,7 @@
 ## Implementation log — 2025-02-14
 
 - ♻️ Reordered the “Full Report” markdown panel directly beneath the export buttons and autofocus the PDF download button so the viewport starts at the top of the results section.
+- ♻️ Swapped the client download back to the `/api/generate-pdf-report` route so PDFs use the jsPDF layout engine (fonts & sanitization preserved; no html2canvas rasterization).
 - ✅ Embedded `Noto Sans PDF` (regular + bold) under `frontend/public/fonts/` and registered the faces in `frontend/styles/globals.css`.
 - ✅ Added `.pdf-snapshot` utilities plus pseudo-element suppression and bounded callout accents so html2canvas captures clean glyphs.
 - ✅ Rebuilt `frontend/components/PDFGenerator.tsx` to wait for `document.fonts`, clone the `[data-pdf-root]` subtree, hide `[data-pdf-exclude]` controls, and generate multi-page A4 PDFs with slugged filenames.

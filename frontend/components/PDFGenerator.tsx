@@ -1,7 +1,7 @@
 /* eslint-disable no-alert */
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { ClientReportV2 } from "../lib/report-dto";
 
 interface PDFGeneratorProps {
@@ -9,18 +9,6 @@ interface PDFGeneratorProps {
   onGenerate?: (pdfBlob: Blob) => void;
   className?: string;
 }
-
-const FONT_DESCRIPTORS = [
-  '400 16px "Noto Sans PDF"',
-  '700 16px "Noto Sans PDF"',
-];
-
-const WAIT_BEFORE_CAPTURE_MS = 150;
-
-const wait = (ms: number) =>
-  new Promise<void>(resolve => {
-    setTimeout(resolve, ms);
-  });
 
 export const sanitizeFilePart = (value?: string | null): string => {
   if (!value) return "";
@@ -42,39 +30,17 @@ export const getDownloadFileName = (report: ClientReportV2): string => {
   return `${clientSlug}_${safePeriod}_BenchBot_Report.pdf`;
 };
 
-const ensureFontsReady = async () => {
-  if (typeof document === "undefined" || !document.fonts) return;
-  try {
-    await Promise.all(FONT_DESCRIPTORS.map(descriptor => document.fonts.load(descriptor)));
-    await document.fonts.ready;
-  } catch (error) {
-    console.warn("[PDFGenerator] Failed to preload fonts:", error);
-  }
-};
-
 export default function PDFGenerator({
   report,
   onGenerate,
   className = "",
 }: PDFGeneratorProps) {
-  const buttonRef = React.useRef<HTMLButtonElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    const prepare = async () => {
-      await ensureFontsReady();
-      await wait(WAIT_BEFORE_CAPTURE_MS);
-      if (!cancelled) {
-        setIsReady(true);
-      }
-    };
-
-    prepare();
-    return () => {
-      cancelled = true;
-    };
+    setIsReady(true);
   }, []);
 
   useEffect(() => {
@@ -87,70 +53,49 @@ export default function PDFGenerator({
     if (isGenerating) return;
     if (typeof window === "undefined") return;
 
-    const target = document.querySelector<HTMLElement>("[data-pdf-root]");
-    if (!target) {
-      console.error("[PDFGenerator] Unable to find report content root.");
-      alert("Report content not found. Please refresh and try again.");
-      return;
-    }
-
     try {
       setIsGenerating(true);
-      await ensureFontsReady();
-      await wait(WAIT_BEFORE_CAPTURE_MS);
-
-      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
-        import("html2canvas"),
-        import("jspdf"),
-      ]);
-
-      const canvas = await html2canvas(target, {
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        scale: 2,
-        windowWidth: target.scrollWidth,
-        windowHeight: target.scrollHeight,
-        foreignObjectRendering: true,
-        logging: false,
-        onclone: clonedDocument => {
-          const cloneRoot = clonedDocument.querySelector<HTMLElement>("[data-pdf-root]");
-          if (!cloneRoot) return;
-          cloneRoot.classList.add("pdf-snapshot");
-          cloneRoot
-            .querySelectorAll<HTMLElement>("[data-pdf-exclude]")
-            .forEach(element => {
-              element.style.setProperty("display", "none", "important");
-            });
+      const response = await fetch("/api/generate-pdf-report", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({ report }),
       });
 
-      const imageData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-      });
-
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pageWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-      let offset = 0;
-      while (offset < imgHeight) {
-        if (offset > 0) {
-          pdf.addPage();
-        }
-        pdf.addImage(imageData, "PNG", 0, -offset, imgWidth, imgHeight);
-        offset += pageHeight;
+      if (!response.ok) {
+        throw new Error(`PDF generation failed (${response.status})`);
       }
 
-      const blob = pdf.output("blob");
+      const payload = await response.json();
+      if (!payload?.pdf) {
+        throw new Error("PDF payload missing");
+      }
+
+      const binary = atob(payload.pdf);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      const blob = new Blob([bytes], { type: "application/pdf" });
       if (onGenerate) {
         onGenerate(blob);
       }
 
-      pdf.save(getDownloadFileName(report));
+      const downloadName =
+        typeof payload.filename === "string" && payload.filename.length > 0
+          ? payload.filename
+          : getDownloadFileName(report);
+
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = downloadName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
     } catch (error) {
       console.error("[PDFGenerator] PDF generation failed:", error);
       alert("Failed to generate PDF. Please try again.");
