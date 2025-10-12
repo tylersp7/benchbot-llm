@@ -236,7 +236,7 @@ function sanitizePdfText(text: string): string {
   // Fix encoding corruption (UTF-8 decoded as Latin-1)
   cleaned = cleaned
     .replace(/â€"/g, "—")
-    .replace(/â€"/g, "–")
+    .replace(/â€“/g, "–")
     .replace(/â€™/g, "'")
     .replace(/â€œ/g, '"')
     .replace(/â€/g, '"')

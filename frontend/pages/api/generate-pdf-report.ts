@@ -31,7 +31,7 @@ const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-norma
 const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
 const FONT_REGULAR_FALLBACK = "next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf";
 
-let cachedFonts: { regular?: string; bold?: string } = {};
+const cachedFonts: { regular?: string; bold?: string } = {};
 
 function registerNotoSans(doc: jsPDF) {
   if (!cachedFonts.regular) {
@@ -82,7 +82,7 @@ function sanitizeText(value: string | undefined | null): string {
   // These patterns appear when UTF-8 is decoded as Latin-1 then re-encoded as UTF-8
   cleaned = cleaned
     .replace(/â€"/g, "—") // Em dash
-    .replace(/â€"/g, "–") // En dash
+    .replace(/â€“/g, "–") // En dash
     .replace(/â€™/g, "'") // Right single quote
     .replace(/â€œ/g, '"') // Left double quote
     .replace(/â€/g, '"') // Right double quote
@@ -478,7 +478,7 @@ export async function buildPdfBuffer(report: ClientReportV2): Promise<Buffer> {
   y = renderConfidenceSummary(doc, report, y);
   y = renderDataWarnings(doc, report, y);
   y = renderAnalystNotes(doc, report, y);
-  y = renderMethodology(doc, report, y);
+  renderMethodology(doc, report, y);
 
   applyFooter(doc, report.pdf_meta?.footerTagline);
 

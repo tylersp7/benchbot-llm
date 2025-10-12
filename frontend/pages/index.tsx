@@ -731,11 +731,15 @@ export default function UnifiedHomepage() {
 
         {/* Results Section - Show when report generated */}
         {currentSection === 'results' && reportData && (
-          <div className="mx-auto max-w-7xl space-y-6 p-6">
+          <div
+            className="mx-auto max-w-7xl space-y-6 p-6"
+            data-pdf-root
+          >
             <div className="flex items-center justify-between">
               <h1 className="text-2xl font-bold">📊 Report Results</h1>
               <button
                 onClick={() => setCurrentSection('upload')}
+                data-pdf-exclude
                 className="text-sm text-gray-600 hover:text-gray-900"
               >
                 ← New Report
@@ -743,7 +747,10 @@ export default function UnifiedHomepage() {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4">
+            <div
+              className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4"
+              data-pdf-exclude
+            >
               <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
               <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
               <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
