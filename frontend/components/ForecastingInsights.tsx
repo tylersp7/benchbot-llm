@@ -20,6 +20,12 @@ import {
   IndustryBenchmark,
   ForecastInsight,
 } from "../lib/forecasting";
+import { AccuracyChip } from "./AccuracyChip";
+import { ConfidenceBadge } from "./ConfidenceBadge";
+import {
+  ForecastAccuracySummary,
+  ConfidenceCalibration,
+} from "../lib/forecast-accuracy-types";
 
 interface ForecastingInsightsProps {
   forecastingData: ForecastingResult;
@@ -82,100 +88,128 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
     }
   };
 
-  const renderTrendProjections = () => (
-    <div className="space-y-6">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-gray-900">
-          Trend Projections
-        </h3>
-        <div
-          className={`rounded-full border px-3 py-1 text-sm font-medium ${
-            forecastingData.overall_trend === "positive"
-              ? "border-green-200 bg-green-50 text-green-600"
-              : forecastingData.overall_trend === "negative"
-                ? "border-red-200 bg-red-50 text-red-600"
-                : "border-gray-200 bg-gray-50 text-gray-600"
-          }`}
-        >
-          Overall Trend: {forecastingData.overall_trend}
+  const renderTrendProjections = () => {
+    // Get accuracy summaries from forecasting data (if available)
+    const accuracySummaries: Record<string, ForecastAccuracySummary> =
+      (forecastingData as any).accuracy_summaries || {};
+
+    return (
+      <div className="space-y-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-gray-900">
+            Trend Projections
+          </h3>
+          <div
+            className={`rounded-full border px-3 py-1 text-sm font-medium ${
+              forecastingData.overall_trend === "positive"
+                ? "border-green-200 bg-green-50 text-green-600"
+                : forecastingData.overall_trend === "negative"
+                  ? "border-red-200 bg-red-50 text-red-600"
+                  : "border-gray-200 bg-gray-50 text-gray-600"
+            }`}
+          >
+            Overall Trend: {forecastingData.overall_trend}
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {forecastingData.trend_projections.map((projection, index) => {
+            // Extract accuracy data for this projection
+            const metricName = projection.metric_name.toLowerCase();
+            const horizonMatch = projection.period.match(/(\d+)_day/);
+            const horizonDays = horizonMatch ? parseInt(horizonMatch[1], 10) : null;
+            const accuracyKey = horizonDays
+              ? `${metricName}_${horizonDays}`
+              : null;
+            const accuracySummary = accuracyKey
+              ? accuracySummaries[accuracyKey]
+              : null;
+            const confidenceCal = (projection as any)
+              .confidenceCal as ConfidenceCalibration | undefined;
+
+            return (
+              <div
+                key={index}
+                className="rounded-lg border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md"
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <h4 className="font-medium text-gray-900">
+                    {projection.metric_name}
+                  </h4>
+                  <span className="text-2xl">
+                    {getTrendIcon(projection.trend_direction)}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Period:</span>
+                    <span className="font-medium">
+                      {projection.period.replace("_", "-")}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Growth Rate:</span>
+                    <span
+                      className={`font-medium ${
+                        projection.growth_rate > 0
+                          ? "text-green-600"
+                          : projection.growth_rate < 0
+                            ? "text-red-600"
+                            : "text-gray-600"
+                      }`}
+                    >
+                      {projection.growth_rate > 0 ? "+" : ""}
+                      {projection.growth_rate.toFixed(1)}%
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Confidence:</span>
+                    <ConfidenceBadge
+                      confidence={projection.confidence}
+                      confidenceCal={confidenceCal}
+                    />
+                  </div>
+
+                  {/* Show accuracy chip if available */}
+                  {accuracySummary && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Accuracy:</span>
+                      <AccuracyChip accuracySummary={accuracySummary} />
+                    </div>
+                  )}
+
+                  <div className="text-sm text-gray-500">
+                    <span>Method: {projection.method.replace("_", " ")}</span>
+                  </div>
+
+                  {projection.projected_values.length > 0 && (
+                    <div className="mt-3 border-t border-gray-100 pt-3">
+                      <div className="mb-1 text-xs text-gray-500">
+                        Projected Values:
+                      </div>
+                      <div className="flex space-x-2">
+                        {projection.projected_values.slice(0, 3).map((value, i) => (
+                          <span
+                            key={i}
+                            className="text-sm font-medium text-gray-700"
+                          >
+                            {typeof value === "number" ? value.toFixed(2) : value}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {forecastingData.trend_projections.map((projection, index) => (
-          <div
-            key={index}
-            className="rounded-lg border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md"
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h4 className="font-medium text-gray-900">
-                {projection.metric_name}
-              </h4>
-              <span className="text-2xl">
-                {getTrendIcon(projection.trend_direction)}
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Period:</span>
-                <span className="font-medium">
-                  {projection.period.replace("_", "-")}
-                </span>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Growth Rate:</span>
-                <span
-                  className={`font-medium ${
-                    projection.growth_rate > 0
-                      ? "text-green-600"
-                      : projection.growth_rate < 0
-                        ? "text-red-600"
-                        : "text-gray-600"
-                  }`}
-                >
-                  {projection.growth_rate > 0 ? "+" : ""}
-                  {projection.growth_rate.toFixed(1)}%
-                </span>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Confidence:</span>
-                <span
-                  className={`rounded border px-2 py-1 text-xs font-medium ${getConfidenceColor(projection.confidence)}`}
-                >
-                  {getConfidenceLabel(projection.confidence)}
-                </span>
-              </div>
-
-              <div className="text-sm text-gray-500">
-                <span>Method: {projection.method.replace("_", " ")}</span>
-              </div>
-
-              {projection.projected_values.length > 0 && (
-                <div className="mt-3 border-t border-gray-100 pt-3">
-                  <div className="mb-1 text-xs text-gray-500">
-                    Projected Values:
-                  </div>
-                  <div className="flex space-x-2">
-                    {projection.projected_values.slice(0, 3).map((value, i) => (
-                      <span
-                        key={i}
-                        className="text-sm font-medium text-gray-700"
-                      >
-                        {typeof value === "number" ? value.toFixed(2) : value}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+    );
+  };
 
   const renderBenchmarks = () => (
     <div className="space-y-6">
@@ -293,11 +327,7 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
                 <div className="mb-2 flex items-center justify-between">
                   <h4 className="font-medium text-gray-900">{insight.title}</h4>
                   <div className="flex items-center space-x-2">
-                    <span
-                      className={`rounded border px-2 py-1 text-xs font-medium ${getConfidenceColor(insight.confidence)}`}
-                    >
-                      {getConfidenceLabel(insight.confidence)}
-                    </span>
+                    <ConfidenceBadge confidence={insight.confidence} />
                     <span className="rounded border border-gray-200 bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700">
                       {insight.time_horizon.replace("_", " ")}
                     </span>
