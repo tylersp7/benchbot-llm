@@ -140,6 +140,116 @@ def function_name(params):
 4. Leave clear handoff notes for next session
 
 
+## BenchBot-Specific Sub-Agents
+
+### When to Use Specialized Sub-Agents
+
+The BenchBot project has 3 specialized sub-agents configured in `.claude/agents/`. Use these proactively for specific workflows:
+
+#### 1. benchbot-context-curator
+**Purpose**: Knowledge librarian and pre-work briefing specialist
+**Use When**:
+- Starting a new feature or change (get situational awareness)
+- Need to understand current system state and recent changes
+- Looking for specific documentation or past decisions
+- Need to identify which files/modules will be affected by a change
+
+**Capabilities**:
+- Parses `PROJECT_STATE.md`, `SESSION_SUMMARY.md`, `ARCHITECTURE.md`, `docs/AGENT_NOTES.md`
+- Tracks security/performance alerts from audit reports
+- Cross-links relevant documentation, scripts, and assets
+- Provides concise briefings with file references and recommended next steps
+
+**Example Usage**:
+```
+Before implementing forecast accuracy tracking UI:
+1. Launch benchbot-context-curator
+2. Request briefing on forecasting system and UI patterns
+3. Get list of affected components and documentation to update
+4. Receive recommendation to handoff to benchbot-frontend-specialist
+```
+
+#### 2. benchbot-frontend-specialist
+**Purpose**: Feature delivery specialist for Next.js frontend
+**Use When**:
+- Implementing new UI components or pages
+- Modifying existing React components
+- Working on Tailwind styling or responsive design
+- Adding new API routes in `pages/api/`
+- Need to maintain UX consistency with established patterns
+
+**Capabilities**:
+- Follows component patterns from `ARCHITECTURE.md` and `frontend/DEV_QUICKSTART.md`
+- Maintains naming conventions (PascalCase components, camelCase utilities)
+- Creates/updates associated tests under `frontend/__tests__/`
+- Runs quality checks (`npm run lint`, `npm run type-check`, `npm run test:unit`)
+- Documents work in `frontend/SESSION_SUMMARY.md`
+
+**Example Usage**:
+```
+When adding AccuracyChip and ConfidenceBadge components:
+1. Launch benchbot-frontend-specialist
+2. Provide component specifications and design requirements
+3. Agent creates components following project patterns
+4. Agent updates tests and runs quality checks
+5. Agent hands off to benchbot-quality-ops for validation
+```
+
+#### 3. benchbot-quality-ops
+**Purpose**: Testing, CI, and release guardrails enforcer
+**Use When**:
+- Ready to commit changes (pre-commit validation)
+- Need comprehensive test suite execution
+- Running security audits or performance checks
+- Verifying documentation completeness
+- Certifying deployment readiness
+
+**Capabilities**:
+- Executes test suites (unit, integration, e2e, performance, security)
+- Runs `npm run test:all`, `npm run test:ci`, `npm run security:audit`
+- Monitors security/performance reports
+- Verifies documentation updates align with `CLAUDE.md` mandates
+- Produces deployment certification with risk assessment
+
+**Example Usage**:
+```
+Before committing security fixes:
+1. Launch benchbot-quality-ops
+2. Request comprehensive validation of changes
+3. Agent runs all test suites and security audits
+4. Agent verifies documentation completeness
+5. Agent provides go/no-go decision for deployment
+```
+
+### Recommended Agent Workflow
+
+**For Large Features** (like forecast accuracy tracking):
+1. **benchbot-context-curator** → Get system overview and identify affected areas
+2. **benchbot-frontend-specialist** → Implement frontend components and API routes
+3. **benchbot-quality-ops** → Validate, test, and certify for deployment
+4. **code-reviewer** (built-in) → Security and performance review before final commit
+
+**For Bug Fixes or Small Changes**:
+1. **benchbot-context-curator** → Understand current behavior and locate issue
+2. Direct implementation (or **benchbot-frontend-specialist** if UI-focused)
+3. **benchbot-quality-ops** → Quick validation before commit
+
+**For Documentation Updates**:
+1. **benchbot-context-curator** → Identify what needs updating
+2. Direct documentation edits
+3. **benchbot-quality-ops** → Verify completeness
+
+### Integration with Mandatory Checklist
+
+The sub-agents complement (but don't replace) the mandatory pre-commit checklist:
+
+**Step 6** (Code Review): Use **code-reviewer** agent for security/performance analysis
+**Step 7** (Tests): Use **benchbot-quality-ops** for comprehensive test execution
+**Step 8** (Documentation): Use **benchbot-context-curator** to verify completeness
+
+**Note**: Always run the built-in **code-reviewer** agent before commits for security validation.
+
+
 ## Project Overview
 
 BenchBot is a comprehensive business intelligence platform that converts CSV marketing reports into AI-generated strategic insights, forecasting projections, and professional PDF reports. The application uses a unified architecture:
