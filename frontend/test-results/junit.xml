@@ -1,29 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="10" failures="0" errors="0" time="1.234">
-  <testsuite name="pdf-layout helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-11T08:29:04" time="0.488" tests="4">
-    <testcase classname="pdf-layout helpers" name="draws header band without throwing" time="0.022">
+<testsuites name="jest tests" tests="31" failures="1" errors="0" time="3.882">
+  <testsuite name="CSV Export with Reliability Features" errors="0" failures="1" skipped="0" timestamp="2025-10-14T06:34:40" time="2.102" tests="14">
+    <testcase classname="CSV Export with Reliability Features › buildMetaRows with reliability config" name="should include reliability config columns in meta CSV" time="0.008">
     </testcase>
-    <testcase classname="pdf-layout helpers" name="applies footer across pages" time="0.004">
+    <testcase classname="CSV Export with Reliability Features › buildMetaRows with reliability config" name="should handle missing reliability config gracefully" time="0.001">
     </testcase>
-    <testcase classname="pdf-layout helpers" name="renders tables with automatic pagination" time="0.018">
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should include reliability columns in KPI CSV" time="0.001">
     </testcase>
-    <testcase classname="pdf-layout helpers" name="renders bullet lists with wrapping" time="0.002">
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability flag as true/false string" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability codes and levels with pipe delimiter" time="0.005">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability minSampleNote" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should handle metrics without reliability data" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should include reliability columns in forecast CSV" time="0.006">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should export forecast reliability data correctly" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should handle forecasts without reliability data" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › All reliability warning codes in CSV" name="should handle all 8 reliability warning codes" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › CSV formatting with special characters" name="should properly escape reliability messages with special characters" time="0.002">
+      <failure>Error: expect(received).toContain(expected) // indexOf
+
+Expected substring: &quot;—&quot;
+Received string:    &quot;report_id,metric,current_value,previous_value,change_fraction,trend,confidence_score,confidence_level,factors_volume,factors_stability,factors_recency,factors_anomalies,factors_backtest_quality,factors_forecast_agreement,reliability_flag,reliability_codes,reliability_levels,reliability_note
+,CVR,0.04,0.035,,flat,,,,,,,,,false,LOW_CLICKS,caution,\&quot;Wait for ≥200 clicks, then review CVR stability.\&quot;
+&quot;
+    at Object.toContain (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/csv-export.test.ts:519:25)
+    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
+    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
+    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › CSV formatting with special characters" name="should properly escape pipe characters if present" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › Integration tests" name="should export complete report with all reliability features" time="0.001">
     </testcase>
   </testsuite>
-  <testsuite name="API /generate-pdf-report" errors="0" failures="0" skipped="0" timestamp="2025-10-11T08:29:05" time="0.162" tests="2">
-    <testcase classname="API /generate-pdf-report" name="returns base64 PDF when valid report is provided" time="0.058">
+  <testsuite name="adaptReportToV2" errors="0" failures="0" skipped="0" timestamp="2025-10-14T06:34:40" time="2.2" tests="17">
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should adapt a minimal report correctly" time="0.004">
     </testcase>
-    <testcase classname="API /generate-pdf-report" name="rejects requests without report payload" time="0">
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should handle camelCase and snake_case field names" time="0">
     </testcase>
-  </testsuite>
-  <testsuite name="API /sample-report" errors="0" failures="0" skipped="0" timestamp="2025-10-11T08:29:04" time="0.664" tests="4">
-    <testcase classname="API /sample-report" name="returns deterministic sample report JSON" time="0.009">
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should generate client_slug from client_name" time="0.001">
     </testcase>
-    <testcase classname="API /sample-report.pdf" name="returns sample PDF buffer via API" time="0.092">
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map metric_reliability to individual metrics" time="0.001">
     </testcase>
-    <testcase classname="API /sample-report.pdf" name="generates a non-empty sample PDF buffer" time="0.03">
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should handle nested reliability object structure" time="0">
     </testcase>
-    <testcase classname="API /sample-report.xlsx" name="returns sample Excel buffer via API" time="0.003">
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map globalWarnings correctly" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map global_warnings with snake_case" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map reliabilityConfig correctly" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map reliability_config with snake_case" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Comprehensive reliability integration" name="should handle complete reliability data structure" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Comprehensive reliability integration" name="should handle all reliability warning codes" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Confidence and methodology integration" name="should preserve confidence data with reliability" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Forecasting integration with reliability" name="should include reliability data in forecast DTOs" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle empty high_level array" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle missing metric_reliability" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle undefined globalWarnings" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle undefined reliabilityConfig" time="0">
     </testcase>
   </testsuite>
 </testsuites>

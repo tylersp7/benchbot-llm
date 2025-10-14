@@ -5,6 +5,7 @@ import Papa from "papaparse";
 import OpenAI from "openai";
 import crypto from "crypto";
 import { ForecastingService, ForecastingResult } from "../../lib/forecasting";
+import type { MetricReliability, ReliabilityWarning } from "../../lib/report-dto";
 import { cacheManager, CacheKeyGenerator, CACHE_CONFIG } from "../../lib/cache-manager";
 
 // Disable body parsing for file uploads
@@ -93,6 +94,7 @@ interface MetricDelta {
   confidence_anomaly_penalty?: number;
   confidence_backtest_quality?: number;
   confidence_forecast_agreement?: number;
+  reliability?: MetricReliability;
 }
 
 interface DataWarning {
@@ -191,6 +193,9 @@ interface ClientReport {
   interpretation: string;
   spend_change_analysis: SpendChangeReason[];
   data_warnings: DataWarning[];
+  metric_reliability?: Record<string, MetricReliability>;
+  global_warnings?: ReliabilityWarning[];
+  reliability_config?: ReliabilityConfig;
   analyst_notes?: string;
   // NEW: Forecasting features
   business_type?: string;
@@ -499,6 +504,23 @@ interface PreprocessDiagnostics {
   anomalyDates: Record<string, string[]>;
 }
 
+export interface ReliabilityConfig {
+  minClicks: number;
+  minConversions: number;
+  minWindowDays: number;
+}
+
+export const DEFAULT_RELIABILITY_CONFIG: ReliabilityConfig = {
+  minClicks: 200,
+  minConversions: 5,
+  minWindowDays: 7,
+};
+
+interface ReliabilityAssessment {
+  metrics: Record<string, MetricReliability>;
+  globalWarnings: ReliabilityWarning[];
+}
+
 const DAILY_NUMERIC_KEYS: Array<keyof DailyAggregatedRow> = [
   "Spend",
   "Impressions",
@@ -621,6 +643,258 @@ function preprocessDailyData(
   return {
     processedDaily,
     diagnostics: { winsorBounds, anomalyDates },
+  };
+}
+
+function calculateLookbackDays(daily: DailyAggregatedRow[]): number {
+  if (daily.length === 0) return 0;
+  const first = new Date(`${daily[0].Date}T00:00:00Z`);
+  const last = new Date(`${daily[daily.length - 1].Date}T00:00:00Z`);
+  const diffMs = last.getTime() - first.getTime();
+  if (diffMs < 0) return 0;
+  return Math.floor(diffMs / (24 * 60 * 60 * 1000)) + 1;
+}
+
+function countMissingDays(daily: DailyAggregatedRow[]): number {
+  if (daily.length === 0) return 0;
+  const seen = new Set(daily.map(row => row.Date));
+  let missing = 0;
+  const cursor = new Date(`${daily[0].Date}T00:00:00Z`);
+  const end = new Date(`${daily[daily.length - 1].Date}T00:00:00Z`);
+
+  while (cursor <= end) {
+    const key = cursor.toISOString().slice(0, 10);
+    if (!seen.has(key)) {
+      missing += 1;
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  return missing;
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 0) {
+    return (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+  return sorted[mid];
+}
+
+function medianAbsoluteDeviation(values: number[]): number {
+  if (values.length === 0) return 0;
+  const med = median(values);
+  const deviations = values.map(value => Math.abs(value - med));
+  return median(deviations);
+}
+
+function rollingStd(values: number[], windowSize: number): number[] {
+  if (values.length < windowSize) return [];
+  const stds: number[] = [];
+  for (let end = windowSize; end <= values.length; end += 1) {
+    const slice = values.slice(end - windowSize, end);
+    const mean = slice.reduce((sum, value) => sum + value, 0) / slice.length;
+    const variance =
+      slice.reduce((sum, value) => sum + (value - mean) ** 2, 0) / slice.length;
+    stds.push(Math.sqrt(variance));
+  }
+  return stds;
+}
+
+function detectOutlierVariance(series: number[]): boolean {
+  const cleaned = series.filter(value => Number.isFinite(value) && !Number.isNaN(value));
+  if (cleaned.length < 5) return false;
+
+  const mad = medianAbsoluteDeviation(cleaned);
+  if (mad > 0) {
+    const med = median(cleaned);
+    const latest = cleaned[cleaned.length - 1];
+    const deviation = Math.abs(latest - med);
+    if (deviation > 3 * mad) {
+      return true;
+    }
+  }
+
+  const windowSize = Math.min(7, cleaned.length);
+  const stds = rollingStd(cleaned, windowSize);
+  if (stds.length >= 2) {
+    const medStd = median(stds);
+    const latestStd = stds[stds.length - 1];
+    if (medStd > 0 && latestStd > medStd * 3) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function createReliabilityWarning(
+  code: ReliabilityWarning["code"],
+  level: ReliabilityWarning["level"],
+  message: string,
+  details?: Record<string, unknown>
+): ReliabilityWarning {
+  const warning: ReliabilityWarning = { code, level, message };
+  if (details && Object.keys(details).length > 0) {
+    warning.details = details;
+  }
+  return warning;
+}
+
+function dedupeWarnings(warnings: ReliabilityWarning[]): ReliabilityWarning[] {
+  const seen = new Set<string>();
+  const result: ReliabilityWarning[] = [];
+  warnings.forEach(warning => {
+    const key = `${warning.code}:${warning.message}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(warning);
+    }
+  });
+  return result;
+}
+
+export function assessReliability(
+  totals: Record<string, number>,
+  daily: DailyAggregatedRow[],
+  dataWarnings: DataWarning[],
+  config: ReliabilityConfig,
+  externalEvents: string[] = []
+): ReliabilityAssessment {
+  const lookbackDays = calculateLookbackDays(daily);
+  const missingDays = countMissingDays(daily);
+  const clicks = totals.Clicks ?? 0;
+  const conversions = totals.Conversions ?? 0;
+  const leads = totals.Leads ?? 0;
+
+  const ctrSeries = daily.map(row => row.CTR);
+  const cvrSeries = daily.map(row => row.CVR);
+  const ctrVariance = detectOutlierVariance(ctrSeries);
+  const cvrVariance = detectOutlierVariance(cvrSeries);
+
+  const hasTrackingSuspect = dataWarnings.some(warning => warning.type === "tracking_issue");
+
+  const baseWarnings: ReliabilityWarning[] = [];
+  const globalWarnings: ReliabilityWarning[] = [];
+
+  if (lookbackDays > 0 && lookbackDays < config.minWindowDays) {
+    const warning = createReliabilityWarning(
+      "SHORT_WINDOW",
+      "info",
+      "Short analysis window — results may be noisy.",
+      { lookbackDays }
+    );
+    baseWarnings.push(warning);
+    globalWarnings.push(warning);
+  }
+
+  if (missingDays > 1) {
+    const warning = createReliabilityWarning(
+      "DATA_GAP",
+      "caution",
+      `Missing ${missingDays} day(s) — trend may be distorted.`,
+      { missingDays }
+    );
+    baseWarnings.push(warning);
+    globalWarnings.push(warning);
+  }
+
+  if (externalEvents.length > 0) {
+    const warning = createReliabilityWarning(
+      "EXTERNAL_EVENT",
+      "info",
+      "Performance may be affected by external events this period.",
+      { events: externalEvents }
+    );
+    baseWarnings.push(warning);
+    globalWarnings.push(warning);
+  }
+
+  if (hasTrackingSuspect) {
+    const warning = createReliabilityWarning(
+      "TRACKING_SUSPECT",
+      "critical",
+      "Tracking anomaly detected — verify pixel/UTM setup."
+    );
+    baseWarnings.push(warning);
+    globalWarnings.push(warning);
+  }
+
+  const metricsToAssess = ["CTR", "CVR", "CPL", "CPC", "CPM", "Leads", "Conversions", "Spend"];
+  const metrics: Record<string, MetricReliability> = {};
+
+  metricsToAssess.forEach(metric => {
+    const reasons: ReliabilityWarning[] = baseWarnings.map(warning => ({ ...warning }));
+    let minSampleNote: string | undefined;
+
+    if (["CTR", "CVR", "CPC"].includes(metric) && clicks < config.minClicks) {
+      reasons.push(
+        createReliabilityWarning(
+          "LOW_CLICKS",
+          "caution",
+          `Only ${Math.round(clicks)} clicks — wait for ≥${config.minClicks} for reliable conversion data.`,
+          { clicks, minClicks: config.minClicks }
+        )
+      );
+      if (metric === "CVR") {
+        minSampleNote = `Wait for ≥${config.minClicks} clicks for stable CVR.`;
+      }
+    }
+
+    if (["CVR", "CPL"].includes(metric) && conversions < config.minConversions) {
+      reasons.push(
+        createReliabilityWarning(
+          "LOW_CONVERSIONS",
+          "caution",
+          `Too few conversions (<${config.minConversions}) to estimate CVR/CPL reliably.`,
+          { conversions }
+        )
+      );
+      if (!minSampleNote && metric === "CPL") {
+        minSampleNote = `Need ≥${config.minConversions} conversions for dependable CPL.`;
+      }
+    }
+
+    if (metric === "CPL" && leads === 0) {
+      reasons.push(
+        createReliabilityWarning("NO_LEADS", "critical", "Gathering data — no leads recorded yet.")
+      );
+      minSampleNote = `Capture at least one lead to unlock CPL.`;
+    }
+
+    if (metric === "CTR" && ctrVariance) {
+      reasons.push(
+        createReliabilityWarning(
+          "OUTLIER_VARIANCE",
+          "caution",
+          "Unusual fluctuation — possible tracking error or external factor."
+        )
+      );
+    }
+
+    if (metric === "CVR" && cvrVariance) {
+      reasons.push(
+        createReliabilityWarning(
+          "OUTLIER_VARIANCE",
+          "caution",
+          "Unusual fluctuation — possible tracking error or external factor."
+        )
+      );
+    }
+
+    const uniqueReasons = dedupeWarnings(reasons);
+    metrics[metric] = {
+      isReliable: uniqueReasons.length === 0,
+      reasons: uniqueReasons,
+      ...(uniqueReasons.length > 0 && minSampleNote ? { minSampleNote } : {}),
+    };
+  });
+
+  return {
+    metrics,
+    globalWarnings: dedupeWarnings(globalWarnings),
   };
 }
 
@@ -910,7 +1184,8 @@ function calculateKPIs(
 function buildHighLevelMetrics(
   kCur: Record<string, number>,
   kPrev: Record<string, number>,
-  confidenceDetails: Record<string, ConfidenceDetail>
+  confidenceDetails: Record<string, ConfidenceDetail>,
+  reliabilityMap: Record<string, MetricReliability> = {}
 ): MetricDelta[] {
   /**
    * REASONING:
@@ -993,6 +1268,7 @@ function buildHighLevelMetrics(
       confidence_anomaly_penalty: detail?.anomalyPenalty,
       confidence_backtest_quality: detail?.backtestQuality,
       confidence_forecast_agreement: detail?.forecastAgreement,
+      reliability: reliabilityMap[label],
     };
 
     return metric;
@@ -1479,13 +1755,46 @@ export default async function handler(
     // Build comprehensive report components with confidence diagnostics
     const spendChangeAnalysis = analyzeSpendChange(kCur, kPrev);
     const dataWarnings = detectAnomalies(kCur, kPrev);
+    const reliabilityConfig = DEFAULT_RELIABILITY_CONFIG;
+    const reliabilityAssessment = assessReliability(
+      kCur,
+      processedDaily,
+      dataWarnings,
+      reliabilityConfig
+    );
+    const metricReliability = reliabilityAssessment.metrics;
+    const globalReliabilityWarnings = reliabilityAssessment.globalWarnings;
+
+    Object.entries(metricReliability).forEach(([metricLabel, reliability]) => {
+      if (!reliability || reliability.isReliable) return;
+      reliability.reasons.forEach(warning => {
+        console.info("[BenchBot][Reliability] Metric warning", {
+          reportId,
+          metric: metricLabel,
+          code: warning.code,
+          level: warning.level,
+          details: warning.details ?? null,
+        });
+      });
+    });
+
+    globalReliabilityWarnings.forEach(warning => {
+      console.info("[BenchBot][Reliability] Global warning", {
+        reportId,
+        metric: "GLOBAL",
+        code: warning.code,
+        level: warning.level,
+        details: warning.details ?? null,
+      });
+    });
+
     const confidenceDetails = calculateConfidenceDetails(
       processedDaily,
       diagnostics,
       dataWarnings,
       kCur
     );
-    const highLevel = buildHighLevelMetrics(kCur, kPrev, confidenceDetails);
+    const highLevel = buildHighLevelMetrics(kCur, kPrev, confidenceDetails, metricReliability);
     const confidenceSummary = summarizeConfidence(highLevel);
     const confidenceNarrative = buildConfidenceNarrative(highLevel);
 
@@ -1568,6 +1877,9 @@ export default async function handler(
       interpretation: formatInterpretation(aiInsights.executive_summary || {}),
       spend_change_analysis: spendChangeAnalysis,
       data_warnings: dataWarnings,
+      metric_reliability: metricReliability,
+      global_warnings: globalReliabilityWarnings,
+      reliability_config: reliabilityConfig,
       ...(analystNotes && { analyst_notes: analystNotes }),  // Only include if truthy
       business_type: industry,
       forecasting_data: forecastingData,

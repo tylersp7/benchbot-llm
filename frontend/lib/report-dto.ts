@@ -15,6 +15,29 @@ export interface ConfidenceExplanation {
   notes?: string;
 }
 
+export type ReliabilityCode =
+  | "LOW_CLICKS"
+  | "LOW_CONVERSIONS"
+  | "NO_LEADS"
+  | "DATA_GAP"
+  | "OUTLIER_VARIANCE"
+  | "EXTERNAL_EVENT"
+  | "TRACKING_SUSPECT"
+  | "SHORT_WINDOW";
+
+export interface ReliabilityWarning {
+  code: ReliabilityCode;
+  level: "info" | "caution" | "critical";
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export interface MetricReliability {
+  isReliable: boolean;
+  reasons: ReliabilityWarning[];
+  minSampleNote?: string;
+}
+
 export type ForecastInsightBlock = {
   title: string;
   summary?: string;
@@ -37,6 +60,7 @@ export interface ForecastDTO {
   horizon_days: number;
   dates: string[];
   blocks: ForecastInsightBlock[];
+  reliability?: MetricReliability;
 }
 
 export interface MetricEntry {
@@ -65,6 +89,7 @@ export interface MetricEntry {
   confidence_anomaly_penalty?: number;
   confidence_backtest_quality?: number;
   confidence_forecast_agreement?: number;
+  reliability?: MetricReliability;
 }
 
 export interface ClientReportV2 {
@@ -116,6 +141,12 @@ export interface ClientReportV2 {
       efficiency?: string;
       interpretation?: string;
     };
+  };
+  globalWarnings?: ReliabilityWarning[];
+  reliabilityConfig?: {
+    minClicks: number;
+    minConversions: number;
+    minWindowDays: number;
   };
 }
 
@@ -213,11 +244,25 @@ function deriveConfidenceBand(score: number | undefined): NumericBand {
 }
 
 export function adaptReportToV2(raw: any): ClientReportV2 {
-  const highLevel: MetricEntry[] = Array.isArray(raw?.high_level)
+  const metricReliabilityMap: Record<string, MetricReliability> =
+    raw?.metric_reliability ??
+    raw?.reliability?.metrics ??
+    {};
+
+  const highLevelSource: MetricEntry[] = Array.isArray(raw?.high_level)
     ? raw.high_level
     : Array.isArray(raw?.highLevel)
       ? raw.highLevel
       : [];
+
+  const highLevel: MetricEntry[] = highLevelSource.map(metric => {
+    const entry: MetricEntry = { ...metric };
+    const label = entry.label || metric?.label;
+    if (!entry.reliability && label && metricReliabilityMap[label]) {
+      entry.reliability = metricReliabilityMap[label];
+    }
+    return entry;
+  });
 
   const confidenceSummary = raw?.confidence_summary ?? {};
   const confidence: Record<string, ConfidenceExplanation> = {};
@@ -258,6 +303,14 @@ export function adaptReportToV2(raw: any): ClientReportV2 {
     ai: raw?.aiInsights
       ? { executive_summary: raw.aiInsights.executive_summary }
       : undefined,
+    globalWarnings:
+      raw?.globalWarnings ??
+      raw?.global_warnings ??
+      raw?.reliability?.globalWarnings,
+    reliabilityConfig:
+      raw?.reliabilityConfig ??
+      raw?.reliability_config ??
+      raw?.reliability?.config,
   };
 
   if (raw?.forecasting_data) {
@@ -277,11 +330,13 @@ export function adaptReportToV2(raw: any): ClientReportV2 {
         `Day ${index + 1}`
       );
       const blocks = mapTrendProjectionToBlocks(projection, insightMap[projection.metric_name] || [], dates);
+      const label = projection.metric_name;
       return {
         metric: projection.metric_name,
         horizon_days: horizon,
         dates,
         blocks,
+        reliability: metricReliabilityMap[label] ?? undefined,
       };
     });
   }

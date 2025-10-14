@@ -129,6 +129,9 @@ function buildMetaRows(report: ClientReportV2): CsvPrimitive[][] {
       "week_end",
       "has_forecasts",
       "notes_present",
+      "reliability_min_clicks",
+      "reliability_min_conversions",
+      "reliability_min_window_days",
     ],
     [
       report.report_id ?? "",
@@ -146,6 +149,9 @@ function buildMetaRows(report: ClientReportV2): CsvPrimitive[][] {
         )
       ),
       toBooleanString(Boolean(report.analyst_notes && report.analyst_notes.trim().length > 0)),
+      report.reliabilityConfig?.minClicks ?? "",
+      report.reliabilityConfig?.minConversions ?? "",
+      report.reliabilityConfig?.minWindowDays ?? "",
     ],
   ];
 }
@@ -171,6 +177,10 @@ function buildKpiRows(report: ClientReportV2): CsvPrimitive[][] {
       "factors_anomalies",
       "factors_backtest_quality",
       "factors_forecast_agreement",
+      "reliability_flag",
+      "reliability_codes",
+      "reliability_levels",
+      "reliability_note",
     ],
   ];
 
@@ -198,6 +208,14 @@ function buildKpiRows(report: ClientReportV2): CsvPrimitive[][] {
       formatFactor(metric.confidence_anomaly_penalty),
       formatFactor(metric.confidence_backtest_quality),
       formatFactor(metric.confidence_forecast_agreement),
+      metric.reliability === undefined
+        ? ""
+        : metric.reliability.isReliable
+          ? "true"
+          : "false",
+      metric.reliability?.reasons?.map(reason => reason.code).join("|") ?? "",
+      metric.reliability?.reasons?.map(reason => reason.level).join("|") ?? "",
+      metric.reliability?.minSampleNote ?? "",
     ]);
   });
 
@@ -208,6 +226,11 @@ function buildForecastRows(report: ClientReportV2): CsvPrimitive[][] {
   const projections = report.forecasting_data?.trend_projections ?? [];
   const currentRange = parseDateRange(report.period_dates?.current);
   const baseDate = currentRange.end;
+  const reliabilityByMetric = new Map(
+    (report.forecasts ?? [])
+      .filter(forecast => forecast.metric)
+      .map(forecast => [forecast.metric.toLowerCase(), forecast.reliability])
+  );
 
   const header: CsvPrimitive[] = [
     "report_id",
@@ -222,6 +245,9 @@ function buildForecastRows(report: ClientReportV2): CsvPrimitive[][] {
     "coverage_p90",
     "change_point",
     "anomaly",
+    "reliability_flag",
+    "reliability_codes",
+    "reliability_levels",
   ];
 
   if (projections.length === 0) {
@@ -239,6 +265,11 @@ function buildForecastRows(report: ClientReportV2): CsvPrimitive[][] {
     const changePoints = diagnostics?.changePoints ?? [];
     const anomalies = diagnostics?.anomalies ?? [];
     const fallbackSpread = Math.max(0.1, 1 - (projection.confidence ?? 0.5));
+    const reliability = reliabilityByMetric.get((projection.metric_name || "").toLowerCase());
+    const reliabilityFlag =
+      reliability === undefined ? "" : reliability.isReliable ? "true" : "false";
+    const reliabilityCodes = reliability?.reasons?.map(reason => reason.code).join("|") ?? "";
+    const reliabilityLevels = reliability?.reasons?.map(reason => reason.level).join("|") ?? "";
 
     projection.projected_values.forEach((value, index) => {
       const targetDate = addDays(baseDate, index + 1);
@@ -277,6 +308,9 @@ function buildForecastRows(report: ClientReportV2): CsvPrimitive[][] {
         coverage,
         changePoints.includes(index),
         anomalies.includes(index),
+        reliabilityFlag,
+        reliabilityCodes,
+        reliabilityLevels,
       ]);
     });
   });

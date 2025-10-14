@@ -97,6 +97,10 @@ function buildMetrics(rng: Rng): MetricEntry[] {
         `Stability index ${(pick(rng, 0.65, 0.82) * 100).toFixed(0)}%`,
         `Recent change ${(pick(rng, -0.1, 0.15) * 100).toFixed(1)}% week over week`,
       ],
+      reliability: {
+        isReliable: true,
+        reasons: [],
+      },
     };
   });
 }

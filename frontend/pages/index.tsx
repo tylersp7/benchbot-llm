@@ -11,6 +11,7 @@ const ReactMarkdown = dynamic(() => import("react-markdown"), {
 import remarkGfm from "remark-gfm";
 import MetricTable from "../components/MetricTable";
 import DataWarnings from "../components/DataWarnings";
+import ReliabilityWarnings from "../components/ReliabilityWarnings";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -136,6 +137,19 @@ const isReportApiResponse = (value: unknown): value is ReportApiResponse => {
 // Helper function to generate markdown from structured report data
 function generateMarkdownFromReport(report: ClientReportV2): string {
   const lines: string[] = [];
+  const unreliableMetrics = new Set(
+    (report.high_level ?? [])
+      .filter(metric => metric.reliability && !metric.reliability.isReliable)
+      .map(metric => metric.label.toLowerCase())
+  );
+  const referencesUnreliableMetric = (content?: string | string[] | null): boolean => {
+    if (!content || unreliableMetrics.size === 0) return false;
+    const values = Array.isArray(content) ? content : [content];
+    return values.some(entry => {
+      const normalized = entry.toLowerCase();
+      return Array.from(unreliableMetrics).some(metric => normalized.includes(metric));
+    });
+  };
 
   // Title and header
   lines.push(`# BenchBot Report for ${report.client_name}`);
@@ -172,6 +186,17 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     lines.push("");
   }
 
+  if (report.globalWarnings && report.globalWarnings.length > 0) {
+    lines.push("## 🛡️ Data Reliability Notices");
+    lines.push("");
+    report.globalWarnings.forEach(warning => {
+      const icon =
+        warning.level === "critical" ? "⛔" : warning.level === "caution" ? "⚠️" : "ℹ️";
+      lines.push(`${icon} **${warning.message}** _(code: ${warning.code})_`);
+    });
+    lines.push("");
+  }
+
   // Executive Summary
   if (report.interpretation) {
     lines.push("## Executive Summary");
@@ -194,6 +219,34 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
       lines.push(`${emoji} **${reason.reason}** (${reason.likelihood})`);
       if (reason.details) {
         lines.push(`   *${reason.details}*`);
+      }
+    });
+    lines.push("");
+  }
+
+  if (report.recommendations && report.recommendations.length > 0) {
+    lines.push("## 🚀 Strategic Recommendations");
+    lines.push("");
+    report.recommendations.forEach((rec, index) => {
+      const baseTitle = rec.title || rec.actions?.[0] || `Recommendation ${index + 1}`;
+      const horizonSuffix = rec.horizon ? ` (${rec.horizon})` : "";
+      const needsTag =
+        referencesUnreliableMetric(baseTitle) ||
+        referencesUnreliableMetric(rec.success_metric) ||
+        referencesUnreliableMetric(rec.actions);
+      const titleLine = `${index + 1}. ${baseTitle}${horizonSuffix}${
+        needsTag && !baseTitle.toLowerCase().includes("data reliability: low")
+          ? " (data reliability: low)"
+          : ""
+      }`;
+      lines.push(titleLine);
+      (rec.actions ?? []).forEach(action => lines.push(`   - ${action}`));
+      if (rec.success_metric) {
+        lines.push(`   *Success Metric:* ${rec.success_metric}`);
+      }
+      if (typeof rec.confidence === "number") {
+        const normalized = rec.confidence > 1 ? rec.confidence : rec.confidence * 100;
+        lines.push(`   *Confidence:* ${normalized.toFixed(0)}%`);
       }
     });
     lines.push("");
@@ -800,6 +853,11 @@ export default function UnifiedHomepage() {
             {/* Data Warnings */}
             {reportData.data_warnings && reportData.data_warnings.length > 0 && (
               <DataWarnings warnings={reportData.data_warnings} />
+            )}
+
+            {/* Reliability Warnings */}
+            {reportData.globalWarnings && reportData.globalWarnings.length > 0 && (
+              <ReliabilityWarnings warnings={reportData.globalWarnings} />
             )}
 
             {/* Spend Change Analysis */}

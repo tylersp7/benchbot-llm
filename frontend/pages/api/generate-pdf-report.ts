@@ -25,6 +25,7 @@ import {
   ClientReportV2,
   DEFAULT_BRAND,
   ForecastDTO,
+  ReliabilityWarning,
 } from "../../lib/report-dto";
 
 const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
@@ -161,6 +162,7 @@ function stripMarkdown(value: string | undefined): string {
 }
 
 const COST_METRICS = new Set(["CPL", "CPA", "CPC", "CPM"]);
+const DERIVED_SUPPRESSION_METRICS = new Set(["CPL", "CVR", "CPA", "CPC", "CPM"]);
 
 const normalizeZero = (value: number, epsilon = 1e-6) =>
   Math.abs(value) < epsilon ? 0 : value;
@@ -194,6 +196,21 @@ const uniqueSentences = (source: string[] = [], cap = 4) => {
     .filter(Boolean);
   return Array.from(new Set(parts)).slice(0, cap);
 };
+
+const RELIABILITY_STYLES: Record<
+  ReliabilityWarning["level"],
+  { background: [number, number, number]; border: [number, number, number]; icon: string }
+> = {
+  info: { background: BACKGROUNDS.info, border: COLORS.info, icon: "ℹ️" },
+  caution: { background: [255, 251, 235], border: COLORS.warning, icon: "⚠️" },
+  critical: { background: [254, 242, 242], border: COLORS.bad, icon: "⛔" },
+};
+
+function highestReliabilityLevel(reasons: ReliabilityWarning[]): ReliabilityWarning["level"] {
+  if (reasons.some(reason => reason.level === "critical")) return "critical";
+  if (reasons.some(reason => reason.level === "caution")) return "caution";
+  return "info";
+}
 
 function ensurePage(doc: jsPDF, y: number, neededHeight: number): number {
   const limit = doc.internal.pageSize.getHeight() - PAGE.marginY;
@@ -336,13 +353,24 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
   });
 
   const rows = report.high_level.map(metric => {
+    const reliability = metric.reliability;
+    const suppressValues =
+      reliability &&
+      !reliability.isReliable &&
+      DERIVED_SUPPRESSION_METRICS.has(metric.label);
     const change =
       metric.pct_change === null || metric.pct_change === undefined
         ? null
         : metric.pct_change;
-    const changeFormatting = formatChange(change);
-    let currentDisplay = formatMetricValue(metric.label, metric.current);
-    let previousDisplay = formatMetricValue(metric.label, metric.previous);
+    const changeFormatting = suppressValues
+      ? { label: "N/A", numeric: null }
+      : formatChange(change);
+    let currentDisplay = suppressValues
+      ? "N/A — gathering data"
+      : formatMetricValue(metric.label, metric.current);
+    let previousDisplay = suppressValues
+      ? "N/A"
+      : formatMetricValue(metric.label, metric.previous);
 
     if (
       COST_METRICS.has(metric.label) &&
@@ -364,11 +392,40 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
       previous: previousDisplay,
       changeLabel: changeFormatting.label,
       changeValue: changeFormatting.numeric,
-      trend: metric.trend_direction ?? "flat",
+      trend: suppressValues ? "flat" : metric.trend_direction ?? "flat",
     };
   });
 
   y = renderKpiTable(doc, rows, y + 4);
+
+  const unreliableMetrics =
+    report.high_level?.filter(
+      metric => metric.reliability && metric.reliability.reasons.length > 0
+    ) ?? [];
+
+  unreliableMetrics.forEach(metric => {
+    const reliability = metric.reliability!;
+    const level = highestReliabilityLevel(reliability.reasons);
+    const style = RELIABILITY_STYLES[level];
+    const bullets = reliability.reasons.map(reason => {
+      const details =
+        reason.details && Object.keys(reason.details).length > 0
+          ? Object.entries(reason.details)
+              .map(([key, value]) => `${key}: ${String(value)}`)
+              .join(" • ")
+          : "";
+      return details ? `${reason.message} (${details})` : reason.message;
+    });
+
+    y = renderCallout(doc, y, {
+      title: `Data Reliability — ${metric.label}`,
+      icon: style.icon,
+      bullets,
+      body: reliability.minSampleNote,
+      background: style.background,
+      borderColor: style.border,
+    });
+  });
 
   return drawDivider(doc, y);
 }
@@ -409,25 +466,53 @@ function renderDataWarnings(
   y: number
 ): number {
   const warnings = report.data_warnings ?? [];
-  if (warnings.length === 0) return y;
+  const reliabilityWarnings = report.globalWarnings ?? [];
+  let hasRendered = false;
 
-  const bullets = warnings.map(warning => {
-    const severity = warning.severity ? `[${warning.severity.toUpperCase()}] ` : "";
-    const affected =
-      warning.affected_metrics?.length ? ` (Affects: ${warning.affected_metrics.join(", ")})` : "";
-    return `${severity}${warning.message}${affected}`;
-  });
+  if (warnings.length > 0) {
+    const bullets = warnings.map(warning => {
+      const severity = warning.severity ? `[${warning.severity.toUpperCase()}] ` : "";
+      const affected =
+        warning.affected_metrics?.length ? ` (Affects: ${warning.affected_metrics.join(", ")})` : "";
+      return `${severity}${warning.message}${affected}`;
+    });
 
-  y = renderCallout(doc, y, {
-    title: "Data Quality Alerts",
-    icon: "⚠️",
-    bullets,
-    background: [255, 247, 237],
-    borderColor: COLORS.warning,
-    footnote: "Check source platforms for tracking issues or reconcile anomalies before presenting.",
-  });
+    y = renderCallout(doc, y, {
+      title: "Data Quality Alerts",
+      icon: "⚠️",
+      bullets,
+      background: [255, 247, 237],
+      borderColor: COLORS.warning,
+      footnote: "Check source platforms for tracking issues or reconcile anomalies before presenting.",
+    });
+    hasRendered = true;
+  }
 
-  return drawDivider(doc, y);
+  if (reliabilityWarnings.length > 0) {
+    const level = highestReliabilityLevel(reliabilityWarnings);
+    const style = RELIABILITY_STYLES[level];
+    const bullets = reliabilityWarnings.map(warning => {
+      const details =
+        warning.details && Object.keys(warning.details).length > 0
+          ? Object.entries(warning.details)
+              .map(([key, value]) => `${key}: ${String(value)}`)
+              .join(" • ")
+          : "";
+      return details ? `${warning.message} (${details})` : warning.message;
+    });
+
+    y = renderCallout(doc, y, {
+      title: "Data Reliability Notices",
+      icon: style.icon,
+      bullets,
+      background: style.background,
+      borderColor: style.border,
+      footnote: "Use caution when sharing metrics flagged as unreliable; collect additional data if possible.",
+    });
+    hasRendered = true;
+  }
+
+  return hasRendered ? drawDivider(doc, y) : y;
 }
 
 function renderRecommendations(
@@ -444,6 +529,20 @@ function renderRecommendations(
   });
 
   const numberIcons = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"];
+  const unreliableMetrics = new Set(
+    (report.high_level ?? [])
+      .filter(metric => metric.reliability && !metric.reliability.isReliable)
+      .map(metric => metric.label.toLowerCase())
+  );
+
+  const referencesUnreliableMetric = (content?: string | string[] | null): boolean => {
+    if (!content || unreliableMetrics.size === 0) return false;
+    const values = Array.isArray(content) ? content : [content];
+    return values.some(text => {
+      const normalized = text.toLowerCase();
+      return Array.from(unreliableMetrics).some(metric => normalized.includes(metric));
+    });
+  };
 
   report.recommendations.forEach((rec, index) => {
     const icon = numberIcons[index] ?? "🔹";
@@ -455,9 +554,19 @@ function renderRecommendations(
             rec.confidence > 1 ? rec.confidence : rec.confidence * 100
           ).toFixed(0)}%`
         : undefined;
+    const baseTitle = rec.title || actions[0] || "Recommendation";
+    const horizonSuffix = rec.horizon ? ` (${rec.horizon})` : "";
+    const needsReliabilityTag =
+      referencesUnreliableMetric(baseTitle) ||
+      referencesUnreliableMetric(rec.success_metric) ||
+      referencesUnreliableMetric(actions);
+    const titleWithReliability =
+      needsReliabilityTag && !baseTitle.toLowerCase().includes("data reliability: low")
+        ? `${baseTitle}${horizonSuffix} (data reliability: low)`
+        : `${baseTitle}${horizonSuffix}`;
 
     y = renderCallout(doc, y, {
-      title: `${rec.title || actions[0] || "Recommendation"}${rec.horizon ? ` (${rec.horizon})` : ""}`,
+      title: titleWithReliability,
       icon,
       bullets,
       body: confidence || undefined,
@@ -657,6 +766,28 @@ function renderForecasting(
   y = sectionHeader(doc, "Forecasting Insights", y);
 
   report.forecasts.forEach(forecast => {
+    if (forecast.reliability && forecast.reliability.reasons.length > 0) {
+      const level = highestReliabilityLevel(forecast.reliability.reasons);
+      const style = RELIABILITY_STYLES[level];
+      const bullets = forecast.reliability.reasons.map(reason => {
+        const details =
+          reason.details && Object.keys(reason.details).length > 0
+            ? Object.entries(reason.details)
+                .map(([key, value]) => `${key}: ${String(value)}`)
+                .join(" • ")
+            : "";
+        return details ? `${reason.message} (${details})` : reason.message;
+      });
+
+      y = renderCallout(doc, y, {
+        title: `Forecast Reliability — ${forecast.metric}`,
+        icon: style.icon,
+        bullets,
+        body: forecast.reliability.minSampleNote,
+        background: style.background,
+        borderColor: style.border,
+      });
+    }
     y = renderForecastBlocks(doc, forecast, y);
   });
 

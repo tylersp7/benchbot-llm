@@ -152,6 +152,14 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     { field: "Generated At", value: report.created_at ?? "" },
   ];
 
+  if (report.reliabilityConfig) {
+    metaRows.push(
+      { field: "Reliability Min Clicks", value: String(report.reliabilityConfig.minClicks) },
+      { field: "Reliability Min Conversions", value: String(report.reliabilityConfig.minConversions) },
+      { field: "Reliability Min Window Days", value: String(report.reliabilityConfig.minWindowDays) },
+    );
+  }
+
   metaSheet.addRows(metaRows);
   metaSheet.getColumn(2).alignment = { wrapText: true, vertical: "top" };
 
@@ -172,6 +180,10 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     { header: "factors_anomalies", key: "factors_anomalies", format: "decimal" },
     { header: "factors_backtest_quality", key: "factors_backtest_quality", format: "decimal" },
     { header: "factors_forecast_agreement", key: "factors_forecast_agreement", format: "decimal" },
+    { header: "reliability_flag", key: "reliability_flag", width: 18 },
+    { header: "reliability_codes", key: "reliability_codes", width: 32, wrap: true },
+    { header: "reliability_levels", key: "reliability_levels", width: 28, wrap: true },
+    { header: "reliability_note", key: "reliability_note", width: 36, wrap: true },
   ];
   formatSheet(kpiSheet, kpiColumns);
 
@@ -194,6 +206,15 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
       factors_anomalies: metric.confidence_anomaly_penalty ?? null,
       factors_backtest_quality: metric.confidence_backtest_quality ?? null,
       factors_forecast_agreement: metric.confidence_forecast_agreement ?? null,
+      reliability_flag:
+        metric.reliability === undefined
+          ? ""
+          : metric.reliability.isReliable
+            ? "true"
+            : "false",
+      reliability_codes: metric.reliability?.reasons?.map(reason => reason.code).join(" | ") ?? "",
+      reliability_levels: metric.reliability?.reasons?.map(reason => reason.level).join(" | ") ?? "",
+      reliability_note: metric.reliability?.minSampleNote ?? "",
     };
   });
 
@@ -217,6 +238,9 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     { header: "coverage_p90", key: "coverage_p90", format: "decimal" },
     { header: "change_point", key: "change_point" },
     { header: "anomaly", key: "anomaly" },
+    { header: "reliability_flag", key: "reliability_flag", width: 18 },
+    { header: "reliability_codes", key: "reliability_codes", width: 32, wrap: true },
+    { header: "reliability_levels", key: "reliability_levels", width: 28, wrap: true },
   ];
   formatSheet(forecastSheet, forecastColumns);
 
@@ -235,6 +259,14 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
         coverage_p90: forecast.blocks?.[2]?.caption?.includes("coverage") ? 0.88 : null,
         change_point: false,
         anomaly: false,
+        reliability_flag:
+          forecast.reliability === undefined
+            ? ""
+            : forecast.reliability.isReliable
+              ? "true"
+              : "false",
+        reliability_codes: forecast.reliability?.reasons?.map(reason => reason.code).join(" | ") ?? "",
+        reliability_levels: forecast.reliability?.reasons?.map(reason => reason.level).join(" | ") ?? "",
       });
     });
   });

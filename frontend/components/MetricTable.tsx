@@ -1,4 +1,5 @@
 import React from "react";
+import type { MetricReliability } from "../lib/report-dto";
 
 interface MetricDelta {
   label: string;
@@ -20,6 +21,7 @@ interface MetricDelta {
   stability_index?: number;
   recent_change?: number;
   anomaly_count?: number;
+  reliability?: MetricReliability;
 }
 
 interface MetricTableProps {
@@ -107,6 +109,55 @@ const getConfidenceBadge = (
   );
 };
 
+const DERIVED_SUPPRESSION_METRICS = new Set(["CPL", "CVR", "CPA", "CPC", "CPM"]);
+
+const reliabilityLevelStyles: Record<
+  NonNullable<MetricReliability["reasons"][number]>["level"],
+  string
+> = {
+  info: "border-blue-200 bg-blue-50 text-blue-800",
+  caution: "border-amber-200 bg-amber-50 text-amber-800",
+  critical: "border-red-200 bg-red-50 text-red-800",
+};
+
+const reliabilityLevelIcons: Record<
+  NonNullable<MetricReliability["reasons"][number]>["level"],
+  string
+> = {
+  info: "ℹ️",
+  caution: "⚠️",
+  critical: "⛔",
+};
+
+function renderReliability(reliability?: MetricReliability): JSX.Element | null {
+  if (!reliability || reliability.reasons.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="mt-2 space-y-1 text-xs">
+      {reliability.reasons.map((reason, index) => {
+        const classes = reliabilityLevelStyles[reason.level] ?? "border-gray-200 bg-gray-50 text-gray-700";
+        const icon = reliabilityLevelIcons[reason.level] ?? "ℹ️";
+        return (
+          <div
+            key={`${reason.code}-${index}`}
+            className={`rounded-md border px-2 py-1 leading-snug ${classes}`}
+            role="status"
+            aria-label={`${reason.level} reliability warning`}
+          >
+            <span className="mr-1">{icon}</span>
+            <span className="font-medium">{reason.message}</span>
+          </div>
+        );
+      })}
+      {reliability.minSampleNote && (
+        <div className="text-gray-600">{reliability.minSampleNote}</div>
+      )}
+    </div>
+  );
+}
+
 export default function MetricTable({ metrics }: MetricTableProps) {
   return (
     <div
@@ -167,6 +218,20 @@ export default function MetricTable({ metrics }: MetricTableProps) {
               metric.label,
               metric.trend_direction
             );
+            const reliability = metric.reliability;
+            const suppressValues =
+              reliability &&
+              !reliability.isReliable &&
+              DERIVED_SUPPRESSION_METRICS.has(metric.label);
+            const currentDisplay = suppressValues
+              ? "N/A — gathering data"
+              : formatValue(metric.label, metric.current);
+            const previousDisplay = suppressValues
+              ? "N/A"
+              : formatValue(metric.label, metric.previous);
+            const changeDisplay = suppressValues ? "N/A" : formatDelta(metric.pct_change);
+            const changeColor = suppressValues ? "text-gray-400" : deltaColor;
+            const trendSymbol = suppressValues ? "→" : trendIcon;
 
             return (
               <tr
@@ -233,9 +298,10 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                       Sample size: {metric.sample_size.toLocaleString()}
                     </div>
                   )}
+                  {renderReliability(metric.reliability)}
                 </td>
                 <td className="p-3 text-right font-mono text-gray-900">
-                  <div>{formatValue(metric.label, metric.current)}</div>
+                  <div>{currentDisplay}</div>
                   {metric.adjusted_value !== undefined && (
                     <div className="mt-1 text-xs text-gray-500">
                       Smoothed: {formatValue(metric.label, metric.adjusted_value)}
@@ -243,20 +309,20 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                   )}
                 </td>
                 <td className="p-3 text-right font-mono text-gray-600">
-                  {formatValue(metric.label, metric.previous)}
+                  {previousDisplay}
                 </td>
-                <td className={`p-3 text-right font-semibold ${deltaColor}`}>
+                <td className={`p-3 text-right font-semibold ${changeColor}`}>
                   <span className="inline-flex items-center gap-1">
                     <span
                       role="img"
                       aria-label={`Trend: ${metric.trend_direction || "flat"}`}
                     >
-                      {trendIcon}
+                      {trendSymbol}
                     </span>
                     <span
-                      aria-label={`Change: ${formatDelta(metric.pct_change)}`}
+                      aria-label={`Change: ${changeDisplay}`}
                     >
-                      {formatDelta(metric.pct_change)}
+                      {changeDisplay}
                     </span>
                   </span>
                 </td>
