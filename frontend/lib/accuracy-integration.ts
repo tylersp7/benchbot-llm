@@ -13,7 +13,91 @@
  * - Async/await for all storage operations
  * - Graceful degradation if accuracy tracking fails
  * - Server-side only (uses InMemoryAccuracyStore)
+ * - Conditional debug logging (only in development mode)
+ *
+ * SECURITY:
+ * - Debug logging disabled in production to prevent sensitive data exposure
+ * - Input validation for clientSlug and date parameters
  */
+
+// Conditional debug logging (only in development/debug mode)
+const DEBUG_ACCURACY = process.env.NODE_ENV === 'development' || process.env.DEBUG_ACCURACY === 'true';
+const debugLog = (...args: any[]) => {
+  if (DEBUG_ACCURACY) {
+    console.log(...args);
+  }
+};
+
+/**
+ * Sanitize and validate client slug for safe storage
+ *
+ * REASONING:
+ * Client slugs are user-generated and used as storage keys. Must prevent:
+ * - LocalStorage key injection
+ * - Path traversal if used in filesystem contexts
+ * - XSS if rendered unsanitized
+ *
+ * VALIDATION:
+ * - Allows only alphanumeric characters, hyphens, and underscores
+ * - Max length: 60 characters
+ * - Min length: 1 character after sanitization
+ *
+ * @throws Error if clientSlug is invalid or becomes empty after sanitization
+ */
+function sanitizeClientSlug(slug: string): string {
+  if (typeof slug !== 'string' || slug.length === 0) {
+    throw new Error('Invalid clientSlug: must be non-empty string');
+  }
+
+  // Allow only alphanumeric, hyphens, underscores (max 60 chars)
+  const sanitized = slug
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+
+  if (sanitized.length === 0) {
+    throw new Error('Invalid clientSlug: contains no valid characters');
+  }
+
+  return sanitized;
+}
+
+/**
+ * Validate ISO 8601 date string (YYYY-MM-DD)
+ *
+ * REASONING:
+ * Date strings are used in sample IDs and storage keys. Invalid dates could:
+ * - Cause sample ID collisions
+ * - Bypass date-based access controls
+ * - Corrupt accuracy tracking data
+ *
+ * VALIDATION:
+ * - Must match YYYY-MM-DD format
+ * - Must be a valid calendar date
+ * - Must not be in the future (forecasts can't be issued in future)
+ *
+ * @throws Error if date string is invalid or in the future
+ */
+function validateISODate(dateString: string): string {
+  const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+  if (!ISO_DATE_REGEX.test(dateString)) {
+    throw new Error(`Invalid date format: ${dateString}. Expected YYYY-MM-DD`);
+  }
+
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) {
+    throw new Error(`Invalid date: ${dateString}`);
+  }
+
+  // Prevent future dates (forecasts can't be issued in future)
+  if (date > new Date()) {
+    throw new Error(`Date cannot be in the future: ${dateString}`);
+  }
+
+  return dateString;
+}
 
 import { getServerAccuracyStore } from './accuracy-store';
 import { AccuracySample, ForecastAccuracySummary, generateSampleId } from './forecast-accuracy-types';
@@ -44,6 +128,10 @@ export async function createPendingAccuracySamples(
   issuedAt: string = new Date().toISOString().split('T')[0]
 ): Promise<AccuracySample[]> {
   try {
+    // Validate and sanitize inputs
+    const sanitizedSlug = sanitizeClientSlug(clientSlug);
+    const validatedIssuedAt = validateISODate(issuedAt);
+
     const store = getServerAccuracyStore();
     const samples: AccuracySample[] = [];
 
@@ -74,19 +162,19 @@ export async function createPendingAccuracySamples(
       }
 
       // Calculate target window
-      const issuedDate = new Date(issuedAt);
-      const targetStart = issuedAt;
+      const issuedDate = new Date(validatedIssuedAt);
+      const targetStart = validatedIssuedAt;
       const targetEnd = new Date(issuedDate.getTime() + horizonDays! * 24 * 60 * 60 * 1000)
         .toISOString()
         .split('T')[0];
 
       // Create sample
       const sample: AccuracySample = {
-        id: generateSampleId(clientSlug, metricName as any, horizonDays as any, issuedAt),
-        clientSlug,
+        id: generateSampleId(sanitizedSlug, metricName as any, horizonDays as any, validatedIssuedAt),
+        clientSlug: sanitizedSlug,
         metric: metricName as any,
         horizonDays: horizonDays as any,
-        issuedAt,
+        issuedAt: validatedIssuedAt,
         targetStart,
         targetEnd,
         forecastP50: projection.quantiles?.p50 || projection.projected_values,
@@ -99,7 +187,7 @@ export async function createPendingAccuracySamples(
       await store.save(sample);
       samples.push(sample);
 
-      console.log(`[Accuracy] Created pending sample: ${sample.id}`);
+      debugLog(`[Accuracy] Created pending sample: ${sample.id}`);
     }
 
     return samples;
@@ -129,6 +217,9 @@ export async function getAccuracySummaries(
   forecastingData: ForecastingResult
 ): Promise<Record<string, ForecastAccuracySummary>> {
   try {
+    // Validate and sanitize clientSlug
+    const sanitizedSlug = sanitizeClientSlug(clientSlug);
+
     const store = getServerAccuracyStore();
     const summaries: Record<string, ForecastAccuracySummary> = {};
 
@@ -150,13 +241,13 @@ export async function getAccuracySummaries(
       }
 
       // Fetch or compute summary
-      const summary = await getOrComputeSummary(store, clientSlug, metricName, horizonDays!);
+      const summary = await getOrComputeSummary(store, sanitizedSlug, metricName, horizonDays!);
 
       if (summary) {
         const key = `${metricName}_${horizonDays}`;
         summaries[key] = summary;
 
-        console.log(`[Accuracy] Retrieved summary for ${key}: MAPE=${summary.avgMAPE.toFixed(3)}, samples=${summary.sampleCount}`);
+        debugLog(`[Accuracy] Retrieved summary for ${key}: MAPE=${summary.avgMAPE.toFixed(3)}, samples=${summary.sampleCount}`);
       }
     }
 
@@ -225,7 +316,7 @@ export function applyAccuracyAdjustments(
       // Store calibration details for UI display
       (projection as any).confidenceCal = calibration;
 
-      console.log(
+      debugLog(
         `[Accuracy] Adjusted ${projection.metric_name} ${horizonDays}d confidence: ` +
           `${baseScore} → ${calibration.adjustedScore} (penalty: ${(calibration.penalty * 100).toFixed(1)}%)`
       );
@@ -276,15 +367,17 @@ export async function integrateAccuracyTracking(
   issuedAt?: string
 ): Promise<ForecastingResult> {
   try {
-    console.log(`[Accuracy] Starting accuracy integration for ${clientSlug}`);
+    // Validate and sanitize inputs (validates in called functions, but check once here for logging)
+    const sanitizedSlug = sanitizeClientSlug(clientSlug);
+    debugLog(`[Accuracy] Starting accuracy integration for ${sanitizedSlug}`);
 
     // Step 1: Create pending samples for this forecast
     const samples = await createPendingAccuracySamples(clientSlug, forecastingData, issuedAt);
-    console.log(`[Accuracy] Created ${samples.length} pending samples`);
+    debugLog(`[Accuracy] Created ${samples.length} pending samples`);
 
     // Step 2: Retrieve accuracy summaries
     const summaries = await getAccuracySummaries(clientSlug, forecastingData);
-    console.log(`[Accuracy] Retrieved ${Object.keys(summaries).length} accuracy summaries`);
+    debugLog(`[Accuracy] Retrieved ${Object.keys(summaries).length} accuracy summaries`);
 
     // Step 3: Apply accuracy adjustments to forecast confidence
     if (Object.keys(summaries).length > 0) {
@@ -298,9 +391,10 @@ export async function integrateAccuracyTracking(
     // Step 4: Attach summaries to forecasting result for UI display
     (forecastingData as any).accuracy_summaries = summaries;
 
-    console.log(`[Accuracy] Accuracy integration complete`);
+    debugLog(`[Accuracy] Accuracy integration complete`);
     return forecastingData;
   } catch (error) {
+    // Keep console.error for production error monitoring (does not expose sensitive data)
     console.error('[Accuracy] Accuracy integration failed:', error);
     // Graceful degradation - return original forecasting data
     return forecastingData;
