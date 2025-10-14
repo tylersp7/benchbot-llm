@@ -7,6 +7,7 @@ import crypto from "crypto";
 import { ForecastingService, ForecastingResult } from "../../lib/forecasting";
 import type { MetricReliability, ReliabilityWarning } from "../../lib/report-dto";
 import { cacheManager, CacheKeyGenerator, CACHE_CONFIG } from "../../lib/cache-manager";
+import { integrateAccuracyTracking } from "../../lib/accuracy-integration";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -1844,6 +1845,22 @@ export default async function handler(
           growthOpportunities: forecastingData.growth_opportunities.length,
           overallTrend: forecastingData.overall_trend
         });
+
+        // SPEC #2: Integrate forecast accuracy tracking
+        // Creates pending samples, retrieves accuracy summaries, applies confidence adjustments
+        try {
+          console.log(`[BenchBot] Integrating forecast accuracy tracking...`);
+          forecastingData = await integrateAccuracyTracking(
+            clientSlug,
+            forecastingData,
+            metricReliability,
+            latestDate.toISOString().split('T')[0]
+          );
+          console.log(`[BenchBot] Forecast accuracy tracking integrated successfully`);
+        } catch (accuracyError) {
+          // Graceful degradation - continue without accuracy tracking if it fails
+          console.warn(`[BenchBot] Accuracy tracking failed (non-fatal):`, accuracyError);
+        }
       } catch (error) {
         console.error("[BenchBot] Forecasting failed with error:", {
           errorMessage: error instanceof Error ? error.message : String(error),
