@@ -1,91 +1,97 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="31" failures="1" errors="0" time="3.882">
-  <testsuite name="CSV Export with Reliability Features" errors="0" failures="1" skipped="0" timestamp="2025-10-14T06:34:40" time="2.102" tests="14">
-    <testcase classname="CSV Export with Reliability Features › buildMetaRows with reliability config" name="should include reliability config columns in meta CSV" time="0.008">
+<testsuites name="jest tests" tests="46" failures="0" errors="0" time="1.871">
+  <testsuite name="Accuracy Metrics Computation" errors="0" failures="0" skipped="0" timestamp="2025-10-14T10:17:27" time="0.976" tests="46">
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should compute MAPE correctly for perfect forecast" time="0.003">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildMetaRows with reliability config" name="should handle missing reliability config gracefully" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should compute MAPE correctly with errors" time="0.001">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should include reliability columns in KPI CSV" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should handle near-zero actuals with epsilon" time="0.001">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability flag as true/false string" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should winsorize extreme errors at 200%" time="0">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability codes and levels with pipe delimiter" time="0.005">
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should return null for invalid inputs" time="0.001">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability minSampleNote" time="0.002">
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should compute sMAPE correctly for perfect forecast" time="0">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should handle metrics without reliability data" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should compute sMAPE correctly with errors" time="0">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should include reliability columns in forecast CSV" time="0.006">
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should be more stable than MAPE near zero" time="0.001">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should export forecast reliability data correctly" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should compute pinball loss for median (q=0.5)" time="0">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should handle forecasts without reliability data" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should penalize under-forecasting more for P10 (q=0.1)" time="0">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › All reliability warning codes in CSV" name="should handle all 8 reliability warning codes" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should throw error for invalid quantile" time="0.021">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › CSV formatting with special characters" name="should properly escape reliability messages with special characters" time="0.002">
-      <failure>Error: expect(received).toContain(expected) // indexOf
-
-Expected substring: &quot;—&quot;
-Received string:    &quot;report_id,metric,current_value,previous_value,change_fraction,trend,confidence_score,confidence_level,factors_volume,factors_stability,factors_recency,factors_anomalies,factors_backtest_quality,factors_forecast_agreement,reliability_flag,reliability_codes,reliability_levels,reliability_note
-,CVR,0.04,0.035,,flat,,,,,,,,,false,LOW_CLICKS,caution,\&quot;Wait for ≥200 clicks, then review CVR stability.\&quot;
-&quot;
-    at Object.toContain (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/csv-export.test.ts:519:25)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 1.0 for perfect coverage" time="0">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › CSV formatting with special characters" name="should properly escape pipe characters if present" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 0.5 for 50% coverage" time="0">
     </testcase>
-    <testcase classname="CSV Export with Reliability Features › Integration tests" name="should export complete report with all reliability features" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 0.0 for no coverage" time="0">
     </testcase>
-  </testsuite>
-  <testsuite name="adaptReportToV2" errors="0" failures="0" skipped="0" timestamp="2025-10-14T06:34:40" time="2.2" tests="17">
-    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should adapt a minimal report correctly" time="0.004">
+    <testcase classname="Accuracy Metrics Computation › computeAllMetrics" name="should compute all metrics together" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should handle camelCase and snake_case field names" time="0">
+    <testcase classname="Accuracy Metrics Computation › computeAllMetrics" name="should handle missing quantiles gracefully" time="0.001">
     </testcase>
-    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should generate client_slug from client_name" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › winsorize" name="should cap extreme values at percentiles" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map metric_reliability to individual metrics" time="0.001">
+    <testcase classname="Accuracy Metrics Computation › median" name="should compute median for odd-length array" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Reliability features integration" name="should handle nested reliability object structure" time="0">
+    <testcase classname="Accuracy Metrics Computation › median" name="should compute median for even-length array" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map globalWarnings correctly" time="0">
+    <testcase classname="Accuracy Metrics Computation › median" name="should return null for empty array" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map global_warnings with snake_case" time="0">
+    <testcase classname="Accuracy Metrics Computation › computeRollingStats" name="should compute rolling statistics" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map reliabilityConfig correctly" time="0">
+    <testcase classname="Accuracy Metrics Computation › computeRollingStats" name="should use last N samples when window exceeds array length" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map reliability_config with snake_case" time="0.001">
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should not penalize with perfect accuracy" time="0.001">
     </testcase>
-    <testcase classname="adaptReportToV2 › Comprehensive reliability integration" name="should handle complete reliability data structure" time="0">
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should apply penalty for poor accuracy" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Comprehensive reliability integration" name="should handle all reliability warning codes" time="0.001">
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should cap confidence at 60 when reliability warnings present" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Confidence and methodology integration" name="should preserve confidence data with reliability" time="0">
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should not cap if base score already below 60" time="0.001">
     </testcase>
-    <testcase classname="adaptReportToV2 › Forecasting integration with reliability" name="should include reliability data in forecast DTOs" time="0.001">
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should return baseScore unchanged with no accuracy data" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Edge cases" name="should handle empty high_level array" time="0">
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should throw error for invalid baseScore" time="0.001">
     </testcase>
-    <testcase classname="adaptReportToV2 › Edge cases" name="should handle missing metric_reliability" time="0.001">
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should apply max 60% reduction" time="0.001">
     </testcase>
-    <testcase classname="adaptReportToV2 › Edge cases" name="should handle undefined globalWarnings" time="0">
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should explain reliability capping" time="0">
     </testcase>
-    <testcase classname="adaptReportToV2 › Edge cases" name="should handle undefined reliabilityConfig" time="0">
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should explain accuracy-based adjustment" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should return null for no adjustment" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;high&quot; for score &gt;= 70" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;medium&quot; for score 40-69" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;low&quot; for score &lt; 40" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › formatConfidence" name="should format confidence with badge" time="0.002">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should compute summary from completed samples" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should exclude pending samples" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should return null for insufficient samples (&lt; 4)" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should apply winsorization to prevent outliers" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › generateSampleId" name="should generate unique IDs" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › generateSampleId" name="should include all components" time="0.001">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should validate valid sample" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject invalid metric" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject invalid horizonDays" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject missing required fields" time="0">
     </testcase>
   </testsuite>
 </testsuites>

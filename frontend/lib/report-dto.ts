@@ -1,4 +1,5 @@
 import { ForecastingResult, TrendProjection } from "./forecasting";
+import { ForecastAccuracySummary, ConfidenceCalibration } from "./forecast-accuracy-types";
 
 export type NumericBand = "high" | "medium" | "low";
 
@@ -61,6 +62,8 @@ export interface ForecastDTO {
   dates: string[];
   blocks: ForecastInsightBlock[];
   reliability?: MetricReliability;
+  accuracySummary?: ForecastAccuracySummary;
+  confidenceCal?: ConfidenceCalibration;
 }
 
 export interface MetricEntry {
@@ -148,6 +151,7 @@ export interface ClientReportV2 {
     minConversions: number;
     minWindowDays: number;
   };
+  accuracySummaries?: Record<string, ForecastAccuracySummary>;
 }
 
 export const DEFAULT_BRAND: [number, number, number] = [79, 70, 229];
