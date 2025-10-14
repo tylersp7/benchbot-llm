@@ -5,9 +5,16 @@ import Papa from "papaparse";
 import OpenAI from "openai";
 import crypto from "crypto";
 import { ForecastingService, ForecastingResult } from "../../lib/forecasting";
-import type { MetricReliability, ReliabilityWarning } from "../../lib/report-dto";
+import type { MetricReliability, ReliabilityWarning, DataReadiness } from "../../lib/report-dto";
 import { cacheManager, CacheKeyGenerator, CACHE_CONFIG } from "../../lib/cache-manager";
 import { integrateAccuracyTracking } from "../../lib/accuracy-integration";
+import {
+  assessMetricReadiness,
+  calculateGlobalReadiness,
+  safeDivide,
+  DEFAULT_READINESS_CONFIG,
+  type ReadinessConfig,
+} from "../../lib/data-readiness";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -207,6 +214,8 @@ interface ClientReport {
   predicted_warnings?: string[];
   forecasting_data?: ForecastingResult;
   confidence_summary?: ConfidenceSummary;
+  // SPEC #3: Zero-Lead Handling
+  global_readiness?: DataReadiness;
 }
 
 // Request caching implementation
@@ -478,11 +487,16 @@ const METRIC_ANOMALY_BASE: Record<string, string> = {
   CPM: "Impressions",
 };
 
+/**
+ * Safe ratio calculation (DEPRECATED - use safeDivide from data-readiness.ts)
+ *
+ * REASONING:
+ * Legacy function for backward compatibility. Returns 0 for invalid inputs.
+ * New code should use safeDivide which returns null for better null propagation.
+ */
 const safeRatio = (num: number, den: number): number => {
-  if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) {
-    return 0;
-  }
-  return num / den;
+  const result = safeDivide(num, den);
+  return result ?? 0; // Convert null to 0 for backward compatibility
 };
 
 type DailyAggregatedRow = {
@@ -1186,12 +1200,17 @@ function buildHighLevelMetrics(
   kCur: Record<string, number>,
   kPrev: Record<string, number>,
   confidenceDetails: Record<string, ConfidenceDetail>,
-  reliabilityMap: Record<string, MetricReliability> = {}
+  reliabilityMap: Record<string, MetricReliability> = {},
+  readinessConfig: ReadinessConfig = DEFAULT_READINESS_CONFIG
 ): MetricDelta[] {
   /**
    * REASONING:
    * Enhanced metric building with confidence levels, trend direction, and definitions
    * Implements marketing partner feedback for better data quality indicators
+   *
+   * SPEC #3 UPDATE:
+   * Now includes data readiness assessment and metric suppression gates
+   * to prevent misleading KPIs when denominators are zero or insufficient
    */
 
   const metrics = [
@@ -1211,6 +1230,19 @@ function buildHighLevelMetrics(
   return metrics.map(label => {
     const current = kCur[label] || 0;
     const previous = kPrev[label] || 0;
+
+    // SPEC #3: Assess readiness for this metric
+    const readinessResult = assessMetricReadiness(
+      label,
+      {
+        leads: kCur.Leads,
+        conversions: kCur.Conversions,
+        clicks: kCur.Clicks,
+        impressions: kCur.Impressions,
+        spend: kCur.Spend,
+      },
+      readinessConfig
+    );
 
     // Calculate percentage change
     const pct_change =
@@ -1270,6 +1302,10 @@ function buildHighLevelMetrics(
       confidence_backtest_quality: detail?.backtestQuality,
       confidence_forecast_agreement: detail?.forecastAgreement,
       reliability: reliabilityMap[label],
+      // SPEC #3: Add readiness fields
+      readiness: readinessResult.readiness,
+      suppressed: readinessResult.suppressed,
+      suppressedReason: readinessResult.suppressedReason,
     };
 
     return metric;
@@ -1799,6 +1835,9 @@ export default async function handler(
     const confidenceSummary = summarizeConfidence(highLevel);
     const confidenceNarrative = buildConfidenceNarrative(highLevel);
 
+    // SPEC #3: Calculate global readiness from reliability warnings
+    const globalReadiness = calculateGlobalReadiness(globalReliabilityWarnings);
+
     // Calculate period dates with timezone
     const periodDates = {
       current: `${currentWeek[0]?.Date} to ${
@@ -1901,6 +1940,8 @@ export default async function handler(
       business_type: industry,
       forecasting_data: forecastingData,
       ...(confidenceSummary && { confidence_summary: confidenceSummary }),
+      // SPEC #3: Zero-Lead Handling - Global Readiness State
+      global_readiness: globalReadiness,
     };
 
     const response = {

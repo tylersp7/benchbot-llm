@@ -3,6 +3,20 @@ import { ForecastAccuracySummary, ConfidenceCalibration } from "./forecast-accur
 
 export type NumericBand = "high" | "medium" | "low";
 
+/**
+ * Data Readiness State (Spec #3: Zero-Lead Handling)
+ *
+ * REASONING:
+ * Communicates data maturity to prevent misleading KPIs
+ * when sample sizes are insufficient for reliable calculations.
+ *
+ * STATES:
+ * - gathering: Insufficient samples; do not compute derived KPIs
+ * - limited: Small samples; show with caution
+ * - ready: Safe for business decisions
+ */
+export type DataReadiness = "gathering" | "limited" | "ready";
+
 export interface MethodologyNote {
   title: string;
   description: string;
@@ -93,6 +107,11 @@ export interface MetricEntry {
   confidence_backtest_quality?: number;
   confidence_forecast_agreement?: number;
   reliability?: MetricReliability;
+
+  // Spec #3: Zero-Lead Handling fields
+  readiness?: DataReadiness;
+  suppressed?: boolean;              // Renderer hint (hide headline number)
+  suppressedReason?: string;         // Tooltip/callout copy
 }
 
 export interface ClientReportV2 {
@@ -152,6 +171,9 @@ export interface ClientReportV2 {
     minWindowDays: number;
   };
   accuracySummaries?: Record<string, ForecastAccuracySummary>;
+
+  // Spec #3: Zero-Lead Handling
+  globalReadiness?: DataReadiness;   // Overall banner state
 }
 
 export const DEFAULT_BRAND: [number, number, number] = [79, 70, 229];

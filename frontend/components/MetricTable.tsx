@@ -1,5 +1,5 @@
 import React from "react";
-import type { MetricReliability } from "../lib/report-dto";
+import type { MetricReliability, DataReadiness } from "../lib/report-dto";
 
 interface MetricDelta {
   label: string;
@@ -22,6 +22,10 @@ interface MetricDelta {
   recent_change?: number;
   anomaly_count?: number;
   reliability?: MetricReliability;
+  // Spec #3: Zero-Lead Handling fields
+  readiness?: DataReadiness;
+  suppressed?: boolean;
+  suppressedReason?: string;
 }
 
 interface MetricTableProps {
@@ -218,14 +222,15 @@ export default function MetricTable({ metrics }: MetricTableProps) {
               metric.label,
               metric.trend_direction
             );
-            const reliability = metric.reliability;
-            const suppressValues =
-              reliability &&
-              !reliability.isReliable &&
-              DERIVED_SUPPRESSION_METRICS.has(metric.label);
+            // SPEC #3: Use backend suppression flags instead of deriving from reliability
+            const suppressValues = metric.suppressed ?? false;
+            const isGatheringData = metric.readiness === "gathering" && metric.current === 0;
+
             const currentDisplay = suppressValues
-              ? "N/A — gathering data"
-              : formatValue(metric.label, metric.current);
+              ? "N/A"
+              : isGatheringData
+                ? "—"
+                : formatValue(metric.label, metric.current);
             const previousDisplay = suppressValues
               ? "N/A"
               : formatValue(metric.label, metric.previous);
@@ -244,7 +249,7 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                     <span className="font-medium text-gray-900">
                       {metric.label}
                     </span>
-                    {(metric.definition || metric.methodology) && (
+                    {(metric.definition || metric.methodology || metric.suppressedReason) && (
                       <div className="group relative">
                         <span
                           className="cursor-help text-sm text-gray-400"
@@ -260,6 +265,12 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                           className="invisible absolute left-0 z-10 mt-1 max-w-sm rounded-lg bg-gray-900 p-3 text-xs text-white shadow-lg group-hover:visible"
                           role="tooltip"
                         >
+                          {/* SPEC #3: Show suppression reason first if present */}
+                          {metric.suppressedReason && (
+                            <div className="mb-2 rounded bg-amber-900 p-2 font-semibold text-amber-100">
+                              ⚠️ {metric.suppressedReason}
+                            </div>
+                          )}
                           {metric.definition && (
                             <div className="font-semibold">{metric.definition}</div>
                           )}
@@ -293,6 +304,12 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                       </div>
                     )}
                   </div>
+                  {/* SPEC #3: Show "Gathering data" sublabel for zero-value primary metrics */}
+                  {isGatheringData && (
+                    <div className="mt-1 text-xs text-amber-700">
+                      Gathering data
+                    </div>
+                  )}
                   {metric.sample_size !== undefined && (
                     <div className="mt-1 text-xs text-gray-500">
                       Sample size: {metric.sample_size.toLocaleString()}

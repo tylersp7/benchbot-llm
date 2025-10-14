@@ -26,19 +26,26 @@ import {
   ForecastAccuracySummary,
   ConfidenceCalibration,
 } from "../lib/forecast-accuracy-types";
+import type { DataReadiness } from "../lib/report-dto";
 
 interface ForecastingInsightsProps {
   forecastingData: ForecastingResult;
+  globalReadiness?: DataReadiness;
   className?: string;
 }
 
 export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
   forecastingData,
+  globalReadiness,
   className = "",
 }) => {
   const [activeTab, setActiveTab] = useState<
     "trends" | "benchmarks" | "insights" | "opportunities"
   >("trends");
+
+  // SPEC #3: Check if forecasts should show readiness warning
+  const showReadinessWarning =
+    globalReadiness === "gathering" || globalReadiness === "limited";
 
   const getConfidenceColor = (confidence: number): string => {
     if (confidence >= 0.8) return "text-green-600 bg-green-50 border-green-200";
@@ -95,6 +102,51 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
 
     return (
       <div className="space-y-6">
+        {/* SPEC #3: Readiness warning callout */}
+        {showReadinessWarning && (
+          <div
+            className={`rounded-lg border-l-4 p-4 ${
+              globalReadiness === "gathering"
+                ? "border-amber-400 bg-amber-50"
+                : "border-yellow-400 bg-yellow-50"
+            }`}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <span className="text-2xl" role="img" aria-label="info">
+                  ℹ️
+                </span>
+              </div>
+              <div className="ml-3">
+                <h3
+                  className={`text-sm font-medium ${
+                    globalReadiness === "gathering"
+                      ? "text-amber-900"
+                      : "text-yellow-900"
+                  }`}
+                >
+                  {globalReadiness === "gathering"
+                    ? "Early Projection"
+                    : "Limited Sample Data"}
+                </h3>
+                <div
+                  className={`mt-1 text-sm ${
+                    globalReadiness === "gathering"
+                      ? "text-amber-800"
+                      : "text-yellow-800"
+                  }`}
+                >
+                  {globalReadiness === "gathering"
+                    ? "Insufficient current-period samples; forecasts shown for planning only. Confidence capped at 60% until more data is collected."
+                    : "Small sample sizes detected; forecasts may change as more data accumulates. Interpret projections with caution."}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">
             Trend Projections

@@ -38,6 +38,10 @@ const ForecastingInsights = dynamic(() => import("../components/ForecastingInsig
   loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
 });
 
+const GlobalReadinessBanner = dynamic(() => import("../components/GlobalReadinessBanner"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-16 rounded"></div>
+});
+
 import {
   isValidFile,
   isValidCSVFile,
@@ -799,6 +803,11 @@ export default function UnifiedHomepage() {
               </button>
             </div>
 
+            {/* SPEC #3: Global Readiness Banner */}
+            {reportData.globalReadiness && (
+              <GlobalReadinessBanner readiness={reportData.globalReadiness} />
+            )}
+
             {/* Action Buttons */}
             <div
               className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4"
@@ -896,6 +905,7 @@ export default function UnifiedHomepage() {
             {reportData.forecasting_data && (
               <ForecastingInsights
                 forecastingData={reportData.forecasting_data}
+                globalReadiness={reportData.globalReadiness}
                 className="mt-6"
               />
             )}

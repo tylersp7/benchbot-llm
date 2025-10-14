@@ -313,6 +313,47 @@ function renderExecutiveSummary(
   return drawDivider(doc, y);
 }
 
+/**
+ * SPEC #3: Render global readiness banner
+ * Shows data maturity state at top of report
+ */
+function renderGlobalReadinessBanner(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  const readiness = report.globalReadiness;
+  if (!readiness || readiness === "ready") return y;
+
+  const config = {
+    gathering: {
+      background: [255, 251, 235] as [number, number, number], // amber-50
+      border: [245, 158, 11] as [number, number, number], // amber-500
+      icon: "⚠️",
+      title: "Gathering Data",
+      body: "Some metrics are suppressed until enough samples are collected. Derived KPIs (CPL, CVR) will appear once minimum data thresholds are met.",
+    },
+    limited: {
+      background: [254, 252, 232] as [number, number, number], // yellow-50
+      border: [234, 179, 8] as [number, number, number], // yellow-600
+      icon: "ℹ️",
+      title: "Limited Data",
+      body: "Small sample sizes detected. Interpret derived metrics with caution as they may change significantly as more data accumulates.",
+    },
+  };
+
+  const settings = config[readiness];
+  y = renderCallout(doc, y, {
+    title: settings.title,
+    icon: settings.icon,
+    body: settings.body,
+    background: settings.background,
+    borderColor: settings.border,
+  });
+
+  return drawDivider(doc, y);
+}
+
 function renderInsights(
   doc: jsPDF,
   report: ClientReportV2,
@@ -353,11 +394,10 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
   });
 
   const rows = report.high_level.map(metric => {
-    const reliability = metric.reliability;
-    const suppressValues =
-      reliability &&
-      !reliability.isReliable &&
-      DERIVED_SUPPRESSION_METRICS.has(metric.label);
+    // SPEC #3: Use backend suppression flags instead of deriving from reliability
+    const suppressValues = metric.suppressed ?? false;
+    const isGatheringData = metric.readiness === "gathering" && metric.current === 0;
+
     const change =
       metric.pct_change === null || metric.pct_change === undefined
         ? null
@@ -365,23 +405,30 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
     const changeFormatting = suppressValues
       ? { label: "N/A", numeric: null }
       : formatChange(change);
+
+    // SPEC #3: Show "—" for gathering data, "N/A" for suppressed
     let currentDisplay = suppressValues
-      ? "N/A — gathering data"
-      : formatMetricValue(metric.label, metric.current);
+      ? "N/A"
+      : isGatheringData
+        ? "—"
+        : formatMetricValue(metric.label, metric.current);
     let previousDisplay = suppressValues
       ? "N/A"
       : formatMetricValue(metric.label, metric.previous);
 
+    // Legacy: Handle zero cost metrics
     if (
       COST_METRICS.has(metric.label) &&
-      normalizeZero(metric.current ?? 0) === 0
+      normalizeZero(metric.current ?? 0) === 0 &&
+      !suppressValues
     ) {
       currentDisplay = "N/A";
     }
 
     if (
       COST_METRICS.has(metric.label) &&
-      normalizeZero(metric.previous ?? 0) === 0
+      normalizeZero(metric.previous ?? 0) === 0 &&
+      !suppressValues
     ) {
       previousDisplay = "N/A";
     }
@@ -398,6 +445,22 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
 
   y = renderKpiTable(doc, rows, y + 4);
 
+  // SPEC #3: Show suppression reasons for suppressed metrics
+  const suppressedMetrics = report.high_level?.filter(
+    metric => metric.suppressed && metric.suppressedReason
+  ) ?? [];
+
+  suppressedMetrics.forEach(metric => {
+    y = renderCallout(doc, y, {
+      title: `${metric.label} — Data Gathering`,
+      icon: "⚠️",
+      body: metric.suppressedReason,
+      background: [255, 251, 235], // amber-50
+      borderColor: COLORS.warning,
+    });
+  });
+
+  // Show reliability warnings for metrics that have reliability data
   const unreliableMetrics =
     report.high_level?.filter(
       metric => metric.reliability && metric.reliability.reasons.length > 0
@@ -804,6 +867,8 @@ export async function buildPdfBuffer(report: ClientReportV2): Promise<Buffer> {
   drawHeaderBand(doc, report, brandColor);
 
   let y = 48;
+  // SPEC #3: Show global readiness banner first if data is not ready
+  y = renderGlobalReadinessBanner(doc, report, y);
   y = renderExecutiveSummary(doc, report, y);
   y = renderInsights(doc, report, y);
   y = renderMetricsTable(doc, report, y);
