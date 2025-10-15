@@ -30,6 +30,14 @@ const isPublicRoute = createRouteMatcher([
   "/api-docs",
   "/api-docs-protected",
   "/api/verify-docs-password",
+  // Report generation (application owner usage - no auth required)
+  "/api/generate-report",
+  "/api/generate-pdf-report",
+  "/api/generate-report-csv",
+  "/api/generate-report-xlsx",
+  "/api/sample-report",
+  "/api/sample-report.pdf",
+  "/api/sample-report.xlsx",
   // Static assets
   "/_next/static(.*)",
   "/_next/image(.*)",
