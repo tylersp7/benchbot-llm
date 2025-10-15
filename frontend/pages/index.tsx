@@ -42,6 +42,14 @@ const GlobalReadinessBanner = dynamic(() => import("../components/GlobalReadines
   loading: () => <div className="animate-pulse bg-gray-200 h-16 rounded"></div>
 });
 
+const DisclaimerCallout = dynamic(() => import("../components/DisclaimerCallout"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-20 rounded"></div>
+});
+
+const SalesFAQ = dynamic(() => import("../components/SalesFAQ"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
+});
+
 import {
   isValidFile,
   isValidCSVFile,
@@ -52,6 +60,7 @@ import {
 } from "../lib/type-guards";
 import type { ClientReportV2 } from "../lib/report-dto";
 import type { CSVRow } from "../lib/type-guards";
+import { FOOTER_DISCLAIMER } from "../lib/copy";
 
 interface DebugInfo {
   status: number;
@@ -910,6 +919,25 @@ export default function UnifiedHomepage() {
               />
             )}
 
+            {/* SPEC #4: Disclaimers Section */}
+            {reportData.disclaimers && reportData.disclaimers.length > 0 && (
+              <div className="mt-6 space-y-4">
+                <h3 className="text-lg font-semibold text-gray-900">Important Notes</h3>
+                {reportData.disclaimers
+                  .filter((d) => d.show !== false)
+                  .map((disclaimer, index) => (
+                    <DisclaimerCallout key={index} disclaimer={disclaimer} />
+                  ))}
+              </div>
+            )}
+
+            {/* SPEC #4: Sales FAQ Section */}
+            {reportData.salesFAQ && reportData.salesFAQ.length > 0 && (
+              <div className="mt-8">
+                <SalesFAQ faqs={reportData.salesFAQ} />
+              </div>
+            )}
+
           </div>
         )}
 
@@ -1137,8 +1165,12 @@ export default function UnifiedHomepage() {
                 support@benchbot.ai
               </a>
             </p>
-            <p className="text-sm">
+            <p className="text-sm mb-4">
               © 2024 BenchBot. From CSV to insights in 60 seconds.
+            </p>
+            {/* SPEC #4: Footer disclaimer */}
+            <p className="text-xs text-gray-500 italic">
+              {FOOTER_DISCLAIMER}
             </p>
           </div>
         </footer>

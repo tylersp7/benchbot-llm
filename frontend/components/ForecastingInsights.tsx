@@ -27,6 +27,8 @@ import {
   ConfidenceCalibration,
 } from "../lib/forecast-accuracy-types";
 import type { DataReadiness } from "../lib/report-dto";
+import DisclaimerCallout from "./DisclaimerCallout";
+import { DISCLAIMERS } from "../lib/copy";
 
 interface ForecastingInsightsProps {
   forecastingData: ForecastingResult;
@@ -493,6 +495,17 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
           and industry benchmarks.
         </p>
       </div>
+
+      {/* SPEC #4: Forecast projection disclaimer */}
+      <DisclaimerCallout
+        disclaimer={{
+          id: 'forecasts_are_projections',
+          title: DISCLAIMERS.forecasts_are_projections.title,
+          body: DISCLAIMERS.forecasts_are_projections.body,
+          style: DISCLAIMERS.forecasts_are_projections.style,
+          show: true,
+        }}
+      />
 
       {/* Tab Navigation */}
       <div className="mb-6 border-b border-gray-200">

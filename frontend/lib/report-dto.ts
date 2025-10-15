@@ -17,6 +17,42 @@ export type NumericBand = "high" | "medium" | "low";
  */
 export type DataReadiness = "gathering" | "limited" | "ready";
 
+/**
+ * Disclaimer Block for Messaging & Sales Readiness (Spec #4)
+ *
+ * REASONING:
+ * Provides transparent messaging about forecast projections,
+ * data readiness, confidence adjustments, and methodology.
+ * Server decides which disclaimers to show based on report state.
+ */
+export type DisclaimerID =
+  | 'forecasts_are_projections'
+  | 'data_readiness'
+  | 'confidence_adjusts'
+  | 'external_factors'
+  | 'methodology_summary';
+
+export interface DisclaimerBlock {
+  id: DisclaimerID;
+  title: string;
+  body: string;
+  style?: 'info' | 'caution' | 'muted';
+  show?: boolean;  // Server decides when to render
+}
+
+/**
+ * Sales FAQ for objection handling (Spec #4)
+ *
+ * REASONING:
+ * Ready-to-use answers for common sales objections.
+ * Tagged for contextual filtering and organization.
+ */
+export interface SalesFAQ {
+  q: string;
+  a: string;
+  tag?: 'forecast' | 'tracking' | 'confidence' | 'data' | 'method';
+}
+
 export interface MethodologyNote {
   title: string;
   description: string;
@@ -174,6 +210,10 @@ export interface ClientReportV2 {
 
   // Spec #3: Zero-Lead Handling
   globalReadiness?: DataReadiness;   // Overall banner state
+
+  // Spec #4: Messaging & Sales Readiness
+  disclaimers?: DisclaimerBlock[];   // Render near Forecast & Confidence
+  salesFAQ?: SalesFAQ[];             // Optional section at end of PDF/web
 }
 
 export const DEFAULT_BRAND: [number, number, number] = [79, 70, 229];

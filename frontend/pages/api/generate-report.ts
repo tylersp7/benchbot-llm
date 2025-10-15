@@ -15,6 +15,8 @@ import {
   DEFAULT_READINESS_CONFIG,
   type ReadinessConfig,
 } from "../../lib/data-readiness";
+import { DISCLAIMERS, SALES_FAQ, getReadinessDisclaimer } from "../../lib/copy";
+import type { DisclaimerBlock, SalesFAQ } from "../../lib/report-dto";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -216,6 +218,9 @@ interface ClientReport {
   confidence_summary?: ConfidenceSummary;
   // SPEC #3: Zero-Lead Handling
   global_readiness?: DataReadiness;
+  // SPEC #4: Messaging & Sales Readiness
+  disclaimers?: DisclaimerBlock[];
+  salesFAQ?: SalesFAQ[];
 }
 
 // Request caching implementation
@@ -1152,6 +1157,91 @@ function buildConfidenceNarrative(metrics: MetricDelta[]): string {
   return lines.join("\n");
 }
 
+/**
+ * Build disclaimers array based on report state (Spec #4: Messaging & Sales Readiness)
+ *
+ * REASONING:
+ * Server-side conditional logic decides which disclaimers to show based on:
+ * - Data readiness state (gathering/limited/ready)
+ * - Forecasting enablement
+ * - Accuracy tracking availability
+ * - External events detection
+ *
+ * DESIGN DECISIONS:
+ * - Always show forecasts_are_projections when forecasting is enabled
+ * - Show data_readiness disclaimer when not "ready"
+ * - Show confidence_adjusts when accuracy data is available
+ * - Always show methodology_summary for transparency
+ */
+function buildDisclaimers(
+  globalReadiness?: DataReadiness,
+  forecastingEnabled?: boolean,
+  hasAccuracyData?: boolean,
+  externalEvents?: string[]
+): DisclaimerBlock[] {
+  const disclaimers: DisclaimerBlock[] = [];
+
+  // Always show forecasts disclaimer when forecasting is enabled
+  if (forecastingEnabled) {
+    const content = DISCLAIMERS.forecasts_are_projections;
+    disclaimers.push({
+      id: 'forecasts_are_projections',
+      title: content.title,
+      body: content.body,
+      style: content.style,
+      show: true,
+    });
+  }
+
+  // Show data readiness disclaimer when not ready
+  if (globalReadiness && globalReadiness !== 'ready') {
+    const content = getReadinessDisclaimer(globalReadiness);
+    disclaimers.push({
+      id: 'data_readiness',
+      title: content.title,
+      body: content.body,
+      style: content.style,
+      show: true,
+    });
+  }
+
+  // Show confidence adjustment disclaimer when accuracy data exists
+  if (hasAccuracyData) {
+    const content = DISCLAIMERS.confidence_adjusts;
+    disclaimers.push({
+      id: 'confidence_adjusts',
+      title: content.title,
+      body: content.body,
+      style: content.style,
+      show: true,
+    });
+  }
+
+  // Show external factors disclaimer when detected
+  if (externalEvents && externalEvents.length > 0) {
+    const content = DISCLAIMERS.external_factors;
+    disclaimers.push({
+      id: 'external_factors',
+      title: content.title,
+      body: content.body,
+      style: content.style,
+      show: true,
+    });
+  }
+
+  // Always show methodology summary for transparency
+  const methodologyContent = DISCLAIMERS.methodology_summary;
+  disclaimers.push({
+    id: 'methodology_summary',
+    title: methodologyContent.title,
+    body: methodologyContent.body,
+    style: methodologyContent.style,
+    show: true,
+  });
+
+  return disclaimers;
+}
+
 // Enhanced business logic functions (migrated and improved from FastAPI backend)
 
 function calculateKPIs(
@@ -1919,6 +2009,17 @@ export default async function handler(
       console.log("[BenchBot] Forecasting disabled in request");
     }
 
+    // SPEC #4: Build disclaimers based on report state
+    const hasAccuracyData = forecastingData?.accuracy_summaries !== undefined &&
+      Object.keys(forecastingData.accuracy_summaries || {}).length > 0;
+    const externalEvents: string[] = []; // Could be populated from external integrations
+    const disclaimers = buildDisclaimers(
+      globalReadiness,
+      enableForecasting,
+      hasAccuracyData,
+      externalEvents
+    );
+
     // Build comprehensive client report (marketing partner enhanced)
     const report: ClientReport = {
       report_id: reportId,
@@ -1942,6 +2043,9 @@ export default async function handler(
       ...(confidenceSummary && { confidence_summary: confidenceSummary }),
       // SPEC #3: Zero-Lead Handling - Global Readiness State
       global_readiness: globalReadiness,
+      // SPEC #4: Messaging & Sales Readiness
+      disclaimers: disclaimers,
+      salesFAQ: SALES_FAQ,
     };
 
     const response = {
