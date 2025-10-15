@@ -457,6 +457,154 @@ All interfaces defined in `frontend/pages/api/generate-report.ts` and `frontend/
 - **Cost Impact**: 99.2% cost reduction (no Fly.io hosting)
 
 
+### Authentication & Multi-Tenancy Architecture (Spec #5)
+
+**ADDED 2025-10-15**: Enterprise-grade authentication with Clerk for multi-tenancy and RBAC.
+
+#### Authentication System (`lib/auth.ts` - 511 lines)
+- **Provider**: Clerk (clerk.com) with OAuth, magic links, and org management
+- **Role Hierarchy**: OWNER > ADMIN > ANALYST > VIEWER > CLIENT
+- **Permission Matrix**: 6 granular permissions (canView, canDownload, canCreate, canManageMembers, canConfigure, canTransferOwnership)
+- **Org-Scoped Security**: Cross-org access explicitly denied at multiple layers
+- **Audit Logging**: Framework for tracking sensitive actions (console MVP, DB in Phase 3)
+- **Server-Side Only**: All auth checks happen server-side, never trust client
+
+#### Key Auth Functions
+```typescript
+// Core authentication
+requireAuthOrg(): Promise<AuthContext>  // Require auth + org context
+requireRole(roles: Role[]): Promise<AuthContext>  // RBAC enforcement
+getAppRole(orgId, userId): Promise<Role>  // Get user's role in org
+
+// Org-scoped validation
+validateOrgScopedRequest(payload, authContext): void  // Prevent cross-org access
+requireSameOrg(resourceOrgId, authOrgId): void  // Validate resource ownership
+
+// Permission checks
+canView(role): boolean  // View reports
+canDownload(role): boolean  // Download PDF/Excel/CSV
+canCreate(role): boolean  // Generate new reports
+canManageMembers(role): boolean  // Invite/remove members
+canConfigure(role): boolean  // Org settings
+
+// Audit logging
+audit(entry: AuditLogEntry): Promise<void>  // Log sensitive actions
+auditReportDownload(ctx, reportId, format): Promise<void>  // Log downloads
+auditReportGeneration(ctx, reportData): Promise<void>  // Log report creation
+```
+
+#### Middleware Protection (`middleware.ts`)
+- **Edge Runtime**: Session validation before any route handler
+- **Public Routes**: `/`, `/sign-in`, `/sign-up`, `/health`, `/api/health`, `/api-docs`
+- **Protected Routes**: `/org/*`, `/api/*` (requires authentication)
+- **Automatic Redirects**: Unauthenticated → `/sign-in?redirect_url=<original>`
+- **Clerk v5 API**: Uses modern `clerkMiddleware` (not deprecated `authMiddleware`)
+
+#### Authentication Pages
+- **Sign-In** (`pages/sign-in/[[...sign-in]].tsx`): Email, OAuth (Google/Microsoft), magic links
+- **Sign-Up** (`pages/sign-up/[[...sign-up]].tsx`): Registration with email verification
+- **Org Switcher** (`components/OrgSwitcher.tsx`): Switch between organizations
+
+#### Secured API Endpoints
+**Pattern Applied To**:
+- `pages/api/generate-pdf-report.ts` - PDF downloads
+- `pages/api/generate-report-xlsx.ts` - Excel downloads
+
+**Security Checks (in order)**:
+1. Authenticate user with required roles
+2. Verify user has download permission
+3. Validate org-scoped access (cross-org denied)
+4. Audit log the download with format metadata
+5. Process request and return data
+
+Example:
+```typescript
+// SPEC #5: Authenticate and authorize user
+const authContext = await authenticateApiRequest(req, ['VIEWER', 'CLIENT', 'ANALYST', 'ADMIN', 'OWNER']);
+
+// Verify user has download permission
+if (!canDownload(authContext.role!)) {
+  return res.status(403).json({ error: 'Forbidden - Insufficient permissions' });
+}
+
+// Validate org-scoped access
+validateOrgScopedRequest({ report }, authContext);
+
+// Audit log the download
+await auditReportDownload(authContext, reportId, 'pdf');
+```
+
+#### Security Architecture
+**Multi-Layer Protection**:
+1. **Edge Middleware**: Session validation before route handlers
+2. **API Route Auth**: Per-route authentication and authorization
+3. **Org-Scoped Validation**: Prevents cross-org data access
+4. **Role-Based Permissions**: Granular access control (6 permission types)
+5. **Audit Logging**: Track all sensitive actions for compliance
+
+**Security Best Practices**:
+- ✅ HTTP-only cookies (cannot be accessed by JavaScript)
+- ✅ SameSite=Strict (CSRF protection)
+- ✅ Secure flag (HTTPS only in production)
+- ✅ Server-side only validation (never trust client)
+- ✅ No sensitive data in middleware or client code
+- ✅ Cross-org access explicitly denied
+
+#### Implementation Status (MVP Complete - Phase 1-2)
+**✅ Completed**:
+- Core auth framework with Clerk integration
+- Role hierarchy and permission matrix
+- Middleware-level route protection
+- Secured download APIs (PDF, Excel)
+- Org switcher component
+- Audit logging framework (console only)
+- Comprehensive documentation (580-line setup guide)
+
+**⏳ Future Phases (13-18 days)**:
+- Phase 3: Database integration (PostgreSQL + Prisma)
+- Phase 4: Member management UI (invite, remove, role change)
+- Phase 5: Rate limiting, S3 storage, audit log viewer
+- Phase 6: SSO/SAML, demo mode, forecast accuracy tracking
+- Phase 7: Comprehensive testing (unit, integration, E2E, security)
+
+#### Documentation Files
+- `frontend/AUTH_SETUP_GUIDE.md` (580 lines): Complete Clerk configuration walkthrough
+- `frontend/AUTH_IMPLEMENTATION_CHECKLIST.md` (380 lines): Phase-by-phase implementation roadmap
+- `frontend/AUTH_CODE_REVIEW.md`: Enterprise-grade code review (A grade security)
+- `frontend/.env.example`: Updated with Clerk variables and security notes
+
+#### Environment Variables (Auth-Specific)
+```bash
+# Clerk Authentication (REQUIRED for Spec #5)
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...  # Safe for client-side
+CLERK_SECRET_KEY=sk_live_...  # MUST be server-side only
+
+# API Documentation Password (REQUIRED)
+SWAGGER_UI_PASSWORD=your-secure-password  # Server-side only (NO NEXT_PUBLIC_ prefix)
+```
+
+#### Working with Auth Code
+**When Modifying Auth**:
+1. Read `AUTH_SETUP_GUIDE.md` for Clerk configuration details
+2. Review `AUTH_CODE_REVIEW.md` for security best practices
+3. Test locally with real Clerk keys (placeholder keys fail build)
+4. Verify org-scoped access controls are maintained
+5. Update audit logging for new sensitive actions
+6. Run security validation before commit
+
+**When Adding New Protected Routes**:
+1. Add auth imports: `import { authenticateApiRequest, ... } from '@/lib/auth'`
+2. Authenticate at start of handler: `const authContext = await authenticateApiRequest(req, minRoles)`
+3. Validate org ownership: `validateOrgScopedRequest(payload, authContext)`
+4. Add audit logging: `await audit({ orgId, userId, action, ... })`
+
+**When Adding New Permissions**:
+1. Update `PERMISSIONS` const in `lib/auth.ts`
+2. Add helper function: `export function canNewAction(role: Role): boolean`
+3. Use in API routes: `if (!canNewAction(authContext.role!)) { return 403; }`
+4. Document in `AUTH_SETUP_GUIDE.md`
+
+
 ## Environment Variables
 
 ### Required Environment Variables (.env.local)
