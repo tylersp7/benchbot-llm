@@ -1,0 +1,65 @@
+/**
+ * Next.js Middleware - Route Protection (Spec #5: Auth)
+ *
+ * REASONING:
+ * Protects all org-scoped routes and API endpoints at the edge.
+ * Redirects unauthenticated users to sign-in.
+ *
+ * DESIGN DECISIONS:
+ * - Uses Clerk v5 middleware for session management
+ * - Public routes: /, /sign-in, /sign-up, /health, /api-docs
+ * - Protected routes: /org/*, /api/* (except webhooks)
+ * - Org validation happens in route handlers (not here)
+ *
+ * SECURITY:
+ * - Session validation at edge before any route handler
+ * - HTTP-only cookies managed by Clerk
+ * - No sensitive data in middleware logic
+ */
+
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+
+// Define public routes that don't require authentication
+const isPublicRoute = createRouteMatcher([
+  "/",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/health",
+  "/api/health",
+  "/api-docs",
+  "/api-docs-protected",
+  "/api/verify-docs-password",
+  // Static assets
+  "/_next/static(.*)",
+  "/_next/image(.*)",
+  "/favicon.ico",
+]);
+
+export default clerkMiddleware((auth, req) => {
+  const { userId } = auth();
+  const pathname = req.nextUrl.pathname;
+
+  // Allow public routes without auth
+  if (isPublicRoute(req)) {
+    return NextResponse.next();
+  }
+
+  // If user is signed in and trying to access sign-in/sign-up, redirect to dashboard
+  if (userId) {
+    if (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) {
+      return NextResponse.redirect(new URL("/dashboard", req.url));
+    }
+    return NextResponse.next();
+  }
+
+  // If user is not signed in and accessing protected route, redirect to sign-in
+  const signInUrl = new URL("/sign-in", req.url);
+  signInUrl.searchParams.set("redirect_url", pathname);
+  return NextResponse.redirect(signInUrl);
+});
+
+export const config = {
+  // Match all routes except static files
+  matcher: ["/((?!.+\\.[\\w]+$|_next).*)", "/", "/(api|trpc)(.*)"],
+};

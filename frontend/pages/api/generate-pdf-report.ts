@@ -1,3 +1,12 @@
+/**
+ * PDF Generation API with Org-Based Authentication (Spec #5)
+ *
+ * SECURITY:
+ * - Requires authenticated user with active organization
+ * - Validates org ownership of report data
+ * - Audit logs all PDF downloads
+ * - Rate limiting recommended in production
+ */
 
 import { NextApiRequest, NextApiResponse } from "next";
 import jsPDF from "jspdf";
@@ -27,6 +36,12 @@ import {
   ForecastDTO,
   ReliabilityWarning,
 } from "../../lib/report-dto";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+  auditReportDownload,
+  canDownload,
+} from "../../lib/auth";
 
 const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
 const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
@@ -886,16 +901,42 @@ export async function buildPdfBuffer(report: ClientReportV2): Promise<Buffer> {
   return Buffer.from(pdfOutput);
 }
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
+    // SPEC #5: Authenticate and authorize user
+    // Allows all roles except explicitly denied ones
+    const authContext = await authenticateApiRequest(req, [
+      'VIEWER',
+      'CLIENT',
+      'ANALYST',
+      'ADMIN',
+      'OWNER',
+    ]);
+
+    // Verify user has download permission
+    if (!canDownload(authContext.role!)) {
+      return res.status(403).json({ error: 'Forbidden - Insufficient permissions to download reports' });
+    }
+
     const { report } = req.body || {};
     if (!report) {
       return res.status(400).json({ error: "Report data required" });
     }
+
+    // SPEC #5: Validate org-scoped access
+    // Prevents cross-org data access
+    validateOrgScopedRequest({ report }, authContext);
+
+    // SPEC #5: Audit log the download
+    await auditReportDownload(
+      authContext,
+      report.reportId || report.clientSlug || 'unknown',
+      'pdf'
+    );
 
     const reportV2 = adaptReportToV2(report);
 

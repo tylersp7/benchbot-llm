@@ -54,6 +54,7 @@
     "workflow:setup": "bash scripts/dev-workflow.sh setup"
   },
   "dependencies": {
+    "@clerk/nextjs": "^6.33.4",
     "@fontsource/noto-sans": "^5.0.16",
     "@types/dompurify": "^3.0.5",
     "@types/formidable": "^3.4.5",
@@ -84,6 +85,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@babel/plugin-transform-private-methods": "^7.27.1",
     "@next/bundle-analyzer": "^14.2.32",
     "@testing-library/jest-dom": "^6.8.0",
     "@testing-library/react": "^14.3.1",

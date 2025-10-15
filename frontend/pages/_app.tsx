@@ -1,6 +1,20 @@
+/**
+ * BenchBot App Root (Spec #5: Auth Integration)
+ *
+ * REASONING:
+ * Wraps entire app with ClerkProvider for authentication.
+ * Maintains existing scroll behavior while adding auth layer.
+ *
+ * DESIGN DECISIONS:
+ * - ClerkProvider at root level for global auth context
+ * - Preserves existing scroll restoration behavior
+ * - No layout shifts during auth state changes
+ */
+
 import { useEffect } from "react";
 import Router from "next/router";
 import type { AppProps } from "next/app";
+import { ClerkProvider } from "@clerk/nextjs";
 import "@/styles/globals.css";
 
 export default function MyApp({ Component, pageProps }: AppProps) {
@@ -49,5 +63,9 @@ export default function MyApp({ Component, pageProps }: AppProps) {
     };
   }, []);
 
-  return <Component {...pageProps} />;
+  return (
+    <ClerkProvider {...pageProps}>
+      <Component {...pageProps} />
+    </ClerkProvider>
+  );
 }

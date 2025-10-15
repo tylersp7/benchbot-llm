@@ -1,6 +1,12 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { adaptReportToV2 } from "../../lib/report-dto";
 import { buildXlsxBuffer } from "../../lib/xlsx-export";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+  auditReportDownload,
+  canDownload,
+} from "../../lib/auth";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -9,10 +15,30 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
+    // SPEC #5: Authenticate and authorize user
+    const authContext = await authenticateApiRequest(req, [
+      'VIEWER', 'CLIENT', 'ANALYST', 'ADMIN', 'OWNER',
+    ]);
+
+    // Verify user has download permission
+    if (!canDownload(authContext.role!)) {
+      return res.status(403).json({ error: 'Forbidden - Insufficient permissions' });
+    }
+
     const { report } = req.body || {};
     if (!report) {
       return res.status(400).json({ error: "Report data required" });
     }
+
+    // SPEC #5: Validate org-scoped access
+    validateOrgScopedRequest({ report }, authContext);
+
+    // SPEC #5: Audit log the download
+    await auditReportDownload(
+      authContext,
+      report.reportId || report.clientSlug || 'unknown',
+      'xlsx'
+    );
 
     const reportV2 = adaptReportToV2(report);
     const buffer = await buildXlsxBuffer(reportV2);
