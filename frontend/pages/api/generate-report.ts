@@ -17,6 +17,8 @@ import {
 } from "../../lib/data-readiness";
 import { DISCLAIMERS, SALES_FAQ, getReadinessDisclaimer } from "../../lib/copy";
 import type { DisclaimerBlock, SalesFAQ } from "../../lib/report-dto";
+import { buildExternalContextPack, ExternalContextPack } from "../../lib/external/buildContextPack";
+import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -221,6 +223,7 @@ interface ClientReport {
   // SPEC #4: Messaging & Sales Readiness
   disclaimers?: DisclaimerBlock[];
   salesFAQ?: SalesFAQ[];
+  external?: ExternalContextPack;
 }
 
 // Request caching implementation
@@ -1513,7 +1516,8 @@ function createGPTPrompt(
   clientName: string,
   kCur: Record<string, number>,
   kPrev: Record<string, number>,
-  confidenceNarrative?: string
+  confidenceNarrative?: string,
+  externalContext?: any
 ): string {
   /**
    * REASONING:
@@ -1539,10 +1543,11 @@ CPL: $${kCur.CPL.toFixed(2)} (vs $${kPrev.CPL.toFixed(2)})
 CPC: $${kCur.CPC.toFixed(2)} (vs $${kPrev.CPC.toFixed(2)})
 CPM: $${kCur.CPM.toFixed(2)} (vs $${kPrev.CPM.toFixed(2)})
 
+EXTERNAL CONTEXT:
+${externalContext ? JSON.stringify(externalContext, null, 2) : 'No external context available.'}
+
 CONFIDENCE CONTEXT:
 ${confidenceNarrative || "Confidence diagnostics unavailable. Base reasoning on the metric deltas above."}
-
-Return ONLY this JSON structure:
 {
   "executive_summary": {
     "what_happened": ["2-3 key metric changes"],
@@ -1569,7 +1574,8 @@ async function generateInsights(
   kCur: Record<string, number>,
   kPrev: Record<string, number>,
   clientName: string,
-  confidenceNarrative?: string
+  confidenceNarrative?: string,
+  externalContext?: any
 ) {
   /**
    * REASONING:
@@ -1608,7 +1614,7 @@ async function generateInsights(
       apiKey: process.env.OPENAI_API_KEY,
     });
 
-    const prompt = createGPTPrompt(clientName, kCur, kPrev, confidenceNarrative);
+    const prompt = createGPTPrompt(clientName, kCur, kPrev, confidenceNarrative, externalContext);
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini", // 95% cheaper than GPT-4
@@ -1849,6 +1855,15 @@ export default async function handler(
       return date <= weekAgo && date > twoWeeksAgo;
     });
 
+    const externalContextPack = await buildExternalContextPack({
+      weekEnd: latestDate.toISOString().slice(0, 10),
+      geo: 'US',
+      domain: clientName, // Assuming clientName can be used as a domain
+      brandTerms: [clientName],
+      categoryTerms: [industry],
+      category: industry,
+    });
+
     console.log(`[BenchBot] Week-over-week analysis:`, {
       latestDate: latestDate.toISOString(),
       weekAgo: weekAgo.toISOString(),
@@ -1887,7 +1902,8 @@ export default async function handler(
       kCur,
       processedDaily,
       dataWarnings,
-      reliabilityConfig
+      reliabilityConfig,
+      externalContextPack.annotations
     );
     const metricReliability = reliabilityAssessment.metrics;
     const globalReliabilityWarnings = reliabilityAssessment.globalWarnings;
@@ -1943,7 +1959,8 @@ export default async function handler(
       kCur,
       kPrev,
       clientName,
-      confidenceNarrative
+      confidenceNarrative,
+      toLLMExternalContext(externalContextPack)
     );
 
     // NEW: Generate forecasting data if enabled
@@ -2021,31 +2038,29 @@ export default async function handler(
     );
 
     // Build comprehensive client report (marketing partner enhanced)
-    const report: ClientReport = {
+    const result: ClientReport = {
       report_id: reportId,
       client_slug: clientSlug,
       created_at: createdAt,
-      client_name: clientName || "Unknown Client",
+      client_name: clientName,
       period_label: "This Week vs Prior Week",
       period_dates: periodDates,
       timezone: "UTC",
-      data_freshness: `Last updated: ${new Date().toISOString().slice(0, 19).replace("T", " ")} UTC`,
+      data_freshness: `Data processed on ${new Date().toUTCString()}`,
       high_level: highLevel,
-      interpretation: formatInterpretation(aiInsights.executive_summary || {}),
+      interpretation: formatInterpretation(aiInsights.executive_summary),
       spend_change_analysis: spendChangeAnalysis,
       data_warnings: dataWarnings,
+      analyst_notes: analystNotes,
+      forecasting_data: forecastingData,
+      confidence_summary: confidenceSummary,
       metric_reliability: metricReliability,
       global_warnings: globalReliabilityWarnings,
       reliability_config: reliabilityConfig,
-      ...(analystNotes && { analyst_notes: analystNotes }),  // Only include if truthy
-      business_type: industry,
-      forecasting_data: forecastingData,
-      ...(confidenceSummary && { confidence_summary: confidenceSummary }),
-      // SPEC #3: Zero-Lead Handling - Global Readiness State
       global_readiness: globalReadiness,
-      // SPEC #4: Messaging & Sales Readiness
-      disclaimers: disclaimers,
+      disclaimers: buildDisclaimers(globalReadiness, enableForecasting, !!forecastingData?.accuracySummaries, externalContextPack.annotations),
       salesFAQ: SALES_FAQ,
+      external: externalContextPack,
     };
 
     const response = {
