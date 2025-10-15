@@ -133,7 +133,7 @@ paths:
       summary: Health check
       description: Returns the health status of the application.
       responses:
-        '200
+        '200':
           description: The health status of the application.
           content:
             application/json:
@@ -147,9 +147,151 @@ components:
   schemas:
     ClientReportV2:
       type: object
+      description: Comprehensive marketing report with AI insights, forecasting, and industry benchmarks
       properties:
         report_id:
           type: string
+          description: Unique identifier for the report
+          example: rpt_abc123
+        client_slug:
+          type: string
+          description: URL-friendly client identifier
+          example: acme-corp
         client_name:
           type: string
-        # ... add other properties from the ClientReportV2 interface
+          description: Display name of the client
+          example: Acme Corporation
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the report was generated
+        period_label:
+          type: string
+          description: Human-readable period description
+          example: This Week vs Prior Week
+        high_level:
+          type: array
+          description: Key performance indicators with week-over-week comparison
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+                example: Spend
+              current:
+                type: number
+                example: 1234.56
+              previous:
+                type: number
+                example: 1150.00
+              pct_change:
+                type: number
+                nullable: true
+                example: 7.35
+              confidence:
+                type: string
+                enum: [high, medium, low]
+                example: high
+              trend_direction:
+                type: string
+                enum: [up, down, flat]
+                example: up
+        interpretation:
+          type: string
+          description: AI-generated executive summary and insights
+        spend_change_analysis:
+          type: array
+          description: Analysis of spend changes with likelihood assessments
+          items:
+            type: object
+            properties:
+              reason:
+                type: string
+              likelihood:
+                type: string
+                enum: [confirmed, likely, possible]
+              details:
+                type: string
+        data_warnings:
+          type: array
+          description: Data quality warnings and anomalies
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum: [low_sample, anomaly, tracking_issue]
+              severity:
+                type: string
+                enum: [high, medium, low]
+              message:
+                type: string
+              affected_metrics:
+                type: array
+                items:
+                  type: string
+        forecasting_data:
+          type: object
+          nullable: true
+          description: Strategic forecasting insights and industry benchmarks
+          properties:
+            trend_projections:
+              type: array
+              description: 7/14/30-day forecasts for key metrics
+              items:
+                type: object
+            industry_benchmarks:
+              type: array
+              description: Industry benchmark comparisons
+              items:
+                type: object
+            growth_opportunities:
+              type: array
+              description: Strategic recommendations for improvement
+              items:
+                type: object
+        confidence_summary:
+          type: object
+          nullable: true
+          description: Summary of confidence scores across all metrics
+          properties:
+            average_score:
+              type: number
+              example: 78
+            high_confidence_metrics:
+              type: array
+              items:
+                type: string
+            medium_confidence_metrics:
+              type: array
+              items:
+                type: string
+            low_confidence_metrics:
+              type: array
+              items:
+                type: string
+        global_readiness:
+          type: string
+          nullable: true
+          enum: [gathering, limited, ready]
+          description: Overall data readiness state
+        disclaimers:
+          type: array
+          nullable: true
+          description: Contextual disclaimers based on report state
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              title:
+                type: string
+              body:
+                type: string
+              style:
+                type: string
+                enum: [info, caution, muted]
+        analyst_notes:
+          type: string
+          nullable: true
+          description: Custom analyst commentary
