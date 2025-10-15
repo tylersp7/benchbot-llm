@@ -78,6 +78,7 @@
     "react-markdown": "^9.0.1",
     "recharts": "^2.8.0",
     "remark-gfm": "^4.0.0",
+    "swagger-ui-react": "^5.29.4",
     "tailwindcss": "^3.4.0",
     "typescript": "^5.3.0",
     "zod": "^3.25.76"

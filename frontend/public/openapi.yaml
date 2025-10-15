@@ -1,0 +1,155 @@
+openapi: 3.0.0
+info:
+  title: BenchBot API
+  description: API for generating marketing reports with AI insights.
+  version: 1.0.0
+servers:
+  - url: /api
+paths:
+  /generate-report:
+    post:
+      summary: Generate a marketing report
+      description: Uploads a CSV file, processes it, and returns a report with AI insights.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: 
+                  type: string
+                  format: binary
+                client_name:
+                  type: string
+                analyst_notes:
+                  type: string
+                enable_forecasting:
+                  type: boolean
+                industry:
+                  type: string
+      responses:
+        '200':
+          description: A comprehensive report with AI insights.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientReportV2'
+        '400':
+          description: Bad request, e.g., invalid CSV format.
+        '500':
+          description: Internal server error.
+  /generate-pdf-report:
+    post:
+      summary: Generate a PDF report
+      description: Takes a report JSON and returns a PDF file.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientReportV2'
+      responses:
+        '200':
+          description: A PDF report.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+  /generate-report-csv:
+    post:
+      summary: Generate a CSV report
+      description: Takes a report JSON and returns a ZIP file with CSVs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientReportV2'
+      responses:
+        '200':
+          description: A ZIP file containing CSV reports.
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+  /generate-report-xlsx:
+    post:
+      summary: Generate an Excel report
+      description: Takes a report JSON and returns an XLSX file.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientReportV2'
+      responses:
+        '200':
+          description: An Excel report.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+  /sample-report:
+    get:
+      summary: Get a sample report
+      description: Returns a sample report in JSON format.
+      responses:
+        '200':
+          description: A sample report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientReportV2'
+  /sample-report.pdf:
+    get:
+      summary: Get a sample PDF report
+      description: Returns a sample report in PDF format.
+      responses:
+        '200':
+          description: A sample PDF report.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+  /sample-report.xlsx:
+    get:
+      summary: Get a sample Excel report
+      description: Returns a sample report in Excel format.
+      responses:
+        '200':
+          description: A sample Excel report.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+  /health:
+    get:
+      summary: Health check
+      description: Returns the health status of the application.
+      responses:
+        '200
+          description: The health status of the application.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+components:
+  schemas:
+    ClientReportV2:
+      type: object
+      properties:
+        report_id:
+          type: string
+        client_name:
+          type: string
+        # ... add other properties from the ClientReportV2 interface

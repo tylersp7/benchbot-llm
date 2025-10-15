@@ -1165,6 +1165,16 @@ export default function UnifiedHomepage() {
                 support@benchbot.ai
               </a>
             </p>
+            <p className="mb-4">
+              <a
+                href="/USER_GUIDE.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-indigo-600 hover:text-indigo-500"
+              >
+                User Guide
+              </a>
+            </p>
             <p className="text-sm mb-4">
               © 2024 BenchBot. From CSV to insights in 60 seconds.
             </p>
