@@ -29,6 +29,7 @@ const isPublicRoute = createRouteMatcher([
   "/api-docs",
   "/api-docs-protected",
   "/api/verify-docs-password",
+  "/user-guide",
   // Report generation (handles auth internally)
   "/api/generate-report",
   "/api/generate-pdf-report",

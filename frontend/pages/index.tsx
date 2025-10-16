@@ -1142,9 +1142,7 @@ export default function UnifiedHomepage() {
             </p>
             <p className="mb-4">
               <a
-                href="/USER_GUIDE.md"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/user-guide"
                 className="text-indigo-600 hover:text-indigo-500"
               >
                 User Guide
