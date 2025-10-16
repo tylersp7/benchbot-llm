@@ -21,21 +21,7 @@
 import { createMocks } from 'node-mocks-http';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-// Mock Clerk for controlled testing
-jest.mock('@clerk/nextjs/server', () => ({
-  auth: jest.fn(() => ({
-    userId: null, // Unauthenticated by default
-    orgId: null,
-  })),
-  clerkClient: {
-    organizations: {
-      getOrganization: jest.fn(),
-      getOrganizationMembership: jest.fn(),
-    },
-  },
-  clerkMiddleware: jest.fn((handler) => handler), // Pass-through for API tests
-  createRouteMatcher: jest.fn(() => jest.fn(() => false)), // No public routes by default
-}));
+// Environment variables and Clerk mocking configured in jest.setup.js
 
 describe('Middleware Routing Integration Tests', () => {
   describe('Public API Routes', () => {
