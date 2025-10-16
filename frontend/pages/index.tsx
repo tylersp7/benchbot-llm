@@ -346,6 +346,13 @@ export default function UnifiedHomepage() {
     }
   }, [isSignedIn, isLoaded, currentSection]);
 
+  // Reset to landing section when user signs out
+  useEffect(() => {
+    if (!isSignedIn && isLoaded && currentSection !== 'landing') {
+      setCurrentSection('landing');
+    }
+  }, [isSignedIn, isLoaded, currentSection]);
+
   // Enhanced upload handler from upload.tsx
   const handleUpload = async () => {
     if (!file) return;
