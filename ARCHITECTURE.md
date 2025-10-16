@@ -197,17 +197,23 @@ The entire application is deployed to Vercel, which handles both the frontend an
 
 ### Authentication Flow
 
-Authentication has been simplified to an API key system for the current version. User-level authentication with Clerk is planned for a future release.
+Authentication is handled by [Clerk](https://clerk.com/). The application uses a combination of middleware-based protection and per-endpoint verification.
+
+- **Public Routes**: The homepage (`/`), user guide (`/user-guide`), and API documentation are publicly accessible.
+- **Authentication**: Users sign in using Clerk's hosted UI.
+- **API Security**: API routes like `/api/generate-report` verify the user's session using `getAuth()` from `@clerk/nextjs/server`. Requests without a valid session are rejected with a 401 Unauthorized error.
+
+This approach ensures that while the main application is accessible to everyone, the core data processing and report generation functionalities are secured and require user authentication.
 
 ```
-User → Next.js App → API Route → API Key Check → Logic
+User → Next.js App → API Route → Clerk Session Check → Logic
 ```
 
 ### Data Protection
 
 - **Input Sanitization**: All user inputs are sanitized to prevent XSS and other injection attacks.
 - **No Persistent Storage**: The application is stateless, and no user data is stored persistently.
-- **API Key Security**: API keys are stored as environment variables on the server and are not exposed to the client.
+- **Clerk Security**: Clerk provides secure session management, including protection against CSRF and XSS attacks.
 
 ## Performance Optimization
 

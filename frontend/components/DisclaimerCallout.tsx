@@ -21,7 +21,7 @@ interface DisclaimerCalloutProps {
 
 export default function DisclaimerCallout({ disclaimer }: DisclaimerCalloutProps) {
   // Don't render if show flag is false
-  if (!disclaimer.show) {
+  if (disclaimer.show === false) {
     return null;
   }
 

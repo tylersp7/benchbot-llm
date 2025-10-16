@@ -1,5 +1,8 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/generate-pdf-report";
+import { getAuth } from "@clerk/nextjs/server";
+
+jest.mock("@clerk/nextjs/server");
 
 describe("API /generate-pdf-report", () => {
   const baseReport = {
@@ -46,6 +49,7 @@ describe("API /generate-pdf-report", () => {
   };
 
   it("returns base64 PDF when valid report is provided", async () => {
+    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
     const { req, res } = createMocks({
       method: "POST",
       body: { report: baseReport },
@@ -61,6 +65,7 @@ describe("API /generate-pdf-report", () => {
   });
 
   it("rejects requests without report payload", async () => {
+    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
     const { req, res } = createMocks({
       method: "POST",
       body: {},
@@ -68,5 +73,16 @@ describe("API /generate-pdf-report", () => {
 
     await handler(req, res);
     expect(res._getStatusCode()).toBe(400);
+  });
+
+  it("rejects requests without authentication", async () => {
+    (getAuth as jest.Mock).mockReturnValue({ userId: null });
+    const { req, res } = createMocks({
+      method: "POST",
+      body: { report: baseReport },
+    });
+
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(401);
   });
 });

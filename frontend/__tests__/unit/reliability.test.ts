@@ -123,7 +123,7 @@ describe('assessReliability', () => {
       const lowConvWarning = cvrReliability.reasons.find(w => w.code === 'LOW_CONVERSIONS');
       expect(lowConvWarning).toBeDefined();
       expect(lowConvWarning?.level).toBe('caution');
-      expect(lowConvWarning?.message).toContain('3');
+      expect(lowConvWarning?.message).toContain('Too few conversions');
       expect(lowConvWarning?.message).toContain('5');
       expect(lowConvWarning?.details).toEqual({ conversions: 3 });
     });

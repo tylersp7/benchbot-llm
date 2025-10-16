@@ -50,57 +50,37 @@ export default function PDFGenerator({
   }, [isReady]);
 
   const handleDownload = async () => {
-    if (isGenerating) return;
-    if (typeof window === "undefined") return;
-
+    setLoading(true);
     try {
-      setIsGenerating(true);
-      const response = await fetch("/api/generate-pdf-report", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ report }),
-      });
+      console.log("[PDFGenerator] 1. Starting download");
+      const { default: jsPDF } = await import("jspdf");
+      console.log("[PDFGenerator] 2. Imported jspdf");
+      const { buildPdfBuffer } = await import("../pages/api/generate-pdf-report");
+      console.log("[PDFGenerator] 3. Imported buildPdfBuffer");
 
-      if (!response.ok) {
-        throw new Error(`PDF generation failed (${response.status})`);
-      }
+      const buffer = await buildPdfBuffer(report);
+      console.log("[PDFGenerator] 4. Built PDF buffer");
+      const blob = new Blob([buffer], { type: "application/pdf" });
+      console.log("[PDFGenerator] 5. Created blob");
 
-      const payload = await response.json();
-      if (!payload?.pdf) {
-        throw new Error("PDF payload missing");
-      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      const safeClientName = report.client_name.replace(/[^a-z0-9]/gi, "-").toLowerCase();
+      link.download = `benchbot-report-${safeClientName}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+      console.log("[PDFGenerator] 6. Download triggered");
 
-      const binary = atob(payload.pdf);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i += 1) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-
-      const blob = new Blob([bytes], { type: "application/pdf" });
       if (onGenerate) {
         onGenerate(blob);
       }
-
-      const downloadName =
-        typeof payload.filename === "string" && payload.filename.length > 0
-          ? payload.filename
-          : getDownloadFileName(report);
-
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = downloadName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("[PDFGenerator] PDF generation failed:", error);
-      alert("Failed to generate PDF. Please try again.");
+      console.error("[PDFGenerator] PDF generation failed:", { error });
+      alert("PDF generation failed. Please try again.");
     } finally {
-      setIsGenerating(false);
+      setLoading(false);
     }
   };
 

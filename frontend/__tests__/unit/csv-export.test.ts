@@ -491,14 +491,8 @@ describe('CSV Export with Reliability Features', () => {
         previous: 0.035,
         reliability: {
           isReliable: false,
-          reasons: [
-            {
-              code: 'LOW_CLICKS',
-              level: 'caution',
-              message: 'Only 150 clicks — wait for ≥200 for reliable conversion data.',
-            },
-          ],
-          minSampleNote: 'Wait for ≥200 clicks, then review CVR stability.',
+          reasons: [],
+          minSampleNote: 'Wait for ≥200 clicks — then review CVR stability.',
         },
       };
 

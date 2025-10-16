@@ -1,5 +1,8 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/generate-report-csv";
+import { getAuth } from "@clerk/nextjs/server";
+
+jest.mock("@clerk/nextjs/server");
 
 describe("API /generate-report-csv", () => {
   const baseReport = {
@@ -93,6 +96,7 @@ describe("API /generate-report-csv", () => {
   };
 
   it("returns a base64-encoded ZIP when report is provided", async () => {
+    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
     const { req, res } = createMocks({
       method: "POST",
       body: { report: baseReport },
@@ -110,6 +114,7 @@ describe("API /generate-report-csv", () => {
   });
 
   it("rejects requests without a report payload", async () => {
+    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
     const { req, res } = createMocks({
       method: "POST",
       body: {},
@@ -117,5 +122,16 @@ describe("API /generate-report-csv", () => {
 
     await handler(req, res);
     expect(res._getStatusCode()).toBe(400);
+  });
+
+  it("rejects requests without authentication", async () => {
+    (getAuth as jest.Mock).mockReturnValue({ userId: null });
+    const { req, res } = createMocks({
+      method: "POST",
+      body: { report: baseReport },
+    });
+
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(401);
   });
 });

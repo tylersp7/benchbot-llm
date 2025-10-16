@@ -25,7 +25,7 @@ const customJestConfig = {
     "!**/*.d.ts",
     "!**/node_modules/**",
   ],
-  transformIgnorePatterns: ["/node_modules/(?!exceljs|uuid)/"],
+  transformIgnorePatterns: ["/node_modules/(?!exceljs|uuid|node-fetch)/"],
   coverageReporters: ["text", "lcov", "html", "json-summary"],
   coverageDirectory: "coverage",
   coverageThreshold: {

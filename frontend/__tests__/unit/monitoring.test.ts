@@ -1,4 +1,8 @@
-/** @jest-environment node */
+/**
+ * @jest-environment jsdom
+ */
+
+import { performance } from 'perf_hooks';
 
 import {
   ServerPerformanceMonitor,

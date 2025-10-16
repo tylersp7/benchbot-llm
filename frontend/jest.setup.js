@@ -1,5 +1,32 @@
 // Learn more: https://github.com/testing-library/jest-dom
 import "@testing-library/jest-dom";
+import "whatwg-fetch";
+import { TextEncoder, TextDecoder } from 'util';
+
+global.TextEncoder = TextEncoder;
+(global as any).TextDecoder = TextDecoder;
+
+global.Response = Response as any;
+
+global.PerformanceObserver = jest.fn(() => ({
+  observe: jest.fn(),
+  disconnect: jest.fn(),
+}));
+
+Object.defineProperty(window, 'HTMLCanvasElement', {
+  value: class HTMLCanvasElement extends HTMLElement {
+    getContext(contextId: string) {
+      if (contextId === '2d') {
+        return {
+          fillRect: jest.fn(),
+          drawImage: jest.fn(),
+          getImageData: jest.fn(() => ({ data: [] })),
+        };
+      }
+      return null;
+    }
+  },
+});
 
 jest.setTimeout(30000);
 
@@ -14,9 +41,8 @@ process.env.CLERK_SECRET_KEY = process.env.CLERK_SECRET_KEY || 'sk_test_test1234
 // Global Clerk mock for all tests
 // Individual tests can override this if needed
 jest.mock('@clerk/nextjs/server', () => ({
-  auth: jest.fn(() => ({
+  getAuth: jest.fn(() => ({
     userId: null,
-    orgId: null,
   })),
   clerkClient: {
     organizations: {

@@ -8,7 +8,7 @@ BenchBot is an AI-powered business intelligence tool that transforms CSV marketi
 - `AGENT_WORKFLOWS.md` — Agent collaboration playbooks aligned with existing automation
 - `ARCHITECTURE.md` — System design and components
 - `TESTING_GUIDE.md` - Comprehensive testing strategies
-- `USER_GUIDE.md` - A guide for end-users
+- `/user-guide` - A guide for end-users
 - `/api-docs` - Interactive API documentation
 
 ## 🌟 Key Features

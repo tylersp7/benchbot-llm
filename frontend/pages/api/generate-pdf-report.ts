@@ -8,7 +8,7 @@
  */
 
 import { NextApiRequest, NextApiResponse } from "next";
-import { auth } from "@clerk/nextjs/server";
+import { getAuth } from "@clerk/nextjs/server";
 import jsPDF from "jspdf";
 import { readFileSync, existsSync } from "fs";
 import path from "path";
@@ -901,7 +901,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Verify Clerk session authentication
-  const { userId } = auth();
+  const { userId } = getAuth(req);
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized - Please sign in" });
   }

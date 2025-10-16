@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { auth } from "@clerk/nextjs/server";
+import { getAuth } from "@clerk/nextjs/server";
 import { adaptReportToV2, ClientReportV2 } from "../../lib/report-dto";
 import { getZipFilename, toCsvArtifacts, toZip } from "../../lib/csv-export";
 
@@ -16,7 +16,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Verify Clerk session authentication
-  const { userId } = auth();
+  const { userId } = getAuth(req);
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized - Please sign in" });
   }

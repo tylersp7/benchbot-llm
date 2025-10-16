@@ -749,6 +749,9 @@ function detectOutlierVariance(series: number[]): boolean {
     if (medStd > 0 && latestStd > medStd * 3) {
       return true;
     }
+    if (medStd === 0 && latestStd > 0) {
+        return true;
+    }
   }
 
   return false;
@@ -2065,7 +2068,7 @@ export default async function handler(
 
     const response = {
       success: true,
-      report,
+      report: result,
       rawData: sortedData, // For frontend chart generation
       aiInsights, // For additional frontend processing
       confidenceNarrative,

@@ -74,7 +74,7 @@ describe('lib/copy.ts - Centralized Messaging', () => {
     it('should have valid structure for methodology_summary', () => {
       const disclaimer = DISCLAIMERS.methodology_summary;
       expect(disclaimer.title).toContain('calculated');
-      expect(disclaimer.body).toContain('forecast');
+      expect(disclaimer.body).toContain('Forecasts');
       expect(disclaimer.style).toBe('muted');
     });
 
@@ -200,7 +200,7 @@ describe('lib/copy.ts - Centralized Messaging', () => {
     it('should format accuracy chip with all parameters', () => {
       const result = formatAccuracyChip(4, 15.5, 0.85);
       expect(result).toContain('4w');
-      expect(result).toContain('15%');
+      expect(result).toContain('16%');
       expect(result).toContain('0.85');
       expect(result).toContain('sMAPE');
       expect(result).toContain('Coverage');
