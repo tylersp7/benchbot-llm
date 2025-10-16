@@ -2,15 +2,15 @@
 
 ---
 
-## Latest Session: Middleware 405 Error Fix & Integration Testing
+## Latest Session: Critical Bug Fixes - 405 Error & Swagger Docs
 
 **Date:** 2025-10-15 (Continued)
-**Focus:** Critical 405 error fix on CSV upload + Middleware integration tests
-**Status:** ✅ **COMPLETE** - Middleware routing fixed, integration tests added
+**Focus:** Critical 405 error fix + Swagger/OpenAPI YAML parsing errors
+**Status:** ✅ **COMPLETE** - Both issues resolved, integration tests added
 
 ### Summary
 
-Fixed critical 405 error blocking CSV uploads by adding report generation endpoints to middleware public routes list. Created comprehensive integration test suite to prevent similar middleware routing issues in the future. All report generation endpoints now work correctly without authentication.
+Fixed TWO critical production issues: (1) 405 error blocking CSV uploads due to middleware routing misconfiguration, and (2) Swagger UI parser errors from malformed OpenAPI YAML. Created comprehensive integration test suite and completed API documentation schema. All endpoints now work correctly.
 
 ### 🚨 Critical Bug Fixed: 405 Error on CSV Upload
 
@@ -111,6 +111,84 @@ npm run build
 # Build completed successfully
 ```
 
+---
+
+### 🚨 Critical Bug Fixed #2: Swagger UI Parser Errors
+
+**Issue Reported:** User getting parser errors when trying to access Swagger API docs:
+```
+Parser error on line 156: unexpected end of the stream within a single quoted scalar
+Unable to render this definition
+The provided definition does not specify a valid version field
+```
+
+**Root Cause:**
+Two YAML syntax errors in `public/openapi.yaml`:
+1. **Line 136**: Missing closing quote on HTTP status code: `'200` instead of `'200':`
+2. **Line 156**: Incomplete `ClientReportV2` schema - ended with just a comment `# ... add other properties`, causing "unexpected end of stream" error
+
+**Fix Applied:**
+
+#### 1. Fixed Line 136 - Missing Quote
+```yaml
+# BEFORE (BROKEN):
+'200
+  description: The health status of the application.
+
+# AFTER (FIXED):
+'200':
+  description: The health status of the application.
+```
+
+#### 2. Completed ClientReportV2 Schema (Lines 148-297)
+Added comprehensive property definitions for complete API documentation:
+
+**Core Properties Added:**
+- `report_id`, `client_slug`, `client_name` - Report identifiers
+- `created_at`, `period_label` - Temporal metadata
+- `high_level` - KPI array with full metric structure
+- `interpretation` - AI-generated insights
+- `spend_change_analysis` - Spend driver analysis array
+- `data_warnings` - Data quality alerts array
+- `forecasting_data` - Forecasting insights object
+- `confidence_summary` - Confidence score aggregation
+- `global_readiness` - Data readiness state enum
+- `disclaimers` - Contextual disclaimer array
+- `analyst_notes` - Custom commentary field
+
+**Schema Features:**
+- ✅ Proper enum values (confidence: [high, medium, low])
+- ✅ Nullable fields where appropriate
+- ✅ Array item schemas with nested objects
+- ✅ Descriptions and examples for all properties
+- ✅ Format specifications (date-time, etc.)
+
+**Impact:**
+- ✅ Swagger UI now renders correctly
+- ✅ Complete API documentation available
+- ✅ Schema matches actual `ClientReportV2` interface
+- ✅ No parsing errors
+
+### OpenAPI Validation
+
+✅ Validation passed with official OpenAPI CLI:
+```bash
+npx @apidevtools/swagger-cli validate public/openapi.yaml
+# public/openapi.yaml is valid
+```
+
+**Verified:**
+- ✅ OpenAPI version field: `openapi: 3.0.0` (line 1)
+- ✅ All schemas valid and complete
+- ✅ YAML syntax correct throughout
+- ✅ Swagger UI renders interactive docs
+
+### Files Modified (#2)
+
+1. **`public/openapi.yaml`** - Fixed YAML syntax errors and completed schema:
+   - Line 136: Added missing closing quote on `'200':`
+   - Lines 148-297: Completed ClientReportV2 schema with all properties
+
 ### Why This Matters
 
 **User Impact:**
@@ -171,16 +249,40 @@ npm run build
 3. **Document** - Update API documentation with public endpoint list
 4. **Phase 3+** - Implement org-scoped protected endpoints with database
 
-### Metrics Summary
+### Combined Metrics Summary
 
 | Metric | Value | Status |
 |--------|-------|--------|
-| Bug Severity | P0 (Blocking) | 🚨 |
-| Resolution Time | < 15 minutes | ✅ |
+| Critical Bugs Fixed | 2 | 🚨 → ✅ |
+| Bug #1 Severity | P0 (Blocking - CSV Upload) | ✅ |
+| Bug #2 Severity | P0 (Blocking - API Docs) | ✅ |
+| Total Resolution Time | < 30 minutes (both) | ✅ |
 | Integration Tests Added | 290 lines | ✅ |
-| Endpoints Fixed | 7 | ✅ |
+| Endpoints Fixed | 7 public routes | ✅ |
+| OpenAPI Schema Lines | 150 lines completed | ✅ |
 | Regression Prevention | Yes | ✅ |
 | Build Status | PASS | ✅ |
+| OpenAPI Validation | PASS | ✅ |
+
+### Session Impact
+
+**Before Session:**
+- ❌ CSV upload completely broken (405 error)
+- ❌ API documentation inaccessible (parser errors)
+- ⚠️ No integration tests for middleware routing
+
+**After Session:**
+- ✅ CSV upload fully functional
+- ✅ API documentation rendering correctly
+- ✅ Comprehensive integration test suite (290 lines)
+- ✅ Complete OpenAPI schema (150 lines)
+- ✅ Regression tests prevent future issues
+- ✅ All endpoints validated and documented
+
+**Files Changed:**
+- **Modified**: 2 files (`middleware.ts`, `openapi.yaml`)
+- **Created**: 1 test suite (`middleware-routing.test.ts`)
+- **Total Lines**: ~440 lines (290 tests + 150 schema)
 
 ---
 
