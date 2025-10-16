@@ -336,7 +336,8 @@ export default function UnifiedHomepage() {
   const [industry, setIndustry] = useState<string>("b2b_saas");
 
   // UI State for progressive disclosure
-  const [currentSection, setCurrentSection] = useState<'landing' | 'upload' | 'results'>('upload');
+  // Show landing page by default for unauthenticated users, upload for signed-in users
+  const [currentSection, setCurrentSection] = useState<'landing' | 'upload' | 'results'>('landing');
 
   // Enhanced upload handler from upload.tsx
   const handleUpload = async () => {

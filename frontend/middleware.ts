@@ -2,19 +2,20 @@
  * Next.js Middleware - Route Protection (Spec #5: Auth)
  *
  * REASONING:
- * Protects homepage and org-scoped routes at the edge.
- * Redirects unauthenticated users to sign-in.
+ * Homepage is public for marketing. Authentication required only for
+ * uploading and generating reports (handled in API routes).
  *
  * DESIGN DECISIONS:
  * - Uses Clerk v5 middleware for session management
- * - Public routes: /sign-in, /sign-up, /health, /api-docs, /api/*
- * - Protected routes: / (homepage), /org/*
+ * - Public routes: /, /sign-in, /sign-up, /health, /api-docs, /user-guide
+ * - Protected routes: /org/* (future organization features)
  * - API routes handle their own auth validation internally
  *
  * SECURITY:
  * - Session validation at edge before any route handler
  * - HTTP-only cookies managed by Clerk
  * - No sensitive data in middleware logic
+ * - API endpoints validate Clerk session server-side
  */
 
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
@@ -22,6 +23,7 @@ import { NextResponse } from "next/server";
 
 // Define public routes that don't require authentication
 const isPublicRoute = createRouteMatcher([
+  "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/health",
