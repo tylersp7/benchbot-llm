@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Head from "next/head";
 import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
@@ -338,6 +338,13 @@ export default function UnifiedHomepage() {
   // UI State for progressive disclosure
   // Show landing page by default for unauthenticated users, upload for signed-in users
   const [currentSection, setCurrentSection] = useState<'landing' | 'upload' | 'results'>('landing');
+
+  // Switch to upload section when user signs in
+  useEffect(() => {
+    if (isSignedIn && isLoaded && currentSection === 'landing') {
+      setCurrentSection('upload');
+    }
+  }, [isSignedIn, isLoaded, currentSection]);
 
   // Enhanced upload handler from upload.tsx
   const handleUpload = async () => {
