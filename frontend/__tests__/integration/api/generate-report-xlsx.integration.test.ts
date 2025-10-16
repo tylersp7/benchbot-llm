@@ -4,6 +4,22 @@ import generateXlsxHandler from "../../../pages/api/generate-report-xlsx";
 import sampleXlsxHandler from "../../../pages/api/sample-report.xlsx";
 import { buildSampleReport } from "../../../lib/sample-report";
 
+// Mock Clerk auth to return authenticated user for these tests
+jest.mock('@clerk/nextjs/server', () => ({
+  auth: jest.fn(() => ({
+    userId: 'test-user-id-123',
+    orgId: 'test-org-id-456',
+  })),
+  clerkClient: {
+    organizations: {
+      getOrganization: jest.fn(),
+      getOrganizationMembership: jest.fn(),
+    },
+  },
+  clerkMiddleware: jest.fn((handler) => handler),
+  createRouteMatcher: jest.fn(() => jest.fn(() => false)),
+}));
+
 describe("Excel export integration", () => {
   it("builds a workbook for arbitrary reports", async () => {
     const report = buildSampleReport();

@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import Head from "next/head";
 import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
+import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
 
 // Lazy load markdown renderer and components to reduce initial bundle size
 const ReactMarkdown = dynamic(() => import("react-markdown"), {
@@ -310,10 +311,12 @@ const RANK_OPTIONS = [
  */
 
 export default function UnifiedHomepage() {
+  // Clerk authentication
+  const { isSignedIn, user, isLoaded } = useUser();
+
   // Landing page state
-  const [apiKey, setApiKey] = useState("");
   const [showDemo, setShowDemo] = useState(false);
-  
+
   // Upload functionality state (from upload.tsx)
   const [file, setFile] = useState<File | null>(null);
   const [clientName, setClientName] = useState("Acme Co");
@@ -327,13 +330,13 @@ export default function UnifiedHomepage() {
   const [errors, setErrors] = useState<string[]>([]);
   const [reportData, setReportData] = useState<ClientReportV2 | null>(null); // Full enhanced report data
   const [rawData, setRawData] = useState<CSVRow[]>([]); // Raw CSV data for charts
-  
+
   // Forecasting options
   const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
   const [industry, setIndustry] = useState<string>("b2b_saas");
-  
+
   // UI State for progressive disclosure
-  const [currentSection, setCurrentSection] = useState<'landing' | 'upload' | 'results'>('landing');
+  const [currentSection, setCurrentSection] = useState<'landing' | 'upload' | 'results'>('upload');
 
   // Enhanced upload handler from upload.tsx
   const handleUpload = async () => {
@@ -371,7 +374,7 @@ export default function UnifiedHomepage() {
       const res = await fetch(url, {
         method: "POST",
         body: formData,
-        // API key validation handled server-side - no client-side API keys
+        // Clerk session automatically included in request
       });
       const text = await res.text();
 
@@ -421,13 +424,6 @@ export default function UnifiedHomepage() {
     } finally {
       setLoading(false);
       setUploadProgress(0);
-    }
-  };
-
-  // Handler to move from landing to upload section
-  const handleProceedToUpload = () => {
-    if (apiKey.trim()) {
-      setCurrentSection('upload');
     }
   };
 
@@ -518,20 +514,21 @@ export default function UnifiedHomepage() {
               >
                 View Sample Report
               </button>
-              <a
-                href="https://buy.stripe.com/test_8wM03z4gN0Zd7IcaEE"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700"
-              >
-                Get API Key ($5/report)
-              </a>
+              {isSignedIn ? (
+                <UserButton afterSignOutUrl="/" />
+              ) : (
+                <SignInButton mode="modal">
+                  <button className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">
+                    Sign In
+                  </button>
+                </SignInButton>
+              )}
             </nav>
           </div>
         </header>
 
-        {/* Landing Section - Show when no API key or section is 'landing' */}
-        {currentSection === 'landing' && (
+        {/* Landing Section - Show when not signed in */}
+        {!isSignedIn && isLoaded && currentSection === 'landing' && (
           <section className="mx-auto max-w-4xl px-6 py-16 text-center">
           <h1 className="mb-6 text-5xl font-bold text-gray-900">
             From CSV to Client Report
@@ -562,64 +559,42 @@ export default function UnifiedHomepage() {
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <div className="mb-2 text-3xl">💰</div>
-              <h3 className="mb-1 font-semibold">$5 Per Report</h3>
-              <p className="text-sm text-gray-600">Pass cost to clients</p>
+              <h3 className="mb-1 font-semibold">Free to Start</h3>
+              <p className="text-sm text-gray-600">Sign up and try it now</p>
             </div>
           </div>
-          
-          {/* API Key Input */}
+
+          {/* Sign In Button */}
           <div className="mx-auto max-w-md">
             <div className="mb-6 rounded-2xl bg-white p-6 shadow-xl">
               <h2 className="mb-4 text-xl font-bold">Get Started</h2>
-              <input
-                type="text"
-                placeholder="Enter your API key"
-                value={apiKey}
-                onChange={e => setApiKey(e.target.value)}
-                className="mb-4 w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500"
-              />
-              {!apiKey && (
-                <p className="mb-4 text-sm text-gray-500">
-                  Don't have an API key?{" "}
-                  <a
-                    href="https://buy.stripe.com/test_8wM03z4gN0Zd7IcaEE"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-indigo-600 hover:text-indigo-500"
-                  >
-                    Get one instantly
-                  </a>
-                </p>
-              )}
-              <button
-                onClick={handleProceedToUpload}
-                disabled={!apiKey.trim()}
-                className={`w-full rounded-lg py-3 font-semibold transition-all ${
-                  !apiKey.trim()
-                    ? "cursor-not-allowed bg-gray-300 text-gray-500"
-                    : "transform bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:scale-[1.02] hover:from-indigo-700 hover:to-purple-700"
-                }`}
-              >
-                Continue to Upload
-              </button>
+              <p className="mb-4 text-sm text-gray-600">
+                Sign in to start generating AI-powered client reports
+              </p>
+              <SignInButton mode="modal">
+                <button className="w-full rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 py-3 font-semibold text-white transition-all hover:scale-[1.02] hover:from-indigo-700 hover:to-purple-700">
+                  Sign In to Continue
+                </button>
+              </SignInButton>
             </div>
           </div>
           </section>
         )}
 
-        {/* Upload Section - Show when API key entered */}
-        {currentSection === 'upload' && (
+        {/* Upload Section - Show when signed in */}
+        {isSignedIn && currentSection === 'upload' && (
           <div className="mx-auto max-w-7xl space-y-4 p-6">
             {/* Form Section - Constrained Width */}
             <div className="mx-auto max-w-2xl space-y-4">
               <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-bold">Upload CSV</h1>
-                <button
-                  onClick={() => setCurrentSection('landing')}
-                  className="text-sm text-gray-600 hover:text-gray-900"
-                >
-                  ← Back
-                </button>
+                <div>
+                  <h1 className="text-2xl font-bold">Upload CSV</h1>
+                  {user && (
+                    <p className="text-sm text-gray-600">
+                      Welcome, {user.firstName || user.emailAddresses[0]?.emailAddress}!
+                    </p>
+                  )}
+                </div>
               </div>
 
               <input

@@ -11,6 +11,20 @@ import { promises as fs } from "fs";
 import path from "path";
 import { IncomingForm } from "formidable";
 
+// Mock Clerk auth to return authenticated user for these tests
+jest.mock('@clerk/nextjs/server', () => ({
+  auth: jest.fn(() => ({
+    userId: 'test-user-id-123',
+    orgId: 'test-org-id-456',
+  })),
+  clerkClient: {
+    organizations: {
+      getOrganization: jest.fn(),
+      getOrganizationMembership: jest.fn(),
+    },
+  },
+}));
+
 // Mock OpenAI
 const mockOpenAI = {
   chat: {
@@ -131,37 +145,7 @@ describe("/api/generate-report Integration Tests", () => {
   });
 
   describe("Authentication and Authorization", () => {
-    test("rejects requests without API key", async () => {
-      const { req, res } = createMocks({
-        method: "POST",
-        headers: {},
-      });
-
-      await generateReportHandler(req, res);
-
-      expect(res._getStatusCode()).toBe(401);
-      expect(JSON.parse(res._getData())).toEqual({
-        error: "Invalid or missing API key",
-      });
-    });
-
-    test("rejects requests with invalid API key", async () => {
-      const { req, res } = createMocks({
-        method: "POST",
-        headers: {
-          "x-api-key": "invalid-key",
-        },
-      });
-
-      await generateReportHandler(req, res);
-
-      expect(res._getStatusCode()).toBe(401);
-      expect(JSON.parse(res._getData())).toEqual({
-        error: "Invalid or missing API key",
-      });
-    });
-
-    test("accepts requests with valid API key", async () => {
+    test("accepts requests with valid Clerk session", async () => {
       const csvContent =
         "Date,Spend,Impressions,Clicks,Leads,Conversions\n2023-01-01,1000,10000,500,50,10\n2023-01-02,1100,11000,550,55,11";
 
@@ -209,7 +193,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -282,7 +266,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -329,7 +313,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -354,7 +338,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -372,7 +356,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -387,7 +371,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -411,7 +395,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -441,7 +425,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -470,7 +454,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -488,7 +472,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -544,7 +528,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -570,7 +554,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -627,7 +611,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -651,7 +635,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req: req1, res: res1 } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -662,7 +646,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req: req2, res: res2 } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -683,7 +667,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -737,7 +721,7 @@ describe("/api/generate-report Integration Tests", () => {
         const { req, res } = createMocks({
           method: "POST",
           headers: {
-            "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+            
           },
         });
         return generateReportHandler(req, res);
@@ -767,7 +751,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -790,7 +774,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "POST",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 
@@ -808,7 +792,7 @@ describe("/api/generate-report Integration Tests", () => {
       const { req, res } = createMocks({
         method: "GET",
         headers: {
-          "x-api-key": "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH",
+          
         },
       });
 

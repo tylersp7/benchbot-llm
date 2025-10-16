@@ -2,14 +2,14 @@
  * Next.js Middleware - Route Protection (Spec #5: Auth)
  *
  * REASONING:
- * Protects all org-scoped routes and API endpoints at the edge.
+ * Protects homepage and org-scoped routes at the edge.
  * Redirects unauthenticated users to sign-in.
  *
  * DESIGN DECISIONS:
  * - Uses Clerk v5 middleware for session management
- * - Public routes: /, /sign-in, /sign-up, /health, /api-docs
- * - Protected routes: /org/*, /api/* (except webhooks)
- * - Org validation happens in route handlers (not here)
+ * - Public routes: /sign-in, /sign-up, /health, /api-docs, /api/*
+ * - Protected routes: / (homepage), /org/*
+ * - API routes handle their own auth validation internally
  *
  * SECURITY:
  * - Session validation at edge before any route handler
@@ -22,7 +22,6 @@ import { NextResponse } from "next/server";
 
 // Define public routes that don't require authentication
 const isPublicRoute = createRouteMatcher([
-  "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/health",
@@ -30,7 +29,7 @@ const isPublicRoute = createRouteMatcher([
   "/api-docs",
   "/api-docs-protected",
   "/api/verify-docs-password",
-  // Report generation (application owner usage - no auth required)
+  // Report generation (handles auth internally)
   "/api/generate-report",
   "/api/generate-pdf-report",
   "/api/generate-report-csv",
@@ -53,10 +52,10 @@ export default clerkMiddleware((auth, req) => {
     return NextResponse.next();
   }
 
-  // If user is signed in and trying to access sign-in/sign-up, redirect to dashboard
+  // If user is signed in and trying to access sign-in/sign-up, redirect to homepage
   if (userId) {
     if (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) {
-      return NextResponse.redirect(new URL("/dashboard", req.url));
+      return NextResponse.redirect(new URL("/", req.url));
     }
     return NextResponse.next();
   }

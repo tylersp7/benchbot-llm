@@ -1,4 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
+import { auth } from "@clerk/nextjs/server";
 import { adaptReportToV2, ClientReportV2 } from "../../lib/report-dto";
 import { getZipFilename, toCsvArtifacts, toZip } from "../../lib/csv-export";
 
@@ -12,6 +13,12 @@ type CsvExportResponse = {
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  // Verify Clerk session authentication
+  const { userId } = auth();
+  if (!userId) {
+    return res.status(401).json({ error: "Unauthorized - Please sign in" });
   }
 
   try {

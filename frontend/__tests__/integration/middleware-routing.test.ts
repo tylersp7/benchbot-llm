@@ -21,7 +21,23 @@
 import { createMocks } from 'node-mocks-http';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-// Environment variables and Clerk mocking configured in jest.setup.js
+// Mock Clerk auth to return authenticated user for these tests
+jest.mock('@clerk/nextjs/server', () => ({
+  auth: jest.fn(() => ({
+    userId: 'test-user-id-123',
+    orgId: 'test-org-id-456',
+  })),
+  clerkClient: {
+    organizations: {
+      getOrganization: jest.fn(),
+      getOrganizationMembership: jest.fn(),
+    },
+  },
+  clerkMiddleware: jest.fn((handler) => handler),
+  createRouteMatcher: jest.fn(() => jest.fn(() => false)),
+}));
+
+// Environment variables configured in jest.setup.js
 
 describe('Middleware Routing Integration Tests', () => {
   describe('Public API Routes', () => {

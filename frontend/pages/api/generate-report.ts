@@ -19,6 +19,7 @@ import { DISCLAIMERS, SALES_FAQ, getReadinessDisclaimer } from "../../lib/copy";
 import type { DisclaimerBlock, SalesFAQ } from "../../lib/report-dto";
 import { buildExternalContextPack, ExternalContextPack } from "../../lib/external/buildContextPack";
 import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
+import { auth } from "@clerk/nextjs/server";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -1709,15 +1710,14 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // API key validation disabled for application owner usage
-  // For external API access, uncomment the validation below:
-  /*
-  const apiKey = req.headers["x-api-key"] as string;
-  const validKeys = getValidAPIKeys();
-  if (!apiKey || !validKeys.includes(apiKey)) {
-    return res.status(401).json({ error: "Invalid or missing API key" });
+  // Verify Clerk session authentication
+  const { userId } = auth();
+  if (!userId) {
+    console.error("[BenchBot] Unauthorized request - no Clerk session");
+    return res.status(401).json({ error: "Unauthorized - Please sign in" });
   }
-  */
+
+  console.log(`[BenchBot] Authenticated request from user: ${userId}`);
 
   try {
     // Parse form data with file upload support
