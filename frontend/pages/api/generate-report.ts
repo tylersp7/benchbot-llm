@@ -19,7 +19,7 @@ import { DISCLAIMERS, SALES_FAQ, getReadinessDisclaimer } from "../../lib/copy";
 import type { DisclaimerBlock, SalesFAQ } from "../../lib/report-dto";
 import { buildExternalContextPack, ExternalContextPack } from "../../lib/external/buildContextPack";
 import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
-import { auth } from "@clerk/nextjs/server";
+import { getAuth } from "@clerk/nextjs/server";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -1711,7 +1711,7 @@ export default async function handler(
   }
 
   // Verify Clerk session authentication
-  const { userId } = auth();
+  const { userId } = getAuth(req);
   if (!userId) {
     console.error("[BenchBot] Unauthorized request - no Clerk session");
     return res.status(401).json({ error: "Unauthorized - Please sign in" });
