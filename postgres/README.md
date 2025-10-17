@@ -13,6 +13,9 @@ platform.
 - `migrations/003_external_signals.sql` – external vendor cache (`ext_term_sets`,
   `ext_fetch_runs`, `ext_signals`, `ext_series_points`, `ext_annotations`,
   `report_signal_links`).
+- `migrations/004_additional_tables.sql` – supporting tables (data quality
+  flags, attribution rules, FX rates, cost adjustments, experiments/cohorts,
+  report templates, LLM prompt cache, job ledger).
 
 Future migrations (e.g., quality flags, attribution rules, job ledger,
 external signal cache) can be layered on using guidance from:
@@ -29,6 +32,7 @@ Run the SQL files sequentially against your Postgres database, for example:
 psql "$BENCHBOT_DATABASE_URL" -f migrations/001_core_schema.sql
 psql "$BENCHBOT_DATABASE_URL" -f migrations/002_merge_function.sql
 psql "$BENCHBOT_DATABASE_URL" -f migrations/003_external_signals.sql
+psql "$BENCHBOT_DATABASE_URL" -f migrations/004_additional_tables.sql
 ```
 
 After applying the migrations, load CSV data by:

@@ -38,7 +38,8 @@ Use these coordinated flows when collaborating with the new BenchBot subagents. 
 3. Implement service orchestration via the Next.js API pipeline: `POST /api/uploads/csv` (stage + merge + counts) followed by `POST /api/ingest/commit` (merge confirmation, forecast runs, pending accuracy samples, report snapshot). Expand to background workers (`/api/forecast/run`, `/api/reports/create`) as automation grows. Log job status in the ledger (`job_ledger` from DB spec) and emit telemetry hooks.
 4. Backfill/verify by running the seed script at the end of `BenchBot_Postgres_Spec.md`; ensure idempotent re-runs report 0 inserts/updates when data is unchanged and accuracy jobs populate `forecast_accuracy_samples`.
 5. Persist external vendor signals using the `/api/external/signals` endpoint (term sets, fetch runs, normalized metrics) so `buildExternalContextPack` can reuse cached runs and link snapshots through `report_signal_links`.
-6. Update app surfaces to consume persisted data (reports history UI, downloads, external insights) and capture changes in `frontend/SESSION_SUMMARY.md`, `docs/AGENT_NOTES.md`, and relevant runbooks.
+6. Capture supporting org metadata: data quality flags, attribution rules, FX rates, cost adjustments, experiments/cohorts, report templates, and job ledger entries via the helpers in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts` (migration `004_additional_tables.sql`).
+7. Update app surfaces to consume persisted data (reports history UI, downloads, external insights) and capture changes in `frontend/SESSION_SUMMARY.md`, `docs/AGENT_NOTES.md`, and relevant runbooks.
 
 ## Dry-Run Scenario Checklist
 Use this simulated walkthrough when onboarding teammates or rehearsing collaboration:

@@ -13,6 +13,7 @@
 - Applied the external signals migration (`postgres/migrations/003_external_signals.sql`) and added helper utilities to upsert fetch runs, normalize vendor metrics, and link them to report snapshots.
 - Extended `buildExternalContextPack` to reuse cached runs per org/week and emit run references so `/api/generate-report` can link snapshots via `report_signal_links`.
 - Added `/api/reports/history` for Clerk-authenticated history lookups plus `/api/external/signals` for background ingestion.
+- Expanded Postgres with supporting tables (data_quality_flags, attribution_rules, fx_rates, cost_adjustments, experiments/cohorts, report_templates, llm_prompt_versions/llm_runs, job_ledger) via migration `004`; surfaced helper utilities in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts`.
 - Updated the unified homepage to show a right-rail history + external insights panel, allow instant snapshot reloads, and display cached annotations/metrics alongside new reports.
 - Documented daily job expectations (`/api/forecast/accuracy`, `/api/external/signals`) in `docs/AGENT_NOTES.md`, `AGENT_WORKFLOWS.md`, and `postgres/README.md`.
 

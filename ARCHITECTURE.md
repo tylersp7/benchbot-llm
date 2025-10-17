@@ -75,6 +75,7 @@ frontend/
 - **Telemetry**: optional `job_ledger` plus events (`ingest.completed`, `forecast.run`, `accuracy.completed`) power monitoring dashboards and alerting when ingestion updates drop to zero.
 - **Implementation Highlights**: `postgres/migrations/` seeds the schema/function; `frontend/lib/db` exposes pooled connections, Clerk tenancy helpers, and `saveReportSnapshot`; `/pages/api/uploads/csv` stages uploads, `/pages/api/ingest/commit.ts` drives merge → forecast → snapshot orchestration, `/pages/api/forecast/accuracy.ts` finalizes runs, and `/pages/api/generate-report.ts` now requires org context, links external runs, and persists snapshots.
 - **External Signals Cache**: `postgres/migrations/003_external_signals.sql` introduces term sets, fetch runs, normalized metrics, series, annotations, and report linking. `frontend/lib/external/signals-db.ts` handles upserts/reads, while `buildExternalContextPack` prefers cached runs and stores fresh fetches for reuse.
+- **Supporting Tables**: `postgres/migrations/004_additional_tables.sql` covers data quality flags, attribution rules, FX rates, cost adjustments, experiments, cohorts, report templates, LLM prompt/runs, and the job ledger. Lightweight helpers live in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts` for inserts and status tracking.
 
 ## Data Flow Architecture
 
