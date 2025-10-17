@@ -18,8 +18,10 @@ import {
 import { DISCLAIMERS, SALES_FAQ, getReadinessDisclaimer } from "../../lib/copy";
 import type { DisclaimerBlock, SalesFAQ } from "../../lib/report-dto";
 import { buildExternalContextPack, ExternalContextPack } from "../../lib/external/buildContextPack";
+import { linkRunsToReport } from "../../lib/external/signals-db";
 import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
-import { getAuth } from "@clerk/nextjs/server";
+import { resolveOrgContext, handleOrgContextError } from "../../lib/db/tenancy";
+import { saveReportSnapshot } from "../../lib/db/reports";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -234,7 +236,10 @@ interface CacheEntry {
   hash: string;
 }
 
-const cache = new Map<string, CacheEntry>();
+// Export cache for test cleanup (only accessible in test environment)
+// Tests can import and clear this cache to prevent cross-test pollution
+export const requestCache = new Map<string, CacheEntry>();
+const cache = requestCache; // Internal alias for backward compatibility
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache TTL
 
 function toClientSlug(value: string): string {
@@ -1598,7 +1603,7 @@ async function generateInsights(
       .update(JSON.stringify({ kCur, kPrev, clientName, confidenceNarrative }))
       .digest('hex')
       .substring(0, 12);
-    
+
     const cacheKey = CacheKeyGenerator.forAPIRequest('openai-insights', { hash: dataHash });
 
     // Try to get cached result
@@ -1713,14 +1718,17 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Verify Clerk session authentication
-  const { userId } = getAuth(req);
-  if (!userId) {
-    console.error("[BenchBot] Unauthorized request - no Clerk session");
-    return res.status(401).json({ error: "Unauthorized - Please sign in" });
+  let userId: string;
+  let orgId: string;
+  try {
+    const ctx = resolveOrgContext(req);
+    ({ userId, orgId } = ctx);
+  } catch (error) {
+    handleOrgContextError(error, res);
+    return;
   }
 
-  console.log(`[BenchBot] Authenticated request from user: ${userId}`);
+  console.log(`[BenchBot] Authenticated request`, { userId, orgId });
 
   try {
     // Parse form data with file upload support
@@ -1865,6 +1873,8 @@ export default async function handler(
       brandTerms: [clientName],
       categoryTerms: [industry],
       category: industry,
+      orgId,
+      userId,
     });
 
     console.log(`[BenchBot] Week-over-week analysis:`, {
@@ -1948,6 +1958,13 @@ export default async function handler(
     const globalReadiness = calculateGlobalReadiness(globalReliabilityWarnings);
 
     // Calculate period dates with timezone
+    const periodStartDate =
+      currentWeek.length > 0 ? currentWeek[0]?.Date ?? null : null;
+    const periodEndDate =
+      currentWeek.length > 0
+        ? currentWeek[currentWeek.length - 1]?.Date ?? null
+        : null;
+
     const periodDates = {
       current: `${currentWeek[0]?.Date} to ${
         currentWeek[currentWeek.length - 1]?.Date
@@ -2074,6 +2091,42 @@ export default async function handler(
       confidenceNarrative,
       message: "Enhanced report generated successfully",
     };
+
+    let snapshotResult: { id: string; createdAt: Date } | undefined;
+    try {
+      snapshotResult = await saveReportSnapshot({
+        orgId,
+        userId,
+        clientSlug,
+        periodStart: periodStartDate,
+        periodEnd: periodEndDate,
+        baseConfidence:
+          typeof confidenceSummary?.average_score === "number"
+            ? Math.round(confidenceSummary.average_score)
+            : null,
+        adjustedConfidence:
+          typeof confidenceSummary?.average_score === "number"
+            ? Math.round(confidenceSummary.average_score)
+            : null,
+        dto: result,
+      });
+    } catch (snapshotError) {
+      console.error("[BenchBot] Failed to persist report snapshot", snapshotError);
+    }
+
+    if (snapshotResult && externalContextPack.runs.length) {
+      try {
+        await linkRunsToReport(
+          snapshotResult.id,
+          externalContextPack.runs.map(run => run.runId)
+        );
+      } catch (linkError) {
+        console.error(
+          "[BenchBot] Failed to link external signal runs to report",
+          linkError
+        );
+      }
+    }
 
     // Cache the successful result
     setCachedResult(cacheKey, response);

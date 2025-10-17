@@ -31,7 +31,9 @@ export type ContextPackInput = {
   brandTerms: string[];          // ["acme", "acme software"]  
   categoryTerms: string[];       // ["construction crm", ..."]  
   category?: string;             // normalized taxonomy label  
-};
+  orgId?: string;                // Clerk org id for persistence/cache
+  userId?: string;               // Clerk user id for provenance
+};  
 
 export type FetcherOpts = {  
   apiKey?: string;  
@@ -67,23 +69,36 @@ export function normalizeIndex(series: SeriesPoint[], windowPoints = 52): Normal
   const max = Math.max(...win);  
   const span = Math.max(1e-9, max - min); // prevent div/0
 
-  const scale = (v: number | null) => (v == null ? null : clamp01((v - min) / span));
+  const scale = (v: number | null) =>
+    v === null || v === undefined ? null : clamp01((v - min) / span);
 
   const cur01 = scale(last);  
   const prev01 = scale(prev);  
   const yr01 = scale(yearAgo);
 
-  return {  
-    value01: cur01,  
-    wow: cur01 != null && prev01 != null ? cur01 - prev01 : null,  
-    yoy: cur01 != null && yr01 != null ? cur01 - yr01 : null,  
-    window: { min, max },  
-  };  
+  return {
+    value01: cur01,
+    wow:
+      cur01 !== null && cur01 !== undefined && prev01 !== null && prev01 !== undefined
+        ? cur01 - prev01
+        : null,
+    yoy:
+      cur01 !== null && cur01 !== undefined && yr01 !== null && yr01 !== undefined
+        ? cur01 - yr01
+        : null,
+    window: { min, max },
+  };
 }
 
 /** Simple linear scale 0..1 from a scalar (with optional clamp range). */  
 export function scale01(value: number | null | undefined, min = 0, max = 100): { value01: number | null } {  
-  if (value == null || !Number.isFinite(value)) return { value01: null };  
+  if (value === null || value === undefined || !Number.isFinite(value)) return { value01: null };  
   const span = Math.max(1e-9, max - min);  
   return { value01: clamp01((value - min) / span) };  
 }
+
+export type ExternalRunRef = {
+  source: Source;
+  runId: string;
+  termSetId?: string | null;
+};

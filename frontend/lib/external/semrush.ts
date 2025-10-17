@@ -39,7 +39,7 @@ export async function fetchSemrush(
     });  
   }
 
-  if (resp.competitionIndex != null) {  
+  if (resp.competitionIndex !== null && resp.competitionIndex !== undefined) {  
     const s = scale01(resp.competitionIndex, 0, 100);  
     signals.push({  
       source: 'semrush',  

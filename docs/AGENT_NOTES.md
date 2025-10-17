@@ -13,17 +13,33 @@
 - `LOGGING.md`, `frontend/LOGGING.md`, `frontend/MONITORING.md` — JSON-structured logging conventions, diagnostics endpoints, and alert pipelines.
 - `SECURITY_AUDIT_REPORT.md`, `SECURITY_AUDIT_REPORT_FULL.md`, `frontend/SECURITY_AUDIT_REPORT.md`, `frontend/SECURITY_FIXES.md` — Vulnerability findings, mitigation status, audit cadence.
 - `PERFORMANCE_OPTIMIZATION_REPORT.md`, `frontend/PERFORMANCE_REPORT.md` — Benchmarks, bottlenecks, and size-budget tooling (size-limit, Lighthouse).
+- Postgres rollout specs live in `BenchBot_Postgres_Spec.md` (core schema + ingest pipeline), `BenchBot_DB_Run_Spec.md` (merge + job orchestration), `BenchBot_DBTables_Spec.md` (auxiliary tables), and `BenchBot_ExternalDB_Spec.md` (industry data mirror).
 - `DEPLOY_INSTRUCTIONS.md`, `DEPLOYMENT_SUMMARY.md`, `deploy.md` — Deployment playbooks (Vercel frontend, Fly.io backend) plus environment prerequisites.
 - `DATABASE_INTEGRATION_ANALYSIS.md`, `MARKETING_STRATEGY_IMPLEMENTATION.md`, `HISTORY_ANALYSIS.md` — Strategic context, historical changes, and in-flight initiatives.
 
 ## Frontend Developer Resources
 - `frontend/DEV_QUICKSTART.md`, `frontend/DEVELOPMENT.md`, `frontend/SESSION_SUMMARY.md` — Local workflows (`make` wrappers, scripts/dev-workflow.sh), VS Code configuration, and recent sprint notes.
+- Unified homepage (`frontend/pages/index.tsx`) now gates upload/report flows with Clerk auth — landing view stays public, signed-in users auto-transition to the upload section, and sign-out snaps back to the marketing landing.
 - Key directories: `frontend/components/`, `frontend/lib/`, `frontend/pages/`, `frontend/styles/`, `frontend/scripts/` (quality, security, and setup runners).
 - PDF generation pipeline lives in `frontend/lib/report-dto.ts` (shared DTO adapters) and `frontend/lib/pdf-layout.ts` (jsPDF layout helpers). The parity blueprint sits in `BenchBot_PDF_Spec.md`.
+- User onboarding content lives in `frontend/pages/user-guide.tsx` — update this page when flows, screenshots, or FAQs shift.
 - Unit coverage for the export flow: `__tests__/unit/report-dto.test.ts`, `__tests__/unit/pdf-layout.test.ts`, `__tests__/unit/api/generate-pdf-report.test.ts`, alongside the long-standing `__tests__/unit/components/pdf-generator.test.tsx`.
 - Jest configs (`jest.config*.js`) handle layered suites; Playwright config reserved for browser automation if re-enabled.
 - Tailwind + Prettier enforced via `.prettierrc.json` (2 spaces, double quotes, Tailwind plugin) and ESLint rules in `.eslintrc.json`.
 - `frontend/package.json` scripts include `quality:check`, `workflow:*`, `perf:*`, `security:*`, and setup automation hooks.
+
+## Postgres Data Platform
+- Target state documented in `BenchBot_Postgres_Spec.md` — multi-tenant schema scoped by Clerk `org_id`/`user_id`, ingest staging tables, append-only `facts_daily`, forecast runs/accuracy, and immutable `reports`.
+- Supporting specs: `BenchBot_DB_Run_Spec.md` (ingest orchestration, job ledger, trigger sequencing), `BenchBot_DBTables_Spec.md` (quality flags, attribution rules, FX, experiments), `BenchBot_ExternalDB_Spec.md` (external signal cache).
+- Migration approach: adopt provided SQL DDL + `merge_upload(org_id, upload_id)` function, or translate via Prisma models included in the spec. Seed/demo script at bottom of `BenchBot_Postgres_Spec.md` exercises idempotent ingestion.
+- API alignment: new routes (`/api/uploads/csv`, `/api/ingest/:upload_id/commit`, `/api/forecast/run`, `/api/reports/*`) must enforce Clerk auth, pass through `orgId`, and persist DTO snapshots + file paths.
+- Telemetry checklist: emit `ingest.completed`, `forecast.run`, `accuracy.completed` events and alert on zero-row merges or forecast accuracy regressions as outlined in the spec.
+- Initial implementation ships `postgres/migrations/` (core schema + `merge_upload`), `frontend/lib/db/*` (PG pool, tenancy/identity helpers, snapshot writer), and `/api/uploads/csv` endpoint that stages CSVs, invokes `merge_upload`, and returns inserted/updated counts for the org-scoped ingest.
+- Report generation now relies on `resolveOrgContext` (Clerk org enforcement) and persists snapshots through `saveReportSnapshot`, writing DTOs to the `reports` table.
+- Orchestrated ingest pipeline (`/api/ingest/commit`) promotes staged uploads, generates simple forecast runs (`forecast_runs`/`forecast_series_points`), queues `forecast_accuracy_samples`, and saves summary DTO snapshots for downstream reporting.
+- Accuracy reconciliation endpoint (`/api/forecast/accuracy`) processes pending samples once actuals land—computes MAPE, sMAPE, pinball losses, and coverage rates, marking each sample `complete`.
+- External signals storage lives in `postgres/migrations/003_external_signals.sql` (term sets, fetch runs, signals, series, annotations, report links) with helpers in `frontend/lib/external/signals-db.ts` and API access via `/api/external/signals`.
+- `buildExternalContextPack` now pulls cached signals when available (by org/week), persists fresh fetches, and returns run references (`runs`) so `/api/generate-report` can link snapshots through `report_signal_links`.
 
 ## Historical & Archive Material
 - `backend_archive_20250826/` — Legacy FastAPI implementation with its own architecture, changelog, decision log, and testing guide for reference; treat as read-only.
@@ -33,6 +49,7 @@
 - Root-level `package-lock.json`, `frontend/package-lock.json` — Lock states for reproducible installs.
 - `frontend/.audit-ci.json` — Security severity thresholds (fail on moderate+).
 - `frontend/tailwind.config.js`, `postcss.config.js`, `next.config.js` — Styling, PostCSS, and Next.js runtime settings (bundle analysis flags, performance budgets).
+- `frontend/jest.setup.js` seeds safe defaults for OpenAI + Clerk env vars and globally mocks Clerk auth; adjust here when authentication behaviour changes across suites.
 - `frontend/playwright.config.ts`, `frontent/tsconfig.json`, `.size-limit.json` — Browser tests placeholder, strict TypeScript configuration, and bundle budgets.
 - `.github/pull_request_template.md`, issue templates — Contribution metadata gates.
 
@@ -52,3 +69,5 @@
 - Automation emphasizes documentation updates, security audits (`npm run security:*`), and performance budgets (size-limit, Lighthouse).
 - High-level metrics pipeline applies winsorization, Bayesian CVR smoothing, and publishes confidence summaries—see `frontend/pages/api/generate-report.ts` and the UI panel in `frontend/components/MetricTable.tsx`.
 - Primary active surface is the Next.js frontend; backend code in archive serves as design history rather than production runtime.
+- API access now depends solely on a valid Clerk session — `frontend/pages/api/generate-report.ts` uses `getAuth(req)` to enforce authentication, so make sure `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` are present locally and mock settings stay aligned in tests.
+- UX improvements: homepage remains publicly browsable, upload area auto-opens after sign-in, sign-out redirects to landing, and the new `frontend/pages/user-guide.tsx` provides a guided walkthrough for customers.

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import Head from "next/head";
 import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
@@ -60,6 +60,7 @@ import {
   safeJsonParse
 } from "../lib/type-guards";
 import type { ClientReportV2 } from "../lib/report-dto";
+import type { ExternalSignal, Source } from "../lib/external/types";
 import type { CSVRow } from "../lib/type-guards";
 import { FOOTER_DISCLAIMER } from "../lib/copy";
 
@@ -81,6 +82,25 @@ interface ReportApiResponse {
   detail?: ErrorDetail;
   [key: string]: unknown;
 }
+
+type HistoryRun = {
+  runId: string;
+  source: Source;
+  annotations: string[];
+  signals: ExternalSignal[];
+};
+
+type ReportHistoryItem = {
+  id: string;
+  createdAt: string;
+  clientSlug: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  baseConfidence: number | null;
+  adjustedConfidence: number | null;
+  dto: ClientReportV2;
+  externalRuns: HistoryRun[];
+};
 
 const isMetricEntry = (value: unknown): value is ClientReportV2["high_level"][number] => {
   if (!isObject(value)) return false;
@@ -266,6 +286,37 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     lines.push("");
   }
 
+  if (report.external && report.external.signals && report.external.signals.length > 0) {
+    lines.push("## 🌐 External Signals Snapshot");
+    lines.push("");
+    lines.push(`Week ending ${report.external.weekEnd}`);
+    if (report.external.annotations && report.external.annotations.length > 0) {
+      report.external.annotations.forEach(note => lines.push(`- ${note}`));
+      lines.push("");
+    }
+    const groupedBySource = new Map<string, typeof report.external.signals>();
+    report.external.signals.forEach(signal => {
+      const source = signal.source || "external";
+      const current = groupedBySource.get(source) ?? [];
+      current.push(signal);
+      groupedBySource.set(source, current);
+    });
+    groupedBySource.forEach((signals, source) => {
+      lines.push(`### ${source.toUpperCase()}`);
+      signals.forEach(signal => {
+        const parts = [`${signal.label}: ${signal.value === null || signal.value === undefined ? "N/A" : (signal.value * 100).toFixed(1) + "%"}`];
+        if (signal.changeWk !== null && signal.changeWk !== undefined) {
+          parts.push(`WoW ${(signal.changeWk * 100).toFixed(1)}%`);
+        }
+        if (signal.changeYr !== null && signal.changeYr !== undefined) {
+          parts.push(`YoY ${(signal.changeYr * 100).toFixed(1)}%`);
+        }
+        lines.push(`- ${parts.join(" • ")}`);
+      });
+      lines.push("");
+    });
+  }
+
   // Charts placeholder
   lines.push("## 📊 Performance Charts");
   lines.push("");
@@ -330,6 +381,10 @@ export default function UnifiedHomepage() {
   const [errors, setErrors] = useState<string[]>([]);
   const [reportData, setReportData] = useState<ClientReportV2 | null>(null); // Full enhanced report data
   const [rawData, setRawData] = useState<CSVRow[]>([]); // Raw CSV data for charts
+  const [reportHistory, setReportHistory] = useState<ReportHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
 
   // Forecasting options
   const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
@@ -352,6 +407,75 @@ export default function UnifiedHomepage() {
       setCurrentSection('landing');
     }
   }, [isSignedIn, isLoaded, currentSection]);
+
+  const fetchReportHistory = useCallback(async () => {
+    if (!isSignedIn || !isLoaded) {
+      if (!isSignedIn) {
+        setReportHistory([]);
+        setSelectedHistoryId(null);
+      }
+      return;
+    }
+
+    try {
+      setHistoryLoading(true);
+      setHistoryError(null);
+      const response = await fetch(`/api/reports/history?limit=8`);
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || `Request failed with status ${response.status}`);
+      }
+      const payload = (await response.json()) as {
+        history?: ReportHistoryItem[];
+        error?: string;
+      };
+      if (payload.history) {
+        setReportHistory(payload.history);
+        setSelectedHistoryId(prev => {
+          const currentId = reportData?.report_id ?? null;
+          if (currentId && payload.history.some(entry => entry.id === currentId)) {
+            return currentId;
+          }
+          if (prev && payload.history.some(entry => entry.id === prev)) {
+            return prev;
+          }
+          return payload.history[0]?.id ?? null;
+        });
+      } else if (payload.error) {
+        setHistoryError(payload.error);
+        setReportHistory([]);
+      } else {
+        setReportHistory([]);
+      }
+    } catch (error) {
+      setHistoryError(
+        error instanceof Error ? error.message : "Unable to load report history"
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [isSignedIn, isLoaded, reportData?.report_id]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      setReportHistory([]);
+      setSelectedHistoryId(null);
+      return;
+    }
+    fetchReportHistory();
+  }, [isLoaded, isSignedIn, fetchReportHistory]);
+
+  const handleLoadSnapshot = useCallback(
+    (entry: ReportHistoryItem) => {
+      setReportData(entry.dto);
+      setSummary(generateMarkdownFromReport(entry.dto));
+      setRawData([]);
+      setSelectedHistoryId(entry.id);
+      setCurrentSection('results');
+    },
+    [setReportData, setSummary, setRawData, setCurrentSection]
+  );
 
   // Enhanced upload handler from upload.tsx
   const handleUpload = async () => {
@@ -418,6 +542,9 @@ export default function UnifiedHomepage() {
       // Handle response data from simplified API with validation
       if (data?.report) {
         setReportData(data.report); // Store enhanced report data
+        if (data.report.report_id) {
+          setSelectedHistoryId(data.report.report_id);
+        }
 
         // Generate markdown from structured data for display
         const markdownContent = generateMarkdownFromReport(data.report);
@@ -431,6 +558,7 @@ export default function UnifiedHomepage() {
       
       // Move to results section
       setCurrentSection('results');
+      fetchReportHistory();
     } catch (e) {
       console.error(e);
       setErrors([
@@ -493,6 +621,31 @@ export default function UnifiedHomepage() {
     multiple: false,
     maxSize: 10 * 1024 * 1024, // 10MB
   });
+
+  const currentExternalGroups = useMemo(() => {
+    if (!reportData?.external?.signals) {
+      return [] as Array<{ source: Source; signals: ExternalSignal[] }>;
+    }
+    const groupMap = new Map<Source, ExternalSignal[]>();
+    reportData.external.signals.forEach(signal => {
+      const key = (signal.source ?? "curated") as Source;
+      const existing = groupMap.get(key) ?? [];
+      existing.push(signal);
+      groupMap.set(key, existing);
+    });
+    return Array.from(groupMap.entries()).map(([source, signals]) => ({ source, signals }));
+  }, [reportData?.external]);
+
+  const formatConfidence = (value: number | null) => {
+    if (value === null || value === undefined) return "N/A";
+    return `${value}%`;
+  };
+
+  const formatIsoDate = (iso: string | null) => {
+    if (!iso) return "—";
+    const parsed = new Date(iso);
+    return Number.isNaN(parsed.getTime()) ? iso : parsed.toLocaleDateString();
+  };
 
   return (
     <>
@@ -787,10 +940,7 @@ export default function UnifiedHomepage() {
 
         {/* Results Section - Show when report generated */}
         {currentSection === 'results' && reportData && (
-          <div
-            className="mx-auto max-w-7xl space-y-6 p-6"
-            data-pdf-root
-          >
+          <div className="mx-auto max-w-7xl space-y-6 p-6" data-pdf-root>
             <div className="flex items-center justify-between">
               <h1 className="text-2xl font-bold">📊 Report Results</h1>
               <button
@@ -802,132 +952,247 @@ export default function UnifiedHomepage() {
               </button>
             </div>
 
-            {/* SPEC #3: Global Readiness Banner */}
-            {reportData.globalReadiness && (
-              <GlobalReadinessBanner readiness={reportData.globalReadiness} />
-            )}
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="space-y-6">
+                {reportData.globalReadiness && (
+                  <GlobalReadinessBanner readiness={reportData.globalReadiness} />
+                )}
 
-            {/* Action Buttons */}
-            <div
-              className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4"
-              data-pdf-exclude
-            >
-              <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
-              <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
-              <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
-            </div>
-
-            {/* Report Display */}
-            {summary && (
-              <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-xl font-bold text-gray-800">📈 Full Report</h2>
+                <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4" data-pdf-exclude>
+                  <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
+                  <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
+                  <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
                 </div>
-                <div className="prose prose-sm max-w-none">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      p: ({ children }) => {
-                        // Convert children to string to check for placeholder
-                        const text = Array.isArray(children)
-                          ? children.join("")
-                          : String(children);
 
-                        // Charts are now handled separately above, so just show a reference
-                        if (
-                          text.includes(
-                            "Interactive charts are displayed above this section"
-                          )
-                        ) {
-                          return (
-                            <div className="not-prose rounded-lg border border-blue-200 bg-blue-50 p-4">
-                              <p className="font-medium text-blue-800">
-                                📊 Interactive charts are displayed in the section
-                                above
-                              </p>
-                            </div>
-                          );
-                        }
-                        return <p>{children}</p>;
-                      },
-                    }}
-                  >
-                    {summary}
-                  </ReactMarkdown>
-                </div>
-              </div>
-            )}
+                {summary && (
+                  <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                    <div className="mb-4 flex items-center justify-between">
+                      <h2 className="text-xl font-bold text-gray-800">📈 Full Report</h2>
+                    </div>
+                    <div className="prose prose-sm max-w-none">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          p: ({ children }) => {
+                            const text = Array.isArray(children)
+                              ? children.join("")
+                              : String(children);
 
-            {/* Data Warnings */}
-            {reportData.data_warnings && reportData.data_warnings.length > 0 && (
-              <DataWarnings warnings={reportData.data_warnings} />
-            )}
-
-            {/* Reliability Warnings */}
-            {reportData.globalWarnings && reportData.globalWarnings.length > 0 && (
-              <ReliabilityWarnings warnings={reportData.globalWarnings} />
-            )}
-
-            {/* Spend Change Analysis */}
-            {reportData.spend_change_analysis &&
-              reportData.spend_change_analysis.length > 0 && (
-                <SpendChangeAnalysis reasons={reportData.spend_change_analysis} />
-              )}
-
-            {/* Enhanced Metrics Table */}
-            {reportData.high_level && (
-              <div className="rounded-lg border border-gray-200 bg-white p-6">
-                <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                  KPI Summary
-                </h3>
-                {reportData.period_dates && (
-                  <div className="mb-4 space-y-1 text-sm text-gray-600">
-                    <div>📅 Current: {reportData.period_dates.current}</div>
-                    <div>📅 Previous: {reportData.period_dates.previous}</div>
-                    {reportData.data_freshness && (
-                      <div className="italic">🕐 {reportData.data_freshness}</div>
-                    )}
+                            if (
+                              text.includes(
+                                "Interactive charts are displayed above this section"
+                              )
+                            ) {
+                              return (
+                                <div className="not-prose rounded-lg border border-blue-200 bg-blue-50 p-4">
+                                  <p className="font-medium text-blue-800">
+                                    📊 Interactive charts are displayed in the section above
+                                  </p>
+                                </div>
+                              );
+                            }
+                            return <p>{children}</p>;
+                          },
+                        }}
+                      >
+                        {summary}
+                      </ReactMarkdown>
+                    </div>
                   </div>
                 )}
-                <MetricTable metrics={reportData.high_level} />
+
+                {reportData.data_warnings && reportData.data_warnings.length > 0 && (
+                  <DataWarnings warnings={reportData.data_warnings} />
+                )}
+
+                {reportData.globalWarnings && reportData.globalWarnings.length > 0 && (
+                  <ReliabilityWarnings warnings={reportData.globalWarnings} />
+                )}
+
+                {reportData.spend_change_analysis &&
+                  reportData.spend_change_analysis.length > 0 && (
+                    <SpendChangeAnalysis reasons={reportData.spend_change_analysis} />
+                  )}
+
+                {reportData.high_level && (
+                  <div className="rounded-lg border border-gray-200 bg-white p-6">
+                    <h3 className="mb-4 text-lg font-semibold text-gray-900">KPI Summary</h3>
+                    {reportData.period_dates && (
+                      <div className="mb-4 space-y-1 text-sm text-gray-600">
+                        <div>📅 Current: {reportData.period_dates.current}</div>
+                        <div>📅 Previous: {reportData.period_dates.previous}</div>
+                        {reportData.data_freshness && (
+                          <div className="italic">🕐 {reportData.data_freshness}</div>
+                        )}
+                      </div>
+                    )}
+                    <MetricTable metrics={reportData.high_level} />
+                  </div>
+                )}
+
+                {rawData && rawData.length > 0 && (
+                  <div className="rounded-lg border border-gray-200 bg-white p-6">
+                    <ClientCharts rawData={rawData} />
+                  </div>
+                )}
+
+                {reportData.forecasting_data && (
+                  <ForecastingInsights
+                    forecastingData={reportData.forecasting_data}
+                    globalReadiness={reportData.globalReadiness}
+                    className="mt-6"
+                  />
+                )}
+
+                {reportData.disclaimers && reportData.disclaimers.length > 0 && (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold text-gray-900">Important Notes</h3>
+                    {reportData.disclaimers
+                      .filter(disclaimer => disclaimer.show !== false)
+                      .map((disclaimer, index) => (
+                        <DisclaimerCallout key={index} disclaimer={disclaimer} />
+                      ))}
+                  </div>
+                )}
+
+                {reportData.salesFAQ && reportData.salesFAQ.length > 0 && (
+                  <div className="mt-2">
+                    <SalesFAQ faqs={reportData.salesFAQ} />
+                  </div>
+                )}
               </div>
-            )}
 
-            {/* Client-Side Interactive Charts */}
-            {rawData && rawData.length > 0 && (
-              <div className="rounded-lg border border-gray-200 bg-white p-6">
-                <ClientCharts rawData={rawData} />
-              </div>
-            )}
+              <aside className="space-y-4 lg:pl-2" data-pdf-exclude>
+                {currentExternalGroups.length > 0 && (
+                  <div className="rounded-lg border border-indigo-100 bg-white p-4 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-gray-900">External Signals</h3>
+                      <span className="text-xs text-gray-500">
+                        {reportData.external?.weekEnd}
+                      </span>
+                    </div>
+                    {reportData.external?.annotations && reportData.external.annotations.length > 0 && (
+                      <ul className="mt-2 space-y-1 text-xs text-gray-600">
+                        {reportData.external.annotations.slice(0, 3).map((note, index) => (
+                          <li key={`current-annotation-${index}`} className="flex items-start gap-2">
+                            <span className="pt-1 text-indigo-500">•</span>
+                            <span>{note}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="mt-3 space-y-3">
+                      {currentExternalGroups.map(group => (
+                        <div key={`current-${group.source}`}>
+                          <div className="text-xs font-semibold uppercase text-indigo-600">
+                            {group.source}
+                          </div>
+                          <ul className="mt-1 space-y-1 text-xs text-gray-600">
+                            {group.signals.slice(0, 4).map(signal => (
+                              <li
+                                key={`${group.source}-${signal.metric}`}
+                                className="flex justify-between gap-2"
+                              >
+                                <span className="flex-1">{signal.label}</span>
+                                <span className="font-medium text-gray-900">
+                                  {signal.value === null || signal.value === undefined
+                                    ? "N/A"
+                                    : `${(signal.value * 100).toFixed(1)}%`}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-            {/* Forecasting Insights */}
-            {reportData.forecasting_data && (
-              <ForecastingInsights
-                forecastingData={reportData.forecasting_data}
-                globalReadiness={reportData.globalReadiness}
-                className="mt-6"
-              />
-            )}
-
-            {/* SPEC #4: Disclaimers Section */}
-            {reportData.disclaimers && reportData.disclaimers.length > 0 && (
-              <div className="mt-6 space-y-4">
-                <h3 className="text-lg font-semibold text-gray-900">Important Notes</h3>
-                {reportData.disclaimers
-                  .filter((d) => d.show !== false)
-                  .map((disclaimer, index) => (
-                    <DisclaimerCallout key={index} disclaimer={disclaimer} />
-                  ))}
-              </div>
-            )}
-
-            {/* SPEC #4: Sales FAQ Section */}
-            {reportData.salesFAQ && reportData.salesFAQ.length > 0 && (
-              <div className="mt-8">
-                <SalesFAQ faqs={reportData.salesFAQ} />
-              </div>
-            )}
-
+                <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-gray-900">Report History</h3>
+                    <button
+                      onClick={fetchReportHistory}
+                      disabled={historyLoading}
+                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Refresh
+                    </button>
+                  </div>
+                  {historyError && (
+                    <p className="mt-2 text-xs text-red-600">{historyError}</p>
+                  )}
+                  {historyLoading ? (
+                    <div className="mt-4 flex items-center gap-2 text-xs text-gray-500">
+                      <div className="h-3 w-3 animate-spin rounded-full border-b-2 border-indigo-500"></div>
+                      Loading history…
+                    </div>
+                  ) : reportHistory.length === 0 ? (
+                    <p className="mt-3 text-xs text-gray-500">
+                      No saved reports yet. Generate a report to start your history.
+                    </p>
+                  ) : (
+                    <ul className="mt-3 space-y-3">
+                      {reportHistory.map(entry => {
+                        const highlights = entry.externalRuns
+                          .flatMap(run =>
+                            run.signals.slice(0, 1).map(signal => ({
+                              source: run.source,
+                              label: signal.label,
+                              value:
+                                signal.value === null || signal.value === undefined
+                                  ? "N/A"
+                                  : `${(signal.value * 100).toFixed(0)}%`,
+                            }))
+                          )
+                          .slice(0, 2);
+                        const isActive = selectedHistoryId === entry.id;
+                        return (
+                          <li
+                            key={entry.id}
+                            className={`rounded-lg border p-3 text-xs transition ${
+                              isActive
+                                ? "border-indigo-500 bg-indigo-50"
+                                : "border-gray-200 bg-gray-50 hover:border-indigo-200"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between text-sm font-semibold text-gray-900">
+                              <span>{entry.clientSlug ?? "Snapshot"}</span>
+                              <span className="text-xs font-normal text-gray-500">
+                                {new Date(entry.createdAt).toLocaleString()}
+                              </span>
+                            </div>
+                            <div className="mt-1 text-xs text-gray-600">
+                              Period: {formatIsoDate(entry.periodStart)} → {formatIsoDate(entry.periodEnd)}
+                            </div>
+                            <div className="mt-1 text-xs text-gray-600">
+                              Confidence: {formatConfidence(entry.adjustedConfidence ?? entry.baseConfidence)}
+                            </div>
+                            {highlights.length > 0 && (
+                              <ul className="mt-2 space-y-1 text-xs text-gray-600">
+                                {highlights.map((highlight, index) => (
+                                  <li key={`${entry.id}-highlight-${index}`}>
+                                    {highlight.source.toUpperCase()} — {highlight.label} {highlight.value}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            <div className="mt-3 flex items-center gap-2">
+                              <button
+                                onClick={() => handleLoadSnapshot(entry)}
+                                className="flex-1 rounded bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                              >
+                                Load Snapshot
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </aside>
+            </div>
           </div>
         )}
 

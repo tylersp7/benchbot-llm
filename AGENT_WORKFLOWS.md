@@ -10,10 +10,11 @@ Use these coordinated flows when collaborating with the new BenchBot subagents. 
 ## 2. Frontend Feature or Fix
 1. `benchbot-frontend-specialist` scopes impacted components/pages using the intake brief.
 2. Follow `frontend/DEV_QUICKSTART.md` to start the environment (`npm run dev` or `make dev`).
-3. Implement changes respecting naming/style rules in `AGENTS.md` and configurations in `frontend/.prettierrc.json`, `tailwind.config.js`.
-4. Update or create tests in `frontend/__tests__/` and fixtures (`test_forecasting_data.csv`, etc.). PDF parity work now lives in `unit/report-dto.test.ts`, `unit/pdf-layout.test.ts`, and the API smoke test `unit/api/generate-pdf-report.test.ts`; confidence features still live in `integration/generate-report-api.test.ts` and `unit/components/metric-table.test.tsx`.
-5. Run local gates: `npm run lint`, `npm run type-check`, `CI=1 npm run test:unit -- --selectProjects unit --runInBand` (or target suites such as `--runTestsByPath __tests__/unit/report-dto.test.ts __tests__/unit/pdf-layout.test.ts __tests__/unit/api/generate-pdf-report.test.ts`), and `npm run quality:check` if broader validation is needed.
-6. Record notable outcomes in `frontend/SESSION_SUMMARY.md` and notify `benchbot-quality-ops`.
+3. Confirm Clerk environment keys (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) are loaded—`frontend/pages/api/generate-report.ts` now enforces auth via `getAuth(req)` and fails fast without a session.
+4. Implement changes respecting naming/style rules in `AGENTS.md` and configurations in `frontend/.prettierrc.json`, `tailwind.config.js`.
+5. Update or create tests in `frontend/__tests__/` and fixtures (`test_forecasting_data.csv`, etc.). PDF parity work now lives in `unit/report-dto.test.ts`, `unit/pdf-layout.test.ts`, and the API smoke test `unit/api/generate-pdf-report.test.ts`; confidence features still live in `integration/generate-report-api.test.ts` and `unit/components/metric-table.test.tsx`. Use the global Clerk mocks from `jest.setup.js` and override `getAuth` per test when simulating unauthenticated flows.
+6. Run local gates: `npm run lint`, `npm run type-check`, `CI=1 npm run test:unit -- --selectProjects unit --runInBand` (or target suites such as `--runTestsByPath __tests__/unit/report-dto.test.ts __tests__/unit/pdf-layout.test.ts __tests__/unit/api/generate-pdf-report.test.ts`), and `npm run quality:check` if broader validation is needed.
+7. Record notable outcomes in `frontend/SESSION_SUMMARY.md` and notify `benchbot-quality-ops`.
 
 ### Test/Doc/Commit Loop
 - After any major batch of changes, ensure new behaviour is covered by tests (add/adjust suites under `__tests__`), capture workflow/documentation updates, and commit all touched files before moving on.
@@ -26,10 +27,18 @@ Use these coordinated flows when collaborating with the new BenchBot subagents. 
 5. Provide a deployment readiness note including risks and follow-up actions.
 
 ## 4. Documentation & Knowledge Refresh
-1. All agents ensure `docs/AGENT_NOTES.md` and `AGENTS.md` reflect new components, scripts, or processes.
+1. All agents ensure `docs/AGENT_NOTES.md`, `AGENTS.md`, and `frontend/pages/user-guide.tsx` reflect new components, scripts, or user-facing guidance.
 2. If new insights emerge (e.g., security findings, performance data), append to `SECURITY_AUDIT_REPORT.md`, `PERFORMANCE_OPTIMIZATION_REPORT.md`, or create a specialized memo.
 3. Archive legacy patterns in `backend_archive_20250826/` only if historical context is needed; otherwise, prefer updating active frontend docs.
 4. When external artifacts change (PDFs, CSVs), update references in `docs/AGENT_NOTES.md` and note storage expectations.
+
+## 5. Postgres Data & Forecasting Pipeline
+1. `benchbot-data-platform` reviews `BenchBot_Postgres_Spec.md` alongside `BenchBot_DB_Run_Spec.md`, `BenchBot_DBTables_Spec.md`, and `BenchBot_ExternalDB_Spec.md` to confirm scope (ingestion, facts, forecasts, reports).
+2. Plan migrations: start with the provided DDL + `merge_upload(org_id, upload_id)` function, wiring `org_id`/`user_id` via Clerk. Stage rows in `csv_rows_staging`, then run the merge to upsert dimensions and `facts_daily`.
+3. Implement service orchestration via the Next.js API pipeline: `POST /api/uploads/csv` (stage + merge + counts) followed by `POST /api/ingest/commit` (merge confirmation, forecast runs, pending accuracy samples, report snapshot). Expand to background workers (`/api/forecast/run`, `/api/reports/create`) as automation grows. Log job status in the ledger (`job_ledger` from DB spec) and emit telemetry hooks.
+4. Backfill/verify by running the seed script at the end of `BenchBot_Postgres_Spec.md`; ensure idempotent re-runs report 0 inserts/updates when data is unchanged and accuracy jobs populate `forecast_accuracy_samples`.
+5. Persist external vendor signals using the `/api/external/signals` endpoint (term sets, fetch runs, normalized metrics) so `buildExternalContextPack` can reuse cached runs and link snapshots through `report_signal_links`.
+6. Update app surfaces to consume persisted data (reports history UI, downloads, external insights) and capture changes in `frontend/SESSION_SUMMARY.md`, `docs/AGENT_NOTES.md`, and relevant runbooks.
 
 ## Dry-Run Scenario Checklist
 Use this simulated walkthrough when onboarding teammates or rehearsing collaboration:

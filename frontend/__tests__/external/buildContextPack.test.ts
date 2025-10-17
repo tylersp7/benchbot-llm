@@ -168,6 +168,7 @@ describe('buildExternalContextPack (deterministic)', () => {
     expect(pack.geo).toBe('US');  
     expect(pack.category).toBe('construction crm');  
     expect(pack.signals.length).toBeGreaterThanOrEqual(7); // semrush(2)+gtrends(2)+moz(2)+ahrefs(2)+similarweb(1)+calendar(1) => mocked ≥7  
+    expect(pack.runs).toEqual([]);
     // A few exact checks  
     const demand = pack.signals.find(s => s.metric === 'demand_index');  
     expect(demand?.value).toBeCloseTo(0.72, 4);  

@@ -214,6 +214,30 @@ export interface ClientReportV2 {
   // Spec #4: Messaging & Sales Readiness
   disclaimers?: DisclaimerBlock[];   // Render near Forecast & Confidence
   salesFAQ?: SalesFAQ[];             // Optional section at end of PDF/web
+
+  // External vendor context (cached for reproducibility)
+  external?: {
+    weekEnd: string;
+    geo?: string;
+    category?: string;
+    brandTerms: string[];
+    categoryTerms: string[];
+    annotations: string[];
+    signals: Array<{
+      source: string;
+      metric: string;
+      label: string;
+      value: number | null;
+      changeWk?: number | null;
+      changeYr?: number | null;
+      reliability?: string;
+    }>;
+    runs?: Array<{
+      source: string;
+      runId: string;
+      termSetId?: string | null;
+    }>;
+  };
 }
 
 export const DEFAULT_BRAND: [number, number, number] = [79, 70, 229];

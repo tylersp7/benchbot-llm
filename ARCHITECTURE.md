@@ -9,15 +9,15 @@ BenchBot is a business intelligence platform that transforms CSV marketing data 
 ### High-Level Architecture
 
 ```
-┌─────────────────────────────────┐      ┌─────────────────┐
-│      Next.js Application        │      │  External APIs  │
-│(Frontend + API Routes)          │─────▶│   (OpenAI)      │
-│                                 │      │                 │
-│ • UI (React, Tailwind)          │      └─────────────────┘
-│ • API Routes (Serverless)       │
-│ • Data Processing (PapaParse)   │
-│ • Forecasting (TypeScript)      │
-│ • External Signals (SEMrush, etc.)│
+┌─────────────────────────────────┐      ┌─────────────────┐      ┌────────────────────┐
+│      Next.js Application        │      │  External APIs  │      │  Postgres Platform  │
+│(Frontend + API Routes)          │─────▶│   (OpenAI)      │◀────▶│  (BenchBot Specs)   │
+│                                 │      │                 │      │ • Clerk-scoped orgs │
+│ • UI (React, Tailwind)          │      └─────────────────┘      │ • CSV staging/ETL   │
+│ • API Routes (Serverless)       │                               │ • Facts & forecasts │
+│ • Data Processing (PapaParse)   │                               │ • Report snapshots  │
+│ • Forecasting (TypeScript)      │                               │ • Job telemetry     │
+│ • External Signals (SEMrush, etc.)│                             └────────────────────┘
 │ • PDF/Excel/CSV Export (jsPDF)  │
 │ • Caching (In-memory, IndexedDB)│
 └─────────────────────────────────┘
@@ -65,6 +65,16 @@ frontend/
     ├── report-dto.ts          # Data transfer objects
     └── security.ts            # Security utilities
 ```
+
+### Data Persistence (Postgres Platform)
+- **Specs & Guidance**: `BenchBot_Postgres_Spec.md` (core schema + ingest pipeline), `BenchBot_DB_Run_Spec.md` (merge orchestration, job ledger), `BenchBot_DBTables_Spec.md` (quality flags, attribution, FX, experiments), `BenchBot_ExternalDB_Spec.md` (industry cache).
+- **Multitenancy**: every table carries Clerk `org_id`; provenance tracked with `user_id` on uploads and reports. Dimensions (`dim_accounts`, `dim_campaigns`) enforce uniqueness per org/platform.
+- **Ingestion Flow**: CSV metadata persists to `csv_uploads`, rows to `csv_rows_staging`; the `merge_upload(org_id, upload_id)` PL/pgSQL function upserts dimensions and append-only `facts_daily`, returning insert/update counts and affected date range.
+- **Forecasting & Accuracy**: `forecast_runs` + `forecast_series_points` store horizon projections; scheduled jobs populate `forecast_accuracy_samples` once actuals arrive to adjust confidence scoring.
+- **Reporting**: immutable DTO snapshots saved in `reports` (with PDF/XLSX paths) enable history/browse/download features and align with the frontend export modules.
+- **Telemetry**: optional `job_ledger` plus events (`ingest.completed`, `forecast.run`, `accuracy.completed`) power monitoring dashboards and alerting when ingestion updates drop to zero.
+- **Implementation Highlights**: `postgres/migrations/` seeds the schema/function; `frontend/lib/db` exposes pooled connections, Clerk tenancy helpers, and `saveReportSnapshot`; `/pages/api/uploads/csv` stages uploads, `/pages/api/ingest/commit.ts` drives merge → forecast → snapshot orchestration, `/pages/api/forecast/accuracy.ts` finalizes runs, and `/pages/api/generate-report.ts` now requires org context, links external runs, and persists snapshots.
+- **External Signals Cache**: `postgres/migrations/003_external_signals.sql` introduces term sets, fetch runs, normalized metrics, series, annotations, and report linking. `frontend/lib/external/signals-db.ts` handles upserts/reads, while `buildExternalContextPack` prefers cached runs and stores fresh fetches for reuse.
 
 ## Data Flow Architecture
 
