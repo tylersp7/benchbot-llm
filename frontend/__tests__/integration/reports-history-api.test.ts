@@ -1,0 +1,77 @@
+import handler from "../../pages/api/reports/history";
+import { createMocks } from "node-mocks-http";
+
+const queryMock = jest.fn();
+const loadSignalsMock = jest.fn();
+
+jest.mock("../../lib/db/client", () => ({
+  __esModule: true,
+  withPgClient: jest.fn(async (callback: any) => {
+    const client = { query: queryMock };
+    return callback(client);
+  }),
+}));
+
+jest.mock("../../lib/db/tenancy", () => ({
+  resolveOrgContext: jest.fn(() => ({ orgId: "org_1", userId: "user_1" })),
+  handleOrgContextError: jest.fn(),
+}));
+
+jest.mock("../../lib/external/signals-db", () => ({
+  loadSignalsForRuns: jest.fn((...args) => loadSignalsMock(...args)),
+}));
+
+describe("reports history API", () => {
+  beforeEach(() => {
+    queryMock.mockReset();
+    loadSignalsMock.mockReset();
+  });
+
+  it("returns serialized history with external runs", async () => {
+    queryMock.mockImplementation(sql => {
+      if (typeof sql === "string" && sql.includes("FROM reports")) {
+        return Promise.resolve({
+          rows: [
+            {
+              id: "report_1",
+              created_at: new Date("2025-01-10T00:00:00Z"),
+              client_slug: "client",
+              period_start: new Date("2025-01-01"),
+              period_end: new Date("2025-01-07"),
+              base_confidence: 70,
+              adjusted_confidence: 80,
+              dto: { client_name: "Acme", period_label: "Current" },
+            },
+          ],
+        });
+      }
+      if (typeof sql === "string" && sql.includes("FROM report_signal_links")) {
+        return Promise.resolve({ rows: [{ report_id: "report_1", run_id: "run_1" }] });
+      }
+      return Promise.resolve({ rows: [] });
+    });
+
+    loadSignalsMock.mockResolvedValue([
+      {
+        runId: "run_1",
+        source: "semrush",
+        weekEnd: "2025-01-07",
+        termSetId: null,
+        termSetKind: "category",
+        terms: ["crm"],
+        signals: [
+          { source: "semrush", metric: "demand_index", label: "Demand", value: 0.8, ts: "2025-01-07" },
+        ],
+        annotations: ["Demand rising"],
+      },
+    ]);
+
+    const { req, res } = createMocks({ method: "GET" });
+    await handler(req as any, res as any);
+
+    expect(res._getStatusCode()).toBe(200);
+    const payload = JSON.parse(res._getData());
+    expect(payload.history).toHaveLength(1);
+    expect(payload.history[0].externalRuns[0].signals[0].label).toBe("Demand");
+  });
+});
