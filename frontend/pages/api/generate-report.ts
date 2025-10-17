@@ -22,6 +22,8 @@ import { linkRunsToReport } from "../../lib/external/signals-db";
 import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
 import { resolveOrgContext, handleOrgContextError } from "../../lib/db/tenancy";
 import { saveReportSnapshot } from "../../lib/db/reports";
+import { withPgClient } from "../../lib/db/client";
+import { computeConfidence } from "../../lib/confidence";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -190,6 +192,7 @@ interface ConfidenceSummary {
   low_confidence_metrics: string[];
   methodology_notes: string[];
   total_metrics: number;
+  reasons?: string[];
 }
 
 interface ClientReport {
@@ -1951,7 +1954,7 @@ export default async function handler(
       kCur
     );
     const highLevel = buildHighLevelMetrics(kCur, kPrev, confidenceDetails, metricReliability);
-    const confidenceSummary = summarizeConfidence(highLevel);
+    let confidenceSummary = summarizeConfidence(highLevel);
     const confidenceNarrative = buildConfidenceNarrative(highLevel);
 
     // SPEC #3: Calculate global readiness from reliability warnings
@@ -1964,6 +1967,75 @@ export default async function handler(
       currentWeek.length > 0
         ? currentWeek[currentWeek.length - 1]?.Date ?? null
         : null;
+
+    let baseConfidenceScore = Math.round(confidenceSummary?.average_score ?? 70);
+    let adjustedConfidenceScore = baseConfidenceScore;
+    let confidenceReasons: string[] = [];
+
+    if (periodStartDate && periodEndDate) {
+      const confidenceInputs = await withPgClient(async client => {
+        const kpiRow = await client.query<{
+          clicks: string | null;
+        }>(
+          `SELECT SUM(clicks)::numeric AS clicks
+           FROM mv_org_kpis_daily
+           WHERE org_id = $1 AND day BETWEEN $2::date AND $3::date`,
+          [orgId, periodStartDate, periodEndDate]
+        );
+
+        const dqRows = await client.query<{ severity: "info" | "warn" | "block" }>(
+          `SELECT severity
+           FROM data_quality_flags
+           WHERE org_id = $1 AND period_start = $2::date AND period_end = $3::date`,
+          [orgId, periodStartDate, periodEndDate]
+        );
+
+        const accuracyRow = await client
+          .query<{
+            smape: number | null;
+            coverage: number | null;
+          }>(
+            `SELECT fas.smape::float8 AS smape, fas.interval_coverage::float8 AS coverage
+             FROM forecast_accuracy_samples fas
+             JOIN forecast_runs fr ON fr.id = fas.run_id
+             WHERE fr.org_id = $1
+             ORDER BY fas.computed_at DESC
+             LIMIT 1`,
+            [orgId]
+          )
+          .then(res => res.rows[0] ?? null);
+
+        return {
+          clicks: Number(kpiRow.rows[0]?.clicks ?? 0),
+          dqFlags: dqRows.rows,
+          accuracy: accuracyRow,
+        };
+      });
+
+      const computed = computeConfidence({
+        kpis: { clicks: confidenceInputs.clicks },
+        accuracy: confidenceInputs.accuracy,
+        dq: confidenceInputs.dqFlags,
+      });
+
+      baseConfidenceScore = computed.base;
+      adjustedConfidenceScore = computed.adjusted;
+      confidenceReasons = computed.reasons;
+      if (!confidenceSummary) {
+        confidenceSummary = {
+          average_score: adjustedConfidenceScore,
+          high_confidence_metrics: [],
+          medium_confidence_metrics: [],
+          low_confidence_metrics: [],
+          methodology_notes: [],
+          total_metrics: highLevel.length,
+          reasons: confidenceReasons,
+        };
+      } else {
+        confidenceSummary.average_score = adjustedConfidenceScore;
+        confidenceSummary.reasons = confidenceReasons;
+      }
+    }
 
     const periodDates = {
       current: `${currentWeek[0]?.Date} to ${
@@ -2100,14 +2172,8 @@ export default async function handler(
         clientSlug,
         periodStart: periodStartDate,
         periodEnd: periodEndDate,
-        baseConfidence:
-          typeof confidenceSummary?.average_score === "number"
-            ? Math.round(confidenceSummary.average_score)
-            : null,
-        adjustedConfidence:
-          typeof confidenceSummary?.average_score === "number"
-            ? Math.round(confidenceSummary.average_score)
-            : null,
+        baseConfidence: baseConfidenceScore,
+        adjustedConfidence: adjustedConfidenceScore,
         dto: result,
       });
     } catch (snapshotError) {

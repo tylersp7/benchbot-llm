@@ -14,6 +14,7 @@
 - Extended `buildExternalContextPack` to reuse cached runs per org/week and emit run references so `/api/generate-report` can link snapshots via `report_signal_links`.
 - Added `/api/reports/history` for Clerk-authenticated history lookups plus `/api/external/signals` for background ingestion.
 - Expanded Postgres with supporting tables (data_quality_flags, attribution_rules, fx_rates, cost_adjustments, experiments/cohorts, report_templates, llm_prompt_versions/llm_runs, job_ledger) via migration `004`; surfaced helper utilities in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts`.
+- Added performance pack migration `005` (index/BRIN tuning + KPI materialized views) alongside `apply_dq_rules` and `refresh_kpi_matviews_concurrently`; orchestrator now refreshes views, runs auto DQ checks, and records job ledger breadcrumbs.
 - Updated the unified homepage to show a right-rail history + external insights panel, allow instant snapshot reloads, and display cached annotations/metrics alongside new reports.
 - Documented daily job expectations (`/api/forecast/accuracy`, `/api/external/signals`) in `docs/AGENT_NOTES.md`, `AGENT_WORKFLOWS.md`, and `postgres/README.md`.
 

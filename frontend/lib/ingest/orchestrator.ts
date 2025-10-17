@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { withPgClient } from "../db/client";
 import { ensureOrgAndUser } from "../db/identity";
 import { saveReportSnapshot } from "../db/reports";
+import { createJob, updateJobStatus } from "../db/job-ledger";
 import { buildForecastRunsForWindow } from "./forecast";
 
 export interface IngestForecastReportInput {
@@ -71,14 +72,26 @@ export const ingestForecastReport = async ({
   userId,
   clientSlug,
 }: IngestForecastReportInput): Promise<IngestForecastReportResult> => {
-  return withPgClient(async client => {
-    await ensureOrgAndUser(client, orgId, userId);
-    const mergeResult = await client.query<{
-      inserted_count: number | null;
-      updated_count: number | null;
-      period_start: string | null;
-      period_end: string | null;
-    }>(`SELECT * FROM merge_upload($1::text, $2::uuid)`, [orgId, uploadId]);
+  const ingestJob = await createJob({
+    orgId,
+    kind: "ingest",
+    refId: `upload:${uploadId}`,
+    payload: { uploadId },
+  });
+
+  await updateJobStatus({ jobId: ingestJob.id, orgId, status: "running" });
+
+  let reportJobId: string | null = null;
+
+  try {
+    const result = await withPgClient(async client => {
+      await ensureOrgAndUser(client, orgId, userId);
+      const mergeResult = await client.query<{
+        inserted_count: number | null;
+        updated_count: number | null;
+        period_start: string | null;
+        period_end: string | null;
+      }>(`SELECT * FROM merge_upload($1::text, $2::uuid)`, [orgId, uploadId]);
 
     const mergeRow = mergeResult.rows[0];
     const inserted = Number(mergeRow?.inserted_count ?? 0);
@@ -87,47 +100,108 @@ export const ingestForecastReport = async ({
     const periodStartRaw = mergeRow?.period_start;
     const periodEndRaw = mergeRow?.period_end;
 
-    if (!periodStartRaw || !periodEndRaw) {
+      if (!periodStartRaw || !periodEndRaw) {
+        return {
+          status: "no_changes",
+          inserted,
+          updated,
+          periodStart: null,
+          periodEnd: null,
+        };
+      }
+
+      const periodStart = parseISO(periodStartRaw);
+      const periodEnd = parseISO(periodEndRaw);
+
+      await client.query(
+        "SELECT apply_dq_rules($1::text, $2::date, $3::date)",
+        [orgId, periodStartRaw, periodEndRaw]
+      );
+
+      await client.query("SELECT refresh_kpi_matviews_concurrently()");
+
+      const forecastRuns = await buildForecastRunsForWindow({
+        orgId,
+        userId,
+        periodStart,
+        periodEnd,
+        client,
+      });
+
+      const dto = await buildSummaryDto(client, orgId, periodStart, periodEnd);
+
+      const snapshot = await saveReportSnapshot({
+        orgId,
+        userId,
+        clientSlug: clientSlug ?? `org-${orgId}`,
+        periodStart: dto.periodStart,
+        periodEnd: dto.periodEnd,
+        dto,
+      });
+
       return {
-        status: "no_changes",
+        status: "ok",
         inserted,
         updated,
-        periodStart: null,
-        periodEnd: null,
+        periodStart: computePeriodISO(periodStart),
+        periodEnd: computePeriodISO(periodEnd),
+        forecastRuns,
+        reportId: snapshot.id,
+        createdAt: snapshot.createdAt.toISOString(),
       };
+    });
+
+    await updateJobStatus({
+      jobId: ingestJob.id,
+      orgId,
+      status: "success",
+      payloadPatch: {
+        inserted: result.inserted,
+        updated: result.updated,
+        periodStart: result.periodStart,
+        periodEnd: result.periodEnd,
+      },
+    });
+
+    if (result.status === "ok" && result.reportId) {
+      const reportJob = await createJob({
+        orgId,
+        kind: "report",
+        refId: `report:${result.reportId}`,
+        payload: {
+          forecastRunIds: result.forecastRuns?.map(run => run.runId) ?? [],
+        },
+      });
+      reportJobId = reportJob.id;
+      await updateJobStatus({
+        jobId: reportJob.id,
+        orgId,
+        status: "success",
+        payloadPatch: {
+          reportId: result.reportId,
+          createdAt: result.createdAt,
+        },
+      });
     }
 
-    const periodStart = parseISO(periodStartRaw);
-    const periodEnd = parseISO(periodEndRaw);
-
-    const forecastRuns = await buildForecastRunsForWindow({
+    return result;
+  } catch (error) {
+    await updateJobStatus({
+      jobId: ingestJob.id,
       orgId,
-      userId,
-      periodStart,
-      periodEnd,
-      client,
+      status: "error",
+      errorMessage: error instanceof Error ? error.message : String(error),
     });
 
-    const dto = await buildSummaryDto(client, orgId, periodStart, periodEnd);
+    if (reportJobId) {
+      await updateJobStatus({
+        jobId: reportJobId,
+        orgId,
+        status: "error",
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+    }
 
-    const snapshot = await saveReportSnapshot({
-      orgId,
-      userId,
-      clientSlug: clientSlug ?? `org-${orgId}`,
-      periodStart: dto.periodStart,
-      periodEnd: dto.periodEnd,
-      dto,
-    });
-
-    return {
-      status: "ok",
-      inserted,
-      updated,
-      periodStart: computePeriodISO(periodStart),
-      periodEnd: computePeriodISO(periodEnd),
-      forecastRuns,
-      reportId: snapshot.id,
-      createdAt: snapshot.createdAt.toISOString(),
-    };
-  });
+    throw error;
+  }
 };

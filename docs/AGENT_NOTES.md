@@ -41,6 +41,7 @@
 - External signals storage lives in `postgres/migrations/003_external_signals.sql` (term sets, fetch runs, signals, series, annotations, report links) with helpers in `frontend/lib/external/signals-db.ts` and API access via `/api/external/signals`.
 - `buildExternalContextPack` now pulls cached signals when available (by org/week), persists fresh fetches, and returns run references (`runs`) so `/api/generate-report` can link snapshots through `report_signal_links`.
 - Supporting org tables (`postgres/migrations/004_additional_tables.sql`) cover data quality flags, attribution rules, FX rates, cost adjustments, experiments/cohorts, reusable report templates, LLM prompt/response caching, and the job ledger. Thin helpers live in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts` for quick inserts/updates.
+- Performance pack (`postgres/migrations/005_performance_pack.sql`) adds targeted indexes, KPI materialized views, a refresh helper, and the `apply_dq_rules` function used post-ingest for automatic data-quality guards.
 
 ## Historical & Archive Material
 - `backend_archive_20250826/` — Legacy FastAPI implementation with its own architecture, changelog, decision log, and testing guide for reference; treat as read-only.
