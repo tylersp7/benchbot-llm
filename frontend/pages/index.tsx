@@ -13,6 +13,7 @@ import remarkGfm from "remark-gfm";
 import MetricTable from "../components/MetricTable";
 import DataWarnings from "../components/DataWarnings";
 import ReliabilityWarnings from "../components/ReliabilityWarnings";
+import ConfidenceInsights from "../components/ConfidenceInsights";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -236,6 +237,25 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     lines.push("## Executive Summary");
     lines.push("");
     lines.push(report.interpretation);
+    lines.push("");
+  }
+
+  if (report.confidence_summary) {
+    lines.push("## Confidence Insights");
+    lines.push("");
+    lines.push(
+      `Base confidence: ${
+        report.confidence_summary.base_score ?? report.confidence_summary.average_score ?? "N/A"
+      }%`
+    );
+    lines.push(
+      `Adjusted confidence: ${
+        report.confidence_summary.adjusted_score ?? report.confidence_summary.average_score ?? "N/A"
+      }%`
+    );
+    if (report.confidence_summary.reasons && report.confidence_summary.reasons.length > 0) {
+      report.confidence_summary.reasons.forEach(reason => lines.push(`- ${reason}`));
+    }
     lines.push("");
   }
 
@@ -957,6 +977,12 @@ export default function UnifiedHomepage() {
                 {reportData.globalReadiness && (
                   <GlobalReadinessBanner readiness={reportData.globalReadiness} />
                 )}
+
+                <ConfidenceInsights
+                  summary={reportData.confidence_summary as any}
+                  baseConfidence={reportData.confidence_summary?.base_score ?? null}
+                  adjustedConfidence={reportData.confidence_summary?.adjusted_score ?? null}
+                />
 
                 <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4" data-pdf-exclude>
                   <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />

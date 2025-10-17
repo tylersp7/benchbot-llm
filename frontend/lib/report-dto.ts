@@ -188,6 +188,12 @@ export interface ClientReportV2 {
   confidence: Record<string, ConfidenceExplanation>;
   forecasting_data?: ForecastingResult;
   forecasts?: ForecastDTO[];
+  confidence_summary?: {
+    average_score?: number;
+    reasons?: string[];
+    base_score?: number;
+    adjusted_score?: number;
+  };
   pdf_meta?: {
     brandColor?: [number, number, number];
     footerTagline?: string;

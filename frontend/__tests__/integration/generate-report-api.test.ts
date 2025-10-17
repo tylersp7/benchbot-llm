@@ -350,8 +350,10 @@ describe("/api/generate-report Integration Tests", () => {
       expect(responseData.report.client_name).toBe("Test Client");
       expect(responseData.report.high_level).toBeDefined();
       expect(responseData.report.high_level.length).toBeGreaterThan(0);
-      expect(responseData.report.confidence_summary).toBeDefined();
-      expect(responseData.report.confidence_summary.total_metrics).toBeGreaterThan(0);
+    expect(responseData.report.confidence_summary).toBeDefined();
+    expect(responseData.report.confidence_summary.total_metrics).toBeGreaterThan(0);
+    expect(Array.isArray(responseData.report.confidence_summary.reasons)).toBe(true);
+    expect(responseData.report.confidence_summary.adjusted_score).toBeDefined();
       expect(responseData.confidenceNarrative).toEqual(
         expect.stringContaining("Average confidence score")
       );

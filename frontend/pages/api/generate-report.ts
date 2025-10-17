@@ -193,6 +193,8 @@ interface ConfidenceSummary {
   methodology_notes: string[];
   total_metrics: number;
   reasons?: string[];
+  base_score?: number;
+  adjusted_score?: number;
 }
 
 interface ClientReport {
@@ -2030,11 +2032,20 @@ export default async function handler(
           methodology_notes: [],
           total_metrics: highLevel.length,
           reasons: confidenceReasons,
+          base_score: baseConfidenceScore,
+          adjusted_score: adjustedConfidenceScore,
         };
       } else {
         confidenceSummary.average_score = adjustedConfidenceScore;
         confidenceSummary.reasons = confidenceReasons;
+        confidenceSummary.base_score = baseConfidenceScore;
+        confidenceSummary.adjusted_score = adjustedConfidenceScore;
       }
+    }
+
+    if (confidenceSummary) {
+      confidenceSummary.base_score = confidenceSummary.base_score ?? baseConfidenceScore;
+      confidenceSummary.adjusted_score = confidenceSummary.adjusted_score ?? adjustedConfidenceScore;
     }
 
     const periodDates = {
