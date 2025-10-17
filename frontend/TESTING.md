@@ -107,7 +107,10 @@ Test API endpoints and service integration with mocked external services.
 - Error handling and recovery
 - External API integration (mocked)
 
-**Configuration:** Uses integration test setup with nock for HTTP mocking.
+**Configuration:** Uses integration test setup with nock for HTTP mocking. Certain database-backed
+integration tests (e.g., performance pack coverage) require `TEST_DATABASE_URL` to point to a
+Postgres instance with the project migrations applied. When the variable is not present those
+tests are skipped.
 
 **Key Features:**
 
