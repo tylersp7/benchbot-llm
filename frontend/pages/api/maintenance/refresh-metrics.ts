@@ -1,0 +1,53 @@
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "../../../lib/db/client";
+import { createJob, updateJobStatus } from "../../../lib/db/job-ledger";
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const maintenanceKey = process.env.MAINTENANCE_API_KEY;
+  if (maintenanceKey && req.headers.authorization !== `Bearer ${maintenanceKey}`) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  let jobId: string | null = null;
+  try {
+    const job = await createJob({
+      orgId: "maintenance",
+      kind: "refresh_kpi_matviews",
+      payload: { triggeredAt: new Date().toISOString() },
+    });
+    jobId = job.id;
+    await updateJobStatus({ jobId, orgId: "maintenance", status: "running" });
+
+    await withPgClient(async client => {
+      await client.query("SELECT refresh_kpi_matviews_concurrently()");
+    });
+
+    await updateJobStatus({
+      jobId,
+      orgId: "maintenance",
+      status: "success",
+    });
+
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    if (jobId) {
+      await updateJobStatus({
+        jobId,
+        orgId: "maintenance",
+        status: "error",
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+    }
+
+    console.error("[BenchBot] Refresh metrics failed", error);
+    return res.status(500).json({ error: "Failed to refresh KPI materialized views" });
+  }
+}

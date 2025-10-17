@@ -39,7 +39,8 @@ Use these coordinated flows when collaborating with the new BenchBot subagents. 
 4. Backfill/verify by running the seed script at the end of `BenchBot_Postgres_Spec.md`; ensure idempotent re-runs report 0 inserts/updates when data is unchanged and accuracy jobs populate `forecast_accuracy_samples`.
 5. Persist external vendor signals using the `/api/external/signals` endpoint (term sets, fetch runs, normalized metrics) so `buildExternalContextPack` can reuse cached runs and link snapshots through `report_signal_links`.
 6. Capture supporting org metadata: data quality flags, attribution rules, FX rates, cost adjustments, experiments/cohorts, report templates, and job ledger entries via the helpers in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts` (migration `004_additional_tables.sql`).
-7. Update app surfaces to consume persisted data (reports history UI, downloads, external insights) and capture changes in `frontend/SESSION_SUMMARY.md`, `docs/AGENT_NOTES.md`, and relevant runbooks.
+7. Schedule maintenance cron (e.g., Vercel) to POST `/api/maintenance/refresh-metrics` with `MAINTENANCE_API_KEY` so mat views stay fresh even without new uploads, and optionally chain `/api/forecast/accuracy`.
+8. Update app surfaces to consume persisted data (reports history UI, downloads, external insights) and capture changes in `frontend/SESSION_SUMMARY.md`, `docs/AGENT_NOTES.md`, and relevant runbooks.
 
 ## Dry-Run Scenario Checklist
 Use this simulated walkthrough when onboarding teammates or rehearsing collaboration:
