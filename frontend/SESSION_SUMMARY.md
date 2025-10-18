@@ -17,6 +17,7 @@
 - Added performance pack migration `005` (index/BRIN tuning + KPI materialized views) alongside `apply_dq_rules` and `refresh_kpi_matviews_concurrently`; orchestrator now refreshes views, runs auto DQ checks, and records job ledger breadcrumbs.
 - Surfaced confidence insights in the UI (panel + markdown) so users see base vs adjusted scores and the reasons behind changes.
 - Added a data-quality panel (and markdown section) drawing from `data_quality_flags` so analysts understand why trust levels change (e.g., low clicks, missing leads).
+- Added job-ledger API/aside panel for quick visibility into ingest/report jobs.
 - Updated the unified homepage to show a right-rail history + external insights panel, allow instant snapshot reloads, and display cached annotations/metrics alongside new reports.
 - Documented daily job expectations (`/api/forecast/accuracy`, `/api/external/signals`) in `docs/AGENT_NOTES.md`, `AGENT_WORKFLOWS.md`, and `postgres/README.md`.
 

@@ -15,6 +15,7 @@ import DataWarnings from "../components/DataWarnings";
 import ReliabilityWarnings from "../components/ReliabilityWarnings";
 import ConfidenceInsights from "../components/ConfidenceInsights";
 import QualityFlags from "../components/QualityFlags";
+import JobActivity from "../components/JobActivity";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -415,6 +416,8 @@ export default function UnifiedHomepage() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
+  const [jobActivity, setJobActivity] = useState<any[]>([]);
+  const [jobError, setJobError] = useState<string | null>(null);
 
   // Forecasting options
   const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
@@ -486,15 +489,42 @@ export default function UnifiedHomepage() {
     }
   }, [isSignedIn, isLoaded, reportData?.report_id]);
 
+  const fetchJobActivity = useCallback(async () => {
+    if (!isSignedIn || !isLoaded) {
+      if (!isSignedIn) {
+        setJobActivity([]);
+      }
+      return;
+    }
+
+    try {
+      setJobError(null);
+      const response = await fetch(`/api/jobs/recent?limit=6`);
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status})`);
+      }
+      const payload = (await response.json()) as { jobs?: any[]; error?: string };
+      if (payload.jobs) {
+        setJobActivity(payload.jobs);
+      } else if (payload.error) {
+        setJobError(payload.error);
+      }
+    } catch (error) {
+      setJobError(error instanceof Error ? error.message : "Unable to load job ledger");
+    }
+  }, [isSignedIn, isLoaded]);
+
   useEffect(() => {
     if (!isLoaded) return;
     if (!isSignedIn) {
       setReportHistory([]);
       setSelectedHistoryId(null);
+      setJobActivity([]);
       return;
     }
     fetchReportHistory();
-  }, [isLoaded, isSignedIn, fetchReportHistory]);
+    fetchJobActivity();
+  }, [isLoaded, isSignedIn, fetchReportHistory, fetchJobActivity]);
 
   const handleLoadSnapshot = useCallback(
     (entry: ReportHistoryItem) => {
@@ -589,6 +619,7 @@ export default function UnifiedHomepage() {
       // Move to results section
       setCurrentSection('results');
       fetchReportHistory();
+      fetchJobActivity();
     } catch (e) {
       console.error(e);
       setErrors([
@@ -1227,6 +1258,23 @@ export default function UnifiedHomepage() {
                         );
                       })}
                     </ul>
+                  )}
+                </div>
+
+                <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-gray-900">Job Ledger</h3>
+                    <button
+                      onClick={fetchJobActivity}
+                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                    >
+                      Refresh
+                    </button>
+                  </div>
+                  {jobError ? (
+                    <p className="mt-2 text-xs text-red-600">{jobError}</p>
+                  ) : (
+                    <JobActivity jobs={jobActivity} />
                   )}
                 </div>
               </aside>
