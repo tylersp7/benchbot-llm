@@ -79,9 +79,7 @@ const createPool = (): Pool => {
     idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 30_000),
     connectionTimeoutMillis: Number(process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 3_000),
     // Note: statement_timeout is set per-query in critical sections
-    ssl: connectionString.includes("sslmode=require")
-      ? { rejectUnauthorized: !shouldDisableCertValidation }
-      : undefined,
+    ssl: { rejectUnauthorized: !shouldDisableCertValidation },
   });
 };
 
