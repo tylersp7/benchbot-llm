@@ -45,6 +45,7 @@
 - Maintenance endpoint (`/api/maintenance/refresh-metrics`) refreshes the KPI materialized views and records the action in the job ledger; secure with `MAINTENANCE_API_KEY` and wire to a cron job.
 - UI now surfaces confidence reasons and data-quality flags on the results page so analysts see why trust levels shifted.
 - Job ledger endpoint (`/api/jobs/recent`) feeds the new sidebar activity panel for quick visibility into ingest/report jobs.
+- Forecast accuracy cron endpoint (`/api/maintenance/run-forecast-accuracy`) reuses `processForecastAccuracy` and is intended to be called on a schedule (with `MAINTENANCE_API_KEY`).
 
 ## Historical & Archive Material
 - `backend_archive_20250826/` — Legacy FastAPI implementation with its own architecture, changelog, decision log, and testing guide for reference; treat as read-only.
