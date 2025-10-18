@@ -46,8 +46,21 @@
     "build/",
     "dist/",
     "coverage/",
+    "test-results/",
+    "lint-report.json",
     "*.config.js",
     "*.config.ts"
+  ],
+  "overrides": [
+    {
+      "files": ["**/__tests__/**/*", "**/*.test.ts", "**/*.test.tsx", "**/*.test.js", "**/*.test.jsx", "test-*.js"],
+      "rules": {
+        "no-console": "off",
+        "@typescript-eslint/no-explicit-any": "off",
+        "@typescript-eslint/no-var-requires": "off",
+        "@typescript-eslint/no-require-imports": "off"
+      }
+    }
   ],
   "env": {
     "browser": true,
