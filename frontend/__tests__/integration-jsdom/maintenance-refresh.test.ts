@@ -1,24 +1,23 @@
 import handler from "../../pages/api/maintenance/refresh-metrics";
 import { createMocks } from "node-mocks-http";
 
-const withPgClientMock = jest.fn();
-const createJobMock = jest.fn();
-const updateJobStatusMock = jest.fn();
-
 jest.mock("../../lib/db/client", () => ({
-  withPgClient: jest.fn((callback: any) => withPgClientMock(callback)),
+  withPgClient: jest.fn(),
 }));
 
 jest.mock("../../lib/db/job-ledger", () => ({
-  createJob: jest.fn((...args) => createJobMock(...args)),
-  updateJobStatus: jest.fn((...args) => updateJobStatusMock(...args)),
+  createJob: jest.fn(),
+  updateJobStatus: jest.fn(),
 }));
+
+import { withPgClient } from "../../lib/db/client";
+import { createJob, updateJobStatus } from "../../lib/db/job-ledger";
 
 describe("maintenance refresh endpoint", () => {
   beforeEach(() => {
-    withPgClientMock.mockReset();
-    createJobMock.mockReset();
-    updateJobStatusMock.mockReset();
+    (withPgClient as jest.Mock).mockReset();
+    (createJob as jest.Mock).mockReset();
+    (updateJobStatus as jest.Mock).mockReset();
   });
 
   it("rejects non-POST methods", async () => {
@@ -36,8 +35,8 @@ describe("maintenance refresh endpoint", () => {
 
   it("executes refresh and logs job", async () => {
     process.env.MAINTENANCE_API_KEY = "secret";
-    createJobMock.mockResolvedValue({ id: "job-1" });
-    withPgClientMock.mockImplementation(async (callback: any) => {
+    (createJob as jest.Mock).mockResolvedValue({ id: "job-1" });
+    (withPgClient as jest.Mock).mockImplementation(async (callback: any) => {
       await callback({ query: jest.fn().mockResolvedValue({ rows: [] }) });
     });
 
@@ -48,8 +47,8 @@ describe("maintenance refresh endpoint", () => {
 
     await handler(req as any, res as any);
 
-    expect(createJobMock).toHaveBeenCalledWith(expect.objectContaining({ kind: "refresh_kpi_matviews" }));
-    expect(updateJobStatusMock).toHaveBeenCalledWith(expect.objectContaining({ status: "success" }));
+    expect(createJob).toHaveBeenCalledWith(expect.objectContaining({ kind: "refresh_kpi_matviews" }));
+    expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ status: "success" }));
     expect(res._getStatusCode()).toBe(200);
   });
 });

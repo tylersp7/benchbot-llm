@@ -23,6 +23,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 // Mock Clerk auth to return authenticated user for these tests
 jest.mock('@clerk/nextjs/server', () => ({
+  getAuth: jest.fn(() => ({ userId: 'test-user-id-123', orgId: 'test-org-id-456' })),
   auth: jest.fn(() => ({
     userId: 'test-user-id-123',
     orgId: 'test-org-id-456',

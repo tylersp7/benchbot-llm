@@ -272,6 +272,10 @@ BenchBot is a comprehensive business intelligence platform that converts CSV mar
 - Enhanced accessibility (WCAG 2.1 AA compliance)
 - Production-ready monitoring and error handling
 - Winsorization and anomaly detection for data quality
+- **NEW: Job ledger tracking** for ingestion and maintenance activities
+- **NEW: Data quality flags** with severity-based alerts (block/warn/info)
+- **NEW: Forecast accuracy monitoring** with maintenance automation
+- **NEW: Operations dashboards** with BI platform integration guides
 
 
 ## Development Commands
@@ -321,6 +325,8 @@ git push                 # Triggers Vercel auto-deployment
 - `pages/api/sample-report.xlsx.ts` - **NEW**: Sample Excel download
 - `pages/api/health.ts` - Health checks and system validation
 - `pages/api/send-email.ts` - Email delivery (Resend API - configured but inactive)
+- `pages/api/jobs/recent.ts` - **NEW**: Job ledger API for recent activity tracking
+- `pages/api/maintenance/run-forecast-accuracy.ts` - **NEW**: Maintenance endpoint for forecast accuracy processing
 
 #### Components (Client-Side Rendering)
 - `components/MetricTable.tsx` - KPI display with accessibility compliance
@@ -331,6 +337,8 @@ git push                 # Triggers Vercel auto-deployment
 - `components/CSVExporter.tsx` - CSV download button (uses lib/csv-export.ts)
 - `components/ExcelExporter.tsx` - **NEW**: Excel download button (uses lib/xlsx-export.ts)
 - `components/ForecastingInsights.tsx` - Strategic forecasting display
+- `components/JobActivity.tsx` - **NEW**: Job ledger activity panel (sidebar display)
+- `components/QualityFlags.tsx` - **NEW**: Data quality flags display with severity badges
 
 #### Library Modules (Reusable Logic)
 - `lib/cache-manager.ts` - **CRITICAL**: LRU + IndexedDB multi-layer caching (70% cost reduction)
@@ -691,6 +699,381 @@ The system now calculates **11 marketing KPIs** with enhanced confidence scoring
 - **Anomaly detection**: IQR-based detection flags unusual data points
 - **Confidence scoring**: 4-factor system (volume, stability, recency, anomaly penalty)
 - **Bayesian smoothing**: Applied to CVR when click volume is low (α=1, β=20)
+
+
+## Postgres Integration & Operations Monitoring
+
+**ADDED 2025-10-17**: Enterprise-grade data persistence, job tracking, and operations monitoring.
+
+### Job Ledger System (`lib/db/job-ledger.ts`)
+- **Purpose**: Track all background jobs (ingestion, forecast accuracy, maintenance)
+- **Org-scoped**: Each org has isolated job history
+- **Status tracking**: `queued`, `running`, `success`, `error`
+- **Error capture**: Full error messages and stack traces for debugging
+
+**Key Functions**:
+```typescript
+createJob({ orgId, kind, payload }): Promise<Job>
+updateJobStatus({ jobId, orgId, status, errorMessage?, payloadPatch? })
+listJobs(orgId, kind?, limit?): Promise<Job[]>
+```
+
+**Job Types**:
+- `ingest` - CSV upload and processing jobs
+- `forecast_accuracy` - Forecast accuracy reconciliation
+- `report_generation` - Report creation jobs
+- `maintenance` - System maintenance tasks
+
+### Data Quality Flags System
+- **Automatic detection**: Applied post-ingest via `apply_dq_rules` database function
+- **Severity levels**: `block` (critical), `warn` (attention needed), `info` (FYI)
+- **Scope tracking**: Per-org, per-metric, or global flags
+- **UI integration**: `QualityFlags.tsx` component displays flags with color-coded badges
+
+**Common Flags**:
+- Low sample size (< 7 days of data)
+- High anomaly rate (> 20% anomalies detected)
+- Zero conversions for entire period
+- Missing required metrics (Spend, Clicks, etc.)
+
+### Forecast Accuracy Monitoring
+- **Automatic reconciliation**: `/api/maintenance/run-forecast-accuracy` processes pending samples
+- **Metrics tracked**: MAPE, sMAPE, pinball loss, interval coverage
+- **Scheduled execution**: Designed for cron/scheduled jobs with `MAINTENANCE_API_KEY` auth
+- **Job ledger integration**: All runs tracked with success/error status
+
+**Accuracy Metrics**:
+- **MAPE**: Mean Absolute Percentage Error (0-100%, lower is better)
+- **sMAPE**: Symmetric Mean Absolute Percentage Error (0-200%, lower is better)
+- **Coverage**: Percentage of actuals within confidence intervals (target 80-90%)
+- **Pinball Loss**: Quantile regression loss for probabilistic forecasts
+
+### Operations Dashboards (`docs/OPERATIONS_DASHBOARDS.md`)
+Pre-built SQL queries for BI platforms (Metabase, Redash, Grafana):
+
+1. **Daily KPI Pulse**: `mv_org_kpis_daily` materialized view for spend/clicks/leads tracking
+2. **Campaign Driver Drilldown**: `mv_campaign_kpis_daily` for campaign-level analysis
+3. **Data Quality Watchlist**: `data_quality_flags` table for trust monitoring
+4. **Forecast Accuracy Health**: Join `forecast_accuracy_samples` + `forecast_runs` for model performance
+5. **Job Ledger Overview**: Real-time job status and error alerting
+6. **External Signals Snapshot**: Industry data and competitive intelligence tracking
+
+**Setup Notes**:
+- Connect BI tool to same Postgres instance (read-only user recommended)
+- Refresh cadence: After ingestion completes or manual `/api/maintenance/refresh-metrics` call
+- Set up alerts for `block` severity flags, low forecast coverage (<60%), or job errors
+
+### Maintenance Endpoints
+**Authentication**: All maintenance endpoints require `MAINTENANCE_API_KEY` header:
+```bash
+Authorization: Bearer <MAINTENANCE_API_KEY>
+```
+
+**Available Endpoints**:
+- `/api/maintenance/refresh-metrics` - Refresh KPI materialized views
+- `/api/maintenance/run-forecast-accuracy` - Process forecast accuracy reconciliation
+
+**Integration with Cron**:
+```bash
+# Example crontab for nightly accuracy processing
+0 2 * * * curl -X POST https://your-domain.com/api/maintenance/run-forecast-accuracy \
+  -H "Authorization: Bearer $MAINTENANCE_API_KEY"
+```
+
+### UI Components
+**JobActivity Component** (`components/JobActivity.tsx`):
+- Sidebar panel showing recent job activity
+- Color-coded status badges (green=success, blue=running, red=error)
+- Displays job kind, ref ID, timestamps, and error messages
+- Excluded from PDF exports via `data-pdf-exclude` attribute
+
+**QualityFlags Component** (`components/QualityFlags.tsx`):
+- Data quality alerts with severity-based styling
+- Shows scope (org/campaign/metric), severity, and reason
+- Red background for `block`, yellow for `warn`, blue for `info`
+- Helps analysts understand trust levels and data limitations
+
+### Database Architecture & Performance
+
+**ADDED 2025-10-17**: Optimized PostgreSQL connection pooling, query patterns, and transaction management for Vercel serverless.
+
+#### Connection Pooling Strategy (`lib/db/client.ts`)
+
+**Implementation Pattern**:
+- **Global Singleton Pool**: Prevents pool duplication across serverless function warm starts
+- **Automatic Connection Management**: `withPgClient()` pattern ensures connections are always released
+- **Configurable Pool Size**: Environment variables control pool behavior per deployment environment
+
+**Pool Configuration**:
+```typescript
+// Default configuration optimized for Vercel serverless
+const pool = new Pool({
+  connectionString,
+  max: 5,                    // Reduced from 10 for serverless (prevents DB connection exhaustion)
+  idleTimeoutMillis: 30000,  // 30 seconds idle timeout
+  connectionTimeoutMillis: 3000,  // 3 seconds connection timeout
+  statementTimeout: 5000,    // 5 seconds query timeout
+});
+```
+
+**Serverless Optimization Notes**:
+- **Why max=5**: Each Vercel function instance gets its own pool. With auto-scaling, 10 concurrent functions × 10 connections = 100 DB connections, which can exhaust database limits. Lower pool sizes prevent this.
+- **Idle timeout**: Closes unused connections quickly to free resources
+- **Statement timeout**: Prevents long-running queries from blocking the pool
+- **Connection timeout**: Fails fast if database is unreachable
+
+**Best Practices**:
+```typescript
+// ✅ CORRECT: Always use withPgClient for automatic connection release
+export const getUserData = async (userId: string) => {
+  return withPgClient(async client => {
+    const result = await client.query('SELECT * FROM users WHERE id = $1', [userId]);
+    return result.rows[0];
+  });
+  // Connection automatically released here, even if query fails
+};
+
+// ❌ INCORRECT: Manual connection management (risk of leaks)
+export const getUserDataBad = async (userId: string) => {
+  const pool = getPool();
+  const client = await pool.connect();
+  const result = await client.query('SELECT * FROM users WHERE id = $1', [userId]);
+  client.release(); // Might not execute if query throws error!
+  return result.rows[0];
+};
+```
+
+#### Query Optimization Patterns
+
+**Problem: Multiple Sequential Queries** (Example from `generate-report.ts:2043-2086`):
+```typescript
+// ❌ INEFFICIENT: 3 separate round-trips to database
+const kpiRow = await client.query('SELECT SUM(clicks) FROM mv_org_kpis_daily WHERE ...');
+const dqRows = await client.query('SELECT * FROM data_quality_flags WHERE ...');
+const accuracyRow = await client.query('SELECT smape FROM forecast_accuracy_samples WHERE ...');
+```
+
+**Solution: Single Query with CTEs**:
+```typescript
+// ✅ OPTIMIZED: 1 round-trip with Common Table Expressions
+const result = await client.query(`
+  WITH kpi_agg AS (
+    SELECT SUM(clicks)::numeric AS clicks FROM mv_org_kpis_daily WHERE org_id = $1 AND day BETWEEN $2 AND $3
+  ),
+  dq_agg AS (
+    SELECT json_agg(json_build_object('severity', severity, 'metric', metric, 'scope', scope, 'reason', reason) ORDER BY severity DESC) AS flags
+    FROM data_quality_flags WHERE org_id = $1 AND period_start = $2 AND period_end = $3
+  ),
+  accuracy_latest AS (
+    SELECT fas.smape::float8, fas.interval_coverage::float8
+    FROM forecast_accuracy_samples fas JOIN forecast_runs fr ON fr.id = fas.run_id
+    WHERE fr.org_id = $1 ORDER BY fas.computed_at DESC LIMIT 1
+  )
+  SELECT
+    (SELECT clicks FROM kpi_agg) AS clicks,
+    COALESCE((SELECT flags FROM dq_agg), '[]'::json) AS dq_flags,
+    (SELECT smape FROM accuracy_latest) AS smape,
+    (SELECT interval_coverage FROM accuracy_latest) AS coverage
+`, [orgId, periodStart, periodEnd]);
+```
+
+**Performance Impact**:
+- **50% latency reduction**: 3 network round-trips → 1 round-trip
+- **Better connection utilization**: Holds connection for shorter duration
+- **Lower database load**: Single query plan vs 3 separate plans
+
+#### Transaction Management
+
+**Current Implementation** (`lib/db/reports.ts`):
+```typescript
+export const saveReportSnapshot = async (options) => {
+  return withPgClient(async client => {
+    await client.query("BEGIN");
+    try {
+      // Multi-step transaction: ensure org exists, insert report, link external runs
+      await ensureOrgAndUser(client, options.orgId, options.userId);
+      const result = await client.query('INSERT INTO reports (...) VALUES (...) RETURNING id');
+      await client.query("COMMIT");
+      return { id: result.rows[0].id };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    }
+  });
+};
+```
+
+**Enhanced Pattern with Retry Logic**:
+```typescript
+// Retry transient database errors (connection issues, deadlocks)
+const TRANSIENT_ERROR_CODES = ['40001', '40P01', '08003', '08006', '57P03'];
+
+async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
+  let lastError: Error | undefined;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error as Error;
+      const pgError = error as { code?: string };
+
+      // Retry only on transient errors
+      if (pgError.code && TRANSIENT_ERROR_CODES.includes(pgError.code)) {
+        if (attempt < maxRetries) {
+          await new Promise(resolve => setTimeout(resolve, attempt * 100)); // Exponential backoff
+          continue;
+        }
+      }
+      throw error; // Non-transient error or max retries exceeded
+    }
+  }
+  throw lastError;
+}
+
+// Usage:
+return withRetry(() => saveReportSnapshot(options));
+```
+
+**Transaction Timeout Protection**:
+```typescript
+await client.query("BEGIN");
+await client.query("SET LOCAL statement_timeout = '5s'"); // Prevent long-running transactions
+// ... transaction logic
+await client.query("COMMIT");
+```
+
+#### Database Caching Strategy
+
+**Current State**:
+- ✅ OpenAI insights cached (30-minute TTL)
+- ✅ Report results cached in-memory (5-minute TTL)
+- ❌ Database queries NOT cached (always hit database)
+
+**Recommended Enhancement**:
+```typescript
+// Add to cache-manager.ts
+export const CACHE_CONFIG = {
+  ttl: {
+    aiInsights: 30 * 60 * 1000,     // 30 minutes
+    reportResults: 5 * 60 * 1000,   // 5 minutes
+    dbQueries: 5 * 60 * 1000,       // NEW: 5 minutes for DB query results
+  }
+};
+
+// Example usage in generate-report.ts:
+const confidenceCacheKey = CacheKeyGenerator.forAPIRequest("confidence-inputs", {
+  orgId, periodStart, periodEnd
+});
+
+let confidenceInputs = await cacheManager.get(confidenceCacheKey);
+if (!confidenceInputs) {
+  confidenceInputs = await withPgClient(async client => {
+    // ... expensive query
+  });
+  await cacheManager.set(confidenceCacheKey, confidenceInputs, {
+    ttl: CACHE_CONFIG.ttl.dbQueries,
+    persistent: true
+  });
+}
+```
+
+**Cache Invalidation Strategy**:
+- Invalidate on data ingestion (new CSV upload)
+- Invalidate on maintenance runs (forecast accuracy processing)
+- Use org-scoped cache keys to prevent cross-org data leakage
+
+#### Performance Monitoring
+
+**Pool Health Metrics**:
+```typescript
+// Add to lib/db/client.ts
+export const getPoolStats = () => {
+  const pool = getPool();
+  return {
+    totalCount: pool.totalCount,      // Total connections in pool
+    idleCount: pool.idleCount,        // Available connections
+    waitingCount: pool.waitingCount,  // Requests waiting for connection
+  };
+};
+
+// Add to pages/api/health.ts
+{
+  database: {
+    connected: true,
+    pool: getPoolStats(),
+    healthy: pool.waitingCount === 0  // No requests waiting for connections
+  }
+}
+```
+
+**Query Performance Tracking**:
+```typescript
+// Wrap expensive queries with timing
+const startTime = Date.now();
+const result = await client.query(expensiveQuery);
+const duration = Date.now() - startTime;
+logger.info("Query executed", { context: { duration, rowCount: result.rowCount } });
+
+// Alert if query exceeds threshold
+if (duration > 1000) {
+  logger.warn("Slow query detected", { context: { query: expensiveQuery, duration } });
+}
+```
+
+#### Environment Configuration
+
+**Database-Specific Variables** (add to `.env.example`):
+```bash
+# PostgreSQL Connection String (REQUIRED)
+BENCHBOT_PG_CONNECTION_STRING=postgresql://user:password@host:5432/benchbot
+
+# Connection Pool Configuration
+BENCHBOT_PG_POOL_MAX=5                    # Max connections per instance (default: 10, recommended: 5 for serverless)
+BENCHBOT_PG_IDLE_TIMEOUT_MS=30000         # Idle connection timeout (default: 30s)
+BENCHBOT_PG_STATEMENT_TIMEOUT_MS=5000     # Query timeout (default: 5s, prevents long-running queries)
+BENCHBOT_PG_CONNECTION_TIMEOUT_MS=3000    # Connection acquisition timeout (default: 3s)
+
+# Maintenance Authentication
+MAINTENANCE_API_KEY=secure-random-key     # API key for maintenance endpoints (REQUIRED, server-side only)
+```
+
+#### Best Practices Summary
+
+**Connection Management**:
+✅ Always use `withPgClient()` for automatic connection release
+✅ Set appropriate pool size (5 for serverless, 10 for dedicated servers)
+✅ Configure timeouts to prevent resource exhaustion
+❌ Never manually manage connections without try/finally
+❌ Never share client instances across requests
+
+**Query Optimization**:
+✅ Combine multiple queries into CTEs when possible
+✅ Use prepared statements with parameter binding (`$1`, `$2`)
+✅ Leverage materialized views for expensive aggregations
+❌ Avoid N+1 query patterns in loops
+❌ Don't use `SELECT *` in production (specify columns)
+
+**Transaction Safety**:
+✅ Use explicit BEGIN/COMMIT/ROLLBACK for multi-step operations
+✅ Set statement timeouts to prevent blocking
+✅ Retry transient errors with exponential backoff
+❌ Don't nest transactions without savepoints
+❌ Don't hold transactions open during external API calls
+
+**Performance**:
+✅ Cache frequently-accessed query results (5-minute TTL)
+✅ Monitor pool stats and query durations
+✅ Use indexes on frequently-queried columns
+❌ Don't cache org-scoped data without org ID in cache key
+❌ Don't cache sensitive data in browser (IndexedDB)
+
+**Security**:
+✅ Use org-scoped queries to enforce multi-tenancy
+✅ Validate all user inputs before querying
+✅ Use parameterized queries to prevent SQL injection
+❌ Never log full SQL queries with user data
+❌ Never expose connection strings in client code
 
 
 ## Deployment

@@ -22,12 +22,15 @@
  * 6. Persist summary for use in confidence adjustment
  */
 
-import { AccuracySample, ForecastAccuracySummary } from './forecast-accuracy-types';
-import { computeRollingStats, winsorize, median } from './accuracy-metrics';
-import { computeOverallPenalty } from './confidence-adjustment';
+import type { AccuracySample, ForecastAccuracySummary, AccuracyStore } from "./forecast-accuracy-types";
+import { winsorize, median } from "./accuracy-metrics";
+import { computeOverallPenalty } from "./confidence-adjustment";
 
 const MIN_SAMPLES = 4; // Minimum samples for stable summary
 const MAX_SAMPLES = 8; // Maximum samples in rolling window
+
+const isDefinedNumber = (value: number | null | undefined): value is number =>
+  value !== null && value !== undefined && Number.isFinite(value);
 
 /**
  * Compute summary statistics from completed accuracy samples
@@ -68,13 +71,13 @@ export function computeAccuracySummary(
   const coverageValues: number[] = [];
 
   for (const sample of recentSamples) {
-    if (sample.mape != null && !isNaN(sample.mape)) {
+    if (isDefinedNumber(sample.mape)) {
       mapeValues.push(sample.mape);
     }
-    if (sample.smape != null && !isNaN(sample.smape)) {
+    if (isDefinedNumber(sample.smape)) {
       smapeValues.push(sample.smape);
     }
-    if (sample.intervalCoverage != null && !isNaN(sample.intervalCoverage)) {
+    if (isDefinedNumber(sample.intervalCoverage)) {
       coverageValues.push(sample.intervalCoverage);
     }
   }
@@ -149,7 +152,7 @@ export function computeAccuracySummary(
  * - Updated summary (or null if insufficient samples)
  */
 export async function updateAccuracySummary(
-  store: any, // AccuracyStore interface
+  store: AccuracyStore,
   clientSlug: string,
   metric: string,
   horizonDays: number
@@ -197,7 +200,7 @@ export async function updateAccuracySummary(
  * - Number of samples updated
  */
 export async function backfillActuals(
-  store: any, // AccuracyStore interface
+  store: AccuracyStore,
   clientSlug: string,
   currentDate: string,
   actualData: Map<string, number[]> // metric → daily values
@@ -279,7 +282,7 @@ export async function backfillActuals(
  * - null if insufficient samples
  */
 export async function getOrComputeSummary(
-  store: any, // AccuracyStore interface
+  store: AccuracyStore,
   clientSlug: string,
   metric: string,
   horizonDays: number

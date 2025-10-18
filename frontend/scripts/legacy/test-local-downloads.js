@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 /**
  * Local test for download components
  * Tests the actual PDFGenerator and CSVExporter components with sample data

@@ -14,12 +14,7 @@
  */
 
 import React, { useState } from "react";
-import {
-  ForecastingResult,
-  TrendProjection,
-  IndustryBenchmark,
-  ForecastInsight,
-} from "../lib/forecasting";
+import { ForecastingResult, TrendProjection } from "../lib/forecasting";
 import { AccuracyChip } from "./AccuracyChip";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import {
@@ -30,8 +25,17 @@ import type { DataReadiness } from "../lib/report-dto";
 import DisclaimerCallout from "./DisclaimerCallout";
 import { DISCLAIMERS } from "../lib/copy";
 
+type TrendProjectionWithConfidence = TrendProjection & {
+  confidenceCal?: ConfidenceCalibration;
+};
+
+type ForecastingResultEnhanced = ForecastingResult & {
+  accuracy_summaries?: Record<string, ForecastAccuracySummary>;
+  trend_projections: TrendProjectionWithConfidence[];
+};
+
 interface ForecastingInsightsProps {
-  forecastingData: ForecastingResult;
+  forecastingData: ForecastingResultEnhanced;
   globalReadiness?: DataReadiness;
   className?: string;
 }
@@ -48,19 +52,6 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
   // SPEC #3: Check if forecasts should show readiness warning
   const showReadinessWarning =
     globalReadiness === "gathering" || globalReadiness === "limited";
-
-  const getConfidenceColor = (confidence: number): string => {
-    if (confidence >= 0.8) return "text-green-600 bg-green-50 border-green-200";
-    if (confidence >= 0.6)
-      return "text-yellow-600 bg-yellow-50 border-yellow-200";
-    return "text-red-600 bg-red-50 border-red-200";
-  };
-
-  const getConfidenceLabel = (confidence: number): string => {
-    if (confidence >= 0.8) return "High";
-    if (confidence >= 0.6) return "Medium";
-    return "Low";
-  };
 
   const getTrendIcon = (direction: string): string => {
     switch (direction) {
@@ -100,7 +91,7 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
   const renderTrendProjections = () => {
     // Get accuracy summaries from forecasting data (if available)
     const accuracySummaries: Record<string, ForecastAccuracySummary> =
-      (forecastingData as any).accuracy_summaries || {};
+      forecastingData.accuracy_summaries ?? {};
 
     return (
       <div className="space-y-6">
@@ -178,8 +169,7 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
             const accuracySummary = accuracyKey
               ? accuracySummaries[accuracyKey]
               : null;
-            const confidenceCal = (projection as any)
-              .confidenceCal as ConfidenceCalibration | undefined;
+            const confidenceCal = projection.confidenceCal;
 
             return (
               <div

@@ -22,13 +22,13 @@ export interface LogEntry {
       heapTotal: number;
     };
   };
-  context?: Record<string, any>;
+  context?: Record<string, unknown>;
   tags?: string[];
 }
 
 export class Logger {
   private correlationId: string;
-  private context: Record<string, any> = {};
+  private context: Record<string, unknown> & { tags?: string[] } = {};
   private startTime: number;
 
   constructor(correlationId?: string) {
@@ -37,13 +37,14 @@ export class Logger {
     this.startTime = Date.now();
   }
 
-  setContext(key: string, value: any): void {
+  setContext(key: string, value: unknown): void {
     this.context[key] = value;
   }
 
   addTag(tag: string): void {
-    if (!this.context.tags) this.context.tags = [];
-    this.context.tags.push(tag);
+    const tags = Array.isArray(this.context.tags) ? [...this.context.tags] : [];
+    tags.push(tag);
+    this.context.tags = tags;
   }
 
   private log(
@@ -82,11 +83,13 @@ export class Logger {
         FATAL: "\x1b[35m", // magenta
       }[level];
 
+      // eslint-disable-next-line no-console
       console.log(
         `${color}[${level}]\x1b[0m ${message}`,
         meta.context ? meta.context : ""
       );
     } else {
+      // eslint-disable-next-line no-console
       console.log(JSON.stringify(entry));
     }
   }
@@ -177,7 +180,7 @@ export class Logger {
     });
   }
 
-  dataProcessingError(operation: string, data: any, error: Error): void {
+  dataProcessingError(operation: string, data: unknown, error: Error): void {
     this.error(`Data processing error in ${operation}`, error, {
       operation: "data_processing",
       context: {

@@ -330,14 +330,6 @@ export function mapTrendProjectionToBlocks(
   return [overviewBlock, driverBlock, tableBlock];
 }
 
-function defaultConfidenceEntry(): ConfidenceExplanation {
-  return {
-    score: 60,
-    band: "medium",
-    factors: ["Confidence data unavailable"],
-  };
-}
-
 function deriveConfidenceBand(score: number | undefined): NumericBand {
   if (score === undefined) return "medium";
   if (score >= 80) return "high";
@@ -345,16 +337,51 @@ function deriveConfidenceBand(score: number | undefined): NumericBand {
   return "low";
 }
 
-export function adaptReportToV2(raw: any): ClientReportV2 {
+type RawReportReliability = {
+  metrics?: Record<string, MetricReliability>;
+  globalWarnings?: ReliabilityWarning[];
+  config?: ClientReportV2["reliabilityConfig"];
+};
+
+type RawReportInput = Partial<ClientReportV2> & {
+  clientSlug?: string;
+  periodDates?: ClientReportV2["period_dates"];
+  highLevel?: MetricEntry[];
+  confidence_summary?: {
+    average_score?: number;
+    reasons?: string[];
+    base_score?: number;
+    adjusted_score?: number;
+  };
+  aiInsights?: {
+    executive_summary?: {
+      what_happened?: string[];
+      efficiency?: string;
+      interpretation?: string;
+    };
+    recommendations?: string[];
+  };
+  reliability?: RawReportReliability;
+  metric_reliability?: Record<string, MetricReliability>;
+  reliability_config?: ClientReportV2["reliabilityConfig"];
+  reliabilityConfig?: ClientReportV2["reliabilityConfig"];
+  globalWarnings?: ReliabilityWarning[];
+  global_warnings?: ReliabilityWarning[];
+  forecasting_data?: ForecastingResult;
+};
+
+export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientReportV2 {
+  const input: RawReportInput = raw ?? {};
+
   const metricReliabilityMap: Record<string, MetricReliability> =
-    raw?.metric_reliability ??
-    raw?.reliability?.metrics ??
+    input.metric_reliability ??
+    input.reliability?.metrics ??
     {};
 
-  const highLevelSource: MetricEntry[] = Array.isArray(raw?.high_level)
-    ? raw.high_level
-    : Array.isArray(raw?.highLevel)
-      ? raw.highLevel
+  const highLevelSource: MetricEntry[] = Array.isArray(input.high_level)
+    ? input.high_level
+    : Array.isArray(input.highLevel)
+      ? input.highLevel
       : [];
 
   const highLevel: MetricEntry[] = highLevelSource.map(metric => {
@@ -366,7 +393,7 @@ export function adaptReportToV2(raw: any): ClientReportV2 {
     return entry;
   });
 
-  const confidenceSummary = raw?.confidence_summary ?? {};
+  const confidenceSummary = input.confidence_summary ?? {};
   const confidence: Record<string, ConfidenceExplanation> = {};
 
   (highLevel || []).forEach(metric => {
@@ -380,43 +407,43 @@ export function adaptReportToV2(raw: any): ClientReportV2 {
   });
 
   const reportV2: ClientReportV2 = {
-    report_id: raw?.report_id || raw?.reportId,
+    report_id: input.report_id ?? input.reportId,
     client_slug:
-      raw?.client_slug ||
-      raw?.clientSlug ||
-      toClientSlug(raw?.client_name || raw?.clientName || "client"),
-    created_at: raw?.created_at || raw?.generated_at,
-    client_name: raw?.client_name || raw?.clientName || "Client",
-    period_label: raw?.period_label || raw?.periodLabel || "This Period vs Prior",
-    period_dates: raw?.period_dates || raw?.periodDates || { current: "", previous: "" },
-    timezone: raw?.timezone,
-    data_freshness: raw?.data_freshness,
+      input.client_slug ??
+      input.clientSlug ??
+      toClientSlug(input.client_name ?? input.clientName ?? "client"),
+    created_at: input.created_at ?? input.generated_at,
+    client_name: input.client_name ?? input.clientName ?? "Client",
+    period_label: input.period_label ?? input.periodLabel ?? "This Period vs Prior",
+    period_dates: input.period_dates ?? input.periodDates ?? { current: "", previous: "" },
+    timezone: input.timezone,
+    data_freshness: input.data_freshness,
     high_level: highLevel,
-    interpretation: raw?.interpretation,
-    spend_change_analysis: raw?.spend_change_analysis || [],
-    data_warnings: raw?.data_warnings || [],
-    analyst_notes: raw?.analyst_notes,
-    insights: raw?.insights || (raw?.aiInsights?.executive_summary?.what_happened ?? []),
-    recommendations: raw?.recommendations || raw?.aiInsights?.recommendations,
-    methodology: raw?.methodology || [],
+    interpretation: input.interpretation,
+    spend_change_analysis: input.spend_change_analysis || [],
+    data_warnings: input.data_warnings || [],
+    analyst_notes: input.analyst_notes,
+    insights: input.insights || (input.aiInsights?.executive_summary?.what_happened ?? []),
+    recommendations: input.recommendations || input.aiInsights?.recommendations,
+    methodology: input.methodology || [],
     confidence,
-    forecasting_data: raw?.forecasting_data,
-    pdf_meta: raw?.pdf_meta || {},
-    ai: raw?.aiInsights
-      ? { executive_summary: raw.aiInsights.executive_summary }
+    forecasting_data: input.forecasting_data,
+    pdf_meta: input.pdf_meta || {},
+    ai: input.aiInsights
+      ? { executive_summary: input.aiInsights.executive_summary }
       : undefined,
     globalWarnings:
-      raw?.globalWarnings ??
-      raw?.global_warnings ??
-      raw?.reliability?.globalWarnings,
+      input.globalWarnings ??
+      input.global_warnings ??
+      input.reliability?.globalWarnings,
     reliabilityConfig:
-      raw?.reliabilityConfig ??
-      raw?.reliability_config ??
-      raw?.reliability?.config,
+      input.reliabilityConfig ??
+      input.reliability_config ??
+      input.reliability?.config,
   };
 
-  if (raw?.forecasting_data) {
-    const forecasting = raw.forecasting_data as ForecastingResult;
+  if (input.forecasting_data) {
+    const forecasting = input.forecasting_data;
     const insightMap: Record<string, string[]> = {};
 
     forecasting.forecast_insights?.forEach(insight => {

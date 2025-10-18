@@ -18,7 +18,7 @@
  * - Audit logging for sensitive actions
  */
 
-import { auth, currentUser, clerkClient } from '@clerk/nextjs/server';
+import { auth, clerkClient } from '@clerk/nextjs/server';
 import type { NextApiRequest } from 'next';
 
 // ============================================================================
@@ -90,8 +90,7 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       orgSlug: org.slug || undefined,
       orgName: org.name,
     };
-  } catch (error) {
-    console.error('[auth] Failed to get auth context:', error);
+  } catch {
     return null;
   }
 }
@@ -132,8 +131,7 @@ export async function requireAuthOrg(): Promise<AuthContext> {
       orgSlug: org.slug || undefined,
       orgName: org.name,
     };
-  } catch (error) {
-    console.error('[auth] Failed to fetch organization:', error);
+  } catch {
     throw new Response('Failed to verify organization', { status: 500 });
   }
 }
@@ -170,8 +168,7 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
     // Default to VIEWER for members
     // TODO: Query DB Membership table for fine-grained roles
     return 'VIEWER';
-  } catch (error) {
-    console.error('[auth] Failed to get user role:', error);
+  } catch {
     // Default to most restrictive role
     return 'CLIENT';
   }
@@ -260,15 +257,15 @@ export function requireSameOrg(resourceOrgId: string, authOrgId: string): void {
  * @returns AuthContext with role
  */
 export async function authenticateApiRequest(
-  req: NextApiRequest,
+  _req: NextApiRequest,
   minRoles: Role[] = ['VIEWER']
 ): Promise<AuthContext> {
   try {
     return await requireRole(minRoles);
-  } catch (error: any) {
-    // Re-throw with proper API error format
-    const status = error?.status || 500;
-    const message = error?.message || 'Authentication failed';
+  } catch (error) {
+    const err = error as { status?: number; message?: string };
+    const status = err.status ?? 500;
+    const message = err.message ?? 'Authentication failed';
     throw { status, message };
   }
 }
@@ -285,7 +282,7 @@ export async function authenticateApiRequest(
  * @throws Error if validation fails
  */
 export function validateOrgScopedRequest(
-  payload: any,
+  payload: Record<string, unknown> | null | undefined,
   authContext: AuthContext
 ): void {
   if (!payload) {
@@ -375,7 +372,7 @@ export interface AuditLogEntry {
   action: AuditAction;
   targetType?: string;
   targetId?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   timestamp: Date;
 }
 
@@ -391,15 +388,15 @@ export interface AuditLogEntry {
  * @param entry Audit log entry
  */
 export async function audit(entry: AuditLogEntry): Promise<void> {
-  try {
-    // TODO: Write to AuditLog table in database
-    console.log('[AUDIT]', JSON.stringify({
-      ...entry,
-      timestamp: entry.timestamp.toISOString(),
-    }));
-  } catch (error) {
-    console.error('[audit] Failed to log audit event:', error);
-    // Don't throw - audit logging shouldn't break operations
+  // TODO: Write to AuditLog table in database
+  const payload = {
+    ...entry,
+    timestamp: entry.timestamp.toISOString(),
+  };
+
+  if (process.env.NODE_ENV !== 'production') {
+    // eslint-disable-next-line no-console
+    console.info('[AUDIT]', JSON.stringify(payload));
   }
 }
 
@@ -427,7 +424,7 @@ export async function auditReportDownload(
  */
 export async function auditReportGeneration(
   ctx: AuthContext,
-  reportData: any
+  reportData: { clientSlug?: string; currentWeekEnd?: string }
 ): Promise<void> {
   await audit({
     orgId: ctx.orgId,

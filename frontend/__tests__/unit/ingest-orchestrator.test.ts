@@ -1,49 +1,42 @@
 import { ingestForecastReport } from "../../lib/ingest/orchestrator";
 
-const queryMock = jest.fn();
-const ensureOrgAndUserMock = jest.fn();
-const buildForecastRunsMock = jest.fn();
-const saveSnapshotMock = jest.fn();
-const createJobMock = jest.fn();
-const updateJobStatusMock = jest.fn();
-
 jest.mock("../../lib/db/client", () => ({
   __esModule: true,
-  withPgClient: jest.fn(async (callback: any) => {
-    const client = { query: queryMock };
-    return callback(client);
-  }),
+  withPgClient: jest.fn(),
 }));
 
 jest.mock("../../lib/db/identity", () => ({
-  ensureOrgAndUser: jest.fn((...args) => ensureOrgAndUserMock(...args)),
+  ensureOrgAndUser: jest.fn(),
 }));
 
 jest.mock("../../lib/ingest/forecast", () => ({
-  buildForecastRunsForWindow: jest.fn((...args) => buildForecastRunsMock(...args)),
+  buildForecastRunsForWindow: jest.fn(),
 }));
 
 jest.mock("../../lib/db/reports", () => ({
-  saveReportSnapshot: jest.fn((...args) => saveSnapshotMock(...args)),
+  saveReportSnapshot: jest.fn(),
 }));
 
 jest.mock("../../lib/db/job-ledger", () => ({
-  createJob: jest.fn((...args) => createJobMock(...args)),
-  updateJobStatus: jest.fn((...args) => updateJobStatusMock(...args)),
+  createJob: jest.fn(),
+  updateJobStatus: jest.fn(),
 }));
 
-describe("ingestForecastReport", () => {
-  beforeEach(() => {
-    queryMock.mockReset();
-    ensureOrgAndUserMock.mockReset();
-    buildForecastRunsMock.mockReset();
-    saveSnapshotMock.mockReset();
-    createJobMock.mockReset();
-    updateJobStatusMock.mockReset();
-  });
+import { withPgClient } from "../../lib/db/client";
+import { ensureOrgAndUser } from "../../lib/db/identity";
+import { buildForecastRunsForWindow } from "../../lib/ingest/forecast";
+import { saveReportSnapshot } from "../../lib/db/reports";
+import { createJob, updateJobStatus } from "../../lib/db/job-ledger";
 
+describe("ingestForecastReport", () => {
   it("runs merge, dq rules, matview refresh, and logs jobs", async () => {
-    queryMock.mockImplementation(sql => {
+    const mockQuery = jest.fn();
+    (withPgClient as jest.Mock).mockImplementation(async (callback: any) => {
+      const client = { query: mockQuery };
+      return callback(client);
+    });
+
+    mockQuery.mockImplementation(sql => {
       if (typeof sql === "string" && sql.includes("SELECT * FROM merge_upload")) {
         return Promise.resolve({
           rows: [
@@ -68,10 +61,11 @@ describe("ingestForecastReport", () => {
       return Promise.resolve({ rows: [] });
     });
 
-    buildForecastRunsMock.mockResolvedValue([{ runId: "run_1", metric: "spend" }]);
-    saveSnapshotMock.mockResolvedValue({ id: "report_1", createdAt: new Date("2025-01-08") });
-    createJobMock.mockResolvedValueOnce({ id: "job_ingest" });
-    createJobMock.mockResolvedValueOnce({ id: "job_report" });
+    (ensureOrgAndUser as jest.Mock).mockResolvedValue(undefined);
+    (buildForecastRunsForWindow as jest.Mock).mockResolvedValue([{ runId: "run_1", metric: "spend" }]);
+    (saveReportSnapshot as jest.Mock).mockResolvedValue({ id: "report_1", createdAt: new Date("2025-01-08") });
+    (createJob as jest.Mock).mockResolvedValueOnce({ id: "job_ingest" });
+    (createJob as jest.Mock).mockResolvedValueOnce({ id: "job_report" });
 
     const result = await ingestForecastReport({
       orgId: "org_1",
@@ -80,13 +74,13 @@ describe("ingestForecastReport", () => {
       clientSlug: "client-1",
     });
 
-    expect(ensureOrgAndUserMock).toHaveBeenCalled();
-    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining("apply_dq_rules"), ["org_1", "2025-01-01", "2025-01-07"]);
-    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining("refresh_kpi_matviews_concurrently"));
-    expect(buildForecastRunsMock).toHaveBeenCalled();
-    expect(saveSnapshotMock).toHaveBeenCalled();
+    expect(ensureOrgAndUser).toHaveBeenCalled();
+    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("apply_dq_rules"), ["org_1", "2025-01-01", "2025-01-07"]);
+    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("refresh_kpi_matviews_concurrently"));
+    expect(buildForecastRunsForWindow).toHaveBeenCalled();
+    expect(saveReportSnapshot).toHaveBeenCalled();
     expect(result.status).toBe("ok");
-    expect(updateJobStatusMock).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_ingest", status: "success" }));
-    expect(updateJobStatusMock).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_report", status: "success" }));
+    expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_ingest", status: "success" }));
+    expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_report", status: "success" }));
   });
 });

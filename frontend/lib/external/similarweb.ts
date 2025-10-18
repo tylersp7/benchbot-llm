@@ -3,7 +3,7 @@ import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from 
 import { normalizeIndex } from './types';
 
 /** MOCK: Replace with Similarweb Category API (traffic index per category). */  
-async function mockSimilarweb(category: string | undefined): Promise<SeriesPoint[]> {  
+async function mockSimilarweb(_category: string | undefined): Promise<SeriesPoint[]> {  
   const weeks = 60;  
   const base = 70 + Math.random() * 20;  
   return Array.from({ length: weeks }, (_, i) => ({  

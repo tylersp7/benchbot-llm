@@ -282,7 +282,10 @@ function sanitizePdfText(text: string): string {
   // Normalize whitespace
   cleaned = cleaned.replace(/\s+/g, " ").trim();
 
-  return cleaned.replace(/^[^\p{L}\p{N}]+/u, "").trim();
+  // Remove stray punctuation prefixes
+  // NOTE: Using standard character class instead of Unicode properties (\p{L}\p{N})
+  // for Babel compatibility (Babel doesn't support Unicode property escapes without plugin)
+  return cleaned.replace(/^[^a-zA-Z0-9]+/, "").trim();
 }
 
 export function renderCallout(

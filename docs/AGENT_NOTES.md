@@ -43,8 +43,8 @@
 - Supporting org tables (`postgres/migrations/004_additional_tables.sql`) cover data quality flags, attribution rules, FX rates, cost adjustments, experiments/cohorts, reusable report templates, LLM prompt/response caching, and the job ledger. Thin helpers live in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts` for quick inserts/updates.
 - Performance pack (`postgres/migrations/005_performance_pack.sql`) adds targeted indexes, KPI materialized views, a refresh helper, and the `apply_dq_rules` function used post-ingest for automatic data-quality guards.
 - Maintenance endpoint (`/api/maintenance/refresh-metrics`) refreshes the KPI materialized views and records the action in the job ledger; secure with `MAINTENANCE_API_KEY` and wire to a cron job.
-- UI now surfaces confidence reasons and data-quality flags on the results page so analysts see why trust levels shifted.
-- Job ledger endpoint (`/api/jobs/recent`) feeds the new sidebar activity panel for quick visibility into ingest/report jobs.
+- UI now surfaces confidence reasons (`ConfidenceInsights.tsx`) and data-quality flags (`QualityFlags.tsx`) on the results page so analysts see why trust levels shifted.
+- Job ledger endpoint (`/api/jobs/recent`) feeds the new sidebar activity panel (`JobActivity.tsx`) for quick visibility into ingest/report jobs.
 - Forecast accuracy cron endpoint (`/api/maintenance/run-forecast-accuracy`) reuses `processForecastAccuracy` and is intended to be called on a schedule (with `MAINTENANCE_API_KEY`).
 - Dashboard starter queries live in `docs/OPERATIONS_DASHBOARDS.md` (KPI pulse, DQ watchlist, forecast accuracy, job ledger, external signals).
 

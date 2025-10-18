@@ -10,12 +10,10 @@ import generateReportHandler, { requestCache } from "../../pages/api/generate-re
 import { promises as fs } from "fs";
 import path from "path";
 
-const queryMock = jest.fn();
-
 jest.mock("../../lib/db/client", () => ({
   __esModule: true,
   withPgClient: jest.fn(async (callback: any) => {
-    const client = { query: queryMock };
+    const client = { query: jest.fn() };
     return callback(client);
   }),
 }));
@@ -197,6 +195,8 @@ jest.mock("../../lib/cache-manager", () => ({
 // Test counter for truly unique CSV data across all tests
 let testCounter = 0;
 
+import { withPgClient } from "../../lib/db/client";
+
 describe("/api/generate-report Integration Tests", () => {
   beforeEach(() => {
     // Increment test counter for unique CSV data
@@ -204,8 +204,14 @@ describe("/api/generate-report Integration Tests", () => {
 
     // Reset all mocks
     jest.clearAllMocks();
-    queryMock.mockReset();
-    queryMock.mockImplementation(async (sql: string) => {
+    (withPgClient as jest.Mock).mockClear();
+    const mockQuery = jest.fn();
+    (withPgClient as jest.Mock).mockImplementation(async (callback: any) => {
+      const client = { query: mockQuery };
+      return callback(client);
+    });
+
+    mockQuery.mockImplementation(async (sql: string) => {
       if (sql.includes("SUM(clicks)")) {
         return { rows: [{ clicks: "250" }] };
       }

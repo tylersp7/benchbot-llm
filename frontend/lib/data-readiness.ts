@@ -77,9 +77,9 @@ export interface ReadinessResult {
  * @returns Ratio or null if invalid
  */
 export const safeDivide = (num?: number | null, den?: number | null): number | null => {
-  if (den == null || den === 0) return null;
-  if (num == null) return null;
-  if (!isFinite(num) || !isFinite(den)) return null;
+  if (den === null || den === undefined || den === 0) return null;
+  if (num === null || num === undefined) return null;
+  if (!Number.isFinite(num) || !Number.isFinite(den)) return null;
   return num / den;
 };
 
@@ -110,7 +110,7 @@ export const normalizeZero = (v: number, eps = 1e-6): number => {
  * @returns Formatted percentage string
  */
 export const fmtPercent = (d?: number | null): string => {
-  if (d == null || !isFinite(d)) return '—';
+  if (d === null || d === undefined || !Number.isFinite(d)) return '—';
   const normalized = normalizeZero(d);
   if (normalized === 0) return '0.0%';
   const abs = Math.abs(normalized * 100);
@@ -124,7 +124,7 @@ export const fmtPercent = (d?: number | null): string => {
  * @returns Formatted currency string
  */
 export const fmtMoney = (v?: number | null): string => {
-  if (v == null || !isFinite(v)) return 'N/A';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'N/A';
   return `$${v.toFixed(2)}`;
 };
 
@@ -135,7 +135,7 @@ export const fmtMoney = (v?: number | null): string => {
  * @returns Human-readable trend description
  */
 export const growthCopy = (d?: number | null): string => {
-  if (d == null || !isFinite(d)) return 'Trend is stable';
+  if (d === null || d === undefined || !Number.isFinite(d)) return 'Trend is stable';
   const normalized = normalizeZero(d);
   if (normalized === 0) return 'Trend is stable';
   if (Math.abs(normalized) < 0.0005) return 'Trend is stable';

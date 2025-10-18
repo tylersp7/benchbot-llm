@@ -37,9 +37,11 @@ const deriveAnnotationsForSignals = (signals: ExternalSignal[]): string[] => {
     ) ?? null;
 
   if (demand?.changeWk !== null && demand?.changeWk !== undefined) {
-    if (demand.changeWk > 0.12) notes.push("Category demand rising strongly WoW.");
-    else if (demand.changeWk < -0.12)
+    if (demand.changeWk > 0.12) {
+      notes.push("Category demand rising strongly WoW.");
+    } else if (demand.changeWk < -0.12) {
       notes.push("Category demand fell notably WoW.");
+    }
   }
 
   const competitiveness = signals.find(s => s.metric === "competitiveness");

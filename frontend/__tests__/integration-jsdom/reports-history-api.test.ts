@@ -1,13 +1,10 @@
 import handler from "../../pages/api/reports/history";
 import { createMocks } from "node-mocks-http";
 
-const queryMock = jest.fn();
-const loadSignalsMock = jest.fn();
-
 jest.mock("../../lib/db/client", () => ({
   __esModule: true,
   withPgClient: jest.fn(async (callback: any) => {
-    const client = { query: queryMock };
+    const client = { query: jest.fn() };
     return callback(client);
   }),
 }));
@@ -18,17 +15,26 @@ jest.mock("../../lib/db/tenancy", () => ({
 }));
 
 jest.mock("../../lib/external/signals-db", () => ({
-  loadSignalsForRuns: jest.fn((...args) => loadSignalsMock(...args)),
+  loadSignalsForRuns: jest.fn(),
 }));
+
+import { withPgClient } from "../../lib/db/client";
+import { loadSignalsForRuns } from "../../lib/external/signals-db";
 
 describe("reports history API", () => {
   beforeEach(() => {
-    queryMock.mockReset();
-    loadSignalsMock.mockReset();
+    (withPgClient as jest.Mock).mockClear();
+    (loadSignalsForRuns as jest.Mock).mockClear();
   });
 
   it("returns serialized history with external runs", async () => {
-    queryMock.mockImplementation(sql => {
+    const mockQuery = jest.fn();
+    (withPgClient as jest.Mock).mockImplementation(async (callback: any) => {
+      const client = { query: mockQuery };
+      return callback(client);
+    });
+
+    mockQuery.mockImplementation(sql => {
       if (typeof sql === "string" && sql.includes("FROM reports")) {
         return Promise.resolve({
           rows: [
@@ -51,7 +57,7 @@ describe("reports history API", () => {
       return Promise.resolve({ rows: [] });
     });
 
-    loadSignalsMock.mockResolvedValue([
+    (loadSignalsForRuns as jest.Mock).mockResolvedValue([
       {
         runId: "run_1",
         source: "semrush",

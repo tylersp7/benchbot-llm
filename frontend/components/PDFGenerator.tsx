@@ -50,37 +50,48 @@ export default function PDFGenerator({
   }, [isReady]);
 
   const handleDownload = async () => {
-    setLoading(true);
+    console.log("handleDownload called");
+    setIsGenerating(true);
     try {
-      console.log("[PDFGenerator] 1. Starting download");
-      const { default: jsPDF } = await import("jspdf");
-      console.log("[PDFGenerator] 2. Imported jspdf");
-      const { buildPdfBuffer } = await import("../pages/api/generate-pdf-report");
-      console.log("[PDFGenerator] 3. Imported buildPdfBuffer");
+      // Call server-side PDF generation API
+      const response = await fetch("/api/generate-pdf-report", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ report }),
+      });
 
-      const buffer = await buildPdfBuffer(report);
-      console.log("[PDFGenerator] 4. Built PDF buffer");
-      const blob = new Blob([buffer], { type: "application/pdf" });
-      console.log("[PDFGenerator] 5. Created blob");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: "Unknown error" }));
+        throw new Error(errorData.error || `HTTP ${response.status}`);
+      }
 
+      const { pdf, filename } = await response.json();
+
+      // Convert base64 to blob
+      const binaryString = atob(pdf);
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: "application/pdf" });
+
+      // Download the PDF
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      const safeClientName = report.client_name.replace(/[^a-z0-9]/gi, "-").toLowerCase();
-      link.download = `benchbot-report-${safeClientName}.pdf`;
+      link.download = filename || getDownloadFileName(report);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(link.href);
-      console.log("[PDFGenerator] 6. Download triggered");
 
-      if (onGenerate) {
-        onGenerate(blob);
-      }
+      onGenerate?.(blob);
     } catch (error) {
-      console.error("[PDFGenerator] PDF generation failed:", { error });
-      alert("PDF generation failed. Please try again.");
+      console.error("PDF generation error:", error);
+      alert(`PDF generation failed: ${error instanceof Error ? error.message : "Please try again."}`);
     } finally {
-      setLoading(false);
+      setIsGenerating(false);
     }
   };
 

@@ -1,8 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import {
-  resolveOrgContext,
-  handleOrgContextError,
-} from "../../../lib/db/tenancy";
+import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
 import { saveExternalSignals } from "../../../lib/external/signals-db";
 import type { Source, SignalMetric } from "../../../lib/external/types";
 

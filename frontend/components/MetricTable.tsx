@@ -113,8 +113,6 @@ const getConfidenceBadge = (
   );
 };
 
-const DERIVED_SUPPRESSION_METRICS = new Set(["CPL", "CVR", "CPA", "CPC", "CPM"]);
-
 const reliabilityLevelStyles: Record<
   NonNullable<MetricReliability["reasons"][number]>["level"],
   string

@@ -17,7 +17,7 @@ async function mockSemrush(categoryTerms: string[], weekEnd: string) {
 
 export async function fetchSemrush(  
   input: Pick<ContextPackInput, 'categoryTerms' | 'weekEnd'>,  
-  opts: FetcherOpts = {}
+  _opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {  
   // TODO: use opts.apiKey and call real endpoints  
   const resp = await mockSemrush(input.categoryTerms, input.weekEnd);

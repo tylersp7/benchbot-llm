@@ -125,14 +125,29 @@ export const schemas = {
 /**
  * Validates and sanitizes form data
  */
-export function validateFormData(data: any) {
+type FormInput = Record<string, unknown>;
+
+export function validateFormData(data: FormInput) {
   const validatedData = {
-    clientName: schemas.clientName.parse(data.client_name || data.clientName),
-    analystNotes: schemas.analystNotes.parse(data.analyst_notes || data.analystNotes),
-    topChannels: schemas.topChannels.parse(Number(data.top_channels || data.topChannels) || 3),
-    industry: schemas.industry.parse(data.industry || 'b2b_saas'),
-    enableForecasting: schemas.enableForecasting.parse(data.enable_forecasting === 'true' || data.enableForecasting === true),
-    rankBy: z.string().optional().parse(data.rank_by || data.rankBy)
+    clientName: schemas.clientName.parse(
+      (data['client_name'] ?? data['clientName']) as string
+    ),
+    analystNotes: schemas.analystNotes.parse(
+      (data['analyst_notes'] ?? data['analystNotes']) as string | undefined
+    ),
+    topChannels: schemas.topChannels.parse(
+      Number(data['top_channels'] ?? data['topChannels']) || 3
+    ),
+    industry: schemas.industry.parse(
+      (data['industry'] as string | undefined) ?? 'b2b_saas'
+    ),
+    enableForecasting: schemas.enableForecasting.parse(
+      (data['enable_forecasting'] === 'true') || data['enableForecasting'] === true
+    ),
+    rankBy: z
+      .string()
+      .optional()
+      .parse((data['rank_by'] ?? data['rankBy']) as string | undefined)
   };
   
   return validatedData;
@@ -141,7 +156,15 @@ export function validateFormData(data: any) {
 /**
  * Validates uploaded file security
  */
-export function validateFileUpload(file: any): boolean {
+type UploadedFileLike = {
+  originalFilename?: string | null;
+  name?: string | null;
+  size?: number;
+  mimetype?: string | null;
+  type?: string | null;
+};
+
+export function validateFileUpload(file: UploadedFileLike): boolean {
   try {
     schemas.csvFile.parse({
       name: file.originalFilename || file.name,
@@ -150,7 +173,10 @@ export function validateFileUpload(file: any): boolean {
     });
     return true;
   } catch (error) {
-    console.error('File validation failed:', error);
+    if (process.env.NODE_ENV !== 'production') {
+      // eslint-disable-next-line no-console
+      console.warn('File validation failed:', error);
+    }
     return false;
   }
 }

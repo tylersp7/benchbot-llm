@@ -44,21 +44,22 @@ const customJestConfig = {
       setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
     {
-      displayName: "integration",
-      testMatch: ["<rootDir>/__tests__/integration/**/*.test.[jt]s?(x)"],
+      displayName: "integration-xlsx",
+      testMatch: ["<rootDir>/__tests__/integration-jsdom/api/generate-report-xlsx.integration.test.ts"],
       testEnvironment: "jest-environment-node",
       setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
     {
-      displayName: "e2e",
-      testMatch: ["<rootDir>/__tests__/e2e/**/*.test.[jt]s?(x)"],
-      testEnvironment: "jest-environment-node",
+      displayName: "integration",
+      testMatch: ["<rootDir>/__tests__/integration-jsdom/**/*.test.[jt]s?(x)"],
+      testEnvironment: "jest-environment-jsdom",
       setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
+
     {
       displayName: "production",
       testMatch: ["<rootDir>/__tests__/production/**/*.test.[jt]s?(x)"],
-      testEnvironment: "jest-environment-node",
+      testEnvironment: "jest-environment-jsdom",
       setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
   ],

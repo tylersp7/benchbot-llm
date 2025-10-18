@@ -1,3 +1,4 @@
+/* eslint-disable no-console, @typescript-eslint/no-var-requires */
 /**
  * BenchBot Validation Test Suite
  *

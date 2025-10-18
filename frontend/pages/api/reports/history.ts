@@ -1,9 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import {
-  resolveOrgContext,
-  handleOrgContextError,
-} from "../../../lib/db/tenancy";
-import { withPgClient } from "../../../lib/db/client";
+import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
+import { withPgClient } from "@/lib/db/client";
 import type { ClientReportV2 } from "../../../lib/report-dto";
 import { loadSignalsForRuns } from "../../../lib/external/signals-db";
 import type { ExternalSignal, Source } from "../../../lib/external/types";

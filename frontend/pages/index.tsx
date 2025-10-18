@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import Head from "next/head";
+import Link from "next/link";
 import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
 import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
@@ -15,7 +16,7 @@ import DataWarnings from "../components/DataWarnings";
 import ReliabilityWarnings from "../components/ReliabilityWarnings";
 import ConfidenceInsights from "../components/ConfidenceInsights";
 import QualityFlags from "../components/QualityFlags";
-import JobActivity from "../components/JobActivity";
+import JobActivity, { JobEntry } from "../components/JobActivity";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -416,7 +417,7 @@ export default function UnifiedHomepage() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
-  const [jobActivity, setJobActivity] = useState<any[]>([]);
+  const [jobActivity, setJobActivity] = useState<JobEntry[]>([]);
   const [jobError, setJobError] = useState<string | null>(null);
 
   // Forecasting options
@@ -503,7 +504,7 @@ export default function UnifiedHomepage() {
       if (!response.ok) {
         throw new Error(`Request failed (${response.status})`);
       }
-      const payload = (await response.json()) as { jobs?: any[]; error?: string };
+      const payload = (await response.json()) as { jobs?: JobEntry[]; error?: string };
       if (payload.jobs) {
         setJobActivity(payload.jobs);
       } else if (payload.error) {
@@ -1020,12 +1021,12 @@ export default function UnifiedHomepage() {
                 )}
 
                 <ConfidenceInsights
-                  summary={reportData.confidence_summary as any}
+                  summary={reportData.confidence_summary}
                   baseConfidence={reportData.confidence_summary?.base_score ?? null}
                   adjustedConfidence={reportData.confidence_summary?.adjusted_score ?? null}
                 />
 
-                <QualityFlags flags={reportData.data_quality_flags as any} />
+                <QualityFlags flags={reportData.data_quality_flags} />
 
                 <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4" data-pdf-exclude>
                   <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
@@ -1507,12 +1508,12 @@ export default function UnifiedHomepage() {
               </a>
             </p>
             <p className="mb-4">
-              <a
+              <Link
                 href="/user-guide"
                 className="text-indigo-600 hover:text-indigo-500"
               >
                 User Guide
-              </a>
+              </Link>
             </p>
             <p className="text-sm mb-4">
               © 2024 BenchBot. From CSV to insights in 60 seconds.

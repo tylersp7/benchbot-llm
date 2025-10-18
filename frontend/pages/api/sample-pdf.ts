@@ -120,7 +120,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       "Cost per lead improved by 16.8%, indicating more efficient lead generation and better campaign targeting this week",
     ];
 
-    insights.forEach((insight, index) => {
+    insights.forEach(insight => {
       const bulletText = `• ${insight}`;
       const lines = doc.splitTextToSize(bulletText, 170);
       doc.text(lines, 20, y);

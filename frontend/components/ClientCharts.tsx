@@ -18,8 +18,15 @@ interface ChartData {
   ctr: number;
 }
 
+interface RawMetricRow {
+  Date?: string;
+  Spend?: string | number | null;
+  Clicks?: string | number | null;
+  Impressions?: string | number | null;
+}
+
 interface ClientChartsProps {
-  rawData: any[];
+  rawData: RawMetricRow[];
 }
 
 export default function ClientCharts({ rawData }: ClientChartsProps) {
@@ -37,20 +44,20 @@ export default function ClientCharts({ rawData }: ClientChartsProps) {
 
   // Process data for charts
   const chartData: ChartData[] = rawData
-    .filter(row => row.Date && row.Spend)
-    .sort((a, b) => new Date(a.Date).getTime() - new Date(b.Date).getTime())
+    .filter((row): row is Required<Pick<RawMetricRow, "Date">> & RawMetricRow => Boolean(row.Date))
+    .sort((a, b) => new Date(a.Date ?? "").getTime() - new Date(b.Date ?? "").getTime())
     .map(row => ({
-      date: new Date(row.Date).toLocaleDateString("en-US", {
+      date: new Date(row.Date ?? "").toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       }),
-      spend: parseFloat(row.Spend) || 0,
-      clicks: parseFloat(row.Clicks) || 0,
-      impressions: parseFloat(row.Impressions) || 0,
+      spend: Number(row.Spend) || 0,
+      clicks: Number(row.Clicks) || 0,
+      impressions: Number(row.Impressions) || 0,
       ctr:
-        row.Impressions > 0
-          ? ((parseFloat(row.Clicks) || 0) /
-              (parseFloat(row.Impressions) || 1)) *
+        Number(row.Impressions) > 0
+          ? ((Number(row.Clicks) || 0) /
+              (Number(row.Impressions) || 1)) *
             100
           : 0,
     }));
@@ -98,10 +105,10 @@ export default function ClientCharts({ rawData }: ClientChartsProps) {
               tickFormatter={value => `$${value.toLocaleString()}`}
             />
             <Tooltip
-              formatter={(value: any) => [
-                `$${value.toLocaleString()}`,
-                "Spend",
-              ]}
+              formatter={(value: number | string) => {
+                const numeric = Number(value) || 0;
+                return [`$${numeric.toLocaleString()}`, "Spend"];
+              }}
               labelStyle={{ color: "#374151" }}
             />
             <Line
@@ -150,7 +157,10 @@ export default function ClientCharts({ rawData }: ClientChartsProps) {
               tickFormatter={value => `${value.toFixed(2)}%`}
             />
             <Tooltip
-              formatter={(value: any) => [`${value.toFixed(2)}%`, "CTR"]}
+              formatter={(value: number | string) => {
+                const numeric = Number(value) || 0;
+                return [`${numeric.toFixed(2)}%`, "CTR"];
+              }}
               labelStyle={{ color: "#374151" }}
             />
             <Line
@@ -204,10 +214,13 @@ export default function ClientCharts({ rawData }: ClientChartsProps) {
               tickFormatter={value => value.toLocaleString()}
             />
             <Tooltip
-              formatter={(value: any, name: string) => [
-                value.toLocaleString(),
-                name === "clicks" ? "Clicks" : "Impressions",
-              ]}
+              formatter={(value: number | string, name: string) => {
+                const numeric = Number(value) || 0;
+                return [
+                  numeric.toLocaleString(),
+                  name === "clicks" ? "Clicks" : "Impressions",
+                ];
+              }}
               labelStyle={{ color: "#374151" }}
             />
             <Legend

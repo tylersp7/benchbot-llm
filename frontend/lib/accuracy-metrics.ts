@@ -45,8 +45,7 @@ export function computeMAPE(actuals: number[], forecasts: number[]): number | nu
     const actual = actuals[i];
     const forecast = forecasts[i];
 
-    // Skip invalid values
-    if (actual == null || forecast == null || isNaN(actual) || isNaN(forecast)) {
+    if (!Number.isFinite(actual) || !Number.isFinite(forecast)) {
       continue;
     }
 
@@ -89,8 +88,7 @@ export function computeSMAPE(actuals: number[], forecasts: number[]): number | n
     const actual = actuals[i];
     const forecast = forecasts[i];
 
-    // Skip invalid values
-    if (actual == null || forecast == null || isNaN(actual) || isNaN(forecast)) {
+    if (!Number.isFinite(actual) || !Number.isFinite(forecast)) {
       continue;
     }
 
@@ -150,8 +148,7 @@ export function computePinballLoss(
     const actual = actuals[i];
     const forecast = forecasts[i];
 
-    // Skip invalid values
-    if (actual == null || forecast == null || isNaN(actual) || isNaN(forecast)) {
+    if (!Number.isFinite(actual) || !Number.isFinite(forecast)) {
       continue;
     }
 
@@ -207,14 +204,10 @@ export function computeIntervalCoverage(
     const lower = lowerBounds[i];
     const upper = upperBounds[i];
 
-    // Skip invalid values
     if (
-      actual == null ||
-      lower == null ||
-      upper == null ||
-      isNaN(actual) ||
-      isNaN(lower) ||
-      isNaN(upper)
+      !Number.isFinite(actual) ||
+      !Number.isFinite(lower) ||
+      !Number.isFinite(upper)
     ) {
       continue;
     }

@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { resolveOrgContext, handleOrgContextError } from "../../lib/db/tenancy";
-import { listJobs } from "../../lib/db/job-ledger";
+import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
+import { listJobs } from "@/lib/db/job-ledger";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {

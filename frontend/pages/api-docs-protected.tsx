@@ -38,9 +38,8 @@ const ApiDocsProtected = () => {
       if (response.ok) {
         setIsAuthenticated(true);
       }
-    } catch (err) {
+    } catch {
       // Not authenticated, show login form
-      console.log('Not authenticated');
     }
   };
 
@@ -67,9 +66,8 @@ const ApiDocsProtected = () => {
       } else {
         setError(data.error || 'Incorrect password');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to verify password. Please try again.');
-      console.error('Password verification error:', err);
     } finally {
       setIsLoading(false);
     }

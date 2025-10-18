@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import * as Papa from "papaparse";
 import OpenAI from "openai";
+import { createLogger } from "../../lib/logger";
+import type { Logger } from "../../lib/logger";
 
 /**
  * JSON-based report generation endpoint for the simplified frontend
@@ -16,47 +17,97 @@ const VALID_API_KEYS = [
   "demo_key_123", // Demo key for testing
 ];
 
-// Metric definitions
-const METRIC_DEFINITIONS = {
-  Spend: "Total advertising spend",
-  Impressions: "Number of times ads were shown",
-  Clicks: "Number of clicks on ads",
-  Leads: "Number of leads generated",
-  Conversions: "Number of conversions/sales",
-  CTR: "Click-Through Rate (Clicks ÷ Impressions)",
-  CVR: "Conversion Rate (Conversions ÷ Clicks)",
-  CPL: "Cost Per Lead (Spend ÷ Leads)",
-  CPA: "Cost Per Acquisition (Spend ÷ Conversions)",
-  CPC: "Cost Per Click (Spend ÷ Clicks)",
-  CPM: "Cost Per Mille/Thousand Impressions",
+type MetricKey =
+  | "Spend"
+  | "Impressions"
+  | "Clicks"
+  | "Leads"
+  | "Conversions"
+  | "CPL"
+  | "CPA"
+  | "CPC"
+  | "CPM"
+  | "CTR"
+  | "CVR";
+
+type MetricTrend = "up" | "down" | "flat";
+
+interface CsvRow {
+  Date?: string;
+  Spend?: string | number | null;
+  Impressions?: string | number | null;
+  Clicks?: string | number | null;
+  Leads?: string | number | null;
+  Conversions?: string | number | null;
+  [key: string]: string | number | null | undefined;
+}
+
+type MetricTotals = Record<MetricKey, number>;
+
+interface MetricSummary {
+  current: string;
+  previous: string;
+  change_percent: number;
+  trend: MetricTrend;
+}
+
+type MetricsMap = Record<MetricKey, MetricSummary>;
+
+interface AIInsightsPayload {
+  executive_summary: string;
+  insights: string[];
+  recommendations: string[];
+}
+
+interface ReportRequestBody {
+  csvData?: CsvRow[];
+  clientName?: string;
+  email?: string;
+}
+
+const toNumber = (value: string | number | null | undefined): number => {
+  if (value === null || value === undefined || value === "") return 0;
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
 };
 
+const createEmptyTotals = (): MetricTotals => ({
+  Spend: 0,
+  Impressions: 0,
+  Clicks: 0,
+  Leads: 0,
+  Conversions: 0,
+  CPL: 0,
+  CPA: 0,
+  CPC: 0,
+  CPM: 0,
+  CTR: 0,
+  CVR: 0,
+});
+
+const safeRatio = (numerator: number, denominator: number): number =>
+  denominator > 0 ? numerator / denominator : 0;
+
 function calculateKPIs(
-  dataCur: any[],
-  dataPrev: any[]
-): [Record<string, number>, Record<string, number>] {
-  const sumMetrics = (data: any[]) => {
-    return data.reduce(
-      (acc, row) => {
-        acc.Spend = (acc.Spend || 0) + (parseFloat(row.Spend) || 0);
-        acc.Impressions =
-          (acc.Impressions || 0) + (parseFloat(row.Impressions) || 0);
-        acc.Clicks = (acc.Clicks || 0) + (parseFloat(row.Clicks) || 0);
-        acc.Leads = (acc.Leads || 0) + (parseFloat(row.Leads) || 0);
-        acc.Conversions =
-          (acc.Conversions || 0) + (parseFloat(row.Conversions) || 0);
-        return acc;
-      },
-      {} as Record<string, number>
-    );
+  dataCur: CsvRow[],
+  dataPrev: CsvRow[]
+): [MetricTotals, MetricTotals] {
+  const sumMetrics = (data: CsvRow[]) => {
+    return data.reduce<MetricTotals>((acc, row) => {
+      acc.Spend += toNumber(row.Spend);
+      acc.Impressions += toNumber(row.Impressions);
+      acc.Clicks += toNumber(row.Clicks);
+      acc.Leads += toNumber(row.Leads);
+      acc.Conversions += toNumber(row.Conversions);
+      return acc;
+    }, createEmptyTotals());
   };
 
   const kCur = sumMetrics(dataCur);
   const kPrev = sumMetrics(dataPrev);
 
   // Calculate derived metrics
-  const safeRatio = (num: number, den: number) => (den > 0 ? num / den : 0);
-
   for (const k of [kCur, kPrev]) {
     k.CTR = safeRatio(k.Clicks, k.Impressions);
     k.CVR = safeRatio(k.Conversions, k.Clicks);
@@ -69,40 +120,54 @@ function calculateKPIs(
   return [kCur, kPrev];
 }
 
+const withTimeout = async <T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutMessage: string
+): Promise<T> => {
+  let timeoutHandle: NodeJS.Timeout | null = null;
+  try {
+    return await Promise.race<T>([
+      promise,
+      new Promise<never>((_, reject) => {
+        timeoutHandle = setTimeout(
+          () => reject(new Error(timeoutMessage)),
+          timeoutMs
+        );
+      }),
+    ]);
+  } finally {
+    if (timeoutHandle) {
+      clearTimeout(timeoutHandle);
+    }
+  }
+};
+
 async function generateAIInsights(
-  kCur: Record<string, number>,
-  kPrev: Record<string, number>,
-  clientName: string
-) {
+  kCur: MetricTotals,
+  kPrev: MetricTotals,
+  clientName: string,
+  logger: Logger
+): Promise<AIInsightsPayload> {
   // Check if OpenAI API key is available
   if (!process.env.OPENAI_API_KEY) {
-    console.warn(
-      "[AI Generation] No OpenAI API key found in environment variables"
-    );
+    logger.warn("No OpenAI API key found in environment variables");
     return generateFallbackInsights(
       kCur,
       kPrev,
       clientName,
-      "No OpenAI API key configured"
+      "No OpenAI API key configured",
+      logger
     );
   }
 
-  console.log(
-    "[AI Generation] Starting AI insights generation for:",
-    clientName
-  );
-  console.log(
-    "[AI Generation] OpenAI API key present:",
-    !!process.env.OPENAI_API_KEY
-  );
-  console.log(
-    "[AI Generation] API key starts with sk-:",
-    process.env.OPENAI_API_KEY?.startsWith("sk-")
-  );
-  console.log(
-    "[AI Generation] API key length:",
-    process.env.OPENAI_API_KEY?.length
-  );
+  logger.info("Starting AI insights generation", {
+    context: {
+      clientName,
+      apiKeyPresent: Boolean(process.env.OPENAI_API_KEY),
+      apiKeyPrefix: process.env.OPENAI_API_KEY?.slice(0, 3),
+    },
+  });
 
   try {
     const openai = new OpenAI({
@@ -132,13 +197,12 @@ CVR: ${(kCur.CVR * 100).toFixed(2)}% (${cvrDelta >= 0 ? "+" : ""}${cvrDelta.toFi
 
 Return exactly 3 key insights and 2 actionable recommendations. Format as simple bullet points without markdown formatting.`;
 
-    console.log(
-      "[AI Generation] Sending request to OpenAI with model: gpt-4o-mini"
-    );
-    console.log("[AI Generation] Prompt length:", prompt.length);
+    logger.info("Sending request to OpenAI", {
+      context: { model: "gpt-4o-mini", promptLength: prompt.length },
+    });
 
     // Create completion with timeout wrapper
-    const completion = (await Promise.race([
+    const completion = await withTimeout(
       openai.chat.completions.create({
         model: "gpt-4o-mini",
         messages: [
@@ -152,33 +216,37 @@ Return exactly 3 key insights and 2 actionable recommendations. Format as simple
         temperature: 0.3,
         max_tokens: 500,
       }),
-      new Promise((_, reject) =>
-        setTimeout(
-          () => reject(new Error("OpenAI request timeout after 30 seconds")),
-          30000
-        )
-      ),
-    ])) as any;
+      30_000,
+      "OpenAI request timeout after 30 seconds"
+    );
 
-    console.log("[AI Generation] OpenAI response received");
-    console.log("[AI Generation] Usage:", completion.usage);
+    logger.info("OpenAI response received", {
+      context: {
+        usage: completion.usage,
+      },
+    });
 
     const aiResponse = completion.choices[0].message.content || "";
-    console.log("[AI Generation] Raw AI response:", aiResponse);
+    logger.debug("Raw AI response received", {
+      context: { responsePreview: aiResponse.slice(0, 500) },
+    });
 
     if (!aiResponse.trim()) {
-      console.warn("[AI Generation] Empty response from OpenAI");
+      logger.warn("Empty response from OpenAI");
       return generateFallbackInsights(
         kCur,
         kPrev,
         clientName,
-        "Empty AI response"
+        "Empty AI response",
+        logger
       );
     }
 
     // Parse AI response into structured format
     const lines = aiResponse.split("\n").filter(line => line.trim());
-    console.log("[AI Generation] Parsed lines:", lines);
+    logger.debug("Parsed AI response lines", {
+      context: { count: lines.length },
+    });
 
     // Clean up lines and extract insights/recommendations
     const cleanLines = lines
@@ -186,14 +254,13 @@ Return exactly 3 key insights and 2 actionable recommendations. Format as simple
       .filter(line => line);
 
     if (cleanLines.length < 3) {
-      console.warn(
-        "[AI Generation] Insufficient content in AI response, using fallback"
-      );
+      logger.warn("Insufficient content in AI response, using fallback");
       return generateFallbackInsights(
         kCur,
         kPrev,
         clientName,
-        "Insufficient AI content"
+        "Insufficient AI content",
+        logger
       );
     }
 
@@ -203,8 +270,12 @@ Return exactly 3 key insights and 2 actionable recommendations. Format as simple
         ? cleanLines.slice(3, 5)
         : cleanLines.slice(-2);
 
-    console.log("[AI Generation] Extracted insights:", insights);
-    console.log("[AI Generation] Extracted recommendations:", recommendations);
+    logger.info("Extracted AI insights", {
+      context: {
+        insightsCount: insights.length,
+        recommendationsCount: recommendations.length,
+      },
+    });
 
     return {
       executive_summary: insights[0] || "Performance analysis complete",
@@ -215,47 +286,53 @@ Return exactly 3 key insights and 2 actionable recommendations. Format as simple
           : [...recommendations, "Continue monitoring performance trends"],
     };
   } catch (error) {
-    console.error("[AI Generation] Error occurred:", {
-      message: error.message,
-      name: error.name,
-      status: error.status,
-      type: error.type,
-      stack: error.stack?.substring(0, 500),
+    const err = error as Error & {
+      status?: number;
+      code?: string;
+      type?: string;
+    };
+    logger.error("OpenAI insights generation failed", err, {
+      context: {
+        status: err.status,
+        code: err.code,
+        type: err.type,
+      },
     });
 
     // Specific error handling
     let errorReason = "Unknown error";
-    if (error.message?.includes("API key")) {
+    if (err.message?.includes("API key")) {
       errorReason = "Invalid API key";
     } else if (
-      error.message?.includes("timeout") ||
-      error.code === "ETIMEDOUT"
+      err.message?.includes("timeout") ||
+      err.code === "ETIMEDOUT"
     ) {
       errorReason = "Request timeout";
-    } else if (error.message?.includes("rate limit") || error.status === 429) {
+    } else if (err.message?.includes("rate limit") || err.status === 429) {
       errorReason = "Rate limit exceeded";
-    } else if (error.message?.includes("quota") || error.status === 402) {
+    } else if (err.message?.includes("quota") || err.status === 402) {
       errorReason = "API quota exceeded";
-    } else if (error.status >= 500) {
+    } else if (err.status && err.status >= 500) {
       errorReason = "OpenAI server error";
-    } else if (error.status >= 400) {
+    } else if (err.status && err.status >= 400) {
       errorReason = "API request error";
     }
 
-    return generateFallbackInsights(kCur, kPrev, clientName, errorReason);
+    return generateFallbackInsights(kCur, kPrev, clientName, errorReason, logger);
   }
 }
 
 // Generate professional fallback insights when AI fails
 function generateFallbackInsights(
-  kCur: Record<string, number>,
-  kPrev: Record<string, number>,
+  kCur: MetricTotals,
+  kPrev: MetricTotals,
   clientName: string,
-  reason: string
-) {
-  console.log(
-    `[Fallback] Generating fallback insights for ${clientName}. Reason: ${reason}`
-  );
+  reason: string,
+  logger: Logger
+): AIInsightsPayload {
+  logger.info("Generating fallback insights", {
+    context: { clientName, reason },
+  });
 
   const spendDelta =
     kPrev.Spend > 0 ? ((kCur.Spend - kPrev.Spend) / kPrev.Spend) * 100 : 0;
@@ -387,25 +464,39 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Check API key
+  const correlationHeader = req.headers["x-correlation-id"];
+  const correlationId = Array.isArray(correlationHeader)
+    ? correlationHeader[0]
+    : correlationHeader;
+  const logger = createLogger(correlationId);
+  logger.setContext("route", "pages/api/generate-report-json");
+  logger.setContext("method", req.method);
+
   const apiKey = req.headers["x-api-key"] as string;
   if (!apiKey || !VALID_API_KEYS.includes(apiKey)) {
+    logger.warn("Invalid or missing API key", {
+      context: { hasApiKey: Boolean(apiKey) },
+    });
     return res.status(401).json({ error: "Invalid or missing API key" });
   }
 
   try {
-    const { csvData, clientName, email } = req.body;
+    const body = req.body as ReportRequestBody;
+    const { csvData, clientName } = body;
 
     if (!csvData || !Array.isArray(csvData)) {
+      logger.warn("Invalid CSV data format received", {
+        context: { type: typeof csvData },
+      });
       return res.status(400).json({ error: "Invalid CSV data format" });
     }
 
     if (csvData.length === 0) {
+      logger.warn("CSV data array was empty");
       return res.status(400).json({ error: "No data rows found in CSV" });
     }
 
-    // Filter and sort data
-    const validData = csvData.filter(
+    const validData = (csvData as CsvRow[]).filter(
       row =>
         row.Date &&
         row.Spend !== undefined &&
@@ -414,43 +505,42 @@ export default async function handler(
     );
 
     if (validData.length === 0) {
+      logger.warn("No valid data rows contained Date and Spend");
       return res.status(400).json({
         error:
           "No valid data rows found. Ensure CSV has Date and Spend columns.",
       });
     }
 
-    const sortedData = validData.sort(
-      (a, b) => new Date(a.Date).getTime() - new Date(b.Date).getTime()
+    const sortedData = [...validData].sort(
+      (a, b) => new Date(a.Date as string).getTime() - new Date(b.Date as string).getTime()
     );
 
-    // Get date ranges
-    const latestDate = new Date(sortedData[sortedData.length - 1].Date);
+    const latestDate = new Date(sortedData[sortedData.length - 1].Date as string);
     const weekAgo = new Date(latestDate.getTime() - 7 * 24 * 60 * 60 * 1000);
     const twoWeeksAgo = new Date(
       latestDate.getTime() - 14 * 24 * 60 * 60 * 1000
     );
 
-    const currentWeek = sortedData.filter(row => new Date(row.Date) > weekAgo);
+    const currentWeek = sortedData.filter(row => new Date(row.Date as string) > weekAgo);
     const previousWeek = sortedData.filter(row => {
-      const date = new Date(row.Date);
+      const date = new Date(row.Date as string);
       return date <= weekAgo && date > twoWeeksAgo;
     });
 
     if (currentWeek.length === 0) {
+      logger.warn("No rows available for current week analysis");
       return res.status(400).json({
         error: "Insufficient data for current week analysis",
       });
     }
 
-    // Calculate KPIs
     const [kCur, kPrev] = calculateKPIs(
       currentWeek,
       previousWeek.length > 0 ? previousWeek : currentWeek
     );
 
-    // Build metrics
-    const metrics = [
+    const metricsToReport: MetricKey[] = [
       "Spend",
       "Impressions",
       "Clicks",
@@ -461,10 +551,12 @@ export default async function handler(
       "CPM",
       "CTR",
       "CVR",
+      "CPA",
     ];
-    const metricsData: any = {};
 
-    metrics.forEach(metric => {
+    const metricsData = {} as MetricsMap;
+
+    metricsToReport.forEach(metric => {
       const current = kCur[metric] || 0;
       const previous = kPrev[metric] || 0;
       const change = previous > 0 ? ((current - previous) / previous) * 100 : 0;
@@ -477,20 +569,29 @@ export default async function handler(
       };
     });
 
-    // Generate AI insights
-    console.log("[Report Generation] Starting AI insights generation");
+    logger.info("Generating AI insights for JSON report", {
+      context: {
+        clientName: clientName ?? "Client",
+        currentWeekRows: currentWeek.length,
+        previousWeekRows: previousWeek.length,
+      },
+    });
+
     const aiInsights = await generateAIInsights(
       kCur,
       kPrev,
-      clientName || "Client"
+      clientName || "Client",
+      logger
     );
-    console.log("[Report Generation] AI insights generated successfully:", {
-      hasExecutiveSummary: !!aiInsights.executive_summary,
-      insightsCount: aiInsights.insights?.length || 0,
-      recommendationsCount: aiInsights.recommendations?.length || 0,
+
+    logger.info("AI insights generated successfully", {
+      context: {
+        hasExecutiveSummary: Boolean(aiInsights.executive_summary),
+        insightsCount: aiInsights.insights.length,
+        recommendationsCount: aiInsights.recommendations.length,
+      },
     });
 
-    // Build report
     const reportId = `rpt_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
     const report = {
       client_name: clientName || "Client",
@@ -507,26 +608,32 @@ export default async function handler(
       },
     };
 
+    logger.info("Report generated successfully", {
+      context: { reportId, clientName: report.client_name },
+    });
+
     return res.status(200).json({
       success: true,
       report,
       message: "Report generated successfully",
     });
   } catch (error) {
-    console.error("[Report Generation] Fatal error occurred:", {
-      message: error.message,
-      name: error.name,
-      stack: error.stack?.substring(0, 1000),
-      timestamp: new Date().toISOString(),
-      clientName: req.body?.clientName,
-      dataRows: req.body?.csvData?.length,
+    const err = error as Error;
+    logger.error("Report generation failed", err, {
+      context: {
+        timestamp: new Date().toISOString(),
+        clientName: req.body?.clientName,
+        dataRows: Array.isArray(req.body?.csvData)
+          ? req.body.csvData.length
+          : undefined,
+      },
     });
 
     return res.status(500).json({
       error: "Failed to generate report",
       details:
         process.env.NODE_ENV === "development"
-          ? error.message
+          ? err.message
           : "Internal server error",
       timestamp: new Date().toISOString(),
     });

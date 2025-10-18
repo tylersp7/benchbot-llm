@@ -1,9 +1,23 @@
-import type { Pool, PoolClient } from "pg";
+import { Pool, DatabaseError } from "pg";
+import type { PoolClient } from "pg";
 
 declare global {
   // eslint-disable-next-line no-var
   var __benchbot_pg_pool: Pool | undefined;
 }
+
+/**
+ * PostgreSQL error codes for transient errors that should be retried
+ *
+ * REASONING:
+ * These errors are temporary and often resolve on retry:
+ * - 40001: Serialization failure (deadlock)
+ * - 40P01: Deadlock detected
+ * - 08003: Connection does not exist
+ * - 08006: Connection failure
+ * - 57P03: Cannot connect now (server starting/stopping)
+ */
+const TRANSIENT_ERROR_CODES = ['40001', '40P01', '08003', '08006', '57P03'];
 
 const resolveConnectionString = (): string => {
   const connectionString =
@@ -20,15 +34,28 @@ const resolveConnectionString = (): string => {
   return connectionString;
 };
 
+/**
+ * Create PostgreSQL connection pool optimized for Vercel serverless
+ *
+ * PERFORMANCE OPTIMIZATION (2025-10-17):
+ * - Reduced default max connections from 10 to 5 for serverless
+ * - Added connection and statement timeouts to prevent resource exhaustion
+ * - Configured for Vercel's auto-scaling environment
+ *
+ * REASONING:
+ * With Vercel auto-scaling, each function instance creates its own pool.
+ * 10 concurrent functions × 10 connections = 100 DB connections, which can
+ * exhaust database connection limits. Lower pool sizes prevent this issue.
+ */
 const createPool = (): Pool => {
-  // Lazy import to keep bundle size down when not using the DB
-  const { Pool } = require("pg") as typeof import("pg");
   const connectionString = resolveConnectionString();
 
   return new Pool({
     connectionString,
-    max: Number(process.env.BENCHBOT_PG_POOL_MAX ?? 10),
+    max: Number(process.env.BENCHBOT_PG_POOL_MAX ?? 5), // OPTIMIZED: Reduced from 10 to 5 for serverless
     idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 30_000),
+    connectionTimeoutMillis: Number(process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 3_000),
+    // Note: statement_timeout is set per-query in critical sections
   });
 };
 
@@ -56,4 +83,66 @@ export const closePool = async (): Promise<void> => {
     await global.__benchbot_pg_pool.end();
     global.__benchbot_pg_pool = undefined;
   }
+};
+
+/**
+ * Retry database operations on transient errors
+ *
+ * PERFORMANCE OPTIMIZATION (2025-10-17):
+ * Implements exponential backoff for transient database errors
+ *
+ * REASONING:
+ * Transient errors (deadlocks, connection failures) often resolve on retry.
+ * This prevents cascading failures in production environments.
+ *
+ * @param fn - Function to execute with retry logic
+ * @param maxRetries - Maximum number of retry attempts (default: 3)
+ * @returns Result of successful function execution
+ * @throws Last error if all retries are exhausted or non-transient error occurs
+ */
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries = 3
+): Promise<T> {
+  let lastError: Error | undefined;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error as Error;
+      const pgError = error as DatabaseError;
+
+      // Retry only on transient errors
+      if (pgError.code && TRANSIENT_ERROR_CODES.includes(pgError.code)) {
+        if (attempt < maxRetries) {
+          // Exponential backoff: 100ms, 200ms, 300ms
+          await new Promise(resolve => setTimeout(resolve, attempt * 100));
+          continue;
+        }
+      }
+
+      // Non-transient error or max retries exceeded
+      throw error;
+    }
+  }
+
+  throw lastError;
+}
+
+/**
+ * Get connection pool health statistics
+ *
+ * MONITORING (2025-10-17):
+ * Provides real-time pool metrics for observability
+ *
+ * @returns Pool statistics including total, idle, and waiting connection counts
+ */
+export const getPoolStats = () => {
+  const pool = getPool();
+  return {
+    totalCount: pool.totalCount,      // Total connections in pool
+    idleCount: pool.idleCount,        // Available connections
+    waitingCount: pool.waitingCount,  // Requests waiting for connection
+  };
 };

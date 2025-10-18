@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/router";
 
@@ -54,13 +55,13 @@ export default function UploadPageRedirect() {
         </p>
         
         <p className="text-sm text-gray-500 mb-6">
-          If you're not redirected automatically, 
-          <a 
-            href="/" 
-            className="text-indigo-600 hover:text-indigo-500 font-medium ml-1"
+          If you're not redirected automatically,{" "}
+          <Link
+            href="/"
+            className="text-indigo-600 hover:text-indigo-500 font-medium"
           >
             click here to continue
-          </a>
+          </Link>
         </p>
 
         <div className="flex justify-center">

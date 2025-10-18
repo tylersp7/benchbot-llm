@@ -1,11 +1,11 @@
 import { createJob, updateJobStatus, listJobs } from "../../lib/db/job-ledger";
 
-const queryMock = jest.fn();
+const mockQuery = jest.fn();
 
 jest.mock("../../lib/db/client", () => ({
   __esModule: true,
   withPgClient: jest.fn(async (callback: any) => {
-    const client = { query: queryMock };
+    const client = { query: mockQuery };
     return callback(client);
   }),
 }));
@@ -16,17 +16,17 @@ jest.mock("../../lib/db/identity", () => ({
 
 describe("job-ledger helpers", () => {
   beforeEach(() => {
-    queryMock.mockReset();
+    mockQuery.mockReset();
   });
 
   it("creates a job and returns normalized record", async () => {
-    queryMock.mockResolvedValueOnce({
+    mockQuery.mockResolvedValueOnce({
       rows: [{ id: "job-123", created_at: new Date("2025-01-01"), updated_at: new Date("2025-01-01T00:00:10Z") }],
     });
 
     const job = await createJob({ orgId: "org_1", kind: "ingest", refId: "upload:abc", payload: { inserted: 5 } });
 
-    expect(queryMock).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO job_ledger"),
       ["org_1", "ingest", "upload:abc", { inserted: 5 }]
     );
@@ -41,7 +41,7 @@ describe("job-ledger helpers", () => {
   });
 
   it("updates status with optional error payload", async () => {
-    queryMock.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await updateJobStatus({
       jobId: "job-789",
@@ -51,14 +51,14 @@ describe("job-ledger helpers", () => {
       payloadPatch: { attempt: 2 },
     });
 
-    expect(queryMock).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("UPDATE job_ledger"),
       ["job-789", "org_1", "error", "failure", { attempt: 2 }]
     );
   });
 
   it("lists recent jobs with default limit", async () => {
-    queryMock.mockResolvedValueOnce({
+    mockQuery.mockResolvedValueOnce({
       rows: [
         {
           id: "job-1",
@@ -74,7 +74,7 @@ describe("job-ledger helpers", () => {
     });
 
     const jobs = await listJobs("org_1");
-    expect(queryMock).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("FROM job_ledger"),
       ["org_1"]
     );

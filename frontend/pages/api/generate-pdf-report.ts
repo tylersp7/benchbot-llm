@@ -162,7 +162,9 @@ function sanitizeText(value: string | undefined | null): string {
   cleaned = cleaned.replace(/\s+/g, " ").trim();
 
   // Remove stray punctuation prefixes introduced by encoding bugs
-  return cleaned.replace(/^[^\p{L}\p{N}]+/u, "").trim();
+  // NOTE: Using standard character class instead of Unicode properties (\p{L}\p{N})
+  // for Babel compatibility (Babel doesn't support Unicode property escapes without plugin)
+  return cleaned.replace(/^[^a-zA-Z0-9]+/, "").trim();
 }
 
 // Alias for backward compatibility
@@ -171,8 +173,6 @@ function stripMarkdown(value: string | undefined): string {
 }
 
 const COST_METRICS = new Set(["CPL", "CPA", "CPC", "CPM"]);
-const DERIVED_SUPPRESSION_METRICS = new Set(["CPL", "CVR", "CPA", "CPC", "CPM"]);
-
 const normalizeZero = (value: number, epsilon = 1e-6) =>
   Math.abs(value) < epsilon ? 0 : value;
 

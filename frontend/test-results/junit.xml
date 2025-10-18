@@ -1,411 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="78" failures="44" errors="0" time="64.205">
-  <testsuite name="/api/generate-report Integration Tests" errors="0" failures="21" skipped="0" timestamp="2025-10-16T00:15:07" time="4.133" tests="21">
-    <testcase classname="/api/generate-report Integration Tests › Authentication and Authorization" name="rejects requests without API key" time="0.063">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Authentication and Authorization" name="rejects requests with invalid API key" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Authentication and Authorization" name="accepts requests with valid API key" time="0.004">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="processes valid CSV data correctly" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="handles CSV with missing columns" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="rejects invalid CSV format" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="handles empty CSV file" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="handles file reading errors" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › OpenAI Integration" name="calls OpenAI with correct parameters" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › OpenAI Integration" name="handles OpenAI API errors gracefully" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › OpenAI Integration" name="handles malformed OpenAI JSON response" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › OpenAI Integration" name="uses GPT-4o-mini model for cost optimization" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Forecasting Integration" name="generates forecasting data when enabled" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Forecasting Integration" name="skips forecasting when disabled" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Forecasting Integration" name="handles forecasting service errors gracefully" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Caching" name="caches results for identical requests" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Response Format" name="returns correctly structured response" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Performance and Load Testing" name="handles concurrent requests efficiently" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Performance and Load Testing" name="completes processing within acceptable time limits" time="0">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Error Scenarios" name="handles missing OpenAI API key" time="0.014">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-    <testcase classname="/api/generate-report Integration Tests › Error Scenarios" name="handles non-POST requests" time="0.001">
-      <failure>TypeError: Cannot read properties of undefined (reading &apos;value&apos;)
-    at Object.value (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/generate-report-api.test.ts:92:65)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusHook (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:281:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:246:5)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
-    </testcase>
-  </testsuite>
-  <testsuite name="Disclaimer Rendering Integration" errors="0" failures="20" skipped="0" timestamp="2025-10-16T00:15:07" time="5.015" tests="20">
-    <testcase classname="Disclaimer Rendering Integration › Full Report Scenario" name="should render all disclaimers for a complete report" time="0.025">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:67:35)
+<testsuites name="jest tests" tests="552" failures="56" errors="0" time="64.405">
+  <testsuite name="Production Smoke Tests - Basic Functionality" errors="0" failures="22" skipped="0" timestamp="2025-10-18T04:16:33" time="1.637" tests="22">
+    <testcase classname="Production Smoke Tests - Basic Functionality › Application Availability" name="application root is accessible" time="0.01">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:15:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -422,10 +20,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Full Report Scenario" name="should render disclaimers with FAQ section" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:105:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Application Availability" name="health endpoint responds correctly" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:22:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -442,10 +39,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Minimal Report Scenario" name="should render only methodology disclaimer for minimal report" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:141:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Application Availability" name="upload functionality redirects correctly" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:44:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -462,10 +58,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Data Quality Issues Scenario" name="should render data readiness disclaimer with caution styling" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:174:35)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Core API Endpoints" name="health endpoint performance is acceptable" time="0.002">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:57:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -482,10 +77,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Data Quality Issues Scenario" name="should render limited data disclaimer with appropriate messaging" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:206:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Core API Endpoints" name="send-email endpoint rejects invalid requests correctly" time="0.002">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:68:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -502,10 +96,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Forecasting Scenario" name="should render forecast and confidence disclaimers together" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:245:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Core API Endpoints" name="send-email endpoint handles malformed data gracefully" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:84:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -522,10 +115,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Forecasting Scenario" name="should render forecast-specific FAQ entries" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:259:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Core API Endpoints" name="GET method properly rejected on send-email endpoint" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:101:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -542,10 +134,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Conditional Rendering" name="should hide disclaimers when show is false" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:286:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Service Dependencies" name="external service configuration is detectable" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:114:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -562,10 +153,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Conditional Rendering" name="should render all disclaimers when show is true or undefined" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:318:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Service Dependencies" name="diagnostics endpoint requires proper authentication" time="0.002">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:130:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -582,10 +172,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should render FAQ with all entries" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:335:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Error Handling" name="non-existent endpoints return 404" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:144:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -602,10 +191,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should filter FAQ by tag" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:344:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Error Handling" name="non-existent pages return 404" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:150:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -622,10 +210,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should render custom FAQ title" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:351:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Error Handling" name="application handles CORS correctly" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:156:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -642,10 +229,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Footer Disclaimer Integration" name="should render footer disclaimer text" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:360:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Content and Security" name="security headers are present" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:171:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -662,10 +248,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Visual Hierarchy" name="should render disclaimers in correct order: forecasts, data, confidence, external, methodology" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:405:35)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Content and Security" name="content type headers are correct" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:192:39)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -682,10 +267,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Visual Hierarchy" name="should apply correct color hierarchy: blue (info), yellow (caution), gray (muted)" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:450:35)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Performance Baselines" name="health endpoint consistently fast" time="0.002">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:210:37)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -702,10 +286,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Accessibility Integration" name="should have proper ARIA structure for all disclaimers" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:484:35)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Performance Baselines" name="application startup time is reasonable" time="0.002">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:229:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -722,10 +305,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Accessibility Integration" name="should maintain accessibility in FAQ component" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:503:13)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Data Consistency" name="health data is internally consistent" time="0.002">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:245:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -742,10 +324,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when disclaimers array is empty" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:517:35)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Data Consistency" name="uptime increases over time" time="0">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:260:36)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -762,10 +343,9 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when FAQ array is empty" time="0.001">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:530:35)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Critical Path Validation" name="user can access main application flow" time="0">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:282:42)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -782,10 +362,47 @@
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when all disclaimers have show=false" time="0">
-      <failure>ReferenceError: document is not defined
-    at render (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/react/dist/pure.js:239:5)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/disclaimer-rendering.test.tsx:545:35)
+    <testcase classname="Production Smoke Tests - Basic Functionality › Critical Path Validation" name="error states are handled gracefully" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:296:35)
+    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
+    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
+    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
+    </testcase>
+    <testcase classname="Production Smoke Tests - Basic Functionality › Resource Utilization" name="memory usage is within acceptable bounds" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:309:35)
+    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
+    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
+    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
+    </testcase>
+    <testcase classname="Production Smoke Tests - Basic Functionality › Resource Utilization" name="system uptime indicates stability" time="0.001">
+      <failure>TypeError: (0 , _whatwgFetch.default) is not a function
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/smoke/basic-functionality.test.ts:323:35)
     at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
     at new Promise (&lt;anonymous&gt;)
     at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
@@ -803,24 +420,1311 @@
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
   </testsuite>
-  <testsuite name="Excel export integration" errors="0" failures="1" skipped="0" timestamp="2025-10-16T00:15:07" time="5.727" tests="2">
-    <testcase classname="Excel export integration" name="builds a workbook for arbitrary reports" time="0.039">
+  <testsuite name="/api/generate-report Integration Tests" errors="0" failures="16" skipped="0" timestamp="2025-10-18T04:16:33" time="2.524" tests="19">
+    <testcase classname="/api/generate-report Integration Tests › Authentication and Authorization" name="accepts requests with valid Clerk session" time="0.051">
       <failure>Error: expect(received).toBe(expected) // Object.is equality
 
 Expected: 200
-Received: 500
-    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/api/generate-report-xlsx.integration.test.ts:17:34)
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:330:36)
     at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
     </testcase>
-    <testcase classname="Excel export integration" name="returns the deterministic sample workbook" time="0.213">
+    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="processes valid CSV data correctly" time="0.005">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:351:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="handles CSV with missing columns" time="0.007">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:400:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="rejects invalid CSV format" time="0.007">
+      <failure>Error: expect(received).toContain(expected) // indexOf
+
+Expected substring: &quot;Invalid CSV format&quot;
+Received string:    &quot;No active organization. Select an organization in Clerk before continuing.&quot;
+    at Object.toContain (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:428:34)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="handles empty CSV file" time="0.004">
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › File Upload and CSV Processing" name="handles file reading errors" time="0.002">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 500
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:458:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › OpenAI Integration" name="calls OpenAI with correct parameters" time="0.01">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+Expected: {&quot;messages&quot;: [{&quot;content&quot;: &quot;You output only valid JSON.&quot;, &quot;role&quot;: &quot;system&quot;}, {&quot;content&quot;: StringContaining &quot;marketing performance&quot;, &quot;role&quot;: &quot;user&quot;}], &quot;model&quot;: &quot;gpt-4o-mini&quot;, &quot;response_format&quot;: {&quot;type&quot;: &quot;json_object&quot;}, &quot;temperature&quot;: 0.2}
+
+Number of calls: 0
+    at Object.toHaveBeenCalledWith (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:508:50)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › OpenAI Integration" name="handles OpenAI API errors gracefully" time="0.004">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:538:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › OpenAI Integration" name="handles malformed OpenAI JSON response" time="0.005">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:567:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › OpenAI Integration" name="uses GPT-4o-mini model for cost optimization" time="0.001">
+      <failure>TypeError: Cannot read properties of undefined (reading &apos;0&apos;)
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:585:74)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Forecasting Integration" name="generates forecasting data when enabled" time="0.002">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:643:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Forecasting Integration" name="skips forecasting when disabled" time="0.005">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:668:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Forecasting Integration" name="handles forecasting service errors gracefully" time="0.002">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:725:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Caching" name="caches results for identical requests" time="0.001">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:786:37)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Response Format" name="returns correctly structured response" time="0.001">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:822:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Performance and Load Testing" name="handles concurrent requests efficiently" time="0.003">
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Performance and Load Testing" name="completes processing within acceptable time limits" time="0.002">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:908:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Error Scenarios" name="handles missing OpenAI API key" time="0.001">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 200
+Received: 400
+    at Object.toBe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/generate-report-api.test.ts:935:36)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    </testcase>
+    <testcase classname="/api/generate-report Integration Tests › Error Scenarios" name="handles non-POST requests" time="0.005">
     </testcase>
   </testsuite>
-  <testsuite name="Middleware Routing Integration Tests" errors="0" failures="2" skipped="0" timestamp="2025-10-16T00:15:07" time="63.179" tests="35">
-    <testcase classname="Middleware Routing Integration Tests › Public API Routes" name="should allow access to /api/health without authentication" time="0.168">
+  <testsuite name="MetricTable" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:33" time="2.578" tests="1">
+    <testcase classname="MetricTable" name="renders methodology and confidence details" time="0.277">
+    </testcase>
+  </testsuite>
+  <testsuite name="JobActivity Component" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:33" time="3.011" tests="16">
+    <testcase classname="JobActivity Component" name="renders nothing when jobs array is empty" time="0.043">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders nothing when jobs is undefined" time="0.007">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders job activity header" time="0.175">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders all job entries" time="0.016">
+    </testcase>
+    <testcase classname="JobActivity Component" name="displays correct status badges" time="0.018">
+    </testcase>
+    <testcase classname="JobActivity Component" name="displays refId when provided" time="0.01">
+    </testcase>
+    <testcase classname="JobActivity Component" name="does not display refId section when not provided" time="0.006">
+    </testcase>
+    <testcase classname="JobActivity Component" name="displays error message for failed jobs" time="0.009">
+    </testcase>
+    <testcase classname="JobActivity Component" name="only shows error message for error status jobs" time="0.009">
+    </testcase>
+    <testcase classname="JobActivity Component" name="formats timestamps correctly" time="0.01">
+    </testcase>
+    <testcase classname="JobActivity Component" name="applies correct status badge styling" time="0.015">
+    </testcase>
+    <testcase classname="JobActivity Component" name="has data-pdf-exclude attribute on container" time="0.012">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders jobs in the order provided" time="0.032">
+    </testcase>
+    <testcase classname="JobActivity Component" name="handles queued status correctly" time="0.007">
+    </testcase>
+    <testcase classname="JobActivity Component" name="handles missing payload gracefully" time="0.004">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders with proper accessibility structure" time="0.081">
+    </testcase>
+  </testsuite>
+  <testsuite name="Disclaimer Rendering Integration" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:33" time="3.238" tests="20">
+    <testcase classname="Disclaimer Rendering Integration › Full Report Scenario" name="should render all disclaimers for a complete report" time="0.141">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Full Report Scenario" name="should render disclaimers with FAQ section" time="0.025">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Minimal Report Scenario" name="should render only methodology disclaimer for minimal report" time="0.01">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Data Quality Issues Scenario" name="should render data readiness disclaimer with caution styling" time="0.01">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Data Quality Issues Scenario" name="should render limited data disclaimer with appropriate messaging" time="0.022">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Forecasting Scenario" name="should render forecast and confidence disclaimers together" time="0.013">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Forecasting Scenario" name="should render forecast-specific FAQ entries" time="0.018">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Conditional Rendering" name="should hide disclaimers when show is false" time="0.028">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Conditional Rendering" name="should render all disclaimers when show is true or undefined" time="0.021">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should render FAQ with all entries" time="0.046">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should filter FAQ by tag" time="0.012">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should render custom FAQ title" time="0.015">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Footer Disclaimer Integration" name="should render footer disclaimer text" time="0.003">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Visual Hierarchy" name="should render disclaimers in correct order: forecasts, data, confidence, external, methodology" time="0.027">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Visual Hierarchy" name="should apply correct color hierarchy: blue (info), yellow (caution), gray (muted)" time="0.017">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Accessibility Integration" name="should have proper ARIA structure for all disclaimers" time="0.01">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Accessibility Integration" name="should maintain accessibility in FAQ component" time="0.217">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when disclaimers array is empty" time="0.006">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when FAQ array is empty" time="0.002">
+    </testcase>
+    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when all disclaimers have show=false" time="0.007">
+    </testcase>
+  </testsuite>
+  <testsuite name="CSV Processing" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:33" time="3.727" tests="30">
+    <testcase classname="CSV Processing" name="should parse valid CSV data correctly" time="0.031">
+    </testcase>
+    <testcase classname="CSV Processing" name="should detect missing required columns" time="0.006">
+    </testcase>
+    <testcase classname="CSV Processing" name="should handle malformed CSV data" time="0.01">
+    </testcase>
+    <testcase classname="CSV Processing" name="should validate numeric data types" time="0.001">
+    </testcase>
+    <testcase classname="API Integration" name="should format API request correctly" time="0.009">
+    </testcase>
+    <testcase classname="API Integration" name="should handle successful API response" time="0.008">
+    </testcase>
+    <testcase classname="API Integration" name="should handle API errors gracefully" time="0.003">
+    </testcase>
+    <testcase classname="API Integration" name="should handle network timeouts" time="0.182">
+    </testcase>
+    <testcase classname="Report Display Components" name="should render report data correctly" time="0.131">
+    </testcase>
+    <testcase classname="Report Display Components" name="should handle missing data gracefully" time="0.024">
+    </testcase>
+    <testcase classname="Report Display Components" name="should display percentage changes correctly" time="0">
+    </testcase>
+    <testcase classname="Error Handling" name="should display user-friendly error messages" time="0.002">
+    </testcase>
+    <testcase classname="Error Handling" name="should validate file types before upload" time="0.006">
+    </testcase>
+    <testcase classname="User Experience" name="should show loading states during processing" time="0.017">
+    </testcase>
+    <testcase classname="User Experience" name="should validate form inputs before submission" time="0.005">
+    </testcase>
+    <testcase classname="User Experience" name="should provide progress feedback during upload" time="0.073">
+    </testcase>
+    <testcase classname="Data Formatting" name="should format currency values correctly" time="0.073">
+    </testcase>
+    <testcase classname="Data Formatting" name="should format percentage values correctly" time="0.001">
+    </testcase>
+    <testcase classname="Data Formatting" name="should format percentage changes with proper signs" time="0.001">
+    </testcase>
+    <testcase classname="Data Formatting" name="should handle large numbers with appropriate formatting" time="0">
+    </testcase>
+    <testcase classname="Report Validation" name="should validate report data structure" time="0">
+    </testcase>
+    <testcase classname="Report Validation" name="should validate metric data types" time="0.004">
+    </testcase>
+    <testcase classname="Chart Data Processing" name="should process chart data for visualization" time="0.003">
+    </testcase>
+    <testcase classname="Chart Data Processing" name="should handle chart data with missing values" time="0.006">
+    </testcase>
+    <testcase classname="Accessibility" name="should have proper ARIA labels for form elements" time="0.036">
+    </testcase>
+    <testcase classname="Accessibility" name="should have proper heading hierarchy" time="0.183">
+    </testcase>
+    <testcase classname="Performance Optimization" name="should memoize expensive calculations" time="0.001">
+    </testcase>
+    <testcase classname="Performance Optimization" name="should debounce user input" time="0.357">
+    </testcase>
+    <testcase classname="Integration with Backend" name="should construct proper API requests" time="0.002">
+    </testcase>
+    <testcase classname="Integration with Backend" name="should handle different response formats" time="0.017">
+    </testcase>
+  </testsuite>
+  <testsuite name="DisclaimerCallout Component" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:36" time="1.012" tests="30">
+    <testcase classname="DisclaimerCallout Component › Basic Rendering" name="should render disclaimer with title and body" time="0.033">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Basic Rendering" name="should not render when show is false" time="0.007">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Basic Rendering" name="should render when show is undefined (defaults to true)" time="0.006">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Basic Rendering" name="should render when show is explicitly true" time="0.02">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Style Variants" name="should apply info styling for info style" time="0.026">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Style Variants" name="should apply caution styling for caution style" time="0.003">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Style Variants" name="should apply muted styling for muted style" time="0.002">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Style Variants" name="should default to info styling for invalid style" time="0.026">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Icons" name="should display info icon for info style" time="0.01">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Icons" name="should display warning icon for caution style" time="0.011">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Icons" name="should display clipboard icon for muted style" time="0.01">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Icons" name="should hide icon from screen readers with aria-hidden" time="0.008">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have role=&quot;alert&quot; for screen readers" time="0.01">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have aria-labelledby pointing to title" time="0.015">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have title with matching id for aria-labelledby" time="0.006">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have semantic HTML structure" time="0.006">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have proper text hierarchy" time="0.012">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Content Display" name="should display long body text correctly" time="0.014">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Content Display" name="should handle special characters in title" time="0.02">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Content Display" name="should handle special characters in body" time="0.01">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should have border-left-4 for visual emphasis" time="0.006">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should have padding for readability" time="0.007">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should have margin bottom for spacing" time="0.013">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should have rounded corners" time="0.005">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should use flex layout for icon and content" time="0.016">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Edge Cases" name="should handle empty title gracefully" time="0.013">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Edge Cases" name="should handle empty body gracefully" time="0.002">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Edge Cases" name="should handle missing style gracefully" time="0.013">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Multiple Instances" name="should render multiple disclaimers independently" time="0.021">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Multiple Instances" name="should maintain unique IDs for aria-labelledby" time="0.004">
+    </testcase>
+  </testsuite>
+  <testsuite name="assessReliability" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:35" time="1.544" tests="27">
+    <testcase classname="assessReliability › LOW_CLICKS warning" name="should trigger LOW_CLICKS warning when clicks &lt; minClicks" time="0.066">
+    </testcase>
+    <testcase classname="assessReliability › LOW_CLICKS warning" name="should NOT trigger LOW_CLICKS when clicks &gt;= minClicks" time="0.003">
+    </testcase>
+    <testcase classname="assessReliability › LOW_CLICKS warning" name="should include minSampleNote for CVR when clicks are low" time="0.053">
+    </testcase>
+    <testcase classname="assessReliability › LOW_CONVERSIONS warning" name="should trigger LOW_CONVERSIONS when conversions &lt; minConversions" time="0.013">
+    </testcase>
+    <testcase classname="assessReliability › LOW_CONVERSIONS warning" name="should NOT trigger LOW_CONVERSIONS when conversions &gt;= minConversions" time="0.014">
+    </testcase>
+    <testcase classname="assessReliability › NO_LEADS warning" name="should trigger NO_LEADS critical warning when leads === 0" time="0.041">
+    </testcase>
+    <testcase classname="assessReliability › NO_LEADS warning" name="should NOT trigger NO_LEADS when leads &gt; 0" time="0">
+    </testcase>
+    <testcase classname="assessReliability › SHORT_WINDOW warning" name="should trigger SHORT_WINDOW info warning when lookback &lt; minWindowDays" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › SHORT_WINDOW warning" name="should NOT trigger SHORT_WINDOW when lookback &gt;= minWindowDays" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › DATA_GAP warning" name="should trigger DATA_GAP warning when missing &gt; 1 day" time="0.002">
+    </testcase>
+    <testcase classname="assessReliability › DATA_GAP warning" name="should NOT trigger DATA_GAP when data is continuous" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › OUTLIER_VARIANCE warning" name="should trigger OUTLIER_VARIANCE for CTR when unusual variance detected" time="0.002">
+    </testcase>
+    <testcase classname="assessReliability › OUTLIER_VARIANCE warning" name="should trigger OUTLIER_VARIANCE for CVR when unusual variance detected" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › EXTERNAL_EVENT warning" name="should trigger EXTERNAL_EVENT info warning when external events present" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › EXTERNAL_EVENT warning" name="should NOT trigger EXTERNAL_EVENT when no external events" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › TRACKING_SUSPECT warning" name="should trigger TRACKING_SUSPECT critical warning when tracking issues detected" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › TRACKING_SUSPECT warning" name="should NOT trigger TRACKING_SUSPECT when no tracking issues" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Multiple warnings" name="should combine multiple reliability issues correctly" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Multiple warnings" name="should deduplicate warnings correctly" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Reliability isReliable flag" name="should mark metrics as reliable when no warnings" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Reliability isReliable flag" name="should mark metrics as unreliable when warnings present" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Custom reliability config" name="should respect custom minClicks threshold" time="0">
+    </testcase>
+    <testcase classname="assessReliability › Custom reliability config" name="should respect custom minConversions threshold" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Custom reliability config" name="should respect custom minWindowDays threshold" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Edge cases" name="should handle empty daily data gracefully" time="0">
+    </testcase>
+    <testcase classname="assessReliability › Edge cases" name="should handle zero values in totals" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Edge cases" name="should handle undefined external events" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="API /generate-pdf-report" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:36" time="1.39" tests="3">
+    <testcase classname="API /generate-pdf-report" name="returns base64 PDF when valid report is provided" time="0.271">
+    </testcase>
+    <testcase classname="API /generate-pdf-report" name="rejects requests without report payload" time="0.001">
+    </testcase>
+    <testcase classname="API /generate-pdf-report" name="rejects requests without authentication" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="Upload redirect page" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:35" time="1.618" tests="2">
+    <testcase classname="Upload redirect page" name="informs the user about the unified homepage" time="0.271">
+    </testcase>
+    <testcase classname="Upload redirect page" name="triggers a redirect to the homepage" time="0.039">
+    </testcase>
+  </testsuite>
+  <testsuite name="API /sample-report" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:35" time="2.436" tests="4">
+    <testcase classname="API /sample-report" name="returns deterministic sample report JSON" time="0.004">
+    </testcase>
+    <testcase classname="API /sample-report.pdf" name="returns sample PDF buffer via API" time="0.489">
+    </testcase>
+    <testcase classname="API /sample-report.pdf" name="generates a non-empty sample PDF buffer" time="0.061">
+    </testcase>
+    <testcase classname="API /sample-report.xlsx" name="returns sample Excel buffer via API" time="0.006">
+    </testcase>
+  </testsuite>
+  <testsuite name="Accuracy Metrics Computation" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:37" time="0.378" tests="46">
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should compute MAPE correctly for perfect forecast" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should compute MAPE correctly with errors" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should handle near-zero actuals with epsilon" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should winsorize extreme errors at 200%" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should return null for invalid inputs" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should compute sMAPE correctly for perfect forecast" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should compute sMAPE correctly with errors" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should be more stable than MAPE near zero" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should compute pinball loss for median (q=0.5)" time="0.008">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should penalize under-forecasting more for P10 (q=0.1)" time="0.012">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should throw error for invalid quantile" time="0.102">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 1.0 for perfect coverage" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 0.5 for 50% coverage" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 0.0 for no coverage" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeAllMetrics" name="should compute all metrics together" time="0.005">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeAllMetrics" name="should handle missing quantiles gracefully" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › winsorize" name="should cap extreme values at percentiles" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › median" name="should compute median for odd-length array" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › median" name="should compute median for even-length array" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › median" name="should return null for empty array" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeRollingStats" name="should compute rolling statistics" time="0.003">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeRollingStats" name="should use last N samples when window exceeds array length" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should not penalize with perfect accuracy" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should apply penalty for poor accuracy" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should cap confidence at 60 when reliability warnings present" time="0.016">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should not cap if base score already below 60" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should return baseScore unchanged with no accuracy data" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should throw error for invalid baseScore" time="0.007">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should apply max 60% reduction" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should explain reliability capping" time="0.002">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should explain accuracy-based adjustment" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should return null for no adjustment" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;high&quot; for score &gt;= 70" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;medium&quot; for score 40-69" time="0.002">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;low&quot; for score &lt; 40" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › formatConfidence" name="should format confidence with badge" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should compute summary from completed samples" time="0.003">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should exclude pending samples" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should return null for insufficient samples (&lt; 4)" time="0">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should apply winsorization to prevent outliers" time="0.003">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › generateSampleId" name="should generate unique IDs" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › generateSampleId" name="should include all components" time="0.003">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should validate valid sample" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject invalid metric" time="0.001">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject invalid horizonDays" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject missing required fields" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="ingestForecastReport" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:36" time="1.736" tests="1">
+    <testcase classname="ingestForecastReport" name="runs merge, dq rules, matview refresh, and logs jobs" time="0.036">
+    </testcase>
+  </testsuite>
+  <testsuite name="CSV Export with Reliability Features" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:37" time="0.462" tests="14">
+    <testcase classname="CSV Export with Reliability Features › buildMetaRows with reliability config" name="should include reliability config columns in meta CSV" time="0.004">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildMetaRows with reliability config" name="should handle missing reliability config gracefully" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should include reliability columns in KPI CSV" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability flag as true/false string" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability codes and levels with pipe delimiter" time="0.004">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability minSampleNote" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should handle metrics without reliability data" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should include reliability columns in forecast CSV" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should export forecast reliability data correctly" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should handle forecasts without reliability data" time="0.008">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › All reliability warning codes in CSV" name="should handle all 8 reliability warning codes" time="0.003">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › CSV formatting with special characters" name="should properly escape reliability messages with special characters" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › CSV formatting with special characters" name="should properly escape pipe characters if present" time="0.005">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › Integration tests" name="should export complete report with all reliability features" time="0.029">
+    </testcase>
+  </testsuite>
+  <testsuite name="QualityFlags Component" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:36" time="1.34" tests="21">
+    <testcase classname="QualityFlags Component" name="renders nothing when flags array is empty" time="0.009">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders nothing when flags is undefined" time="0.002">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders data quality flags header" time="0.006">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders all flag entries" time="0.011">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="displays correct severity badges" time="0.027">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="applies correct severity styling - block" time="0.015">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="applies correct severity styling - warn" time="0.017">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="applies correct severity styling - info" time="0.005">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="displays scope information" time="0.019">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="displays metric when provided" time="0.019">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="does not display metric when not provided" time="0.014">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="has data-pdf-exclude attribute on container" time="0.018">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders flags in the order provided" time="0.009">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="handles unknown severity level gracefully" time="0.005">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="applies default styling for unknown severity" time="0.016">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="handles null metric gracefully" time="0.013">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders multiple flags with same severity" time="0.031">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="uses red background for flag containers with block severity" time="0.032">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="displays full reason text" time="0.021">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders with proper accessibility structure" time="0.131">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="handles empty reason string" time="0.019">
+    </testcase>
+  </testsuite>
+  <testsuite name="API /generate-report-xlsx" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:37" time="0.528" tests="3">
+    <testcase classname="API /generate-report-xlsx" name="returns Excel buffer for valid report payload" time="0.066">
+    </testcase>
+    <testcase classname="API /generate-report-xlsx" name="rejects requests without report payload" time="0.016">
+    </testcase>
+    <testcase classname="API /generate-report-xlsx" name="rejects requests without authentication" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="SalesFAQ Component" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:33" time="5.17" tests="42">
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should render FAQ component with title" time="0.128">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should render custom title when provided" time="0.008">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should render all FAQ questions" time="0.01">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should not render when FAQ array is empty" time="0.005">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should render when FAQ array has one item" time="0.006">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should start with all FAQs collapsed" time="0.005">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should expand FAQ when question is clicked" time="0.299">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should collapse FAQ when clicked again" time="0.2">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should allow multiple FAQs to be expanded simultaneously" time="0.227">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should toggle individual FAQs independently" time="0.289">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should show all FAQs when no filterTag provided" time="0.029">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should filter FAQs by forecast tag" time="0.019">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should filter FAQs by tracking tag" time="0.009">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should filter FAQs by confidence tag" time="0.008">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should filter FAQs by method tag" time="0.007">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should not render when filter results in empty list" time="0.001">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should display tags for all FAQs" time="0.013">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should apply correct color for forecast tag" time="0.006">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should apply correct color for tracking tag" time="0.01">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should apply correct color for confidence tag" time="0.008">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should apply correct color for method tag" time="0.004">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have button elements for questions" time="0.088">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have aria-expanded attribute on buttons" time="0.168">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should update aria-expanded when FAQ is expanded" time="0.049">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have aria-controls linking to answer" time="0.171">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have role=&quot;region&quot; on answer sections" time="0.183">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have focus styles on buttons" time="0.22">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should render static version with all FAQs expanded" time="0.031">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should not have interactive buttons in static version" time="0.033">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should render custom title in static version" time="0.104">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should filter FAQs in static version" time="0.021">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should not render static version when FAQ list is empty" time="0.011">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should display tags in static version" time="0.054">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Edge Cases" name="should handle FAQs without tags" time="0.04">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Edge Cases" name="should handle very long questions" time="0.029">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Edge Cases" name="should handle very long answers" time="0.093">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Edge Cases" name="should handle special characters in questions" time="0.011">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should have proper spacing between FAQ items" time="0.046">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should have hover effects on FAQ cards" time="0.014">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should have rounded corners on FAQ cards" time="0.011">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should have expand/collapse arrow icon" time="0.024">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should rotate arrow when FAQ is expanded" time="0.218">
+    </testcase>
+  </testsuite>
+  <testsuite name="Postgres performance pack" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.453" tests="1">
+    <testcase classname="Postgres performance pack" name="skips because TEST_DATABASE_URL is not set" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="maintenance forecast accuracy endpoint" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.435" tests="2">
+    <testcase classname="maintenance forecast accuracy endpoint" name="rejects unauthorized requests" time="0.011">
+    </testcase>
+    <testcase classname="maintenance forecast accuracy endpoint" name="runs accuracy job and records success" time="0.011">
+    </testcase>
+  </testsuite>
+  <testsuite name="pdf-layout helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:37" time="1.415" tests="4">
+    <testcase classname="pdf-layout helpers" name="draws header band without throwing" time="0.119">
+    </testcase>
+    <testcase classname="pdf-layout helpers" name="applies footer across pages" time="0.008">
+    </testcase>
+    <testcase classname="pdf-layout helpers" name="renders tables with automatic pagination" time="0.042">
+    </testcase>
+    <testcase classname="pdf-layout helpers" name="renders bullet lists with wrapping" time="0.008">
+    </testcase>
+  </testsuite>
+  <testsuite name="PDFGenerator" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:37" time="1.313" tests="1">
+    <testcase classname="PDFGenerator" name="calls onGenerate when the button is clicked" time="0.257">
+    </testcase>
+  </testsuite>
+  <testsuite name="jobs/recent API" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.217" tests="2">
+    <testcase classname="jobs/recent API" name="rejects non-GET requests" time="0.001">
+    </testcase>
+    <testcase classname="jobs/recent API" name="returns serialized jobs" time="0.006">
+    </testcase>
+  </testsuite>
+  <testsuite name="reports history API" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.647" tests="1">
+    <testcase classname="reports history API" name="returns serialized history with external runs" time="0.006">
+    </testcase>
+  </testsuite>
+  <testsuite name="maintenance refresh endpoint" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.632" tests="3">
+    <testcase classname="maintenance refresh endpoint" name="rejects non-POST methods" time="0.017">
+    </testcase>
+    <testcase classname="maintenance refresh endpoint" name="rejects unauthorized requests" time="0.006">
+    </testcase>
+    <testcase classname="maintenance refresh endpoint" name="executes refresh and logs job" time="0.007">
+    </testcase>
+  </testsuite>
+  <testsuite name="Email Utility Functions" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.397" tests="33">
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles array of string insights" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles array of object insights" time="0">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles single string insight" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="removes various markdown header formats" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles null and undefined inputs" time="0.004">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="filters out empty insights" time="0">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles mixed case variations" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatRecommendations" name="removes strategic recommendations headers" time="0.006">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatRecommendations" name="handles singular and plural forms" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats currency metrics correctly" time="0.004">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats percentage metrics correctly" time="0.009">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats regular numbers correctly" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="handles non-number values" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="handles NaN and Infinity" time="0">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles pre-formatted percentage strings" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles numeric change values" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="calculates percentage change from current and previous values" time="0.005">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles division by zero cases" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles string values with currency and percentage symbols" time="0.003">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles NaN and invalid values gracefully" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles edge cases with very small and large numbers" time="0">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles malformed percentage strings" time="0.035">
+    </testcase>
+    <testcase classname="Email Utility Functions › Color Determination for Changes" name="returns green for positive changes" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Color Determination for Changes" name="returns red for negative changes" time="0.005">
+    </testcase>
+    <testcase classname="Email Utility Functions › Color Determination for Changes" name="handles edge cases" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="validates email format" time="0.003">
+    </testcase>
+    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="sanitizes client names for report IDs" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="handles missing or invalid data gracefully" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="generates safe HTML without XSS vulnerabilities" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="generates proper date formatting" time="0.017">
+    </testcase>
+    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="creates unique report IDs" time="0.01">
+    </testcase>
+    <testcase classname="Email Utility Functions › Error Handling and Edge Cases" name="handles circular references in report data" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Error Handling and Edge Cases" name="handles undefined metrics gracefully" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="PDFGenerator helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.897" tests="7">
+    <testcase classname="PDFGenerator helpers › sanitizeFilePart" name="lowercases and trims non-alphanumeric characters" time="0.003">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › sanitizeFilePart" name="collapses repeated separators and trims edges" time="0.001">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › sanitizeFilePart" name="limits the slug length to 60 characters" time="0.009">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › sanitizeFilePart" name="returns empty string when value is missing" time="0.002">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › getDownloadFileName" name="builds filename using client slug and current period date" time="0.001">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › getDownloadFileName" name="falls back to period label when current date missing" time="0.01">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › getDownloadFileName" name="falls back to generated slug when client slug provided" time="0.005">
+    </testcase>
+  </testsuite>
+  <testsuite name="Logger" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="1.204" tests="19">
+    <testcase classname="Logger › Basic logging" name="logs debug messages with metadata" time="0.021">
+    </testcase>
+    <testcase classname="Logger › Basic logging" name="logs info messages" time="0.003">
+    </testcase>
+    <testcase classname="Logger › Basic logging" name="logs warnings" time="0.008">
+    </testcase>
+    <testcase classname="Logger › Basic logging" name="logs errors with stack trace" time="0.148">
+    </testcase>
+    <testcase classname="Logger › Basic logging" name="logs fatal messages" time="0.026">
+    </testcase>
+    <testcase classname="Logger › Context management" name="merges contextual information" time="0.005">
+    </testcase>
+    <testcase classname="Logger › Context management" name="adds custom tags" time="0.012">
+    </testcase>
+    <testcase classname="Logger › Email logging helpers" name="logs successful email sends" time="0.008">
+    </testcase>
+    <testcase classname="Logger › Email logging helpers" name="logs email failures with error context" time="0.053">
+    </testcase>
+    <testcase classname="Logger › PDF logging helpers" name="logs successful PDF generation" time="0.003">
+    </testcase>
+    <testcase classname="Logger › PDF logging helpers" name="logs PDF failures" time="0.007">
+    </testcase>
+    <testcase classname="Logger › Data processing logging" name="logs data processing errors with snapshot" time="0.006">
+    </testcase>
+    <testcase classname="Logger › Performance logging" name="logs performance warnings with slowdown metrics" time="0.004">
+    </testcase>
+    <testcase classname="Logger › Log level handling" name="respects LOG_LEVEL threshold" time="0.004">
+    </testcase>
+    <testcase classname="Logger › Log level handling" name="defaults to INFO level when LOG_LEVEL unset" time="0.001">
+    </testcase>
+    <testcase classname="Logger › Environment-specific behaviour" name="produces structured JSON in production" time="0.001">
+    </testcase>
+    <testcase classname="Logger › Environment-specific behaviour" name="outputs colored logs in development" time="0.001">
+    </testcase>
+    <testcase classname="Logger › Error edge cases" name="handles errors without stack traces" time="0.004">
+    </testcase>
+    <testcase classname="Logger › Error edge cases" name="handles null or undefined errors gracefully" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="lib/copy.ts - Centralized Messaging" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.8" tests="38">
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should export all required disclaimer types" time="0.006">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for forecasts_are_projections" time="0.003">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for data_readiness_gathering" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for data_readiness_limited" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for confidence_adjusts" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for external_factors" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for methodology_summary" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have concise copy (≤ 200 chars for body)" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should not contain contractions that break build" time="0.01">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should export an array of FAQ items" time="0.051">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should have at least 6 FAQ entries" time="0.003">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should have valid structure for all FAQ items" time="0.006">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should use valid tag types" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should cover common sales objections" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should have direct, actionable answers" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should not contain contractions that break build" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › FOOTER_DISCLAIMER constant" name="should export a non-empty string" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › FOOTER_DISCLAIMER constant" name="should contain legal/governance language" time="0.002">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › FOOTER_DISCLAIMER constant" name="should be concise (≤ 150 chars)" time="0.005">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › getReadinessDisclaimer() helper" name="should return gathering disclaimer for &quot;gathering&quot; state" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › getReadinessDisclaimer() helper" name="should return limited disclaimer for &quot;limited&quot; state" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › getReadinessDisclaimer() helper" name="should return consistent structure" time="0.002">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › getReadinessDisclaimer() helper" name="should return different body text for different states" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should format accuracy chip with all parameters" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle single digit weeks" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle double digit weeks" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should round sMAPE to whole number" time="0.007">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should format coverage to 2 decimal places" time="0.01">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle zero values gracefully" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle high accuracy values" time="0.004">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle low accuracy values" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Type Definitions" name="should export DisclaimerContent type" time="0.002">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Type Definitions" name="should export FAQItem type" time="0.051">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Type Definitions" name="should enforce valid style values in DisclaimerContent" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Type Definitions" name="should enforce valid tag values in FAQItem" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Content Quality" name="should have no typos in common words" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Content Quality" name="should use professional language" time="0.008">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Content Quality" name="should maintain consistent terminology" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="ServerPerformanceMonitor" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.866" tests="4">
+    <testcase classname="ServerPerformanceMonitor" name="tracks request performance and flags budget violations" time="0.019">
+    </testcase>
+    <testcase classname="ServerPerformanceMonitor" name="reports health issues when budgets are breached" time="0.004">
+    </testcase>
+    <testcase classname="ServerPerformanceMonitor" name="returns null when completing unknown requests" time="0.005">
+    </testcase>
+    <testcase classname="ServerPerformanceMonitor" name="honours API performance budgets" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="ForecastingService" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:38" time="0.869" tests="5">
+    <testcase classname="ForecastingService" name="returns structured forecast data for populated series" time="0.077">
+    </testcase>
+    <testcase classname="ForecastingService" name="handles empty datasets gracefully" time="0.002">
+    </testcase>
+    <testcase classname="ForecastingService" name="falls back to default benchmarks for unknown industries" time="0.015">
+    </testcase>
+    <testcase classname="ForecastingService" name="produces non-negative projections for metrics that should not be negative" time="0.037">
+    </testcase>
+    <testcase classname="ForecastingService" name="calculates quantiles and backtest metrics for each projection" time="0.013">
+    </testcase>
+  </testsuite>
+  <testsuite name="computeConfidence" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:39" time="0.964" tests="2">
+    <testcase classname="computeConfidence" name="returns higher adjusted confidence when metrics are healthy" time="0.002">
+    </testcase>
+    <testcase classname="computeConfidence" name="penalizes low clicks and data quality flags" time="0.003">
+    </testcase>
+  </testsuite>
+  <testsuite name="adaptReportToV2" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:39" time="0.811" tests="17">
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should adapt a minimal report correctly" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should handle camelCase and snake_case field names" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should generate client_slug from client_name" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map metric_reliability to individual metrics" time="0.004">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should handle nested reliability object structure" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map globalWarnings correctly" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map global_warnings with snake_case" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map reliabilityConfig correctly" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map reliability_config with snake_case" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Comprehensive reliability integration" name="should handle complete reliability data structure" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Comprehensive reliability integration" name="should handle all reliability warning codes" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Confidence and methodology integration" name="should preserve confidence data with reliability" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Forecasting integration with reliability" name="should include reliability data in forecast DTOs" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle empty high_level array" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle missing metric_reliability" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle undefined globalWarnings" time="0">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle undefined reliabilityConfig" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="PDF Generation Integration" errors="0" failures="13" skipped="0" timestamp="2025-10-18T04:16:33" time="6.74" tests="14">
+    <testcase classname="PDF Generation Integration › Complete PDF Generation Flow" name="renders the download button" time="1.789">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+
+Ignored nodes: comments, script, style
+&lt;html&gt;
+  &lt;head /&gt;
+  &lt;body&gt;
+    &lt;div&gt;
+      &lt;button
+        class=&quot;flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 &quot;
+        data-pdf-exclude=&quot;true&quot;
+      &gt;
+        📄 Download PDF
+      &lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+    at toHaveBeenCalled (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:167:40)
+    at runWithExpensiveErrorDiagnosticsDisabled (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/dom/dist/config.js:47:12)
+    at checkCallback (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/dom/dist/wait-for.js:124:77)
+    at checkRealTimersCallback (/home/sparkstyler/dev/benchbot/frontend/node_modules/@testing-library/dom/dist/wait-for.js:118:16)
+    at Timeout.task [as _onTimeout] (/home/sparkstyler/dev/benchbot/frontend/node_modules/jsdom/lib/jsdom/browser/Window.js:520:19)
+    at listOnTimeout (node:internal/timers:588:17)
+    at processTimers (node:internal/timers:523:7)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Complete PDF Generation Flow" name="handles multi-page content with proper formatting" time="0.106">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.toHaveBeenCalled (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:184:41)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at listOnTimeout (node:internal/timers:549:9)
+    at processTimers (node:internal/timers:523:7)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Complete PDF Generation Flow" name="integrates security sanitization throughout PDF generation" time="0.128">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.toHaveBeenCalled (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:219:38)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Forecasting Data Integration" name="renders complete forecasting section with all subsections" time="0.05">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+Expected: StringContaining &quot;🔮 Forecasting Insights&quot;, Any&lt;Number&gt;, Any&lt;Number&gt;
+
+Number of calls: 0
+    at Object.toHaveBeenCalledWith (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:236:38)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Forecasting Data Integration" name="processes forecast insights with regex parsing safely" time="0.047">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.toHaveBeenCalled (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:297:38)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Forecasting Data Integration" name="handles industry benchmarks with performance tiers" time="0.094">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+Expected: StringContaining &quot;above_average&quot;, Any&lt;Number&gt;, Any&lt;Number&gt;
+
+Number of calls: 0
+    at Object.toHaveBeenCalledWith (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:319:38)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Visual Design Integration" name="applies consistent color scheme throughout document" time="0.054">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+Expected: 79, 70, 229
+
+Number of calls: 0
+    at Object.toHaveBeenCalledWith (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:345:46)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at listOnTimeout (node:internal/timers:549:9)
+    at processTimers (node:internal/timers:523:7)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Visual Design Integration" name="formats currency and percentage values correctly" time="0.061">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+Expected: StringContaining &quot;$15,000.00&quot;, Any&lt;Number&gt;, Any&lt;Number&gt;
+
+Number of calls: 0
+    at Object.toHaveBeenCalledWith (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:364:38)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Visual Design Integration" name="creates proper confidence level badges" time="0.135">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+Expected: 220, 252, 231
+
+Number of calls: 0
+    at Object.toHaveBeenCalledWith (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:395:46)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Performance and Reliability" name="handles large datasets efficiently" time="0.255">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.toHaveBeenCalled (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:439:38)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Performance and Reliability" name="maintains memory efficiency during generation" time="0.298">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.toHaveBeenCalled (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:451:40)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at listOnTimeout (node:internal/timers:549:9)
+    at processTimers (node:internal/timers:523:7)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Error Recovery and Edge Cases" name="handles incomplete report data gracefully" time="0.086">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.toHaveBeenCalled (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:487:38)</failure>
+    </testcase>
+    <testcase classname="PDF Generation Integration › Error Recovery and Edge Cases" name="recovers from PDF library errors" time="0.167">
+    </testcase>
+    <testcase classname="PDF Generation Integration › Data Validation Integration" name="validates and sanitizes all numeric inputs" time="0.065">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.toHaveBeenCalled (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/pdf-generation.test.ts:533:38)</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="buildDisclaimers() - Server-Side Conditional Logic" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:39" time="0.399" tests="35">
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Forecasting Disclaimer" name="should include forecasts disclaimer when forecasting enabled" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Forecasting Disclaimer" name="should NOT include forecasts disclaimer when forecasting disabled" time="0.007">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Forecasting Disclaimer" name="should NOT include forecasts disclaimer when forecasting undefined" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should include data readiness disclaimer when state is &quot;gathering&quot;" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should include data readiness disclaimer when state is &quot;limited&quot;" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should NOT include data readiness disclaimer when state is &quot;ready&quot;" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should NOT include data readiness disclaimer when state is undefined" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should use different body text for gathering vs limited" time="0.015">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Confidence Adjustment Disclaimer" name="should include confidence disclaimer when accuracy data exists" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Confidence Adjustment Disclaimer" name="should NOT include confidence disclaimer when accuracy data is false" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Confidence Adjustment Disclaimer" name="should NOT include confidence disclaimer when accuracy data is undefined" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › External Factors Disclaimer" name="should include external factors disclaimer when events detected" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › External Factors Disclaimer" name="should include external factors disclaimer with single event" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › External Factors Disclaimer" name="should NOT include external factors disclaimer when no events" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › External Factors Disclaimer" name="should NOT include external factors disclaimer when events undefined" time="0.006">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Methodology Summary Disclaimer" name="should ALWAYS include methodology summary" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Methodology Summary Disclaimer" name="should include methodology even with all other disclaimers" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Methodology Summary Disclaimer" name="should include methodology with no other disclaimers" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return only methodology for minimal report (no forecasting, ready data)" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return all disclaimers for full report" time="0.003">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return correct combination for forecasting only" time="0.002">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return correct combination for data issues only" time="0.004">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return correct combination for forecasting with accuracy" time="0.002">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Structure and Properties" name="should return disclaimers with all required properties" time="0.01">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Structure and Properties" name="should return disclaimers with non-empty strings" time="0.003">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Structure and Properties" name="should use valid style types" time="0.002">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Structure and Properties" name="should set show flag to true for all included disclaimers" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Edge Cases" name="should handle all undefined parameters gracefully" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Edge Cases" name="should handle empty external events array" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Edge Cases" name="should return array (not null or undefined)" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Edge Cases" name="should maintain disclaimer order: forecasts, readiness, confidence, external, methodology" time="0.002">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Content Validation" name="should use content from centralized copy.ts" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Content Validation" name="should use getReadinessDisclaimer helper for data readiness states" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Consistency with SALES_FAQ" name="should export SALES_FAQ constant for use in reports" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Consistency with SALES_FAQ" name="should have FAQ entries with matching tags to disclaimer themes" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="API /generate-report-csv" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:39" time="0.737" tests="3">
+    <testcase classname="API /generate-report-csv" name="returns a base64-encoded ZIP when report is provided" time="0.019">
+    </testcase>
+    <testcase classname="API /generate-report-csv" name="rejects requests without a report payload" time="0.004">
+    </testcase>
+    <testcase classname="API /generate-report-csv" name="rejects requests without authentication" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="job-ledger helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:39" time="0.479" tests="3">
+    <testcase classname="job-ledger helpers" name="creates a job and returns normalized record" time="0.011">
+    </testcase>
+    <testcase classname="job-ledger helpers" name="updates status with optional error payload" time="0.007">
+    </testcase>
+    <testcase classname="job-ledger helpers" name="lists recent jobs with default limit" time="0.005">
+    </testcase>
+  </testsuite>
+  <testsuite name="org-settings helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-18T04:16:39" time="0.474" tests="4">
+    <testcase classname="org-settings helpers" name="inserts a data quality flag" time="0.003">
+    </testcase>
+    <testcase classname="org-settings helpers" name="upserts an attribution rule" time="0.002">
+    </testcase>
+    <testcase classname="org-settings helpers" name="upserts FX rates" time="0">
+    </testcase>
+    <testcase classname="org-settings helpers" name="logs cost adjustments" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="Production Health Tests" errors="0" failures="3" skipped="0" timestamp="2025-10-18T04:16:33" time="35.471" tests="18">
+    <testcase classname="Production Health Tests › Health Endpoint Validation" name="health endpoint returns valid structure" time="0.101">
+    </testcase>
+    <testcase classname="Production Health Tests › Health Endpoint Validation" name="health endpoint response time is acceptable" time="1.052">
+    </testcase>
+    <testcase classname="Production Health Tests › Health Endpoint Validation" name="health status accurately reflects system state" time="0.001">
+    </testcase>
+    <testcase classname="Production Health Tests › Health Endpoint Validation" name="health endpoint is idempotent" time="0.108">
+    </testcase>
+    <testcase classname="Production Health Tests › Service Dependencies Health" name="critical services are properly monitored" time="0.007">
+    </testcase>
+    <testcase classname="Production Health Tests › Service Dependencies Health" name="service configuration impacts overall health" time="0.001">
+    </testcase>
+    <testcase classname="Production Health Tests › Diagnostics Endpoint Health" name="diagnostics endpoint accessibility" time="0.012">
+      <failure>Error: expect(received).toHaveProperty(path)
+
+Expected path: &quot;performance&quot;
+Received path: []
+
+Received value: {&quot;memory&quot;: {&quot;percent&quot;: 10, &quot;total&quot;: 1000, &quot;used&quot;: 100}, &quot;ok&quot;: true, &quot;services&quot;: {&quot;openai&quot;: &quot;configured&quot;, &quot;resend&quot;: &quot;configured&quot;}, &quot;status&quot;: &quot;healthy&quot;, &quot;timestamp&quot;: &quot;2025-10-18T04:16:38.231Z&quot;, &quot;uptime&quot;: 12345}
+    at Object.toHaveProperty (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/health/system-health.test.ts:198:22)</failure>
+    </testcase>
+    <testcase classname="Production Health Tests › Diagnostics Endpoint Health" name="diagnostics with authentication" time="0.054">
+      <failure>Error: expect(received).toMatchObject(expected)
+
+- Expected  - 13
++ Received  +  0
+
+  Object {
+-   &quot;configuration&quot;: ObjectContaining {
+-     &quot;hasOpenAI&quot;: Any&lt;Boolean&gt;,
+-     &quot;hasResend&quot;: Any&lt;Boolean&gt;,
+-   },
+-   &quot;environment&quot;: ObjectContaining {
+-     &quot;nodeVersion&quot;: Any&lt;String&gt;,
+-     &quot;platform&quot;: Any&lt;String&gt;,
+-   },
+    &quot;memory&quot;: ObjectContaining {
+      &quot;percent&quot;: Any&lt;Number&gt;,
+      &quot;total&quot;: Any&lt;Number&gt;,
+      &quot;used&quot;: Any&lt;Number&gt;,
+-   },
+-   &quot;performance&quot;: ObjectContaining {
+-     &quot;errorRate&quot;: Any&lt;Number&gt;,
+-     &quot;requestCount&quot;: Any&lt;Number&gt;,
+-     &quot;successRate&quot;: Any&lt;Number&gt;,
+    },
+    &quot;status&quot;: StringMatching /healthy|degraded|critical/,
+    &quot;timestamp&quot;: Any&lt;String&gt;,
+    &quot;uptime&quot;: Any&lt;Number&gt;,
+  }
+    at Object.toMatchObject (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/health/system-health.test.ts:224:24)</failure>
+    </testcase>
+    <testcase classname="Production Health Tests › Memory Management Health" name="memory usage is stable over time" time="25.035">
+    </testcase>
+    <testcase classname="Production Health Tests › Memory Management Health" name="memory metrics are reasonable" time="0.008">
+    </testcase>
+    <testcase classname="Production Health Tests › Uptime and Stability" name="system uptime indicates stability" time="0.004">
+    </testcase>
+    <testcase classname="Production Health Tests › Uptime and Stability" name="uptime progression is consistent" time="5.01">
+      <failure>Error: expect(received).toBeGreaterThan(expected)
+
+Expected: &gt; 12345
+Received:   12345
+    at Object.toBeGreaterThan (/home/sparkstyler/dev/benchbot/frontend/__tests__/production/health/system-health.test.ts:356:28)</failure>
+    </testcase>
+    <testcase classname="Production Health Tests › Response Consistency" name="timestamp consistency and recency" time="0.002">
+    </testcase>
+    <testcase classname="Production Health Tests › Response Consistency" name="health data consistency across multiple requests" time="0.002">
+    </testcase>
+    <testcase classname="Production Health Tests › Error Conditions and Recovery" name="health endpoint handles concurrent requests" time="0.003">
+    </testcase>
+    <testcase classname="Production Health Tests › Error Conditions and Recovery" name="health endpoint recovers from transient issues" time="0.001">
+    </testcase>
+    <testcase classname="Production Health Tests › Production-Specific Validations" name="production deployment indicators" time="0.001">
+    </testcase>
+    <testcase classname="Production Health Tests › Production-Specific Validations" name="production-level performance requirements" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="Middleware Routing Integration Tests" errors="0" failures="2" skipped="0" timestamp="2025-10-18T04:16:32" time="62.35" tests="35">
+    <testcase classname="Middleware Routing Integration Tests › Public API Routes" name="should allow access to /api/health without authentication" time="0.03">
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Public API Routes" name="should allow access to /api/generate-report without authentication" time="0.001">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Public API Routes" name="should allow access to /api/generate-pdf-report without authentication" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Public API Routes" name="should allow access to /api/generate-pdf-report without authentication" time="0.001">
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Public API Routes" name="should allow access to /api/generate-report-csv without authentication" time="0.001">
     </testcase>
@@ -834,16 +1738,16 @@ Received: 500
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Public API Routes" name="should allow access to /api/verify-docs-password without authentication" time="0.001">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › CSV Upload Endpoint Specifically" name="should accept POST requests to /api/generate-report" time="30.005">
+    <testcase classname="Middleware Routing Integration Tests › CSV Upload Endpoint Specifically" name="should accept POST requests to /api/generate-report" time="30.01">
       <failure>Error: thrown: &quot;Exceeded timeout of 30000 ms for a test.
 Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout.&quot;
-    at it (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/middleware-routing.test.ts:64:5)
+    at it (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/middleware-routing.test.ts:81:5)
     at _dispatchDescribe (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/index.js:91:26)
     at describe (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/index.js:55:5)
-    at describe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/middleware-routing.test.ts:63:3)
+    at describe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/middleware-routing.test.ts:80:3)
     at _dispatchDescribe (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/index.js:91:26)
     at describe (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/index.js:55:5)
-    at Object.describe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/middleware-routing.test.ts:26:1)
+    at Object.describe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/middleware-routing.test.ts:43:1)
     at Runtime._execModule (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runtime/build/index.js:1439:24)
     at Runtime._loadModule (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runtime/build/index.js:1022:12)
     at Runtime.requireModule (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runtime/build/index.js:882:12)
@@ -853,7 +1757,7 @@ Add a timeout value to this test to increase the timeout, if this is a long-runn
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › CSV Upload Endpoint Specifically" name="should reject GET requests to /api/generate-report with 405" time="0.001">
+    <testcase classname="Middleware Routing Integration Tests › CSV Upload Endpoint Specifically" name="should reject GET requests to /api/generate-report with 405" time="0.006">
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › CSV Upload Endpoint Specifically" name="should reject PUT requests to /api/generate-report with 405" time="0.001">
     </testcase>
@@ -861,56 +1765,56 @@ Add a timeout value to this test to increase the timeout, if this is a long-runn
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Protected Routes (Not Yet Implemented)" name="should document future protected routes that require auth" time="0">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for GET request to /api/generate-pdf-report" time="0.038">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for GET request to /api/generate-pdf-report" time="0.268">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/generate-pdf-report" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/generate-pdf-report" time="0.001">
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for DELETE request to /api/generate-pdf-report" time="0">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/generate-pdf-report" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/generate-pdf-report" time="0.001">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for GET request to /api/generate-report-xlsx" time="0.002">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for GET request to /api/generate-report-xlsx" time="0.013">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/generate-report-xlsx" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/generate-report-xlsx" time="0.001">
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for DELETE request to /api/generate-report-xlsx" time="0">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/generate-report-xlsx" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/generate-report-xlsx" time="0.001">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for GET request to /api/generate-report-csv" time="0.039">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for GET request to /api/generate-report-csv" time="0.108">
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/generate-report-csv" time="0">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for DELETE request to /api/generate-report-csv" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for DELETE request to /api/generate-report-csv" time="0.001">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/generate-report-csv" time="0.001">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/generate-report-csv" time="0">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/verify-docs-password" time="0.002">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/verify-docs-password" time="0.006">
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for DELETE request to /api/verify-docs-password" time="0">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/verify-docs-password" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/verify-docs-password" time="0.001">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for POST request to /api/health" time="0.004">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for POST request to /api/health" time="0.011">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/health" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PUT request to /api/health" time="0.002">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for DELETE request to /api/health" time="0.001">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for DELETE request to /api/health" time="0.002">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/health" time="0">
+    <testcase classname="Middleware Routing Integration Tests › Method Validation Across All API Routes" name="should return 405 for PATCH request to /api/health" time="0.001">
     </testcase>
     <testcase classname="Middleware Routing Integration Tests › Middleware Configuration Documentation" name="should document all public routes in middleware.ts" time="0.001">
     </testcase>
-    <testcase classname="Middleware Routing Integration Tests › Regression Prevention" name="should prevent 405 error on CSV upload (regression test for 2025-10-15 bug)" time="30.001">
+    <testcase classname="Middleware Routing Integration Tests › Regression Prevention" name="should prevent 405 error on CSV upload (regression test for 2025-10-15 bug)" time="30.002">
       <failure>Error: thrown: &quot;Exceeded timeout of 30000 ms for a test.
 Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout.&quot;
-    at it (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/middleware-routing.test.ts:216:5)
+    at it (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/middleware-routing.test.ts:233:5)
     at _dispatchDescribe (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/index.js:91:26)
     at describe (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/index.js:55:5)
-    at describe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/middleware-routing.test.ts:215:3)
+    at describe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/middleware-routing.test.ts:232:3)
     at _dispatchDescribe (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/index.js:91:26)
     at describe (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/index.js:55:5)
-    at Object.describe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration/middleware-routing.test.ts:26:1)
+    at Object.describe (/home/sparkstyler/dev/benchbot/frontend/__tests__/integration-jsdom/middleware-routing.test.ts:43:1)
     at Runtime._execModule (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runtime/build/index.js:1439:24)
     at Runtime._loadModule (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runtime/build/index.js:1022:12)
     at Runtime.requireModule (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runtime/build/index.js:882:12)

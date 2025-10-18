@@ -49,7 +49,9 @@ function clamp(value: number, min: number, max: number): number {
  * - 1.0: High error (MAPE ≥ 20%)
  */
 function computeMAPEPenalty(mape: number): number {
-  if (mape == null || isNaN(mape) || mape < 0) return 0;
+  if (mape === null || mape === undefined || Number.isNaN(mape) || mape < 0) {
+    return 0;
+  }
 
   // Exponential penalty: (MAPE / 0.20)^1.25
   const penalty = Math.pow(mape / 0.20, 1.25);
@@ -75,7 +77,9 @@ function computeMAPEPenalty(mape: number): number {
  * - -0.10 to 0.25: Penalty or reward based on coverage gap
  */
 function computeCoveragePenalty(coverage: number | null): number {
-  if (coverage == null || isNaN(coverage)) return 0;
+  if (coverage === null || coverage === undefined || Number.isNaN(coverage)) {
+    return 0;
+  }
 
   const covGap = coverage - TARGET_COVERAGE;
 
@@ -220,9 +224,14 @@ export function getConfidenceExplanation(calibration: ConfidenceCalibration): st
 
   // Case 3: Accuracy-based adjustment
   const reduction = calibration.baseScore - calibration.adjustedScore;
-  const mapePercent = calibration.recentMAPE != null ? (calibration.recentMAPE * 100).toFixed(1) : 'N/A';
+  const mapePercent =
+    calibration.recentMAPE !== null && calibration.recentMAPE !== undefined
+      ? (calibration.recentMAPE * 100).toFixed(1)
+      : 'N/A';
   const coveragePercent =
-    calibration.recentCoverage != null ? (calibration.recentCoverage * 100).toFixed(0) : 'N/A';
+    calibration.recentCoverage !== null && calibration.recentCoverage !== undefined
+      ? (calibration.recentCoverage * 100).toFixed(0)
+      : 'N/A';
 
   let explanation = `Confidence reduced by ${reduction} points based on recent forecast accuracy: `;
   explanation += `MAPE = ${mapePercent}%, Coverage = ${coveragePercent}% `;

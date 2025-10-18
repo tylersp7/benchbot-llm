@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { resolveOrgContext, handleOrgContextError } from "../../../lib/db/tenancy";
+import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
 import { processForecastAccuracy } from "../../../lib/ingest/accuracy";
 
 export default async function handler(

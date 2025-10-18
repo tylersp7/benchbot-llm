@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { processForecastAccuracy } from "../../../lib/ingest/accuracy";
-import { createJob, updateJobStatus } from "../../../lib/db/job-ledger";
+import { createJob, updateJobStatus } from "@/lib/db/job-ledger";
 
 const unauthorized = (res: NextApiResponse) => res.status(401).json({ error: "Unauthorized" });
 

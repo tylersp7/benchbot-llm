@@ -1,10 +1,8 @@
 import handler from "../../pages/api/jobs/recent";
 import { createMocks } from "node-mocks-http";
 
-const listJobsMock = jest.fn();
-
 jest.mock("../../lib/db/job-ledger", () => ({
-  listJobs: jest.fn((...args) => listJobsMock(...args)),
+  listJobs: jest.fn(),
 }));
 
 jest.mock("../../lib/db/tenancy", () => ({
@@ -12,9 +10,11 @@ jest.mock("../../lib/db/tenancy", () => ({
   handleOrgContextError: jest.fn(),
 }));
 
+import { listJobs } from "../../lib/db/job-ledger";
+
 describe("jobs/recent API", () => {
   beforeEach(() => {
-    listJobsMock.mockReset();
+    (listJobs as jest.Mock).mockReset();
   });
 
   it("rejects non-GET requests", async () => {
@@ -24,7 +24,7 @@ describe("jobs/recent API", () => {
   });
 
   it("returns serialized jobs", async () => {
-    listJobsMock.mockResolvedValue([
+    (listJobs as jest.Mock).mockResolvedValue([
       {
         id: "job_1",
         orgId: "org_1",
@@ -43,6 +43,6 @@ describe("jobs/recent API", () => {
     expect(res._getStatusCode()).toBe(200);
     const payload = JSON.parse(res._getData());
     expect(payload.jobs).toHaveLength(1);
-    expect(listJobsMock).toHaveBeenCalledWith("org_1", undefined, 10);
+    expect(listJobs).toHaveBeenCalledWith("org_1", undefined, 10);
   });
 });

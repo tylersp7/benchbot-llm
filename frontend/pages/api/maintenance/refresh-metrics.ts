@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { withPgClient } from "../../../lib/db/client";
-import { createJob, updateJobStatus } from "../../../lib/db/job-ledger";
+import { withPgClient } from "@/lib/db/client";
+import { createJob, updateJobStatus } from "@/lib/db/job-ledger";
 
 export default async function handler(
   req: NextApiRequest,

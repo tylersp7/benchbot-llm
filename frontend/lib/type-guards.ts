@@ -234,7 +234,7 @@ export function validateEnvironmentVariables(): RequiredEnvVars {
   };
   
   const missing = Object.entries(required)
-    .filter(([key, value]) => !value)
+    .filter(([, value]) => !value)
     .map(([key]) => key);
   
   if (missing.length > 0) {

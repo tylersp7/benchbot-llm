@@ -22,8 +22,9 @@
 
 // Conditional debug logging (only in development/debug mode)
 const DEBUG_ACCURACY = process.env.NODE_ENV === 'development' || process.env.DEBUG_ACCURACY === 'true';
-const debugLog = (...args: any[]) => {
+const debugLog = (...args: unknown[]) => {
   if (DEBUG_ACCURACY) {
+    // eslint-disable-next-line no-console
     console.log(...args);
   }
 };
@@ -106,6 +107,24 @@ import { getOrComputeSummary } from './accuracy-aggregation';
 import type { TrendProjection, ForecastingResult } from './forecasting';
 import type { MetricReliability } from './report-dto';
 
+type TrackedMetric = 'leads' | 'conversions' | 'spend' | 'cpl' | 'cvr';
+const TRACKED_METRICS: TrackedMetric[] = ['leads', 'conversions', 'spend', 'cpl', 'cvr'];
+
+const isTrackedMetric = (value: string): value is TrackedMetric =>
+  TRACKED_METRICS.includes(value as TrackedMetric);
+
+const isTrackedHorizon = (value: number): value is 7 | 14 | 28 =>
+  value === 7 || value === 14 || value === 28;
+
+type TrendProjectionWithConfidence = TrendProjection & {
+  confidenceCal?: ConfidenceCalibration;
+};
+
+type ForecastingResultWithAccuracy = ForecastingResult & {
+  trend_projections: TrendProjectionWithConfidence[];
+  accuracy_summaries?: Record<string, ForecastAccuracySummary>;
+};
+
 /**
  * Create pending accuracy samples from forecast projections
  *
@@ -135,45 +154,40 @@ export async function createPendingAccuracySamples(
     const store = getServerAccuracyStore();
     const samples: AccuracySample[] = [];
 
-    // Only track specific metrics from the spec
-    const trackedMetrics: Array<'leads' | 'conversions' | 'spend' | 'cpl' | 'cvr'> = [
-      'leads',
-      'conversions',
-      'spend',
-      'cpl',
-      'cvr',
-    ];
-
     for (const projection of forecastingData.trend_projections) {
       const metricName = projection.metric_name.toLowerCase();
 
-      // Only track specified metrics
-      if (!trackedMetrics.includes(metricName as any)) {
+      if (!isTrackedMetric(metricName)) {
         continue;
       }
+
+      const trackedMetric: TrackedMetric = metricName;
 
       // Determine horizon from period (e.g., "7_days" → 7)
       const horizonMatch = projection.period.match(/(\d+)_day/);
-      const horizonDays = horizonMatch ? parseInt(horizonMatch[1], 10) : null;
-
-      // Only track 7, 14, 28 day horizons
-      if (![7, 14, 28].includes(horizonDays!)) {
+      if (!horizonMatch) {
         continue;
       }
+
+      const parsedHorizon = parseInt(horizonMatch[1], 10);
+      if (!isTrackedHorizon(parsedHorizon)) {
+        continue;
+      }
+      const horizonDays = parsedHorizon;
 
       // Calculate target window
       const issuedDate = new Date(validatedIssuedAt);
       const targetStart = validatedIssuedAt;
-      const targetEnd = new Date(issuedDate.getTime() + horizonDays! * 24 * 60 * 60 * 1000)
+      const targetEnd = new Date(issuedDate.getTime() + horizonDays * 24 * 60 * 60 * 1000)
         .toISOString()
         .split('T')[0];
 
       // Create sample
       const sample: AccuracySample = {
-        id: generateSampleId(sanitizedSlug, metricName as any, horizonDays as any, validatedIssuedAt),
+        id: generateSampleId(sanitizedSlug, trackedMetric, horizonDays, validatedIssuedAt),
         clientSlug: sanitizedSlug,
-        metric: metricName as any,
-        horizonDays: horizonDays as any,
+        metric: trackedMetric,
+        horizonDays,
         issuedAt: validatedIssuedAt,
         targetStart,
         targetEnd,
@@ -192,7 +206,7 @@ export async function createPendingAccuracySamples(
 
     return samples;
   } catch (error) {
-    console.error('[Accuracy] Error creating pending samples:', error);
+    debugLog('[Accuracy] Error creating pending samples:', error);
     return []; // Graceful degradation
   }
 }
@@ -223,25 +237,27 @@ export async function getAccuracySummaries(
     const store = getServerAccuracyStore();
     const summaries: Record<string, ForecastAccuracySummary> = {};
 
-    const trackedMetrics = ['leads', 'conversions', 'spend', 'cpl', 'cvr'];
-
     for (const projection of forecastingData.trend_projections) {
       const metricName = projection.metric_name.toLowerCase();
 
-      if (!trackedMetrics.includes(metricName)) {
+      if (!isTrackedMetric(metricName)) {
         continue;
       }
 
       // Determine horizon
       const horizonMatch = projection.period.match(/(\d+)_day/);
-      const horizonDays = horizonMatch ? parseInt(horizonMatch[1], 10) : null;
-
-      if (![7, 14, 28].includes(horizonDays!)) {
+      if (!horizonMatch) {
         continue;
       }
 
+      const parsedHorizon = parseInt(horizonMatch[1], 10);
+      if (!isTrackedHorizon(parsedHorizon)) {
+        continue;
+      }
+      const horizonDays = parsedHorizon;
+
       // Fetch or compute summary
-      const summary = await getOrComputeSummary(store, sanitizedSlug, metricName, horizonDays!);
+      const summary = await getOrComputeSummary(store, sanitizedSlug, metricName, horizonDays);
 
       if (summary) {
         const key = `${metricName}_${horizonDays}`;
@@ -253,7 +269,7 @@ export async function getAccuracySummaries(
 
     return summaries;
   } catch (error) {
-    console.error('[Accuracy] Error retrieving summaries:', error);
+    debugLog('[Accuracy] Error retrieving summaries:', error);
     return {}; // Graceful degradation
   }
 }
@@ -280,18 +296,22 @@ export function applyAccuracyAdjustments(
   projections: TrendProjection[],
   accuracySummaries: Record<string, ForecastAccuracySummary>,
   metricReliability?: Record<string, MetricReliability>
-): TrendProjection[] {
+): TrendProjectionWithConfidence[] {
   try {
     for (const projection of projections) {
       const metricName = projection.metric_name.toLowerCase();
 
       // Determine horizon
       const horizonMatch = projection.period.match(/(\d+)_day/);
-      const horizonDays = horizonMatch ? parseInt(horizonMatch[1], 10) : null;
-
-      if (!horizonDays || ![7, 14, 28].includes(horizonDays)) {
+      if (!horizonMatch) {
         continue;
       }
+
+      const parsedHorizon = parseInt(horizonMatch[1], 10);
+      if (!isTrackedHorizon(parsedHorizon)) {
+        continue;
+      }
+      const horizonDays = parsedHorizon;
 
       // Get accuracy summary
       const key = `${metricName}_${horizonDays}`;
@@ -314,7 +334,8 @@ export function applyAccuracyAdjustments(
       projection.confidence = calibration.adjustedScore / 100;
 
       // Store calibration details for UI display
-      (projection as any).confidenceCal = calibration;
+      const projectionWithCal = projection as TrendProjectionWithConfidence;
+      projectionWithCal.confidenceCal = calibration;
 
       debugLog(
         `[Accuracy] Adjusted ${projection.metric_name} ${horizonDays}d confidence: ` +
@@ -322,10 +343,10 @@ export function applyAccuracyAdjustments(
       );
     }
 
-    return projections;
+    return projections as TrendProjectionWithConfidence[];
   } catch (error) {
-    console.error('[Accuracy] Error applying adjustments:', error);
-    return projections; // Graceful degradation - return unmodified
+    debugLog('[Accuracy] Error applying adjustments:', error);
+    return projections as TrendProjectionWithConfidence[]; // Graceful degradation - return unmodified
   }
 }
 
@@ -365,7 +386,7 @@ export async function integrateAccuracyTracking(
   forecastingData: ForecastingResult,
   metricReliability?: Record<string, MetricReliability>,
   issuedAt?: string
-): Promise<ForecastingResult> {
+): Promise<ForecastingResultWithAccuracy> {
   try {
     // Validate and sanitize inputs (validates in called functions, but check once here for logging)
     const sanitizedSlug = sanitizeClientSlug(clientSlug);
@@ -380,23 +401,24 @@ export async function integrateAccuracyTracking(
     debugLog(`[Accuracy] Retrieved ${Object.keys(summaries).length} accuracy summaries`);
 
     // Step 3: Apply accuracy adjustments to forecast confidence
+    const enhancedForecast = forecastingData as ForecastingResultWithAccuracy;
+
     if (Object.keys(summaries).length > 0) {
-      applyAccuracyAdjustments(
-        forecastingData.trend_projections,
+      enhancedForecast.trend_projections = applyAccuracyAdjustments(
+        enhancedForecast.trend_projections,
         summaries,
         metricReliability
       );
     }
 
     // Step 4: Attach summaries to forecasting result for UI display
-    (forecastingData as any).accuracy_summaries = summaries;
+    enhancedForecast.accuracy_summaries = summaries;
 
     debugLog(`[Accuracy] Accuracy integration complete`);
-    return forecastingData;
+    return enhancedForecast;
   } catch (error) {
-    // Keep console.error for production error monitoring (does not expose sensitive data)
-    console.error('[Accuracy] Accuracy integration failed:', error);
+    debugLog('[Accuracy] Accuracy integration failed:', error);
     // Graceful degradation - return original forecasting data
-    return forecastingData;
+    return forecastingData as ForecastingResultWithAccuracy;
   }
 }

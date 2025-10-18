@@ -52,9 +52,22 @@ export const PERFORMANCE_BUDGETS = {
   },
 };
 
+type PerformanceMetricValue = Record<string, unknown> & {
+  value?: number;
+  budget?: number;
+  status?: "pass" | "fail";
+};
+
+const logDevWarning = (message: string) => {
+  if (process.env.NODE_ENV !== "production") {
+    // eslint-disable-next-line no-console
+    console.warn(message);
+  }
+};
+
 // Performance Metrics Collector
 export class PerformanceMonitor {
-  private metrics: Map<string, any> = new Map();
+  private metrics: Map<string, PerformanceMetricValue> = new Map();
   private marks: Map<string, number> = new Map();
   private observers: PerformanceObserver[] = [];
 
@@ -89,6 +102,10 @@ export class PerformanceMonitor {
     const lcpObserver = new PerformanceObserver(list => {
       const entries = list.getEntries();
       const lastEntry = entries[entries.length - 1];
+      if (!lastEntry) {
+        return;
+      }
+
       this.metrics.set("lcp", {
         value: lastEntry.startTime,
         budget: PERFORMANCE_BUDGETS.pageLoad.largestContentfulPaint,
@@ -103,14 +120,14 @@ export class PerformanceMonitor {
     try {
       lcpObserver.observe({ entryTypes: ["largest-contentful-paint"] });
       this.observers.push(lcpObserver);
-    } catch (e) {
-      console.warn("LCP observation not supported");
+    } catch {
+      logDevWarning("LCP observation not supported");
     }
 
     // First Input Delay (FID)
     const fidObserver = new PerformanceObserver(list => {
-      const entries = list.getEntries();
-      entries.forEach((entry: any) => {
+      const entries = list.getEntries() as PerformanceEventTiming[];
+      entries.forEach(entry => {
         this.metrics.set("fid", {
           value: entry.processingStart - entry.startTime,
           budget: PERFORMANCE_BUDGETS.pageLoad.firstInputDelay,
@@ -126,15 +143,15 @@ export class PerformanceMonitor {
     try {
       fidObserver.observe({ entryTypes: ["first-input"] });
       this.observers.push(fidObserver);
-    } catch (e) {
-      console.warn("FID observation not supported");
+    } catch {
+      logDevWarning("FID observation not supported");
     }
 
     // Cumulative Layout Shift (CLS)
     let clsValue = 0;
     const clsObserver = new PerformanceObserver(list => {
-      const entries = list.getEntries();
-      entries.forEach((entry: any) => {
+      const entries = list.getEntries() as LayoutShift[];
+      entries.forEach(entry => {
         if (!entry.hadRecentInput) {
           clsValue += entry.value;
           this.metrics.set("cls", {
@@ -152,8 +169,8 @@ export class PerformanceMonitor {
     try {
       clsObserver.observe({ entryTypes: ["layout-shift"] });
       this.observers.push(clsObserver);
-    } catch (e) {
-      console.warn("CLS observation not supported");
+    } catch {
+      logDevWarning("CLS observation not supported");
     }
   }
 
@@ -162,23 +179,34 @@ export class PerformanceMonitor {
    */
   private observeResourceTiming() {
     const resourceObserver = new PerformanceObserver(list => {
-      const entries = list.getEntries();
-      const resources = entries.map((entry: any) => ({
+      const entries = list.getEntries() as PerformanceResourceTiming[];
+      type ResourceMetric = {
+        name: string;
+        type: string;
+        duration: number;
+        transferSize: number;
+        cacheHit: boolean;
+      };
+
+      const resources: ResourceMetric[] = entries.map(entry => ({
         name: entry.name,
         type: entry.initiatorType,
         duration: entry.duration,
-        transferSize: entry.transferSize || 0,
+        transferSize: entry.transferSize ?? 0,
         cacheHit: entry.transferSize === 0 && entry.decodedBodySize > 0,
       }));
 
       // Group by type
-      const grouped = resources.reduce((acc: any, resource) => {
-        if (!acc[resource.type]) {
-          acc[resource.type] = [];
-        }
-        acc[resource.type].push(resource);
-        return acc;
-      }, {});
+      const grouped = resources.reduce<Record<string, ResourceMetric[]>>(
+        (acc, resource) => {
+          if (!acc[resource.type]) {
+            acc[resource.type] = [];
+          }
+          acc[resource.type].push(resource);
+          return acc;
+        },
+        {}
+      );
 
       this.metrics.set("resources", grouped);
 
@@ -199,8 +227,8 @@ export class PerformanceMonitor {
     try {
       resourceObserver.observe({ entryTypes: ["resource"] });
       this.observers.push(resourceObserver);
-    } catch (e) {
-      console.warn("Resource timing observation not supported");
+    } catch {
+      logDevWarning("Resource timing observation not supported");
     }
   }
 
@@ -231,8 +259,8 @@ export class PerformanceMonitor {
     try {
       longTaskObserver.observe({ entryTypes: ["longtask"] });
       this.observers.push(longTaskObserver);
-    } catch (e) {
-      console.warn("Long task observation not supported");
+    } catch {
+      logDevWarning("Long task observation not supported");
     }
   }
 
@@ -242,7 +270,19 @@ export class PerformanceMonitor {
   private monitorMemory() {
     if ("memory" in performance) {
       setInterval(() => {
-        const memory = (performance as any).memory;
+        const perfWithMemory = performance as Performance & {
+          memory?: {
+            usedJSHeapSize: number;
+            totalJSHeapSize: number;
+            jsHeapSizeLimit: number;
+          };
+        };
+
+        const memory = perfWithMemory.memory;
+        if (!memory) {
+          return;
+        }
+
         this.metrics.set("memory", {
           usedJSHeapSize: memory.usedJSHeapSize,
           totalJSHeapSize: memory.totalJSHeapSize,
@@ -266,7 +306,7 @@ export class PerformanceMonitor {
   endMeasure(name: string): number {
     const startTime = this.marks.get(name);
     if (!startTime) {
-      console.warn(`No start mark found for ${name}`);
+      logDevWarning(`No start mark found for ${name}`);
       return 0;
     }
 
@@ -275,7 +315,9 @@ export class PerformanceMonitor {
 
     // Check against budget if applicable
     const budgetKey = name.replace(/([A-Z])/g, "_$1").toLowerCase();
-    const budget = (PERFORMANCE_BUDGETS.apiPerformance as any)[budgetKey];
+    const apiBudgets = PERFORMANCE_BUDGETS
+      .apiPerformance as Record<string, number | undefined>;
+    const budget = apiBudgets[budgetKey];
 
     if (budget) {
       this.metrics.set(`measure_${name}`, {
@@ -293,8 +335,8 @@ export class PerformanceMonitor {
   /**
    * Get all collected metrics
    */
-  getMetrics(): Record<string, any> {
-    const metricsObj: Record<string, any> = {};
+  getMetrics(): Record<string, PerformanceMetricValue> {
+    const metricsObj: Record<string, PerformanceMetricValue> = {};
     this.metrics.forEach((value, key) => {
       metricsObj[key] = value;
     });
@@ -312,23 +354,23 @@ export class PerformanceMonitor {
 
     // Check all metrics against budgets
     Object.entries(metrics).forEach(([key, metric]) => {
-      if (metric.status === "fail") {
-        violations.push(
-          `${key}: ${metric.value} exceeds budget of ${metric.budget}`
-        );
-      } else if (metric.status === "pass") {
-        passes.push(`${key}: ${metric.value} within budget`);
+      const status = metric.status;
+      const value = typeof metric.value === "number" ? metric.value : undefined;
+      const budget = typeof metric.budget === "number" ? metric.budget : undefined;
+
+      if (status === "fail" && value !== undefined && budget !== undefined) {
+        violations.push(`${key}: ${value} exceeds budget of ${budget}`);
+      } else if (status === "pass" && value !== undefined) {
+        passes.push(`${key}: ${value} within budget${budget ? ` (budget ${budget})` : ""}`);
       }
 
-      // Check for warnings (within 20% of budget)
       if (
-        metric.budget &&
-        metric.value > metric.budget * 0.8 &&
-        metric.value <= metric.budget
+        budget !== undefined &&
+        value !== undefined &&
+        value > budget * 0.8 &&
+        value <= budget
       ) {
-        warnings.push(
-          `${key}: ${metric.value} is approaching budget limit (${metric.budget})`
-        );
+        warnings.push(`${key}: ${value} is approaching budget limit (${budget})`);
       }
     });
 
@@ -345,7 +387,7 @@ export class PerformanceMonitor {
   /**
    * Calculate overall performance score (0-100)
    */
-  private calculatePerformanceScore(metrics: Record<string, any>): number {
+  private calculatePerformanceScore(metrics: Record<string, PerformanceMetricValue>): number {
     const scores: number[] = [];
 
     // Core Web Vitals weights
@@ -359,7 +401,7 @@ export class PerformanceMonitor {
 
     Object.entries(weights).forEach(([key, weight]) => {
       const metric = metrics[key];
-      if (metric && metric.budget) {
+      if (metric && typeof metric.value === "number" && typeof metric.budget === "number") {
         // Calculate score (100 = perfect, 0 = 2x budget)
         const ratio = metric.value / metric.budget;
         const score = Math.max(0, Math.min(100, 100 * (2 - ratio)));
@@ -385,7 +427,7 @@ export class PerformanceMonitor {
 
 // Server-side Performance Monitor
 export class ServerPerformanceMonitor {
-  private metrics: Map<string, any> = new Map();
+  private metrics: Map<string, RequestMetricSummary> = new Map();
   private requestMetrics: Map<string, RequestMetric> = new Map();
 
   /**
@@ -432,7 +474,9 @@ export class ServerPerformanceMonitor {
 
     // Check against budget
     const budgetKey = metric.endpoint.replace(/^\/api\//, "").replace(/-/g, "");
-    const budget = (PERFORMANCE_BUDGETS.apiPerformance as any)[budgetKey];
+    const apiBudgets = PERFORMANCE_BUDGETS
+      .apiPerformance as Record<string, number | undefined>;
+    const budget = apiBudgets[budgetKey];
 
     if (budget && duration > budget) {
       performance.violation = `Exceeded budget: ${duration}ms > ${budget}ms`;
@@ -454,7 +498,7 @@ export class ServerPerformanceMonitor {
     performance: RequestPerformance
   ): void {
     const key = `endpoint_${endpoint}`;
-    const existing = this.metrics.get(key) || {
+    const existing: RequestMetricSummary = this.metrics.get(key) ?? {
       count: 0,
       totalDuration: 0,
       avgDuration: 0,
@@ -479,8 +523,8 @@ export class ServerPerformanceMonitor {
   /**
    * Get server metrics
    */
-  getMetrics(): Record<string, any> {
-    const metricsObj: Record<string, any> = {};
+  getMetrics(): Record<string, unknown> {
+    const metricsObj: Record<string, unknown> = {};
 
     // Add current process metrics
     const memory = process.memoryUsage();
@@ -552,6 +596,15 @@ interface RequestMetric {
   startCpu: NodeJS.CpuUsage;
 }
 
+interface RequestMetricSummary {
+  count: number;
+  totalDuration: number;
+  avgDuration: number;
+  maxDuration: number;
+  minDuration: number;
+  violations: number;
+}
+
 interface RequestPerformance {
   endpoint: string;
   duration: number;
@@ -571,7 +624,7 @@ interface RequestPerformance {
 
 interface PerformanceReport {
   timestamp: string;
-  metrics: Record<string, any>;
+  metrics: Record<string, PerformanceMetricValue>;
   violations: string[];
   warnings: string[];
   passes: string[];

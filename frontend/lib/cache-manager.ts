@@ -46,7 +46,9 @@ export const CACHE_CONFIG = {
 };
 
 // Cache entry interface
-interface CacheEntry<T = any> {
+type CacheMetadata = Record<string, unknown>;
+
+interface CacheEntry<T> {
   key: string;
   value: T;
   timestamp: number;
@@ -54,15 +56,15 @@ interface CacheEntry<T = any> {
   size: number;
   hits: number;
   lastAccessed: number;
-  metadata?: Record<string, any>;
+  metadata?: CacheMetadata;
 }
 
 // LRU Cache implementation
-export class LRUCache<T = any> {
+export class LRUCache<T> {
   private cache: Map<string, CacheEntry<T>> = new Map();
   private accessOrder: Map<string, number> = new Map();
-  private currentSize: number = 0;
-  private accessCounter: number = 0;
+  private currentSize = 0;
+  private accessCounter = 0;
 
   constructor(
     private maxSize: number = CACHE_CONFIG.limits.maxMemorySize,
@@ -100,13 +102,16 @@ export class LRUCache<T = any> {
     key: string,
     value: T,
     ttl?: number,
-    metadata?: Record<string, any>
+    metadata?: CacheMetadata
   ): boolean {
     const size = this.estimateSize(value);
 
     // Check if entry is too large
     if (size > CACHE_CONFIG.limits.maxEntrySize) {
-      console.warn(`Cache entry too large: ${size} bytes`);
+      if (process.env.NODE_ENV !== "production") {
+        // eslint-disable-next-line no-console
+        console.warn(`Cache entry too large: ${size} bytes`);
+      }
       return false;
     }
 
@@ -176,7 +181,7 @@ export class LRUCache<T = any> {
   /**
    * Estimate size of value in bytes
    */
-  private estimateSize(value: any): number {
+  private estimateSize(value: unknown): number {
     if (typeof value === "string") {
       return value.length * 2; // UTF-16 encoding
     }
@@ -218,7 +223,6 @@ export class LRUCache<T = any> {
   getStats(): CacheStats {
     let totalHits = 0;
     let expiredCount = 0;
-    const now = Date.now();
 
     this.cache.forEach(entry => {
       totalHits += entry.hits;
@@ -403,7 +407,7 @@ export class CacheKeyGenerator {
   /**
    * Generate cache key for API requests
    */
-  static forAPIRequest(endpoint: string, params?: Record<string, any>): string {
+  static forAPIRequest(endpoint: string, params?: Record<string, unknown>): string {
     const base = `api:${endpoint}`;
 
     if (!params || Object.keys(params).length === 0) {
@@ -455,12 +459,12 @@ export class CacheKeyGenerator {
 // Cache manager singleton
 export class CacheManager {
   private static instance: CacheManager;
-  private memoryCache: LRUCache;
+  private memoryCache: LRUCache<unknown>;
   private persistentCache: PersistentCache;
-  private initialized: boolean = false;
+  private initialized = false;
 
   private constructor() {
-    this.memoryCache = new LRUCache();
+    this.memoryCache = new LRUCache<unknown>();
     this.persistentCache = new PersistentCache();
   }
 
@@ -506,7 +510,7 @@ export class CacheManager {
       const persistentValue = await this.persistentCache.get<T>(key);
       if (persistentValue !== null) {
         // Promote to memory cache
-        this.memoryCache.set(key, persistentValue, options?.ttl);
+        this.memoryCache.set(key, persistentValue as unknown, options?.ttl);
         return persistentValue;
       }
     }
@@ -519,7 +523,7 @@ export class CacheManager {
    */
   async set<T>(key: string, value: T, options?: CacheOptions): Promise<void> {
     // Set in memory cache
-    this.memoryCache.set(key, value, options?.ttl, options?.metadata);
+    this.memoryCache.set(key, value as unknown, options?.ttl, options?.metadata);
 
     // Set in persistent cache if enabled
     if (options?.persistent !== false) {
@@ -555,7 +559,7 @@ export class CacheManager {
 interface CacheOptions {
   ttl?: number;
   persistent?: boolean;
-  metadata?: Record<string, any>;
+  metadata?: CacheMetadata;
 }
 
 interface CacheStats {

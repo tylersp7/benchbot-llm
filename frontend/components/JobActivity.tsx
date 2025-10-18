@@ -2,7 +2,7 @@ import React from "react";
 
 type JobStatus = "queued" | "running" | "success" | "error";
 
-type JobEntry = {
+export type JobEntry = {
   id: string;
   kind: string;
   refId?: string | null;

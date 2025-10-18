@@ -1,24 +1,23 @@
 import handler from "../../pages/api/maintenance/run-forecast-accuracy";
 import { createMocks } from "node-mocks-http";
 
-const processForecastAccuracyMock = jest.fn();
-const createJobMock = jest.fn();
-const updateJobStatusMock = jest.fn();
-
 jest.mock("../../lib/ingest/accuracy", () => ({
-  processForecastAccuracy: jest.fn((...args) => processForecastAccuracyMock(...args)),
+  processForecastAccuracy: jest.fn(),
 }));
 
 jest.mock("../../lib/db/job-ledger", () => ({
-  createJob: jest.fn((...args) => createJobMock(...args)),
-  updateJobStatus: jest.fn((...args) => updateJobStatusMock(...args)),
+  createJob: jest.fn(),
+  updateJobStatus: jest.fn(),
 }));
+
+import { processForecastAccuracy } from "../../lib/ingest/accuracy";
+import { createJob, updateJobStatus } from "../../lib/db/job-ledger";
 
 describe("maintenance forecast accuracy endpoint", () => {
   beforeEach(() => {
-    processForecastAccuracyMock.mockReset();
-    createJobMock.mockReset();
-    updateJobStatusMock.mockReset();
+    (processForecastAccuracy as jest.Mock).mockReset();
+    (createJob as jest.Mock).mockReset();
+    (updateJobStatus as jest.Mock).mockReset();
   });
 
   it("rejects unauthorized requests", async () => {
@@ -30,8 +29,8 @@ describe("maintenance forecast accuracy endpoint", () => {
 
   it("runs accuracy job and records success", async () => {
     process.env.MAINTENANCE_API_KEY = "secret";
-    processForecastAccuracyMock.mockResolvedValue({ processed: 2, completed: 2, skipped: 0 });
-    createJobMock.mockResolvedValue({ id: "job-acc" });
+    (processForecastAccuracy as jest.Mock).mockResolvedValue({ processed: 2, completed: 2, skipped: 0 });
+    (createJob as jest.Mock).mockResolvedValue({ id: "job-acc" });
 
     const { req, res } = createMocks({
       method: "POST",
@@ -40,9 +39,9 @@ describe("maintenance forecast accuracy endpoint", () => {
 
     await handler(req as any, res as any);
 
-    expect(createJobMock).toHaveBeenCalled();
-    expect(processForecastAccuracyMock).toHaveBeenCalled();
-    expect(updateJobStatusMock).toHaveBeenCalledWith(expect.objectContaining({ status: "success" }));
+    expect(createJob).toHaveBeenCalled();
+    expect(processForecastAccuracy).toHaveBeenCalled();
+    expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ status: "success" }));
     expect(res._getStatusCode()).toBe(200);
   });
 });

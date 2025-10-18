@@ -14,7 +14,12 @@ const ConfidenceInsights: React.FC<ConfidenceInsightsProps> = ({
   baseConfidence,
   adjustedConfidence,
 }) => {
-  if (!summary && baseConfidence == null && adjustedConfidence == null) {
+  const isBaseConfidenceMissing =
+    baseConfidence === null || baseConfidence === undefined;
+  const isAdjustedConfidenceMissing =
+    adjustedConfidence === null || adjustedConfidence === undefined;
+
+  if (!summary && isBaseConfidenceMissing && isAdjustedConfidenceMissing) {
     return null;
   }
 

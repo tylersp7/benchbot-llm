@@ -152,19 +152,27 @@ export function generateSampleId(
 /**
  * Helper function to validate AccuracySample
  */
-export function isValidAccuracySample(obj: any): obj is AccuracySample {
+export function isValidAccuracySample(obj: unknown): obj is AccuracySample {
+  if (typeof obj !== 'object' || obj === null) {
+    return false;
+  }
+
+  const sample = obj as Partial<AccuracySample> & {
+    metric?: unknown;
+    horizonDays?: unknown;
+    status?: unknown;
+  };
+
   return (
-    typeof obj === 'object' &&
-    obj !== null &&
-    typeof obj.id === 'string' &&
-    typeof obj.clientSlug === 'string' &&
-    ['leads', 'conversions', 'spend', 'cpl', 'cvr'].includes(obj.metric) &&
-    [7, 14, 28].includes(obj.horizonDays) &&
-    typeof obj.issuedAt === 'string' &&
-    typeof obj.targetStart === 'string' &&
-    typeof obj.targetEnd === 'string' &&
-    Array.isArray(obj.forecastP50) &&
-    Array.isArray(obj.actual) &&
-    ['pending', 'complete', 'partial'].includes(obj.status)
+    typeof sample.id === 'string' &&
+    typeof sample.clientSlug === 'string' &&
+    ['leads', 'conversions', 'spend', 'cpl', 'cvr'].includes(sample.metric as string) &&
+    [7, 14, 28].includes(sample.horizonDays as number) &&
+    typeof sample.issuedAt === 'string' &&
+    typeof sample.targetStart === 'string' &&
+    typeof sample.targetEnd === 'string' &&
+    Array.isArray(sample.forecastP50) &&
+    Array.isArray(sample.actual) &&
+    ['pending', 'complete', 'partial'].includes(sample.status as string)
   );
 }

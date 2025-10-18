@@ -5,12 +5,12 @@ import {
   logCostAdjustment,
 } from "../../lib/db/org-settings";
 
-const queryMock = jest.fn();
+const mockQuery = jest.fn();
 
 jest.mock("../../lib/db/client", () => ({
   __esModule: true,
   withPgClient: jest.fn(async (callback: any) => {
-    const client = { query: queryMock };
+    const client = { query: mockQuery };
     return callback(client);
   }),
 }));
@@ -21,11 +21,11 @@ jest.mock("../../lib/db/identity", () => ({
 
 describe("org-settings helpers", () => {
   beforeEach(() => {
-    queryMock.mockReset();
+    mockQuery.mockReset();
   });
 
   it("inserts a data quality flag", async () => {
-    queryMock.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await addDataQualityFlag({
       orgId: "org_1",
@@ -38,14 +38,14 @@ describe("org-settings helpers", () => {
       reason: "Low clicks",
     });
 
-    expect(queryMock).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO data_quality_flags"),
       ["org_1", "metric", 123, "cvr", "2025-01-01", "2025-01-07", "warn", "Low clicks"]
     );
   });
 
   it("upserts an attribution rule", async () => {
-    queryMock.mockResolvedValueOnce({ rows: [{ id: 42 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 42 }] });
 
     const id = await upsertAttributionRule({
       orgId: "org_1",
@@ -55,25 +55,25 @@ describe("org-settings helpers", () => {
     });
 
     expect(id).toBe(42);
-    expect(queryMock).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO attribution_rules"),
       ["org_1", { source: "google" }, "search", 10]
     );
   });
 
   it("upserts FX rates", async () => {
-    queryMock.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await upsertFxRate({ asOf: "2025-01-01", fromCcy: "usd", toCcy: "eur", rate: 0.92 });
 
-    expect(queryMock).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO fx_rates"),
       ["2025-01-01", "USD", "EUR", 0.92]
     );
   });
 
   it("logs cost adjustments", async () => {
-    queryMock.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await logCostAdjustment({
       orgId: "org_1",
@@ -85,7 +85,7 @@ describe("org-settings helpers", () => {
       note: "Vendor fee",
     });
 
-    expect(queryMock).toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO cost_adjustments"),
       ["org_1", "2025-01-01", "2025-01-31", "platform_fee", 0.1, null, "Vendor fee"]
     );

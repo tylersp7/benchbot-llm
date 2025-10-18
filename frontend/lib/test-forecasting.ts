@@ -8,6 +8,10 @@
  */
 
 import { ForecastingService, ForecastingResult } from "./forecasting";
+import { createLogger } from "./logger";
+
+const logger = createLogger("test-forecasting");
+logger.setContext("module", "lib/test-forecasting");
 
 // Sample marketing data for testing
 const sampleData = [
@@ -84,86 +88,98 @@ const sampleData = [
 ];
 
 export function testForecasting(): ForecastingResult | void {
-  console.log("🔮 Testing BenchBot Forecasting System...\n");
+  logger.info("🔮 Testing BenchBot Forecasting System...");
 
   try {
     const forecastingService = new ForecastingService();
 
-    // Test forecasting generation
-    console.log("1. Testing forecast generation...");
-    const forecast = forecastingService.generateForecast(
-      sampleData,
-      "b2b_saas"
-    );
+    logger.info("1. Testing forecast generation...");
+    const forecast = forecastingService.generateForecast(sampleData, "b2b_saas");
 
-    console.log(
-      `✅ Generated ${forecast.trend_projections.length} trend projections`
-    );
-    console.log(
-      `✅ Generated ${forecast.industry_benchmarks.length} industry benchmarks`
-    );
-    console.log(
-      `✅ Generated ${forecast.forecast_insights.length} strategic insights`
-    );
-    console.log(`✅ Overall trend: ${forecast.overall_trend}`);
+    logger.info("Forecast generation summary", {
+      context: {
+        trendProjections: forecast.trend_projections.length,
+        industryBenchmarks: forecast.industry_benchmarks.length,
+        strategicInsights: forecast.forecast_insights.length,
+        overallTrend: forecast.overall_trend,
+      },
+    });
 
-    // Test trend projections
-    console.log("\n2. Testing trend projections...");
+    logger.info("2. Testing trend projections...");
     forecast.trend_projections.forEach(projection => {
-      console.log(
-        `   📈 ${projection.metric_name} (${projection.period}): ${projection.trend_direction} trend with ${(projection.confidence * 100).toFixed(1)}% confidence`
-      );
+      logger.info("📈 Trend projection", {
+        context: {
+          metric: projection.metric_name,
+          period: projection.period,
+          direction: projection.trend_direction,
+          confidence: projection.confidence,
+        },
+      });
     });
 
-    // Test industry benchmarks
-    console.log("\n3. Testing industry benchmarks...");
+    logger.info("3. Testing industry benchmarks...");
     forecast.industry_benchmarks.forEach(benchmark => {
-      console.log(
-        `   📊 ${benchmark.metric_name}: ${benchmark.performance_assessment} (${benchmark.percentile}th percentile)`
-      );
+      logger.info("📊 Industry benchmark", {
+        context: {
+          metric: benchmark.metric_name,
+          assessment: benchmark.performance_assessment,
+          percentile: benchmark.percentile,
+        },
+      });
     });
 
-    // Test strategic insights
-    console.log("\n4. Testing strategic insights...");
-    forecast.forecast_insights.forEach((insight, index) => {
-      console.log(
-        `   ${insight.type === "opportunity" ? "🚀" : "⚠️"} ${insight.title} (${insight.time_horizon})`
-      );
+    logger.info("4. Testing strategic insights...");
+    forecast.forecast_insights.forEach(insight => {
+      logger.info("🧭 Strategic insight", {
+        context: {
+          title: insight.title,
+          horizon: insight.time_horizon,
+          type: insight.type,
+        },
+      });
     });
 
-    // Test growth opportunities and danger zones
-    console.log("\n5. Testing opportunities and risks...");
+    logger.info("5. Testing opportunities and risks...");
     if (forecast.growth_opportunities.length > 0) {
-      console.log(
-        `   ✅ Found ${forecast.growth_opportunities.length} growth opportunities`
-      );
-      forecast.growth_opportunities.forEach(opp =>
-        console.log(`      • ${opp}`)
-      );
+      logger.info("🚀 Growth opportunities found", {
+        context: {
+          count: forecast.growth_opportunities.length,
+          items: forecast.growth_opportunities,
+        },
+      });
     }
 
     if (forecast.danger_zones.length > 0) {
-      console.log(`   ⚠️ Found ${forecast.danger_zones.length} danger zones`);
-      forecast.danger_zones.forEach(danger => console.log(`      • ${danger}`));
+      logger.warn("⚠️ Danger zones detected", {
+        context: {
+          count: forecast.danger_zones.length,
+          items: forecast.danger_zones,
+        },
+      });
     }
 
-    console.log("\n✅ All forecasting tests passed successfully!");
-    console.log("\n📋 Summary:");
-    console.log(`   • Algorithms: Moving Average + Linear Regression`);
-    console.log(
-      `   • Industries: 5 supported (B2B SaaS, E-commerce, Healthcare, Real Estate, Professional Services)`
-    );
-    console.log(
-      `   • Metrics: CTR, CVR, CPA, Spend, Conversions, Clicks, Impressions`
-    );
-    console.log(`   • Periods: 7-day, 14-day, 30-day projections`);
-    console.log(
-      `   • Features: Trend detection, confidence scoring, benchmark comparisons, strategic insights`
-    );
+    logger.info("✅ Forecasting tests completed successfully", {
+      context: {
+        algorithms: ["Moving Average", "Linear Regression"],
+        industries: ["B2B SaaS", "E-commerce", "Healthcare", "Real Estate", "Professional Services"],
+        metrics: ["CTR", "CVR", "CPA", "Spend", "Conversions", "Clicks", "Impressions"],
+        periods: ["7-day", "14-day", "30-day"],
+        features: [
+          "Trend detection",
+          "Confidence scoring",
+          "Benchmark comparisons",
+          "Strategic insights",
+        ],
+      },
+    });
 
     return forecast;
   } catch (error) {
-    console.error("❌ Forecasting test failed:", error);
+    logger.error("❌ Forecasting test failed", error instanceof Error ? error : undefined, {
+      context: {
+        error: error instanceof Error ? error.message : String(error),
+      },
+    });
     throw error;
   }
 }
