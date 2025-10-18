@@ -197,6 +197,13 @@ interface ConfidenceSummary {
   adjusted_score?: number;
 }
 
+interface DataQualityFlagSummary {
+  scope: string;
+  metric?: string | null;
+  severity: string;
+  reason: string;
+}
+
 interface ClientReport {
   report_id: string;
   client_slug: string;
@@ -232,6 +239,7 @@ interface ClientReport {
   disclaimers?: DisclaimerBlock[];
   salesFAQ?: SalesFAQ[];
   external?: ExternalContextPack;
+  data_quality_flags?: DataQualityFlagSummary[];
 }
 
 // Request caching implementation
@@ -1974,6 +1982,8 @@ export default async function handler(
     let adjustedConfidenceScore = baseConfidenceScore;
     let confidenceReasons: string[] = [];
 
+    let qualityFlags: DataQualityFlagSummary[] = [];
+
     if (periodStartDate && periodEndDate) {
       const confidenceInputs = await withPgClient(async client => {
         const kpiRow = await client.query<{
@@ -1985,10 +1995,16 @@ export default async function handler(
           [orgId, periodStartDate, periodEndDate]
         );
 
-        const dqRows = await client.query<{ severity: "info" | "warn" | "block" }>(
-          `SELECT severity
+        const dqRows = await client.query<{
+          severity: "info" | "warn" | "block";
+          metric: string | null;
+          scope: string;
+          reason: string;
+        }>(
+          `SELECT severity, metric, scope, reason
            FROM data_quality_flags
-           WHERE org_id = $1 AND period_start = $2::date AND period_end = $3::date`,
+           WHERE org_id = $1 AND period_start = $2::date AND period_end = $3::date
+           ORDER BY severity DESC`,
           [orgId, periodStartDate, periodEndDate]
         );
 
@@ -2023,6 +2039,12 @@ export default async function handler(
       baseConfidenceScore = computed.base;
       adjustedConfidenceScore = computed.adjusted;
       confidenceReasons = computed.reasons;
+      qualityFlags = confidenceInputs.dqFlags.map(flag => ({
+        scope: flag.scope,
+        metric: flag.metric,
+        severity: flag.severity,
+        reason: flag.reason,
+      }));
       if (!confidenceSummary) {
         confidenceSummary = {
           average_score: adjustedConfidenceScore,
@@ -2164,6 +2186,7 @@ export default async function handler(
       disclaimers: buildDisclaimers(globalReadiness, enableForecasting, !!forecastingData?.accuracySummaries, externalContextPack.annotations),
       salesFAQ: SALES_FAQ,
       external: externalContextPack,
+      data_quality_flags: qualityFlags,
     };
 
     const response = {

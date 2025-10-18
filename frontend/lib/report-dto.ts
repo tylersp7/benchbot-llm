@@ -194,6 +194,12 @@ export interface ClientReportV2 {
     base_score?: number;
     adjusted_score?: number;
   };
+  data_quality_flags?: Array<{
+    scope: string;
+    metric?: string | null;
+    severity: string;
+    reason: string;
+  }>;
   pdf_meta?: {
     brandColor?: [number, number, number];
     footerTagline?: string;

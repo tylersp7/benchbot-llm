@@ -354,6 +354,7 @@ describe("/api/generate-report Integration Tests", () => {
     expect(responseData.report.confidence_summary.total_metrics).toBeGreaterThan(0);
     expect(Array.isArray(responseData.report.confidence_summary.reasons)).toBe(true);
     expect(responseData.report.confidence_summary.adjusted_score).toBeDefined();
+    expect(Array.isArray(responseData.report.data_quality_flags)).toBe(true);
       expect(responseData.confidenceNarrative).toEqual(
         expect.stringContaining("Average confidence score")
       );

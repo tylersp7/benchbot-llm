@@ -14,6 +14,7 @@ import MetricTable from "../components/MetricTable";
 import DataWarnings from "../components/DataWarnings";
 import ReliabilityWarnings from "../components/ReliabilityWarnings";
 import ConfidenceInsights from "../components/ConfidenceInsights";
+import QualityFlags from "../components/QualityFlags";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -256,6 +257,15 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     if (report.confidence_summary.reasons && report.confidence_summary.reasons.length > 0) {
       report.confidence_summary.reasons.forEach(reason => lines.push(`- ${reason}`));
     }
+    lines.push("");
+  }
+
+  if (report.data_quality_flags && report.data_quality_flags.length > 0) {
+    lines.push("## Data Quality Flags");
+    lines.push("");
+    report.data_quality_flags.forEach(flag => {
+      lines.push(`- ${flag.severity.toUpperCase()} (${flag.scope}${flag.metric ? ` · ${flag.metric}` : ""}): ${flag.reason}`);
+    });
     lines.push("");
   }
 
@@ -983,6 +993,8 @@ export default function UnifiedHomepage() {
                   baseConfidence={reportData.confidence_summary?.base_score ?? null}
                   adjustedConfidence={reportData.confidence_summary?.adjusted_score ?? null}
                 />
+
+                <QualityFlags flags={reportData.data_quality_flags as any} />
 
                 <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4" data-pdf-exclude>
                   <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />

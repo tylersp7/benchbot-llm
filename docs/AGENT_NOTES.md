@@ -43,6 +43,7 @@
 - Supporting org tables (`postgres/migrations/004_additional_tables.sql`) cover data quality flags, attribution rules, FX rates, cost adjustments, experiments/cohorts, reusable report templates, LLM prompt/response caching, and the job ledger. Thin helpers live in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts` for quick inserts/updates.
 - Performance pack (`postgres/migrations/005_performance_pack.sql`) adds targeted indexes, KPI materialized views, a refresh helper, and the `apply_dq_rules` function used post-ingest for automatic data-quality guards.
 - Maintenance endpoint (`/api/maintenance/refresh-metrics`) refreshes the KPI materialized views and records the action in the job ledger; secure with `MAINTENANCE_API_KEY` and wire to a cron job.
+- UI now surfaces confidence reasons and data-quality flags on the results page so analysts see why trust levels shifted.
 
 ## Historical & Archive Material
 - `backend_archive_20250826/` — Legacy FastAPI implementation with its own architecture, changelog, decision log, and testing guide for reference; treat as read-only.
