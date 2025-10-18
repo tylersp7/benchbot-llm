@@ -31,6 +31,23 @@ const resolveConnectionString = (): string => {
     );
   }
 
+  try {
+    const { hostname } = new URL(connectionString);
+
+    if (!hostname || hostname === "base") {
+      throw new Error(
+        "[BenchBot] Invalid Postgres host 'base'. Update BENCHBOT_DATABASE_URL (or DATABASE_URL/POSTGRES_URL) to the fully qualified hostname from your hosted Postgres provider."
+      );
+    }
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        "[BenchBot] Invalid Postgres connection string format. Expected e.g. postgres://user:password@host:5432/database."
+      );
+    }
+    throw error;
+  }
+
   return connectionString;
 };
 
