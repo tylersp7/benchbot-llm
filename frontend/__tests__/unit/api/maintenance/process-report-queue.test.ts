@@ -22,17 +22,27 @@ jest.mock("../../../../lib/analytics", () => ({
   trackServerEvent: jest.fn(),
 }));
 
+jest.mock("../../../../lib/logger", () => ({
+  createLogger: () => ({
+    info: jest.fn(),
+    error: jest.fn(),
+  }),
+  alertOps: jest.fn(),
+}));
+
 import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../../lib/db/job-ledger";
 import { saveReportSnapshot } from "../../../../lib/db/reports";
 import { linkRunsToReport } from "../../../../lib/external/signals-db";
-import handler from "../../../../pages/api/maintenance/process-report-queue";
+import handler, { runReportQueueBatch } from "../../../../pages/api/maintenance/process-report-queue";
 import { trackServerEvent } from "../../../../lib/analytics";
+import { alertOps } from "../../../../lib/logger";
 
 const mockTakeQueuedJob = takeQueuedJob as jest.Mock;
 const mockUpdateJobStatus = updateJobStatus as jest.Mock;
 const mockSaveSnapshot = saveReportSnapshot as jest.Mock;
 const mockLinkRuns = linkRunsToReport as jest.Mock;
 const mockTrackServerEvent = trackServerEvent as jest.Mock;
+const mockAlertOps = alertOps as jest.Mock;
 
 const baseReport = {
   client_name: "Client",
@@ -153,6 +163,50 @@ describe("/api/maintenance/process-report-queue", () => {
     expect(mockTrackServerEvent).toHaveBeenCalledWith(
       "job_duration_observed",
       expect.objectContaining({ jobId: "job_B", kind: "report_export" })
+    );
+  });
+});
+
+describe("runReportQueueBatch utility", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("returns processed job ids on success", async () => {
+    mockTakeQueuedJob
+      .mockResolvedValueOnce(buildJob({ id: "job_success" }))
+      .mockResolvedValueOnce(null);
+    mockSaveSnapshot.mockResolvedValue({ id: "snap_success", createdAt: new Date() });
+
+    const result = await runReportQueueBatch(1);
+
+    expect(result.processed).toEqual(["job_success"]);
+    expect(result.errors).toHaveLength(0);
+    expect(mockUpdateJobStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job_success", status: "success" })
+    );
+  });
+
+  it("collects errors when processing fails", async () => {
+    mockTakeQueuedJob
+      .mockResolvedValueOnce(buildJob({ id: "job_error" }))
+      .mockResolvedValueOnce(null);
+    mockSaveSnapshot.mockRejectedValue(new Error("snapshot failure"));
+
+    const result = await runReportQueueBatch(1);
+
+    expect(result.processed).toHaveLength(0);
+    expect(result.errors[0]).toMatchObject({ jobId: "job_error" });
+    expect(mockAlertOps).toHaveBeenCalledWith(
+      "report export job failed",
+      expect.objectContaining({ jobId: "job_error" })
+    );
+    expect(mockUpdateJobStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job_error", status: "error" })
     );
   });
 });
