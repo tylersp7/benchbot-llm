@@ -152,6 +152,10 @@ jest.mock('../../lib/external/calendar', () => ({
   }),  
 }));
 
+afterEach(() => {
+  jest.clearAllMocks();
+});
+
 describe('buildExternalContextPack (deterministic)', () => {  
   it('merges signals and emits concise annotations', async () => {  
     const pack = await buildExternalContextPack({  
@@ -187,4 +191,33 @@ Array [
 ]
 `);  
   });  
+
+  it('continues when a source fails and surfaces a soft annotation', async () => {
+    const { fetchSemrush } = require('../../lib/external/semrush') as {
+      fetchSemrush: jest.Mock;
+    };
+
+    fetchSemrush.mockRejectedValueOnce(new Error('SEMrush timeout'));
+    fetchSemrush.mockRejectedValueOnce(new Error('SEMrush timeout'));
+    fetchSemrush.mockRejectedValueOnce(new Error('SEMrush timeout'));
+    fetchSemrush.mockRejectedValueOnce(new Error('SEMrush timeout'));
+
+    const pack = await buildExternalContextPack({
+      weekEnd: '2025-10-12',
+      geo: 'US',
+      domain: 'acme.co',
+      brandTerms: ['acme'],
+      categoryTerms: ['construction crm'],
+      category: 'construction crm',
+    });
+
+    expect(pack.signals.some(signal => signal.metric === 'demand_index')).toBe(
+      false
+    );
+    expect(
+      pack.annotations.some(annotation =>
+        annotation.includes('SEMrush data unavailable this week')
+      )
+    ).toBe(true);
+  });
 });

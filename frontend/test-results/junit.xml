@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="2" failures="0" errors="0" time="1.319">
-  <testsuite name="withOpenAIRetry" errors="0" failures="0" skipped="0" timestamp="2025-10-19T07:27:16" time="0.979" tests="2">
-    <testcase classname="withOpenAIRetry" name="retries transient OpenAI errors" time="0.261">
+<testsuites name="jest tests" tests="2" failures="0" errors="0" time="1.88">
+  <testsuite name="withResendRetry" errors="0" failures="0" skipped="0" timestamp="2025-10-19T07:34:51" time="1.451" tests="2">
+    <testcase classname="withResendRetry" name="retries transient errors" time="0.262">
     </testcase>
-    <testcase classname="withOpenAIRetry" name="does not retry non-transient errors" time="0.009">
+    <testcase classname="withResendRetry" name="does not retry non-transient failures" time="0.003">
     </testcase>
   </testsuite>
 </testsuites>

@@ -1932,16 +1932,19 @@ export default async function handler(
       return date <= weekAgo && date > twoWeeksAgo;
     });
 
-    const externalContextPack = await buildExternalContextPack({
-      weekEnd: latestDate.toISOString().slice(0, 10),
-      geo: 'US',
-      domain: clientName, // Assuming clientName can be used as a domain
-      brandTerms: [clientName],
-      categoryTerms: [industry],
-      category: industry,
-      orgId,
-      userId,
-    });
+    const externalContextPack = await buildExternalContextPack(
+      {
+        weekEnd: latestDate.toISOString().slice(0, 10),
+        geo: "US",
+        domain: clientName, // Assuming clientName can be used as a domain
+        brandTerms: [clientName],
+        categoryTerms: [industry],
+        category: industry,
+        orgId,
+        userId,
+      },
+      { logger }
+    );
 
     logger.info("Week-over-week analysis", {
       context: {

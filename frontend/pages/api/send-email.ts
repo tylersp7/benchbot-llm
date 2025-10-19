@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
+import { withResendRetry } from "../../lib/email/resend-retry";
 
 type MetricSnapshot = {
   current?: number | string;
@@ -443,14 +444,18 @@ export default async function handler(
         : undefined,
     };
 
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(emailPayload),
-    });
+    const response = await withResendRetry(
+      () =>
+        fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(emailPayload),
+        }),
+      { logger }
+    );
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -481,14 +486,18 @@ export default async function handler(
         subject: `[COPY] ${emailPayload.subject}`,
       };
 
-      const copyResponse = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(copyPayload),
-      });
+      const copyResponse = await withResendRetry(
+        () =>
+          fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendApiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(copyPayload),
+          }),
+        { logger }
+      );
 
       if (!copyResponse.ok) {
         const copyText = await copyResponse.text();

@@ -11,12 +11,14 @@ import { fetchMoz } from "./moz";
 import { fetchAhrefs } from "./ahrefs";
 import { fetchSimilarweb } from "./similarweb";
 import { computeCalendarFlags } from "./calendar";
+import { withExternalRetry } from "./retry";
 import {
   loadSignalsForWeek,
   saveExternalSignals,
   type StoredExternalRun,
   type TermSetDescriptor,
 } from "./signals-db";
+import type { Logger } from "../logger";
 
 export type ExternalContextPack = {  
   weekEnd: string;  
@@ -28,6 +30,27 @@ export type ExternalContextPack = {
   annotations: string[];
   runs: ExternalRunRef[];
 };
+
+type ExternalContextLogger = Pick<Logger, "debug" | "info" | "warn" | "error">;
+
+export interface BuildExternalContextOptions {
+  logger?: ExternalContextLogger;
+}
+
+const SOURCE_LABELS: Record<Source, string> = {
+  semrush: "SEMrush",
+  gtrends: "Google Trends",
+  moz: "Moz",
+  ahrefs: "Ahrefs",
+  similarweb: "Similarweb",
+  calendar: "Calendar",
+  curated: "Curated",
+};
+
+const sanitizeTerms = (terms: string[]): string[] =>
+  terms
+    .map(term => (typeof term === "string" ? term.trim() : ""))
+    .filter(Boolean);
 
 const deriveAnnotationsForSignals = (signals: ExternalSignal[]): string[] => {
   const notes: string[] = [];
@@ -74,10 +97,27 @@ const applyStoredRun = (
 };
 
 export async function buildExternalContextPack(
-  input: ContextPackInput
+  input: ContextPackInput,
+  options: BuildExternalContextOptions = {}
 ): Promise<ExternalContextPack> {
-  const { weekEnd, geo, category, brandTerms, categoryTerms, domain, orgId, userId } =
-    input;
+  const {
+    weekEnd,
+    geo,
+    category,
+    brandTerms,
+    categoryTerms,
+    domain,
+    orgId,
+    userId,
+  } = input;
+  const logger = options.logger;
+
+  const safeBrandTerms = sanitizeTerms(brandTerms ?? []);
+  const safeCategoryTerms = sanitizeTerms(categoryTerms ?? []);
+  const normalizedDomain =
+    typeof domain === "string" && domain.trim().length > 0
+      ? domain.trim()
+      : undefined;
 
   const accumulator = {
     signals: [] as ExternalSignal[],
@@ -85,9 +125,73 @@ export async function buildExternalContextPack(
     runs: [] as ExternalRunRef[],
   };
 
-  const storedRuns = orgId
-    ? await loadSignalsForWeek(orgId, weekEnd)
-    : [];
+  const friendlySourceName = (source: Source) =>
+    SOURCE_LABELS[source] ?? source;
+
+  const failureSources = new Set<Source>();
+
+  const recordFailure = (
+    source: Source,
+    error: unknown,
+    {
+      stage = "fetch",
+      annotation,
+    }: { stage?: "fetch" | "persist" | "cache"; annotation?: string | null } = {}
+  ) => {
+    const message =
+      error instanceof Error
+        ? error.message
+        : typeof error === "string"
+        ? error
+        : "unknown error";
+
+    logger?.warn(
+      `External context ${stage} failure for ${friendlySourceName(source)}`,
+      {
+        context: {
+          source,
+          stage,
+          message,
+        },
+      }
+    );
+
+    if (!failureSources.has(source) && annotation !== null) {
+      failureSources.add(source);
+      accumulator.annotations.add(
+        annotation ??
+          `${friendlySourceName(source)} data unavailable this week; continuing with remaining signals.`
+      );
+    }
+  };
+
+  let storedRuns: StoredExternalRun[] = [];
+  if (orgId) {
+    try {
+      storedRuns = await loadSignalsForWeek(orgId, weekEnd);
+      if (storedRuns.length) {
+        logger?.debug("Loaded cached external signals", {
+          context: {
+            orgId,
+            weekEnd,
+            sources: Array.from(
+              new Set(storedRuns.map(run => run.source))
+            ),
+          },
+        });
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : String(error ?? "unknown");
+      logger?.warn("Unable to load cached external signals", {
+        context: { orgId, weekEnd, message },
+      });
+      accumulator.annotations.add(
+        "External signal cache unavailable; using live lookups."
+      );
+      storedRuns = [];
+    }
+  }
 
   const runsBySource = new Map<string, StoredExternalRun[]>();
   storedRuns.forEach(run => {
@@ -116,93 +220,40 @@ export async function buildExternalContextPack(
     annotations.forEach(note => accumulator.annotations.add(note));
 
     if (orgId) {
-      const saveResult = await saveExternalSignals({
-        orgId,
-        userId,
-        source,
-        weekEnd,
-        termSet: options.termSet ?? null,
-        params: options.params,
-        signals: signals.map(signal => ({
-          metric: signal.metric,
-          label: signal.label,
-          value: signal.value ?? null,
-          changeWk: signal.changeWk ?? null,
-          changeYr: signal.changeYr ?? null,
-          reliability: signal.reliability ?? null,
-          raw: signal.raw ?? undefined,
-        })),
-        annotations,
-      });
+      try {
+        const saveResult = await saveExternalSignals({
+          orgId,
+          userId,
+          source,
+          weekEnd,
+          termSet: options.termSet ?? null,
+          params: options.params,
+          signals: signals.map(signal => ({
+            metric: signal.metric,
+            label: signal.label,
+            value: signal.value ?? null,
+            changeWk: signal.changeWk ?? null,
+            changeYr: signal.changeYr ?? null,
+            reliability: signal.reliability ?? null,
+            raw: signal.raw ?? undefined,
+          })),
+          annotations,
+        });
 
-      accumulator.runs.push({
-        source,
-        runId: saveResult.runId,
-        termSetId: saveResult.termSetId,
-      });
+        accumulator.runs.push({
+          source,
+          runId: saveResult.runId,
+          termSetId: saveResult.termSetId,
+        });
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : String(error ?? "unknown");
+        logger?.warn("Failed to persist external signals", {
+          context: { source, orgId, weekEnd, message },
+        });
+      }
     }
   };
-
-  const storedSemrush = runsBySource.get("semrush")?.[0];
-  if (storedSemrush) {
-    applyStoredRun(storedSemrush, accumulator);
-  } else {
-    const semSignals = await fetchSemrush({ categoryTerms, weekEnd });
-    await processNewRun("semrush", semSignals, {
-      termSet: {
-        kind: "category",
-        terms: categoryTerms,
-        geo,
-        categoryLabel: category,
-      },
-    });
-  }
-
-  const storedGtrends = runsBySource.get("gtrends") ?? [];
-  const hasStoredCategory = storedGtrends.some(
-    run => run.termSetKind === "category"
-  );
-  const hasStoredBrand = storedGtrends.some(run => run.termSetKind === "brand");
-
-  if (storedGtrends.length) {
-    storedGtrends.forEach(run => applyStoredRun(run, accumulator));
-  }
-
-  if (!hasStoredCategory || !hasStoredBrand || !storedGtrends.length) {
-    const gtrSignals = await fetchGTrends({
-      brandTerms,
-      categoryTerms,
-      weekEnd,
-      geo,
-    });
-
-    if (!hasStoredCategory) {
-      const categorySignals = gtrSignals.filter(
-        signal => signal.metric === "category_interest"
-      );
-      await processNewRun("gtrends", categorySignals, {
-        termSet: {
-          kind: "category",
-          terms: categoryTerms,
-          geo,
-          categoryLabel: category,
-        },
-      });
-    }
-
-    if (!hasStoredBrand) {
-      const brandSignals = gtrSignals.filter(
-        signal => signal.metric === "brand_interest"
-      );
-      await processNewRun("gtrends", brandSignals, {
-        termSet: {
-          kind: "brand",
-          terms: brandTerms,
-          geo,
-        },
-      });
-    }
-  }
 
   const processSimpleSource = async (
     source: Source,
@@ -214,44 +265,215 @@ export async function buildExternalContextPack(
       stored.forEach(run => applyStoredRun(run, accumulator));
       return;
     }
-    const freshSignals = await fetcher();
-    await processNewRun(source, freshSignals, { termSet });
+
+    try {
+      const freshSignals = await withExternalRetry(fetcher, {
+        onRetry: meta => {
+          logger?.warn(
+            `Retrying external fetch for ${friendlySourceName(source)}`,
+            {
+              context: {
+                source,
+                attempt: meta.attempt,
+                retriesLeft: meta.retriesLeft,
+                message: meta.message ?? null,
+              },
+            }
+          );
+        },
+      });
+      await processNewRun(source, freshSignals, { termSet });
+    } catch (error) {
+      recordFailure(source, error);
+    }
   };
 
-  await processSimpleSource(
-    "moz",
-    () => fetchMoz({ domain, weekEnd }),
-    null
-  );
-  await processSimpleSource(
-    "ahrefs",
-    () => fetchAhrefs({ domain, weekEnd }),
-    null
-  );
-  await processSimpleSource(
-    "similarweb",
-    () => fetchSimilarweb({ category, weekEnd }),
-    category
-      ? {
-          kind: "category",
-          terms: categoryTerms,
-          categoryLabel: category,
-        }
-      : null
-  );
+  try {
+    const storedSemrush = runsBySource.get("semrush")?.[0];
+    if (storedSemrush) {
+      applyStoredRun(storedSemrush, accumulator);
+    } else if (safeCategoryTerms.length > 0) {
+      try {
+        const semSignals = await withExternalRetry(
+          () => fetchSemrush({ categoryTerms: safeCategoryTerms, weekEnd }),
+          {
+            onRetry: meta => {
+              logger?.warn(
+                `Retrying external fetch for ${friendlySourceName("semrush")}`,
+                {
+                  context: {
+                    source: "semrush",
+                    attempt: meta.attempt,
+                    retriesLeft: meta.retriesLeft,
+                    message: meta.message ?? null,
+                  },
+                }
+              );
+            },
+          }
+        );
+        await processNewRun("semrush", semSignals, {
+          termSet: {
+            kind: "category",
+            terms: safeCategoryTerms,
+            geo,
+            categoryLabel: category,
+          },
+        });
+      } catch (error) {
+        recordFailure("semrush", error);
+      }
+    } else {
+      logger?.debug("Skipping SEMrush fetch; no category terms provided", {
+        context: { weekEnd },
+      });
+    }
 
-  const storedCalendar = runsBySource.get("calendar");
-  if (storedCalendar?.length) {
-    storedCalendar.forEach(run => applyStoredRun(run, accumulator));
-  } else {
-    const calendarSignals = computeCalendarFlags(weekEnd, geo);
-    await processNewRun("calendar", calendarSignals);
+    const storedGtrends = runsBySource.get("gtrends") ?? [];
+    const hasStoredCategory = storedGtrends.some(
+      run => run.termSetKind === "category"
+    );
+    const hasStoredBrand = storedGtrends.some(
+      run => run.termSetKind === "brand"
+    );
+
+    if (storedGtrends.length) {
+      storedGtrends.forEach(run => applyStoredRun(run, accumulator));
+    }
+
+    const needsGtrendsFetch =
+      (!hasStoredCategory && safeCategoryTerms.length > 0) ||
+      (!hasStoredBrand && safeBrandTerms.length > 0) ||
+      storedGtrends.length === 0;
+
+    if (needsGtrendsFetch) {
+      try {
+        const gtrSignals = await withExternalRetry(
+          () =>
+            fetchGTrends({
+              brandTerms: safeBrandTerms,
+              categoryTerms: safeCategoryTerms,
+              weekEnd,
+              geo,
+            }),
+          {
+            onRetry: meta => {
+              logger?.warn(
+                `Retrying external fetch for ${friendlySourceName("gtrends")}`,
+                {
+                  context: {
+                    source: "gtrends",
+                    attempt: meta.attempt,
+                    retriesLeft: meta.retriesLeft,
+                    message: meta.message ?? null,
+                  },
+                }
+              );
+            },
+          }
+        );
+
+        if (!hasStoredCategory && safeCategoryTerms.length > 0) {
+          const categorySignals = gtrSignals.filter(
+            signal => signal.metric === "category_interest"
+          );
+          await processNewRun("gtrends", categorySignals, {
+            termSet: {
+              kind: "category",
+              terms: safeCategoryTerms,
+              geo,
+              categoryLabel: category,
+            },
+          });
+        }
+
+        if (!hasStoredBrand && safeBrandTerms.length > 0) {
+          const brandSignals = gtrSignals.filter(
+            signal => signal.metric === "brand_interest"
+          );
+          await processNewRun("gtrends", brandSignals, {
+            termSet: {
+              kind: "brand",
+              terms: safeBrandTerms,
+              geo,
+            },
+          });
+        }
+      } catch (error) {
+        recordFailure("gtrends", error);
+      }
+    }
+
+    await processSimpleSource(
+      "moz",
+      () =>
+        fetchMoz({
+          domain: normalizedDomain,
+          weekEnd,
+        }),
+      null
+    );
+
+    await processSimpleSource(
+      "ahrefs",
+      () =>
+        fetchAhrefs({
+          domain: normalizedDomain,
+          weekEnd,
+        }),
+      null
+    );
+
+    await processSimpleSource(
+      "similarweb",
+      () =>
+        fetchSimilarweb({
+          category,
+          weekEnd,
+        }),
+      category
+        ? {
+            kind: "category",
+            terms: safeCategoryTerms,
+            categoryLabel: category,
+          }
+        : null
+    );
+
+    const storedCalendar = runsBySource.get("calendar");
+    if (storedCalendar?.length) {
+      storedCalendar.forEach(run => applyStoredRun(run, accumulator));
+    } else {
+      try {
+        const calendarSignals = computeCalendarFlags(weekEnd, geo);
+        await processNewRun("calendar", calendarSignals);
+      } catch (error) {
+        recordFailure("calendar", error);
+      }
+    }
+  } catch (error) {
+    logger?.error(
+      "Unexpected error while building external context pack",
+      error instanceof Error ? error : undefined,
+      {
+        context: {
+          weekEnd,
+          orgId,
+          message:
+            error instanceof Error ? error.message : String(error ?? "unknown"),
+        },
+      }
+    );
+    accumulator.annotations.add(
+      "External signals unavailable; continuing without supplemental context."
+    );
   }
 
   const allSignals = accumulator.signals;
   const catDemand = allSignals.find(
     signal =>
-      signal.metric === "demand_index" || signal.metric === "category_interest"
+      signal.metric === "demand_index" ||
+      signal.metric === "category_interest"
   );
   if (catDemand?.changeWk !== null && catDemand?.changeWk !== undefined) {
     if (catDemand.changeWk > 0.12) {
@@ -276,8 +498,8 @@ export async function buildExternalContextPack(
     weekEnd,
     geo,
     category,
-    brandTerms,
-    categoryTerms,
+    brandTerms: safeBrandTerms,
+    categoryTerms: safeCategoryTerms,
     signals: accumulator.signals,
     annotations: Array.from(accumulator.annotations),
     runs: accumulator.runs,
