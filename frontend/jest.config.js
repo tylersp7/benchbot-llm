@@ -1,68 +1,70 @@
-const nextJest = require("next/jest");
-
-const createJestConfig = nextJest({
-  // Provide the path to your Next.js app to load next.config.js and .env files in your test environment
-  dir: "./",
-});
-
-// Add any custom config to be passed to Jest
-const customJestConfig = {
-  setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
-  testEnvironment: "jest-environment-jsdom",
-  moduleNameMapper: {
-    "^@/(.*)$": "<rootDir>/$1",
+/** @type {import('jest').Config} */
+const sharedProjectConfig = {
+  transform: {
+    "^.+\\.(t|j)sx?$": [
+      "ts-jest",
+      {
+        tsconfig: "<rootDir>/tsconfig.json",
+      },
+    ],
   },
-  testMatch: [
-    "**/__tests__/**/*.test.[jt]s?(x)",
-    "**/?(*.)+(spec|test).[jt]s?(x)",
-  ],
-  collectCoverageFrom: [
-    "pages/**/*.{js,jsx,ts,tsx}",
-    "components/**/*.{js,jsx,ts,tsx}",
-    "lib/**/*.{js,jsx,ts,tsx}",
-    "!pages/_app.tsx",
-    "!pages/_document.tsx",
-    "!**/*.d.ts",
-    "!**/node_modules/**",
-  ],
+  moduleNameMapper: {
+    "^@/lib/prisma$": "<rootDir>/test/mocks/prismaModule.ts",
+    "^@/(.*)$": "<rootDir>/$1",
+    "\\.(css|less|scss|sass)$": "<rootDir>/test/mocks/styleMock.ts",
+  },
+  setupFilesAfterEnv: ["<rootDir>/test/setup.jest.ts"],
   transformIgnorePatterns: ["/node_modules/(?!exceljs|uuid|node-fetch)/"],
+  testPathIgnorePatterns: ["/node_modules/", "/.next/"],
+};
+
+const nodeProject = {
+  ...sharedProjectConfig,
+  displayName: "node",
+  testEnvironment: "node",
+  testMatch: [
+    "<rootDir>/__tests__/**/*.(test|spec).[tj]s?(x)",
+  ],
+  testPathIgnorePatterns: [
+    ...sharedProjectConfig.testPathIgnorePatterns,
+    "/__tests__/unit/components/",
+    "/__tests__/integration-jsdom/",
+    "/__tests__/accessibility/",
+  ],
+};
+
+const jsdomProject = {
+  ...sharedProjectConfig,
+  displayName: "jsdom",
+  testEnvironment: "jest-environment-jsdom",
+  testMatch: [
+    "<rootDir>/__tests__/unit/components/**/*.(test|spec).[tj]s?(x)",
+    "<rootDir>/__tests__/integration-jsdom/**/*.(test|spec).[tj]s?(x)",
+    "<rootDir>/__tests__/accessibility/**/*.(test|spec).[tj]s?(x)",
+  ],
+};
+
+module.exports = {
+  collectCoverageFrom: [
+    "pages/api/**/*.{ts,tsx}",
+    "app/api/**/*.{ts,tsx}",
+    "lib/**/*.{ts,tsx}",
+    "components/**/*.{ts,tsx}",
+    "workers/**/*.{ts,tsx}",
+    "!**/*.d.ts",
+    "!**/index.{ts,tsx}",
+  ],
+  coverageDirectory: "<rootDir>/test-results/coverage",
   coverageReporters: ["text", "lcov", "html", "json-summary"],
-  coverageDirectory: "coverage",
   coverageThreshold: {
     global: {
+      statements: 40,
       branches: 30,
       functions: 40,
       lines: 40,
-      statements: 40,
     },
   },
-  projects: [
-    {
-      displayName: "unit",
-      testMatch: ["<rootDir>/__tests__/unit/**/*.test.[jt]s?(x)"],
-      testEnvironment: "jest-environment-jsdom",
-      setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
-    },
-    {
-      displayName: "integration-xlsx",
-      testMatch: ["<rootDir>/__tests__/integration-jsdom/api/generate-report-xlsx.integration.test.ts"],
-      testEnvironment: "jest-environment-jsdom",
-      setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
-    },
-    {
-      displayName: "integration",
-      testMatch: ["<rootDir>/__tests__/integration-jsdom/**/*.test.[jt]s?(x)"],
-      testEnvironment: "jest-environment-jsdom",
-      setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
-    },
-
-    {
-      displayName: "production",
-      testMatch: ["<rootDir>/__tests__/production/**/*.test.[jt]s?(x)"],
-      testEnvironment: "jest-environment-jsdom",
-      setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
-    },
-  ],
+  projects: [nodeProject, jsdomProject],
   reporters: [
     "default",
     [
@@ -73,7 +75,6 @@ const customJestConfig = {
         expand: true,
         hideIcon: false,
         pageTitle: "BenchBot Test Report",
-        logoImgPath: undefined,
         darkTheme: false,
         includeConsoleLog: true,
         includeFailureMsg: true,
@@ -92,6 +93,3 @@ const customJestConfig = {
     ],
   ],
 };
-
-// createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = createJestConfig(customJestConfig);
