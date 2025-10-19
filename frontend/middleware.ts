@@ -40,6 +40,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/sample-report",
   "/api/sample-report.pdf",
   "/api/sample-report.xlsx",
+  "/api/reports/history",
+  "/api/jobs/recent",
   // Static assets
   "/_next/static(.*)",
   "/_next/image(.*)",
