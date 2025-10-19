@@ -68,28 +68,17 @@ async function processReportJob(job: JobRecord, jobLogger: Logger): Promise<stri
   return snapshot.id;
 }
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  if (req.method !== "POST" && req.method !== "GET") {
-    res.setHeader("Allow", "GET, POST");
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const maintenanceKey = getMaintenanceKey();
-  if (maintenanceKey && req.headers.authorization !== `Bearer ${maintenanceKey}`) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-
+export const runReportQueueBatch = async (maxBatch = MAX_BATCH) => {
   const processed: string[] = [];
   const errors: Array<{ jobId: string; error: string }> = [];
 
+  const limit = Math.max(1, Math.min(maxBatch, MAX_BATCH || 1));
   let claimed = 0;
+
   const runWorker = async () => {
     // eslint-disable-next-line no-constant-condition
     while (true) {
-      if (claimed >= MAX_BATCH) {
+      if (claimed >= limit) {
         return;
       }
 
@@ -108,6 +97,7 @@ export default async function handler(
           : typeof job.refId === "string" && job.refId.includes(":")
             ? job.refId.split(":")[1] ?? null
             : null;
+
       try {
         const snapshotId = await processReportJob(job, logger);
         const durationMs = Date.now() - startedAt;
@@ -181,8 +171,24 @@ export default async function handler(
   const workerCount = Number.isFinite(MAX_CONCURRENCY) ? MAX_CONCURRENCY : 1;
   await Promise.all(Array.from({ length: workerCount }, runWorker));
 
-  return res.status(errors.length ? 207 : 200).json({
-    processed,
-    errors,
-  });
+  return { processed, errors };
+};
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "POST" && req.method !== "GET") {
+    res.setHeader("Allow", "GET, POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const maintenanceKey = getMaintenanceKey();
+  if (maintenanceKey && req.headers.authorization !== `Bearer ${maintenanceKey}`) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const result = await runReportQueueBatch();
+
+  return res.status(result.errors.length ? 207 : 200).json(result);
 }

@@ -5,17 +5,7 @@ import { alertOps } from "@/lib/logger";
 
 const unauthorized = (res: NextApiResponse) => res.status(401).json({ error: "Unauthorized" });
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const maintenanceKey = process.env.MAINTENANCE_API_KEY;
-  if (maintenanceKey && req.headers.authorization !== `Bearer ${maintenanceKey}`) {
-    return unauthorized(res);
-  }
-
+export const runForecastAccuracyJob = async () => {
   const job = await createJob({
     orgId: "maintenance",
     kind: "forecast_accuracy",
@@ -31,7 +21,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       status: "success",
       payloadPatch: result,
     });
-    return res.status(200).json({ success: true, ...result });
+
+    return result;
   } catch (error) {
     await updateJobStatus({
       jobId: job.id,
@@ -43,6 +34,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       jobId: job.id,
       error: error instanceof Error ? error.message : String(error),
     });
+    throw error;
+  }
+};
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const maintenanceKey = process.env.MAINTENANCE_API_KEY;
+  if (maintenanceKey && req.headers.authorization !== `Bearer ${maintenanceKey}`) {
+    return unauthorized(res);
+  }
+
+  try {
+    const result = await runForecastAccuracyJob();
+    return res.status(200).json({ success: true, ...result });
+  } catch (error) {
     console.error("[BenchBot] Forecast accuracy cron failed", error);
     return res.status(500).json({ error: "Failed to process forecast accuracy" });
   }
