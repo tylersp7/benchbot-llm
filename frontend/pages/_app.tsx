@@ -15,6 +15,7 @@ import { useEffect } from "react";
 import Router from "next/router";
 import type { AppProps } from "next/app";
 import { ClerkProvider } from "@clerk/nextjs";
+import { Analytics } from "@vercel/analytics/react";
 import "@/styles/globals.css";
 
 export default function MyApp({ Component, pageProps }: AppProps) {
@@ -66,6 +67,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
   return (
     <ClerkProvider {...pageProps}>
       <Component {...pageProps} />
+      <Analytics />
     </ClerkProvider>
   );
 }

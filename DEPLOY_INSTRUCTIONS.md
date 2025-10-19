@@ -55,6 +55,8 @@ RESEND_API_KEY=re_your-resend-key
 
 # Optional: Payment link
 NEXT_PUBLIC_STRIPE_PAYMENT_LINK=https://buy.stripe.com/your-link
+
+# Optional: Enable Vercel Analytics in project settings to capture frontend metrics.
 ```
 
 ### Pre-Deployment Checklist
