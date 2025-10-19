@@ -1,4 +1,4 @@
-Awesome sweep. Below are **concise, engineering-ready specs** for each “nice-to-have” you flagged. They’re designed so you can pick up any one and ship it in isolation. Each spec includes: goals, scope, design, concrete tasks, testing, and acceptance criteria.
+Awesome sweep. Below are **concise, engineering-ready specs** for each “nice-to-have” you flagged. They’re designed so you can pick up any one and ship it in isolation. Each spec includes: goals, scope, design, concrete tasks, testing, and acceptance criteria. Updated
 
 ---
 
