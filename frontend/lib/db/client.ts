@@ -66,11 +66,27 @@ const resolveConnectionString = (): string => {
  */
 const createPool = (): Pool => {
   const connectionString = resolveConnectionString();
-  const shouldDisableCertValidation =
-    (process.env.BENCHBOT_DB_ALLOW_SELF_SIGNED ?? "true").toLowerCase() === "true";
+  const normalizePem = (value?: string): string | undefined => {
+    if (!value) return undefined;
+    return value.includes("\\n") ? value.replace(/\\n/g, "\n") : value;
+  };
 
-  if (shouldDisableCertValidation) {
-    console.warn("[BenchBot] SSL certificate validation disabled for Postgres connections (BENCHBOT_DB_ALLOW_SELF_SIGNED=true).");
+  const caPem = normalizePem(process.env.SUPABASE_CA_PEM);
+  const allowSelfSigned =
+    (process.env.BENCHBOT_DB_ALLOW_SELF_SIGNED ?? "false").toLowerCase() === "true";
+
+  if (!caPem && !allowSelfSigned) {
+    console.warn(
+      "[BenchBot] SUPABASE_CA_PEM not provided; Postgres SSL certificate will be accepted using the default trust store. " +
+        "Add the Supabase CA or set BENCHBOT_DB_ALLOW_SELF_SIGNED=true (temporary workaround) if connections fail."
+    );
+  }
+
+  if (allowSelfSigned) {
+    console.warn(
+      "[BenchBot] SSL certificate validation disabled for Postgres connections (BENCHBOT_DB_ALLOW_SELF_SIGNED=true). " +
+        "Provide SUPABASE_CA_PEM to re-enable verification."
+    );
   }
 
   return new Pool({
@@ -79,7 +95,9 @@ const createPool = (): Pool => {
     idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 30_000),
     connectionTimeoutMillis: Number(process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 3_000),
     // Note: statement_timeout is set per-query in critical sections
-    ssl: { rejectUnauthorized: !shouldDisableCertValidation },
+    ssl: caPem
+      ? { ca: caPem, rejectUnauthorized: true }
+      : { rejectUnauthorized: !allowSelfSigned },
   });
 };
 
