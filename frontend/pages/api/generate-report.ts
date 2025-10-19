@@ -5,7 +5,12 @@ import Papa from "papaparse";
 import OpenAI from "openai";
 import crypto from "crypto";
 import { ForecastingService, ForecastingResult } from "../../lib/forecasting";
-import type { MetricReliability, ReliabilityWarning, DataReadiness } from "../../lib/report-dto";
+import type {
+  MetricReliability,
+  ReliabilityWarning,
+  DataReadiness,
+  ZeroLeadGuidance,
+} from "../../lib/report-dto";
 import { cacheManager, CacheKeyGenerator, CACHE_CONFIG } from "../../lib/cache-manager";
 import { integrateAccuracyTracking } from "../../lib/accuracy-integration";
 import {
@@ -28,6 +33,8 @@ import { createLogger, alertOps } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
 import { withOpenAIRetry } from "../../lib/openai/retry";
 import { guardReportDTO } from "../../lib/validation";
+import { emitTelemetry } from "../../lib/telemetry";
+import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -289,6 +296,7 @@ interface ClientReport {
   confidence_summary?: ConfidenceSummary;
   // SPEC #3: Zero-Lead Handling
   global_readiness?: DataReadiness;
+  zero_lead_guidance?: ZeroLeadGuidance | null;
   // SPEC #4: Messaging & Sales Readiness
   disclaimers?: DisclaimerBlock[];
   salesFAQ?: SalesFAQ[];
@@ -2042,6 +2050,23 @@ export default async function handler(
     // SPEC #3: Calculate global readiness from reliability warnings
     const globalReadiness = calculateGlobalReadiness(globalReliabilityWarnings);
 
+    const metricWarnings = Object.values(metricReliability ?? {}).flatMap(reliability =>
+      reliability?.reasons ?? []
+    );
+
+    const readinessThresholdOverrides = {
+      minClicksForCVR: reliabilityConfig.minClicks,
+      minConversionsForCVR: reliabilityConfig.minConversions,
+      minLookbackDays: reliabilityConfig.minWindowDays,
+    };
+
+    const zeroLeadGuidance = buildZeroLeadGuidance({
+      kpis: kCur,
+      readiness: globalReadiness,
+      thresholds: readinessThresholdOverrides,
+      reliabilityWarnings: [...globalReliabilityWarnings, ...metricWarnings],
+    });
+
     // Calculate period dates with timezone
     const periodStartDate =
       currentWeek.length > 0 ? currentWeek[0]?.Date ?? null : null;
@@ -2171,6 +2196,48 @@ export default async function handler(
       }`,
     };
 
+    const telemetryBase = {
+      orgId,
+      reportId,
+      periodStart: periodStartDate,
+      periodEnd: periodEndDate,
+      periodLabel: periodDates.current,
+    };
+
+    const suppressedMetrics = highLevel.filter(metric => metric.suppressed);
+    suppressedMetrics.forEach(metric => {
+      emitTelemetry("metric_suppressed", {
+        ...telemetryBase,
+        metric: metric.label,
+        readiness: metric.readiness ?? null,
+        suppressedReason: metric.suppressedReason ?? null,
+        current: metric.current,
+        previous: metric.previous,
+        reasons: metric.reliability?.reasons?.map(reason => reason.code) ?? [],
+      });
+    });
+
+    if (globalReadiness && globalReadiness !== "ready") {
+      emitTelemetry("readiness_warning", {
+        ...telemetryBase,
+        readiness: globalReadiness,
+        reasons: globalReliabilityWarnings.map(warning => warning.code),
+        guidanceVariant: zeroLeadGuidance?.variant ?? null,
+        guidanceHeadline: zeroLeadGuidance?.headline ?? null,
+      });
+    }
+
+    const confidenceDelta = adjustedConfidenceScore - baseConfidenceScore;
+    if (confidenceDelta !== 0) {
+      emitTelemetry("confidence_adjusted", {
+        ...telemetryBase,
+        baseScore: baseConfidenceScore,
+        adjustedScore: adjustedConfidenceScore,
+        adjustedDelta: confidenceDelta,
+        reasons: confidenceReasons,
+      });
+    }
+
     // Generate AI insights using GPT-4o-mini (95% cost reduction)
     const aiInsights = await generateInsights(
       kCur,
@@ -2293,6 +2360,7 @@ export default async function handler(
       salesFAQ: SALES_FAQ,
       external: externalContextPack,
       data_quality_flags: qualityFlags,
+      zero_lead_guidance: zeroLeadGuidance,
     };
 
     const response: GenerateReportResponse = {

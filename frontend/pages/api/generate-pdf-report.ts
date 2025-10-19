@@ -363,6 +363,49 @@ function renderGlobalReadinessBanner(
   return drawDivider(doc, y);
 }
 
+function renderZeroLeadGuidance(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
+  const guidance = report.zeroLeadGuidance;
+  if (!guidance) return y;
+
+  const variantStyles = {
+    gathering: {
+      background: [255, 251, 235] as [number, number, number],
+      border: [217, 119, 6] as [number, number, number],
+      icon: "🚦",
+    },
+    limited: {
+      background: [254, 252, 232] as [number, number, number],
+      border: [202, 138, 4] as [number, number, number],
+      icon: "⏳",
+    },
+  };
+
+  const styles = variantStyles[guidance.variant] ?? variantStyles.gathering;
+
+  const footnote =
+    guidance.actions.length > 0
+      ? guidance.actions
+          .map((action, index) => `${index + 1}. ${action}`)
+          .join("\n")
+      : undefined;
+
+  y = renderCallout(doc, y, {
+    title: guidance.headline,
+    icon: styles.icon,
+    bullets: guidance.bullets,
+    body: guidance.actions.length ? "Suggested next steps:" : undefined,
+    footnote,
+    background: styles.background,
+    borderColor: styles.border,
+  });
+
+  return drawDivider(doc, y);
+}
+
 function renderInsights(
   doc: jsPDF,
   report: ClientReportV2,
@@ -878,6 +921,7 @@ export async function buildPdfBuffer(report: ClientReportV2): Promise<Buffer> {
   let y = 48;
   // SPEC #3: Show global readiness banner first if data is not ready
   y = renderGlobalReadinessBanner(doc, report, y);
+  y = renderZeroLeadGuidance(doc, report, y);
   y = renderExecutiveSummary(doc, report, y);
   y = renderInsights(doc, report, y);
   y = renderMetricsTable(doc, report, y);

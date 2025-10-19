@@ -48,6 +48,13 @@ const GlobalReadinessBanner = dynamic(() => import("../components/GlobalReadines
   loading: () => <div className="animate-pulse bg-gray-200 h-16 rounded"></div>
 });
 
+const ZeroLeadGuidanceCallout = dynamic(
+  () => import("../components/ZeroLeadGuidance"),
+  {
+    loading: () => <div className="animate-pulse bg-amber-50 h-24 rounded border border-amber-200"></div>,
+  }
+);
+
 const DisclaimerCallout = dynamic(() => import("../components/DisclaimerCallout"), {
   loading: () => <div className="animate-pulse bg-gray-200 h-20 rounded"></div>
 });
@@ -1057,6 +1064,10 @@ export default function UnifiedHomepage() {
               <div className="space-y-6">
                 {reportData.globalReadiness && (
                   <GlobalReadinessBanner readiness={reportData.globalReadiness} />
+                )}
+
+                {reportData.zeroLeadGuidance && (
+                  <ZeroLeadGuidanceCallout guidance={reportData.zeroLeadGuidance} />
                 )}
 
                 <ConfidenceInsights

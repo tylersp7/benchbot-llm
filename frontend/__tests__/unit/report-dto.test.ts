@@ -63,6 +63,29 @@ describe('adaptReportToV2', () => {
     });
   });
 
+  it("maps zero_lead_guidance to zeroLeadGuidance", () => {
+    const rawReport = {
+      client_name: "Guidance Co.",
+      period_label: "Week 1",
+      period_dates: { current: "", previous: "" },
+      high_level: [],
+      zero_lead_guidance: {
+        headline: "Gathering data",
+        bullets: ["No leads yet"],
+        actions: ["Verify tracking"],
+        variant: "gathering" as const,
+      },
+    };
+
+    const result = adaptReportToV2(rawReport);
+    expect(result.zeroLeadGuidance).toEqual({
+      headline: "Gathering data",
+      bullets: ["No leads yet"],
+      actions: ["Verify tracking"],
+      variant: "gathering",
+    });
+  });
+
   describe('Reliability features integration', () => {
     it('should map metric_reliability to individual metrics', () => {
       const ctrReliability: MetricReliability = {

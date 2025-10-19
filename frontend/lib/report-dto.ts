@@ -66,6 +66,15 @@ export interface ConfidenceExplanation {
   notes?: string;
 }
 
+export type ZeroLeadGuidanceVariant = "gathering" | "limited";
+
+export interface ZeroLeadGuidance {
+  headline: string;
+  bullets: string[];
+  actions: string[];
+  variant: ZeroLeadGuidanceVariant;
+}
+
 export type ReliabilityCode =
   | "LOW_CLICKS"
   | "LOW_CONVERSIONS"
@@ -200,6 +209,7 @@ export interface ClientReportV2 {
     severity: string;
     reason: string;
   }>;
+  zeroLeadGuidance?: ZeroLeadGuidance | null;
   pdf_meta?: {
     brandColor?: [number, number, number];
     footerTagline?: string;
@@ -368,6 +378,7 @@ type RawReportInput = Partial<ClientReportV2> & {
   globalWarnings?: ReliabilityWarning[];
   global_warnings?: ReliabilityWarning[];
   forecasting_data?: ForecastingResult;
+  zero_lead_guidance?: ZeroLeadGuidance | null;
 };
 
 export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientReportV2 {
@@ -377,6 +388,23 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
     input.metric_reliability ??
     input.reliability?.metrics ??
     {};
+
+  const rawGuidance =
+    input.zeroLeadGuidance ??
+    input.zero_lead_guidance ??
+    null;
+
+  const normalizedGuidance: ZeroLeadGuidance | null = rawGuidance
+    ? {
+        ...rawGuidance,
+        variant:
+          rawGuidance.variant === "limited" || rawGuidance.variant === "gathering"
+            ? rawGuidance.variant
+            : rawGuidance.headline?.toLowerCase().includes("limited")
+            ? "limited"
+            : "gathering",
+      }
+    : null;
 
   const highLevelSource: MetricEntry[] = Array.isArray(input.high_level)
     ? input.high_level
@@ -440,6 +468,7 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
       input.reliabilityConfig ??
       input.reliability_config ??
       input.reliability?.config,
+    zeroLeadGuidance: normalizedGuidance,
   };
 
   if (input.forecasting_data) {
