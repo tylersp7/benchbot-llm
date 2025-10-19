@@ -3,7 +3,19 @@ import { ensureOrgRecord } from "./identity";
 
 export type JobStatus = "queued" | "running" | "success" | "error";
 
-interface JobRecord {
+interface JobRow {
+  id: string;
+  org_id: string;
+  kind: string;
+  ref_id: string | null;
+  status: JobStatus;
+  payload: Record<string, unknown> | null;
+  error_message: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface JobRecord {
   id: string;
   orgId: string;
   kind: string;
@@ -15,6 +27,18 @@ interface JobRecord {
   updatedAt: string;
 }
 
+const mapJobRow = (row: JobRow): JobRecord => ({
+  id: row.id,
+  orgId: row.org_id,
+  kind: row.kind,
+  refId: row.ref_id,
+  status: row.status,
+  payload: row.payload ?? {},
+  errorMessage: row.error_message,
+  createdAt: row.created_at.toISOString(),
+  updatedAt: row.updated_at.toISOString(),
+});
+
 export const createJob = async (args: {
   orgId: string;
   kind: string;
@@ -23,29 +47,14 @@ export const createJob = async (args: {
 }): Promise<JobRecord> => {
   return withPgClient(async client => {
     await ensureOrgRecord(client, args.orgId, null, null);
-    const result = await client.query<{
-      id: string;
-      created_at: Date;
-      updated_at: Date;
-    }>(
+    const result = await client.query<JobRow>(
       `INSERT INTO job_ledger (org_id, kind, ref_id, payload)
        VALUES ($1, $2, $3, $4)
-       RETURNING id, created_at, updated_at`,
+       RETURNING id, org_id, kind, ref_id, status, payload, error_message, created_at, updated_at`,
       [args.orgId, args.kind, args.refId ?? null, args.payload ?? {}]
     );
 
-    const row = result.rows[0];
-    return {
-      id: row.id,
-      orgId: args.orgId,
-      kind: args.kind,
-      refId: args.refId ?? null,
-      status: "queued",
-      payload: args.payload ?? {},
-      errorMessage: null,
-      createdAt: row.created_at.toISOString(),
-      updatedAt: row.updated_at.toISOString(),
-    };
+    return mapJobRow(result.rows[0]);
   });
 };
 
@@ -77,35 +86,45 @@ export const updateJobStatus = async (args: {
 
 export const listJobs = async (orgId: string, kind?: string, limit = 20): Promise<JobRecord[]> => {
   return withPgClient(async client => {
-    const result = await client.query<{
-      id: string;
-      kind: string;
-      ref_id: string | null;
-      status: JobStatus;
-      payload: Record<string, unknown> | null;
-      error_message: string | null;
-      created_at: Date;
-      updated_at: Date;
-    }>(
-      `SELECT id, kind, ref_id, status, payload, error_message, created_at, updated_at
+    const result = await client.query<JobRow>(
+      `SELECT id, org_id, kind, ref_id, status, payload, error_message, created_at, updated_at
        FROM job_ledger
        WHERE org_id = $1
-         ${kind ? "AND kind = $2" : ""}
+          ${kind ? "AND kind = $2" : ""}
        ORDER BY created_at DESC
        LIMIT ${Math.max(1, Math.min(limit, 100))}`,
       kind ? [orgId, kind] : [orgId]
     );
 
-    return result.rows.map(row => ({
-      id: row.id,
-      orgId,
-      kind: row.kind,
-      refId: row.ref_id,
-      status: row.status,
-      payload: row.payload ?? {},
-      errorMessage: row.error_message,
-      createdAt: row.created_at.toISOString(),
-      updatedAt: row.updated_at.toISOString(),
-    }));
+    return result.rows.map(mapJobRow);
+  });
+};
+
+export const takeQueuedJob = async (kind: string): Promise<JobRecord | null> => {
+  return withPgClient(async client => {
+    const result = await client.query<JobRow>(
+      `WITH next_job AS (
+         SELECT id
+         FROM job_ledger
+         WHERE kind = $1
+           AND status = 'queued'
+         ORDER BY created_at
+         LIMIT 1
+         FOR UPDATE SKIP LOCKED
+       )
+       UPDATE job_ledger jl
+       SET status = 'running',
+           updated_at = now()
+       FROM next_job
+       WHERE jl.id = next_job.id
+       RETURNING jl.id, jl.org_id, jl.kind, jl.ref_id, jl.status, jl.payload, jl.error_message, jl.created_at, jl.updated_at`,
+      [kind]
+    );
+
+    if (result.rowCount === 0) {
+      return null;
+    }
+
+    return mapJobRow(result.rows[0]);
   });
 };

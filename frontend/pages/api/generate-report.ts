@@ -19,11 +19,10 @@ import { DISCLAIMERS, SALES_FAQ, getReadinessDisclaimer } from "../../lib/copy";
 import type { DisclaimerBlock, SalesFAQ } from "../../lib/report-dto";
 import { buildExternalContextPack } from "../../lib/external/buildContextPack";
 import type { ExternalContextPack } from "../../lib/external/buildContextPack";
-import { linkRunsToReport } from "../../lib/external/signals-db";
 import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
 import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
-import { saveReportSnapshot } from "@/lib/db/reports";
-import { withPgClient, withRetry } from "@/lib/db/client";
+import { withPgClient } from "@/lib/db/client";
+import { createJob } from "../../lib/db/job-ledger";
 import { computeConfidence } from "../../lib/confidence";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
@@ -303,6 +302,7 @@ interface GenerateReportResponse {
   aiInsights: AIInsightsPayload;
   confidenceNarrative?: string;
   message: string;
+  jobId?: string | null;
 }
 
 // Request caching implementation
@@ -2293,75 +2293,41 @@ export default async function handler(
       throw validationError;
     }
 
-    let snapshotResult: { id: string; createdAt: Date } | undefined;
+    let exportJobId: string | null = null;
     try {
-      // PERFORMANCE OPTIMIZATION (2025-10-17): Apply retry logic to snapshot save
-      // Wraps critical database operation with automatic retry on transient errors (deadlocks, connection failures)
-      // Retries up to 3 times with exponential backoff (100ms, 200ms, 300ms)
-      snapshotResult = await withRetry(() =>
-        saveReportSnapshot({
-          orgId,
+      const job = await createJob({
+        orgId,
+        kind: "report_export",
+        refId: `report:${reportId}`,
+        payload: {
+          report: result,
           userId,
           clientSlug,
-          periodStart: periodStartDate,
-          periodEnd: periodEndDate,
+          periodStart: periodStartDate ? new Date(periodStartDate).toISOString() : null,
+          periodEnd: periodEndDate ? new Date(periodEndDate).toISOString() : null,
+          externalRunIds: externalContextPack.runs.map(run => run.runId),
           baseConfidence: baseConfidenceScore,
           adjustedConfidence: adjustedConfidenceScore,
-          dto: result,
-        })
-      );
-      logger.info("Report snapshot saved successfully", {
-        context: {
-          reportId,
-          snapshotId: snapshotResult.id,
-          clientSlug,
         },
       });
-    } catch (snapshotError) {
-      // MONITORING ENHANCEMENT (2025-10-17): Enhanced error logging for snapshot save failures
-      // This is a critical operation failure - report data will not be persisted to database
+      exportJobId = job.id;
+      logger.info("Queued report export job", {
+        context: { reportId, jobId: job.id, orgId },
+      });
+    } catch (queueError) {
       logger.error(
-        "CRITICAL: Failed to persist report snapshot - data will not be available for historical analysis",
-        snapshotError instanceof Error ? snapshotError : undefined,
+        "Failed to enqueue report export job",
+        queueError instanceof Error ? queueError : undefined,
         {
           context: {
             reportId,
-            clientSlug,
             orgId,
-            userId,
-            periodStart: periodStartDate,
-            periodEnd: periodEndDate,
-            errorType: snapshotError instanceof Error ? snapshotError.constructor.name : typeof snapshotError,
-            errorCode: (snapshotError as any)?.code,
-            // Note: Consider incrementing a failure counter/metric here for alerting
-            // Example: metrics.increment('report.snapshot.save.failure', { orgId });
           },
         }
       );
-
-      // Note: Report generation continues successfully despite snapshot failure
-      // This is intentional - we prioritize returning results to user over persistence
     }
 
-    if (snapshotResult && externalContextPack.runs.length) {
-      try {
-        await linkRunsToReport(
-          snapshotResult.id,
-          externalContextPack.runs.map(run => run.runId)
-        );
-      } catch (linkError) {
-        logger.error(
-          "Failed to link external signal runs to report",
-          linkError instanceof Error ? linkError : undefined,
-          {
-            context: {
-              reportId,
-              runIds: externalContextPack.runs.map(run => run.runId),
-            },
-          }
-        );
-      }
-    }
+    response.jobId = exportJobId;
 
     // Cache the successful result
     setCachedResult(cacheKey, response);
