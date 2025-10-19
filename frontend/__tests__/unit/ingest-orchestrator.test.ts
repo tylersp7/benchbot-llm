@@ -49,8 +49,24 @@ describe("ingestForecastReport", () => {
           ],
         });
       }
-      if (typeof sql === "string" && sql.includes("SUM(spend")) {
-        return Promise.resolve({ rows: [{ metric: "spend", value: "1000" }] });
+      if (typeof sql === "string" && sql.includes("WITH base AS")) {
+        return Promise.resolve({
+          rows: [
+            {
+              kpis: {
+                spend: "1000",
+                impressions: "5000",
+                clicks: "400",
+                leads: "80",
+                conversions: "20",
+              },
+              top_drivers: [
+                { campaign_name: "Top Campaign", spend: "600", clicks: "250" },
+              ],
+              rates: { cvr: "0.05", cpl: "12.5" },
+            },
+          ],
+        });
       }
       if (typeof sql === "string" && sql.includes("apply_dq_rules")) {
         return Promise.resolve({ rows: [] });
@@ -79,6 +95,16 @@ describe("ingestForecastReport", () => {
     expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("refresh_kpi_matviews_concurrently"));
     expect(buildForecastRunsForWindow).toHaveBeenCalled();
     expect(saveReportSnapshot).toHaveBeenCalled();
+    const snapshotPayload = (saveReportSnapshot as jest.Mock).mock.calls[0][0];
+    expect(snapshotPayload.dto.totals).toEqual(
+      expect.objectContaining({ spend: 1000, impressions: 5000 })
+    );
+    expect(snapshotPayload.dto.topDrivers).toEqual([
+      { campaignName: "Top Campaign", spend: 600, clicks: 250 },
+    ]);
+    expect(snapshotPayload.dto.rates).toEqual(
+      expect.objectContaining({ cvr: 0.05, cpl: 12.5 })
+    );
     expect(result.status).toBe("ok");
     expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_ingest", status: "success" }));
     expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_report", status: "success" }));

@@ -441,18 +441,12 @@ export const linkRunsToReport = async (
   if (!runIds.length) return;
 
   await withPgClient(async client => {
-    const values: string[] = [];
-    const params: string[] = [reportId];
-    runIds.forEach((runId, index) => {
-      values.push(`($1, $${index + 2})`);
-      params.push(runId);
-    });
-
     await client.query(
       `INSERT INTO report_signal_links (report_id, run_id)
-       VALUES ${values.join(",")}
+       SELECT $1::uuid, link_id
+       FROM UNNEST($2::uuid[]) AS link_id
        ON CONFLICT (report_id, run_id) DO NOTHING`,
-      params
+      [reportId, runIds]
     );
   });
 };

@@ -27,6 +27,7 @@ import { withPgClient, withRetry } from "@/lib/db/client";
 import { computeConfidence } from "../../lib/confidence";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
+import { guardReportDTO } from "../../lib/validation";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -2284,6 +2285,13 @@ export default async function handler(
       confidenceNarrative,
       message: "Enhanced report generated successfully",
     };
+
+    try {
+      guardReportDTO(result);
+    } catch (validationError) {
+      logger.error("Report validation failed", validationError instanceof Error ? validationError : undefined);
+      throw validationError;
+    }
 
     let snapshotResult: { id: string; createdAt: Date } | undefined;
     try {

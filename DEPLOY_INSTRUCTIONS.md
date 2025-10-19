@@ -41,6 +41,12 @@ After deployment, add these environment variables in your Vercel dashboard:
 # Required for AI insights
 OPENAI_API_KEY=sk-your-actual-openai-key
 
+# Postgres (Supabase) connection
+BENCHBOT_DATABASE_URL=postgresql://postgres.<project-ref>@aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+SUPABASE_CA_PEM=-----BEGIN CERTIFICATE-----\n...Supabase CA bundle...\n-----END CERTIFICATE-----
+BENCHBOT_DB_ALLOW_SELF_SIGNED=false
+BENCHBOT_PG_POOL_MAX=5
+
 # API keys for customers (comma-separated)
 VALID_API_KEYS=demo-key-001,demo-key-002,demo-key-003
 
@@ -59,6 +65,7 @@ NEXT_PUBLIC_STRIPE_PAYMENT_LINK=https://buy.stripe.com/your-link
 ✅ API routes tested and working
 ✅ Dependencies minimized (4 core packages)
 ✅ No security issues found
+✅ Supabase TLS enforced (add `SUPABASE_CA_PEM`, set `BENCHBOT_DB_ALLOW_SELF_SIGNED=false`)
 
 ### Post-Deployment Testing
 

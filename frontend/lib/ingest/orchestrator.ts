@@ -1,6 +1,7 @@
 import { parseISO } from "date-fns";
 import type { PoolClient } from "pg";
 import { withPgClient } from "../db/client";
+import { cachedJson, invalidateCacheKey } from "../cache";
 import { ensureOrgAndUser } from "../db/identity";
 import { saveReportSnapshot } from "../db/reports";
 import { createJob, updateJobStatus } from "../db/job-ledger";
@@ -27,44 +28,120 @@ export interface IngestForecastReportResult {
 const computePeriodISO = (value: Date | null): string | null =>
   value ? new Date(value).toISOString() : null;
 
+const toNumber = (value: unknown): number => {
+  const asNumber = typeof value === "number" ? value : Number(value ?? 0);
+  return Number.isFinite(asNumber) ? asNumber : 0;
+};
+
+const normalizeDateKey = (value: Date): string => value.toISOString().split("T")[0];
+
+const summaryCacheSeed = (orgId: string, periodStart: Date, periodEnd: Date) =>
+  `summary:${orgId}:${normalizeDateKey(periodStart)}:${normalizeDateKey(periodEnd)}`;
+
 const buildSummaryDto = async (
   client: PoolClient,
   orgId: string,
   periodStart: Date,
   periodEnd: Date
-) => {
-  const summary = await client.query<{
-    metric: string;
-    value: string | null;
+) =>
+  cachedJson(summaryCacheSeed(orgId, periodStart, periodEnd), 300, async () => {
+    const { rows } = await client.query<{
+      kpis: {
+        spend?: string | number | null;
+        impressions?: string | number | null;
+        clicks?: string | number | null;
+        leads?: string | number | null;
+      conversions?: string | number | null;
+    } | null;
+    top_drivers: Array<{
+      campaign_name: string | null;
+      spend: string | number | null;
+      clicks: string | number | null;
+    }> | null;
+    rates: {
+      cvr?: string | number | null;
+      cpl?: string | number | null;
+    } | null;
   }>(
     `
-      SELECT metric, total AS value
-      FROM (
-        SELECT 'spend' AS metric, SUM(spend) AS total FROM facts_daily
-        WHERE org_id = $1 AND day BETWEEN $2 AND $3
-        UNION ALL
-        SELECT 'leads', SUM(leads) FROM facts_daily
-        WHERE org_id = $1 AND day BETWEEN $2 AND $3
-        UNION ALL
-        SELECT 'conversions', SUM(conversions) FROM facts_daily
-        WHERE org_id = $1 AND day BETWEEN $2 AND $3
-      ) AS metrics
+      WITH base AS (
+        SELECT day, spend, impressions, clicks, leads, conversions
+        FROM facts_daily
+        WHERE org_id = $1 AND day BETWEEN $2::date AND $3::date
+      ),
+      kpis AS (
+        SELECT
+          COALESCE(SUM(spend), 0)        AS spend,
+          COALESCE(SUM(impressions), 0)  AS impressions,
+          COALESCE(SUM(clicks), 0)       AS clicks,
+          COALESCE(SUM(leads), 0)        AS leads,
+          COALESCE(SUM(conversions), 0)  AS conversions
+        FROM base
+      ),
+      drivers AS (
+        SELECT
+          COALESCE(dc.campaign_name, 'Unknown') AS campaign_name,
+          COALESCE(SUM(fd.spend), 0)            AS spend,
+          COALESCE(SUM(fd.clicks), 0)           AS clicks
+        FROM facts_daily fd
+        JOIN dim_campaigns dc ON dc.id = fd.campaign_id
+        WHERE fd.org_id = $1
+          AND fd.day BETWEEN $2::date AND $3::date
+        GROUP BY dc.campaign_name
+        ORDER BY spend DESC
+        LIMIT 10
+      ),
+      rates AS (
+        SELECT
+          CASE WHEN COALESCE(SUM(clicks), 0) > 0
+               THEN SUM(conversions)::float / NULLIF(SUM(clicks), 0)
+               ELSE 0 END AS cvr,
+          CASE WHEN COALESCE(SUM(leads), 0) > 0
+               THEN SUM(spend)::float / NULLIF(SUM(leads), 0)
+               ELSE 0 END AS cpl
+        FROM base
+      )
+      SELECT
+        (SELECT row_to_json(kpis) FROM kpis) AS kpis,
+        (SELECT COALESCE(json_agg(drivers), '[]'::json) FROM drivers) AS top_drivers,
+        (SELECT row_to_json(rates) FROM rates) AS rates;
     `,
     [orgId, periodStart, periodEnd]
   );
 
-  const dto: Record<string, number> = {};
-  summary.rows.forEach(row => {
-    dto[row.metric] = Number(row.value ?? 0);
-  });
+    const row = rows[0] ?? ({} as typeof rows[number]);
+    const kpis = row?.kpis ?? {};
+    const totals = {
+      spend: toNumber(kpis.spend),
+      impressions: toNumber(kpis.impressions),
+      clicks: toNumber(kpis.clicks),
+      leads: toNumber(kpis.leads),
+      conversions: toNumber(kpis.conversions),
+    };
 
-  return {
-    orgId,
-    periodStart: periodStart.toISOString(),
-    periodEnd: periodEnd.toISOString(),
-    totals: dto,
-  };
-};
+    const topDrivers = Array.isArray(row?.top_drivers)
+      ? row.top_drivers.map(driver => ({
+          campaignName: driver.campaign_name ?? "Unknown",
+          spend: toNumber(driver.spend),
+          clicks: toNumber(driver.clicks),
+        }))
+      : [];
+
+    const rates = row?.rates ?? {};
+
+    return {
+      orgId,
+      periodStart: periodStart.toISOString(),
+      periodEnd: periodEnd.toISOString(),
+      totals,
+      kpis: totals,
+      topDrivers,
+      rates: {
+        cvr: toNumber(rates.cvr),
+        cpl: toNumber(rates.cpl),
+      },
+    };
+  });
 
 export const ingestForecastReport = async ({
   orgId,
@@ -119,6 +196,8 @@ export const ingestForecastReport = async ({
       );
 
       await client.query("SELECT refresh_kpi_matviews_concurrently()");
+
+      await invalidateCacheKey(summaryCacheSeed(orgId, periodStart, periodEnd));
 
       const forecastRuns = await buildForecastRunsForWindow({
         orgId,
