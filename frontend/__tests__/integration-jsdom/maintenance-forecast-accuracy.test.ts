@@ -1,17 +1,41 @@
 import handler from "../../pages/api/maintenance/run-forecast-accuracy";
 import { createMocks } from "node-mocks-http";
 
-jest.mock("../../lib/ingest/accuracy", () => ({
-  processForecastAccuracy: jest.fn(),
-}));
+jest.mock(
+  "../../lib/ingest/accuracy",
+  () => ({
+    __esModule: true,
+    processForecastAccuracy: jest.fn(),
+  })
+);
 
-jest.mock("../../lib/db/job-ledger", () => ({
-  createJob: jest.fn(),
-  updateJobStatus: jest.fn(),
-}));
+jest.mock(
+  "@/lib/db/job-ledger",
+  () => ({
+    __esModule: true,
+    createJob: jest.fn(),
+    updateJobStatus: jest.fn(),
+  }),
+  { virtual: true }
+);
 
-import { processForecastAccuracy } from "../../lib/ingest/accuracy";
-import { createJob, updateJobStatus } from "../../lib/db/job-ledger";
+const { processForecastAccuracy } = jest.requireMock("../../lib/ingest/accuracy") as {
+  processForecastAccuracy: jest.Mock;
+};
+
+const { createJob, updateJobStatus } = jest.requireMock("@/lib/db/job-ledger") as {
+  createJob: jest.Mock;
+  updateJobStatus: jest.Mock;
+};
+
+jest.mock(
+  "@/lib/logger",
+  () => ({
+    __esModule: true,
+    alertOps: jest.fn(),
+  }),
+  { virtual: true }
+);
 
 describe("maintenance forecast accuracy endpoint", () => {
   beforeEach(() => {

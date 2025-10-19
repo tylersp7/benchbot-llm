@@ -1,25 +1,36 @@
 import handler from "../../pages/api/reports/history";
 import { createMocks } from "node-mocks-http";
 
-jest.mock("../../lib/db/client", () => ({
-  __esModule: true,
-  withPgClient: jest.fn(async (callback: any) => {
-    const client = { query: jest.fn() };
-    return callback(client);
+jest.mock(
+  "@/lib/db/client",
+  () => ({
+    withPgClient: jest.fn(async (callback: any) => {
+      const client = { query: jest.fn() };
+      return callback(client);
+    }),
   }),
-}));
+  { virtual: true }
+);
 
-jest.mock("../../lib/db/tenancy", () => ({
-  resolveOrgContext: jest.fn(() => ({ orgId: "org_1", userId: "user_1" })),
-  handleOrgContextError: jest.fn(),
-}));
+jest.mock(
+  "@/lib/db/tenancy",
+  () => ({
+    resolveOrgContext: jest.fn(() => ({ orgId: "org_1", userId: "user_1" })),
+    handleOrgContextError: jest.fn(),
+  }),
+  { virtual: true }
+);
 
 jest.mock("../../lib/external/signals-db", () => ({
   loadSignalsForRuns: jest.fn(),
 }));
 
-import { withPgClient } from "../../lib/db/client";
-import { loadSignalsForRuns } from "../../lib/external/signals-db";
+const { withPgClient } = jest.requireMock("@/lib/db/client") as {
+  withPgClient: jest.Mock;
+};
+const { loadSignalsForRuns } = jest.requireMock("../../lib/external/signals-db") as {
+  loadSignalsForRuns: jest.Mock;
+};
 
 describe("reports history API", () => {
   beforeEach(() => {

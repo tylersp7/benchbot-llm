@@ -46,7 +46,7 @@ const customJestConfig = {
     {
       displayName: "integration-xlsx",
       testMatch: ["<rootDir>/__tests__/integration-jsdom/api/generate-report-xlsx.integration.test.ts"],
-      testEnvironment: "jest-environment-node",
+      testEnvironment: "jest-environment-jsdom",
       setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
     },
     {

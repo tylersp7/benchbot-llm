@@ -1,16 +1,26 @@
 import handler from "../../pages/api/jobs/recent";
 import { createMocks } from "node-mocks-http";
 
-jest.mock("../../lib/db/job-ledger", () => ({
-  listJobs: jest.fn(),
-}));
+jest.mock(
+  "@/lib/db/job-ledger",
+  () => ({
+    listJobs: jest.fn(),
+  }),
+  { virtual: true }
+);
 
-jest.mock("../../lib/db/tenancy", () => ({
-  resolveOrgContext: jest.fn(() => ({ orgId: "org_1", userId: "user_1" })),
-  handleOrgContextError: jest.fn(),
-}));
+jest.mock(
+  "@/lib/db/tenancy",
+  () => ({
+    resolveOrgContext: jest.fn(() => ({ orgId: "org_1", userId: "user_1" })),
+    handleOrgContextError: jest.fn(),
+  }),
+  { virtual: true }
+);
 
-import { listJobs } from "../../lib/db/job-ledger";
+const { listJobs } = jest.requireMock("@/lib/db/job-ledger") as {
+  listJobs: jest.Mock;
+};
 
 describe("jobs/recent API", () => {
   beforeEach(() => {

@@ -5,6 +5,17 @@
  * according to BenchBot_Data_Reliability.md specification
  */
 
+jest.mock(
+  "@/lib/db/tenancy",
+  () => require("../../lib/db/tenancy"),
+  { virtual: true }
+);
+jest.mock(
+  "@/lib/db/client",
+  () => require("../../lib/db/client"),
+  { virtual: true }
+);
+
 import { assessReliability, DEFAULT_RELIABILITY_CONFIG, ReliabilityConfig } from '../../pages/api/generate-report';
 import { MetricReliability, ReliabilityWarning } from '../../lib/report-dto';
 

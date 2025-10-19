@@ -1,17 +1,41 @@
 import handler from "../../pages/api/maintenance/refresh-metrics";
 import { createMocks } from "node-mocks-http";
 
-jest.mock("../../lib/db/client", () => ({
-  withPgClient: jest.fn(),
-}));
+jest.mock(
+  "@/lib/db/client",
+  () => ({
+    withPgClient: jest.fn(),
+  }),
+  { virtual: true }
+);
 
-jest.mock("../../lib/db/job-ledger", () => ({
-  createJob: jest.fn(),
-  updateJobStatus: jest.fn(),
-}));
+jest.mock(
+  "@/lib/db/job-ledger",
+  () => ({
+    createJob: jest.fn(),
+    updateJobStatus: jest.fn(),
+  }),
+  { virtual: true }
+);
 
-import { withPgClient } from "../../lib/db/client";
-import { createJob, updateJobStatus } from "../../lib/db/job-ledger";
+jest.mock(
+  "@/lib/logger",
+  () => ({
+    alertOps: jest.fn(),
+  }),
+  { virtual: true }
+);
+
+const { withPgClient } = jest.requireMock("@/lib/db/client") as {
+  withPgClient: jest.Mock;
+};
+const { createJob, updateJobStatus } = jest.requireMock("@/lib/db/job-ledger") as {
+  createJob: jest.Mock;
+  updateJobStatus: jest.Mock;
+};
+const { alertOps } = jest.requireMock("@/lib/logger") as {
+  alertOps: jest.Mock;
+};
 
 describe("maintenance refresh endpoint", () => {
   beforeEach(() => {
