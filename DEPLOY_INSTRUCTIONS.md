@@ -109,8 +109,7 @@ Once deployed successfully:
 - [ ] KPI calculations are accurate
 - [ ] Ready to generate first paid report
 - [ ] Can scale to 1000+ reports/month on free tier
-
-- [ ] Add Vercel Cron job hitting `/api/health/db` every 5 minutes (POST/GET). Alert on non-200 responses.
+- [ ] Add Vercel Cron job hitting `/api/health/db` every 5 minutes and alert on non-200 responses.
 
 ---
 
