@@ -1,0 +1,97 @@
+import { createMocks } from "node-mocks-http";
+import handler from "../../../../pages/api/admin/jobs";
+import { authenticateApiRequest } from "../../../../lib/auth";
+import { queryJobs } from "../../../../lib/db/job-ledger";
+
+jest.mock("../../../../lib/auth", () => ({
+  authenticateApiRequest: jest.fn(),
+}));
+
+jest.mock("../../../../lib/db/job-ledger", () => ({
+  queryJobs: jest.fn(),
+}));
+
+jest.mock(
+  "@/lib/auth",
+  () => require("../../../../lib/auth"),
+  { virtual: true }
+);
+
+jest.mock(
+  "@/lib/db/job-ledger",
+  () => require("../../../../lib/db/job-ledger"),
+  { virtual: true }
+);
+
+const mockAuth = authenticateApiRequest as jest.Mock;
+const mockQueryJobs = queryJobs as jest.Mock;
+
+const invoke = async (options: { method?: string; query?: Record<string, unknown> } = {}) => {
+  const { req, res } = createMocks({
+    method: options.method ?? "GET",
+    query: options.query ?? {},
+  });
+  await handler(req, res);
+  return res;
+};
+
+describe("/api/admin/jobs", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("rejects unsupported methods", async () => {
+    const res = await invoke({ method: "POST" });
+    expect(res._getStatusCode()).toBe(405);
+    expect(res.getHeader("Allow")).toBe("GET");
+  });
+
+  it("requires admin authentication", async () => {
+    mockAuth.mockImplementation(() => {
+      throw { status: 403, message: "Forbidden" };
+    });
+
+    const res = await invoke();
+    expect(res._getStatusCode()).toBe(403);
+    expect(JSON.parse(res._getData())).toEqual({ error: "Forbidden" });
+  });
+
+  it("returns filtered job list for admins", async () => {
+    mockAuth.mockResolvedValue({
+      orgId: "org_123",
+      userId: "user_9",
+      role: "ADMIN",
+    });
+
+    mockQueryJobs.mockResolvedValue([
+      {
+        id: "job_1",
+        kind: "report_export",
+        status: "error",
+        refId: "report:r1",
+        errorMessage: "boom",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
+
+    const res = await invoke({
+      query: { kind: "report_export", status: "error,success", limit: "12" },
+    });
+
+    expect(mockQueryJobs).toHaveBeenCalledWith("org_123", {
+      kind: "report_export",
+      status: ["error", "success"],
+      limit: 12,
+    });
+
+    expect(res._getStatusCode()).toBe(200);
+    const payload = JSON.parse(res._getData());
+    expect(Array.isArray(payload.jobs)).toBe(true);
+    expect(payload.jobs[0]).toMatchObject({
+      id: "job_1",
+      status: "error",
+      refId: "report:r1",
+    });
+  });
+});

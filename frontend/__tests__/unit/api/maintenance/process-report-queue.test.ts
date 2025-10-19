@@ -18,15 +18,21 @@ jest.mock("../../../../lib/db/client", () => ({
   withRetry: (fn: any) => fn(),
 }));
 
+jest.mock("../../../../lib/analytics", () => ({
+  trackServerEvent: jest.fn(),
+}));
+
 import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../../lib/db/job-ledger";
 import { saveReportSnapshot } from "../../../../lib/db/reports";
 import { linkRunsToReport } from "../../../../lib/external/signals-db";
 import handler from "../../../../pages/api/maintenance/process-report-queue";
+import { trackServerEvent } from "../../../../lib/analytics";
 
 const mockTakeQueuedJob = takeQueuedJob as jest.Mock;
 const mockUpdateJobStatus = updateJobStatus as jest.Mock;
 const mockSaveSnapshot = saveReportSnapshot as jest.Mock;
 const mockLinkRuns = linkRunsToReport as jest.Mock;
+const mockTrackServerEvent = trackServerEvent as jest.Mock;
 
 const baseReport = {
   client_name: "Client",
@@ -63,6 +69,8 @@ describe("/api/maintenance/process-report-queue", () => {
   afterEach(() => {
     jest.resetAllMocks();
     delete process.env.MAINTENANCE_API_KEY;
+    delete process.env.REPORT_WORKER_BATCH;
+    delete process.env.WORKER_MAX_CONCURRENCY;
   });
 
   it("denies unauthorized requests", async () => {
@@ -90,6 +98,10 @@ describe("/api/maintenance/process-report-queue", () => {
     expect(mockUpdateJobStatus).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: "success" })
     );
+    expect(mockTrackServerEvent).toHaveBeenCalledWith(
+      "report_snapshot_succeeded",
+      expect.objectContaining({ jobId: "job_1", reportId: "snapshot_1" })
+    );
   });
 
   it("marks job as error when snapshot fails", async () => {
@@ -101,6 +113,46 @@ describe("/api/maintenance/process-report-queue", () => {
     expect(res._getStatusCode()).toBe(207);
     expect(mockUpdateJobStatus).toHaveBeenCalledWith(
       expect.objectContaining({ jobId: "job_fail", status: "error" })
+    );
+    expect(mockTrackServerEvent).toHaveBeenCalledWith(
+      "report_snapshot_failed",
+      expect.objectContaining({ jobId: "job_fail" })
+    );
+  });
+
+  it("processes multiple jobs respecting concurrency limits", async () => {
+    process.env.REPORT_WORKER_BATCH = "2";
+    process.env.WORKER_MAX_CONCURRENCY = "2";
+
+    const jobA = buildJob({ id: "job_A" });
+    const jobB = buildJob({ id: "job_B" });
+
+    mockTakeQueuedJob
+      .mockResolvedValueOnce(jobA)
+      .mockResolvedValueOnce(jobB)
+      .mockResolvedValueOnce(null);
+
+    const snapshot = { id: "snapshot", createdAt: new Date() };
+    mockSaveSnapshot
+      .mockResolvedValueOnce({ ...snapshot, id: "snap_A" })
+      .mockResolvedValueOnce({ ...snapshot, id: "snap_B" });
+
+    const res = await invoke("POST", { authorization: AUTH });
+    expect(res._getStatusCode()).toBe(200);
+    expect(mockSaveSnapshot).toHaveBeenCalledTimes(2);
+    expect(mockUpdateJobStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job_A", status: "success" })
+    );
+    expect(mockUpdateJobStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job_B", status: "success" })
+    );
+    expect(mockTrackServerEvent).toHaveBeenCalledWith(
+      "job_duration_observed",
+      expect.objectContaining({ jobId: "job_A", kind: "report_export" })
+    );
+    expect(mockTrackServerEvent).toHaveBeenCalledWith(
+      "job_duration_observed",
+      expect.objectContaining({ jobId: "job_B", kind: "report_export" })
     );
   });
 });

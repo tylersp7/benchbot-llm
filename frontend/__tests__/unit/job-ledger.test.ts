@@ -1,4 +1,10 @@
-import { createJob, updateJobStatus, listJobs } from "../../lib/db/job-ledger";
+import {
+  createJob,
+  updateJobStatus,
+  listJobs,
+  getJobById,
+  queryJobs,
+} from "../../lib/db/job-ledger";
 
 const mockQuery = jest.fn();
 
@@ -21,7 +27,19 @@ describe("job-ledger helpers", () => {
 
   it("creates a job and returns normalized record", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: "job-123", created_at: new Date("2025-01-01"), updated_at: new Date("2025-01-01T00:00:10Z") }],
+      rows: [
+        {
+          id: "job-123",
+          org_id: "org_1",
+          kind: "ingest",
+          ref_id: "upload:abc",
+          status: "queued",
+          payload: { inserted: 5 },
+          error_message: null,
+          created_at: new Date("2025-01-01"),
+          updated_at: new Date("2025-01-01T00:00:10Z"),
+        },
+      ],
     });
 
     const job = await createJob({ orgId: "org_1", kind: "ingest", refId: "upload:abc", payload: { inserted: 5 } });
@@ -76,9 +94,83 @@ describe("job-ledger helpers", () => {
     const jobs = await listJobs("org_1");
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("FROM job_ledger"),
-      ["org_1"]
+      ["org_1", 20]
     );
     expect(jobs).toHaveLength(1);
     expect(jobs[0].status).toBe("success");
+  });
+
+  it("fetches a single job by id", async () => {
+    const row = {
+      id: "job-42",
+      org_id: "org_1",
+      kind: "report_export",
+      ref_id: "report:r1",
+      status: "success",
+      payload: { snapshotId: "snap_1" },
+      error_message: null,
+      created_at: new Date("2025-02-01T00:00:00Z"),
+      updated_at: new Date("2025-02-01T01:00:00Z"),
+    };
+    mockQuery.mockResolvedValueOnce({
+      rowCount: 1,
+      rows: [row],
+    });
+
+    const job = await getJobById("job-42");
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("WHERE id = $1"),
+      ["job-42"]
+    );
+    expect(job).toMatchObject({
+      id: "job-42",
+      orgId: "org_1",
+      refId: "report:r1",
+      payload: { snapshotId: "snap_1" },
+      status: "success",
+    });
+  });
+
+  it("returns null when job is missing", async () => {
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    const job = await getJobById("missing");
+    expect(job).toBeNull();
+  });
+
+  it("supports filtered job queries", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: "job-filter",
+          org_id: "org_1",
+          kind: "report_export",
+          ref_id: "report:r2",
+          status: "error",
+          payload: null,
+          error_message: "oops",
+          created_at: new Date("2025-02-02T00:00:00Z"),
+          updated_at: new Date("2025-02-02T00:05:00Z"),
+        },
+      ],
+    });
+
+    const jobs = await queryJobs("org_1", {
+      kind: "report_export",
+      status: ["error", "success"],
+      limit: 10,
+    });
+
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("status = ANY"),
+      expect.arrayContaining([
+        "org_1",
+        "report_export",
+        ["error", "success"],
+        10,
+      ])
+    );
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0].status).toBe("error");
+    expect(jobs[0].errorMessage).toBe("oops");
   });
 });
