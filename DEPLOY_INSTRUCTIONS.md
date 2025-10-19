@@ -110,6 +110,8 @@ Once deployed successfully:
 - [ ] Ready to generate first paid report
 - [ ] Can scale to 1000+ reports/month on free tier
 
+- [ ] Add Vercel Cron job hitting `/api/health/db` every 5 minutes (POST/GET). Alert on non-200 responses.
+
 ---
 
 ## 🎯 You're Ready to Launch!
