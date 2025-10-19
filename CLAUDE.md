@@ -1090,9 +1090,50 @@ MAINTENANCE_API_KEY=secure-random-key     # API key for maintenance endpoints (R
 ### Environment Configuration
 **Vercel Dashboard Setup**:
 1. Set `OPENAI_API_KEY` in Vercel environment variables
-2. Configure `VALID_API_KEYS` for production API validation  
+2. Configure `VALID_API_KEYS` for production API validation
 3. Optional: Add `RESEND_API_KEY` for email functionality
 4. All other environment variables configured via `.env.local` patterns
+
+### GitHub Actions Pre-Deploy Checks
+**Active Workflow**: `.github/workflows/pre-deploy.yml`
+
+**Purpose**: Fast, essential quality checks before Vercel deployment
+- ✅ ESLint code quality validation
+- ✅ TypeScript type checking (`npm run type-check`)
+- ✅ Production build verification (`npm run build`)
+- ✅ Build output validation (.next directory check)
+
+**Execution Time**: ~2-3 minutes
+**Trigger**: Automatic on push to `main` or pull requests
+**Deployment Impact**: Failing checks block Vercel auto-deployment
+
+**Other Available Workflows** (disabled, can re-enable):
+- `codeql.yml.disabled` - Security scanning (JavaScript/TypeScript only, weekly schedule)
+- `ci.yml.disabled` - Comprehensive test matrix (optional, non-blocking)
+- `lighthouse.yml.disabled` - Performance testing (optional)
+
+**Re-enabling Workflows**:
+```bash
+# Re-enable CodeQL security scanning (recommended)
+mv .github/workflows/codeql.yml.disabled .github/workflows/codeql.yml
+
+# Configure as non-blocking check if needed
+# Edit workflow file: Remove from required status checks in GitHub repo settings
+```
+
+### Vercel Cron Jobs Configuration
+**Current Setup** (`frontend/vercel.json`):
+- **refresh-metrics**: Daily at 2:00 AM (materialized view refresh)
+- **process-report-queue**: Daily at 3:00 AM (background job processing)
+
+**Vercel Hobby Plan Limits**:
+- Max 2 cron jobs
+- Each triggered once daily only
+- **Important**: Hourly or frequent schedules violate Hobby plan limits
+
+**Removed Jobs** (can run manually via API):
+- `/api/cron/forecast-accuracy` - Run manually: `/api/maintenance/run-forecast-accuracy`
+- Use `MAINTENANCE_API_KEY` header for authentication
 
 ### Production Checklist
 - ✅ Environment variables configured in Vercel dashboard
