@@ -26,6 +26,7 @@ import { createJob } from "../../lib/db/job-ledger";
 import { computeConfidence } from "../../lib/confidence";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
+import { withOpenAIRetry } from "../../lib/openai/retry";
 import { guardReportDTO } from "../../lib/validation";
 
 // Disable body parsing for file uploads
@@ -1648,15 +1649,19 @@ async function generateInsights(
 
     const prompt = createGPTPrompt(clientName, kCur, kPrev, confidenceNarrative, externalContext);
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini", // 95% cheaper than GPT-4
-      messages: [
-        { role: "system", content: "You output only valid JSON." },
-        { role: "user", content: prompt },
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.2,
-    });
+    const completion = await withOpenAIRetry(
+      () =>
+        openai.chat.completions.create({
+          model: "gpt-4o-mini", // 95% cheaper than GPT-4
+          messages: [
+            { role: "system", content: "You output only valid JSON." },
+            { role: "user", content: prompt },
+          ],
+          response_format: { type: "json_object" },
+          temperature: 0.2,
+        }),
+      { logger }
+    );
 
     const rawContent = completion.choices[0]?.message?.content ?? "{}";
     const result = JSON.parse(rawContent) as AIInsightsPayload;
@@ -2041,7 +2046,8 @@ export default async function handler(
     let qualityFlags: DataQualityFlagSummary[] = [];
 
     if (periodStartDate && periodEndDate) {
-      const confidenceInputs = await withPgClient(async client => {
+    const confidenceInputs = await withDbRetry(() =>
+      withPgClient(async client => {
         // PERFORMANCE OPTIMIZATION: Combined 3 separate queries into single CTE query
         // Reduces 3 network round-trips to 1 (50% latency reduction)
         const result = await client.query<{
@@ -2083,8 +2089,8 @@ export default async function handler(
            SELECT
              (SELECT clicks FROM kpi_agg) AS clicks,
              COALESCE((SELECT flags FROM dq_agg), '[]'::json) AS dq_flags,
-             (SELECT smape FROM accuracy_latest) AS smape,
-             (SELECT coverage FROM accuracy_latest) AS coverage`,
+            (SELECT smape FROM accuracy_latest) AS smape,
+            (SELECT coverage FROM accuracy_latest) AS coverage`,
           [orgId, periodStartDate, periodEndDate]
         );
 
@@ -2102,7 +2108,8 @@ export default async function handler(
             coverage: row.coverage
           } : null,
         };
-      });
+      })
+    );
 
       const computed = computeConfidence({
         kpis: { clicks: confidenceInputs.clicks },
