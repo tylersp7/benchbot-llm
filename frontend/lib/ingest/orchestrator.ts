@@ -1,7 +1,7 @@
 import { parseISO } from "date-fns";
 import type { PoolClient } from "pg";
 import { withPgClient } from "../db/client";
-import { cachedJson, invalidateCacheKey } from "../cache";
+import { cachedJson, buildSummaryCacheKey, invalidateSummaryCaches } from "../cache";
 import { ensureOrgAndUser } from "../db/identity";
 import { saveReportSnapshot } from "../db/reports";
 import { createJob, updateJobStatus } from "../db/job-ledger";
@@ -33,18 +33,13 @@ const toNumber = (value: unknown): number => {
   return Number.isFinite(asNumber) ? asNumber : 0;
 };
 
-const normalizeDateKey = (value: Date): string => value.toISOString().split("T")[0];
-
-const summaryCacheSeed = (orgId: string, periodStart: Date, periodEnd: Date) =>
-  `summary:${orgId}:${normalizeDateKey(periodStart)}:${normalizeDateKey(periodEnd)}`;
-
 const buildSummaryDto = async (
   client: PoolClient,
   orgId: string,
   periodStart: Date,
   periodEnd: Date
 ) =>
-  cachedJson(summaryCacheSeed(orgId, periodStart, periodEnd), 300, async () => {
+  cachedJson(buildSummaryCacheKey(orgId, periodStart, periodEnd), 300, async () => {
     const { rows } = await client.query<{
       kpis: {
         spend?: string | number | null;
@@ -197,7 +192,10 @@ export const ingestForecastReport = async ({
 
       await client.query("SELECT refresh_kpi_matviews_concurrently()");
 
-      await invalidateCacheKey(summaryCacheSeed(orgId, periodStart, periodEnd));
+      await invalidateSummaryCaches(orgId, periodStart, periodEnd, {
+        includeWeek: true,
+        includeMonth: true,
+      });
 
       const forecastRuns = await buildForecastRunsForWindow({
         orgId,

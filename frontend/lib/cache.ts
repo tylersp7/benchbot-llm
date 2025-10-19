@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 
 type CacheEntry = {
   value: string;
@@ -60,4 +61,45 @@ export async function cachedJson<T>(
 export async function invalidateCacheKey(keySeed: string): Promise<void> {
   const key = hashKey(keySeed);
   await cache.delete(key);
+}
+
+const normalizeDateKey = (value: Date): string =>
+  value.toISOString().split("T")[0];
+
+export const buildSummaryCacheKey = (
+  orgId: string,
+  periodStart: Date,
+  periodEnd: Date
+): string =>
+  `summary:${orgId}:${normalizeDateKey(periodStart)}:${normalizeDateKey(periodEnd)}`;
+
+type SummaryInvalidateOptions = {
+  includeWeek?: boolean;
+  includeMonth?: boolean;
+};
+
+export async function invalidateSummaryCaches(
+  orgId: string,
+  periodStart: Date,
+  periodEnd: Date,
+  options: SummaryInvalidateOptions = {}
+): Promise<void> {
+  const { includeWeek = true, includeMonth = false } = options;
+  const keys = new Set<string>();
+
+  keys.add(buildSummaryCacheKey(orgId, periodStart, periodEnd));
+
+  if (includeWeek) {
+    const weekStart = startOfWeek(periodEnd, { weekStartsOn: 1 });
+    const weekEnd = endOfWeek(periodEnd, { weekStartsOn: 1 });
+    keys.add(buildSummaryCacheKey(orgId, weekStart, weekEnd));
+  }
+
+  if (includeMonth) {
+    const monthStart = startOfMonth(periodEnd);
+    const monthEnd = endOfMonth(periodEnd);
+    keys.add(buildSummaryCacheKey(orgId, monthStart, monthEnd));
+  }
+
+  await Promise.all(Array.from(keys).map(invalidateCacheKey));
 }
