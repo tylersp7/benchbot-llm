@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { createLogger } from "../../../lib/logger";
+import { createLogger, alertOps } from "../../../lib/logger";
 import type { Logger } from "../../../lib/logger";
 import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../lib/db/job-ledger";
 import { saveReportSnapshot } from "../../../lib/db/reports";
@@ -7,9 +7,14 @@ import { linkRunsToReport } from "../../../lib/external/signals-db";
 import { withRetry } from "../../../lib/db/client";
 import { guardReportDTO } from "../../../lib/validation";
 import type { ClientReport } from "../../../lib/report-dto";
+import { trackServerEvent } from "../../../lib/analytics";
 
 const logger = createLogger("report-worker");
 const MAX_BATCH = Number(process.env.REPORT_WORKER_BATCH ?? 5);
+const MAX_CONCURRENCY = Math.max(
+  1,
+  Math.min(Number(process.env.WORKER_MAX_CONCURRENCY ?? "1"), MAX_BATCH || 1)
+);
 
 type ReportExportPayload = {
   report?: ClientReport;
@@ -80,38 +85,101 @@ export default async function handler(
   const processed: string[] = [];
   const errors: Array<{ jobId: string; error: string }> = [];
 
-  for (let i = 0; i < MAX_BATCH; i += 1) {
-    const job = await takeQueuedJob("report_export");
-    if (!job) {
-      break;
-    }
+  let claimed = 0;
+  const runWorker = async () => {
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      if (claimed >= MAX_BATCH) {
+        return;
+      }
 
-    try {
-      const snapshotId = await processReportJob(job, logger);
-      await updateJobStatus({
-        jobId: job.id,
-        orgId: job.orgId,
-        status: "success",
-        payloadPatch: {
-          snapshotId,
-          completedAt: new Date().toISOString(),
-        },
-      });
-      processed.push(job.id);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      await updateJobStatus({
-        jobId: job.id,
-        orgId: job.orgId,
-        status: "error",
-        errorMessage: message,
-      });
-      logger.error("Report export job failed", error instanceof Error ? error : undefined, {
-        context: { jobId: job.id, orgId: job.orgId },
-      });
-      errors.push({ jobId: job.id, error: message });
+      claimed += 1;
+      const job = await takeQueuedJob("report_export");
+      if (!job) {
+        return;
+      }
+
+      const startedAt = Date.now();
+      const payload = (job.payload ?? {}) as Record<string, unknown>;
+      const reportPayload = payload["report"] as Record<string, unknown> | undefined;
+      const originalReportId =
+        typeof reportPayload?.["report_id"] === "string"
+          ? (reportPayload["report_id"] as string)
+          : typeof job.refId === "string" && job.refId.includes(":")
+            ? job.refId.split(":")[1] ?? null
+            : null;
+      try {
+        const snapshotId = await processReportJob(job, logger);
+        const durationMs = Date.now() - startedAt;
+        await updateJobStatus({
+          jobId: job.id,
+          orgId: job.orgId,
+          status: "success",
+          payloadPatch: {
+            snapshotId,
+            completedAt: new Date().toISOString(),
+            durationMs,
+          },
+        });
+        processed.push(job.id);
+        trackServerEvent("report_snapshot_succeeded", {
+          jobId: job.id,
+          reportId: snapshotId,
+          sourceReportId: originalReportId,
+          pdf: Boolean(
+            payload["pdfPath"] ??
+            payload["pdf_path"] ??
+            reportPayload?.["pdf_meta"]
+          ),
+          xlsx: Boolean(
+            payload["xlsxPath"] ??
+            payload["xlsx_path"] ??
+            reportPayload?.["xlsx_meta"]
+          ),
+          ms: durationMs,
+        });
+        trackServerEvent("job_duration_observed", {
+          jobId: job.id,
+          kind: job.kind,
+          ms: durationMs,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const durationMs = Date.now() - startedAt;
+        await updateJobStatus({
+          jobId: job.id,
+          orgId: job.orgId,
+          status: "error",
+          errorMessage: message,
+          payloadPatch: {
+            durationMs,
+            failedAt: new Date().toISOString(),
+          },
+        });
+        trackServerEvent("report_snapshot_failed", {
+          jobId: job.id,
+          reportId: originalReportId,
+          reason: message,
+        });
+        alertOps("report export job failed", {
+          jobId: job.id,
+          orgId: job.orgId,
+          error: message,
+        });
+        logger.error(
+          "Report export job failed",
+          error instanceof Error ? error : undefined,
+          {
+            context: { jobId: job.id, orgId: job.orgId },
+          }
+        );
+        errors.push({ jobId: job.id, error: message });
+      }
     }
-  }
+  };
+
+  const workerCount = Number.isFinite(MAX_CONCURRENCY) ? MAX_CONCURRENCY : 1;
+  await Promise.all(Array.from({ length: workerCount }, runWorker));
 
   return res.status(errors.length ? 207 : 200).json({
     processed,

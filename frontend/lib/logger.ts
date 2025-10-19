@@ -214,3 +214,8 @@ export function createLogger(correlationId?: string): Logger {
 
 // Alias for backwards compatibility
 export { Logger as BenchBotLogger };
+
+export function alertOps(message: string, context: Record<string, unknown> = {}): void {
+  // eslint-disable-next-line no-console
+  console.error("[ops-alert]", message, context);
+}

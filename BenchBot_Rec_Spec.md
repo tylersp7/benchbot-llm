@@ -1,350 +1,359 @@
-Each spec includes the goal, exact changes, and drop-in snippets. Feel free to hand this straight to Codex.
+Absolutely—here are four tight, implementation-ready specs for the ops visibility, analytics, worker polish, and job status API. They assume Clerk auth, your existing job_ledger table, and Vercel deploys.
+
 
 ---
 
-# **High Priority (Immediate Impact)**
+1) Admin Ops Visibility (Dashboard + Retry)
 
-## **0\) (Security) Add Supabase SSL cert on Vercel (MITM hardening)**
+Goals
 
-**Goal:** Ensure Postgres connections are TLS-verified (not just `sslmode=require`) by pinning the CA.
+Let admins see recent jobs with status/error.
 
-**Changes**
+Retry failed jobs safely.
 
-* Store Supabase CA cert as a Vercel env var.  
-* Force Node Postgres/Prisma to verify server cert.
+Surface errors to Alerts/Log drains.
 
-**Steps**
 
-1. Get the CA:  
-   * Supabase global root CA (PEM). Save its contents (starts with `-----BEGIN CERTIFICATE-----`).  
-2. Add a Vercel env var:  
-   * `SUPABASE_CA_PEM` (Value \= full PEM string).  
-3. Configure your DB client:
+Backend
 
-**node-postgres (pg)**
+API: list jobs (admin-only)
 
-// db/pool.ts  
-import { Pool } from 'pg';
+Route: GET /api/admin/jobs?kind=report|ingest|forecast&status=...&limit=50
+Auth: Clerk + role ADMIN|OWNER
 
-export const pool \= new Pool({  
-  connectionString: process.env.DATABASE\_URL, // Supabase pooled conn string  
-  max: Number(process.env.PG\_POOL\_MAX ?? 7),  
-  idleTimeoutMillis: 10\_000,  
-  ssl: {  
-    rejectUnauthorized: true,  
-    ca: process.env.SUPABASE\_CA\_PEM, // pinned CA  
-  },  
-});
+// pages/api/admin/jobs.ts
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { requireRole } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
 
-**Prisma**
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'GET') return res.status(405).end();
+  const { orgId } = await requireRole(['ADMIN','OWNER']);
+  const { kind, status, limit = '50' } = req.query;
 
-\# .env  
-DATABASE\_URL="postgresql://...\&sslmode=require"  \# keep require  
-SUPABASE\_CA\_PEM="-----BEGIN CERTIFICATE-----\\n..."
-
-// prisma/ssl.ts  
-import { PrismaClient } from '@prisma/client';  
-import { Client } from '@prisma/client/runtime/library';
-
-// @ts-ignore: access underlying driver  
-(Client as any).prototype\['ssl'\] \= {  
-  rejectUnauthorized: true,  
-  ca: process.env.SUPABASE\_CA\_PEM,  
-};
-
-export const prisma \= new PrismaClient({}); // Prisma will pass ssl to driver
-
-(If the above shim isn’t desired in your repo, use `pg` for serverless APIs that need custom SSL.)
-
-**Verification**
-
-* Deploy, then run a test query. If CA mismatch → connection fails (expected hardening).
-
----
-
-## **1\) ✅ Combine 3 separate queries into a single CTE (≈50% latency cut)**
-
-**Goal:** Reduce round-trips and repeated scans when building report DTOs.
-
-**Before (3 queries)**
-
-* Sum KPIs, then fetch top drivers, then compute CVR metrics.
-
-**After (1 query with CTEs)**
-
-WITH base AS (  
-  SELECT day, spend, impressions, clicks, leads, conversions  
-  FROM facts\_daily  
-  WHERE org\_id \= $1 AND day BETWEEN $2::date AND $3::date  
-),  
-kpis AS (  
-  SELECT  
-    SUM(spend) AS spend,  
-    SUM(impressions) AS impressions,  
-    SUM(clicks) AS clicks,  
-    SUM(leads) AS leads,  
-    SUM(conversions) AS conversions  
-  FROM base  
-),  
-drivers AS (  
-  SELECT dc.campaign\_name, SUM(fd.spend) AS spend, SUM(fd.clicks) AS clicks  
-  FROM facts\_daily fd  
-  JOIN dim\_campaigns dc ON dc.id \= fd.campaign\_id  
-  WHERE fd.org\_id \= $1 AND fd.day BETWEEN $2::date AND $3::date  
-  GROUP BY dc.campaign\_name  
-  ORDER BY spend DESC  
-  LIMIT 10  
-),  
-rates AS (  
-  SELECT  
-    CASE WHEN SUM(clicks) \>= 1 THEN SUM(conversions)::float / NULLIF(SUM(clicks),0) ELSE 0 END AS cvr,  
-    CASE WHEN SUM(leads)   \>= 1 THEN SUM(spend)::float       / NULLIF(SUM(leads),0)   ELSE 0 END AS cpl  
-  FROM base  
-)  
-SELECT row\_to\_json(kpis)   AS kpis,  
-       json\_agg(drivers)   AS top\_drivers,  
-       row\_to\_json(rates)  AS rates  
-FROM kpis, rates, drivers;
-
-**Server:** keep one `queryRaw` call, destructure `kpis`, `top_drivers`, `rates`.
-
----
-
-## **2\) ✅ Lower connection pool size to 5–7 (Vercel Serverless)**
-
-**Goal:** Prevent exhausting Supabase slots & cold-start thrash.
-
-**pg**
-
-export const pool \= new Pool({  
-  connectionString: process.env.DATABASE\_URL,  
-  max: Number(process.env.PG\_POOL\_MAX ?? 7),  
-  min: 0,  
-  idleTimeoutMillis: 10\_000,  
-  ssl: { rejectUnauthorized: true, ca: process.env.SUPABASE\_CA\_PEM },  
-});
-
-**Prisma**
-
-\# .env  
-PRISMA\_CLIENT\_ENGINE\_TYPE="binary"  
-DATABASE\_CONNECTION\_LIMIT=7
-
-// prisma/client.ts  
-export const prisma \= new PrismaClient({  
-  datasources: { db: { url: process.env.DATABASE\_URL } },  
-});
-
----
-
-## **3\) ✅ Add retry logic for transient DB errors**
-
-**Goal:** Smooth over brief network hiccups / failovers.
-
-// lib/dbRetry.ts  
-import pRetry from 'p-retry';  
-export async function withDbRetry\<T\>(fn: () \=\> Promise\<T\>) {  
-  return pRetry(fn, {  
-    retries: 3,  
-    minTimeout: 150,  
-    maxTimeout: 800,  
-    onFailedAttempt: e \=\> {  
-      console.warn('\[db-retry\]', e.attemptNumber, e.retriesLeft, e.message);  
-    },  
-  });  
+  const rows = await prisma.jobLedger.findMany({
+    where: { org_id: orgId, ...(kind ? { kind: String(kind) } : {}), ...(status ? { status: String(status) } : {}) },
+    orderBy: { created_at: 'desc' },
+    take: Math.min(Number(limit), 200),
+    select: { id:true, kind:true, ref_id:true, status:true, error_message:true, created_at:true, updated_at:true, payload:true }
+  });
+  res.json({ jobs: rows });
 }
 
-// usage  
-const data \= await withDbRetry(() \=\>  
-  prisma.$queryRawUnsafe\<any\[\]\>(\`SELECT ...\`, ...)  
-);
+API: retry job (admin-only, safe idempotent)
 
-Retry only **idempotent** reads; avoid wrapping multi-row writes unless you control transactions carefully.
+Route: POST /api/admin/jobs/[id]/retry
+Body: { strategy?: 'requeue' | 'clone' } default requeue
 
----
+// pages/api/admin/jobs/[id]/retry.ts
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { prisma } from '@/lib/prisma';
+import { requireRole } from '@/lib/auth';
 
-## **4\) ✅ Monitor snapshot save failures**
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'POST') return res.status(405).end();
+  const { orgId, userId } = await requireRole(['ADMIN','OWNER']);
+  const id = String(req.query.id);
 
-**Goal:** Never silently lose PDFs/XLSX. Log in `job_ledger` \+ alert.
+  const job = await prisma.jobLedger.findUnique({ where: { id }});
+  if (!job || job.org_id !== orgId) return res.status(404).json({ error: 'Not found' });
+  if (!['error','success'].includes(job.status)) {
+    return res.status(409).json({ error: `Cannot retry from status: ${job.status}` });
+  }
 
-try {  
-  const \[pdf, xlsx\] \= await Promise.all(\[  
-    generatePdfAndUpload({ orgId, dto }),  
-    generateXlsxAndUpload({ orgId, dto }),  
-  \]);  
-  // success breadcrumb  
-  await prisma.jobLedger.create({ data:{  
-    org\_id: orgId, kind: 'report', ref\_id: \`report:${reportId}\`, status: 'success',  
-    payload: { pdf, xlsx }  
-  }});  
-} catch (e:any) {  
-  await prisma.jobLedger.create({ data:{  
-    org\_id: orgId, kind: 'report', ref\_id: \`report:${reportId}\`, status: 'error',  
-    error\_message: String(e?.message ?? e)  
-  }});  
-  throw e;  
+  const strategy = (req.body?.strategy ?? 'requeue') as 'requeue'|'clone';
+  let newId = id;
+
+  if (strategy === 'clone') {
+    const clone = await prisma.jobLedger.create({
+      data: {
+        org_id: orgId, kind: job.kind, ref_id: job.ref_id,
+        status: 'queued',
+        payload: { ...job.payload, retried_from: id, retried_by: userId, at: new Date().toISOString() },
+      }
+    });
+    newId = clone.id;
+  } else {
+    await prisma.jobLedger.update({
+      where: { id },
+      data: {
+        status: 'queued',
+        error_message: null,
+        payload: { ...job.payload, retried_by: userId, at: new Date().toISOString() }
+      }
+    });
+  }
+
+  // Optional: ping worker webhook to wake up quickly
+  // await fetch(process.env.WORKER_WAKE_URL!, { method: 'POST' }).catch(()=>{});
+
+  res.json({ ok: true, jobId: newId });
 }
 
-Add a Vercel Alert (Log Drain or 3rd-party) on `job_ledger.status = 'error' AND kind='report'`.
+Retry semantics
 
----
+ingest/report/forecast/external_fetch must be idempotent. Use natural keys (upload_id / report_id / run_id) so replays don’t duplicate work.
 
-# **Medium Priority (Performance Optimization)**
 
-## **5\) Add database query caching (5-minute TTL)**
+Alerts / Log drain
 
-**Goal:** Offload hot read paths (report DTO, external signals) to a small cache.
+Add a lightweight logger where you already write job_ledger errors:
 
-**Interface**
 
-// lib/cache.ts  
-type CacheLike \= {  
-  get: (k:string)=\>Promise\<string|null\>;  
-  set: (k:string,v:string,ttl:number)=\>Promise\<void\>;  
-};  
-export const cache: CacheLike \= /\* choose one: Vercel KV, Upstash, or in-memory LRU \*/;
-
-**Wrapper**
-
-import crypto from 'crypto';  
-export async function cachedJson\<T\>(keySeed: string, ttlSec=300, fn: ()=\>Promise\<T\>): Promise\<T\> {  
-  const key \= 'benchbot:' \+ crypto.createHash('sha1').update(keySeed).digest('hex');  
-  const hit \= await cache.get(key);  
-  if (hit) return JSON.parse(hit);  
-  const val \= await fn();  
-  await cache.set(key, JSON.stringify(val), ttlSec);  
-  return val;  
+function alertOps(message: string, context: any = {}) {
+  console.error('[ops-alert]', message, context); // picked up by Vercel Log Drains
+  // Optionally POST to Slack/Webhook here.
 }
 
-// usage in DTO builder  
-const dto \= await cachedJson(  
-  \`dto:${orgId}:${periodStart}:${periodEnd}\`,  
-  300,  
-  () \=\> buildDtoCold(orgId, periodStart, periodEnd)  
-);
+// Example on failure site:
+await prisma.jobLedger.create({ data:{ org_id: orgId, kind: 'report', status: 'error', ref_id, error_message: e.message }});
+alertOps('report snapshot failed', { orgId, ref_id, err: e.message });
 
-**Invalidation hook** (see item 10\) when new ingestion overlaps the cached window.
+Frontend
 
----
+Component: AdminJobsCard
 
-## **6\) Batch external run linking**
+A small card you can place on an admin page.
 
-**Goal:** Replace N inserts with one batched insert.
+// components/admin/AdminJobsCard.tsx
+import useSWR from 'swr';
 
-// Link many external runs to one report  
-await prisma.$executeRawUnsafe(  
-  \`INSERT INTO report\_signal\_links (report\_id, run\_id)  
-   SELECT $1::uuid, x FROM UNNEST($2::uuid\[\]) AS t(x)  
-   ON CONFLICT DO NOTHING\`,  
-  reportId, runIds /\* string\[\] \*/  
-);
+export default function AdminJobsCard() {
+  const { data, isLoading, mutate } = useSWR('/api/admin/jobs?limit=50', (u)=>fetch(u).then(r=>r.json()));
+  if (isLoading) return <div className="p-4">Loading jobs…</div>;
 
----
-
-## **7\) Add pool monitoring & health checks**
-
-**Goal:** Detect stuck pools / failing connections.
-
-**Simple health route**
-
-// pages/api/health/db.ts  
-import type { NextApiRequest, NextApiResponse } from 'next';  
-import { pool } from '@/db/pool';  
-export default async function handler(\_:NextApiRequest,res:NextApiResponse){  
-  try {  
-    const { rows } \= await pool.query('SELECT 1 as ok');  
-    res.status(200).json({ ok: rows\[0\]?.ok \=== 1 });  
-  } catch (e:any) {  
-    res.status(500).json({ ok: false, error: e.message });  
-  }  
+  return (
+    <div className="rounded-xl border bg-white p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-base font-semibold">Recent Jobs</h3>
+        <button onClick={()=>mutate()} className="text-sm text-blue-600">Refresh</button>
+      </div>
+      <div className="max-h-96 overflow-auto">
+        {data?.jobs?.map((j:any)=>(
+          <div key={j.id} className="flex items-start justify-between border-b py-2 text-sm">
+            <div className="mr-3">
+              <div className="font-medium">{j.kind} • {j.status}</div>
+              <div className="text-gray-500">{j.ref_id ?? '-'}</div>
+              {j.error_message && <div className="text-red-600">{j.error_message}</div>}
+            </div>
+            {j.status==='error' && (
+              <button
+                onClick={async ()=>{
+                  await fetch(`/api/admin/jobs/${j.id}/retry`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ strategy:'requeue' })});
+                  mutate();
+                }}
+                className="rounded-md border px-3 py-1 text-xs hover:bg-gray-50"
+              >Retry</button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-**Periodic self-check**
-
-* Vercel Cron → GET `/api/health/db` every 5–10 minutes; alert if non-200.
 
 ---
 
-# **Low Priority (Future Enhancement)**
+2) Analytics Follow-Through (Funnels & Custom Events)
 
-## **8\) Move snapshot saving to a background queue**
+Goals
 
-**Goal:** Return UI faster; PDF/XLSX generate async.
+Explicitly chart CSV → Ingest → Forecast → Report.
 
-**Pattern**
+Measure queue times & success/failure rates.
 
-* `/api/reports/create` enqueues a job (Vercel Queues, Inngest, or Supabase Functions).  
-* Worker pulls job → builds files → updates `reports.pdf_path/xlsx_path` and `job_ledger`.
 
-**Enqueue**
+Events (names + payloads)
 
-await prisma.jobLedger.create({ data:{  
-  org\_id: orgId, kind: 'report', ref\_id: \`report:${reportId}\`,  
-  status: 'queued', payload: { periodStart, periodEnd }  
-}});
+csv_upload_started { uploadId, bytes, rows }
 
-**Worker pseudocode**
+csv_upload_failed { uploadId, reason }
 
-// poll job\_ledger where status='queued' AND kind='report'  
-const job \= await takeJob();  
-await prisma.jobLedger.update({ where:{id:job.id}, data:{status:'running'}});  
-try {  
-  const \[pdf, xlsx\] \= await buildAndUpload(reportId);  
-  await prisma.report.update({ where:{id:reportId}, data:{ pdf\_path: pdf, xlsx\_path: xlsx }});  
-  await prisma.jobLedger.update({ where:{id:job.id}, data:{status:'success'}});  
-} catch(e:any) {  
-  await prisma.jobLedger.update({ where:{id:job.id}, data:{status:'error', error\_message:String(e.message)}})  
+csv_upload_succeeded { uploadId, rows }
+
+ingest_committed { uploadId, inserted, updated, periodStart, periodEnd, ms }
+
+forecast_runs_issued { runCount, metrics, horizons, ms }
+
+report_snapshot_succeeded { reportId, pdf: !!, xlsx: !!, ms }
+
+report_snapshot_failed { reportId, reason }
+
+job_duration_observed { jobId, kind, ms }
+
+
+Client helper
+
+// lib/analytics.ts
+export function track(event: string, props: Record<string, any> = {}) {
+  try { (window as any).analytics?.track?.(event, props); } catch {}
 }
 
+Usage (example)
+
+track('csv_upload_started',{ uploadId, rows, bytes });
+
+Server helper (Node)
+
+If you need server-side events, expose a tiny API or use your analytics SDK’s server library.
+
+
 ---
 
-## **9\) Add comprehensive query result validation**
+3) Worker Polish (batching, timing, scaling)
 
-**Goal:** Catch schema regressions / nulls early; return helpful UI messages.
+Goals
 
-**Utility**
+Control batch size via env.
 
-// lib/validate.ts  
-export function ensureNumber(n: any, label: string): number {  
-  if (n \== null || Number.isNaN(Number(n))) throw new Error(\`${label} missing or invalid\`);  
-  return Number(n);  
-}  
-export function guardReportDTO(dto:any){  
-  ensureNumber(dto?.kpis?.spend, 'kpis.spend');  
-  ensureNumber(dto?.kpis?.clicks,'kpis.clicks');  
-  // … add the critical fields you render  
+Log duration per job to compare performance.
+
+Allow horizontal scaling by concurrent invocations.
+
+
+Env
+
+REPORT_WORKER_BATCH=5
+WORKER_MAX_CONCURRENCY=2
+
+Worker loop
+
+// workers/reportWorker.ts (serverless function or cron-triggered)
+import { prisma } from '@/lib/prisma';
+
+const BATCH = Number(process.env.REPORT_WORKER_BATCH ?? 5);
+
+export async function handler() {
+  const jobs = await prisma.$queryRawUnsafe<{ id:string }[]>(
+    `SELECT id FROM job_ledger
+     WHERE status='queued' AND kind='report'
+     ORDER BY created_at ASC
+     LIMIT $1`, BATCH
+  );
+
+  for (const j of jobs) {
+    const started = Date.now();
+    await prisma.jobLedger.update({ where:{ id: j.id }, data:{ status: 'running', updated_at: new Date() }});
+    try {
+      await buildAndUploadReportFromJob(j.id); // your function
+      const ms = Date.now() - started;
+      await prisma.jobLedger.update({
+        where:{ id: j.id },
+        data:{ status: 'success', updated_at: new Date(), payload: { ...(await payloadOf(j.id)), duration_ms: ms } }
+      });
+      // optional analytics
+      // track server-side or log
+      console.log(JSON.stringify({ evt:'job_duration_observed', jobId: j.id, kind:'report', ms }));
+    } catch(e:any) {
+      await prisma.jobLedger.update({ where:{ id: j.id }, data:{ status: 'error', error_message: String(e.message), updated_at: new Date() }});
+      console.error('[report-worker-error]', j.id, e);
+    }
+  }
 }
 
-**Usage**
+Scaling
 
-const dto \= await buildReportDTO(...);  
-guardReportDTO(dto); // throws fast if broken → logged in job\_ledger
+Trigger this worker with multiple cron schedules (staggered minutes) or invoke as a Vercel Function multiple times in parallel (honor WORKER_MAX_CONCURRENCY via a DB advisory lock if needed).
+
+For strict concurrency control, take jobs with a single SQL UPDATE .. WHERE status='queued' RETURNING * to lock rows atomically.
+
+
 
 ---
 
-## **10\) Implement cache invalidation strategy**
+4) Expose Job Data via API (frontend polling)
 
-**Goal:** Keep 5-min cache fresh after ingest covering the same window.
+Goals
 
-**On ingest commit (after merge)**
+Let the UI poll a specific job id and display live status.
 
-// Invalidate DTO cache windows that overlap \[periodStart, periodEnd\]  
-await invalidateKeys(\[  
-  \`dto:${orgId}:${periodStart}:${periodEnd}\`,  
-  // optionally broader keys like current week/month  
-\]);
+Return linked artifact ids (reportId, pdf/xlsx paths) when available.
 
-async function invalidateKeys(keys: string\[\]) {  
-  for (const k of keys) await cache.set(k, '', 1); // set short TTL  
+
+API: GET /api/jobs/[id]
+
+// pages/api/jobs/[id].ts
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { prisma } from '@/lib/prisma';
+import { requireOrg } from '@/lib/auth'; // ensures same org; no role elevation needed
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'GET') return res.status(405).end();
+  const { orgId } = await requireOrg(); // any signed-in user in the org
+  const id = String(req.query.id);
+
+  const job = await prisma.jobLedger.findUnique({
+    where: { id },
+    select: { id:true, org_id:true, kind:true, ref_id:true, status:true, error_message:true, payload:true, created_at:true, updated_at:true }
+  });
+  if (!job || job.org_id !== orgId) return res.status(404).json({ error: 'Not found' });
+
+  let artifacts: any = null;
+  // if job relates to a report, you can resolve latest report by ref_id or payload
+  if (job.kind === 'report' && job.ref_id?.startsWith('report:')) {
+    const reportId = job.ref_id.split(':')[1];
+    const report = await prisma.report.findUnique({
+      where: { id: reportId },
+      select: { id:true, pdf_path:true, xlsx_path:true, created_at:true }
+    });
+    artifacts = report;
+  }
+
+  res.json({ job, artifacts });
 }
 
-**MatView refresh (from earlier)**
+Frontend polling hook
 
-* Call `refresh_kpi_matviews_concurrently()` post-ingest so subsequent cached DTO builds are fast.
+// hooks/useJobPoll.ts
+import useSWR from 'swr';
+export function useJobPoll(jobId: string | null, intervalMs=1500) {
+  const { data, error, mutate } = useSWR(jobId ? `/api/jobs/${jobId}` : null, (u)=>fetch(u).then(r=>r.json()), {
+    refreshInterval: jobId ? intervalMs : 0
+  });
+  const done = data?.job?.status && ['success','error'].includes(data.job.status);
+  return { data, error, done, refetch: mutate };
+}
+
+Usage
+
+const { data, done } = useJobPoll(jobId);
+{!done && <p>Building your report…</p>}
+{done && data?.artifacts?.pdf_path && (
+  <a href={data.artifacts.pdf_path} className="btn">Download PDF</a>
+)}
+
 
 ---
 
-* 
+Optional DB niceties
 
-If you want, I can fold these into a single PR patch list (files to edit/add) tailored to your repo’s paths (`/frontend/pages/api/*`, `/src/server/*`, etc.).
+Add an index to speed job lists:
+
+
+CREATE INDEX IF NOT EXISTS job_ledger_org_status_created
+  ON job_ledger(org_id, status, created_at DESC);
+
+Ensure job_ledger.updated_at auto-touches (we already added a trigger in prior specs).
+
+
+
+---
+
+Quick rollout checklist
+
+[ ] Add the two admin routes (/api/admin/jobs, /api/admin/jobs/[id]/retry) with Clerk role guard.
+
+[ ] Drop AdminJobsCard on your internal admin page.
+
+[ ] Emit analytics events in UI + server where noted.
+
+[ ] Parameterize worker batch with REPORT_WORKER_BATCH; log duration_ms.
+
+[ ] Add /api/jobs/[id] and the useJobPoll hook; wire to your report creation flow.
+
+[ ] (Optional) Add a Slack/Webhook in alertOps().
+
+
+If you want, I can bundle these into a single PR plan with exact files/paths matched to your repo (Pages vs App Router).
 

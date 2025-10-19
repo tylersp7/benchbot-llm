@@ -17,6 +17,7 @@ import ReliabilityWarnings from "../components/ReliabilityWarnings";
 import ConfidenceInsights from "../components/ConfidenceInsights";
 import QualityFlags from "../components/QualityFlags";
 import JobActivity, { JobEntry } from "../components/JobActivity";
+import { useJobPoll } from "../hooks/useJobPoll";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -67,6 +68,7 @@ import type { ClientReportV2 } from "../lib/report-dto";
 import type { ExternalSignal, Source } from "../lib/external/types";
 import type { CSVRow } from "../lib/type-guards";
 import { FOOTER_DISCLAIMER } from "../lib/copy";
+import { track } from "../lib/analytics";
 
 interface DebugInfo {
   status: number;
@@ -419,6 +421,8 @@ export default function UnifiedHomepage() {
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
   const [jobActivity, setJobActivity] = useState<JobEntry[]>([]);
   const [jobError, setJobError] = useState<string | null>(null);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const { data: jobStatusData, done: jobPollingDone } = useJobPoll(activeJobId);
 
   // Forecasting options
   const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
@@ -527,6 +531,13 @@ export default function UnifiedHomepage() {
     fetchJobActivity();
   }, [isLoaded, isSignedIn, fetchReportHistory, fetchJobActivity]);
 
+  useEffect(() => {
+    if (activeJobId && jobPollingDone) {
+      fetchJobActivity();
+      setActiveJobId(null);
+    }
+  }, [activeJobId, jobPollingDone, fetchJobActivity]);
+
   const handleLoadSnapshot = useCallback(
     (entry: ReportHistoryItem) => {
       setReportData(entry.dto);
@@ -541,6 +552,12 @@ export default function UnifiedHomepage() {
   // Enhanced upload handler from upload.tsx
   const handleUpload = async () => {
     if (!file) return;
+
+    setActiveJobId(null);
+    track("csv_upload_started", {
+      fileName: file.name,
+      bytes: file.size ?? null,
+    });
 
     // Reset state
     setLoading(true);
@@ -592,6 +609,10 @@ export default function UnifiedHomepage() {
         } else {
           setErrors([`Error (${res.status}). See Debug below for details.`]);
         }
+        track("csv_upload_failed", {
+          status: res.status,
+          reason: detail?.message ?? "request failed",
+        });
         return;
       }
 
@@ -607,6 +628,12 @@ export default function UnifiedHomepage() {
           setSelectedHistoryId(data.report.report_id);
         }
 
+        track("report_snapshot_succeeded", {
+          reportId: data.report.report_id ?? null,
+          jobId: data.jobId ?? null,
+          periodLabel: data.report.period_label,
+        });
+
         // Generate markdown from structured data for display
         const markdownContent = generateMarkdownFromReport(data.report);
         setSummary(markdownContent);
@@ -616,12 +643,24 @@ export default function UnifiedHomepage() {
       if (data?.rawData) {
         setRawData(data.rawData);
       }
+
+      if (data?.jobId) {
+        setActiveJobId(data.jobId);
+      }
+
+      track("csv_upload_succeeded", {
+        rows: data?.rawData ? data.rawData.length : 0,
+        jobId: data?.jobId ?? null,
+      });
       
       // Move to results section
       setCurrentSection('results');
       fetchReportHistory();
       fetchJobActivity();
     } catch (e) {
+      track("report_snapshot_failed", {
+        reason: e instanceof Error ? e.message : "network error",
+      });
       console.error(e);
       setErrors([
         "Network error generating report. Please check your connection and try again.",
@@ -1275,7 +1314,26 @@ export default function UnifiedHomepage() {
                   {jobError ? (
                     <p className="mt-2 text-xs text-red-600">{jobError}</p>
                   ) : (
+                    <>
+                      {activeJobId && jobStatusData?.job && (
+                        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800" data-pdf-exclude>
+                          <div className="font-semibold">
+                            Export job {jobStatusData.job.status}
+                          </div>
+                          <div className="mt-1 text-gray-600">
+                            {jobStatusData.job.updatedAt
+                              ? new Date(jobStatusData.job.updatedAt).toLocaleTimeString()
+                              : "Awaiting updates"}
+                          </div>
+                          {jobStatusData.job.errorMessage && (
+                            <div className="mt-1 text-red-600">
+                              {jobStatusData.job.errorMessage}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     <JobActivity jobs={jobActivity} />
+                    </>
                   )}
                 </div>
               </aside>

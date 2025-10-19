@@ -6,6 +6,8 @@ import { ensureOrgAndUser } from "../db/identity";
 import { saveReportSnapshot } from "../db/reports";
 import { createJob, updateJobStatus } from "../db/job-ledger";
 import { buildForecastRunsForWindow } from "./forecast";
+import { alertOps } from "../logger";
+import { trackServerEvent } from "../analytics";
 
 export interface IngestForecastReportInput {
   orgId: string;
@@ -148,15 +150,16 @@ export const ingestForecastReport = async ({
     orgId,
     kind: "ingest",
     refId: `upload:${uploadId}`,
-    payload: { uploadId },
-  });
+  payload: { uploadId },
+});
 
-  await updateJobStatus({ jobId: ingestJob.id, orgId, status: "running" });
+await updateJobStatus({ jobId: ingestJob.id, orgId, status: "running" });
 
-  let reportJobId: string | null = null;
+let reportJobId: string | null = null;
+const ingestStartedAt = Date.now();
 
-  try {
-    const result = await withPgClient(async client => {
+try {
+  const result = await withPgClient(async client => {
       await ensureOrgAndUser(client, orgId, userId);
       const mergeResult = await client.query<{
         inserted_count: number | null;
@@ -197,12 +200,22 @@ export const ingestForecastReport = async ({
         includeMonth: true,
       });
 
+      const forecastStartedAt = Date.now();
       const forecastRuns = await buildForecastRunsForWindow({
         orgId,
         userId,
         periodStart,
         periodEnd,
         client,
+      });
+      const forecastDuration = Date.now() - forecastStartedAt;
+
+      trackServerEvent("forecast_runs_issued", {
+        uploadId,
+        runCount: forecastRuns.length,
+        metrics: forecastRuns.map(run => run.metric),
+        horizonDays: 7,
+        ms: forecastDuration,
       });
 
       const dto = await buildSummaryDto(client, orgId, periodStart, periodEnd);
@@ -238,6 +251,15 @@ export const ingestForecastReport = async ({
         periodStart: result.periodStart,
         periodEnd: result.periodEnd,
       },
+    });
+
+    trackServerEvent("ingest_committed", {
+      uploadId,
+      inserted: result.inserted,
+      updated: result.updated,
+      periodStart: result.periodStart,
+      periodEnd: result.periodEnd,
+      ms: Date.now() - ingestStartedAt,
     });
 
     if (result.status === "ok" && result.reportId) {
@@ -279,6 +301,12 @@ export const ingestForecastReport = async ({
       });
     }
 
+    alertOps("ingest forecast pipeline failed", {
+      orgId,
+      uploadId,
+      ingestJobId: ingestJob.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 };

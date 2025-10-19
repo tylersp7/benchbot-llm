@@ -27,6 +27,12 @@ export interface JobRecord {
   updatedAt: string;
 }
 
+export interface JobQueryOptions {
+  kind?: string;
+  status?: JobStatus | JobStatus[];
+  limit?: number;
+}
+
 const mapJobRow = (row: JobRow): JobRecord => ({
   id: row.id,
   orgId: row.org_id,
@@ -84,20 +90,68 @@ export const updateJobStatus = async (args: {
   });
 };
 
-export const listJobs = async (orgId: string, kind?: string, limit = 20): Promise<JobRecord[]> => {
+export const getJobById = async (jobId: string): Promise<JobRecord | null> => {
   return withPgClient(async client => {
     const result = await client.query<JobRow>(
       `SELECT id, org_id, kind, ref_id, status, payload, error_message, created_at, updated_at
        FROM job_ledger
-       WHERE org_id = $1
-          ${kind ? "AND kind = $2" : ""}
+       WHERE id = $1`,
+      [jobId]
+    );
+
+    if (result.rowCount === 0) {
+      return null;
+    }
+
+    return mapJobRow(result.rows[0]);
+  });
+};
+
+export const queryJobs = async (
+  orgId: string,
+  options: JobQueryOptions = {}
+): Promise<JobRecord[]> => {
+  return withPgClient(async client => {
+    const clauses = ["org_id = $1"];
+    const params: Array<string | JobStatus | JobStatus[] | number> = [orgId];
+    let paramIndex = params.length;
+
+    if (options.kind) {
+      paramIndex += 1;
+      clauses.push(`kind = $${paramIndex}`);
+      params.push(options.kind);
+    }
+
+    if (options.status) {
+      paramIndex += 1;
+      if (Array.isArray(options.status)) {
+        clauses.push(`status = ANY($${paramIndex})`);
+        params.push(options.status);
+      } else {
+        clauses.push(`status = $${paramIndex}`);
+        params.push(options.status);
+      }
+    }
+
+    paramIndex += 1;
+    const limitParam = Math.max(1, Math.min(options.limit ?? 20, 200));
+    params.push(limitParam);
+
+    const result = await client.query<JobRow>(
+      `SELECT id, org_id, kind, ref_id, status, payload, error_message, created_at, updated_at
+       FROM job_ledger
+       WHERE ${clauses.join(" AND ")}
        ORDER BY created_at DESC
-       LIMIT ${Math.max(1, Math.min(limit, 100))}`,
-      kind ? [orgId, kind] : [orgId]
+       LIMIT $${paramIndex}`,
+      params
     );
 
     return result.rows.map(mapJobRow);
   });
+};
+
+export const listJobs = async (orgId: string, kind?: string, limit = 20): Promise<JobRecord[]> => {
+  return queryJobs(orgId, { kind, limit });
 };
 
 export const takeQueuedJob = async (kind: string): Promise<JobRecord | null> => {

@@ -24,7 +24,7 @@ import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
 import { withPgClient } from "@/lib/db/client";
 import { createJob } from "../../lib/db/job-ledger";
 import { computeConfidence } from "../../lib/confidence";
-import { createLogger } from "../../lib/logger";
+import { createLogger, alertOps } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
 import { withOpenAIRetry } from "../../lib/openai/retry";
 import { guardReportDTO } from "../../lib/validation";
@@ -1759,14 +1759,22 @@ export default async function handler(
   logger.setContext("route", "pages/api/generate-report");
   logger.setContext("method", req.method);
 
-  let userId: string;
-  let orgId: string;
+  let userId: string | null = null;
+  let orgId: string | null = null;
   try {
     const ctx = resolveOrgContext(req);
     ({ userId, orgId } = ctx);
   } catch (error) {
     handleOrgContextError(error, res);
     return;
+  }
+
+  if (!userId || !orgId) {
+    alertOps("report generation missing auth context", {
+      hasUser: Boolean(userId),
+      hasOrg: Boolean(orgId),
+    });
+    return res.status(401).json({ error: "Authentication required" });
   }
 
   logger.setContext("userId", userId);
@@ -2335,6 +2343,11 @@ export default async function handler(
           },
         }
       );
+      alertOps("report export job enqueue failed", {
+        orgId,
+        reportId,
+        error: queueError instanceof Error ? queueError.message : String(queueError),
+      });
     }
 
     response.jobId = exportJobId;
@@ -2352,6 +2365,10 @@ export default async function handler(
 
     res.status(200).json(response);
   } catch (error) {
+    alertOps("report generation failed", {
+      orgId,
+      error: error instanceof Error ? error.message : String(error),
+    });
     logger.error("Report generation failed with detailed error", error instanceof Error ? error : undefined, {
       context: {
         errorMessage: error instanceof Error ? error.message : String(error),

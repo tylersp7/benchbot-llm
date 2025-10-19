@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { withPgClient } from "@/lib/db/client";
 import { createJob, updateJobStatus } from "@/lib/db/job-ledger";
+import { alertOps } from "@/lib/logger";
 
 export default async function handler(
   req: NextApiRequest,
@@ -47,6 +48,10 @@ export default async function handler(
       });
     }
 
+    alertOps("refresh metrics job failed", {
+      jobId,
+      error: error instanceof Error ? error.message : String(error),
+    });
     console.error("[BenchBot] Refresh metrics failed", error);
     return res.status(500).json({ error: "Failed to refresh KPI materialized views" });
   }

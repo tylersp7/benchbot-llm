@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { processForecastAccuracy } from "../../../lib/ingest/accuracy";
 import { createJob, updateJobStatus } from "@/lib/db/job-ledger";
+import { alertOps } from "@/lib/logger";
 
 const unauthorized = (res: NextApiResponse) => res.status(401).json({ error: "Unauthorized" });
 
@@ -37,6 +38,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       orgId: "maintenance",
       status: "error",
       errorMessage: error instanceof Error ? error.message : String(error),
+    });
+    alertOps("forecast accuracy job failed", {
+      jobId: job.id,
+      error: error instanceof Error ? error.message : String(error),
     });
     console.error("[BenchBot] Forecast accuracy cron failed", error);
     return res.status(500).json({ error: "Failed to process forecast accuracy" });
