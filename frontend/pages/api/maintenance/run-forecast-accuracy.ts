@@ -22,7 +22,7 @@ export const runForecastAccuracyJob = async () => {
       payloadPatch: result,
     });
 
-    return result;
+    return { jobId: job.id, result };
   } catch (error) {
     await updateJobStatus({
       jobId: job.id,
@@ -50,7 +50,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const result = await runForecastAccuracyJob();
+    const { result } = await runForecastAccuracyJob();
     return res.status(200).json({ success: true, ...result });
   } catch (error) {
     console.error("[BenchBot] Forecast accuracy cron failed", error);

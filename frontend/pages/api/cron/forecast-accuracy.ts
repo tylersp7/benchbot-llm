@@ -16,9 +16,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(401).json({ error: "Unauthorized" });
   }
 
+  const startedAt = Date.now();
+
   try {
-    const result = await runForecastAccuracyJob();
-    return res.status(200).json({ ok: true, ...result });
+    const { jobId, result } = await runForecastAccuracyJob();
+    const durationMs = Date.now() - startedAt;
+
+    console.log(
+      JSON.stringify({
+        evt: "cron_run",
+        kind: "forecast-accuracy",
+        jobId,
+        processed: result?.processed ?? 0,
+        completed: result?.completed ?? 0,
+        skipped: result?.skipped ?? 0,
+        duration_ms: durationMs,
+      })
+    );
+
+    return res
+      .status(200)
+      .json({ ok: true, jobId, durationMs, processed: result?.processed ?? 0, ...result });
   } catch (error) {
     console.error("[BenchBot] Cron forecast accuracy failed", error);
     return res.status(500).json({ error: "Failed to process forecast accuracy" });

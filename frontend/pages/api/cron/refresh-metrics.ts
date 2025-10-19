@@ -16,9 +16,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(401).json({ error: "Unauthorized" });
   }
 
+  const startedAt = Date.now();
+
   try {
-    await runRefreshMetricsJob();
-    return res.status(200).json({ ok: true });
+    const { jobId } = await runRefreshMetricsJob();
+    const durationMs = Date.now() - startedAt;
+
+    console.log(
+      JSON.stringify({
+        evt: "cron_run",
+        kind: "refresh-metrics",
+        jobId,
+        processed: 1,
+        duration_ms: durationMs,
+      })
+    );
+
+    return res.status(200).json({ ok: true, jobId, processed: 1, durationMs });
   } catch (error) {
     console.error("[BenchBot] Cron refresh metrics failed", error);
     return res.status(500).json({ error: "Failed to refresh KPI materialized views" });

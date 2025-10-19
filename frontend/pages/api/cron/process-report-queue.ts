@@ -16,9 +16,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(401).json({ error: "Unauthorized" });
   }
 
+  const startedAt = Date.now();
+
   try {
     const result = await runReportQueueBatch();
-    return res.status(result.errors.length ? 207 : 200).json({ ok: true, ...result });
+    const durationMs = Date.now() - startedAt;
+
+    console.log(
+      JSON.stringify({
+        evt: "cron_run",
+        kind: "process-report-queue",
+        processed: result.processed,
+        errors: result.errors.length,
+        duration_ms: durationMs,
+      })
+    );
+
+    return res
+      .status(result.errors.length ? 207 : 200)
+      .json({ ok: true, durationMs, ...result });
   } catch (error) {
     console.error("[BenchBot] Cron report queue failed", error);
     return res.status(500).json({ error: "Failed to process report queue" });

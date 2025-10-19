@@ -30,12 +30,18 @@ jest.mock("../../../../lib/logger", () => ({
   alertOps: jest.fn(),
 }));
 
+jest.mock("../../../../lib/worker-lock", () => ({
+  acquireLock: jest.fn().mockResolvedValue(true),
+  releaseLock: jest.fn(),
+}));
+
 import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../../lib/db/job-ledger";
 import { saveReportSnapshot } from "../../../../lib/db/reports";
 import { linkRunsToReport } from "../../../../lib/external/signals-db";
 import handler, { runReportQueueBatch } from "../../../../pages/api/maintenance/process-report-queue";
 import { trackServerEvent } from "../../../../lib/analytics";
 import { alertOps } from "../../../../lib/logger";
+import { acquireLock, releaseLock } from "../../../../lib/worker-lock";
 
 const mockTakeQueuedJob = takeQueuedJob as jest.Mock;
 const mockUpdateJobStatus = updateJobStatus as jest.Mock;
@@ -43,6 +49,8 @@ const mockSaveSnapshot = saveReportSnapshot as jest.Mock;
 const mockLinkRuns = linkRunsToReport as jest.Mock;
 const mockTrackServerEvent = trackServerEvent as jest.Mock;
 const mockAlertOps = alertOps as jest.Mock;
+const mockAcquireLock = acquireLock as jest.Mock;
+const mockReleaseLock = releaseLock as jest.Mock;
 
 const baseReport = {
   client_name: "Client",
@@ -81,6 +89,7 @@ describe("/api/maintenance/process-report-queue", () => {
     delete process.env.MAINTENANCE_API_KEY;
     delete process.env.REPORT_WORKER_BATCH;
     delete process.env.WORKER_MAX_CONCURRENCY;
+    mockAcquireLock.mockResolvedValue(true);
   });
 
   it("denies unauthorized requests", async () => {
@@ -112,6 +121,7 @@ describe("/api/maintenance/process-report-queue", () => {
       "report_snapshot_succeeded",
       expect.objectContaining({ jobId: "job_1", reportId: "snapshot_1" })
     );
+    expect(mockReleaseLock).toHaveBeenCalledWith("job:job_1");
   });
 
   it("marks job as error when snapshot fails", async () => {
@@ -128,6 +138,7 @@ describe("/api/maintenance/process-report-queue", () => {
       "report_snapshot_failed",
       expect.objectContaining({ jobId: "job_fail" })
     );
+    expect(mockReleaseLock).toHaveBeenCalledWith("job:job_fail");
   });
 
   it("processes multiple jobs respecting concurrency limits", async () => {
@@ -164,12 +175,15 @@ describe("/api/maintenance/process-report-queue", () => {
       "job_duration_observed",
       expect.objectContaining({ jobId: "job_B", kind: "report_export" })
     );
+    expect(mockReleaseLock).toHaveBeenCalledWith("job:job_A");
+    expect(mockReleaseLock).toHaveBeenCalledWith("job:job_B");
   });
 });
 
 describe("runReportQueueBatch utility", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAcquireLock.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -189,6 +203,7 @@ describe("runReportQueueBatch utility", () => {
     expect(mockUpdateJobStatus).toHaveBeenCalledWith(
       expect.objectContaining({ jobId: "job_success", status: "success" })
     );
+    expect(mockReleaseLock).toHaveBeenCalledWith("job:job_success");
   });
 
   it("collects errors when processing fails", async () => {
@@ -208,5 +223,19 @@ describe("runReportQueueBatch utility", () => {
     expect(mockUpdateJobStatus).toHaveBeenCalledWith(
       expect.objectContaining({ jobId: "job_error", status: "error" })
     );
+    expect(mockReleaseLock).toHaveBeenCalledWith("job:job_error");
+  });
+
+  it("skips jobs when lock cannot be acquired", async () => {
+    mockAcquireLock.mockResolvedValueOnce(false);
+    mockTakeQueuedJob
+      .mockResolvedValueOnce(buildJob({ id: "job_locked" }))
+      .mockResolvedValueOnce(null);
+
+    const result = await runReportQueueBatch(1);
+
+    expect(result.processed).toEqual([]);
+    expect(result.errors).toEqual([]);
+    expect(mockReleaseLock).not.toHaveBeenCalledWith("job:job_locked");
   });
 });

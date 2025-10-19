@@ -3,7 +3,7 @@ import { withPgClient } from "@/lib/db/client";
 import { createJob, updateJobStatus } from "@/lib/db/job-ledger";
 import { alertOps } from "@/lib/logger";
 
-export const runRefreshMetricsJob = async (): Promise<void> => {
+export const runRefreshMetricsJob = async (): Promise<{ jobId: string }> => {
   const job = await createJob({
     orgId: "maintenance",
     kind: "refresh_kpi_matviews",
@@ -22,6 +22,8 @@ export const runRefreshMetricsJob = async (): Promise<void> => {
       orgId: "maintenance",
       status: "success",
     });
+
+    return { jobId: job.id };
   } catch (error) {
     await updateJobStatus({
       jobId: job.id,

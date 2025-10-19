@@ -8,6 +8,7 @@ import { withRetry } from "../../../lib/db/client";
 import { guardReportDTO } from "../../../lib/validation";
 import type { ClientReport } from "../../../lib/report-dto";
 import { trackServerEvent } from "../../../lib/analytics";
+import { acquireLock, releaseLock } from "../../../lib/worker-lock";
 
 const logger = createLogger("report-worker");
 const MAX_BATCH = Number(process.env.REPORT_WORKER_BATCH ?? 5);
@@ -98,6 +99,13 @@ export const runReportQueueBatch = async (maxBatch = MAX_BATCH) => {
             ? job.refId.split(":")[1] ?? null
             : null;
 
+      const lockKey = `job:${job.id}`;
+      const acquired = await acquireLock(lockKey);
+      if (!acquired) {
+        claimed -= 1;
+        continue;
+      }
+
       try {
         const snapshotId = await processReportJob(job, logger);
         const durationMs = Date.now() - startedAt;
@@ -164,6 +172,8 @@ export const runReportQueueBatch = async (maxBatch = MAX_BATCH) => {
           }
         );
         errors.push({ jobId: job.id, error: message });
+      } finally {
+        releaseLock(lockKey);
       }
     }
   };
