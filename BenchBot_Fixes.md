@@ -1,253 +1,492 @@
-Great progress—your latest PDF is close. I reviewed it and found two concrete problems that match what you described. ✅ The changes below are now implemented in the server PDF builder:
+Perfect — here’s a comprehensive BenchBot “Next-Phase” Implementation Spec Pack combining all the new roadmap items you listed, structured by feature group with goals, scope, design, concrete tasks, tests, and acceptance criteria.
 
-* The **Executive Summary box** still lets text push past its intended bounds.
-* **Drivers & Notes** lines are **duplicated** (repeated 2–3× per horizon). 
+Each of these specs can be executed independently or merged into a milestone branch.
 
-Below are surgical fixes you can drop into your **server-side** generator (`generate-pdf-report.ts`) plus one tiny guard in `PDFGenerator.tsx`.
 
 ---
 
-# What I’m fixing (from the attached PDF)
+1. External Signals Advanced Add-Ons
 
-1. **Executive Summary**: long paragraph runs together and “over-fills” the callout box. 
-2. **Drivers & Notes**: repeated “Spend, Spend… Clicks… Impressions…” 2–3× per forecast block. 
-3. Minor polish still visible:
+(Category auto-discovery, competitor creatives, CRPS tuning, geo weighting)
 
-   * `-0.0%` and “Trend is stable with projected growth of -0.0%”. 
-   * `CPL 0.00` while **Leads = 0** (should be N/A). 
-   * Confidence label/score mismatches (e.g., “LOW 84”). 
-   * Forecast tables make the PDF heavy (28 pages). 
+Goal
 
----
+Enhance signal quality and forecast adaptability using richer external data and statistical calibration.
 
-# Drop-in fixes
+Scope
 
-## A) Boxed text that never overflows (auto-height + page-break)
+Category auto-discovery from campaign/ad text.
 
-Replace your current callout with this **paged** version. It measures wrapped lines, draws **only what fits**, then continues on the next page with the same styling. This keeps text “inside the box,” no clipping.
+Competitor creative scraping metadata.
 
-```ts
-// ==== helpers (keep existing TOKENS/colors/fonts) ====
-function ensurePage(doc: jsPDF, yNeeded: number) {
-  const pageH = doc.internal.pageSize.getHeight();
-  if (yNeeded > pageH - 20) { // 20mm bottom margin
-    doc.addPage();
-    return 20;                // reset to top margin
-  }
-  return yNeeded;
-}
+CRPS-based interval calibration (narrower/wider forecast bands).
 
-function drawCalloutPaged(
-  doc: jsPDF,
-  title: string,
-  body: string,
-  x: number,
-  y: number,
-  w: number
-) {
-  const pad = 4, lh = 5, r = 3;
-  const titleLines = doc.splitTextToSize(title, w - 12);
-  const bodyLines  = doc.splitTextToSize(body,  w - 12);
+Geo-weighted trend aggregation.
 
-  let cursor = y;
 
-  // 1) Title box first (always fits together)
-  {
-    const h = pad*2 + titleLines.length * lh;
-    cursor = ensurePage(doc, cursor + h);
-    // draw box
-    doc.setFillColor(240,249,255);
-    doc.roundedRect(x, cursor, w, h, r, r, 'FD');
-    doc.setDrawColor(59,130,246); doc.setLineWidth(2.5);
-    doc.line(x + 3, cursor + 3, x + 3, cursor + h - 3);
-    // text
-    doc.setTextColor(31,41,55); doc.setLineWidth(0.2);
-    doc.setFont('NotoSans','bold'); doc.setFontSize(12);
-    doc.text(titleLines, x + 8, cursor + pad + 4, { lineHeightFactor: 1.25 });
-    cursor += h + 3; // gap to body
-  }
+Design
 
-  // 2) Body in chunks that fit on the page
-  let i = 0;
-  while (i < bodyLines.length) {
-    // how many body lines fit on this page?
-    const pageH = doc.internal.pageSize.getHeight();
-    const room = pageH - 20 - cursor;   // bottom margin 20
-    const maxLines = Math.max(1, Math.floor((room - pad*2) / lh));
+DB Tables
 
-    const slice = bodyLines.slice(i, i + maxLines);
-    const h = pad*2 + slice.length * lh;
-
-    // if nothing fits, new page
-    if (slice.length === 0) {
-      doc.addPage();
-      cursor = 20;
-      continue;
-    }
-
-    // draw box section
-    doc.setFillColor(240,249,255);
-    doc.roundedRect(x, cursor, w, h, r, r, 'FD');
-    doc.setDrawColor(59,130,246); doc.setLineWidth(2.5);
-    doc.line(x + 3, cursor + 3, x + 3, cursor + h - 3);
-    doc.setTextColor(31,41,55);
-    doc.setFont('NotoSans','normal'); doc.setFontSize(11);
-    doc.text(slice, x + 8, cursor + pad + 4, { lineHeightFactor: 1.25 });
-
-    cursor += h + 6;  // spacing after section
-    i += slice.length;
-
-    // if there is more, move to next page top
-    if (i < bodyLines.length) {
-      doc.addPage();
-      cursor = 20;
-    }
-  }
-
-  return cursor;
-}
-```
-
-**Use it in your report render**:
-
-```ts
-y = h2(doc, 'Executive Summary', y);
-y = drawCalloutPaged(
-  doc,
-  cleanText('Executive Summary'), // title
-  tidySentence(execWhat) + '\n\n' + tidySentence(execWhy), // body (see fix C)
-  20, y + 2, 170
+CREATE TABLE ext_competitors (
+  id BIGSERIAL PRIMARY KEY,
+  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
+  domain TEXT NOT NULL,
+  label TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(org_id, domain)
 );
-```
 
-## B) One-line “Drivers & Notes” — deduped and de-noised
+CREATE TABLE forecast_interval_tuning (
+  id BIGSERIAL PRIMARY KEY,
+  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
+  metric TEXT NOT NULL,
+  horizon_days INT NOT NULL,
+  crps NUMERIC(10,6),
+  interval_scale NUMERIC(10,6),
+  computed_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(org_id, metric, horizon_days)
+);
 
-Your PDF shows each drivers sentence **three times per horizon**. Normalize, de-dup, and cap the list:
+Pipelines
 
-```ts
-function uniqueDrivers(arr: string[], cap = 4) {
-  return Array.from(new Set(
-    arr.flatMap(s => s.split(/[.,•;]\s*/))
-       .map(s => s.replace(/\s+/g,' ').trim())
-       .filter(Boolean)
-  )).slice(0, cap);
-}
+cron/external-advance:
 
-function renderDrivers(doc: jsPDF, title: string, raw: string[]|string, x: number, y: number, w: number) {
-  const items = Array.isArray(raw) ? raw : [raw];
-  const drivers = uniqueDrivers(items);
+Fetch and parse creative HTML/titles for new competitors.
 
-  if (drivers.length === 0) return y;
+Compute category embeddings → propose new ext_term_sets.
 
-  y = h2(doc, title, y);
-  doc.setFont('NotoSans','normal'); doc.setFontSize(11);
-  drivers.forEach((d, i) => {
-    const lines = doc.splitTextToSize(d, w - 6);
-    doc.circle(x + 2, y + 2, 0.8, 'F');            // small bullet
-    doc.text(lines, x + 6, y + 2);
-    y += 6 + (lines.length - 1) * 5;
-  });
-  return y + 2;
-}
-```
+Compute CRPS from forecast runs vs actuals → update forecast_interval_tuning.
 
-**Use per forecast block**:
+Apply geo-weights based on client_profiles.geo_weights.
 
-```ts
-y = renderDrivers(doc, 'Drivers & Notes', forecast.rawDrivers /* array or string */, 20, y, 170);
-```
 
-## C) Stable copy & safe math (remove “-0.0%” and $0.00 with zero leads)
 
-Add (or keep) these formatters and **use them everywhere** you write deltas/money:
+Tasks
 
-```ts
-const normalizeZero = (v: number, eps = 1e-6) => (Math.abs(v) < eps ? 0 : v);
+1. Create new DB tables.
 
-const fmtPercent = (d?: number | null) => {
-  if (d == null || !isFinite(d)) return '—';
-  const v = normalizeZero(d);
-  if (v === 0) return '0.0%';
-  return `${v > 0 ? '+' : '−'}${(Math.abs(v) * 100).toFixed(1)}%`;
-};
 
-const growthCopy = (d?: number|null) => {
-  if (d == null || !isFinite(d) || Math.abs(d) < 0.0005) return 'Trend is stable';
-  return d > 0 ? 'Trend is increasing' : 'Trend is decreasing';
-};
+2. Implement cron job /api/cron/external-advance.
 
-const safeDivide = (num?: number|null, den?: number|null) =>
-  (den == null || den === 0) ? null : (num ?? 0) / den;
 
-const fmtMoney = (v?: number|null) => v == null ? 'N/A' : `$${v.toFixed(2)}`;
+3. Extend DTO builder to apply interval_scale to confidence bands.
 
-const tidySentence = (s: string) =>
-  s.replace(/\s*-\s*/g,' — ')
-   .replace(/\s{2,}/g,' ')
-   .replace(/\b(Efficiency|Interpretation)\s+/g,'$1. ')
-   .trim();
 
-const levelFromScore = (s: number) => (s>=80?'High':s>=60?'Moderate':'Low');
-```
+4. Add feature flag: EXTERNAL_ADVANCED=1.
 
-* Use `growthCopy(horizonDelta)` → **no more “projected growth of -0.0%”**.
-* Use `fmtPercent(delta)` for KPI change.
-* Use `fmtMoney(safeDivide(spend, leads))` → **CPL becomes N/A when leads=0**.
-* Use `levelFromScore(score)` when rendering confidence labels → **no “LOW 84”**.
 
-## D) Compact forecast tables in PDF (keep full on web)
 
-The current PDF prints 7/14/30 rows for every metric → 28 pages. Show **7 rows** in PDF + a note:
+Tests
 
-```ts
-function renderForecastTable(doc: jsPDF, rows: [string,number,number,number][], x: number, y: number, w: number) {
-  const preview = rows.slice(0, 7);
-  doc.setFont('NotoSans','bold'); doc.text('Date     P10     P50     P90', x, y+5);
-  doc.setFont('NotoSans','normal');
-  preview.forEach((r, i) => {
-    doc.text(`${r[0]}   ${r[1]}   ${r[2]}   ${r[3]}`, x, y + 11 + i*6);
-  });
-  if (rows.length > 7) {
-    doc.setTextColor(107,114,128);
-    doc.text(`… ${rows.length - 7} more days (see web report)`, x, y + 11 + preview.length*6 + 4);
-    resetG(doc);
-  }
-  return y + 11 + preview.length*6 + 8;
-}
-```
+Unit: category term extraction, CRPS scaling math, geo aggregation reducer.
+
+Integration: simulated forecast runs → recalibrated intervals.
+
+
+Acceptance
+
+Forecast intervals dynamically adapt to CRPS; competitor/geo data reflected when flags on.
+
 
 ---
 
-# One tiny client change (`PDFGenerator.tsx`)
+2. Forecast Accuracy Sparkline API + Component
 
-If you still allow the button when fonts/DOM aren’t ready, add a short **ready guard** to avoid capturing half-baked layout (which can cause early overflows):
+Goal
 
-```tsx
-const [ready, setReady] = useState(false);
-useEffect(() => {
-  let m = true;
-  (async () => {
-    if (document.fonts?.ready) await document.fonts.ready;
-    await new Promise(r => setTimeout(r, 100)); // settle charts
-    if (m) setReady(true);
-  })();
-  return () => { m = false; };
-}, []);
-<button disabled={!ready} /* ... */>Download PDF</button>
-```
+Expose visual telemetry of recent forecast accuracy in dashboards and client PDFs.
 
-(If you already switched entirely to the server API for generation, keep this just to gate the call until the DTO is fully mounted.)
+API
+
+Route: /api/accuracy/summary?metric=leads&window=8
+Response:
+
+{
+  "metric": "leads",
+  "points": [
+    { "date": "2025-10-01", "smape": 0.21, "coverage": 0.89 },
+    ...
+  ],
+  "trend": "improving"
+}
+
+Implementation
+
+Query forecast_accuracy joined to forecast_runs.
+
+Compute moving averages and “trend” tag.
+
+
+Component
+
+File: components/analytics/AccuracySparkline.tsx
+
+SVG polyline sparkline.
+
+Tooltip for each point (sMAPE + coverage).
+
+Badge: “Excellent / Fair / Poor” from thresholds.
+
+
+Tests
+
+Unit: API returns ordered time-series.
+
+Snapshot: component stable SVG.
+
+Integration: /api/accuracy/summary returns ≤8 points with trend.
+
+
+Acceptance
+
+Admins see forecast accuracy trends visually; optional embed in report footer.
+
 
 ---
 
-# Quick QA after these patches
+3. Auth/Audit Hardening with DB Policies & Audit Log
 
-* Exec Summary stays **inside** its rounded box across page breaks; no clipped lines. 
-* Drivers show **once**, deduped, up to 3–4 bullets per block. 
-* No `-0.0%` anywhere; stable cases read “Trend is stable”. 
-* CPL/CPA show **N/A** when denominators are zero. 
-* Confidence labels match their scores (≥80 High, ≥60 Moderate, else Low). 
-* PDF page count drops (7-row previews), keeping the file lightweight. 
+Goal
 
-If you want, paste the specific spots in your `generate-pdf-report.ts` where you render **Executive Summary** and a **forecast block** and I’ll splice these functions into your exact code (so you can copy-paste without hunting).
+Move from inline Clerk role checks to DB-driven access control and persistent auditing.
+
+DB
+
+CREATE TABLE auth_policies (
+  org_id TEXT NOT NULL REFERENCES orgs(org_id),
+  role TEXT NOT NULL,
+  resource TEXT NOT NULL,
+  action TEXT NOT NULL,
+  allowed BOOLEAN NOT NULL,
+  PRIMARY KEY (org_id, role, resource, action)
+);
+
+CREATE TABLE audit_log (
+  id BIGSERIAL PRIMARY KEY,
+  org_id TEXT NOT NULL,
+  user_id TEXT,
+  action TEXT NOT NULL,
+  resource TEXT,
+  ref_id TEXT,
+  meta JSONB,
+  at TIMESTAMPTZ DEFAULT now()
+);
+
+Lib
+
+// lib/authz.ts
+export async function requireAccess({ orgId, userId, role }, resource, action) {
+  const allowed = await prisma.authPolicies.findFirst({
+    where: { org_id: orgId, role, resource, action, allowed: true },
+  });
+  if (!allowed) throw new Error('Forbidden');
+}
+export async function logAudit({ orgId, userId, action, resource, refId, meta }) {
+  await prisma.auditLog.create({ data: { org_id: orgId, user_id: userId, action, resource, ref_id: refId, meta } });
+}
+
+Tasks
+
+Add migrations.
+
+Replace Clerk-only guards in /api/admin/*, /api/jobs/*.
+
+Log sensitive actions (retry, download, delete).
+
+
+Tests
+
+Unit: policy allow/deny logic.
+
+Integration: retry job writes audit entry.
+
+
+Acceptance
+
+All admin routes authorized via DB; audit entries visible in ops dashboard.
+
+
+---
+
+4. Live External Adapters + Feature Flag
+
+Goal
+
+Replace stubs with real SEMrush, Google Trends, Moz, Ahrefs, and Similarweb fetchers.
+
+Design
+
+Adapters:
+lib/external/semrush.ts, gtrends.ts, moz.ts, ahrefs.ts, similarweb.ts
+→ all export standardized:
+
+export async function fetchSignals({ term, start, end }): Promise<ExternalSignal[]> {}
+
+Feature flag:
+EXTERNAL_LIVE_FETCH=true (default off).
+
+Security:
+
+API keys via env.
+
+Retry + rate limiting (Upstash/Redis token bucket).
+
+
+Cron:
+
+api/cron/fetch-externals checks flag → invokes live adapters.
+
+
+Tests
+
+Unit: adapter normalizes vendor output.
+
+Integration: mock HTTP, simulate 429/backoff.
+
+Smoke: flag on → signals persisted.
+
+
+Acceptance
+
+When flag enabled, cron populates verified external signals; no client-side secrets.
+
+
+---
+
+5. Telemetry Event Emission (Suppressions, Readiness, Confidence)
+
+Goal
+
+Emit consistent structured events for data quality and forecast trust analytics.
+
+Design
+
+Events:
+
+metric_suppressed
+
+readiness_warning
+
+confidence_adjusted
+
+
+Emitter Utility
+
+// lib/telemetry.ts
+export function emit(event: string, payload: Record<string, any>) {
+  console.log(JSON.stringify({ evt: event, ...payload, ts: new Date().toISOString() }));
+}
+
+Integration points
+
+apply_dq_rules() → emit metric_suppressed, readiness_warning
+
+computeConfidence() → emit confidence_adjusted
+
+
+Tests
+
+Unit: emitted payloads contain orgId, metric, reasons.
+
+Integration: captured logs include event JSON.
+
+
+Acceptance
+
+Suppression and readiness telemetry appear in log drains and analytics dashboards.
+
+
+---
+
+6. Cron Route Validation & Observability
+
+Goal
+
+Guarantee safe, visible cron executions and proper token validation.
+
+Scope
+
+Routes:
+
+/api/cron/refresh-metrics
+
+/api/cron/forecast-accuracy
+
+/api/cron/process-report-queue
+
+/api/cron/external-advance
+
+
+Design
+
+Middleware:
+
+// lib/middleware/cronAuth.ts
+export function validateCron(req, res, next) {
+  if (req.headers['x-cron-token'] !== process.env.CRON_SECRET) return res.status(401).json({ error: 'unauthorized' });
+  next();
+}
+
+Each route wraps main logic with:
+
+const started = Date.now();
+try {
+  const processed = await runTask();
+  const ms = Date.now() - started;
+  console.log(JSON.stringify({ evt: 'cron_run', kind: 'forecast-accuracy', processed, ms }));
+  res.json({ ok: true, processed, ms });
+} catch(e) {
+  console.error(JSON.stringify({ evt: 'cron_error', kind, err: e.message }));
+  res.status(500).json({ ok: false, error: e.message });
+}
+
+Tests
+
+Unit: token required.
+
+Integration: returns {ok:true} JSON and logs metrics.
+
+
+Acceptance
+
+All cron routes visible in logs with success/error and processing time.
+
+
+---
+
+7. Playwright Admin-Retry E2E Smoke
+
+Goal
+
+End-to-end test of the admin retry flow in a real browser context.
+
+Setup
+
+File: tests/e2e/admin-retry.spec.ts Dependencies: Playwright (@playwright/test)
+
+Test Steps
+
+import { test, expect } from '@playwright/test';
+
+test('Admin can retry failed job and see it succeed', async ({ page }) => {
+  await page.goto('/admin/jobs');
+  await expect(page.getByText('status: error')).toBeVisible();
+  await page.getByRole('button', { name: /Retry/i }).click();
+  await page.waitForResponse(/api\/admin\/jobs\/.*\/retry/);
+  await expect(page.getByText('status: queued')).toBeVisible();
+  // simulate worker finish (mock server or fake response)
+  await expect(page.getByText('status: success')).toBeVisible();
+});
+
+CI Integration
+
+Add Playwright job to workflow:
+
+
+- name: E2E (Playwright)
+  run: npx playwright test --project=chromium --reporter=dot
+
+Acceptance
+
+Admin dashboard can retry a job → status transitions → PDF visible, test passes in preview.
+
+
+---
+
+8. Workflow Consolidation
+
+Goal
+
+Simplify CI/CD: merge unit, integration, and lint into one verify.yml.
+
+Actions
+
+1. Combine test:unit, test:integration, and lint into single job.
+
+
+2. Parallelize coverage upload with build.
+
+
+
+Example:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - run: npm run lint && npm run test:unit && npm run test:integration
+      - run: npx playwright test --project=chromium
+
+Acceptance
+
+Single GitHub workflow runs full suite and fails fast.
+
+
+---
+
+9. External Cron Service Integration
+
+Goal
+
+Offload frequent cron jobs or use external scheduler if Vercel plan limits reached.
+
+Options
+
+Switch to Vercel Pro to increase cron frequency.
+
+Or use GitHub Actions / Upstash QStash to POST to /api/cron/* endpoints.
+
+
+Acceptance
+
+Cron jobs execute on schedule; retries visible in logs; no job backlog.
+
+
+---
+
+10. Deployment Health Checks
+
+Goal
+
+Automate post-deployment validation to catch broken routes immediately.
+
+Implementation
+
+Add a GitHub Action or Vercel post-deploy script:
+
+- name: Post-Deploy Health
+  run: |
+    curl -f https://$DEPLOYMENT_URL/api/health/db
+    curl -f https://$DEPLOYMENT_URL/api/jobs/test-id || true
+
+Optionally send Slack notification if any fail.
+
+Acceptance
+
+Every deploy verifies DB and key API routes automatically.
+
+
+---
+
+High-Priority Quick-Wins
+
+Priority	Feature	Why	Time	Impact
+
+1	PDF Snapshot Test	Catch layout drift automatically	~1 hr	Prevents production PDF bugs
+2	Cron Validation & Observability	Safer recurring jobs	~45 min	Better monitoring and idempotency
+3	Zero-Lead Guidance Enhancements	Already partially done	~1.5 hr	Clearer UX when leads=0
+4	Accuracy Sparkline UI	Visual forecast accuracy	~2 hr	Adds exec-visible insight
+
+
+Option D: Implement all 4 in order (~5–6 hours total).
+
+
+---
+
+If you’d like, I can generate PR checklists and directory mappings (e.g., frontend/pages/api/*, src/server/cron/*, components/analytics/*, tests/e2e/*) for this batch so Codex or your collaborator can start coding immediately. Would you like me to prepare that next?
 

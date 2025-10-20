@@ -1,33 +1,57 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="14" failures="0" errors="0" time="0.619">
-  <testsuite name="Cron Routes Integration" errors="0" failures="0" skipped="0" timestamp="2025-10-20T01:17:32" time="0.392" tests="14">
-    <testcase classname="Cron Routes Integration › Authentication" name="accepts Vercel cron header" time="0.004">
+<testsuites name="jest tests" tests="25" failures="0" errors="0" time="3.216">
+  <testsuite name="GET /api/accuracy/summary" errors="0" failures="0" skipped="0" timestamp="2025-10-20T01:44:05" time="1.232" tests="11">
+    <testcase classname="GET /api/accuracy/summary" name="returns 405 for non-GET requests" time="0.019">
     </testcase>
-    <testcase classname="Cron Routes Integration › Authentication" name="accepts valid MAINTENANCE_API_KEY" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="validates metric parameter" time="0.003">
     </testcase>
-    <testcase classname="Cron Routes Integration › Authentication" name="rejects missing credentials" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="validates window parameter" time="0.003">
     </testcase>
-    <testcase classname="Cron Routes Integration › Authentication" name="rejects invalid API key" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="returns empty response when no samples exist" time="0.018">
     </testcase>
-    <testcase classname="Cron Routes Integration › Method Validation" name="rejects POST requests" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="returns accuracy data with good badge for strong performance" time="0.004">
     </testcase>
-    <testcase classname="Cron Routes Integration › Method Validation" name="rejects PUT requests" time="0">
+    <testcase classname="GET /api/accuracy/summary" name="returns fair badge for moderate performance" time="0.002">
     </testcase>
-    <testcase classname="Cron Routes Integration › Method Validation" name="rejects DELETE requests" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="returns poor badge for weak performance" time="0.001">
     </testcase>
-    <testcase classname="Cron Routes Integration › Structured JSON Responses" name="returns structured success for refresh-metrics" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="handles null values gracefully" time="0.001">
     </testcase>
-    <testcase classname="Cron Routes Integration › Structured JSON Responses" name="returns structured success for forecast-accuracy" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="returns points in chronological order (oldest to newest)" time="0.003">
     </testcase>
-    <testcase classname="Cron Routes Integration › Structured JSON Responses" name="returns structured success for process-report-queue" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="converts decimal values to percentages" time="0.003">
     </testcase>
-    <testcase classname="Cron Routes Integration › Logging" name="logs structured JSON for refresh-metrics" time="0.001">
+    <testcase classname="GET /api/accuracy/summary" name="respects orgId filter when provided" time="0.003">
     </testcase>
-    <testcase classname="Cron Routes Integration › Logging" name="logs duration_ms for all routes" time="0.001">
+  </testsuite>
+  <testsuite name="AccuracySparkline Component" errors="0" failures="0" skipped="0" timestamp="2025-10-20T01:44:06" time="1.61" tests="14">
+    <testcase classname="AccuracySparkline Component" name="renders loading state initially" time="0.045">
     </testcase>
-    <testcase classname="Cron Routes Integration › Logging" name="logs processed count" time="0">
+    <testcase classname="AccuracySparkline Component" name="renders error state when fetch fails" time="0.004">
     </testcase>
-    <testcase classname="Cron Routes Integration › Idempotency" name="can be called multiple times safely" time="0">
+    <testcase classname="AccuracySparkline Component" name="renders no data state when count is zero" time="0.003">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="renders sparkline with good badge" time="0.012">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="renders sparkline with fair badge" time="0.005">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="renders sparkline with poor badge" time="0.003">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="hides badge when showBadge is false" time="0.003">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="hides metrics when showMetrics is false" time="0.002">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="handles null smape values" time="0.006">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="renders sparkline with correct dimensions" time="0.003">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="builds correct API URL with parameters" time="0.003">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="uses default window of 8 when not specified" time="0.002">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="applies custom className" time="0.001">
+    </testcase>
+    <testcase classname="AccuracySparkline Component" name="excludes component from PDF via data-pdf-exclude" time="0.003">
     </testcase>
   </testsuite>
 </testsuites>

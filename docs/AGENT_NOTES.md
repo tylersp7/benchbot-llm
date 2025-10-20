@@ -24,6 +24,9 @@
 - PDF generation pipeline lives in `frontend/lib/report-dto.ts` (shared DTO adapters) and `frontend/lib/pdf-layout.ts` (jsPDF layout helpers). The parity blueprint sits in `BenchBot_PDF_Spec.md`.
 - User onboarding content lives in `frontend/pages/user-guide.tsx` — update this page when flows, screenshots, or FAQs shift.
 - Unit coverage for the export flow: `__tests__/unit/report-dto.test.ts`, `__tests__/unit/pdf-layout.test.ts`, `__tests__/unit/api/generate-pdf-report.test.ts`, alongside the long-standing `__tests__/unit/components/pdf-generator.test.tsx`.
+- Forecast accuracy rollups: `frontend/components/analytics/AccuracySparkline.tsx` renders sparklines powered by `/api/accuracy/summary` (see `frontend/pages/api/accuracy/summary.ts`), with thresholds and winsorization helpers in `frontend/lib/accuracy-aggregation.ts`. Tests live in `frontend/__tests__/unit/components/accuracy-sparkline.test.tsx` and `frontend/__tests__/unit/api/accuracy-summary.test.ts`.
+- Zero-lead guidance now ships via `frontend/lib/zero-lead-guidance.ts` and the `frontend/components/ZeroLeadGuidance.tsx` callout, with DTO wiring in `frontend/lib/report-dto.ts` and PDF rendering in `frontend/lib/pdf-layout.ts`. Coverage: `frontend/__tests__/unit/lib/zero-lead-guidance.test.ts` and `frontend/__tests__/integration/zero-lead-scenarios.test.ts`.
+- PDF snapshot regression suite (`frontend/__tests__/integration/pdf-snapshot.test.ts`) compares generated buffers against golden files in `frontend/test/__fixtures__/pdf-snapshots/`, using helpers from `frontend/test/utils/pdfSnapshot.ts` (`UPDATE_SNAPSHOTS=true` regenerates fixtures).
 - Jest configs (`jest.config*.js`) handle layered suites; Playwright config reserved for browser automation if re-enabled.
 - Tailwind + Prettier enforced via `.prettierrc.json` (2 spaces, double quotes, Tailwind plugin) and ESLint rules in `.eslintrc.json`.
 - `frontend/package.json` scripts include `quality:check`, `workflow:*`, `perf:*`, `security:*`, and setup automation hooks.
@@ -70,6 +73,7 @@
 - Root `scripts/test-runner.sh`, `health-monitor.sh`, `validate-environment.sh` — CI mirrors, production checks, and env validation.
 - `frontend/scripts/` — `dev-workflow.sh` orchestrates setup/quality/commit flows; additional helpers cover cleanups, security scans, and PDF verification.
 - `.githooks/` (frontend) — Optional hooks wired by `npm run prepare` to enforce quality gates locally.
+- Cron endpoints share validation via `frontend/lib/cron-middleware.ts` (`X-Cron-Token`, duration logging, structured JSON) and surface through `/api/cron/*` proxies (`health`, `refresh-metrics`, `forecast-accuracy`, `process-report-queue`); covered by `frontend/__tests__/unit/cron-middleware.test.ts` and integration suites.
 
 ## Key Observations
 - Coverage and quality gates enforce >95% test coverage with multi-tiered Jest suites and CI gating.
@@ -79,3 +83,4 @@
 - Primary active surface is the Next.js frontend; backend code in archive serves as design history rather than production runtime.
 - API access now depends solely on a valid Clerk session — `frontend/pages/api/generate-report.ts` uses `getAuth(req)` to enforce authentication, so make sure `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` are present locally and mock settings stay aligned in tests.
 - UX improvements: homepage remains publicly browsable, upload area auto-opens after sign-in, sign-out redirects to landing, and the new `frontend/pages/user-guide.tsx` provides a guided walkthrough for customers.
+- GitHub Actions security scanning now includes the re-enabled JavaScript/TypeScript CodeQL workflow; keep dependencies patched and address static analysis alerts promptly.
