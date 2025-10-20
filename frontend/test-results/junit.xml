@@ -1,57 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="25" failures="0" errors="0" time="3.216">
-  <testsuite name="GET /api/accuracy/summary" errors="0" failures="0" skipped="0" timestamp="2025-10-20T01:44:05" time="1.232" tests="11">
-    <testcase classname="GET /api/accuracy/summary" name="returns 405 for non-GET requests" time="0.019">
+<testsuites name="jest tests" tests="7" failures="4" errors="0" time="4.449">
+  <testsuite name="authz.requireAccess" errors="0" failures="4" skipped="0" timestamp="2025-10-20T11:05:03" time="3.049" tests="7">
+    <testcase classname="authz.requireAccess" name="grants access when policy allows" time="0.016">
     </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="validates metric parameter" time="0.003">
+    <testcase classname="authz.requireAccess" name="denies access when policy denies" time="0.001">
+      <failure>Error: expect(received).rejects.toEqual()
+
+Received promise resolved instead of rejected
+Resolved to value: undefined
+    at expect (/home/sparkstyler/dev/benchbot/frontend/node_modules/expect/build/index.js:113:15)
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/authz.test.ts:47:11)
+    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:70:21)
+    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
+    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="validates window parameter" time="0.003">
+    <testcase classname="authz.requireAccess" name="falls back to default roles when no policy row exists" time="0.002">
     </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="returns empty response when no samples exist" time="0.018">
+    <testcase classname="authz.requireAccess" name="honours custom fallback roles" time="0.001">
+      <failure>Error: expect(received).resolves.toBeUndefined()
+
+Received promise rejected instead of resolved
+Rejected to value: [ForbiddenError: Forbidden]
+    at expect (/home/sparkstyler/dev/benchbot/frontend/node_modules/expect/build/index.js:113:15)
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/authz.test.ts:67:11)
+    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:70:21)
+    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
+    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="returns accuracy data with good badge for strong performance" time="0.004">
+    <testcase classname="authz.requireAccess" name="denies when no policy and role not allowed" time="0.01">
+      <failure>Error: expect(received).rejects.toEqual(expected) // deep equality
+
+- Expected  - 4
++ Received  + 1
+
+- Object {
+-   &quot;message&quot;: &quot;Forbidden&quot;,
+-   &quot;status&quot;: 403,
+- }
++ [ForbiddenError: Forbidden]
+    at Object.toEqual (/home/sparkstyler/dev/benchbot/frontend/node_modules/expect/build/index.js:218:22)
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/authz.test.ts:89:15)
+    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:70:21)
+    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
+    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="returns fair badge for moderate performance" time="0.002">
+    <testcase classname="authz.logAudit" name="persists audit entry to database" time="0.002">
     </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="returns poor badge for weak performance" time="0.001">
-    </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="handles null values gracefully" time="0.001">
-    </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="returns points in chronological order (oldest to newest)" time="0.003">
-    </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="converts decimal values to percentages" time="0.003">
-    </testcase>
-    <testcase classname="GET /api/accuracy/summary" name="respects orgId filter when provided" time="0.003">
-    </testcase>
-  </testsuite>
-  <testsuite name="AccuracySparkline Component" errors="0" failures="0" skipped="0" timestamp="2025-10-20T01:44:06" time="1.61" tests="14">
-    <testcase classname="AccuracySparkline Component" name="renders loading state initially" time="0.045">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="renders error state when fetch fails" time="0.004">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="renders no data state when count is zero" time="0.003">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="renders sparkline with good badge" time="0.012">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="renders sparkline with fair badge" time="0.005">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="renders sparkline with poor badge" time="0.003">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="hides badge when showBadge is false" time="0.003">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="hides metrics when showMetrics is false" time="0.002">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="handles null smape values" time="0.006">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="renders sparkline with correct dimensions" time="0.003">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="builds correct API URL with parameters" time="0.003">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="uses default window of 8 when not specified" time="0.002">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="applies custom className" time="0.001">
-    </testcase>
-    <testcase classname="AccuracySparkline Component" name="excludes component from PDF via data-pdf-exclude" time="0.003">
+    <testcase classname="authz.logAudit" name="swallows errors in non-production environments" time="0.002">
+      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/authz.test.ts:127:21)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
     </testcase>
   </testsuite>
 </testsuites>
