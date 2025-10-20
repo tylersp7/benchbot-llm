@@ -1,0 +1,129 @@
+/**
+ * Cron Route Middleware
+ *
+ * REASONING:
+ * Centralized validation for cron endpoints to ensure security and observability.
+ * Supports both Vercel cron triggers and manual invocation via MAINTENANCE_API_KEY.
+ *
+ * DESIGN DECISIONS:
+ * - Validates X-Vercel-Cron header OR Authorization Bearer token
+ * - Provides timer utility for duration tracking
+ * - Returns standardized error responses
+ * - Ensures all cron routes have consistent auth/logging patterns
+ *
+ * USAGE:
+ * ```typescript
+ * export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+ *   const authResult = validateCronRequest(req);
+ *   if (!authResult.authorized) {
+ *     return res.status(authResult.status).json({ error: authResult.error });
+ *   }
+ *
+ *   const timer = createCronTimer();
+ *   // ... do work ...
+ *   timer.logComplete('job-kind', { processed: 10 });
+ *   return res.status(200).json({ ok: true, ...timer.getResult() });
+ * }
+ * ```
+ */
+
+import type { NextApiRequest } from 'next';
+
+export interface CronAuthResult {
+  authorized: boolean;
+  status: number;
+  error?: string;
+  source?: 'vercel-cron' | 'maintenance-key';
+}
+
+export interface CronTimer {
+  start: number;
+  logComplete: (kind: string, metadata?: Record<string, unknown>) => void;
+  getResult: () => { durationMs: number };
+}
+
+/**
+ * Validate cron request authorization
+ *
+ * Accepts requests from:
+ * 1. Vercel cron scheduler (x-vercel-cron: "1" header)
+ * 2. Manual maintenance calls (Authorization: Bearer <MAINTENANCE_API_KEY>)
+ *
+ * @param req - Next.js API request
+ * @returns Authorization result with status code
+ */
+export function validateCronRequest(req: NextApiRequest): CronAuthResult {
+  // Check Vercel cron header
+  if (req.headers['x-vercel-cron'] === '1') {
+    return {
+      authorized: true,
+      status: 200,
+      source: 'vercel-cron',
+    };
+  }
+
+  // Check manual maintenance key
+  const maintenanceKey = process.env.MAINTENANCE_API_KEY;
+  const authHeader = req.headers.authorization;
+
+  if (maintenanceKey && authHeader === `Bearer ${maintenanceKey}`) {
+    return {
+      authorized: true,
+      status: 200,
+      source: 'maintenance-key',
+    };
+  }
+
+  // Unauthorized
+  return {
+    authorized: false,
+    status: 401,
+    error: 'Unauthorized - Missing or invalid cron token',
+  };
+}
+
+/**
+ * Create a timer for cron job duration tracking
+ *
+ * Provides:
+ * - Start time tracking
+ * - Structured JSON logging on completion
+ * - Duration result for response
+ *
+ * @returns Timer object with logging utilities
+ */
+export function createCronTimer(): CronTimer {
+  const start = Date.now();
+
+  return {
+    start,
+    logComplete(kind: string, metadata: Record<string, unknown> = {}) {
+      const durationMs = Date.now() - start;
+
+      console.log(
+        JSON.stringify({
+          evt: 'cron_run',
+          kind,
+          duration_ms: durationMs,
+          timestamp: new Date().toISOString(),
+          ...metadata,
+        })
+      );
+    },
+    getResult() {
+      return {
+        durationMs: Date.now() - start,
+      };
+    },
+  };
+}
+
+/**
+ * Ensure request method is GET (standard for cron routes)
+ *
+ * @param req - Next.js API request
+ * @returns True if GET, false otherwise
+ */
+export function validateCronMethod(req: NextApiRequest): boolean {
+  return req.method === 'GET';
+}
