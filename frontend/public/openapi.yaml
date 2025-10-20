@@ -1,25 +1,124 @@
 openapi: 3.0.0
 info:
   title: BenchBot API
-  description: API for generating marketing reports with AI insights.
-  version: 1.0.0
+  description: |
+    AI-powered business intelligence platform that transforms CSV marketing reports into strategic insights
+    with advanced forecasting, monitoring, and comprehensive analytics.
+
+    ## Features
+    - Strategic forecasting with industry benchmarking
+    - Forecast accuracy tracking and monitoring
+    - External signals integration (Google Trends, SEMrush, etc.)
+    - Multi-format export (PDF, Excel, CSV)
+    - Job ledger and background processing
+    - Comprehensive health monitoring
+
+    ## Authentication
+    Most endpoints require authentication via Clerk. Include the session token in requests.
+    Maintenance and cron endpoints require API key authentication.
+  version: 2.0.0
+  contact:
+    name: Tyler Sparks
+    email: support@benchbot.ai
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
 servers:
   - url: /api
+    description: API base path
+
+tags:
+  - name: Reports
+    description: Core report generation and retrieval
+  - name: Exports
+    description: Multi-format export endpoints
+  - name: Forecast Accuracy
+    description: Forecast accuracy tracking and metrics
+  - name: Jobs
+    description: Background job management
+  - name: External Signals
+    description: External data enrichment
+  - name: Maintenance
+    description: System maintenance endpoints (requires API key)
+  - name: Cron
+    description: Scheduled job endpoints (requires cron token)
+  - name: Health
+    description: System health and monitoring
+  - name: Sample Data
+    description: Sample reports for testing
+  - name: Admin
+    description: Administrative operations
+
 paths:
+  # ==================== CORE REPORTS ====================
   /generate-report:
     post:
-      summary: Generate a marketing report
-      description: Uploads a CSV file, processes it, and returns a report with AI insights.
+      tags: [Reports]
+      summary: Generate marketing report
+      description: |
+        Uploads a CSV file, processes it with AI insights, and returns a comprehensive report.
+        Supports optional forecasting with industry benchmarking.
+      operationId: generateReport
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
+              required: [file]
               properties:
-                file: 
+                file:
                   type: string
                   format: binary
+                  description: CSV file with marketing data
+                client_name:
+                  type: string
+                  description: Client display name
+                  example: Acme Corporation
+                analyst_notes:
+                  type: string
+                  description: Custom analyst commentary
+                  example: Strong Q4 performance with holiday campaigns
+                enable_forecasting:
+                  type: boolean
+                  description: Enable strategic forecasting
+                  default: false
+                industry:
+                  type: string
+                  description: Industry category for benchmarking
+                  enum: [ecommerce, saas, services, local, other]
+                  example: ecommerce
+      responses:
+        '200':
+          description: Successfully generated report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientReportV2'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /generate-report-json:
+    post:
+      tags: [Reports]
+      summary: Generate report (JSON only)
+      description: Alternative endpoint that returns only JSON report without file upload
+      operationId: generateReportJson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csvData:
+                  type: string
+                  description: CSV data as string
                 client_name:
                   type: string
                 analyst_notes:
@@ -30,19 +129,23 @@ paths:
                   type: string
       responses:
         '200':
-          description: A comprehensive report with AI insights.
+          description: Generated report
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClientReportV2'
         '400':
-          description: Bad request, e.g., invalid CSV format.
+          $ref: '#/components/responses/BadRequest'
         '500':
-          description: Internal server error.
+          $ref: '#/components/responses/ServerError'
+
+  # ==================== EXPORTS ====================
   /generate-pdf-report:
     post:
-      summary: Generate a PDF report
-      description: Takes a report JSON and returns a PDF file.
+      tags: [Exports]
+      summary: Generate PDF report
+      description: Converts a report JSON to professional PDF with charts and insights
+      operationId: generatePdfReport
       requestBody:
         required: true
         content:
@@ -51,16 +154,28 @@ paths:
               $ref: '#/components/schemas/ClientReportV2'
       responses:
         '200':
-          description: A PDF report.
+          description: PDF report file
           content:
             application/pdf:
               schema:
                 type: string
                 format: binary
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: Attachment filename
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   /generate-report-csv:
     post:
-      summary: Generate a CSV report
-      description: Takes a report JSON and returns a ZIP file with CSVs.
+      tags: [Exports]
+      summary: Export report as CSV
+      description: Exports report data as CSV file with forecasting sections
+      operationId: generateReportCsv
       requestBody:
         required: true
         content:
@@ -69,16 +184,25 @@ paths:
               $ref: '#/components/schemas/ClientReportV2'
       responses:
         '200':
-          description: A ZIP file containing CSV reports.
+          description: CSV export file
           content:
-            application/zip:
+            text/csv:
               schema:
                 type: string
                 format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   /generate-report-xlsx:
     post:
-      summary: Generate an Excel report
-      description: Takes a report JSON and returns an XLSX file.
+      tags: [Exports]
+      summary: Export report as Excel
+      description: |
+        Exports report as multi-sheet Excel workbook with professional formatting.
+        Sheets include: Executive Summary, Detailed Metrics, Forecasting Insights, Data Quality, Raw Data.
+      operationId: generateReportXlsx
       requestBody:
         required: true
         content:
@@ -87,54 +211,473 @@ paths:
               $ref: '#/components/schemas/ClientReportV2'
       responses:
         '200':
-          description: An Excel report.
+          description: Excel workbook file
           content:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
                 type: string
                 format: binary
-  /sample-report:
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================== FORECAST ACCURACY ====================
+  /accuracy/summary:
     get:
-      summary: Get a sample report
-      description: Returns a sample report in JSON format.
+      tags: [Forecast Accuracy]
+      summary: Get accuracy sparkline data
+      description: |
+        Returns recent forecast accuracy metrics for sparkline visualization.
+        Includes sMAPE, interval coverage, and badge classification (Good/Fair/Poor).
+      operationId: getAccuracySummary
+      parameters:
+        - name: metric
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [leads, conversions, spend]
+          description: Metric to retrieve accuracy for
+        - name: window
+          in: query
+          schema:
+            type: integer
+            default: 8
+            minimum: 1
+            maximum: 100
+          description: Number of recent samples to return
+        - name: orgId
+          in: query
+          schema:
+            type: string
+          description: Organization ID (for multi-tenancy)
       responses:
         '200':
-          description: A sample report.
+          description: Accuracy metrics
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ClientReportV2'
-  /sample-report.pdf:
+                $ref: '#/components/schemas/AccuracySummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /forecast/accuracy:
     get:
-      summary: Get a sample PDF report
-      description: Returns a sample report in PDF format.
+      tags: [Forecast Accuracy]
+      summary: Get detailed accuracy metrics
+      description: Detailed forecast accuracy metrics including MAPE, sMAPE, and interval coverage
+      operationId: getForecastAccuracy
+      parameters:
+        - name: metric
+          in: query
+          schema:
+            type: string
+        - name: runId
+          in: query
+          schema:
+            type: string
       responses:
         '200':
-          description: A sample PDF report.
+          description: Detailed accuracy metrics
           content:
-            application/pdf:
+            application/json:
               schema:
-                type: string
-                format: binary
-  /sample-report.xlsx:
+                type: object
+                properties:
+                  mape:
+                    type: number
+                    description: Mean Absolute Percentage Error
+                  smape:
+                    type: number
+                    description: Symmetric MAPE
+                  coverage:
+                    type: number
+                    description: Interval coverage percentage
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================== JOB MANAGEMENT ====================
+  /jobs/recent:
     get:
-      summary: Get a sample Excel report
-      description: Returns a sample report in Excel format.
+      tags: [Jobs]
+      summary: Get recent job activity
+      description: Returns recent background jobs with status and metadata
+      operationId: getRecentJobs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [ingest, forecast_accuracy, report_generation, maintenance]
+          description: Filter by job type
       responses:
         '200':
-          description: A sample Excel report.
+          description: List of recent jobs
           content:
-            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+            application/json:
               schema:
-                type: string
-                format: binary
+                type: array
+                items:
+                  $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /jobs/{id}:
+    get:
+      tags: [Jobs]
+      summary: Get job details
+      description: Retrieve status and details for a specific job
+      operationId: getJobDetails
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Job ID
+      responses:
+        '200':
+          description: Job details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================== ADMIN ====================
+  /admin/jobs:
+    get:
+      tags: [Admin]
+      summary: List all jobs (admin)
+      description: Administrative endpoint to list all jobs across organizations
+      operationId: listAdminJobs
+      security:
+        - ClerkAuth: [admin]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [queued, running, success, error]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: List of jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Job'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /admin/jobs/{id}/retry:
+    post:
+      tags: [Admin]
+      summary: Retry failed job
+      description: Retry a failed job (admin only)
+      operationId: retryJob
+      security:
+        - ClerkAuth: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job retried successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  jobId:
+                    type: string
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================== EXTERNAL SIGNALS ====================
+  /external/signals:
+    post:
+      tags: [External Signals]
+      summary: Fetch external signals
+      description: |
+        Retrieves external market signals (Google Trends, SEMrush, etc.) for enriching reports.
+        Supports three modes: stub (demo), cheap (free sources), live (paid vendors).
+      operationId: fetchExternalSignals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orgId:
+                  type: string
+                termSetId:
+                  type: string
+                weekEnd:
+                  type: string
+                  format: date
+                mode:
+                  type: string
+                  enum: [stub, cheap, live]
+                  default: stub
+      responses:
+        '200':
+          description: External signals data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  signals:
+                    type: array
+                    items:
+                      type: object
+                  series:
+                    type: array
+                    items:
+                      type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /ingest/commit:
+    post:
+      tags: [External Signals]
+      summary: Ingest campaign data
+      description: Commit campaign data to database for tracking and analysis
+      operationId: ingestCommit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orgId:
+                  type: string
+                campaigns:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Data ingested successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  recordsInserted:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================== MAINTENANCE ====================
+  /maintenance/refresh-metrics:
+    post:
+      tags: [Maintenance]
+      summary: Refresh materialized views
+      description: Refreshes KPI materialized views (requires maintenance API key)
+      operationId: refreshMetrics
+      security:
+        - MaintenanceKey: []
+      responses:
+        '200':
+          description: Metrics refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /maintenance/run-forecast-accuracy:
+    post:
+      tags: [Maintenance]
+      summary: Run forecast accuracy reconciliation
+      description: Processes pending forecast accuracy samples (requires maintenance API key)
+      operationId: runForecastAccuracy
+      security:
+        - MaintenanceKey: []
+      responses:
+        '200':
+          description: Accuracy reconciliation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /maintenance/process-report-queue:
+    post:
+      tags: [Maintenance]
+      summary: Process background report queue
+      description: Processes queued report generation jobs (requires maintenance API key)
+      operationId: processReportQueue
+      security:
+        - MaintenanceKey: []
+      responses:
+        '200':
+          description: Queue processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================== CRON JOBS ====================
+  /cron/health:
+    get:
+      tags: [Cron]
+      summary: Cron job health check
+      description: Health check for cron job execution (requires cron token)
+      operationId: cronHealth
+      security:
+        - CronToken: []
+      responses:
+        '200':
+          description: Cron system healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  timestamp:
+                    type: string
+                    format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /cron/external-advance:
+    get:
+      tags: [Cron]
+      summary: External signals cron job
+      description: Scheduled job to fetch external signals (requires cron token)
+      operationId: cronExternalAdvance
+      security:
+        - CronToken: []
+      responses:
+        '200':
+          description: External signals fetched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CronResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /cron/forecast-accuracy:
+    get:
+      tags: [Cron]
+      summary: Forecast accuracy cron job
+      description: Scheduled job to process forecast accuracy (requires cron token)
+      operationId: cronForecastAccuracy
+      security:
+        - CronToken: []
+      responses:
+        '200':
+          description: Forecast accuracy processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CronResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /cron/refresh-metrics:
+    get:
+      tags: [Cron]
+      summary: Metrics refresh cron job
+      description: Scheduled job to refresh KPI metrics (requires cron token)
+      operationId: cronRefreshMetrics
+      security:
+        - CronToken: []
+      responses:
+        '200':
+          description: Metrics refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CronResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /cron/process-report-queue:
+    get:
+      tags: [Cron]
+      summary: Report queue cron job
+      description: Scheduled job to process report queue (requires cron token)
+      operationId: cronProcessReportQueue
+      security:
+        - CronToken: []
+      responses:
+        '200':
+          description: Report queue processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CronResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ==================== HEALTH & MONITORING ====================
   /health:
     get:
-      summary: Health check
-      description: Returns the health status of the application.
+      tags: [Health]
+      summary: Application health check
+      description: Returns overall system health status
+      operationId: healthCheck
       responses:
         '200':
-          description: The health status of the application.
+          description: System healthy
           content:
             application/json:
               schema:
@@ -143,7 +686,285 @@ paths:
                   status:
                     type: string
                     example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+                  services:
+                    type: object
+                    properties:
+                      database:
+                        type: string
+                        example: healthy
+                      openai:
+                        type: string
+                        example: healthy
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /health/db:
+    get:
+      tags: [Health]
+      summary: Database health check
+      description: Returns database connection and pool status
+      operationId: dbHealthCheck
+      responses:
+        '200':
+          description: Database healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  pool:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                      idle:
+                        type: integer
+                      waiting:
+                        type: integer
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  # ==================== SAMPLE DATA ====================
+  /sample-report:
+    get:
+      tags: [Sample Data]
+      summary: Get sample report (JSON)
+      description: Returns a sample report in JSON format for testing
+      operationId: getSampleReport
+      responses:
+        '200':
+          description: Sample report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientReportV2'
+
+  /sample-report.pdf:
+    get:
+      tags: [Sample Data]
+      summary: Get sample PDF report
+      description: Returns a sample report in PDF format
+      operationId: getSamplePdf
+      responses:
+        '200':
+          description: Sample PDF report
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  /sample-report.xlsx:
+    get:
+      tags: [Sample Data]
+      summary: Get sample Excel report
+      description: Returns a sample report in Excel format
+      operationId: getSampleXlsx
+      responses:
+        '200':
+          description: Sample Excel report
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  /sample-pdf:
+    get:
+      tags: [Sample Data]
+      summary: Get sample PDF (legacy)
+      description: Legacy endpoint for sample PDF
+      deprecated: true
+      operationId: getLegacySamplePdf
+      responses:
+        '200':
+          description: Sample PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  /create-sample-pdf:
+    post:
+      tags: [Sample Data]
+      summary: Create sample PDF (legacy)
+      description: Legacy endpoint to create sample PDF
+      deprecated: true
+      operationId: createLegacySamplePdf
+      responses:
+        '200':
+          description: Created PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  # ==================== UTILITIES ====================
+  /reports/history:
+    get:
+      tags: [Reports]
+      summary: Get report history
+      description: Returns list of previously generated reports
+      operationId: getReportHistory
+      security:
+        - ClerkAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Report history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    clientName:
+                      type: string
+                    createdAt:
+                      type: string
+                      format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /uploads/csv:
+    post:
+      tags: [Reports]
+      summary: Upload CSV file
+      description: Upload and validate CSV file
+      operationId: uploadCsv
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: CSV uploaded and validated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  fileId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /verify-docs-password:
+    post:
+      tags: [Admin]
+      summary: Verify API docs password
+      description: Authenticate to view protected API documentation
+      operationId: verifyDocsPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Password verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /send-email:
+    post:
+      tags: [Admin]
+      summary: Send email notification
+      description: Send email via Resend API (configured but inactive)
+      operationId: sendEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                to:
+                  type: string
+                  format: email
+                subject:
+                  type: string
+                body:
+                  type: string
+      responses:
+        '200':
+          description: Email sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+# ==================== COMPONENTS ====================
 components:
+  securitySchemes:
+    ClerkAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Clerk session token authentication
+
+    MaintenanceKey:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Bearer token with MAINTENANCE_API_KEY
+
+    CronToken:
+      type: apiKey
+      in: header
+      name: x-vercel-cron
+      description: Vercel cron token or CRON_SECRET
+
   schemas:
     ClientReportV2:
       type: object
@@ -295,3 +1116,162 @@ components:
           type: string
           nullable: true
           description: Custom analyst commentary
+
+    AccuracySummary:
+      type: object
+      description: Forecast accuracy summary for sparkline visualization
+      properties:
+        metric:
+          type: string
+          example: leads
+        window:
+          type: integer
+          example: 8
+        count:
+          type: integer
+          example: 8
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              computedAt:
+                type: string
+                format: date-time
+              smape:
+                type: number
+                nullable: true
+                description: Symmetric MAPE percentage
+              coverage:
+                type: number
+                nullable: true
+                description: Interval coverage percentage
+        badge:
+          type: string
+          enum: [good, fair, poor, unknown]
+          description: Overall accuracy badge
+        averageSmape:
+          type: number
+          nullable: true
+          description: Average sMAPE across all samples
+        averageCoverage:
+          type: number
+          nullable: true
+          description: Average coverage across all samples
+
+    Job:
+      type: object
+      description: Background job information
+      properties:
+        id:
+          type: string
+          example: job_abc123
+        orgId:
+          type: string
+        kind:
+          type: string
+          enum: [ingest, forecast_accuracy, report_generation, maintenance]
+        status:
+          type: string
+          enum: [queued, running, success, error]
+        refId:
+          type: string
+          nullable: true
+        payload:
+          type: object
+        errorMessage:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    MaintenanceResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        processed:
+          type: integer
+          description: Number of items processed
+        durationMs:
+          type: integer
+          description: Execution time in milliseconds
+        timestamp:
+          type: string
+          format: date-time
+
+    CronResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        processed:
+          type: integer
+        duration_ms:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+
+  responses:
+    BadRequest:
+      description: Bad request (invalid input)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: Invalid CSV format
+
+    Unauthorized:
+      description: Unauthorized (missing or invalid authentication)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: Unauthorized - Missing or invalid token
+
+    Forbidden:
+      description: Forbidden (insufficient permissions)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: Forbidden - Insufficient permissions
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: Job not found
+
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: Internal server error
+
+security:
+  - ClerkAuth: []
