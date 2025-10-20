@@ -11,18 +11,6 @@ jest.mock("../../../../lib/db/job-ledger", () => ({
   queryJobs: jest.fn(),
 }));
 
-jest.mock(
-  "@/lib/auth",
-  () => require("../../../../lib/auth"),
-  { virtual: true }
-);
-
-jest.mock(
-  "@/lib/db/job-ledger",
-  () => require("../../../../lib/db/job-ledger"),
-  { virtual: true }
-);
-
 const mockAuth = authenticateApiRequest as jest.Mock;
 const mockQueryJobs = queryJobs as jest.Mock;
 

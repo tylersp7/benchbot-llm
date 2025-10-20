@@ -1,135 +1,1055 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="55" failures="0" errors="0" time="4.971">
-  <testsuite name="jobs/recent API" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:25" time="1.477" tests="2">
-    <testcase classname="jobs/recent API" name="rejects non-GET requests" time="0.018">
+<testsuites name="jest tests" tests="480" failures="0" errors="0" time="8.477">
+  <testsuite name="API /sample-report" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:38" time="1.966" tests="4">
+    <testcase classname="API /sample-report" name="returns deterministic sample report JSON" time="0.013">
     </testcase>
-    <testcase classname="jobs/recent API" name="returns serialized jobs" time="0.004">
+    <testcase classname="API /sample-report.pdf" name="returns sample PDF buffer via API" time="0.22">
     </testcase>
-  </testsuite>
-  <testsuite name="Middleware routing guardrails" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="1.664" tests="17">
-    <testcase classname="Middleware routing guardrails" name="/api/generate-pdf-report returns 405 for GET" time="0.014">
+    <testcase classname="API /sample-report.pdf" name="generates a non-empty sample PDF buffer" time="0.058">
     </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-pdf-report returns 405 for PUT" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-pdf-report returns 405 for DELETE" time="0.002">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-pdf-report returns 405 for PATCH" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-report-xlsx returns 405 for GET" time="0.002">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-report-xlsx returns 405 for PUT" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-report-xlsx returns 405 for DELETE" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-report-xlsx returns 405 for PATCH" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-report-csv returns 405 for GET" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-report-csv returns 405 for PUT" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-report-csv returns 405 for DELETE" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/generate-report-csv returns 405 for PATCH" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/verify-docs-password returns 405 for PUT" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/verify-docs-password returns 405 for DELETE" time="0.001">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="/api/verify-docs-password returns 405 for PATCH" time="0">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="documents expected public routes" time="0.002">
-    </testcase>
-    <testcase classname="Middleware routing guardrails" name="ensures POST /api/generate-report is permitted" time="0.001">
+    <testcase classname="API /sample-report.xlsx" name="returns sample Excel buffer via API" time="0.004">
     </testcase>
   </testsuite>
-  <testsuite name="Excel export integration" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="1.826" tests="2">
-    <testcase classname="Excel export integration" name="builds a workbook for arbitrary reports" time="0.018">
-    </testcase>
-    <testcase classname="Excel export integration" name="returns the deterministic sample workbook" time="0.003">
+  <testsuite name="ingestForecastReport" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:38" time="2.223" tests="1">
+    <testcase classname="ingestForecastReport" name="runs merge, dq rules, matview refresh, and logs jobs" time="0.063">
     </testcase>
   </testsuite>
-  <testsuite name="Excel export integration" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="2.04" tests="2">
-    <testcase classname="Excel export integration" name="builds a workbook for arbitrary reports" time="0.025">
+  <testsuite name="cache invalidation helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:41" time="0.388" tests="2">
+    <testcase classname="cache invalidation helpers" name="builds deterministic summary cache keys" time="0.001">
     </testcase>
-    <testcase classname="Excel export integration" name="returns the deterministic sample workbook" time="0.003">
-    </testcase>
-  </testsuite>
-  <testsuite name="Postgres performance pack" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="1.991" tests="1">
-    <testcase classname="Postgres performance pack" name="skips because TEST_DATABASE_URL is not set" time="0.01">
+    <testcase classname="cache invalidation helpers" name="invalidates period, weekly, and monthly keys" time="0.001">
     </testcase>
   </testsuite>
-  <testsuite name="maintenance refresh endpoint" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="2.316" tests="3">
-    <testcase classname="maintenance refresh endpoint" name="rejects non-POST methods" time="0.015">
+  <testsuite name="cachedJson" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:40" time="0.861" tests="2">
+    <testcase classname="cachedJson" name="memoizes results within the TTL" time="0.003">
     </testcase>
-    <testcase classname="maintenance refresh endpoint" name="rejects unauthorized requests" time="0.001">
-    </testcase>
-    <testcase classname="maintenance refresh endpoint" name="executes refresh and logs job" time="0.006">
+    <testcase classname="cachedJson" name="recomputes after TTL expires" time="0.003">
     </testcase>
   </testsuite>
-  <testsuite name="Disclaimer Rendering Integration" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="2.53" tests="20">
-    <testcase classname="Disclaimer Rendering Integration › Full Report Scenario" name="should render all disclaimers for a complete report" time="0.129">
+  <testsuite name="assessReliability" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:39" time="2.665" tests="27">
+    <testcase classname="assessReliability › LOW_CLICKS warning" name="should trigger LOW_CLICKS warning when clicks &lt; minClicks" time="0.027">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Full Report Scenario" name="should render disclaimers with FAQ section" time="0.036">
+    <testcase classname="assessReliability › LOW_CLICKS warning" name="should NOT trigger LOW_CLICKS when clicks &gt;= minClicks" time="0.002">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Minimal Report Scenario" name="should render only methodology disclaimer for minimal report" time="0.012">
+    <testcase classname="assessReliability › LOW_CLICKS warning" name="should include minSampleNote for CVR when clicks are low" time="0.002">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Data Quality Issues Scenario" name="should render data readiness disclaimer with caution styling" time="0.012">
+    <testcase classname="assessReliability › LOW_CONVERSIONS warning" name="should trigger LOW_CONVERSIONS when conversions &lt; minConversions" time="0.002">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Data Quality Issues Scenario" name="should render limited data disclaimer with appropriate messaging" time="0.008">
+    <testcase classname="assessReliability › LOW_CONVERSIONS warning" name="should NOT trigger LOW_CONVERSIONS when conversions &gt;= minConversions" time="0.001">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Forecasting Scenario" name="should render forecast and confidence disclaimers together" time="0.019">
+    <testcase classname="assessReliability › NO_LEADS warning" name="should trigger NO_LEADS critical warning when leads === 0" time="0.004">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Forecasting Scenario" name="should render forecast-specific FAQ entries" time="0.009">
+    <testcase classname="assessReliability › NO_LEADS warning" name="should NOT trigger NO_LEADS when leads &gt; 0" time="0.001">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Conditional Rendering" name="should hide disclaimers when show is false" time="0.006">
+    <testcase classname="assessReliability › SHORT_WINDOW warning" name="should trigger SHORT_WINDOW info warning when lookback &lt; minWindowDays" time="0.003">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Conditional Rendering" name="should render all disclaimers when show is true or undefined" time="0.005">
+    <testcase classname="assessReliability › SHORT_WINDOW warning" name="should NOT trigger SHORT_WINDOW when lookback &gt;= minWindowDays" time="0.001">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should render FAQ with all entries" time="0.014">
+    <testcase classname="assessReliability › DATA_GAP warning" name="should trigger DATA_GAP warning when missing &gt; 1 day" time="0.011">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should filter FAQ by tag" time="0.007">
+    <testcase classname="assessReliability › DATA_GAP warning" name="should NOT trigger DATA_GAP when data is continuous" time="0.001">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › FAQ Integration" name="should render custom FAQ title" time="0.016">
+    <testcase classname="assessReliability › OUTLIER_VARIANCE warning" name="should trigger OUTLIER_VARIANCE for CTR when unusual variance detected" time="0.001">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Footer Disclaimer Integration" name="should render footer disclaimer text" time="0.005">
+    <testcase classname="assessReliability › OUTLIER_VARIANCE warning" name="should trigger OUTLIER_VARIANCE for CVR when unusual variance detected" time="0.005">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Visual Hierarchy" name="should render disclaimers in correct order: forecasts, data, confidence, external, methodology" time="0.015">
+    <testcase classname="assessReliability › EXTERNAL_EVENT warning" name="should trigger EXTERNAL_EVENT info warning when external events present" time="0.002">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Visual Hierarchy" name="should apply correct color hierarchy: blue (info), yellow (caution), gray (muted)" time="0.009">
+    <testcase classname="assessReliability › EXTERNAL_EVENT warning" name="should NOT trigger EXTERNAL_EVENT when no external events" time="0">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Accessibility Integration" name="should have proper ARIA structure for all disclaimers" time="0.008">
+    <testcase classname="assessReliability › TRACKING_SUSPECT warning" name="should trigger TRACKING_SUSPECT critical warning when tracking issues detected" time="0.012">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Accessibility Integration" name="should maintain accessibility in FAQ component" time="0.071">
+    <testcase classname="assessReliability › TRACKING_SUSPECT warning" name="should NOT trigger TRACKING_SUSPECT when no tracking issues" time="0.001">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when disclaimers array is empty" time="0.004">
+    <testcase classname="assessReliability › Multiple warnings" name="should combine multiple reliability issues correctly" time="0.003">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when FAQ array is empty" time="0.002">
+    <testcase classname="assessReliability › Multiple warnings" name="should deduplicate warnings correctly" time="0.001">
     </testcase>
-    <testcase classname="Disclaimer Rendering Integration › Empty State Handling" name="should render nothing when all disclaimers have show=false" time="0.003">
+    <testcase classname="assessReliability › Reliability isReliable flag" name="should mark metrics as reliable when no warnings" time="0.001">
     </testcase>
-  </testsuite>
-  <testsuite name="reports history API" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:27" time="1.633" tests="1">
-    <testcase classname="reports history API" name="returns serialized history with external runs" time="0.009">
+    <testcase classname="assessReliability › Reliability isReliable flag" name="should mark metrics as unreliable when warnings present" time="0">
     </testcase>
-  </testsuite>
-  <testsuite name="/api/generate-report basic integration" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="2.349" tests="2">
-    <testcase classname="/api/generate-report basic integration" name="rejects non-POST methods with 405" time="0.013">
+    <testcase classname="assessReliability › Custom reliability config" name="should respect custom minClicks threshold" time="0.001">
     </testcase>
-    <testcase classname="/api/generate-report basic integration" name="deduplicates identical requests via requestCache" time="0.003">
+    <testcase classname="assessReliability › Custom reliability config" name="should respect custom minConversions threshold" time="0.002">
     </testcase>
-  </testsuite>
-  <testsuite name="PDFGenerator integration" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="3.084" tests="3">
-    <testcase classname="PDFGenerator integration" name="calls the PDF generation API and triggers a download on success" time="0.222">
+    <testcase classname="assessReliability › Custom reliability config" name="should respect custom minWindowDays threshold" time="0.002">
     </testcase>
-    <testcase classname="PDFGenerator integration" name="falls back to generated filename when API omits one" time="0.048">
+    <testcase classname="assessReliability › Edge cases" name="should handle empty daily data gracefully" time="0">
     </testcase>
-    <testcase classname="PDFGenerator integration" name="surfaces API errors to the user" time="0.092">
+    <testcase classname="assessReliability › Edge cases" name="should handle zero values in totals" time="0.001">
+    </testcase>
+    <testcase classname="assessReliability › Edge cases" name="should handle undefined external events" time="0.001">
     </testcase>
   </testsuite>
-  <testsuite name="maintenance forecast accuracy endpoint" errors="0" failures="0" skipped="0" timestamp="2025-10-19T09:38:26" time="2.706" tests="2">
-    <testcase classname="maintenance forecast accuracy endpoint" name="rejects unauthorized requests" time="0.011">
+  <testsuite name="withExternalRetry" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:41" time="0.749" tests="2">
+    <testcase classname="withExternalRetry" name="retries transient errors" time="0.308">
     </testcase>
-    <testcase classname="maintenance forecast accuracy endpoint" name="runs accuracy job and records success" time="0.006">
+    <testcase classname="withExternalRetry" name="does not retry non-transient errors" time="0.055">
+    </testcase>
+  </testsuite>
+  <testsuite name="CSV Export with Reliability Features" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:41" time="0.907" tests="14">
+    <testcase classname="CSV Export with Reliability Features › buildMetaRows with reliability config" name="should include reliability config columns in meta CSV" time="0.006">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildMetaRows with reliability config" name="should handle missing reliability config gracefully" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should include reliability columns in KPI CSV" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability flag as true/false string" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability codes and levels with pipe delimiter" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should export reliability minSampleNote" time="0">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildKpiRows with reliability data" name="should handle metrics without reliability data" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should include reliability columns in forecast CSV" time="0.002">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should export forecast reliability data correctly" time="0.003">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › buildForecastRows with reliability data" name="should handle forecasts without reliability data" time="0.001">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › All reliability warning codes in CSV" name="should handle all 8 reliability warning codes" time="0.011">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › CSV formatting with special characters" name="should properly escape reliability messages with special characters" time="0.03">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › CSV formatting with special characters" name="should properly escape pipe characters if present" time="0">
+    </testcase>
+    <testcase classname="CSV Export with Reliability Features › Integration tests" name="should export complete report with all reliability features" time="0.007">
+    </testcase>
+  </testsuite>
+  <testsuite name="API /generate-pdf-report" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:41" time="1.393" tests="3">
+    <testcase classname="API /generate-pdf-report" name="returns base64 PDF when valid report is provided" time="0.119">
+    </testcase>
+    <testcase classname="API /generate-pdf-report" name="rejects requests without report payload" time="0.002">
+    </testcase>
+    <testcase classname="API /generate-pdf-report" name="rejects requests without authentication" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="computeConfidence" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:42" time="0.361" tests="2">
+    <testcase classname="computeConfidence" name="returns higher adjusted confidence when metrics are healthy" time="0.002">
+    </testcase>
+    <testcase classname="computeConfidence" name="penalizes low clicks and data quality flags" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="/api/maintenance/process-report-queue" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:42" time="0.278" tests="8">
+    <testcase classname="/api/maintenance/process-report-queue" name="denies unauthorized requests" time="0.008">
+    </testcase>
+    <testcase classname="/api/maintenance/process-report-queue" name="returns when no jobs are queued" time="0.003">
+    </testcase>
+    <testcase classname="/api/maintenance/process-report-queue" name="processes a queued job successfully" time="0.031">
+    </testcase>
+    <testcase classname="/api/maintenance/process-report-queue" name="marks job as error when snapshot fails" time="0.003">
+    </testcase>
+    <testcase classname="/api/maintenance/process-report-queue" name="processes multiple jobs respecting concurrency limits" time="0.006">
+    </testcase>
+    <testcase classname="runReportQueueBatch utility" name="returns processed job ids on success" time="0.002">
+    </testcase>
+    <testcase classname="runReportQueueBatch utility" name="collects errors when processing fails" time="0.002">
+    </testcase>
+    <testcase classname="runReportQueueBatch utility" name="skips jobs when lock cannot be acquired" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="/api/health/db" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="0.211" tests="3">
+    <testcase classname="/api/health/db" name="returns healthy when query succeeds quickly" time="0.009">
+    </testcase>
+    <testcase classname="/api/health/db" name="returns degraded when latency exceeds threshold" time="0.001">
+    </testcase>
+    <testcase classname="/api/health/db" name="reports down when query fails" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="DisclaimerCallout Component" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:40" time="3.297" tests="30">
+    <testcase classname="DisclaimerCallout Component › Basic Rendering" name="should render disclaimer with title and body" time="0.097">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Basic Rendering" name="should not render when show is false" time="0.004">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Basic Rendering" name="should render when show is undefined (defaults to true)" time="0.008">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Basic Rendering" name="should render when show is explicitly true" time="0.006">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Style Variants" name="should apply info styling for info style" time="0.011">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Style Variants" name="should apply caution styling for caution style" time="0.005">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Style Variants" name="should apply muted styling for muted style" time="0.004">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Style Variants" name="should default to info styling for invalid style" time="0.003">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Icons" name="should display info icon for info style" time="0.006">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Icons" name="should display warning icon for caution style" time="0.004">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Icons" name="should display clipboard icon for muted style" time="0.012">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Icons" name="should hide icon from screen readers with aria-hidden" time="0.004">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have role=&quot;alert&quot; for screen readers" time="0.004">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have aria-labelledby pointing to title" time="0.009">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have title with matching id for aria-labelledby" time="0.004">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have semantic HTML structure" time="0.004">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Accessibility" name="should have proper text hierarchy" time="0.005">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Content Display" name="should display long body text correctly" time="0.008">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Content Display" name="should handle special characters in title" time="0.012">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Content Display" name="should handle special characters in body" time="0.006">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should have border-left-4 for visual emphasis" time="0.031">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should have padding for readability" time="0.009">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should have margin bottom for spacing" time="0.006">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should have rounded corners" time="0.007">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Layout and Styling" name="should use flex layout for icon and content" time="0.013">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Edge Cases" name="should handle empty title gracefully" time="0.002">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Edge Cases" name="should handle empty body gracefully" time="0.002">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Edge Cases" name="should handle missing style gracefully" time="0.002">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Multiple Instances" name="should render multiple disclaimers independently" time="0.008">
+    </testcase>
+    <testcase classname="DisclaimerCallout Component › Multiple Instances" name="should maintain unique IDs for aria-labelledby" time="0.004">
+    </testcase>
+  </testsuite>
+  <testsuite name="JobActivity Component" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:40" time="3.435" tests="16">
+    <testcase classname="JobActivity Component" name="renders nothing when jobs array is empty" time="0.034">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders nothing when jobs is undefined" time="0.004">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders job activity header" time="0.104">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders all job entries" time="0.047">
+    </testcase>
+    <testcase classname="JobActivity Component" name="displays correct status badges" time="0.011">
+    </testcase>
+    <testcase classname="JobActivity Component" name="displays refId when provided" time="0.009">
+    </testcase>
+    <testcase classname="JobActivity Component" name="does not display refId section when not provided" time="0.008">
+    </testcase>
+    <testcase classname="JobActivity Component" name="displays error message for failed jobs" time="0.01">
+    </testcase>
+    <testcase classname="JobActivity Component" name="only shows error message for error status jobs" time="0.02">
+    </testcase>
+    <testcase classname="JobActivity Component" name="formats timestamps correctly" time="0.009">
+    </testcase>
+    <testcase classname="JobActivity Component" name="applies correct status badge styling" time="0.013">
+    </testcase>
+    <testcase classname="JobActivity Component" name="has data-pdf-exclude attribute on container" time="0.035">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders jobs in the order provided" time="0.034">
+    </testcase>
+    <testcase classname="JobActivity Component" name="handles queued status correctly" time="0.007">
+    </testcase>
+    <testcase classname="JobActivity Component" name="handles missing payload gracefully" time="0.01">
+    </testcase>
+    <testcase classname="JobActivity Component" name="renders with proper accessibility structure" time="0.081">
+    </testcase>
+  </testsuite>
+  <testsuite name="QualityFlags Component" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:39" time="3.611" tests="21">
+    <testcase classname="QualityFlags Component" name="renders nothing when flags array is empty" time="0.028">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders nothing when flags is undefined" time="0.01">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders data quality flags header" time="0.067">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders all flag entries" time="0.015">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="displays correct severity badges" time="0.015">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="applies correct severity styling - block" time="0.007">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="applies correct severity styling - warn" time="0.005">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="applies correct severity styling - info" time="0.008">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="displays scope information" time="0.022">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="displays metric when provided" time="0.011">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="does not display metric when not provided" time="0.015">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="has data-pdf-exclude attribute on container" time="0.005">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders flags in the order provided" time="0.014">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="handles unknown severity level gracefully" time="0.015">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="applies default styling for unknown severity" time="0.018">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="handles null metric gracefully" time="0.002">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders multiple flags with same severity" time="0.009">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="uses red background for flag containers with block severity" time="0.01">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="displays full reason text" time="0.006">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="renders with proper accessibility structure" time="0.118">
+    </testcase>
+    <testcase classname="QualityFlags Component" name="handles empty reason string" time="0.01">
+    </testcase>
+  </testsuite>
+  <testsuite name="pdf-layout helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="0.336" tests="4">
+    <testcase classname="pdf-layout helpers" name="draws header band without throwing" time="0.015">
+    </testcase>
+    <testcase classname="pdf-layout helpers" name="applies footer across pages" time="0.002">
+    </testcase>
+    <testcase classname="pdf-layout helpers" name="renders tables with automatic pagination" time="0.044">
+    </testcase>
+    <testcase classname="pdf-layout helpers" name="renders bullet lists with wrapping" time="0.005">
+    </testcase>
+  </testsuite>
+  <testsuite name="Accuracy Metrics Computation" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="0.54" tests="46">
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should compute MAPE correctly for perfect forecast" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should compute MAPE correctly with errors" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should handle near-zero actuals with epsilon" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should winsorize extreme errors at 200%" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeMAPE" name="should return null for invalid inputs" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should compute sMAPE correctly for perfect forecast" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should compute sMAPE correctly with errors" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeSMAPE" name="should be more stable than MAPE near zero" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should compute pinball loss for median (q=0.5)" time="0.002">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should penalize under-forecasting more for P10 (q=0.1)" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computePinballLoss" name="should throw error for invalid quantile" time="0.144">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 1.0 for perfect coverage" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 0.5 for 50% coverage" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeIntervalCoverage" name="should return 0.0 for no coverage" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeAllMetrics" name="should compute all metrics together" time="0.007">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeAllMetrics" name="should handle missing quantiles gracefully" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › winsorize" name="should cap extreme values at percentiles" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › median" name="should compute median for odd-length array" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › median" name="should compute median for even-length array" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › median" name="should return null for empty array" time="0">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeRollingStats" name="should compute rolling statistics" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Metrics Computation › computeRollingStats" name="should use last N samples when window exceeds array length" time="0.003">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should not penalize with perfect accuracy" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should apply penalty for poor accuracy" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should cap confidence at 60 when reliability warnings present" time="0.009">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should not cap if base score already below 60" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should return baseScore unchanged with no accuracy data" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should throw error for invalid baseScore" time="0.021">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › adjustConfidence" name="should apply max 60% reduction" time="0.002">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should explain reliability capping" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should explain accuracy-based adjustment" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceExplanation" name="should return null for no adjustment" time="0">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;high&quot; for score &gt;= 70" time="0.003">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;medium&quot; for score 40-69" time="0.001">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › getConfidenceBadge" name="should return &quot;low&quot; for score &lt; 40" time="0.004">
+    </testcase>
+    <testcase classname="Confidence Adjustment Logic › formatConfidence" name="should format confidence with badge" time="0">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should compute summary from completed samples" time="0.019">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should exclude pending samples" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should return null for insufficient samples (&lt; 4)" time="0.001">
+    </testcase>
+    <testcase classname="Accuracy Aggregation › computeAccuracySummary" name="should apply winsorization to prevent outliers" time="0.001">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › generateSampleId" name="should generate unique IDs" time="0.002">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › generateSampleId" name="should include all components" time="0.001">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should validate valid sample" time="0.001">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject invalid metric" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject invalid horizonDays" time="0">
+    </testcase>
+    <testcase classname="AccuracySample Type Validation › isValidAccuracySample" name="should reject missing required fields" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="MetricTable" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:40" time="3.441" tests="1">
+    <testcase classname="MetricTable" name="renders methodology and confidence details" time="0.342">
+    </testcase>
+  </testsuite>
+  <testsuite name="CSV Processing" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:40" time="3.912" tests="30">
+    <testcase classname="CSV Processing" name="should parse valid CSV data correctly" time="0.019">
+    </testcase>
+    <testcase classname="CSV Processing" name="should detect missing required columns" time="0.003">
+    </testcase>
+    <testcase classname="CSV Processing" name="should handle malformed CSV data" time="0.001">
+    </testcase>
+    <testcase classname="CSV Processing" name="should validate numeric data types" time="0.001">
+    </testcase>
+    <testcase classname="API Integration" name="should format API request correctly" time="0.003">
+    </testcase>
+    <testcase classname="API Integration" name="should handle successful API response" time="0.002">
+    </testcase>
+    <testcase classname="API Integration" name="should handle API errors gracefully" time="0.001">
+    </testcase>
+    <testcase classname="API Integration" name="should handle network timeouts" time="0.186">
+    </testcase>
+    <testcase classname="Report Display Components" name="should render report data correctly" time="0.101">
+    </testcase>
+    <testcase classname="Report Display Components" name="should handle missing data gracefully" time="0.017">
+    </testcase>
+    <testcase classname="Report Display Components" name="should display percentage changes correctly" time="0">
+    </testcase>
+    <testcase classname="Error Handling" name="should display user-friendly error messages" time="0.001">
+    </testcase>
+    <testcase classname="Error Handling" name="should validate file types before upload" time="0.006">
+    </testcase>
+    <testcase classname="User Experience" name="should show loading states during processing" time="0.016">
+    </testcase>
+    <testcase classname="User Experience" name="should validate form inputs before submission" time="0.001">
+    </testcase>
+    <testcase classname="User Experience" name="should provide progress feedback during upload" time="0.024">
+    </testcase>
+    <testcase classname="Data Formatting" name="should format currency values correctly" time="0.056">
+    </testcase>
+    <testcase classname="Data Formatting" name="should format percentage values correctly" time="0.004">
+    </testcase>
+    <testcase classname="Data Formatting" name="should format percentage changes with proper signs" time="0.011">
+    </testcase>
+    <testcase classname="Data Formatting" name="should handle large numbers with appropriate formatting" time="0.001">
+    </testcase>
+    <testcase classname="Report Validation" name="should validate report data structure" time="0">
+    </testcase>
+    <testcase classname="Report Validation" name="should validate metric data types" time="0">
+    </testcase>
+    <testcase classname="Chart Data Processing" name="should process chart data for visualization" time="0.002">
+    </testcase>
+    <testcase classname="Chart Data Processing" name="should handle chart data with missing values" time="0">
+    </testcase>
+    <testcase classname="Accessibility" name="should have proper ARIA labels for form elements" time="0.016">
+    </testcase>
+    <testcase classname="Accessibility" name="should have proper heading hierarchy" time="0.063">
+    </testcase>
+    <testcase classname="Performance Optimization" name="should memoize expensive calculations" time="0.002">
+    </testcase>
+    <testcase classname="Performance Optimization" name="should debounce user input" time="0.354">
+    </testcase>
+    <testcase classname="Integration with Backend" name="should construct proper API requests" time="0.005">
+    </testcase>
+    <testcase classname="Integration with Backend" name="should handle different response formats" time="0.004">
+    </testcase>
+  </testsuite>
+  <testsuite name="lib/copy.ts - Centralized Messaging" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="0.471" tests="38">
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should export all required disclaimer types" time="0.007">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for forecasts_are_projections" time="0.005">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for data_readiness_gathering" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for data_readiness_limited" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for confidence_adjusts" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for external_factors" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have valid structure for methodology_summary" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should have concise copy (≤ 200 chars for body)" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › DISCLAIMERS constant" name="should not contain contractions that break build" time="0.016">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should export an array of FAQ items" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should have at least 6 FAQ entries" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should have valid structure for all FAQ items" time="0.003">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should use valid tag types" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should cover common sales objections" time="0.004">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should have direct, actionable answers" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › SALES_FAQ constant" name="should not contain contractions that break build" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › FOOTER_DISCLAIMER constant" name="should export a non-empty string" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › FOOTER_DISCLAIMER constant" name="should contain legal/governance language" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › FOOTER_DISCLAIMER constant" name="should be concise (≤ 150 chars)" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › getReadinessDisclaimer() helper" name="should return gathering disclaimer for &quot;gathering&quot; state" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › getReadinessDisclaimer() helper" name="should return limited disclaimer for &quot;limited&quot; state" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › getReadinessDisclaimer() helper" name="should return consistent structure" time="0.004">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › getReadinessDisclaimer() helper" name="should return different body text for different states" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should format accuracy chip with all parameters" time="0.005">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle single digit weeks" time="0.002">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle double digit weeks" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should round sMAPE to whole number" time="0.002">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should format coverage to 2 decimal places" time="0.003">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle zero values gracefully" time="0.004">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle high accuracy values" time="0.005">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › formatAccuracyChip() helper" name="should handle low accuracy values" time="0.001">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Type Definitions" name="should export DisclaimerContent type" time="0.002">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Type Definitions" name="should export FAQItem type" time="0.012">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Type Definitions" name="should enforce valid style values in DisclaimerContent" time="0.005">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Type Definitions" name="should enforce valid tag values in FAQItem" time="0.002">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Content Quality" name="should have no typos in common words" time="0.006">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Content Quality" name="should use professional language" time="0">
+    </testcase>
+    <testcase classname="lib/copy.ts - Centralized Messaging › Content Quality" name="should maintain consistent terminology" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="/api/jobs/[id]" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="0.697" tests="6">
+    <testcase classname="/api/jobs/[id]" name="rejects non-GET methods" time="0.008">
+    </testcase>
+    <testcase classname="/api/jobs/[id]" name="returns 400 when id is missing" time="0.005">
+    </testcase>
+    <testcase classname="/api/jobs/[id]" name="propagates tenancy errors" time="0.003">
+    </testcase>
+    <testcase classname="/api/jobs/[id]" name="returns 404 when job is missing or cross-org" time="0.031">
+    </testcase>
+    <testcase classname="/api/jobs/[id]" name="returns job with artifacts for report exports" time="0.01">
+    </testcase>
+    <testcase classname="/api/jobs/[id]" name="returns null artifacts when report snapshot missing" time="0.018">
+    </testcase>
+  </testsuite>
+  <testsuite name="Upload redirect page" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:39" time="4.749" tests="2">
+    <testcase classname="Upload redirect page" name="informs the user about the unified homepage" time="0.437">
+    </testcase>
+    <testcase classname="Upload redirect page" name="triggers a redirect to the homepage" time="0.013">
+    </testcase>
+  </testsuite>
+  <testsuite name="analytics helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="1.153" tests="3">
+    <testcase classname="analytics helpers" name="emits client events when analytics is available" time="0.002">
+    </testcase>
+    <testcase classname="analytics helpers" name="does not throw when analytics tracker is missing" time="0">
+    </testcase>
+    <testcase classname="analytics helpers" name="logs structured server events" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="PDFGenerator" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:40" time="3.939" tests="1">
+    <testcase classname="PDFGenerator" name="calls onGenerate when the button is clicked" time="0.162">
+    </testcase>
+  </testsuite>
+  <testsuite name="Logger" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.372" tests="19">
+    <testcase classname="Logger › Basic logging" name="logs debug messages with metadata" time="0.004">
+    </testcase>
+    <testcase classname="Logger › Basic logging" name="logs info messages" time="0.001">
+    </testcase>
+    <testcase classname="Logger › Basic logging" name="logs warnings" time="0.004">
+    </testcase>
+    <testcase classname="Logger › Basic logging" name="logs errors with stack trace" time="0.025">
+    </testcase>
+    <testcase classname="Logger › Basic logging" name="logs fatal messages" time="0.002">
+    </testcase>
+    <testcase classname="Logger › Context management" name="merges contextual information" time="0.006">
+    </testcase>
+    <testcase classname="Logger › Context management" name="adds custom tags" time="0.001">
+    </testcase>
+    <testcase classname="Logger › Email logging helpers" name="logs successful email sends" time="0.007">
+    </testcase>
+    <testcase classname="Logger › Email logging helpers" name="logs email failures with error context" time="0.002">
+    </testcase>
+    <testcase classname="Logger › PDF logging helpers" name="logs successful PDF generation" time="0.005">
+    </testcase>
+    <testcase classname="Logger › PDF logging helpers" name="logs PDF failures" time="0.002">
+    </testcase>
+    <testcase classname="Logger › Data processing logging" name="logs data processing errors with snapshot" time="0.004">
+    </testcase>
+    <testcase classname="Logger › Performance logging" name="logs performance warnings with slowdown metrics" time="0.014">
+    </testcase>
+    <testcase classname="Logger › Log level handling" name="respects LOG_LEVEL threshold" time="0">
+    </testcase>
+    <testcase classname="Logger › Log level handling" name="defaults to INFO level when LOG_LEVEL unset" time="0.001">
+    </testcase>
+    <testcase classname="Logger › Environment-specific behaviour" name="produces structured JSON in production" time="0.001">
+    </testcase>
+    <testcase classname="Logger › Environment-specific behaviour" name="outputs colored logs in development" time="0">
+    </testcase>
+    <testcase classname="Logger › Error edge cases" name="handles errors without stack traces" time="0.001">
+    </testcase>
+    <testcase classname="Logger › Error edge cases" name="handles null or undefined errors gracefully" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="SalesFAQ Component" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:40" time="4.734" tests="42">
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should render FAQ component with title" time="0.09">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should render custom title when provided" time="0.009">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should render all FAQ questions" time="0.014">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should not render when FAQ array is empty" time="0.002">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Basic Rendering" name="should render when FAQ array has one item" time="0.004">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should start with all FAQs collapsed" time="0.007">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should expand FAQ when question is clicked" time="0.241">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should collapse FAQ when clicked again" time="0.114">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should allow multiple FAQs to be expanded simultaneously" time="0.166">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accordion Interaction" name="should toggle individual FAQs independently" time="0.064">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should show all FAQs when no filterTag provided" time="0.007">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should filter FAQs by forecast tag" time="0.002">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should filter FAQs by tracking tag" time="0.003">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should filter FAQs by confidence tag" time="0.003">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should filter FAQs by method tag" time="0.003">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Filtering" name="should not render when filter results in empty list" time="0.003">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should display tags for all FAQs" time="0.017">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should apply correct color for forecast tag" time="0.004">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should apply correct color for tracking tag" time="0.003">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should apply correct color for confidence tag" time="0.002">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Tag Display" name="should apply correct color for method tag" time="0.003">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have button elements for questions" time="0.017">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have aria-expanded attribute on buttons" time="0.045">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should update aria-expanded when FAQ is expanded" time="0.168">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have aria-controls linking to answer" time="0.191">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have role=&quot;region&quot; on answer sections" time="0.126">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Accessibility" name="should have focus styles on buttons" time="0.178">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should render static version with all FAQs expanded" time="0.022">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should not have interactive buttons in static version" time="0.021">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should render custom title in static version" time="0.011">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should filter FAQs in static version" time="0.01">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should not render static version when FAQ list is empty" time="0.005">
+    </testcase>
+    <testcase classname="SalesFAQ Component › SalesFAQStatic Component" name="should display tags in static version" time="0.016">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Edge Cases" name="should handle FAQs without tags" time="0.005">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Edge Cases" name="should handle very long questions" time="0.006">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Edge Cases" name="should handle very long answers" time="0.032">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Edge Cases" name="should handle special characters in questions" time="0.003">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should have proper spacing between FAQ items" time="0.012">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should have hover effects on FAQ cards" time="0.015">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should have rounded corners on FAQ cards" time="0.009">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should have expand/collapse arrow icon" time="0.018">
+    </testcase>
+    <testcase classname="SalesFAQ Component › Layout and Styling" name="should rotate arrow when FAQ is expanded" time="0.057">
+    </testcase>
+  </testsuite>
+  <testsuite name="/api/admin/jobs" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="1.292" tests="3">
+    <testcase classname="/api/admin/jobs" name="rejects unsupported methods" time="0.007">
+    </testcase>
+    <testcase classname="/api/admin/jobs" name="requires admin authentication" time="0.008">
+    </testcase>
+    <testcase classname="/api/admin/jobs" name="returns filtered job list for admins" time="0.017">
+    </testcase>
+  </testsuite>
+  <testsuite name="withDbRetry" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.491" tests="2">
+    <testcase classname="withDbRetry" name="retries transient errors and resolves" time="0.153">
+    </testcase>
+    <testcase classname="withDbRetry" name="does not retry non-transient errors" time="0.011">
+    </testcase>
+  </testsuite>
+  <testsuite name="/api/admin/jobs/[id]/retry" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="1.156" tests="9">
+    <testcase classname="/api/admin/jobs/[id]/retry" name="rejects unsupported methods" time="0.002">
+    </testcase>
+    <testcase classname="/api/admin/jobs/[id]/retry" name="requires authentication" time="0.001">
+    </testcase>
+    <testcase classname="/api/admin/jobs/[id]/retry" name="validates presence of job id" time="0.001">
+    </testcase>
+    <testcase classname="/api/admin/jobs/[id]/retry" name="returns 404 when job is not found" time="0">
+    </testcase>
+    <testcase classname="/api/admin/jobs/[id]/retry" name="returns 404 for cross-org access" time="0.001">
+    </testcase>
+    <testcase classname="/api/admin/jobs/[id]/retry" name="blocks retry when status is not eligible" time="0">
+    </testcase>
+    <testcase classname="/api/admin/jobs/[id]/retry" name="requeues an existing job by default" time="0.002">
+    </testcase>
+    <testcase classname="/api/admin/jobs/[id]/retry" name="clones the job when strategy=clone" time="0.001">
+    </testcase>
+    <testcase classname="/api/admin/jobs/[id]/retry" name="emits alert and returns error when DB operation fails" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="worker lock helper" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.159" tests="2">
+    <testcase classname="worker lock helper" name="acquires a lock once" time="0.002">
+    </testcase>
+    <testcase classname="worker lock helper" name="releases a lock" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="emitTelemetry" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.154" tests="2">
+    <testcase classname="emitTelemetry" name="writes structured telemetry payloads to the console" time="0.002">
+    </testcase>
+    <testcase classname="emitTelemetry" name="logs a warning when serialization fails" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="withResendRetry" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:43" time="1.046" tests="2">
+    <testcase classname="withResendRetry" name="retries transient errors" time="0.258">
+    </testcase>
+    <testcase classname="withResendRetry" name="does not retry non-transient failures" time="0.005">
+    </testcase>
+  </testsuite>
+  <testsuite name="middleware public route configuration" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.354" tests="2">
+    <testcase classname="middleware public route configuration" name="allows unauthenticated access to /api/reports/history" time="0.004">
+    </testcase>
+    <testcase classname="middleware public route configuration" name="allows unauthenticated access to /api/jobs/recent" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="ensureNumber" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.244" tests="5">
+    <testcase classname="ensureNumber" name="returns parsed numbers" time="0.002">
+    </testcase>
+    <testcase classname="ensureNumber" name="throws for invalid inputs" time="0.016">
+    </testcase>
+    <testcase classname="guardReportDTO" name="accepts a valid report" time="0.001">
+    </testcase>
+    <testcase classname="guardReportDTO" name="rejects reports missing high level metrics" time="0.001">
+    </testcase>
+    <testcase classname="guardReportDTO" name="rejects invalid metric values" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="API /generate-report-xlsx" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.476" tests="3">
+    <testcase classname="API /generate-report-xlsx" name="returns Excel buffer for valid report payload" time="0.012">
+    </testcase>
+    <testcase classname="API /generate-report-xlsx" name="rejects requests without report payload" time="0.001">
+    </testcase>
+    <testcase classname="API /generate-report-xlsx" name="rejects requests without authentication" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="buildDisclaimers() - Server-Side Conditional Logic" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.313" tests="35">
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Forecasting Disclaimer" name="should include forecasts disclaimer when forecasting enabled" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Forecasting Disclaimer" name="should NOT include forecasts disclaimer when forecasting disabled" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Forecasting Disclaimer" name="should NOT include forecasts disclaimer when forecasting undefined" time="0.009">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should include data readiness disclaimer when state is &quot;gathering&quot;" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should include data readiness disclaimer when state is &quot;limited&quot;" time="0.003">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should NOT include data readiness disclaimer when state is &quot;ready&quot;" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should NOT include data readiness disclaimer when state is undefined" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Data Readiness Disclaimer" name="should use different body text for gathering vs limited" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Confidence Adjustment Disclaimer" name="should include confidence disclaimer when accuracy data exists" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Confidence Adjustment Disclaimer" name="should NOT include confidence disclaimer when accuracy data is false" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Confidence Adjustment Disclaimer" name="should NOT include confidence disclaimer when accuracy data is undefined" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › External Factors Disclaimer" name="should include external factors disclaimer when events detected" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › External Factors Disclaimer" name="should include external factors disclaimer with single event" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › External Factors Disclaimer" name="should NOT include external factors disclaimer when no events" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › External Factors Disclaimer" name="should NOT include external factors disclaimer when events undefined" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Methodology Summary Disclaimer" name="should ALWAYS include methodology summary" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Methodology Summary Disclaimer" name="should include methodology even with all other disclaimers" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Methodology Summary Disclaimer" name="should include methodology with no other disclaimers" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return only methodology for minimal report (no forecasting, ready data)" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return all disclaimers for full report" time="0.003">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return correct combination for forecasting only" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return correct combination for data issues only" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Combinations" name="should return correct combination for forecasting with accuracy" time="0.017">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Structure and Properties" name="should return disclaimers with all required properties" time="0.012">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Structure and Properties" name="should return disclaimers with non-empty strings" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Structure and Properties" name="should use valid style types" time="0.002">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Disclaimer Structure and Properties" name="should set show flag to true for all included disclaimers" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Edge Cases" name="should handle all undefined parameters gracefully" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Edge Cases" name="should handle empty external events array" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Edge Cases" name="should return array (not null or undefined)" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Edge Cases" name="should maintain disclaimer order: forecasts, readiness, confidence, external, methodology" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Content Validation" name="should use content from centralized copy.ts" time="0.001">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Content Validation" name="should use getReadinessDisclaimer helper for data readiness states" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Consistency with SALES_FAQ" name="should export SALES_FAQ constant for use in reports" time="0">
+    </testcase>
+    <testcase classname="buildDisclaimers() - Server-Side Conditional Logic › Consistency with SALES_FAQ" name="should have FAQ entries with matching tags to disclaimer themes" time="0.007">
+    </testcase>
+  </testsuite>
+  <testsuite name="org-settings helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.29" tests="4">
+    <testcase classname="org-settings helpers" name="inserts a data quality flag" time="0.002">
+    </testcase>
+    <testcase classname="org-settings helpers" name="upserts an attribution rule" time="0.007">
+    </testcase>
+    <testcase classname="org-settings helpers" name="upserts FX rates" time="0.006">
+    </testcase>
+    <testcase classname="org-settings helpers" name="logs cost adjustments" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="withOpenAIRetry" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.453" tests="2">
+    <testcase classname="withOpenAIRetry" name="retries transient OpenAI errors" time="0.254">
+    </testcase>
+    <testcase classname="withOpenAIRetry" name="does not retry non-transient errors" time="0.021">
+    </testcase>
+  </testsuite>
+  <testsuite name="API /generate-report-csv" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:44" time="0.906" tests="3">
+    <testcase classname="API /generate-report-csv" name="returns a base64-encoded ZIP when report is provided" time="0.054">
+    </testcase>
+    <testcase classname="API /generate-report-csv" name="rejects requests without a report payload" time="0">
+    </testcase>
+    <testcase classname="API /generate-report-csv" name="rejects requests without authentication" time="0.015">
+    </testcase>
+  </testsuite>
+  <testsuite name="buildZeroLeadGuidance" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:45" time="0.327" tests="4">
+    <testcase classname="buildZeroLeadGuidance" name="returns null when readiness is ready and thresholds satisfied" time="0.01">
+    </testcase>
+    <testcase classname="buildZeroLeadGuidance" name="creates gathering guidance when no leads are present" time="0.003">
+    </testcase>
+    <testcase classname="buildZeroLeadGuidance" name="creates limited guidance when leads are below threshold" time="0.003">
+    </testcase>
+    <testcase classname="buildZeroLeadGuidance" name="incorporates tracking warnings into guidance copy" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="ForecastingService" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:45" time="0.406" tests="5">
+    <testcase classname="ForecastingService" name="returns structured forecast data for populated series" time="0.075">
+    </testcase>
+    <testcase classname="ForecastingService" name="handles empty datasets gracefully" time="0.003">
+    </testcase>
+    <testcase classname="ForecastingService" name="falls back to default benchmarks for unknown industries" time="0.015">
+    </testcase>
+    <testcase classname="ForecastingService" name="produces non-negative projections for metrics that should not be negative" time="0.045">
+    </testcase>
+    <testcase classname="ForecastingService" name="calculates quantiles and backtest metrics for each projection" time="0.015">
+    </testcase>
+  </testsuite>
+  <testsuite name="adaptReportToV2" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:45" time="0.412" tests="18">
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should adapt a minimal report correctly" time="0.007">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should handle camelCase and snake_case field names" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Basic report adaptation" name="should generate client_slug from client_name" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2" name="maps zero_lead_guidance to zeroLeadGuidance" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map metric_reliability to individual metrics" time="0.006">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should handle nested reliability object structure" time="0.003">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map globalWarnings correctly" time="0.004">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map global_warnings with snake_case" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map reliabilityConfig correctly" time="0.005">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Reliability features integration" name="should map reliability_config with snake_case" time="0.005">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Comprehensive reliability integration" name="should handle complete reliability data structure" time="0.007">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Comprehensive reliability integration" name="should handle all reliability warning codes" time="0.006">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Confidence and methodology integration" name="should preserve confidence data with reliability" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Forecasting integration with reliability" name="should include reliability data in forecast DTOs" time="0.013">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle empty high_level array" time="0.002">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle missing metric_reliability" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle undefined globalWarnings" time="0.001">
+    </testcase>
+    <testcase classname="adaptReportToV2 › Edge cases" name="should handle undefined reliabilityConfig" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="linkRunsToReport" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:45" time="0.249" tests="2">
+    <testcase classname="linkRunsToReport" name="inserts run ids via UNNEST" time="0.003">
+    </testcase>
+    <testcase classname="linkRunsToReport" name="skips when there are no run ids" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="job-ledger helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:45" time="0.387" tests="6">
+    <testcase classname="job-ledger helpers" name="creates a job and returns normalized record" time="0.007">
+    </testcase>
+    <testcase classname="job-ledger helpers" name="updates status with optional error payload" time="0.002">
+    </testcase>
+    <testcase classname="job-ledger helpers" name="lists recent jobs with default limit" time="0.003">
+    </testcase>
+    <testcase classname="job-ledger helpers" name="fetches a single job by id" time="0.003">
+    </testcase>
+    <testcase classname="job-ledger helpers" name="returns null when job is missing" time="0.002">
+    </testcase>
+    <testcase classname="job-ledger helpers" name="supports filtered job queries" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="ServerPerformanceMonitor" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:45" time="0.5" tests="4">
+    <testcase classname="ServerPerformanceMonitor" name="tracks request performance and flags budget violations" time="0.008">
+    </testcase>
+    <testcase classname="ServerPerformanceMonitor" name="reports health issues when budgets are breached" time="0.002">
+    </testcase>
+    <testcase classname="ServerPerformanceMonitor" name="returns null when completing unknown requests" time="0.001">
+    </testcase>
+    <testcase classname="ServerPerformanceMonitor" name="honours API performance budgets" time="0.003">
+    </testcase>
+  </testsuite>
+  <testsuite name="Email Utility Functions" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:45" time="0.461" tests="33">
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles array of string insights" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles array of object insights" time="0">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles single string insight" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="removes various markdown header formats" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles null and undefined inputs" time="0.004">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="filters out empty insights" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatInsights" name="handles mixed case variations" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatRecommendations" name="removes strategic recommendations headers" time="0.016">
+    </testcase>
+    <testcase classname="Email Utility Functions › Email Formatting Functions › formatRecommendations" name="handles singular and plural forms" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats currency metrics correctly" time="0.031">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats percentage metrics correctly" time="0.007">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="formats regular numbers correctly" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="handles non-number values" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Metrics Formatting and NaN Handling" name="handles NaN and Infinity" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles pre-formatted percentage strings" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles numeric change values" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="calculates percentage change from current and previous values" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles division by zero cases" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles string values with currency and percentage symbols" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles NaN and invalid values gracefully" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles edge cases with very small and large numbers" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Percentage Change Calculations" name="handles malformed percentage strings" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Color Determination for Changes" name="returns green for positive changes" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Color Determination for Changes" name="returns red for negative changes" time="0">
+    </testcase>
+    <testcase classname="Email Utility Functions › Color Determination for Changes" name="handles edge cases" time="0">
+    </testcase>
+    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="validates email format" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="sanitizes client names for report IDs" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Data Validation and Sanitization" name="handles missing or invalid data gracefully" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="generates safe HTML without XSS vulnerabilities" time="0.003">
+    </testcase>
+    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="generates proper date formatting" time="0.007">
+    </testcase>
+    <testcase classname="Email Utility Functions › HTML Email Template Generation" name="creates unique report IDs" time="0.002">
+    </testcase>
+    <testcase classname="Email Utility Functions › Error Handling and Edge Cases" name="handles circular references in report data" time="0.001">
+    </testcase>
+    <testcase classname="Email Utility Functions › Error Handling and Edge Cases" name="handles undefined metrics gracefully" time="0.002">
+    </testcase>
+  </testsuite>
+  <testsuite name="PDFGenerator helpers" errors="0" failures="0" skipped="0" timestamp="2025-10-20T00:37:45" time="0.257" tests="7">
+    <testcase classname="PDFGenerator helpers › sanitizeFilePart" name="lowercases and trims non-alphanumeric characters" time="0.001">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › sanitizeFilePart" name="collapses repeated separators and trims edges" time="0">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › sanitizeFilePart" name="limits the slug length to 60 characters" time="0">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › sanitizeFilePart" name="returns empty string when value is missing" time="0">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › getDownloadFileName" name="builds filename using client slug and current period date" time="0">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › getDownloadFileName" name="falls back to period label when current date missing" time="0">
+    </testcase>
+    <testcase classname="PDFGenerator helpers › getDownloadFileName" name="falls back to generated slug when client slug provided" time="0">
     </testcase>
   </testsuite>
 </testsuites>

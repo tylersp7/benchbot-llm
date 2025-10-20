@@ -26,27 +26,6 @@ jest.mock("../../../../lib/logger", () => ({
   alertOps: jest.fn(),
 }));
 
-jest.mock(
-  "@/lib/auth",
-  () => require("../../../../lib/auth"),
-  { virtual: true }
-);
-jest.mock(
-  "@/lib/db/job-ledger",
-  () => require("../../../../lib/db/job-ledger"),
-  { virtual: true }
-);
-jest.mock(
-  "@/lib/db/client",
-  () => require("../../../../lib/db/client"),
-  { virtual: true }
-);
-jest.mock(
-  "@/lib/logger",
-  () => require("../../../../lib/logger"),
-  { virtual: true }
-);
-
 const mockAuth = authenticateApiRequest as jest.Mock;
 const mockGetJob = getJobById as jest.Mock;
 const clientModule = jest.requireMock("../../../../lib/db/client") as {

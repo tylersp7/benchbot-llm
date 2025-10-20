@@ -5,16 +5,9 @@
  * according to BenchBot_Data_Reliability.md specification
  */
 
-jest.mock(
-  "@/lib/db/tenancy",
-  () => require("../../lib/db/tenancy"),
-  { virtual: true }
-);
-jest.mock(
-  "@/lib/db/client",
-  () => require("../../lib/db/client"),
-  { virtual: true }
-);
+// Mock database modules to avoid actual database connections during tests
+jest.mock("@/lib/db/tenancy");
+jest.mock("@/lib/db/client");
 
 import { assessReliability, DEFAULT_RELIABILITY_CONFIG, ReliabilityConfig } from '../../pages/api/generate-report';
 import { MetricReliability, ReliabilityWarning } from '../../lib/report-dto';

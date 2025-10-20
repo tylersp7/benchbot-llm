@@ -24,22 +24,6 @@ jest.mock("../../../lib/db/job-ledger", () => ({
   getJobById: jest.fn(),
 }));
 
-jest.mock(
-  "@/lib/db/tenancy",
-  () => require("../../../lib/db/tenancy"),
-  { virtual: true }
-);
-jest.mock(
-  "@/lib/db/job-ledger",
-  () => require("../../../lib/db/job-ledger"),
-  { virtual: true }
-);
-jest.mock(
-  "@/lib/db/client",
-  () => require("../../../lib/db/client"),
-  { virtual: true }
-);
-
 const mockResolveOrgContext = resolveOrgContext as jest.Mock;
 const mockHandleOrgContextError = handleOrgContextError as jest.Mock;
 const mockGetJob = getJobById as jest.Mock;
