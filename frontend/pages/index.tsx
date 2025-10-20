@@ -775,21 +775,23 @@ export default function UnifiedHomepage() {
               <span className="text-2xl font-bold text-gray-900">BenchBot</span>
             </div>
             <nav className="flex items-center space-x-6">
-              <button
-                onClick={() => {
-                  setShowDemo(true);
-                  // Scroll to sample report section
-                  setTimeout(() => {
-                    document.getElementById("sample-report")?.scrollIntoView({
-                      behavior: "smooth",
-                      block: "start",
-                    });
-                  }, 100);
-                }}
-                className="text-gray-600 hover:text-gray-900"
-              >
-                View Sample Report
-              </button>
+              {!isSignedIn && (
+                <button
+                  onClick={() => {
+                    setShowDemo(true);
+                    // Scroll to sample report section
+                    setTimeout(() => {
+                      document.getElementById("sample-report")?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                    }, 100);
+                  }}
+                  className="text-gray-600 hover:text-gray-900"
+                >
+                  View Sample Report
+                </button>
+              )}
               {isSignedIn ? (
                 <UserButton afterSignOutUrl="/" />
               ) : (
