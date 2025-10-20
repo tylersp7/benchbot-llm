@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { track, trackServerEvent } from "../../lib/analytics";
+import { track, trackServerEvent } from "../../../lib/analytics";
 
 describe("analytics helpers", () => {
   beforeEach(() => {
