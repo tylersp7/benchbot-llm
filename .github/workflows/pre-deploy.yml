@@ -27,7 +27,25 @@ jobs:
 
     - name: Install dependencies
       working-directory: frontend
-      run: npm ci
+      env:
+        NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+        NPM_CONFIG_FETCH_RETRIES: "5"
+        NPM_CONFIG_FETCH_RETRY_FACTOR: "2"
+        NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "10000"
+      run: |
+        for attempt in 1 2 3; do
+          echo "Running npm ci (attempt ${attempt})"
+          if npm ci; then
+            echo "npm ci succeeded"
+            break
+          fi
+          if [ "${attempt}" -eq 3 ]; then
+            echo "npm ci failed after ${attempt} attempts"
+            exit 1
+          fi
+          echo "npm ci failed (attempt ${attempt}); retrying in 10s..."
+          sleep 10
+        done
 
     - name: Run ESLint
       working-directory: frontend
