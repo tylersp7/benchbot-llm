@@ -20,6 +20,7 @@
 
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import type { NextApiRequest } from 'next';
+import { logAudit } from './authz';
 
 // ============================================================================
 // TYPES & CONSTANTS
@@ -388,11 +389,19 @@ export interface AuditLogEntry {
  * @param entry Audit log entry
  */
 export async function audit(entry: AuditLogEntry): Promise<void> {
-  // TODO: Write to AuditLog table in database
   const payload = {
     ...entry,
     timestamp: entry.timestamp.toISOString(),
   };
+
+  await logAudit({
+    orgId: entry.orgId,
+    userId: entry.userId,
+    action: entry.action,
+    resource: entry.targetType,
+    refId: entry.targetId,
+    meta: entry.metadata,
+  });
 
   if (process.env.NODE_ENV !== 'production') {
     // eslint-disable-next-line no-console

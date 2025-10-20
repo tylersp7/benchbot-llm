@@ -1,11 +1,17 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../../pages/api/admin/jobs/[id]/retry";
 import { authenticateApiRequest } from "../../../../lib/auth";
+import { requireAccess, logAudit } from "../../../../lib/authz";
 import { getJobById } from "../../../../lib/db/job-ledger";
 import { alertOps } from "../../../../lib/logger";
 
 jest.mock("../../../../lib/auth", () => ({
   authenticateApiRequest: jest.fn(),
+}));
+
+jest.mock("../../../../lib/authz", () => ({
+  requireAccess: jest.fn(),
+  logAudit: jest.fn(),
 }));
 
 const mockQuery = jest.fn();
@@ -34,6 +40,8 @@ const clientModule = jest.requireMock("../../../../lib/db/client") as {
 };
 const internalQuery = clientModule.__query;
 const mockAlertOps = alertOps as jest.Mock;
+const mockRequireAccess = requireAccess as jest.Mock;
+const mockLogAudit = logAudit as jest.Mock;
 
 const baseJob = {
   id: "job_1",
@@ -62,6 +70,7 @@ describe("/api/admin/jobs/[id]/retry", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockAuth.mockResolvedValue({ orgId: "org_1", userId: "user_9", role: "ADMIN" });
+    mockRequireAccess.mockResolvedValue(undefined);
     mockGetJob.mockResolvedValue(baseJob);
     internalQuery.mockReset();
   });
@@ -79,6 +88,13 @@ describe("/api/admin/jobs/[id]/retry", () => {
     const res = await invoke();
     expect(res._getStatusCode()).toBe(401);
     expect(JSON.parse(res._getData())).toEqual({ error: "Unauthorized" });
+  });
+
+  it("requires policy approval", async () => {
+    mockRequireAccess.mockRejectedValueOnce({ status: 403, message: "Forbidden" });
+    const res = await invoke();
+    expect(res._getStatusCode()).toBe(403);
+    expect(JSON.parse(res._getData())).toEqual({ error: "Forbidden" });
   });
 
   it("validates presence of job id", async () => {
@@ -118,6 +134,13 @@ describe("/api/admin/jobs/[id]/retry", () => {
     expect(jobId).toBe("job_1");
     expect(orgId).toBe("org_1");
     expect(JSON.parse(patch)).toMatchObject({ strategy: "requeue" });
+    expect(mockLogAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "job.retry",
+        refId: "job_1",
+        meta: expect.objectContaining({ strategy: "requeue" }),
+      })
+    );
   });
 
   it("clones the job when strategy=clone", async () => {
@@ -134,6 +157,12 @@ describe("/api/admin/jobs/[id]/retry", () => {
     expect(sourceId).toBe("job_1");
     expect(orgId).toBe("org_1");
     expect(JSON.parse(patch)).toMatchObject({ strategy: "clone" });
+    expect(mockLogAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        refId: "job_clone",
+        meta: expect.objectContaining({ strategy: "clone", sourceJobId: "job_1" }),
+      })
+    );
   });
 
   it("emits alert and returns error when DB operation fails", async () => {

@@ -62,6 +62,17 @@ export function validateCronRequest(req: NextApiRequest): CronAuthResult {
     };
   }
 
+  // Dedicated cron token header
+  const cronSecret = process.env.CRON_SECRET;
+  const headerToken = req.headers['x-cron-token'];
+  if (cronSecret && typeof headerToken === 'string' && headerToken === cronSecret) {
+    return {
+      authorized: true,
+      status: 200,
+      source: 'maintenance-key',
+    };
+  }
+
   // Check manual maintenance key
   const maintenanceKey = process.env.MAINTENANCE_API_KEY;
   const authHeader = req.headers.authorization;

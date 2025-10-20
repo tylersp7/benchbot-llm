@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { authenticateApiRequest, type Role } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 import { getJobById } from "@/lib/db/job-ledger";
 import { withPgClient } from "@/lib/db/client";
 import { alertOps } from "@/lib/logger";
@@ -23,6 +24,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let auth;
   try {
     auth = await authenticateApiRequest(req, ADMIN_ROLES);
+    await requireAccess(auth, "admin.jobs", "retry");
   } catch (error) {
     const err = error as { status?: number; message?: string };
     return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });
@@ -73,6 +75,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return clone.rows[0].id;
       });
 
+      await logAudit({
+        orgId: auth.orgId,
+        userId: auth.userId,
+        action: "job.retry",
+        resource: "job",
+        refId: result,
+        meta: {
+          strategy,
+          sourceJobId: job.id,
+        },
+      });
+
       return res.status(200).json({ ok: true, jobId: result });
     }
 
@@ -86,6 +100,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
          WHERE id = $1 AND org_id = $3`,
         [job.id, JSON.stringify(retryPatch), auth.orgId]
       );
+    });
+
+    await logAudit({
+      orgId: auth.orgId,
+      userId: auth.userId,
+      action: "job.retry",
+      resource: "job",
+      refId: job.id,
+      meta: { strategy },
     });
 
     return res.status(200).json({ ok: true, jobId: job.id });

@@ -23,6 +23,57 @@ const pinballLoss = (actual: number, forecast: number, quantile: number): number
   return (quantile - (diff < 0 ? 1 : 0)) * diff;
 };
 
+const LOG9 = Math.log(9);
+
+const calculateCrps = (actual: number, p10: number, p50: number, p90: number): number => {
+  if (!Number.isFinite(actual) || !Number.isFinite(p10) || !Number.isFinite(p50) || !Number.isFinite(p90)) {
+    return 0;
+  }
+
+  const sorted = [p10, p50, p90].sort((a, b) => a - b);
+  let [q10, q50, q90] = sorted;
+
+  if (q90 - q10 < 1e-6) {
+    q10 = q50 = q90 = (q10 + q90) / 2;
+  }
+
+  let scale = Math.abs(q90 - q10) / (2 * LOG9);
+  if (!Number.isFinite(scale) || scale < 1e-6) {
+    scale = Math.max(1, Math.abs(q50)) * 0.05;
+  }
+
+  let location = (q90 + q10) / 2;
+  location = Number.isFinite(q50) ? (location + q50) / 2 : location;
+
+  const cdf = (x: number): number => {
+    const exponent = -(x - location) / scale;
+    if (exponent > 35) {
+      return 0;
+    }
+    if (exponent < -35) {
+      return 1;
+    }
+    return 1 / (1 + Math.exp(exponent));
+  };
+
+  const min = Math.min(actual, q10, q50, q90) - Math.abs(scale) * 10;
+  const max = Math.max(actual, q10, q50, q90) + Math.abs(scale) * 10;
+  const steps = 400;
+  const dx = (max - min) / steps;
+
+  let sum = 0;
+  for (let i = 0; i <= steps; i += 1) {
+    const x = min + i * dx;
+    const F = cdf(x);
+    const H = x >= actual ? 1 : 0;
+    const integrand = (F - H) * (F - H);
+    const weight = i === 0 || i === steps ? 0.5 : 1;
+    sum += integrand * weight;
+  }
+
+  return sum * dx;
+};
+
 export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
   return withPgClient(async client => {
     await client.query("BEGIN");
@@ -103,6 +154,12 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
         let pinballP90Sum = 0;
         let coverageCount = 0;
         let actualDays = 0;
+        let crpsSum = 0;
+        let crpsCount = 0;
+        let actualTotal = 0;
+        let totalP10 = 0;
+        let totalP50 = 0;
+        let totalP90 = 0;
 
         for (let offset = 0; offset < horizon; offset += 1) {
           const day = addDays(targetStart, offset);
@@ -119,6 +176,11 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
           const p50 = Number(forecast.p50 ?? 0);
           const p10 = Number(forecast.p10 ?? p50);
           const p90 = Number(forecast.p90 ?? p50);
+
+          actualTotal += actual;
+          totalP10 += p10;
+          totalP50 += p50;
+          totalP90 += p90;
 
           if (actual > 0) {
             const error = Math.abs(actual - p50) / actual;
@@ -139,6 +201,12 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
           if (actual >= Math.min(p10, p90) && actual <= Math.max(p10, p90)) {
             coverageCount += 1;
           }
+
+          const dailyCrps = calculateCrps(actual, p10, p50, p90);
+          if (Number.isFinite(dailyCrps)) {
+            crpsSum += dailyCrps;
+            crpsCount += 1;
+          }
         }
 
         const mape = actualDays > 0 ? mapeSum / actualDays : null;
@@ -147,6 +215,7 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
         const pinballP50 = horizon > 0 ? pinballP50Sum / horizon : null;
         const pinballP90 = horizon > 0 ? pinballP90Sum / horizon : null;
         const coverage = horizon > 0 ? coverageCount / horizon : null;
+        const crps = crpsCount > 0 ? crpsSum / crpsCount : null;
 
         await client.query(
           `
@@ -159,6 +228,11 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
                 pinball_p90 = $6,
                 interval_coverage = $7,
                 actual_days = $8,
+                crps = $9,
+                actual_total = $10,
+                forecast_total_p10 = $11,
+                forecast_total_p50 = $12,
+                forecast_total_p90 = $13,
                 computed_at = now()
             WHERE id = $1
           `,
@@ -171,6 +245,11 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
             pinballP90,
             coverage,
             actualDays,
+            crps,
+            actualTotal,
+            totalP10,
+            totalP50,
+            totalP90,
           ]
         );
 

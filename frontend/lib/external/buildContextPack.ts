@@ -11,6 +11,9 @@ import { fetchMoz } from "./moz";
 import { fetchAhrefs } from "./ahrefs";
 import { fetchSimilarweb } from "./similarweb";
 import { computeCalendarFlags } from "./calendar";
+import { fetchWikipediaSignals } from "./cheap/wikipedia";
+import { fetchGdeltSignals } from "./cheap/gdelt";
+import { fetchInternalSignals } from "./internal-proxy";
 import { withExternalRetry } from "./retry";
 import {
   loadSignalsForWeek,
@@ -19,6 +22,7 @@ import {
   type TermSetDescriptor,
 } from "./signals-db";
 import type { Logger } from "../logger";
+import { enabledCheapSources, resolveExternalMode } from "./mode";
 
 export type ExternalContextPack = {  
   weekEnd: string;  
@@ -45,6 +49,9 @@ const SOURCE_LABELS: Record<Source, string> = {
   similarweb: "Similarweb",
   calendar: "Calendar",
   curated: "Curated",
+  wikipedia: "Wikipedia",
+  gdelt: "GDELT",
+  internal: "Internal",
 };
 
 const sanitizeTerms = (terms: string[]): string[] =>
@@ -118,6 +125,16 @@ export async function buildExternalContextPack(
     typeof domain === "string" && domain.trim().length > 0
       ? domain.trim()
       : undefined;
+
+  const mode = resolveExternalMode();
+  const cheapSources = mode === "cheap" ? enabledCheapSources() : [];
+
+  const wantsSource = (source: string): boolean => {
+    if (mode !== "cheap") {
+      return true;
+    }
+    return cheapSources.includes(source);
+  };
 
   const accumulator = {
     signals: [] as ExternalSignal[],
@@ -289,44 +306,46 @@ export async function buildExternalContextPack(
   };
 
   try {
-    const storedSemrush = runsBySource.get("semrush")?.[0];
-    if (storedSemrush) {
-      applyStoredRun(storedSemrush, accumulator);
-    } else if (safeCategoryTerms.length > 0) {
-      try {
-        const semSignals = await withExternalRetry(
-          () => fetchSemrush({ categoryTerms: safeCategoryTerms, weekEnd }),
-          {
-            onRetry: meta => {
-              logger?.warn(
-                `Retrying external fetch for ${friendlySourceName("semrush")}`,
-                {
-                  context: {
-                    source: "semrush",
-                    attempt: meta.attempt,
-                    retriesLeft: meta.retriesLeft,
-                    message: meta.message ?? null,
-                  },
-                }
-              );
+    if (mode !== "cheap") {
+      const storedSemrush = runsBySource.get("semrush")?.[0];
+      if (storedSemrush) {
+        applyStoredRun(storedSemrush, accumulator);
+      } else if (safeCategoryTerms.length > 0) {
+        try {
+          const semSignals = await withExternalRetry(
+            () => fetchSemrush({ categoryTerms: safeCategoryTerms, weekEnd }),
+            {
+              onRetry: meta => {
+                logger?.warn(
+                  `Retrying external fetch for ${friendlySourceName("semrush")}`,
+                  {
+                    context: {
+                      source: "semrush",
+                      attempt: meta.attempt,
+                      retriesLeft: meta.retriesLeft,
+                      message: meta.message ?? null,
+                    },
+                  }
+                );
+              },
+            }
+          );
+          await processNewRun("semrush", semSignals, {
+            termSet: {
+              kind: "category",
+              terms: safeCategoryTerms,
+              geo,
+              categoryLabel: category,
             },
-          }
-        );
-        await processNewRun("semrush", semSignals, {
-          termSet: {
-            kind: "category",
-            terms: safeCategoryTerms,
-            geo,
-            categoryLabel: category,
-          },
+          });
+        } catch (error) {
+          recordFailure("semrush", error);
+        }
+      } else {
+        logger?.debug("Skipping SEMrush fetch; no category terms provided", {
+          context: { weekEnd },
         });
-      } catch (error) {
-        recordFailure("semrush", error);
       }
-    } else {
-      logger?.debug("Skipping SEMrush fetch; no category terms provided", {
-        context: { weekEnd },
-      });
     }
 
     const storedGtrends = runsBySource.get("gtrends") ?? [];
@@ -346,7 +365,7 @@ export async function buildExternalContextPack(
       (!hasStoredBrand && safeBrandTerms.length > 0) ||
       storedGtrends.length === 0;
 
-    if (needsGtrendsFetch) {
+    if (needsGtrendsFetch && wantsSource("gtrends")) {
       try {
         const gtrSignals = await withExternalRetry(
           () =>
@@ -404,51 +423,85 @@ export async function buildExternalContextPack(
       }
     }
 
-    await processSimpleSource(
-      "moz",
-      () =>
-        fetchMoz({
-          domain: normalizedDomain,
-          weekEnd,
-        }),
-      null
-    );
+    if (mode !== "cheap") {
+      await processSimpleSource(
+        "moz",
+        () =>
+          fetchMoz({
+            domain: normalizedDomain,
+            weekEnd,
+          }),
+        null
+      );
 
-    await processSimpleSource(
-      "ahrefs",
-      () =>
-        fetchAhrefs({
-          domain: normalizedDomain,
-          weekEnd,
-        }),
-      null
-    );
+      await processSimpleSource(
+        "ahrefs",
+        () =>
+          fetchAhrefs({
+            domain: normalizedDomain,
+            weekEnd,
+          }),
+        null
+      );
 
-    await processSimpleSource(
-      "similarweb",
-      () =>
-        fetchSimilarweb({
-          category,
-          weekEnd,
-        }),
-      category
-        ? {
-            kind: "category",
-            terms: safeCategoryTerms,
-            categoryLabel: category,
-          }
-        : null
-    );
+      await processSimpleSource(
+        "similarweb",
+        () =>
+          fetchSimilarweb({
+            category,
+            weekEnd,
+          }),
+        category
+          ? {
+              kind: "category",
+              terms: safeCategoryTerms,
+              categoryLabel: category,
+            }
+          : null
+      );
+    }
 
-    const storedCalendar = runsBySource.get("calendar");
-    if (storedCalendar?.length) {
-      storedCalendar.forEach(run => applyStoredRun(run, accumulator));
-    } else {
-      try {
-        const calendarSignals = computeCalendarFlags(weekEnd, geo);
-        await processNewRun("calendar", calendarSignals);
-      } catch (error) {
-        recordFailure("calendar", error);
+    if (wantsSource("calendar")) {
+      const storedCalendar = runsBySource.get("calendar");
+      if (storedCalendar?.length) {
+        storedCalendar.forEach(run => applyStoredRun(run, accumulator));
+      } else {
+        try {
+          const calendarSignals = computeCalendarFlags(weekEnd, geo);
+          await processNewRun("calendar", calendarSignals);
+        } catch (error) {
+          recordFailure("calendar", error);
+        }
+      }
+    }
+
+    if (mode === "cheap") {
+      if (cheapSources.includes("wikipedia")) {
+        await processSimpleSource("wikipedia", () =>
+          fetchWikipediaSignals({
+            brandTerms: safeBrandTerms,
+            categoryTerms: safeCategoryTerms,
+            weekEnd,
+          })
+        );
+      }
+
+      if (cheapSources.includes("gdelt")) {
+        await processSimpleSource("gdelt", () =>
+          fetchGdeltSignals({
+            categoryTerms: safeCategoryTerms,
+            weekEnd,
+          })
+        );
+      }
+
+      if (cheapSources.includes("internal") && orgId) {
+        await processSimpleSource("internal", () =>
+          fetchInternalSignals({
+            orgId,
+            weekEnd,
+          })
+        );
       }
     }
   } catch (error) {

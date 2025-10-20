@@ -36,6 +36,8 @@ import { withOpenAIRetry } from "../../lib/openai/retry";
 import { guardReportDTO } from "../../lib/validation";
 import { emitTelemetry } from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
+import { fetchIntervalTuning } from "@/lib/db/forecast-interval-tuning";
+import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -2305,6 +2307,29 @@ export default async function handler(
                   : String(accuracyError),
             },
           });
+        }
+
+        if (process.env.EXTERNAL_ADVANCED === "1") {
+          try {
+            const tuningRows = await fetchIntervalTuning(orgId);
+            applyIntervalTuningToForecast(forecastingData, tuningRows);
+            if (tuningRows.length > 0) {
+              logger.info("Applied forecast interval tuning", {
+                context: {
+                  tuningEntries: tuningRows.length,
+                },
+              });
+            }
+          } catch (tuningError) {
+            logger.warn("Interval tuning load failed (non-fatal)", {
+              context: {
+                error:
+                  tuningError instanceof Error
+                    ? tuningError.message
+                    : String(tuningError),
+              },
+            });
+          }
         }
       } catch (error) {
         logger.error("Forecasting failed", error instanceof Error ? error : undefined, {

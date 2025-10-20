@@ -1,7 +1,15 @@
 // src/external/types.ts  
-export type Source =  
-  | 'semrush' | 'gtrends' | 'moz' | 'ahrefs' | 'similarweb'  
-  | 'calendar' | 'curated';
+export type Source =
+  | "semrush"
+  | "gtrends"
+  | "moz"
+  | "ahrefs"
+  | "similarweb"
+  | "calendar"
+  | "curated"
+  | "wikipedia"
+  | "gdelt"
+  | "internal";
 
 export type SignalMetric =  
   | 'demand_index' | 'category_interest' | 'brand_interest'  
@@ -35,10 +43,17 @@ export type ContextPackInput = {
   userId?: string;               // Clerk user id for provenance
 };  
 
+export type FetchImplementation = (input: RequestInfo, init?: RequestInit) => Promise<Response>;
+
 export type FetcherOpts = {  
   apiKey?: string;  
   rateLimitPerMin?: number;  
   timeoutMs?: number;  
+  fetchImpl?: FetchImplementation;
+  endpointOverride?: string;
+  headers?: Record<string, string>;
+  forceLive?: boolean;
+  forceMock?: boolean;
 };
 
 export type NormalizeResult = {  

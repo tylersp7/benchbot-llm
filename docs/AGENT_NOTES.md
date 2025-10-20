@@ -27,6 +27,8 @@
 - Forecast accuracy rollups: `frontend/components/analytics/AccuracySparkline.tsx` renders sparklines powered by `/api/accuracy/summary` (see `frontend/pages/api/accuracy/summary.ts`), with thresholds and winsorization helpers in `frontend/lib/accuracy-aggregation.ts`. Tests live in `frontend/__tests__/unit/components/accuracy-sparkline.test.tsx` and `frontend/__tests__/unit/api/accuracy-summary.test.ts`.
 - Zero-lead guidance now ships via `frontend/lib/zero-lead-guidance.ts` and the `frontend/components/ZeroLeadGuidance.tsx` callout, with DTO wiring in `frontend/lib/report-dto.ts` and PDF rendering in `frontend/lib/pdf-layout.ts`. Coverage: `frontend/__tests__/unit/lib/zero-lead-guidance.test.ts` and `frontend/__tests__/integration/zero-lead-scenarios.test.ts`.
 - PDF snapshot regression suite (`frontend/__tests__/integration/pdf-snapshot.test.ts`) compares generated buffers against golden files in `frontend/test/__fixtures__/pdf-snapshots/`, using helpers from `frontend/test/utils/pdfSnapshot.ts` (`UPDATE_SNAPSHOTS=true` regenerates fixtures).
+- Admin retry flow is covered by Playwright smoke (`frontend/__tests__/e2e/admin-retry.spec.ts`) with network intercepts for `/api/admin/jobs` + `/api/admin/jobs/:id/retry`; run locally with `npx playwright test --project=chromium`.
+- Live external adapters respect `EXTERNAL_LIVE_FETCH=1` with vendor endpoints defined via `SEMRUSH_LIVE_ENDPOINT`, `GTRENDS_LIVE_ENDPOINT`, `MOZ_LIVE_ENDPOINT`, `AHREFS_LIVE_ENDPOINT`, and `SIMILARWEB_LIVE_ENDPOINT` (see `.env.local.example`); fall back to deterministic mocks when unset. Helpers live in `frontend/lib/external/live-config.ts` with tests under `frontend/__tests__/unit/external/live-fetch.test.ts`.
 - Jest configs (`jest.config*.js`) handle layered suites; Playwright config reserved for browser automation if re-enabled.
 - Tailwind + Prettier enforced via `.prettierrc.json` (2 spaces, double quotes, Tailwind plugin) and ESLint rules in `.eslintrc.json`.
 - `frontend/package.json` scripts include `quality:check`, `workflow:*`, `perf:*`, `security:*`, and setup automation hooks.
@@ -46,11 +48,15 @@
 - Supporting org tables (`postgres/migrations/004_additional_tables.sql`) cover data quality flags, attribution rules, FX rates, cost adjustments, experiments/cohorts, reusable report templates, LLM prompt/response caching, and the job ledger. Thin helpers live in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts` for quick inserts/updates.
 - Performance pack (`postgres/migrations/005_performance_pack.sql`) adds targeted indexes, KPI materialized views, a refresh helper, and the `apply_dq_rules` function used post-ingest for automatic data-quality guards.
 - Maintenance endpoint (`/api/maintenance/refresh-metrics`) refreshes the KPI materialized views and records the action in the job ledger; secure with `MAINTENANCE_API_KEY`. Vercel cron-friendly proxy lives at `/api/cron/refresh-metrics`.
+- Forecast confidence tuning persists in `forecast_interval_tuning` (`postgres/migrations/007_external_advanced.sql`) and competitor catalog entries live in `ext_competitors`; `/api/cron/external-advance` recalibrates scales nightly.
+- Per-sample accuracy rows now capture totals + CRPS (`forecast_accuracy_samples.actual_total`, `forecast_total_p*`, `crps`, migration `009_accuracy_crps.sql`) and geo weighting config lives in `org_geo_weights` (`010_geo_weights.sql`).
+- Cheap-mode external adapters are controlled via `EXTERNAL_MODE`/`CHEAP_SOURCES` (see `lib/external/mode.ts`): `cheap` pulls free sources (Google Trends, Wikipedia, GDELT, internal proxies, calendar), `live` hits vendor APIs, default `stub` keeps deterministic seeds. Browserless scraping uses `BROWSERLESS_ENDPOINT`/`BROWSERLESS_API_KEY` when competitor creatives are enabled.
 - UI now surfaces confidence reasons (`ConfidenceInsights.tsx`) and data-quality flags (`QualityFlags.tsx`) on the results page so analysts see why trust levels shifted.
 - Job ledger endpoint (`/api/jobs/recent`) feeds the new sidebar activity panel (`JobActivity.tsx`) for quick visibility into ingest/report jobs.
 - Forecast accuracy cron endpoint (`/api/maintenance/run-forecast-accuracy`) reuses `processForecastAccuracy`; schedule through `/api/cron/forecast-accuracy` or POST with `MAINTENANCE_API_KEY`.
 - Report queue worker (`/api/maintenance/process-report-queue`) now exposes `/api/cron/process-report-queue` for Vercel scheduled execution.
 - Dashboard starter queries live in `docs/OPERATIONS_DASHBOARDS.md` (KPI pulse, DQ watchlist, forecast accuracy, job ledger, external signals).
+- Auth/Audit hardening ships with `auth_policies` + `audit_log` tables (`postgres/migrations/006_auth_policies_audit_log.sql`) and per-org seeding/trigger support (`008_seed_auth_policies.sql`).
 
 ## Historical & Archive Material
 - `backend_archive_20250826/` — Legacy FastAPI implementation with its own architecture, changelog, decision log, and testing guide for reference; treat as read-only.
@@ -73,7 +79,10 @@
 - Root `scripts/test-runner.sh`, `health-monitor.sh`, `validate-environment.sh` — CI mirrors, production checks, and env validation.
 - `frontend/scripts/` — `dev-workflow.sh` orchestrates setup/quality/commit flows; additional helpers cover cleanups, security scans, and PDF verification.
 - `.githooks/` (frontend) — Optional hooks wired by `npm run prepare` to enforce quality gates locally.
-- Cron endpoints share validation via `frontend/lib/cron-middleware.ts` (`X-Cron-Token`, duration logging, structured JSON) and surface through `/api/cron/*` proxies (`health`, `refresh-metrics`, `forecast-accuracy`, `process-report-queue`); covered by `frontend/__tests__/unit/cron-middleware.test.ts` and integration suites.
+- `scripts/post-deploy-health.sh` runs post-release pings for `/api/health` + `/api/health/db` (export `DEPLOYMENT_URL`/`CRON_SECRET` before invoking).
+- Cron endpoints share validation via `frontend/lib/cron-middleware.ts` (`X-Cron-Token`, duration logging, structured JSON) and surface through `/api/cron/*` proxies (`health`, `refresh-metrics`, `forecast-accuracy`, `process-report-queue`, `external-advance`); covered by `frontend/__tests__/unit/cron-middleware.test.ts` and cron unit suites (see `frontend/__tests__/unit/api/cron/external-advance.test.ts`).
+- Runbook references: `docs/DB_MIGRATION_RUNBOOK.md` (applying migrations 006–008) and `docs/EXTERNAL_SIGNAL_RUNBOOK.md` (enabling live adapters & scheduling cron).
+- Combined CI gate lives in `.github/workflows/verify.yml` (lint → unit → integration → Playwright smoketest).
 
 ## Key Observations
 - Coverage and quality gates enforce >95% test coverage with multi-tiered Jest suites and CI gating.
@@ -84,3 +93,4 @@
 - API access now depends solely on a valid Clerk session — `frontend/pages/api/generate-report.ts` uses `getAuth(req)` to enforce authentication, so make sure `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` are present locally and mock settings stay aligned in tests.
 - UX improvements: homepage remains publicly browsable, upload area auto-opens after sign-in, sign-out redirects to landing, and the new `frontend/pages/user-guide.tsx` provides a guided walkthrough for customers.
 - GitHub Actions security scanning now includes the re-enabled JavaScript/TypeScript CodeQL workflow; keep dependencies patched and address static analysis alerts promptly.
+- Advanced external signals now rely on `EXTERNAL_ADVANCED=1` (enables `/api/cron/external-advance`) and `EXTERNAL_LIVE_FETCH=1` (switches adapters from deterministic mocks to live vendor calls); cron requests require `CRON_SECRET` to match `X-Cron-Token`. Forecast tuning persists in `forecast_interval_tuning` and competitor metadata in `ext_competitors` (`postgres/migrations/007_external_advanced.sql`).

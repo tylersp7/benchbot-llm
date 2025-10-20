@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { authenticateApiRequest, type Role } from "@/lib/auth";
+import { requireAccess } from "@/lib/authz";
 import { queryJobs, type JobQueryOptions, type JobStatus } from "@/lib/db/job-ledger";
 
 const ADMIN_ROLES: Role[] = ["ADMIN", "OWNER"];
@@ -25,6 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let auth;
   try {
     auth = await authenticateApiRequest(req, ADMIN_ROLES);
+    await requireAccess(auth, "admin.jobs", "read");
   } catch (error) {
     const err = error as { status?: number; message?: string };
     return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });

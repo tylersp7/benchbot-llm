@@ -1,6 +1,7 @@
 // src/external/ahrefs.ts  
-import type { ContextPackInput, ExternalSignal, FetcherOpts } from './types';  
-import { scale01 } from './types';
+import type { ContextPackInput, ExternalSignal, FetcherOpts } from "./types";
+import { scale01 } from "./types";
+import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 
 /** MOCK: Replace with Ahrefs API (DR, traffic, keywords). */  
 async function mockAhrefs(domain?: string) {  
@@ -11,33 +12,81 @@ async function mockAhrefs(domain?: string) {
   };  
 }
 
-export async function fetchAhrefs(  
-  input: Pick<ContextPackInput, 'domain' | 'weekEnd'>,  
+export async function fetchAhrefs(
+  input: Pick<ContextPackInput, "domain" | "weekEnd">,
   _opts: FetcherOpts = {}
-): Promise<ExternalSignal[]> {  
-  const data = await mockAhrefs(input.domain);  
-  const out: ExternalSignal[] = [];
+): Promise<ExternalSignal[]> {
+  const liveConfig = resolveLiveConfig("ahrefs", _opts);
 
-  const dr = scale01(data.domainRating, 0, 100);  
-  out.push({  
-    source: 'ahrefs',  
-    metric: 'visibility',  
-    label: 'Domain visibility (Ahrefs DR)',  
-    value: dr.value01,  
-    ts: input.weekEnd,  
-    raw: { domainRating: data.domainRating, domain: input.domain },  
-    reliability: 'medium',  
-  });
+  const buildSignals = (domainRating: number, competitionIndex: number): ExternalSignal[] => {
+    const out: ExternalSignal[] = [];
 
-  out.push({  
-    source: 'ahrefs',  
-    metric: 'competitiveness',  
-    label: 'Competitive pressure (Ahrefs)',  
-    value: Math.max(0, Math.min(1, data.competitionIndex)),  
-    ts: input.weekEnd,  
-    raw: { competitionIndex: data.competitionIndex },  
-    reliability: 'medium',  
-  });
+    const dr = scale01(domainRating, 0, 100);
+    out.push({
+      source: "ahrefs",
+      metric: "visibility",
+      label: "Domain visibility (Ahrefs DR)",
+      value: dr.value01,
+      ts: input.weekEnd,
+      raw: { domainRating, domain: input.domain },
+      reliability: "medium",
+    });
 
-  return out;  
+    out.push({
+      source: "ahrefs",
+      metric: "competitiveness",
+      label: "Competitive pressure (Ahrefs)",
+      value: Math.max(0, Math.min(1, competitionIndex)),
+      ts: input.weekEnd,
+      raw: { competitionIndex },
+      reliability: "medium",
+    });
+
+    return out;
+  };
+
+  if (liveConfig.enabled && liveConfig.endpoint && liveConfig.fetchImpl) {
+    try {
+      const params = new URLSearchParams({
+        domain: input.domain ?? "",
+        weekEnd: input.weekEnd,
+      });
+
+      const response = await liveConfig.fetchImpl(
+        `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,
+        {
+          headers: {
+            Accept: "application/json",
+            ...(liveConfig.apiKey ? { Authorization: `Bearer ${liveConfig.apiKey}` } : {}),
+            ...(liveConfig.headers ?? {}),
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Ahrefs fetch failed (${response.status})`);
+      }
+
+      const payload = (await response.json()) as {
+        domainRating?: unknown;
+        competitionIndex?: unknown;
+      };
+
+      const domainRating = typeof payload.domainRating === "number" ? payload.domainRating : null;
+      const competitionIndex = typeof payload.competitionIndex === "number" ? payload.competitionIndex : null;
+
+      if (domainRating !== null && competitionIndex !== null) {
+        return buildSignals(domainRating, competitionIndex);
+      }
+
+      throw new Error("Ahrefs response missing expected fields");
+    } catch (error) {
+      reportLiveFallback("ahrefs", "fetch-failed", error);
+    }
+  } else if (liveConfig.requested) {
+    reportLiveFallback("ahrefs", liveConfig.reason ?? "not-configured");
+  }
+
+  const data = await mockAhrefs(input.domain);
+  return buildSignals(data.domainRating, data.competitionIndex);
 }

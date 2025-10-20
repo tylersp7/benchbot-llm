@@ -2,9 +2,14 @@ import { createMocks } from "node-mocks-http";
 import handler from "../../../../pages/api/admin/jobs";
 import { authenticateApiRequest } from "../../../../lib/auth";
 import { queryJobs } from "../../../../lib/db/job-ledger";
+import { requireAccess } from "../../../../lib/authz";
 
 jest.mock("../../../../lib/auth", () => ({
   authenticateApiRequest: jest.fn(),
+}));
+
+jest.mock("../../../../lib/authz", () => ({
+  requireAccess: jest.fn(),
 }));
 
 jest.mock("../../../../lib/db/job-ledger", () => ({
@@ -13,6 +18,7 @@ jest.mock("../../../../lib/db/job-ledger", () => ({
 
 const mockAuth = authenticateApiRequest as jest.Mock;
 const mockQueryJobs = queryJobs as jest.Mock;
+const mockRequireAccess = requireAccess as jest.Mock;
 
 const invoke = async (options: { method?: string; query?: Record<string, unknown> } = {}) => {
   const { req, res } = createMocks({
@@ -26,6 +32,7 @@ const invoke = async (options: { method?: string; query?: Record<string, unknown
 describe("/api/admin/jobs", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRequireAccess.mockResolvedValue(undefined);
   });
 
   it("rejects unsupported methods", async () => {
@@ -72,6 +79,11 @@ describe("/api/admin/jobs", () => {
       status: ["error", "success"],
       limit: 12,
     });
+    expect(mockRequireAccess).toHaveBeenCalledWith(
+      expect.objectContaining({ orgId: "org_123", role: "ADMIN" }),
+      "admin.jobs",
+      "read"
+    );
 
     expect(res._getStatusCode()).toBe(200);
     const payload = JSON.parse(res._getData());
@@ -81,5 +93,18 @@ describe("/api/admin/jobs", () => {
       status: "error",
       refId: "report:r1",
     });
+  });
+
+  it("returns 403 when policy denies access", async () => {
+    mockAuth.mockResolvedValue({
+      orgId: "org_123",
+      userId: "user_9",
+      role: "VIEWER",
+    });
+    mockRequireAccess.mockRejectedValueOnce({ status: 403, message: "Forbidden" });
+
+    const res = await invoke();
+    expect(res._getStatusCode()).toBe(403);
+    expect(JSON.parse(res._getData())).toEqual({ error: "Forbidden" });
   });
 });

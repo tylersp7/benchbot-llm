@@ -1,0 +1,133 @@
+import { subDays, formatISO, parseISO } from "date-fns";
+import type { ExternalSignal, FetcherOpts, SeriesPoint } from "../types";
+import { normalizeIndex } from "../types";
+import { reportLiveFallback } from "../live-config";
+
+const API_ENDPOINT = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article";
+const DEFAULT_PROJECT = "en.wikipedia";
+const MAX_POINTS = 56; // ~8 weeks daily
+
+const encodeTitle = (term: string): string =>
+  term
+    .trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^\w\-]/g, "_");
+
+const stubSeries = (term: string, weekEnd: string): SeriesPoint[] => {
+  const hash = Array.from(term + weekEnd).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const base = 50 + (hash % 40);
+  return Array.from({ length: MAX_POINTS }, (_, index) => {
+    const value =
+      base +
+      Math.sin((index + hash) / 5) * 15 +
+      Math.cos((index + hash / 2) / 7) * 8 +
+      ((hash + index * 13) % 10);
+    const day = subDays(parseISO(weekEnd), MAX_POINTS - index);
+    return {
+      ts: formatISO(day, { representation: "date" }),
+      value,
+    };
+  });
+};
+
+const fetchPageviews = async (
+  term: string,
+  weekEnd: string,
+  fetchImpl?: FetcherOpts["fetchImpl"]
+): Promise<SeriesPoint[]> => {
+  const fetchFn = fetchImpl ?? fetch;
+  try {
+    const end = formatISO(parseISO(weekEnd), { representation: "date" }).replace(/-/g, "");
+    const start = formatISO(subDays(parseISO(weekEnd), MAX_POINTS * 2), {
+      representation: "date",
+    }).replace(/-/g, "");
+    const url = `${API_ENDPOINT}/${encodeURIComponent(
+      DEFAULT_PROJECT
+    )}/all-access/all-agents/${encodeURIComponent(encodeTitle(term))}/daily/${start}/${end}`;
+    const response = await fetchFn(url);
+    if (!response.ok) {
+      throw new Error(`MediaWiki response ${response.status}`);
+    }
+    const payload = (await response.json()) as {
+      items?: Array<{ timestamp: string; views: number }>;
+    };
+    if (!payload.items || payload.items.length === 0) {
+      throw new Error("MediaWiki empty");
+    }
+    const points = payload.items.slice(-MAX_POINTS).map(item => ({
+      ts: `${item.timestamp.slice(0, 4)}-${item.timestamp.slice(4, 6)}-${item.timestamp.slice(6, 8)}`,
+      value: item.views,
+    }));
+    return points;
+  } catch (error) {
+    reportLiveFallback("wikipedia", "fetch-failed", error);
+    return stubSeries(term, weekEnd);
+  }
+};
+
+export interface WikipediaOptions extends FetcherOpts {
+  brandTerms: string[];
+  categoryTerms: string[];
+  weekEnd: string;
+}
+
+const buildSignal = (
+  series: SeriesPoint[],
+  label: string,
+  metric: "brand_interest" | "category_interest",
+  terms: string[],
+  weekEnd: string
+): ExternalSignal | null => {
+  if (!series.length) {
+    return null;
+  }
+  const normalized = normalizeIndex(series, 52);
+  return {
+    source: "wikipedia",
+    metric,
+    label,
+    value: normalized.value01,
+    changeWk: normalized.wow,
+    changeYr: normalized.yoy,
+    raw: { terms, window: normalized.window },
+    ts: weekEnd,
+    reliability: "medium",
+  };
+};
+
+export async function fetchWikipediaSignals(options: WikipediaOptions): Promise<ExternalSignal[]> {
+  const { brandTerms, categoryTerms, weekEnd, fetchImpl } = options;
+  const signals: ExternalSignal[] = [];
+
+  if (categoryTerms.length) {
+    const primaryTerm = categoryTerms[0];
+    const series = await fetchPageviews(primaryTerm, weekEnd, fetchImpl);
+    const signal = buildSignal(
+      series,
+      "Wikipedia Pageviews (category)",
+      "category_interest",
+      categoryTerms,
+      weekEnd
+    );
+    if (signal) {
+      signals.push(signal);
+    }
+  }
+
+  if (brandTerms.length) {
+    const primaryTerm = brandTerms[0];
+    const series = await fetchPageviews(primaryTerm, weekEnd, fetchImpl);
+    const signal = buildSignal(
+      series,
+      "Wikipedia Pageviews (brand)",
+      "brand_interest",
+      brandTerms,
+      weekEnd
+    );
+    if (signal) {
+      signals.push(signal);
+    }
+  }
+
+  return signals;
+}
