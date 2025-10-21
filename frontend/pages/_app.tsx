@@ -14,9 +14,32 @@
 import { useEffect } from "react";
 import Router from "next/router";
 import type { AppProps } from "next/app";
-import { ClerkProvider } from "@clerk/nextjs";
+import { ClerkProvider, useUser } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
+import { ensureTrackJS, syncTrackJSUser } from "@/lib/trackjs";
 import "@/styles/globals.css";
+
+
+const TrackJSInitializer = () => {
+  const { user } = useUser();
+
+  useEffect(() => {
+    ensureTrackJS();
+  }, []);
+
+  useEffect(() => {
+    syncTrackJSUser({
+      id: user?.id ?? null,
+      email: user?.primaryEmailAddress?.emailAddress ?? null,
+    });
+
+    return () => {
+      syncTrackJSUser(undefined);
+    };
+  }, [user?.id, user?.primaryEmailAddress?.emailAddress]);
+
+  return null;
+};
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   useEffect(() => {
@@ -66,6 +89,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
 
   return (
     <ClerkProvider {...pageProps}>
+      <TrackJSInitializer />
       <Component {...pageProps} />
       <Analytics />
     </ClerkProvider>
