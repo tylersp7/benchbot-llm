@@ -69,8 +69,10 @@ export const syncTrackJSUser = (user?: TrackJSUser) => {
     return;
   }
 
+  const userId = typeof user?.id === "string" ? user.id : "";
+
   TrackJS.configure({
-    userId: user?.id ?? undefined,
+    userId,
   });
 
   addMetadataIfPresent("userEmail", user?.email ?? undefined);

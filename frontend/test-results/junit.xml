@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="7" failures="4" errors="0" time="2.419">
-  <testsuite name="authz.requireAccess" errors="0" failures="4" skipped="0" timestamp="2025-10-21T04:40:51" time="1.315" tests="7">
-    <testcase classname="authz.requireAccess" name="grants access when policy allows" time="0.013">
+<testsuites name="jest tests" tests="7" failures="4" errors="0" time="3.429">
+  <testsuite name="authz.requireAccess" errors="0" failures="4" skipped="0" timestamp="2025-10-21T04:52:15" time="1.406" tests="7">
+    <testcase classname="authz.requireAccess" name="grants access when policy allows" time="0.007">
     </testcase>
-    <testcase classname="authz.requireAccess" name="denies access when policy denies" time="0.002">
+    <testcase classname="authz.requireAccess" name="denies access when policy denies" time="0.001">
       <failure>Error: expect(received).rejects.toEqual()
 
 Received promise resolved instead of rejected
@@ -25,7 +25,7 @@ Resolved to value: undefined
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="authz.requireAccess" name="falls back to default roles when no policy row exists" time="0.001">
+    <testcase classname="authz.requireAccess" name="falls back to default roles when no policy row exists" time="0">
     </testcase>
     <testcase classname="authz.requireAccess" name="honours custom fallback roles" time="0.001">
       <failure>Error: expect(received).resolves.toBeUndefined()
@@ -49,7 +49,7 @@ Rejected to value: [ForbiddenError: Forbidden]
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="authz.requireAccess" name="denies when no policy and role not allowed" time="0.01">
+    <testcase classname="authz.requireAccess" name="denies when no policy and role not allowed" time="0.009">
       <failure>Error: expect(received).rejects.toEqual(expected) // deep equality
 
 - Expected  - 4
@@ -77,7 +77,7 @@ Rejected to value: [ForbiddenError: Forbidden]
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="authz.logAudit" name="persists audit entry to database" time="0.002">
+    <testcase classname="authz.logAudit" name="persists audit entry to database" time="0.001">
     </testcase>
     <testcase classname="authz.logAudit" name="swallows errors in non-production environments" time="0.001">
       <failure>Error: expect(jest.fn()).toHaveBeenCalled()
