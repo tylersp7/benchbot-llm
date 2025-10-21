@@ -8,6 +8,8 @@ BenchBot is an AI-powered business intelligence tool that transforms CSV marketi
 - `AGENT_WORKFLOWS.md` — Agent collaboration playbooks aligned with existing automation
 - `ARCHITECTURE.md` — System design and components
 - `TESTING_GUIDE.md` - Comprehensive testing strategies
+- **`DEPLOYMENT.md`** — **Complete deployment guide for Vercel with database setup**
+- **`ENVIRONMENT_VARIABLES.md`** — **Reference for all 70+ environment variables**
 - `/user-guide` - A guide for end-users
 - **`frontend/API_ROUTES.md`** — **Quick reference for all 32 API endpoints**
 - **`frontend/public/openapi.yaml`** — **OpenAPI 3.0 specification for detailed schemas**

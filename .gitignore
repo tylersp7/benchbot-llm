@@ -359,3 +359,6 @@ frontend/coverage/
 # ================================
 # End BenchBot .gitignore
 # ================================
+
+# Sentry Config File
+.env.sentry-build-plugin

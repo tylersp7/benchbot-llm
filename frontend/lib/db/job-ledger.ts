@@ -1,6 +1,73 @@
+/**
+ * Job Ledger System for BenchBot
+ *
+ * REASONING:
+ * Provides comprehensive job tracking and status management for all background
+ * operations in the BenchBot system. Essential for monitoring ingestion jobs,
+ * forecast accuracy reconciliation, maintenance tasks, and report generation.
+ *
+ * DESIGN DECISIONS:
+ * - Org-scoped job isolation for multi-tenancy
+ * - Status transitions: queued → running → success/error
+ * - Error message capture for debugging
+ * - Payload storage for job context and results
+ * - Immutable creation timestamp + mutable update timestamp
+ *
+ * JOB TYPES:
+ * - ingest: CSV upload and data processing
+ * - forecast_accuracy: Forecast accuracy reconciliation
+ * - report_generation: Report creation jobs
+ * - maintenance: System maintenance tasks
+ *
+ * DATABASE SCHEMA:
+ * - id: UUID primary key
+ * - org_id: Organization identifier (foreign key)
+ * - kind: Job type classification
+ * - ref_id: Optional reference ID (e.g., report ID, upload ID)
+ * - status: Current job status (queued/running/success/error)
+ * - payload: JSON metadata and results
+ * - error_message: Error details for failed jobs
+ * - created_at: Job creation timestamp
+ * - updated_at: Last status update timestamp
+ *
+ * USAGE EXAMPLES:
+ * ```typescript
+ * // Create a new ingestion job
+ * const job = await createJob({
+ *   orgId: 'org_abc123',
+ *   kind: 'ingest',
+ *   refId: 'upload_xyz',
+ *   payload: { fileName: 'Q4_marketing.csv', rowCount: 1250 }
+ * });
+ *
+ * // Update job status on completion
+ * await updateJobStatus({
+ *   jobId: job.id,
+ *   orgId: 'org_abc123',
+ *   status: 'success',
+ *   payloadPatch: { processedRows: 1250, duration: 3200 }
+ * });
+ *
+ * // Query recent jobs
+ * const recentJobs = await listJobs('org_abc123', { kind: 'ingest', limit: 10 });
+ * ```
+ *
+ * PERFORMANCE NOTES:
+ * - Indexed on (org_id, created_at DESC) for fast recent job queries
+ * - Indexed on (org_id, kind, status) for filtered queries
+ * - Automatic cleanup of old jobs via maintenance tasks
+ */
+
 import { withPgClient } from "./client";
 import { ensureOrgRecord } from "./identity";
 
+/**
+ * Job status lifecycle states
+ * - queued: Job created but not yet started
+ * - running: Job currently executing
+ * - success: Job completed successfully
+ * - error: Job failed with error
+ */
 export type JobStatus = "queued" | "running" | "success" | "error";
 
 interface JobRow {
@@ -45,6 +112,26 @@ const mapJobRow = (row: JobRow): JobRecord => ({
   updatedAt: row.updated_at.toISOString(),
 });
 
+/**
+ * Create a new job in the ledger
+ *
+ * @param args - Job creation parameters
+ * @param args.orgId - Organization ID for multi-tenant isolation
+ * @param args.kind - Job type (ingest, forecast_accuracy, report_generation, maintenance)
+ * @param args.refId - Optional reference ID linking to related resource
+ * @param args.payload - Optional JSON metadata for job context
+ * @returns Promise resolving to created job record
+ *
+ * @throws {Error} If database connection fails or org creation fails
+ *
+ * @example
+ * const job = await createJob({
+ *   orgId: 'org_abc123',
+ *   kind: 'ingest',
+ *   refId: 'upload_xyz789',
+ *   payload: { fileName: 'Q4_data.csv', rowCount: 1500 }
+ * });
+ */
 export const createJob = async (args: {
   orgId: string;
   kind: string;
@@ -64,6 +151,27 @@ export const createJob = async (args: {
   });
 };
 
+/**
+ * Update the status of an existing job
+ *
+ * @param args - Job update parameters
+ * @param args.jobId - UUID of the job to update
+ * @param args.orgId - Organization ID (for security validation)
+ * @param args.status - New status (queued, running, success, error)
+ * @param args.errorMessage - Optional error message for failed jobs
+ * @param args.payloadPatch - Optional JSON patch to merge with existing payload
+ * @returns Promise resolving when update completes
+ *
+ * @throws {Error} If job not found or org mismatch
+ *
+ * @example
+ * await updateJobStatus({
+ *   jobId: 'job_123',
+ *   orgId: 'org_abc',
+ *   status: 'success',
+ *   payloadPatch: { processedRows: 1500, duration: 4200 }
+ * });
+ */
 export const updateJobStatus = async (args: {
   jobId: string;
   orgId: string;
@@ -90,6 +198,18 @@ export const updateJobStatus = async (args: {
   });
 };
 
+/**
+ * Retrieve a single job by its ID
+ *
+ * @param jobId - UUID of the job to retrieve
+ * @returns Promise resolving to job record or null if not found
+ *
+ * @example
+ * const job = await getJobById('job_123');
+ * if (job) {
+ *   console.log(`Job status: ${job.status}`);
+ * }
+ */
 export const getJobById = async (jobId: string): Promise<JobRecord | null> => {
   return withPgClient(async client => {
     const result = await client.query<JobRow>(
@@ -107,6 +227,29 @@ export const getJobById = async (jobId: string): Promise<JobRecord | null> => {
   });
 };
 
+/**
+ * Query jobs with filtering options
+ *
+ * @param orgId - Organization ID to scope query
+ * @param options - Optional query filters
+ * @param options.kind - Filter by job type
+ * @param options.status - Filter by status (single or array)
+ * @param options.limit - Maximum number of results (default: 50)
+ * @returns Promise resolving to array of matching job records
+ *
+ * @example
+ * // Get recent ingestion jobs
+ * const jobs = await queryJobs('org_abc', {
+ *   kind: 'ingest',
+ *   status: 'success',
+ *   limit: 10
+ * });
+ *
+ * // Get all failed jobs
+ * const failedJobs = await queryJobs('org_abc', {
+ *   status: 'error'
+ * });
+ */
 export const queryJobs = async (
   orgId: string,
   options: JobQueryOptions = {}
