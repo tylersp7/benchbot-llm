@@ -58,6 +58,7 @@
     "@clerk/nextjs": "^6.33.4",
     "@fontsource/noto-sans": "^5.0.16",
     "@playwright/test": "^1.56.0",
+    "@sentry/nextjs": "^10.20.0",
     "@types/dompurify": "^3.0.5",
     "@types/formidable": "^3.4.5",
     "@types/papaparse": "^5.3.14",

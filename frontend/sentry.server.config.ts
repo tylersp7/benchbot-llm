@@ -1,0 +1,23 @@
+import * as Sentry from "@sentry/nextjs";
+
+const clampRate = (value: string | undefined, fallback: number): number => {
+  const parsed = Number.parseFloat(value ?? "");
+  if (!Number.isFinite(parsed)) {
+    return fallback;
+  }
+  return Math.min(Math.max(parsed, 0), 1);
+};
+
+const pickRate = (key: string, fallback: number): number =>
+  clampRate(process.env[key], fallback);
+
+const dsn = process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN;
+
+Sentry.init({
+  dsn,
+  enabled: Boolean(dsn),
+  environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
+  tracesSampleRate: pickRate("SENTRY_TRACES_SAMPLE_RATE", 0.1),
+  profilesSampleRate: pickRate("SENTRY_PROFILES_SAMPLE_RATE", 0),
+  debug: process.env.SENTRY_DEBUG === "true",
+});
