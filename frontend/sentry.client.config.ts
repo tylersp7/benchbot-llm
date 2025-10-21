@@ -1,5 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
 
+declare global {
+  interface Window {
+    Sentry?: typeof Sentry;
+  }
+}
+
 const clampRate = (value: string | undefined, fallback: number): number => {
   const parsed = Number.parseFloat(value ?? "");
   if (!Number.isFinite(parsed)) {
@@ -22,6 +28,13 @@ const replaysOnErrorSampleRate = pickRate(
   1
 );
 
+if (!dsn && process.env.NODE_ENV !== "production") {
+  // eslint-disable-next-line no-console -- surfaced only for observability configuration feedback
+  console.warn(
+    "[observability] Sentry disabled – set NEXT_PUBLIC_SENTRY_DSN to enable."
+  );
+}
+
 const isReplayEnabled =
   replaysSessionSampleRate > 0 || replaysOnErrorSampleRate > 0;
 
@@ -43,3 +56,7 @@ Sentry.init({
     : [],
   tunnel: "/monitoring",
 });
+
+if (typeof window !== "undefined") {
+  window.Sentry = Sentry;
+}

@@ -5,6 +5,21 @@ type TrackJSUser = {
   email?: string | null;
 };
 
+declare global {
+  interface Window {
+    TrackJS?: typeof TrackJS;
+  }
+}
+
+const logMissingToken = () => {
+  if (process.env.NODE_ENV !== "production") {
+    // eslint-disable-next-line no-console -- surfaced only for observability configuration feedback
+    console.warn(
+      "[observability] TrackJS disabled – set NEXT_PUBLIC_TRACKJS_TOKEN to enable."
+    );
+  }
+};
+
 const addMetadataIfPresent = (key: string, value?: string | null) => {
   if (!TrackJS.isInstalled()) {
     return;
@@ -25,6 +40,7 @@ export const ensureTrackJS = (): boolean => {
   const token = process.env.NEXT_PUBLIC_TRACKJS_TOKEN;
 
   if (!token) {
+    logMissingToken();
     return false;
   }
 
@@ -35,6 +51,8 @@ export const ensureTrackJS = (): boolean => {
         process.env.NEXT_PUBLIC_TRACKJS_APPLICATION ?? "benchbot-frontend",
       version: process.env.NEXT_PUBLIC_APP_VERSION,
     });
+
+    window.TrackJS = TrackJS;
 
     addMetadataIfPresent(
       "environment",
