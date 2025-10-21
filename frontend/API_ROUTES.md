@@ -1,8 +1,82 @@
 # BenchBot API Routes Reference
 
+[![API Version](https://img.shields.io/badge/API-v2.0.0-blue.svg)](public/openapi.yaml)
+[![Endpoints](https://img.shields.io/badge/Endpoints-32-green.svg)](#table-of-contents)
+[![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-orange.svg)](public/openapi.yaml)
+[![Auth](https://img.shields.io/badge/Auth-Clerk-purple.svg)](#authentication-quick-reference)
+
 Quick reference guide for all 32 API endpoints. For detailed schemas and interactive testing, see [OpenAPI Specification](public/openapi.yaml) at `/api-docs`.
 
+---
+
+## Quick Start
+
+### 1. Get Your API Credentials
+
+**For Clerk Authentication** (most endpoints):
+```bash
+# Get your session token from Clerk
+# In browser: localStorage.getItem('__session')
+# Or use Clerk SDK: const token = await session.getToken()
+export CLERK_TOKEN="your_session_token_here"
+```
+
+**For Maintenance Endpoints**:
+```bash
+# Set in .env.local
+export MAINTENANCE_API_KEY="your_maintenance_key_here"
+```
+
+**For Cron Endpoints**:
+```bash
+# Vercel provides this automatically, or set custom secret
+export CRON_SECRET="your_cron_secret_here"
+```
+
+### 2. Test Your First Request
+
+```bash
+# Check system health (no auth required)
+curl http://localhost:3000/api/health
+
+# Generate a report (requires Clerk auth)
+curl -X POST http://localhost:3000/api/generate-report \
+  -H "Authorization: Bearer $CLERK_TOKEN" \
+  -F "file=@sample_data.csv" \
+  -F "client_name=Test Client" \
+  -F "enable_forecasting=true"
+```
+
+### 3. Common Workflows
+
+**Complete Report Generation Flow**:
+```bash
+# 1. Upload CSV → 2. Generate Report → 3. Export as PDF
+curl -X POST /api/generate-report \
+  -H "Authorization: Bearer $CLERK_TOKEN" \
+  -F "file=@data.csv" > report.json
+
+curl -X POST /api/generate-pdf-report \
+  -H "Authorization: Bearer $CLERK_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @report.json -o report.pdf
+```
+
+**Monitor Forecast Accuracy**:
+```bash
+# 1. Check recent accuracy → 2. Get detailed metrics
+curl "/api/accuracy/summary?metric=leads&window=8" \
+  -H "Authorization: Bearer $CLERK_TOKEN"
+
+curl "/api/forecast/accuracy?runId=run_abc123" \
+  -H "Authorization: Bearer $CLERK_TOKEN"
+```
+
+---
+
 ## Table of Contents
+- [Quick Start](#quick-start)
+- [Authentication Quick Reference](#authentication-quick-reference)
 - [Reports](#reports) (4 endpoints)
 - [Exports](#exports) (3 endpoints)
 - [Forecast Accuracy](#forecast-accuracy) (2 endpoints)
@@ -14,6 +88,69 @@ Quick reference guide for all 32 API endpoints. For detailed schemas and interac
 - [Health & Monitoring](#health--monitoring) (2 endpoints)
 - [Sample Data](#sample-data) (5 endpoints)
 - [Utilities](#utilities) (2 endpoints)
+- [Troubleshooting](#troubleshooting)
+
+---
+
+## Authentication Quick Reference
+
+### Role Hierarchy & Permissions
+
+| Role | View | Download | Create | Manage Members | Configure | Transfer Ownership |
+|------|------|----------|--------|----------------|-----------|-------------------|
+| **OWNER** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **ADMIN** | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **ANALYST** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **VIEWER** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **CLIENT** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### Endpoint Categories by Auth Type
+
+| Category | Auth Method | Required Role | Example Header |
+|----------|-------------|---------------|----------------|
+| **Reports, Exports** | Clerk | VIEWER+ | `Authorization: Bearer <clerk_token>` |
+| **Accuracy, Jobs** | Clerk | VIEWER+ | `Authorization: Bearer <clerk_token>` |
+| **Admin** | Clerk | ADMIN+ | `Authorization: Bearer <clerk_token>` |
+| **Maintenance** | API Key | N/A | `Authorization: Bearer <maintenance_key>` |
+| **Cron** | Cron Token | N/A | `x-vercel-cron: <cron_token>` |
+| **Health, Sample** | None | Public | No authentication required |
+
+### Getting Tokens
+
+**Clerk Session Token** (for most endpoints):
+```javascript
+// In browser with Clerk
+const token = await window.Clerk.session.getToken();
+
+// Using Clerk React hook
+import { useAuth } from '@clerk/nextjs';
+const { getToken } = useAuth();
+const token = await getToken();
+
+// Set as environment variable
+export CLERK_TOKEN="your_session_token_here"
+```
+
+**Maintenance API Key** (for maintenance endpoints):
+```bash
+# Set in .env.local
+MAINTENANCE_API_KEY="your_secure_random_key"
+
+# Use in requests
+curl -H "Authorization: Bearer $MAINTENANCE_API_KEY" \
+  http://localhost:3000/api/maintenance/refresh-metrics
+```
+
+**Cron Secret** (for cron endpoints):
+```bash
+# Vercel provides x-vercel-cron header automatically
+# Or set custom secret in .env.local
+CRON_SECRET="your_cron_secret"
+
+# Manual trigger (testing only)
+curl -H "x-vercel-cron: $CRON_SECRET" \
+  http://localhost:3000/api/cron/refresh-metrics
+```
 
 ---
 
@@ -35,11 +172,36 @@ Quick reference guide for all 32 API endpoints. For detailed schemas and interac
 
 **Example**:
 ```bash
-curl -X POST /api/generate-report \
+curl -X POST http://localhost:3000/api/generate-report \
+  -H "Authorization: Bearer $CLERK_TOKEN" \
   -F "file=@marketing_data.csv" \
   -F "client_name=Acme Corp" \
   -F "enable_forecasting=true" \
   -F "industry=ecommerce"
+```
+
+**Response Example**:
+```json
+{
+  "report_id": "rpt_abc123",
+  "client_name": "Acme Corp",
+  "created_at": "2025-10-20T12:00:00Z",
+  "high_level": [
+    {
+      "label": "Spend",
+      "current": 1234.56,
+      "previous": 1150.00,
+      "pct_change": 7.35,
+      "confidence": "high",
+      "trend_direction": "up"
+    }
+  ],
+  "interpretation": "Strong week-over-week performance with...",
+  "forecasting_data": {
+    "trend_projections": [...],
+    "industry_benchmarks": [...]
+  }
+}
 ```
 
 ---
@@ -631,6 +793,216 @@ Post-ingestion, data quality rules automatically detect issues:
 **Breaking Changes**: Version 2.0.0 introduced authentication and multi-tenancy. All endpoints now require Clerk authentication (except health, sample data, and public routes).
 
 **Migration Path**: Version 1.x endpoints are deprecated. Update clients to use Clerk authentication.
+
+---
+
+## Troubleshooting
+
+### Common Issues & Solutions
+
+#### 401 Unauthorized Error
+**Problem**: `{"error": "Unauthorized - Missing or invalid token"}`
+
+**Solutions**:
+```bash
+# 1. Verify your Clerk token is valid and not expired
+echo $CLERK_TOKEN  # Should not be empty
+
+# 2. Check token format (should be JWT)
+curl http://localhost:3000/api/health/db \
+  -H "Authorization: Bearer $CLERK_TOKEN" \
+  -v  # Verbose mode shows request headers
+
+# 3. Get fresh token from Clerk
+# In browser console:
+const session = await Clerk.session;
+const token = await session.getToken();
+console.log(token);
+
+# 4. Ensure you're using correct endpoint (local vs production)
+# Local: http://localhost:3000
+# Production: https://your-domain.vercel.app
+```
+
+#### 403 Forbidden Error
+**Problem**: `{"error": "Forbidden - Insufficient permissions"}`
+
+**Solutions**:
+```bash
+# 1. Check your role in the organization
+# VIEWER can view reports but CLIENT cannot download
+# Required roles:
+# - VIEWER+ for viewing reports
+# - ANALYST+ for creating reports
+# - ADMIN+ for admin operations
+
+# 2. Verify you belong to the correct organization
+# Multi-tenancy enforces org-scoped access
+
+# 3. Check permission requirements in docs above
+# Some endpoints require specific permissions (canDownload, canCreate, etc.)
+```
+
+#### 400 Bad Request - Invalid Metric
+**Problem**: `{"error": "Invalid metric. Must be one of: leads, conversions, spend"}`
+
+**Solution**:
+```bash
+# Use correct metric enum values
+curl "/api/accuracy/summary?metric=leads&window=8"  # ✅ Correct
+curl "/api/accuracy/summary?metric=Leads&window=8"  # ❌ Case-sensitive
+```
+
+#### 500 Internal Server Error
+**Problem**: `{"error": "Internal server error"}`
+
+**Debug Steps**:
+```bash
+# 1. Check system health
+curl http://localhost:3000/api/health
+curl http://localhost:3000/api/health/db
+
+# 2. Verify database connection
+# Check BENCHBOT_PG_CONNECTION_STRING in .env.local
+
+# 3. Check OpenAI API key
+# Verify OPENAI_API_KEY is valid and has credits
+
+# 4. Review server logs (Vercel dashboard or local console)
+npm run dev  # Watch for error output
+
+# 5. Try a simpler endpoint first
+curl http://localhost:3000/api/sample-report  # No auth required
+```
+
+#### Database Connection Errors
+**Problem**: Connection timeouts or pool exhaustion
+
+**Solutions**:
+```bash
+# 1. Check connection string format
+# postgres://user:password@host:5432/database
+
+# 2. Verify database is accessible
+psql $BENCHBOT_PG_CONNECTION_STRING -c "SELECT 1"
+
+# 3. Check pool configuration in .env.local
+BENCHBOT_PG_POOL_MAX=5
+BENCHBOT_PG_IDLE_TIMEOUT_MS=30000
+BENCHBOT_PG_STATEMENT_TIMEOUT_MS=5000
+
+# 4. Monitor pool stats
+curl http://localhost:3000/api/health/db
+# Look for: "waiting": 0 (no requests waiting for connections)
+```
+
+#### CORS Errors (Browser)
+**Problem**: CORS policy blocking requests from browser
+
+**Solutions**:
+```javascript
+// 1. Use proper headers in fetch request
+const response = await fetch('http://localhost:3000/api/generate-report', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${clerkToken}`,
+  },
+  body: formData,
+});
+
+// 2. Check if you're mixing http/https
+// Local dev: http://localhost:3000
+// Production: https://your-domain.vercel.app
+
+// 3. Verify API route allows your origin
+// Next.js API routes allow all origins by default in development
+```
+
+#### File Upload Issues
+**Problem**: CSV upload fails or returns validation errors
+
+**Solutions**:
+```bash
+# 1. Check file format (must be valid CSV)
+head -5 your_file.csv  # Preview first 5 lines
+
+# 2. Verify required columns exist
+# Required: date, spend, clicks, impressions (minimum)
+
+# 3. Check file size (max 10MB typically)
+ls -lh your_file.csv
+
+# 4. Use correct Content-Type
+curl -X POST http://localhost:3000/api/generate-report \
+  -H "Authorization: Bearer $CLERK_TOKEN" \
+  -F "file=@data.csv;type=text/csv" \
+  -F "client_name=Test"
+
+# 5. Test with sample data first
+curl http://localhost:3000/api/sample-report  # Get sample report
+```
+
+### Debug Mode
+
+Enable verbose output for debugging:
+
+```bash
+# 1. Set debug environment variables
+export DEBUG=true
+export NODE_ENV=development
+
+# 2. Run with verbose logging
+npm run dev
+
+# 3. Use curl with verbose flag
+curl -v http://localhost:3000/api/health
+
+# 4. Check browser Network tab (F12)
+# Inspect request headers, response status, and payload
+```
+
+### Performance Issues
+
+If requests are slow:
+
+```bash
+# 1. Check cache status
+# OpenAI responses: 30min TTL
+# Policy checks: 5min TTL
+# Reports: 5min TTL
+
+# 2. Monitor database performance
+curl http://localhost:3000/api/health/db
+# Look for high "waiting" count (connection pool exhaustion)
+
+# 3. Check external signals mode
+# EXTERNAL_MODE=live is slower than stub/cheap
+# Set to "stub" for development
+
+# 4. Review materialized views freshness
+# Last refreshed: Check via /api/health endpoint
+```
+
+### Getting Help
+
+If you're still stuck:
+
+1. **Check the logs**:
+   - Local: Console output from `npm run dev`
+   - Production: Vercel dashboard → Logs tab
+
+2. **Review documentation**:
+   - [ARCHITECTURE.md](ARCHITECTURE.md) - System design
+   - [AUTH_SETUP_GUIDE.md](AUTH_SETUP_GUIDE.md) - Authentication setup
+   - [openapi.yaml](public/openapi.yaml) - Detailed API schemas
+
+3. **Test with interactive docs**:
+   - Visit `/api-docs` (password-protected)
+   - Use Swagger UI for interactive testing
+
+4. **Report an issue**:
+   - [GitHub Issues](https://github.com/tylersp7/benchbot-llm/issues)
+   - Include: endpoint, request, response, error message, environment
 
 ---
 
