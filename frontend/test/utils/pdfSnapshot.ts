@@ -240,3 +240,77 @@ export async function renderToPng(pdfBuffer: Buffer, page: number = 1): Promise<
   // TODO: Implement with pdf-to-img or canvas-based rendering if perceptual diff is needed
   throw new Error('PDF to PNG rendering not yet implemented. Byte-level comparison is currently used.');
 }
+
+/**
+ * Alternative API for assertPdfSnapshot with options
+ *
+ * REASONING:
+ * Provides flexible API for PDF snapshot testing with custom fixtures directory.
+ * Compatible with different test organizational structures.
+ *
+ * @param pdfBuffer - Raw PDF buffer to test
+ * @param snapshotName - Name of snapshot (without .pdf extension)
+ * @param options - Configuration options
+ * @param options.fixturesDir - Custom fixtures directory (default: test/__fixtures__/pdf-snapshots)
+ * @param options.update - Force update snapshot (overrides UPDATE_SNAPSHOTS env var)
+ * @throws Error if PDF doesn't match snapshot and not in update mode
+ */
+export async function assertPdfSnapshot(
+  pdfBuffer: Buffer,
+  snapshotName: string,
+  options: {
+    fixturesDir?: string;
+    update?: boolean;
+  } = {}
+): Promise<void> {
+  const UPDATE_MODE = options.update ?? process.env.UPDATE_PDF_SNAPSHOT === 'true' ?? process.env.UPDATE_SNAPSHOTS === 'true';
+  const fixturesDir = options.fixturesDir ?? SNAPSHOT_DIR;
+
+  // Normalize PDF for deterministic comparison
+  const normalizedPdf = await normalizePdf(pdfBuffer);
+
+  if (UPDATE_MODE) {
+    // Update mode: Save as new golden snapshot
+    await fs.mkdir(fixturesDir, { recursive: true });
+    const snapshotPath = path.join(fixturesDir, `${snapshotName}.pdf`);
+    await fs.writeFile(snapshotPath, normalizedPdf);
+    console.log(`✓ Updated PDF snapshot: ${snapshotName}.pdf`);
+    return;
+  }
+
+  // Test mode: Compare with existing snapshot
+  const snapshotPath = path.join(fixturesDir, `${snapshotName}.pdf`);
+  let existingSnapshot: Buffer | null = null;
+
+  try {
+    existingSnapshot = await fs.readFile(snapshotPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      // Snapshot doesn't exist - create it
+      await fs.mkdir(fixturesDir, { recursive: true });
+      await fs.writeFile(snapshotPath, normalizedPdf);
+      throw new Error(
+        `PDF snapshot ${snapshotName}.pdf does not exist. ` +
+        `Created new snapshot at ${snapshotPath}. Please verify and commit it.`
+      );
+    }
+    throw error;
+  }
+
+  // Compare PDFs
+  const match = comparePdfs(normalizedPdf, existingSnapshot);
+
+  if (!match) {
+    // Save failed PDF for manual inspection
+    const failedPath = path.join(fixturesDir, `${snapshotName}.failed.pdf`);
+    await fs.writeFile(failedPath, normalizedPdf);
+
+    throw new Error(
+      `PDF snapshot mismatch for ${snapshotName}.pdf\n` +
+      `Expected: ${snapshotPath} (${existingSnapshot.length} bytes)\n` +
+      `Received: ${failedPath} (${normalizedPdf.length} bytes)\n` +
+      `\n` +
+      `To update snapshot, run: UPDATE_PDF_SNAPSHOT=true npm test`
+    );
+  }
+}
