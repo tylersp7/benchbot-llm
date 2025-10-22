@@ -1,44 +1,59 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import {
+  validateCronRequest,
+  createCronTimer,
+  validateCronMethod,
+} from "@/lib/cron-middleware";
 import { runForecastAccuracyJob } from "../maintenance/run-forecast-accuracy";
 
-const isCronRequest = (req: NextApiRequest) => req.headers["x-vercel-cron"] === "1";
-
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== "GET") {
+  // Validate HTTP method
+  if (!validateCronMethod(req)) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const maintenanceKey = process.env.MAINTENANCE_API_KEY;
-  const authHeader = req.headers.authorization;
-
-  if (!isCronRequest(req) && (!maintenanceKey || authHeader !== `Bearer ${maintenanceKey}`)) {
-    return res.status(401).json({ error: "Unauthorized" });
+  // Validate authorization
+  const auth = validateCronRequest(req);
+  if (!auth.authorized) {
+    return res.status(auth.status).json({ error: auth.error ?? "Unauthorized" });
   }
 
-  const startedAt = Date.now();
+  // Start timer for duration tracking
+  const timer = createCronTimer();
 
   try {
     const { jobId, result } = await runForecastAccuracyJob();
-    const durationMs = Date.now() - startedAt;
+    const duration = timer.getResult();
 
-    console.log(
+    // Log completion with structured JSON
+    timer.logComplete("forecast-accuracy", {
+      jobId,
+      processed: result?.processed ?? 0,
+      completed: result?.completed ?? 0,
+      skipped: result?.skipped ?? 0,
+    });
+
+    return res.status(200).json({
+      ok: true,
+      jobId,
+      processed: result?.processed ?? 0,
+      durationMs: duration.durationMs,
+      ...result,
+    });
+  } catch (error) {
+    console.error(
       JSON.stringify({
-        evt: "cron_run",
+        evt: "cron_error",
         kind: "forecast-accuracy",
-        jobId,
-        processed: result?.processed ?? 0,
-        completed: result?.completed ?? 0,
-        skipped: result?.skipped ?? 0,
-        duration_ms: durationMs,
+        error: error instanceof Error ? error.message : "Unknown error",
+        timestamp: new Date().toISOString(),
       })
     );
 
-    return res
-      .status(200)
-      .json({ ok: true, jobId, durationMs, processed: result?.processed ?? 0, ...result });
-  } catch (error) {
-    console.error("[BenchBot] Cron forecast accuracy failed", error);
-    return res.status(500).json({ error: "Failed to process forecast accuracy" });
+    return res.status(500).json({
+      ok: false,
+      error: "Failed to process forecast accuracy",
+    });
   }
 }
