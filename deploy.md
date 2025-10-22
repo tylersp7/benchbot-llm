@@ -1,4 +1,15 @@
-# BenchBot Production Deployment Guide
+# ⚠️ **DEPRECATED - DO NOT USE**
+
+**This file is obsolete and contains outdated instructions for the deleted Fly.io backend.**
+
+**👉 Use the current deployment guide:** [`DEPLOYMENT.md`](./DEPLOYMENT.md)
+
+---
+
+<details>
+<summary>📦 Archived Content (for historical reference only)</summary>
+
+# BenchBot Production Deployment Guide (OBSOLETE)
 
 ## 🚀 Quick Deployment Checklist
 
@@ -179,4 +190,4 @@ curl -X POST "https://your-backend.fly.dev/api/generate-report?format=json" \
 ✅ **API Documentation** - Interactive Swagger/OpenAPI docs  
 ✅ **Production Deployment** - Ready for Fly.io + Vercel deployment
 
-Your BenchBot system is now enterprise-ready! 🚀
+Your BenchBot system is now enterprise-ready! 🚀</details>

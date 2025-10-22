@@ -79,12 +79,14 @@ vercel --prod
 |-----------|-----------|---------|
 | **Platform** | Vercel | Serverless Next.js hosting |
 | **Frontend** | Next.js 14.2+ | React framework with SSR |
-| **API** | Next.js API Routes | 32 serverless endpoints |
+| **API** | Next.js API Routes | 33 serverless endpoints |
 | **Database** | PostgreSQL | Data persistence & analytics |
 | **Authentication** | Clerk | Multi-tenancy & RBAC |
 | **AI** | OpenAI GPT-4o-mini | Report generation |
 | **Caching** | LRU + IndexedDB | Multi-layer caching |
 | **Monitoring** | Vercel Analytics | Performance tracking |
+| **Error Tracking** | Sentry + TrackJS | Full-stack error monitoring |
+| **Observability** | Custom self-test API | Configuration verification |
 
 ### Migration History
 
@@ -441,10 +443,65 @@ curl https://your-domain.vercel.app/api/health/db
 2. Enable Web Analytics (free)
 3. View real-time metrics in dashboard
 
-**External Monitoring** (Optional):
-- Set up Sentry for error tracking
+**Sentry Error Tracking** (Recommended for Production):
+1. Create account at [sentry.io](https://sentry.io)
+2. Create new Next.js project
+3. Add environment variables to Vercel:
+   ```bash
+   # Client-side Sentry
+   NEXT_PUBLIC_SENTRY_DSN=https://...@sentry.io/...
+   NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=0.1          # 10% performance tracing
+   NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0.0 # 0% general session replay
+   NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=1.0 # 100% error replay
+
+   # Server-side Sentry
+   SENTRY_DSN=https://...@sentry.io/...
+   SENTRY_PROFILES_SAMPLE_RATE=0.0
+   SENTRY_AUTH_TOKEN=...  # For source map uploads
+   ```
+4. Features:
+   - Full-stack error tracking (client + server)
+   - Session replay for error reproduction
+   - Performance monitoring with distributed tracing
+   - Automatic breadcrumb capture
+   - User context from Clerk integration
+
+**TrackJS Client Monitoring** (Optional):
+1. Create account at [trackjs.com](https://trackjs.com)
+2. Add environment variables:
+   ```bash
+   NEXT_PUBLIC_TRACKJS_TOKEN=...
+   NEXT_PUBLIC_TRACKJS_APPLICATION=benchbot-frontend
+   ```
+3. Features:
+   - Browser error tracking
+   - User session telemetry
+   - Network request monitoring
+   - Clerk user context integration
+
+**Observability Self-Test**:
+```bash
+# Test Sentry and TrackJS configuration
+GET /api/observability/self-test?send=1
+Header: x-observability-token: $OBSERVABILITY_SELF_TEST_TOKEN
+
+Response:
+{
+  "sentry": {
+    "configured": true,
+    "attempted": true,
+    "eventId": "abc123..."
+  },
+  "trackjs": {
+    "configured": true
+  }
+}
+```
+
+**Uptime Monitoring** (Optional):
 - Configure uptime monitoring (UptimeRobot, Better Uptime)
 - Add custom alerts for critical endpoints
+- Monitor /api/health and /api/health/db
 
 ---
 
@@ -500,12 +557,34 @@ Response:
 
 ### Error Monitoring
 
-**Vercel Logs**:
+**Sentry Dashboard** (Recommended):
+1. View errors: sentry.io → Projects → benchbot-frontend
+2. Key features:
+   - Real-time error notifications
+   - Stack traces with source maps
+   - User context and breadcrumbs
+   - Performance metrics and tracing
+   - Session replay for error reproduction
+3. Alerts:
+   - Configure Slack/email notifications
+   - Set error thresholds per endpoint
+   - Monitor error trends
+
+**TrackJS Dashboard** (Optional):
+1. View client errors: trackjs.com → Applications → benchbot-frontend
+2. Key features:
+   - Browser error tracking
+   - User session telemetry
+   - Network request monitoring
+   - Console logs and breadcrumbs
+
+**Vercel Logs** (Built-in):
 1. Go to Vercel Dashboard → Project → Logs
 2. Filter by:
    - Error level (4xx, 5xx)
    - Function (specific API route)
    - Time range
+3. Limitations: No session replay, limited retention
 
 **Common Error Patterns**:
 ```bash
@@ -513,6 +592,19 @@ Response:
 # 403 Forbidden - Check user role/permissions
 # 500 Internal Server Error - Check database connection
 # Connection timeout - Check pool configuration
+```
+
+**Observability Health Check**:
+```bash
+# Verify error monitoring is configured correctly
+curl -X GET https://your-domain.vercel.app/api/observability/self-test?send=1 \
+  -H "x-observability-token: $OBSERVABILITY_SELF_TEST_TOKEN"
+
+# Expected response includes Sentry eventId if configured
+{
+  "sentry": {"configured": true, "attempted": true, "eventId": "..."},
+  "trackjs": {"configured": true}
+}
 ```
 
 ### Scheduled Job Monitoring

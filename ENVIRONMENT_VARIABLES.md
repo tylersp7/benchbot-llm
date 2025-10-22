@@ -12,11 +12,12 @@ Complete reference for all environment variables used in BenchBot. Variables are
 6. [Email Integration (OPTIONAL)](#email-integration-optional)
 7. [Payment Integration (OPTIONAL)](#payment-integration-optional)
 8. [Deployment & Platform (AUTO-INJECTED)](#deployment--platform-auto-injected)
-9. [Logging & Monitoring (OPTIONAL)](#logging--monitoring-optional)
-10. [Development & Testing (DEVELOPMENT ONLY)](#development--testing-development-only)
-11. [Feature Flags (OPTIONAL)](#feature-flags-optional)
-12. [Performance Tuning (OPTIONAL)](#performance-tuning-optional)
-13. [Future Features (NOT YET IMPLEMENTED)](#future-features-not-yet-implemented)
+9. [Observability & Error Monitoring (RECOMMENDED)](#observability--error-monitoring)
+10. [Logging & Monitoring (OPTIONAL)](#logging--monitoring-optional)
+11. [Development & Testing (DEVELOPMENT ONLY)](#development--testing-development-only)
+12. [Feature Flags (OPTIONAL)](#feature-flags-optional)
+13. [Performance Tuning (OPTIONAL)](#performance-tuning-optional)
+14. [Future Features (NOT YET IMPLEMENTED)](#future-features-not-yet-implemented)
 
 ---
 
@@ -718,16 +719,127 @@ These variables are documented but not yet actively used. Reserved for future de
 - **Example**: `benchbot-reports`
 - **Status**: Not yet implemented
 
-### Monitoring Services (Future)
+### Observability & Error Monitoring
+
+#### `NEXT_PUBLIC_SENTRY_DSN`
+- **Type**: String (DSN URL)
+- **Required**: ✅ Recommended for production
+- **Default**: None
+- **Security**: ✅ Safe for client exposure (uses `NEXT_PUBLIC_` prefix)
+- **Description**: Sentry client-side Data Source Name for browser error tracking
+- **Example**: `https://abc123@o123456.ingest.sentry.io/7890123`
+- **Get Your Key**: https://sentry.io → Create Project → Client Keys
+- **Used In**:
+  - `sentry.client.config.ts` - Client-side Sentry initialization
+  - `pages/_error.tsx` - Custom error page with Sentry capture
+- **Status**: ✅ **Implemented (Session 16)**
 
 #### `SENTRY_DSN`
 - **Type**: String (DSN URL)
-- **Required**: ❌ No (future feature)
+- **Required**: ✅ Recommended for production
 - **Default**: None
-- **Security**: ✅ Safe for client exposure
-- **Description**: Sentry Data Source Name for error tracking
+- **Security**: 🔒 Server-side only (no `NEXT_PUBLIC_` prefix)
+- **Description**: Sentry server-side Data Source Name for API error tracking
 - **Example**: `https://abc123@o123456.ingest.sentry.io/7890123`
-- **Status**: Not yet implemented
+- **Get Your Key**: https://sentry.io → Create Project → Client Keys
+- **Used In**:
+  - `sentry.server.config.ts` - Server-side Sentry initialization
+  - All API routes - Automatic error capture
+- **Status**: ✅ **Implemented (Session 16)**
+
+#### `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE`
+- **Type**: Number (0.0 - 1.0)
+- **Required**: ❌ No
+- **Default**: `0.1` (10% of transactions)
+- **Security**: ✅ Safe for client exposure
+- **Description**: Percentage of performance transactions to trace
+- **Example**: `0.1` (10%), `0.5` (50%), `1.0` (100%)
+- **Impact**: Higher values = more detailed performance data but increased Sentry quota usage
+- **Recommendation**: Production: 0.1 (10%), Development: 1.0 (100%)
+- **Status**: ✅ **Implemented (Session 16)**
+
+#### `NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE`
+- **Type**: Number (0.0 - 1.0)
+- **Required**: ❌ No
+- **Default**: `0.0` (disabled)
+- **Security**: ✅ Safe for client exposure
+- **Description**: Percentage of normal sessions to record for session replay
+- **Example**: `0.0` (disabled), `0.1` (10%), `1.0` (100%)
+- **Impact**: Session replays include user interactions but automatically mask PII
+- **Recommendation**: Production: 0.0 (disabled to save quota), Development: 0.1 (10%)
+- **Status**: ✅ **Implemented (Session 16)**
+
+#### `NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE`
+- **Type**: Number (0.0 - 1.0)
+- **Required**: ❌ No
+- **Default**: `1.0` (100% of error sessions)
+- **Security**: ✅ Safe for client exposure
+- **Description**: Percentage of error sessions to record for replay
+- **Example**: `1.0` (100% - recommended), `0.5` (50%)
+- **Impact**: Captures user session when errors occur for debugging
+- **Recommendation**: Production: 1.0 (100% - critical for debugging)
+- **Status**: ✅ **Implemented (Session 16)**
+
+#### `SENTRY_PROFILES_SAMPLE_RATE`
+- **Type**: Number (0.0 - 1.0)
+- **Required**: ❌ No
+- **Default**: `0.0` (disabled)
+- **Security**: 🔒 Server-side only
+- **Description**: Percentage of server transactions to profile
+- **Example**: `0.0` (disabled), `0.1` (10%)
+- **Impact**: Server profiling for performance optimization
+- **Recommendation**: Production: 0.0 (disabled - high overhead)
+- **Status**: ✅ **Implemented (Session 16)**
+
+#### `SENTRY_AUTH_TOKEN`
+- **Type**: String (Auth Token)
+- **Required**: ❌ No (required for source map uploads)
+- **Default**: None
+- **Security**: 🔒 **NEVER commit or expose** - Server-side only
+- **Description**: Sentry authentication token for uploading source maps
+- **Example**: `sntrys_abc123...`
+- **Get Your Token**: https://sentry.io → Settings → Auth Tokens → Create New Token
+- **Used In**: Build process for source map uploads
+- **Permissions**: `project:releases` and `project:write`
+- **Status**: ✅ **Implemented (Session 16)**
+
+#### `NEXT_PUBLIC_TRACKJS_TOKEN`
+- **Type**: String (Application Token)
+- **Required**: ❌ No (optional for additional client monitoring)
+- **Default**: None
+- **Security**: ✅ Safe for client exposure (uses `NEXT_PUBLIC_` prefix)
+- **Description**: TrackJS application token for browser error tracking
+- **Example**: `abc123def456...`
+- **Get Your Token**: https://trackjs.com → Applications → Settings
+- **Used In**:
+  - `lib/trackjs.ts` - TrackJS initialization with Clerk integration
+  - Client-side error boundary
+- **Features**: Browser telemetry, network monitoring, user session tracking
+- **Status**: ✅ **Implemented (Session 16)**
+
+#### `NEXT_PUBLIC_TRACKJS_APPLICATION`
+- **Type**: String (Application Name)
+- **Required**: ❌ No
+- **Default**: `benchbot-frontend`
+- **Security**: ✅ Safe for client exposure
+- **Description**: TrackJS application identifier
+- **Example**: `benchbot-frontend`
+- **Used In**: `lib/trackjs.ts` - TrackJS configuration
+- **Status**: ✅ **Implemented (Session 16)**
+
+#### `OBSERVABILITY_SELF_TEST_TOKEN`
+- **Type**: String (Random Secret)
+- **Required**: ❌ No (recommended for production)
+- **Default**: None
+- **Security**: 🔒 Server-side only
+- **Description**: Authentication token for observability self-test endpoint
+- **Example**: `$(openssl rand -hex 32)`
+- **Generate**: `openssl rand -hex 32`
+- **Used In**: `pages/api/observability/self-test.ts`
+- **Purpose**: Verify Sentry and TrackJS configuration without exposing internals
+- **Status**: ✅ **Implemented (Session 16)**
+
+### Monitoring Services (Future)
 
 #### `NEXT_PUBLIC_GOOGLE_ANALYTICS_ID`
 - **Type**: String (GA Measurement ID)
@@ -783,6 +895,7 @@ npm run dev    # Start development server
 
 ## Production Deployment Checklist
 
+### Required Variables
 - [ ] **OPENAI_API_KEY** configured in Vercel
 - [ ] **CLERK_SECRET_KEY** configured in Vercel (NEVER commit to git)
 - [ ] **NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY** configured in Vercel
@@ -791,6 +904,17 @@ npm run dev    # Start development server
 - [ ] **CRON_SECRET** configured in Vercel (auto-set by Vercel Cron)
 - [ ] **SWAGGER_UI_PASSWORD** configured in Vercel (strong password)
 - [ ] **VALID_API_KEYS** configured in Vercel (production keys only)
+
+### Observability (Highly Recommended)
+- [ ] **NEXT_PUBLIC_SENTRY_DSN** configured for client-side error tracking
+- [ ] **SENTRY_DSN** configured for server-side error tracking
+- [ ] **SENTRY_AUTH_TOKEN** configured for source map uploads
+- [ ] **NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE** set to `0.1` (10%)
+- [ ] **NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE** set to `1.0` (100%)
+- [ ] **NEXT_PUBLIC_TRACKJS_TOKEN** configured (optional)
+- [ ] **OBSERVABILITY_SELF_TEST_TOKEN** configured with `openssl rand -hex 32`
+
+### Security Verification
 - [ ] All `NEXT_PUBLIC_` variables verified as safe for client exposure
 - [ ] No sensitive keys use `NEXT_PUBLIC_` prefix
 - [ ] `.env.local` added to `.gitignore` (NEVER commit)

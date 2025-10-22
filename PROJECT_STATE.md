@@ -1,5 +1,5 @@
 # BenchBot Project State Snapshot
-**Last Updated**: 2025-01-13
+**Last Updated**: 2025-10-21
 **Purpose**: Complete project state for context in future sessions
 
 ## 🎯 Current System Capabilities
@@ -13,17 +13,23 @@
 - ✅ Industry benchmarking against 5 major sectors (ecommerce, real_estate, saas, b2b_services, general)
 - ✅ Strategic "what to do next" recommendations with confidence indicators
 - ✅ Creates professional PDF reports with enhanced layout and forecasting
-- ✅ **NEW: Professional Excel (XLSX) export with multi-sheet workbooks**
+- ✅ Professional Excel (XLSX) export with multi-sheet workbooks
 - ✅ Enhanced CSV export with 6 forecasting sections
-- ✅ **NEW: Sample report generation for demonstrations**
+- ✅ Sample report generation for demonstrations
 - ✅ Provides multiple output formats (PDF, CSV, Excel, JSON)
 - ✅ Multi-layer caching (LRU + IndexedDB) for 70% API cost reduction
 - ✅ Handles errors gracefully with user-friendly messages
 - ✅ Comprehensive confidence scoring and diagnostics system
-- ✅ **NEW: Unified single-page application experience**
+- ✅ Unified single-page application experience
 - ✅ Winsorization and anomaly detection for data quality
-- ✅ **NEW: Data reliability warnings system with 8 warning codes**
-- ✅ **NEW: Comprehensive test coverage for reliability features (50+ tests)**
+- ✅ Data reliability warnings system with 8 warning codes
+- ✅ Comprehensive test coverage for reliability features (50+ tests)
+- ✅ **NEW: Full-stack error monitoring with Sentry integration**
+- ✅ **NEW: Client-side error tracking with TrackJS**
+- ✅ **NEW: Session replay capabilities with privacy controls**
+- ✅ **NEW: Performance monitoring and tracing**
+- ✅ **NEW: User context tracking integrated with Clerk**
+- ✅ **NEW: Observability self-test endpoint**
 
 ### What BenchBot Doesn't Do Yet
 - ❌ Real-time data streaming
@@ -75,8 +81,11 @@ formidable@^3.5.1       ✅ File upload handling in API routes
 
 recharts                ✅ Interactive charts (client-side)
 jspdf@^2.5.1            ✅ PDF generation (client-side)
-exceljs@^4.4.0          ✅ Excel workbook generation (NEW)
+exceljs@^4.4.0          ✅ Excel workbook generation
 react-markdown@^8.0.7   ✅ Markdown rendering
+
+@sentry/nextjs@^8.46.0  ✅ Full-stack error tracking (NEW)
+trackjs@^3.17.0         ✅ Client-side error monitoring (NEW)
 
 jest + @testing-library ✅ Comprehensive test coverage
 eslint + prettier       ✅ Code quality tools
@@ -134,9 +143,74 @@ html2canvas             ❌ Removed (1.4MB bundle reduction)
 - **Permanent Fix**: Consider mobile-optimized PDF template
 - **Severity**: Low (target audience uses desktop)
 
+## 🔭 Observability & Monitoring
+
+### Sentry Integration (Full-Stack Error Tracking)
+- **Client-Side**: Session replay, user tracking, breadcrumbs
+- **Server-Side**: Error capture, performance profiling, distributed tracing
+- **Features**:
+  - Session replay with privacy controls (mask text/media)
+  - Source map upload for readable stack traces
+  - Custom error page integration (`_error.tsx`)
+  - Configurable sample rates for cost control
+  - Integration with Clerk user context
+- **Configuration**:
+  - `NEXT_PUBLIC_SENTRY_DSN` - Client DSN
+  - `SENTRY_DSN` - Server DSN (fallback)
+  - Sample rate environment variables for traces/replays/profiles
+- **Free Tier**: 5,000 errors/month + 50 replays/month
+
+### TrackJS Integration (Client-Side Monitoring)
+- **Features**:
+  - Client-side JavaScript error tracking
+  - User session tracking with Clerk integration
+  - Custom metadata (environment, build time, user email)
+  - Global window access for console testing
+  - Graceful degradation when not configured
+- **Configuration**:
+  - `NEXT_PUBLIC_TRACKJS_TOKEN` - TrackJS application token
+  - `NEXT_PUBLIC_TRACKJS_APPLICATION` - Application name
+- **Integration**: Initialized in `_app.tsx` with user sync on auth changes
+
+### Observability Self-Test
+- **Endpoint**: `/api/observability/self-test`
+- **Features**:
+  - Reports Sentry and TrackJS configuration status
+  - Triggers test Sentry events (POST or `?send=1`)
+  - Returns event IDs for verification
+  - Optional token authentication
+- **Usage**:
+  ```bash
+  # Check configuration
+  curl /api/observability/self-test
+
+  # Send test event
+  curl -X POST /api/observability/self-test
+
+  # Test TrackJS (browser console)
+  window.TrackJS?.track('Test message')
+  ```
+
+### Privacy & Security
+- ✅ Session replay masks all text and media (PII protection)
+- ✅ Configurable sample rates for cost control
+- ✅ Source maps server-side only (not exposed to client)
+- ✅ User context properly anonymized in production
+- ✅ Optional authentication for self-test endpoint
+
 ## 🔄 Recent Changes Summary
 
-### Latest Session (2025-01-13)
+### Latest Session (2025-10-21)
+1. **Added**: Sentry full-stack error monitoring
+2. **Added**: TrackJS client-side error tracking
+3. **Added**: Session replay with privacy controls
+4. **Added**: Observability self-test endpoint
+5. **Fixed**: TrackJS user ID handling
+6. **Updated**: next.config.js with Sentry webpack plugin
+7. **Updated**: _app.tsx with TrackJS initialization
+8. **Created**: Custom error page with Sentry integration
+
+### Previous Session (2025-01-13)
 1. **Added**: Comprehensive test suite for data reliability features
 2. **Created**: 3 test files with 50+ test cases covering all 8 warning codes
 3. **Tested**: `assessReliability` function with all warning scenarios
@@ -293,6 +367,25 @@ OPENAI_API_KEY=sk-...                    # OpenAI API key for report generation
 # API Security (REQUIRED for external API access)
 VALID_API_KEYS=key1,key2,key3            # Comma-separated valid API keys
 
+# Observability - Sentry (OPTIONAL)
+NEXT_PUBLIC_SENTRY_DSN=https://...@sentry.io/...              # Client-side Sentry DSN
+SENTRY_DSN=https://...@sentry.io/...                          # Server-side Sentry DSN
+NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=0.1                     # Performance trace sampling (10%)
+NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0.0            # Session replay sampling (0%)
+NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=1.0           # Error replay sampling (100%)
+SENTRY_PROFILES_SAMPLE_RATE=0.0                               # Server profiling sampling (0%)
+SENTRY_AUTH_TOKEN=...                                         # Source map upload token
+
+# Observability - TrackJS (OPTIONAL)
+NEXT_PUBLIC_TRACKJS_TOKEN=...                                 # TrackJS application token
+NEXT_PUBLIC_TRACKJS_APPLICATION=benchbot-frontend             # TrackJS application name
+NEXT_PUBLIC_APP_VERSION=1.0.0                                 # Application version
+NEXT_PUBLIC_BUILD_TIME=2025-10-21T12:00:00Z                   # Build timestamp
+NEXT_PUBLIC_ENVIRONMENT=production                            # Environment label
+
+# Observability - Self-Test (OPTIONAL)
+OBSERVABILITY_SELF_TEST_TOKEN=secure-random-token             # Self-test authentication
+
 # Email Integration (OPTIONAL)
 RESEND_API_KEY=re_...                    # Resend API key for email functionality
 AGENCY_EMAIL=your-email@example.com      # Agency email for report copies
@@ -349,11 +442,17 @@ When you return to this project, start by:
 - `frontend/lib/csv-export.ts`: CSV export with forecasting sections
 - `frontend/lib/pdf-layout.ts`: PDF layout and formatting helpers
 - `frontend/lib/report-dto.ts`: Report DTOs and `adaptReportToV2` function
+- `frontend/lib/trackjs.ts`: **NEW** - TrackJS error tracking integration
+- `frontend/sentry.client.config.ts`: **NEW** - Sentry client configuration
+- `frontend/sentry.server.config.ts`: **NEW** - Sentry server configuration
+- `frontend/pages/_error.tsx`: **NEW** - Custom error page with Sentry
+- `frontend/pages/api/observability/self-test.ts`: **NEW** - Observability testing endpoint
 - `frontend/__tests__/reliability.test.ts`: Reliability feature tests (500+ lines)
 - `frontend/__tests__/report-dto.test.ts`: DTO adaptation tests (400+ lines)
 - `frontend/__tests__/csv-export.test.ts`: CSV export tests (450+ lines)
 - `CLAUDE.md`: Development workflow and architecture guidelines
 - `SESSION_SUMMARY.md`: Recent changes and accomplishments
+- `PROJECT_STATE.md`: Complete project state snapshot
 
 ### Active Decisions Needing Review
 1. **Chart timeout**: Currently 5 seconds - is this sufficient?

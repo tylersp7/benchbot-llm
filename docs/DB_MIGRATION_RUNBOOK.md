@@ -1,6 +1,10 @@
 # BenchBot Database Migration Runbook
 
-Operational guide for applying the latest Postgres changes (migrations `006`–`008`) and backfilling authorization policies.
+Operational guide for applying the latest Postgres changes (migrations `006`–`011`) and backfilling authorization policies.
+
+**📚 For first-time database setup, see [DATABASE_SETUP.md](./DATABASE_SETUP.md)**
+
+This runbook focuses on applying incremental migrations to existing databases. For initial setup, connection troubleshooting, schema overview, and performance tuning, refer to the comprehensive DATABASE_SETUP.md guide.
 
 ---
 

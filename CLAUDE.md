@@ -182,6 +182,7 @@ git push                 # Triggers Vercel auto-deployment
 - `pages/api/cron/external-advance.ts` - **NEW**: External signals ingestion cron
 - `pages/api/cron/refresh-metrics.ts` - Materialized view refresh cron
 - `pages/api/cron/health.ts` - **NEW**: Cron job health check
+- `pages/api/observability/self-test.ts` - **NEW**: Observability configuration testing
 
 #### Components (Client-Side)
 - MetricTable, DataWarnings, SpendChangeAnalysis, ClientCharts
@@ -203,6 +204,10 @@ git push                 # Triggers Vercel auto-deployment
 - `lib/external/mode.ts` - **NEW**: External signals mode resolution
 - `lib/external/buildContextPack.ts` - External signals aggregation
 - `lib/external/cheap/*` - **NEW**: Free data source adapters (Wikipedia, GDELT)
+- `lib/trackjs.ts` - **NEW**: TrackJS error tracking integration with Clerk
+- `sentry.client.config.ts` - **NEW**: Sentry client-side configuration
+- `sentry.server.config.ts` - **NEW**: Sentry server-side configuration
+- `pages/_error.tsx` - **NEW**: Custom error page with Sentry capture
 
 ### Core Data Models (TypeScript Interfaces)
 Defined in `frontend/pages/api/generate-report.ts` and `frontend/lib/report-dto.ts`:
@@ -304,6 +309,19 @@ SIMILARWEB_API_KEY=...
 # Cron Job Authentication (REQUIRED for scheduled jobs)
 X_CRON_TOKEN=secure-cron-token  # Vercel cron authentication
 
+# Observability & Error Monitoring (OPTIONAL - recommended for production)
+NEXT_PUBLIC_SENTRY_DSN=https://...@sentry.io/...              # Client-side Sentry DSN
+SENTRY_DSN=https://...@sentry.io/...                          # Server-side Sentry DSN
+NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=0.1                     # Performance tracing (10%)
+NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0.0            # Session replay (0%)
+NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=1.0           # Error replay (100%)
+SENTRY_PROFILES_SAMPLE_RATE=0.0                               # Server profiling (0%)
+SENTRY_AUTH_TOKEN=...                                         # Source map upload token
+
+NEXT_PUBLIC_TRACKJS_TOKEN=...                                 # TrackJS error tracking
+NEXT_PUBLIC_TRACKJS_APPLICATION=benchbot-frontend             # TrackJS app name
+OBSERVABILITY_SELF_TEST_TOKEN=secure-random-token             # Self-test endpoint auth
+
 # Optional
 RESEND_API_KEY=re_...
 AGENCY_EMAIL=your-email@example.com
@@ -319,6 +337,8 @@ NEXT_PUBLIC_STRIPE_PAYMENT_LINK=https://buy.stripe.com/...
 - `papaparse@^5.4.1` - CSV parsing
 - `jspdf@^2.5.1`, `exceljs@^4.4.0` - Export generation
 - `recharts` - Interactive charts
+- `@sentry/nextjs@^8.46.0` - **NEW**: Full-stack error tracking and performance monitoring
+- `trackjs@^3.17.0` - **NEW**: Client-side error monitoring with user tracking
 - `jest`, `@testing-library/react` - Testing
 - **Removed**: html2canvas (1.4MB saved), FastAPI, pandas, matplotlib (backend eliminated)
 

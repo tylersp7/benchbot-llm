@@ -1,91 +1,57 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="7" failures="4" errors="0" time="3.429">
-  <testsuite name="authz.requireAccess" errors="0" failures="4" skipped="0" timestamp="2025-10-21T04:52:15" time="1.406" tests="7">
-    <testcase classname="authz.requireAccess" name="grants access when policy allows" time="0.007">
+<testsuites name="jest tests" tests="26" failures="0" errors="0" time="3.011">
+  <testsuite name="authz.requireAccess" errors="0" failures="0" skipped="0" timestamp="2025-10-22T06:01:34" time="2.029" tests="26">
+    <testcase classname="authz.requireAccess" name="grants access when policy allows" time="0.01">
     </testcase>
-    <testcase classname="authz.requireAccess" name="denies access when policy denies" time="0.001">
-      <failure>Error: expect(received).rejects.toEqual()
-
-Received promise resolved instead of rejected
-Resolved to value: undefined
-    at expect (/home/sparkstyler/dev/benchbot/frontend/node_modules/expect/build/index.js:113:15)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/authz.test.ts:47:11)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:70:21)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
+    <testcase classname="authz.requireAccess" name="denies access when policy denies" time="0.012">
     </testcase>
-    <testcase classname="authz.requireAccess" name="falls back to default roles when no policy row exists" time="0">
+    <testcase classname="authz.requireAccess" name="falls back to default roles when no policy row exists" time="0.001">
     </testcase>
     <testcase classname="authz.requireAccess" name="honours custom fallback roles" time="0.001">
-      <failure>Error: expect(received).resolves.toBeUndefined()
-
-Received promise rejected instead of resolved
-Rejected to value: [ForbiddenError: Forbidden]
-    at expect (/home/sparkstyler/dev/benchbot/frontend/node_modules/expect/build/index.js:113:15)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/authz.test.ts:67:11)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:70:21)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="authz.requireAccess" name="denies when no policy and role not allowed" time="0.009">
-      <failure>Error: expect(received).rejects.toEqual(expected) // deep equality
-
-- Expected  - 4
-+ Received  + 1
-
-- Object {
--   &quot;message&quot;: &quot;Forbidden&quot;,
--   &quot;status&quot;: 403,
-- }
-+ [ForbiddenError: Forbidden]
-    at Object.toEqual (/home/sparkstyler/dev/benchbot/frontend/node_modules/expect/build/index.js:218:22)
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/authz.test.ts:89:15)
-    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
-    at new Promise (&lt;anonymous&gt;)
-    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
-    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
-    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
-    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
-    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
-    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:70:21)
-    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
-    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
-    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
+    <testcase classname="authz.requireAccess" name="denies when no policy and role not allowed" time="0.001">
     </testcase>
-    <testcase classname="authz.logAudit" name="persists audit entry to database" time="0.001">
+    <testcase classname="authz.requireAccess" name="throws BadRequestError when orgId is missing" time="0.001">
     </testcase>
-    <testcase classname="authz.logAudit" name="swallows errors in non-production environments" time="0.001">
-      <failure>Error: expect(jest.fn()).toHaveBeenCalled()
-
-Expected number of calls: &gt;= 1
-Received number of calls:    0
-    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/authz.test.ts:127:21)
-    at processTicksAndRejections (node:internal/process/task_queues:105:5)</failure>
+    <testcase classname="authz.customErrorClasses" name="ForbiddenError has correct properties" time="0.001">
+    </testcase>
+    <testcase classname="authz.customErrorClasses" name="ForbiddenError uses default message" time="0">
+    </testcase>
+    <testcase classname="authz.customErrorClasses" name="BadRequestError has correct properties" time="0.001">
+    </testcase>
+    <testcase classname="authz.customErrorClasses" name="BadRequestError uses default message" time="0">
+    </testcase>
+    <testcase classname="authz.policyCache" name="caches policy allow decisions" time="0.001">
+    </testcase>
+    <testcase classname="authz.policyCache" name="caches policy deny decisions" time="0.002">
+    </testcase>
+    <testcase classname="authz.policyCache" name="caches fallback role decisions" time="0.001">
+    </testcase>
+    <testcase classname="authz.policyCache" name="respects cache TTL expiration" time="0.002">
+    </testcase>
+    <testcase classname="authz.policyCache" name="clearPolicyCache clears all policies" time="0.001">
+    </testcase>
+    <testcase classname="authz.policyCache" name="clearPolicyCache clears org-specific policies" time="0">
+    </testcase>
+    <testcase classname="authz.policyCache" name="cache keys are org-scoped to prevent cross-org leakage" time="0.007">
+    </testcase>
+    <testcase classname="authz.logAudit" name="persists audit entry to database" time="0.002">
+    </testcase>
+    <testcase classname="authz.logAudit" name="swallows errors in non-production environments" time="0.006">
+    </testcase>
+    <testcase classname="authz.auditLogFallback" name="falls back to structured JSON logging when database fails" time="0.026">
+    </testcase>
+    <testcase classname="authz.auditLogFallback" name="includes stack trace in non-production environments" time="0.002">
+    </testcase>
+    <testcase classname="authz.auditLogFallback" name="excludes stack trace in production" time="0.001">
+    </testcase>
+    <testcase classname="authz.auditLogFallback" name="handles non-Error error objects in fallback" time="0.001">
+    </testcase>
+    <testcase classname="authz.auditLogFallback" name="handles null and undefined metadata in fallback" time="0.001">
+    </testcase>
+    <testcase classname="authz.auditLogFallback" name="structured fallback logs are valid JSON for log aggregators" time="0.003">
+    </testcase>
+    <testcase classname="authz.auditLogFallback" name="100% reliability - does not throw on database errors" time="0.001">
     </testcase>
   </testsuite>
 </testsuites>

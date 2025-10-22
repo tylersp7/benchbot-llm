@@ -1,4 +1,20 @@
-# 🚀 BenchBot Deployment Instructions
+# ⚠️ **OUTDATED - Use Updated Guide**
+
+**This file is from October 19, 2025 and is missing recent updates (Sessions 14-16).**
+
+**👉 Use the comprehensive deployment guide:** [`DEPLOYMENT.md`](./DEPLOYMENT.md)
+
+**What's missing from this file:**
+- ✅ Session 14: Complete environment variables documentation
+- ✅ Session 15: Database setup and troubleshooting
+- ✅ Session 16: Sentry and TrackJS observability integration
+
+---
+
+<details>
+<summary>📦 Archived Content (for historical reference only)</summary>
+
+# 🚀 BenchBot Deployment Instructions (OUTDATED)
 
 ## Quick Deployment to Vercel
 
@@ -123,3 +139,4 @@ The simplified BenchBot architecture is complete and ready for market validation
 **Total implementation time:** Same day
 **Cost reduction achieved:** 99.2%
 **Market readiness:** 100%
+</details>

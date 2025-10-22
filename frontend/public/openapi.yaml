@@ -944,6 +944,104 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
 
+  # ==================== OBSERVABILITY ====================
+  /observability/self-test:
+    get:
+      tags: [Health]
+      summary: Test observability configuration
+      description: |
+        Verify Sentry and TrackJS configuration status.
+        Use POST or ?send=1 to trigger a test Sentry event.
+        Optional authentication via OBSERVABILITY_SELF_TEST_TOKEN.
+      operationId: observabilitySelfTest
+      parameters:
+        - name: send
+          in: query
+          description: Set to '1' or 'true' to trigger test event
+          schema:
+            type: string
+            enum: ['1', 'true']
+        - name: token
+          in: query
+          description: Optional authentication token (if OBSERVABILITY_SELF_TEST_TOKEN is set)
+          schema:
+            type: string
+        - name: x-observability-token
+          in: header
+          description: Optional authentication token (if OBSERVABILITY_SELF_TEST_TOKEN is set)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Observability status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sentry:
+                    type: object
+                    properties:
+                      configured:
+                        type: boolean
+                        description: Whether Sentry DSN is configured
+                      attempted:
+                        type: boolean
+                        description: Whether a test event was sent
+                      eventId:
+                        type: string
+                        nullable: true
+                        description: Sentry event ID if test was sent
+                  trackjs:
+                    type: object
+                    properties:
+                      configured:
+                        type: boolean
+                        description: Whether TrackJS token is configured
+                  message:
+                    type: string
+                    description: Helpful message about testing observability
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Health]
+      summary: Trigger observability test event
+      description: Same as GET with ?send=1 - triggers a test Sentry event for verification
+      operationId: observabilitySelfTestPost
+      parameters:
+        - name: x-observability-token
+          in: header
+          description: Optional authentication token (if OBSERVABILITY_SELF_TEST_TOKEN is set)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Test event triggered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sentry:
+                    type: object
+                    properties:
+                      configured:
+                        type: boolean
+                      attempted:
+                        type: boolean
+                      eventId:
+                        type: string
+                        nullable: true
+                  trackjs:
+                    type: object
+                    properties:
+                      configured:
+                        type: boolean
+                  message:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
 # ==================== COMPONENTS ====================
 components:
   securitySchemes:

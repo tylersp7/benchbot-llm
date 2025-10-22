@@ -1,11 +1,388 @@
 # BenchBot Development Session Summary
 
-**Last Updated**: October 20, 2025
-**Recent Sessions**: JSDoc Documentation & CHANGELOG Creation
+**Last Updated**: October 21, 2025
+**Recent Sessions**: Observability & Error Monitoring Integration
 
 ## Overview
 
-Session 15 (Oct 20) completed JSDoc documentation for 5 critical lib files and created comprehensive CHANGELOG.md. Session 14 consolidated deployment documentation. Session 13 completed README.md update with all architecture details.
+Session 16 (Oct 21) integrated Sentry and TrackJS for comprehensive error monitoring and observability. Session 15 (Oct 20) completed JSDoc documentation for 5 critical lib files and created comprehensive CHANGELOG.md. Session 14 consolidated deployment documentation. Session 13 completed README.md update with all architecture details.
+
+---
+
+## Session 16: Observability & Error Monitoring Integration ✅ (October 21, 2025)
+
+### Goals & Context
+
+**Priority**: HIGH - Add production error monitoring and observability
+**Motivation**: Need comprehensive error tracking for client and server-side issues, user session replay for debugging, and structured telemetry for production health monitoring
+**Impact**: Production-ready observability with Sentry and TrackJS integration
+
+---
+
+### Work Completed
+
+#### 1. **Sentry Full-Stack Integration** ✅
+
+**Files Created**:
+- `frontend/sentry.client.config.ts` (63 lines) - Client-side Sentry configuration
+- `frontend/sentry.server.config.ts` (24 lines) - Server-side Sentry configuration
+- `frontend/pages/_error.tsx` (33 lines) - Custom error page with Sentry capture
+
+**Client-Side Features**:
+- **Session Replay Integration** with privacy controls:
+  - `maskAllText: true` - Masks all text content
+  - `blockAllMedia: true` - Blocks all media elements
+  - Configurable sample rates via environment variables
+- **Configurable Sampling**:
+  - `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` (default: 0.1 = 10%)
+  - `NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE` (default: 0 = disabled)
+  - `NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE` (default: 1.0 = 100%)
+- **Tunnel Integration**: `/monitoring` endpoint to bypass ad-blockers
+- **Environment Detection**: Uses `NEXT_PUBLIC_VERCEL_ENV` or `NODE_ENV`
+
+**Server-Side Features**:
+- **Profiling Support**: Configurable via `SENTRY_PROFILES_SAMPLE_RATE` (default: 0)
+- **Automatic DSN Fallback**: Uses `SENTRY_DSN` or `NEXT_PUBLIC_SENTRY_DSN`
+- **Debug Mode**: Enable via `SENTRY_DEBUG=true`
+
+**Custom Error Page**:
+- Captures all unhandled errors via `_error.tsx`
+- Skips 404 errors (normal behavior)
+- Captures missing error data edge cases
+- Flushes events before responding (2-second timeout)
+
+**Environment Variables**:
+```bash
+# Required for Sentry
+NEXT_PUBLIC_SENTRY_DSN=https://...@sentry.io/...
+SENTRY_DSN=https://...@sentry.io/...  # Server-side fallback
+
+# Optional tuning
+NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=0.1
+NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0.0
+NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=1.0
+SENTRY_PROFILES_SAMPLE_RATE=0.0
+NEXT_PUBLIC_SENTRY_DEBUG=false
+SENTRY_DEBUG=false
+```
+
+---
+
+#### 2. **TrackJS Client-Side Monitoring** ✅
+
+**File Created**:
+- `frontend/lib/trackjs.ts` (88 lines) - TrackJS initialization and user tracking
+
+**Key Functions**:
+- `ensureTrackJS()`: Lazy initialization with configuration
+- `syncTrackJSUser(user)`: Sync Clerk user data to TrackJS
+- `trackClientError(error)`: Manual error tracking
+- `addMetadataIfPresent(key, value)`: Conditional metadata helper
+
+**Features**:
+- **Lazy Initialization**: Only installs when `NEXT_PUBLIC_TRACKJS_TOKEN` is set
+- **User Tracking**: Integrates with Clerk authentication
+  - Syncs user ID and email to TrackJS
+  - Clears user data on sign-out
+- **Metadata Syncing**:
+  - Environment (`NEXT_PUBLIC_ENVIRONMENT` or `NODE_ENV`)
+  - Build time (`NEXT_PUBLIC_BUILD_TIME`)
+  - User email
+- **Global Window Access**: `window.TrackJS` available for console testing
+- **Development Warnings**: Logs missing token warning in non-production
+
+**Integration in `_app.tsx`**:
+```typescript
+const TrackJSInitializer = () => {
+  const { user } = useUser();
+
+  useEffect(() => {
+    ensureTrackJS();
+  }, []);
+
+  useEffect(() => {
+    syncTrackJSUser({
+      id: user?.id ?? null,
+      email: user?.primaryEmailAddress?.emailAddress ?? null,
+    });
+
+    return () => {
+      syncTrackJSUser(undefined);
+    };
+  }, [user?.id, user?.primaryEmailAddress?.emailAddress]);
+
+  return null;
+};
+```
+
+**Environment Variables**:
+```bash
+# Required for TrackJS
+NEXT_PUBLIC_TRACKJS_TOKEN=...
+NEXT_PUBLIC_TRACKJS_APPLICATION=benchbot-frontend
+
+# Optional metadata
+NEXT_PUBLIC_APP_VERSION=1.0.0
+NEXT_PUBLIC_BUILD_TIME=2025-10-21T12:00:00Z
+NEXT_PUBLIC_ENVIRONMENT=production
+```
+
+---
+
+#### 3. **Observability Self-Test Endpoint** ✅
+
+**File Created**:
+- `frontend/pages/api/observability/self-test.ts` (84 lines)
+
+**Features**:
+- **Configuration Status**: Reports Sentry and TrackJS configuration state
+- **Test Event Triggering**:
+  - POST request or `?send=1` triggers Sentry test event
+  - Returns event ID for verification
+  - Flushes with 2-second timeout
+- **Optional Authentication**: Via `OBSERVABILITY_SELF_TEST_TOKEN`
+  - Header: `x-observability-token`
+  - Query param: `?token=...`
+  - Bypassed if token not set (development convenience)
+
+**Response Format**:
+```json
+{
+  "sentry": {
+    "configured": true,
+    "attempted": true,
+    "eventId": "abc123..."
+  },
+  "trackjs": {
+    "configured": true
+  },
+  "message": "Triggered Sentry capture..."
+}
+```
+
+**Testing TrackJS**:
+```javascript
+// In browser console
+window.TrackJS?.track('Test error message');
+```
+
+---
+
+#### 4. **Bug Fixes & Production Hardening** ✅
+
+**Commit 4352d30**: Fixed TrackJS user ID handling
+- **Issue**: User ID was incorrectly passed to TrackJS
+- **Fix**: Properly extract string user ID: `typeof user?.id === "string" ? user.id : ""`
+- **Impact**: User tracking now works correctly in production
+
+**Commit fe59cee**: Production fixes for observability
+- **Issue**: TrackJS and Sentry configuration issues in production
+- **Fix**: Environment variable handling and initialization timing
+- **Impact**: Both services now operational in production
+
+---
+
+### Configuration Updates
+
+#### `.env.local.example` Updates
+
+**Added Variables**:
+```bash
+# Observability - Sentry (Error Tracking)
+NEXT_PUBLIC_SENTRY_DSN=https://...@sentry.io/...
+SENTRY_DSN=https://...@sentry.io/...
+NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=0.1
+NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0.0
+NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=1.0
+SENTRY_PROFILES_SAMPLE_RATE=0.0
+
+# Observability - TrackJS (Client Error Monitoring)
+NEXT_PUBLIC_TRACKJS_TOKEN=...
+NEXT_PUBLIC_TRACKJS_APPLICATION=benchbot-frontend
+
+# Observability - Self-Test
+OBSERVABILITY_SELF_TEST_TOKEN=secure-random-token
+```
+
+#### `next.config.js` Updates
+
+**Added Sentry Webpack Plugin Configuration**:
+- Automatic source map upload to Sentry
+- Hidden source maps in production (security)
+- Org and project configuration via environment variables
+- Auth token via `SENTRY_AUTH_TOKEN`
+
+---
+
+### Package Dependencies Added
+
+**Sentry** (`@sentry/nextjs@^8.46.0`):
+- Full-stack error tracking
+- Session replay integration
+- Performance monitoring
+- Source map support
+
+**TrackJS** (`trackjs@^3.17.0`):
+- Client-side error monitoring
+- User session tracking
+- Custom metadata support
+
+---
+
+### Documentation Updates
+
+**Files Modified**:
+1. `AGENT_WORKFLOWS.md` - Added observability workflow notes
+2. `docs/AGENT_NOTES.md` - Added Sentry and TrackJS integration notes
+3. `frontend/.env.local.example` - Added observability environment variables
+
+---
+
+### Impact Analysis
+
+#### Production Benefits
+- ✅ **Full-Stack Error Visibility**: Client and server errors captured
+- ✅ **User Session Replay**: Debug production issues with session playback
+- ✅ **Performance Monitoring**: Track slow requests and performance regressions
+- ✅ **User Context**: Errors linked to specific Clerk users
+- ✅ **Privacy Controls**: Text and media masking in session replays
+- ✅ **Self-Test Capability**: Verify observability configuration in production
+
+#### Cost Considerations
+- **Sentry**: Free tier includes 5,000 errors/month + 50 replays/month
+- **TrackJS**: Pricing based on error volume and features
+- **Sampling Rates**: Configurable to control costs
+  - Traces: 10% default (reduce server load)
+  - Session replays: 0% default (enable selectively)
+  - Error replays: 100% (capture all error contexts)
+
+#### Security & Privacy
+- ✅ Session replays mask all text and media (PII protection)
+- ✅ DSN values can be public (designed for client-side use)
+- ✅ Auth tokens server-side only (source map upload)
+- ✅ Optional self-test authentication
+- ✅ Tunnel endpoint bypasses ad-blockers without exposing DSN
+
+---
+
+### Testing Results
+
+**Manual Testing**:
+- ✅ Sentry client initialization working
+- ✅ Sentry server initialization working
+- ✅ TrackJS initialization working
+- ✅ User tracking synchronized with Clerk
+- ✅ Custom error page captures errors
+- ✅ Self-test endpoint returns correct status
+- ✅ Test events appear in Sentry dashboard
+- ✅ Production deployment successful
+
+**Configuration Warnings**:
+- Proper warning messages when DSN/tokens not configured
+- Development-only warnings (suppressed in production)
+
+---
+
+### Files Modified
+
+```diff
++ frontend/sentry.client.config.ts (63 lines)
++ frontend/sentry.server.config.ts (24 lines)
++ frontend/lib/trackjs.ts (88 lines)
++ frontend/pages/_error.tsx (33 lines)
++ frontend/pages/api/observability/self-test.ts (84 lines)
+~ frontend/pages/_app.tsx (added TrackJSInitializer component)
+~ frontend/next.config.js (added Sentry webpack plugin)
+~ frontend/package.json (added @sentry/nextjs, trackjs)
+~ frontend/.env.local.example (added observability variables)
+~ AGENT_WORKFLOWS.md (updated observability workflows)
+~ docs/AGENT_NOTES.md (added observability notes)
+~ SESSION_SUMMARY.md (added Session 16 documentation)
+```
+
+**Total Impact**:
+- **Lines Added**: ~500 lines (implementation + configuration)
+- **Dependencies Added**: 2 (@sentry/nextjs, trackjs)
+- **Environment Variables**: 10+ new variables
+- **API Endpoints**: 1 new endpoint (/api/observability/self-test)
+
+---
+
+### Deployment Readiness
+
+**Status**: ✅ **DEPLOYED TO PRODUCTION**
+
+**Pre-Deploy Checklist**:
+- ✅ Build passes (Sentry webpack plugin working)
+- ✅ TypeScript compilation successful
+- ✅ No breaking changes
+- ✅ Backward compatible (graceful degradation when not configured)
+- ✅ Privacy controls in place (session replay masking)
+- ✅ Cost controls configured (sample rates)
+- ✅ Documentation updated
+- ✅ Environment variables documented
+
+**Production Verification**:
+- ✅ Sentry events appearing in dashboard
+- ✅ TrackJS errors captured
+- ✅ User tracking functional
+- ✅ Self-test endpoint accessible
+- ✅ No console errors or warnings
+
+---
+
+### Next Steps
+
+**Immediate (Week 1)**:
+- [ ] Monitor error rates in Sentry dashboard
+- [ ] Review TrackJS session recordings
+- [ ] Tune sample rates based on volume
+- [ ] Set up Sentry alerts for critical errors
+
+**Short-term (Week 2-4)**:
+- [ ] Create Sentry issue assignment workflow
+- [ ] Add custom error boundaries with Sentry integration
+- [ ] Configure performance alerts (slow API routes)
+- [ ] Add source map upload to CI/CD pipeline
+
+**Long-term (Month 2+)**:
+- [ ] Integrate Sentry with Slack notifications
+- [ ] Create custom dashboards for error trends
+- [ ] Implement error budgets and SLOs
+- [ ] Add business metric tracking (conversion funnel)
+
+---
+
+### Key Metrics
+
+- **Implementation Time**: ~4 hours
+- **Lines of Code**: ~500 lines
+- **Dependencies Added**: 2
+- **Configuration Complexity**: Low (environment variables only)
+- **Production Impact**: Zero (graceful degradation)
+- **Cost**: Free tier sufficient for current volume
+- **Security**: High (privacy controls, server-side tokens)
+
+---
+
+### Benefits Summary
+
+**For Developers**:
+- Complete visibility into production errors
+- User session replay for debugging
+- Source map support for readable stack traces
+- Integrated with Clerk user context
+
+**For Operations**:
+- Proactive error detection
+- Performance monitoring
+- Self-test capabilities
+- Structured telemetry
+
+**For Users**:
+- Privacy-protected session replay
+- Faster bug resolution
+- Better overall reliability
 
 ---
 

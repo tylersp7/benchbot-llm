@@ -29,9 +29,82 @@
 - PDF snapshot regression suite (`frontend/__tests__/integration/pdf-snapshot.test.ts`) compares generated buffers against golden files in `frontend/test/__fixtures__/pdf-snapshots/`, using helpers from `frontend/test/utils/pdfSnapshot.ts` (`UPDATE_SNAPSHOTS=true` regenerates fixtures).
 - Admin retry flow is covered by Playwright smoke (`frontend/__tests__/e2e/admin-retry.spec.ts`) with network intercepts for `/api/admin/jobs` + `/api/admin/jobs/:id/retry`; run locally with `npx playwright test --project=chromium`.
 - Live external adapters respect `EXTERNAL_LIVE_FETCH=1` with vendor endpoints defined via `SEMRUSH_LIVE_ENDPOINT`, `GTRENDS_LIVE_ENDPOINT`, `MOZ_LIVE_ENDPOINT`, `AHREFS_LIVE_ENDPOINT`, and `SIMILARWEB_LIVE_ENDPOINT` (see `.env.local.example`); fall back to deterministic mocks when unset. Helpers live in `frontend/lib/external/live-config.ts` with tests under `frontend/__tests__/unit/external/live-fetch.test.ts`.
-- Sentry observability only lights up when `sentry.client.config.{js,ts}` and `sentry.server.config.{js,ts}` live inside `frontend/` alongside `next.config.js`. Pull DSNs from `NEXT_PUBLIC_SENTRY_DSN`/`SENTRY_DSN` via `.env.local` instead of hard-coding values, and skip shipping demo routes that intentionally throw in production builds.
-- TrackJS captures client errors via `frontend/lib/trackjs.ts` with install hooks wired in `pages/_app.tsx`; set `NEXT_PUBLIC_TRACKJS_TOKEN`/`NEXT_PUBLIC_TRACKJS_APPLICATION` in `.env.local` to enable it and expect Clerk user metadata to flow into TrackJS automatically.
-- `/api/observability/self-test` triggers a Sentry server capture (POST or `?send=1`) once tokens are configured; supply `OBSERVABILITY_SELF_TEST_TOKEN` via header/query when set. For TrackJS, use `window.TrackJS?.track('test message')` or the same page to confirm reports reach the dashboard.
+## Observability & Error Monitoring (Added October 21, 2025)
+
+### Sentry Full-Stack Integration
+- **Configuration Files**: `frontend/sentry.client.config.ts` (client), `frontend/sentry.server.config.ts` (server)
+- **Custom Error Page**: `frontend/pages/_error.tsx` captures unhandled errors and sends to Sentry
+- **Session Replay**: Privacy-first with `maskAllText: true` and `blockAllMedia: true`
+- **Environment Variables**:
+  - `NEXT_PUBLIC_SENTRY_DSN` - Client-side DSN (required)
+  - `SENTRY_DSN` - Server-side DSN (fallback)
+  - `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` - Performance tracing (default: 0.1 = 10%)
+  - `NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE` - Session replay sampling (default: 0)
+  - `NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE` - Error replay sampling (default: 1.0 = 100%)
+  - `SENTRY_PROFILES_SAMPLE_RATE` - Server profiling (default: 0)
+  - `SENTRY_AUTH_TOKEN` - Source map upload authentication
+- **Source Maps**: Automatically uploaded to Sentry via Next.js webpack plugin (configured in `next.config.js`)
+- **Tunnel Endpoint**: `/monitoring` bypasses ad-blockers for event submission
+- **Cost Control**: Free tier includes 5,000 errors/month + 50 replays/month; configurable sample rates
+- **Security**: DSNs are client-safe; auth tokens server-only; session replay masks PII
+
+### TrackJS Client-Side Monitoring
+- **Configuration**: `frontend/lib/trackjs.ts` with lazy initialization
+- **Integration**: Initialized in `pages/_app.tsx` via `TrackJSInitializer` component
+- **User Tracking**: Automatically syncs Clerk user ID and email to TrackJS
+- **Metadata**: Captures environment, build time, and user context
+- **Environment Variables**:
+  - `NEXT_PUBLIC_TRACKJS_TOKEN` - TrackJS application token (required)
+  - `NEXT_PUBLIC_TRACKJS_APPLICATION` - Application name (default: "benchbot-frontend")
+  - `NEXT_PUBLIC_APP_VERSION` - Application version for tracking
+  - `NEXT_PUBLIC_BUILD_TIME` - Build timestamp metadata
+  - `NEXT_PUBLIC_ENVIRONMENT` - Environment label (production, staging, etc.)
+- **Global Access**: `window.TrackJS` available in browser console for testing
+- **Graceful Degradation**: No errors when token not configured; logs dev warning only
+
+### Observability Self-Test Endpoint
+- **Route**: `/api/observability/self-test`
+- **Purpose**: Verify Sentry and TrackJS configuration status
+- **Features**:
+  - GET request returns configuration status (DSN/token presence)
+  - POST or `?send=1` triggers test Sentry event and returns event ID
+  - Optional authentication via `OBSERVABILITY_SELF_TEST_TOKEN` (header or query param)
+  - Returns JSON with Sentry configuration, test status, and TrackJS configuration
+- **Testing TrackJS**: Use browser console: `window.TrackJS?.track('Test error message')`
+- **Security**: Token optional (bypassed if not set); useful for development convenience
+
+### Implementation Details
+- Sentry captures all unhandled errors via `_error.tsx` (skips 404s)
+- TrackJS user context cleared on sign-out to prevent cross-user contamination
+- Both services gracefully degrade when not configured (no runtime errors)
+- Source maps kept server-side only (not exposed to client)
+- Custom error page flushes Sentry events before responding (2-second timeout)
+- Session replay only captures errors by default (0% session sampling for cost control)
+
+### Best Practices
+- **Development**: Run without DSN/tokens; warnings logged but no errors
+- **Staging**: Enable Sentry with lower sample rates (0.05 = 5%)
+- **Production**: Full Sentry + TrackJS with optimized sample rates
+- **Testing**: Use self-test endpoint to verify configuration
+- **Privacy**: Session replay automatically masks all text and media
+- **Cost Control**: Adjust sample rates based on error volume and budget
+
+### Monitoring Workflow
+1. **Development**: Errors appear in browser console (no tracking)
+2. **Staging**: Errors sent to Sentry with reduced sampling
+3. **Production**: Full observability with Sentry + TrackJS
+4. **Debugging**: Review Sentry dashboard for server errors; TrackJS for client errors
+5. **Session Replay**: Sentry captures full user session context on errors (privacy-safe)
+
+### Files Created/Modified (Session 16)
+- `frontend/sentry.client.config.ts` (63 lines) - NEW
+- `frontend/sentry.server.config.ts` (24 lines) - NEW
+- `frontend/lib/trackjs.ts` (88 lines) - NEW
+- `frontend/pages/_error.tsx` (33 lines) - NEW
+- `frontend/pages/api/observability/self-test.ts` (84 lines) - NEW
+- `frontend/pages/_app.tsx` - Modified (TrackJSInitializer added)
+- `frontend/next.config.js` - Modified (Sentry webpack plugin)
+- `frontend/package.json` - Modified (@sentry/nextjs, trackjs dependencies)
 - Jest configs (`jest.config*.js`) handle layered suites; Playwright config reserved for browser automation if re-enabled.
 - Tailwind + Prettier enforced via `.prettierrc.json` (2 spaces, double quotes, Tailwind plugin) and ESLint rules in `.eslintrc.json`.
 - `frontend/package.json` scripts include `quality:check`, `workflow:*`, `perf:*`, `security:*`, and setup automation hooks.

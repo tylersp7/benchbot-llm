@@ -1,3 +1,14 @@
+# ⚠️ **HISTORICAL DOCUMENT**
+
+**This document tracks historical deployment bug fixes and should not be used as a deployment guide.**
+
+**👉 Use the current deployment guide:** [`DEPLOYMENT.md`](./DEPLOYMENT.md)
+
+---
+
+<details>
+<summary>📦 Archived Historical Bug Fixes</summary>
+
 # BenchBot Deployment Fix Documentation
 
 ## Issue Summary
@@ -542,4 +553,4 @@ Uptime: 1469 seconds (stable)
 - **Performance score meter** providing instant business insight
 - **Enhanced data storytelling** with bar charts and visual indicators
 
-**Status:** ✅ **FULLY RESOLVED** - All user-reported issues fixed, visual enhancements added, production-ready.
+**Status:** ✅ **FULLY RESOLVED** - All user-reported issues fixed, visual enhancements added, production-ready.</details>
