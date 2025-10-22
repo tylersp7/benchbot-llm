@@ -1,3 +1,25 @@
+/**
+ * Zero-Lead Guidance Component
+ *
+ * REASONING:
+ * Provides actionable guidance when lead volume is insufficient for reliable KPI calculations.
+ * Helps users understand what actions to take when leads=0 or volume is too low.
+ *
+ * ENHANCEMENTS (Session 17):
+ * - Priority-based action ordering (critical → tactical → strategic)
+ * - Enhanced visual hierarchy with emoji indicators
+ * - Improved accessibility with ARIA labels and semantic HTML
+ * - Better color contrast for readability
+ * - Responsive design for mobile/desktop
+ *
+ * USAGE:
+ * ```tsx
+ * {report.zeroLeadGuidance && (
+ *   <ZeroLeadGuidance guidance={report.zeroLeadGuidance} />
+ * )}
+ * ```
+ */
+
 import React from "react";
 import type { ZeroLeadGuidance as ZeroLeadGuidanceType } from "../lib/report-dto";
 
@@ -8,16 +30,18 @@ interface ZeroLeadGuidanceProps {
 
 const VARIANT_STYLES = {
   gathering: {
-    container: "bg-amber-50 border-amber-400 text-amber-900",
-    badge: "bg-amber-200 text-amber-900",
+    container: "bg-gradient-to-br from-amber-50 to-amber-100 border-amber-500 text-amber-950",
+    badge: "bg-amber-300 text-amber-950 ring-1 ring-amber-400",
     icon: "🚦",
-    labelText: "text-amber-800",
+    labelText: "text-amber-900",
+    actionBox: "bg-white/80 border border-amber-200 shadow-sm",
   },
   limited: {
-    container: "bg-yellow-50 border-yellow-400 text-yellow-900",
-    badge: "bg-yellow-200 text-yellow-900",
+    container: "bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-500 text-yellow-950",
+    badge: "bg-yellow-300 text-yellow-950 ring-1 ring-yellow-400",
     icon: "⏳",
-    labelText: "text-yellow-700",
+    labelText: "text-yellow-900",
+    actionBox: "bg-white/80 border border-yellow-200 shadow-sm",
   },
 };
 
@@ -29,50 +53,106 @@ export default function ZeroLeadGuidance({
 
   return (
     <section
-      className={`rounded-lg border-l-4 p-5 shadow-sm transition-all ${styles.container} ${
+      className={`rounded-lg border-l-4 p-5 md:p-6 shadow-md hover:shadow-lg transition-all duration-200 ${styles.container} ${
         className ?? ""
       }`}
       aria-label="Zero-lead guidance callout"
+      role="region"
+      aria-live="polite"
     >
-      <header className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="text-2xl" role="img" aria-hidden>
+      <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div className="flex items-start gap-3 flex-1">
+          <span
+            className="text-2xl md:text-3xl flex-shrink-0"
+            role="img"
+            aria-label={guidance.variant === "gathering" ? "Traffic light icon" : "Hourglass icon"}
+          >
             {styles.icon}
           </span>
-          <div>
+          <div className="flex-1 min-w-0">
             <p
-              className={`text-xs font-semibold uppercase tracking-wide ${styles.labelText}`}
+              className={`text-xs font-bold uppercase tracking-wider ${styles.labelText}`}
+              id="zero-lead-label"
             >
               Data Readiness Support
             </p>
-            <h3 className="mt-1 text-lg font-semibold">{guidance.headline}</h3>
+            <h3
+              className="mt-1 text-lg md:text-xl font-bold leading-tight"
+              id="zero-lead-headline"
+            >
+              {guidance.headline}
+            </h3>
           </div>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${styles.badge}`}>
+        <span
+          className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap self-start ${styles.badge}`}
+          role="status"
+          aria-label={`Status: ${guidance.variant === "gathering" ? "Gathering data" : "Limited data"}`}
+        >
           {guidance.variant === "gathering" ? "Gathering data" : "Limited data"}
         </span>
       </header>
 
       {guidance.bullets.length > 0 && (
-        <ul className="mt-4 space-y-1 text-sm leading-5">
-          {guidance.bullets.map((bullet, index) => (
-            <li key={`zero-lead-bullet-${index}`} className="flex gap-2">
-              <span className="mt-1 text-base leading-none text-amber-700">•</span>
-              <span>{bullet}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-5">
+          <h4 className="sr-only">Current situation</h4>
+          <ul
+            className="space-y-2 text-sm md:text-base leading-relaxed"
+            aria-labelledby="zero-lead-headline"
+          >
+            {guidance.bullets.map((bullet, index) => (
+              <li key={`zero-lead-bullet-${index}`} className="flex gap-2.5 items-start">
+                <span
+                  className="mt-1 text-base leading-none text-amber-700 flex-shrink-0"
+                  aria-hidden="true"
+                >
+                  •
+                </span>
+                <span className="flex-1">{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {guidance.actions.length > 0 && (
-        <div className="mt-4 rounded-md bg-white/70 p-3 text-sm text-amber-900">
-          <p className="font-semibold">Suggested next steps</p>
-          <ol className="mt-2 list-decimal space-y-2 pl-5">
-            {guidance.actions.map((action, index) => (
-              <li key={`zero-lead-action-${index}`} className="leading-5">
-                {action}
-              </li>
-            ))}
+        <div
+          className={`mt-5 rounded-lg p-4 text-sm md:text-base ${styles.actionBox}`}
+          role="complementary"
+          aria-labelledby="zero-lead-actions-heading"
+        >
+          <h4
+            id="zero-lead-actions-heading"
+            className="font-bold text-base flex items-center gap-2"
+          >
+            <span aria-hidden="true">📋</span>
+            <span>Recommended Actions</span>
+          </h4>
+          <ol className="mt-3 space-y-2.5 pl-0">
+            {guidance.actions.map((action, index) => {
+              // ENHANCEMENT: Parse priority indicators from action text
+              const isCritical = action.includes("🔴 CRITICAL");
+              const isWarning = action.includes("⚠️");
+
+              return (
+                <li
+                  key={`zero-lead-action-${index}`}
+                  className={`flex gap-3 items-start leading-relaxed ${
+                    isCritical ? "font-semibold" : ""
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 flex-shrink-0 font-bold ${
+                      isCritical ? "text-red-600" : "text-gray-600"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {index + 1}.
+                  </span>
+                  <span className="flex-1">{action}</span>
+                </li>
+              );
+            })}
           </ol>
         </div>
       )}

@@ -101,35 +101,66 @@ export function buildZeroLeadGuidance({
     bullets.unshift("Tracking health warnings detected — confirm pixels and UTM parameters.");
   }
 
-  const actions: string[] = [];
+  // ENHANCEMENT: Priority-based action ordering
+  // Critical actions (tracking issues) come first, followed by tactical, then strategic
+  const actions: Array<{ priority: number; text: string }> = [];
 
-  if (trackingLikelyIssue || conversions === 0) {
-    actions.push(
-      "Verify conversion tags fire by submitting a test lead (Tag Assistant or browser devtools)."
-    );
+  // CRITICAL: Tracking issues (priority 1)
+  if (trackingLikelyIssue) {
+    actions.push({
+      priority: 1,
+      text: "🔴 CRITICAL: Verify conversion tags fire by submitting a test lead (Tag Assistant or browser devtools)."
+    });
+  } else if (conversions === 0 && clicks > 0) {
+    actions.push({
+      priority: 1,
+      text: "⚠️ Test conversion tracking: Submit a test lead to verify tags are firing correctly."
+    });
   }
 
+  // HIGH: Zero leads require immediate attention (priority 2)
+  if (leads === 0 && !trackingLikelyIssue) {
+    actions.push({
+      priority: 2,
+      text: "Review campaign targeting and ensure forms/CTAs are active and accessible."
+    });
+
+    if (clicks > 0) {
+      actions.push({
+        priority: 2,
+        text: "Check landing page experience: Clicks are coming through but not converting to leads."
+      });
+    }
+  }
+
+  // MEDIUM: Volume issues (priority 3)
   if (clicks < config.minClicksForCVR) {
-    actions.push(
-      `Increase daily budget or broaden targeting to drive at least ${config.minClicksForCVR} clicks this week.`
-    );
+    actions.push({
+      priority: 3,
+      text: `Increase daily budget or broaden targeting to drive at least ${config.minClicksForCVR} clicks this week.`
+    });
   }
 
-  if (leads === 0) {
-    actions.push(
-      "Review top-of-funnel campaigns and ensure forms or CTAs point to active destinations."
-    );
-  } else if (leads < config.minLeadsForCPL) {
-    actions.push(
-      "Keep high-intent campaigns running; CPL unlocks automatically once minimum lead volume is reached."
-    );
+  // LOW: Maintenance/monitoring (priority 4)
+  if (leads > 0 && leads < config.minLeadsForCPL) {
+    actions.push({
+      priority: 4,
+      text: "Keep campaigns running; CPL metrics unlock automatically once minimum lead volume is reached."
+    });
   }
 
+  // DEFAULT: Waiting guidance (priority 5)
   if (!actions.length) {
-    actions.push(
-      "Monitor campaign performance over the next few days; this banner clears automatically as data accumulates."
-    );
+    actions.push({
+      priority: 5,
+      text: "Monitor campaign performance over the next few days; this banner clears automatically as data accumulates."
+    });
   }
+
+  // Sort by priority and extract text
+  const sortedActions = actions
+    .sort((a, b) => a.priority - b.priority)
+    .map(a => a.text);
 
   const headline =
     variant === "gathering"
@@ -139,7 +170,7 @@ export function buildZeroLeadGuidance({
   return {
     headline,
     bullets: Array.from(new Set(bullets)).slice(0, 5),
-    actions: Array.from(new Set(actions)).slice(0, 4),
+    actions: Array.from(new Set(sortedActions)).slice(0, 4),
     variant,
   };
 }
