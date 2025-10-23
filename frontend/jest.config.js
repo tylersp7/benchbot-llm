@@ -19,7 +19,7 @@ const sharedProjectConfig = {
   },
   setupFilesAfterEnv: ["<rootDir>/test/setup.jest.ts"],
   transformIgnorePatterns: ["/node_modules/(?!exceljs|uuid|node-fetch)/"],
-  testPathIgnorePatterns: ["/node_modules/", "/.next/"],
+  testPathIgnorePatterns: ["/node_modules/", "/.next/", "/__tests__/e2e/"],
 };
 
 const nodeProject = {
@@ -34,6 +34,7 @@ const nodeProject = {
     "/__tests__/unit/components/",
     "/__tests__/integration-jsdom/",
     "/__tests__/accessibility/",
+    "/__tests__/performance/",
   ],
 };
 
@@ -45,6 +46,7 @@ const jsdomProject = {
     "<rootDir>/__tests__/unit/components/**/*.(test|spec).[tj]s?(x)",
     "<rootDir>/__tests__/integration-jsdom/**/*.(test|spec).[tj]s?(x)",
     "<rootDir>/__tests__/accessibility/**/*.(test|spec).[tj]s?(x)",
+    "<rootDir>/__tests__/performance/**/*.(test|spec).[tj]s?(x)",
   ],
 };
 

@@ -26,6 +26,15 @@ jest.mock(
   "@/lib/logger",
   () => ({
     __esModule: true,
+    createLogger: jest.fn(() => ({
+      setContext: jest.fn(),
+      addTag: jest.fn(),
+      debug: jest.fn(),
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      fatal: jest.fn(),
+    })),
     alertOps: jest.fn(),
   }),
   { virtual: true }
