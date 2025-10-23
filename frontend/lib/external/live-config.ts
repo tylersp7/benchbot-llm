@@ -1,8 +1,11 @@
 import type { FetchImplementation, FetcherOpts, Source } from "./types";
+import { enabledCheapSources, resolveExternalMode } from "./mode";
 
 type SourceEnvConfig = {
   endpointEnv?: string;
   apiKeyEnv?: string;
+  rateLimitPerMinEnv?: string;
+  rateLimitQpsEnv?: string;
 };
 
 type LiveSourceConfig = {
@@ -13,19 +16,54 @@ type LiveSourceConfig = {
   fetchImpl?: FetchImplementation;
   headers?: Record<string, string>;
   reason?: string;
+  rateLimitQps?: number;
 };
 
 const SOURCE_ENV_MAP: Record<Source, SourceEnvConfig> = {
-  semrush: { endpointEnv: "SEMRUSH_LIVE_ENDPOINT", apiKeyEnv: "SEMRUSH_API_KEY" },
-  gtrends: { endpointEnv: "GTRENDS_LIVE_ENDPOINT", apiKeyEnv: "GTRENDS_API_KEY" },
-  moz: { endpointEnv: "MOZ_LIVE_ENDPOINT", apiKeyEnv: "MOZ_API_KEY" },
-  ahrefs: { endpointEnv: "AHREFS_LIVE_ENDPOINT", apiKeyEnv: "AHREFS_API_KEY" },
-  similarweb: { endpointEnv: "SIMILARWEB_LIVE_ENDPOINT", apiKeyEnv: "SIMILARWEB_API_KEY" },
+  semrush: {
+    endpointEnv: "SEMRUSH_LIVE_ENDPOINT",
+    apiKeyEnv: "SEMRUSH_API_KEY",
+    rateLimitPerMinEnv: "SEMRUSH_RATE_LIMIT_PER_MIN",
+    rateLimitQpsEnv: "SEMRUSH_QPS",
+  },
+  gtrends: {
+    endpointEnv: "GTRENDS_LIVE_ENDPOINT",
+    apiKeyEnv: "GTRENDS_API_KEY",
+    rateLimitPerMinEnv: "GTRENDS_RATE_LIMIT_PER_MIN",
+    rateLimitQpsEnv: "GTRENDS_QPS",
+  },
+  moz: {
+    endpointEnv: "MOZ_LIVE_ENDPOINT",
+    apiKeyEnv: "MOZ_API_KEY",
+    rateLimitPerMinEnv: "MOZ_RATE_LIMIT_PER_MIN",
+    rateLimitQpsEnv: "MOZ_QPS",
+  },
+  ahrefs: {
+    endpointEnv: "AHREFS_LIVE_ENDPOINT",
+    apiKeyEnv: "AHREFS_API_KEY",
+    rateLimitPerMinEnv: "AHREFS_RATE_LIMIT_PER_MIN",
+    rateLimitQpsEnv: "AHREFS_QPS",
+  },
+  similarweb: {
+    endpointEnv: "SIMILARWEB_LIVE_ENDPOINT",
+    apiKeyEnv: "SIMILARWEB_API_KEY",
+    rateLimitPerMinEnv: "SIMILARWEB_RATE_LIMIT_PER_MIN",
+    rateLimitQpsEnv: "SIMILARWEB_QPS",
+  },
   calendar: {},
   curated: {},
 };
 
-const GLOBAL_FLAG = process.env.EXTERNAL_LIVE_FETCH === "1";
+const toPositiveNumber = (value: unknown): number | undefined => {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  const numberValue = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numberValue) || numberValue <= 0) {
+    return undefined;
+  }
+  return numberValue;
+};
 
 const bindFetch = (impl?: FetchImplementation): FetchImplementation | undefined => {
   if (impl) {
@@ -44,7 +82,14 @@ export function resolveLiveConfig(source: Source, opts?: FetcherOpts): LiveSourc
     return { requested: false, enabled: false, reason: "forced-mock" };
   }
 
-  const requested = Boolean(opts?.forceLive) || GLOBAL_FLAG;
+  const mode = resolveExternalMode();
+  const cheapSet = mode === "cheap" ? new Set(enabledCheapSources()) : undefined;
+  const globalFlag = process.env.EXTERNAL_LIVE_FETCH === "1";
+  const requested =
+    Boolean(opts?.forceLive) ||
+    mode === "live" ||
+    (mode === "cheap" && cheapSet?.has(source)) ||
+    globalFlag;
   if (!requested) {
     return { requested: false, enabled: false };
   }
@@ -60,6 +105,24 @@ export function resolveLiveConfig(source: Source, opts?: FetcherOpts): LiveSourc
 
   const fetchImpl = bindFetch(opts?.fetchImpl);
   const headers = opts?.headers;
+
+  const envPerMin = toPositiveNumber(
+    sourceConfig.rateLimitPerMinEnv
+      ? process.env[sourceConfig.rateLimitPerMinEnv]
+      : undefined
+  );
+  const envQps = toPositiveNumber(
+    sourceConfig.rateLimitQpsEnv
+      ? process.env[sourceConfig.rateLimitQpsEnv]
+      : undefined
+  );
+
+  const perMinOverride = toPositiveNumber(opts?.rateLimitPerMin);
+  const qpsOverride = toPositiveNumber(opts?.rateLimitQps);
+
+  const perMinuteCandidate = perMinOverride ?? envPerMin;
+  const rateLimitQps =
+    qpsOverride ?? envQps ?? (perMinuteCandidate ? perMinuteCandidate / 60 : undefined);
 
   if (!endpoint) {
     return {
@@ -89,6 +152,7 @@ export function resolveLiveConfig(source: Source, opts?: FetcherOpts): LiveSourc
     apiKey,
     fetchImpl,
     headers,
+    rateLimitQps,
   };
 }
 

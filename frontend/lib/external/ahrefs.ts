@@ -2,6 +2,7 @@
 import type { ContextPackInput, ExternalSignal, FetcherOpts } from "./types";
 import { scale01 } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
+import { throttle } from "./ratelimit";
 
 /** MOCK: Replace with Ahrefs API (DR, traffic, keywords). */  
 async function mockAhrefs(domain?: string) {  
@@ -14,9 +15,9 @@ async function mockAhrefs(domain?: string) {
 
 export async function fetchAhrefs(
   input: Pick<ContextPackInput, "domain" | "weekEnd">,
-  _opts: FetcherOpts = {}
+  opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
-  const liveConfig = resolveLiveConfig("ahrefs", _opts);
+  const liveConfig = resolveLiveConfig("ahrefs", opts);
 
   const buildSignals = (domainRating: number, competitionIndex: number): ExternalSignal[] => {
     const out: ExternalSignal[] = [];
@@ -51,6 +52,12 @@ export async function fetchAhrefs(
         domain: input.domain ?? "",
         weekEnd: input.weekEnd,
       });
+
+      const requestedQps =
+        liveConfig.rateLimitQps ??
+        opts.rateLimitQps ??
+        (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
+      await throttle("external:ahrefs", requestedQps && requestedQps > 0 ? requestedQps : 3);
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,

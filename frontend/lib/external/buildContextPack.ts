@@ -4,6 +4,7 @@ import type {
   ExternalRunRef,
   ExternalSignal,
   Source,
+  FetcherOpts,
 } from "./types";
 import { fetchSemrush } from "./semrush";
 import { fetchGTrends } from "./gtrends";
@@ -128,6 +129,8 @@ export async function buildExternalContextPack(
 
   const mode = resolveExternalMode();
   const cheapSources = mode === "cheap" ? enabledCheapSources() : [];
+  const wantsLiveVendors = mode === "live";
+  const vendorFetchOpts: FetcherOpts = wantsLiveVendors ? { forceLive: true } : {};
 
   const wantsSource = (source: string): boolean => {
     if (mode !== "cheap") {
@@ -313,7 +316,7 @@ export async function buildExternalContextPack(
       } else if (safeCategoryTerms.length > 0) {
         try {
           const semSignals = await withExternalRetry(
-            () => fetchSemrush({ categoryTerms: safeCategoryTerms, weekEnd }),
+            () => fetchSemrush({ categoryTerms: safeCategoryTerms, weekEnd }, vendorFetchOpts),
             {
               onRetry: meta => {
                 logger?.warn(
@@ -369,12 +372,15 @@ export async function buildExternalContextPack(
       try {
         const gtrSignals = await withExternalRetry(
           () =>
-            fetchGTrends({
-              brandTerms: safeBrandTerms,
-              categoryTerms: safeCategoryTerms,
-              weekEnd,
-              geo,
-            }),
+            fetchGTrends(
+              {
+                brandTerms: safeBrandTerms,
+                categoryTerms: safeCategoryTerms,
+                weekEnd,
+                geo,
+              },
+              vendorFetchOpts
+            ),
           {
             onRetry: meta => {
               logger?.warn(
@@ -427,30 +433,39 @@ export async function buildExternalContextPack(
       await processSimpleSource(
         "moz",
         () =>
-          fetchMoz({
-            domain: normalizedDomain,
-            weekEnd,
-          }),
+          fetchMoz(
+            {
+              domain: normalizedDomain,
+              weekEnd,
+            },
+            vendorFetchOpts
+          ),
         null
       );
 
       await processSimpleSource(
         "ahrefs",
         () =>
-          fetchAhrefs({
-            domain: normalizedDomain,
-            weekEnd,
-          }),
+          fetchAhrefs(
+            {
+              domain: normalizedDomain,
+              weekEnd,
+            },
+            vendorFetchOpts
+          ),
         null
       );
 
       await processSimpleSource(
         "similarweb",
         () =>
-          fetchSimilarweb({
-            category,
-            weekEnd,
-          }),
+          fetchSimilarweb(
+            {
+              category,
+              weekEnd,
+            },
+            vendorFetchOpts
+          ),
         category
           ? {
               kind: "category",

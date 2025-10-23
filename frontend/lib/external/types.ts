@@ -48,6 +48,7 @@ export type FetchImplementation = (input: RequestInfo, init?: RequestInit) => Pr
 export type FetcherOpts = {  
   apiKey?: string;  
   rateLimitPerMin?: number;  
+  rateLimitQps?: number;
   timeoutMs?: number;  
   fetchImpl?: FetchImplementation;
   endpointOverride?: string;

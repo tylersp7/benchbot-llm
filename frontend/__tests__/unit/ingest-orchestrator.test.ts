@@ -1,3 +1,8 @@
+jest.mock("../../lib/telemetry", () => ({
+  emitTelemetry: jest.fn(),
+}));
+
+import { emitTelemetry } from "../../lib/telemetry";
 import { ingestForecastReport } from "../../lib/ingest/orchestrator";
 
 jest.mock("../../lib/db/client", () => ({
@@ -31,6 +36,8 @@ import { createJob, updateJobStatus } from "../../lib/db/job-ledger";
 describe("ingestForecastReport", () => {
   it("runs merge, dq rules, matview refresh, and logs jobs", async () => {
     const mockQuery = jest.fn();
+    const mockEmitTelemetry = emitTelemetry as jest.Mock;
+
     (withPgClient as jest.Mock).mockImplementation(async (callback: any) => {
       const client = { query: mockQuery };
       return callback(client);
@@ -71,6 +78,19 @@ describe("ingestForecastReport", () => {
       if (typeof sql === "string" && sql.includes("apply_dq_rules")) {
         return Promise.resolve({ rows: [] });
       }
+      if (typeof sql === "string" && sql.includes("FROM data_quality_flags")) {
+        return Promise.resolve({
+          rows: [
+            {
+              id: 42,
+              metric: "leads",
+              severity: "block",
+              reason: "Zero conversions",
+              scope: "metric",
+            },
+          ],
+        });
+      }
       if (typeof sql === "string" && sql.includes("refresh_kpi_matviews_concurrently")) {
         return Promise.resolve({ rows: [] });
       }
@@ -108,5 +128,14 @@ describe("ingestForecastReport", () => {
     expect(result.status).toBe("ok");
     expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_ingest", status: "success" }));
     expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_report", status: "success" }));
+    expect(mockEmitTelemetry).toHaveBeenCalledWith(
+      "metric_suppressed",
+      expect.objectContaining({
+        orgId: "org_1",
+        metric: "leads",
+        severity: "block",
+        flagId: 42,
+      })
+    );
   });
 });

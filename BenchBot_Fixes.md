@@ -1,168 +1,88 @@
-Perfect — here’s a comprehensive BenchBot “Next-Phase” Implementation Spec Pack combining all the new roadmap items you listed, structured by feature group with goals, scope, design, concrete tasks, tests, and acceptance criteria.
-
-Each of these specs can be executed independently or merged into a milestone branch.
+Technical Debt Remediation Pla: each item includes goals, scope, concrete tasks, code/DDL stubs, tests, and acceptance criteria. Copy/paste as PR checklists.
 
 
 ---
 
-1. External Signals Advanced Add-Ons
+Observability & Security
 
-(Category auto-discovery, competitor creatives, CRPS tuning, geo weighting)
+1) Telemetry Event Emission (4–6h)
 
 Goal
 
-Enhance signal quality and forecast adaptability using richer external data and statistical calibration.
+Emit structured, queryable events for data-quality suppressions, readiness warnings, and confidence adjustments—so ops/analytics can chart them.
 
 Scope
 
-Category auto-discovery from campaign/ad text.
+Server-side emitter util (console JSON for log drain; optional webhook).
 
-Competitor creative scraping metadata.
+Calls from apply_dq_rules() and computeConfidence().
 
-CRPS-based interval calibration (narrower/wider forecast bands).
-
-Geo-weighted trend aggregation.
-
-
-Design
-
-DB Tables
-
-CREATE TABLE ext_competitors (
-  id BIGSERIAL PRIMARY KEY,
-  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
-  domain TEXT NOT NULL,
-  label TEXT,
-  created_at TIMESTAMPTZ DEFAULT now(),
-  UNIQUE(org_id, domain)
-);
-
-CREATE TABLE forecast_interval_tuning (
-  id BIGSERIAL PRIMARY KEY,
-  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
-  metric TEXT NOT NULL,
-  horizon_days INT NOT NULL,
-  crps NUMERIC(10,6),
-  interval_scale NUMERIC(10,6),
-  computed_at TIMESTAMPTZ DEFAULT now(),
-  UNIQUE(org_id, metric, horizon_days)
-);
-
-Pipelines
-
-cron/external-advance:
-
-Fetch and parse creative HTML/titles for new competitors.
-
-Compute category embeddings → propose new ext_term_sets.
-
-Compute CRPS from forecast runs vs actuals → update forecast_interval_tuning.
-
-Apply geo-weights based on client_profiles.geo_weights.
-
+Minimal dashboard fields: evt, orgId, metric, period, reasons, adjusted, delta.
 
 
 Tasks
 
-1. Create new DB tables.
+Add util:
 
 
-2. Implement cron job /api/cron/external-advance.
+// lib/telemetry.ts
+export type TelemetryEvent =
+  | 'metric_suppressed'
+  | 'readiness_warning'
+  | 'confidence_adjusted'
+  | 'external_fetch'
+  | 'cron_run'
+  | 'cron_error';
 
-
-3. Extend DTO builder to apply interval_scale to confidence bands.
-
-
-4. Add feature flag: EXTERNAL_ADVANCED=1.
-
-
-
-Tests
-
-Unit: category term extraction, CRPS scaling math, geo aggregation reducer.
-
-Integration: simulated forecast runs → recalibrated intervals.
-
-
-Acceptance
-
-Forecast intervals dynamically adapt to CRPS; competitor/geo data reflected when flags on.
-
-
----
-
-2. Forecast Accuracy Sparkline API + Component
-
-Goal
-
-Expose visual telemetry of recent forecast accuracy in dashboards and client PDFs.
-
-API
-
-Route: /api/accuracy/summary?metric=leads&window=8
-Response:
-
-{
-  "metric": "leads",
-  "points": [
-    { "date": "2025-10-01", "smape": 0.21, "coverage": 0.89 },
-    ...
-  ],
-  "trend": "improving"
+export function emit(evt: TelemetryEvent, payload: Record<string, any>) {
+  // Log-drain friendly: one line JSON
+  console.log(JSON.stringify({ evt, ...payload, ts: new Date().toISOString() }));
 }
 
-Implementation
-
-Query forecast_accuracy joined to forecast_runs.
-
-Compute moving averages and “trend” tag.
+Wire into rules & confidence:
 
 
-Component
+// after inserting a DQ flag
+emit('metric_suppressed', { orgId, metric, periodStart, periodEnd, reason });
 
-File: components/analytics/AccuracySparkline.tsx
+// in confidence
+emit('confidence_adjusted', { orgId, metric: 'leads', base, adjusted, reasons });
 
-SVG polyline sparkline.
-
-Tooltip for each point (sMAPE + coverage).
-
-Badge: “Excellent / Fair / Poor” from thresholds.
+Emit external fetch + cron metrics where available.
 
 
 Tests
 
-Unit: API returns ordered time-series.
+Unit: spy console.log, assert JSON shape & required fields.
 
-Snapshot: component stable SVG.
-
-Integration: /api/accuracy/summary returns ≤8 points with trend.
+Integration: run a report with low clicks ⇒ expect metric_suppressed + confidence_adjusted.
 
 
 Acceptance
 
-Admins see forecast accuracy trends visually; optional embed in report footer.
+You can filter logs by evt and chart weekly suppressions and confidence adjustments; no PII leakage.
 
 
 ---
 
-3. Auth/Audit Hardening with DB Policies & Audit Log
+2) Auth/Audit DB Hardening (6–8h)
 
 Goal
 
-Move from inline Clerk role checks to DB-driven access control and persistent auditing.
+Move from inline Clerk role checks to DB-driven authorization; persist audit for sensitive actions.
 
-DB
+DDL
 
-CREATE TABLE auth_policies (
-  org_id TEXT NOT NULL REFERENCES orgs(org_id),
-  role TEXT NOT NULL,
-  resource TEXT NOT NULL,
-  action TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS auth_policies (
+  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
+  role TEXT NOT NULL,             -- OWNER|ADMIN|ANALYST|VIEWER
+  resource TEXT NOT NULL,         -- 'job','report','template','forecast'
+  action TEXT NOT NULL,           -- 'read','write','retry','download'
   allowed BOOLEAN NOT NULL,
   PRIMARY KEY (org_id, role, resource, action)
 );
 
-CREATE TABLE audit_log (
+CREATE TABLE IF NOT EXISTS audit_log (
   id BIGSERIAL PRIMARY KEY,
   org_id TEXT NOT NULL,
   user_id TEXT,
@@ -176,241 +96,145 @@ CREATE TABLE audit_log (
 Lib
 
 // lib/authz.ts
-export async function requireAccess({ orgId, userId, role }, resource, action) {
-  const allowed = await prisma.authPolicies.findFirst({
-    where: { org_id: orgId, role, resource, action, allowed: true },
-  });
-  if (!allowed) throw new Error('Forbidden');
+import { prisma } from '@/lib/prisma';
+export async function requireAccess(ctx:{orgId:string,userId:string,role:string}, resource:string, action:string) {
+  const row = await prisma.authPolicies.findFirst({ where:{ org_id:ctx.orgId, role:ctx.role, resource, action, allowed:true }});
+  if (!row) throw new Error('Forbidden');
 }
-export async function logAudit({ orgId, userId, action, resource, refId, meta }) {
-  await prisma.auditLog.create({ data: { org_id: orgId, user_id: userId, action, resource, ref_id: refId, meta } });
+export async function logAudit({ orgId, userId, action, resource, refId, meta }:{
+  orgId:string,userId?:string,action:string,resource?:string,refId?:string,meta?:any
+}) {
+  await prisma.auditLog.create({ data:{ org_id:orgId, user_id:userId, action, resource, ref_id:refId, meta }});
 }
 
-Tasks
+Refactors
 
-Add migrations.
+Replace guards in:
 
-Replace Clerk-only guards in /api/admin/*, /api/jobs/*.
+GET /api/admin/jobs, POST /api/admin/jobs/[id]/retry
 
-Log sensitive actions (retry, download, delete).
+Any download/export routes
+
+
+After sensitive ops, call logAudit(...).
 
 
 Tests
 
-Unit: policy allow/deny logic.
+Unit: allow/deny matrix (mock prisma).
 
-Integration: retry job writes audit entry.
-
-
-Acceptance
-
-All admin routes authorized via DB; audit entries visible in ops dashboard.
-
-
----
-
-4. Live External Adapters + Feature Flag
-
-Goal
-
-Replace stubs with real SEMrush, Google Trends, Moz, Ahrefs, and Similarweb fetchers.
-
-Design
-
-Adapters:
-lib/external/semrush.ts, gtrends.ts, moz.ts, ahrefs.ts, similarweb.ts
-→ all export standardized:
-
-export async function fetchSignals({ term, start, end }): Promise<ExternalSignal[]> {}
-
-Feature flag:
-EXTERNAL_LIVE_FETCH=true (default off).
-
-Security:
-
-API keys via env.
-
-Retry + rate limiting (Upstash/Redis token bucket).
-
-
-Cron:
-
-api/cron/fetch-externals checks flag → invokes live adapters.
-
-
-Tests
-
-Unit: adapter normalizes vendor output.
-
-Integration: mock HTTP, simulate 429/backoff.
-
-Smoke: flag on → signals persisted.
+Integration: retry route writes an audit_log row.
 
 
 Acceptance
 
-When flag enabled, cron populates verified external signals; no client-side secrets.
+Unauthorized calls 403/401; audit entries exist for retries/downloads.
 
 
 ---
 
-5. Telemetry Event Emission (Suppressions, Readiness, Confidence)
+External Signals & Quality
+
+1) Live External Adapters (8–12h)
 
 Goal
 
-Emit consistent structured events for data quality and forecast trust analytics.
-
-Design
-
-Events:
-
-metric_suppressed
-
-readiness_warning
-
-confidence_adjusted
-
-
-Emitter Utility
-
-// lib/telemetry.ts
-export function emit(event: string, payload: Record<string, any>) {
-  console.log(JSON.stringify({ evt: event, ...payload, ts: new Date().toISOString() }));
-}
-
-Integration points
-
-apply_dq_rules() → emit metric_suppressed, readiness_warning
-
-computeConfidence() → emit confidence_adjusted
-
-
-Tests
-
-Unit: emitted payloads contain orgId, metric, reasons.
-
-Integration: captured logs include event JSON.
-
-
-Acceptance
-
-Suppression and readiness telemetry appear in log drains and analytics dashboards.
-
-
----
-
-6. Cron Route Validation & Observability
-
-Goal
-
-Guarantee safe, visible cron executions and proper token validation.
+Enable real vendor fetchers behind a flag, with normalized outputs and safe rate limiting.
 
 Scope
 
-Routes:
+Adapters: lib/external/{gtrends,moz,ahrefs,similarweb,semrush}.ts
 
-/api/cron/refresh-metrics
+Config: resolveLiveConfig(orgId) loads keys/limits.
 
-/api/cron/forecast-accuracy
-
-/api/cron/process-report-queue
-
-/api/cron/external-advance
+Feature flag: EXTERNAL_MODE=live (else cheap/stub).
 
 
-Design
+Tasks
 
-Middleware:
+Adapter contract:
 
-// lib/middleware/cronAuth.ts
-export function validateCron(req, res, next) {
-  if (req.headers['x-cron-token'] !== process.env.CRON_SECRET) return res.status(401).json({ error: 'unauthorized' });
-  next();
-}
 
-Each route wraps main logic with:
+export type ExternalResult = {
+  series?: { ts: string; value: number }[];
+  signals: { metric:string; label:string; value:number|null; changeWk?:number|null; reliability?:'high'|'medium'|'low'; raw?:any }[];
+  annotations?: string[];
+};
 
-const started = Date.now();
-try {
-  const processed = await runTask();
-  const ms = Date.now() - started;
-  console.log(JSON.stringify({ evt: 'cron_run', kind: 'forecast-accuracy', processed, ms }));
-  res.json({ ok: true, processed, ms });
-} catch(e) {
-  console.error(JSON.stringify({ evt: 'cron_error', kind, err: e.message }));
-  res.status(500).json({ ok: false, error: e.message });
-}
+Token-bucket limiter:
+
+
+// lib/external/ratelimit.ts
+export async function throttle(bucket:string, qps=3) { /* simple leaky bucket, as spec’d earlier */ }
+
+Error handling: backoff on 429, map vendor errors → friendly messages.
+
+Cron: in /api/cron/fetch-externals, branch by EXTERNAL_MODE.
+
 
 Tests
 
-Unit: token required.
+Unit: fixture responses → normalized signals in [0,1].
 
-Integration: returns {ok:true} JSON and logs metrics.
+Integration: mocked HTTP 429 → retries; persisted in ext_signals.
 
 
 Acceptance
 
-All cron routes visible in logs with success/error and processing time.
+Flip to live in staging, signals populate, costs bounded by limiter and env budgets.
 
 
 ---
 
-7. Playwright Admin-Retry E2E Smoke
+2) Playwright E2E (4–6h)
 
 Goal
 
-End-to-end test of the admin retry flow in a real browser context.
+Prove admin retry flow, job status polling, and artifact links in a real browser.
 
-Setup
+Tasks
 
-File: tests/e2e/admin-retry.spec.ts Dependencies: Playwright (@playwright/test)
+Install Playwright + config.
 
-Test Steps
+E2E spec:
 
+
+// tests/e2e/admin-retry.spec.ts
 import { test, expect } from '@playwright/test';
-
-test('Admin can retry failed job and see it succeed', async ({ page }) => {
+test('admin retries failed job', async ({ page }) => {
   await page.goto('/admin/jobs');
-  await expect(page.getByText('status: error')).toBeVisible();
+  await expect(page.getByText(/status:\s*error/i)).toBeVisible();
   await page.getByRole('button', { name: /Retry/i }).click();
-  await page.waitForResponse(/api\/admin\/jobs\/.*\/retry/);
-  await expect(page.getByText('status: queued')).toBeVisible();
-  // simulate worker finish (mock server or fake response)
-  await expect(page.getByText('status: success')).toBeVisible();
+  await page.waitForResponse(/\/api\/admin\/jobs\/.*\/retry/);
+  await expect(page.getByText(/status:\s*(queued|running|success)/i)).toBeVisible();
 });
 
-CI Integration
-
-Add Playwright job to workflow:
+CI step:
 
 
-- name: E2E (Playwright)
-  run: npx playwright test --project=chromium --reporter=dot
+- run: npx playwright install --with-deps
+- run: npx playwright test --project=chromium
 
 Acceptance
 
-Admin dashboard can retry a job → status transitions → PDF visible, test passes in preview.
+Green on CI; screenshots on failure; works in preview/staging.
 
 
 ---
 
-8. Workflow Consolidation
+3) Workflow Consolidation (2–3h)
 
 Goal
 
-Simplify CI/CD: merge unit, integration, and lint into one verify.yml.
+Single GH workflow runs lint, unit, integration, E2E (+ PDF snapshot when you add it).
 
-Actions
+Tasks
 
-1. Combine test:unit, test:integration, and lint into single job.
-
-
-2. Parallelize coverage upload with build.
+Create .github/workflows/verify.yml:
 
 
-
-Example:
-
+name: Verify
+on: [push, pull_request]
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -419,74 +243,153 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm ci
-      - run: npm run lint && npm run test:unit && npm run test:integration
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npx playwright install --with-deps
       - run: npx playwright test --project=chromium
 
+Optional matrix for Node 18/20.
+
+
 Acceptance
 
-Single GitHub workflow runs full suite and fails fast.
+One pipeline gives red/green for the whole repo; fewer flaky builds.
 
 
 ---
 
-9. External Cron Service Integration
+ Advanced Features
+
+A) External Signals Advanced Add-Ons
+
+What
+
+Category auto-discovery (embeddings + proposals).
+
+Competitor creative scraping & metadata.
+
+CRPS interval tuning (true CRPS, not heuristic).
+
+Geo-weighted aggregation.
+
+
+Skeleton DDL (if not already applied)
+
+CREATE TABLE IF NOT EXISTS category_embeddings (id BIGSERIAL PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(org_id), source TEXT NOT NULL, text TEXT NOT NULL, embedding vector(1536), created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS ext_category_proposals (id BIGSERIAL PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(org_id), terms TEXT[] NOT NULL, geo TEXT DEFAULT 'US', label TEXT, confidence NUMERIC(6,4) NOT NULL, adopted BOOLEAN DEFAULT false, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS ext_competitor_creatives (id BIGSERIAL PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(org_id), domain TEXT NOT NULL, url TEXT NOT NULL, title TEXT, meta JSONB, fetched_at TIMESTAMPTZ, status TEXT, error_message TEXT);
+CREATE TABLE IF NOT EXISTS forecast_interval_tuning (id BIGSERIAL PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(org_id), metric TEXT NOT NULL, horizon_days INT NOT NULL, crps NUMERIC(10,6), interval_scale NUMERIC(10,6), computed_at TIMESTAMPTZ DEFAULT now(), UNIQUE(org_id, metric, horizon_days));
+CREATE TABLE IF NOT EXISTS geo_weights (org_id TEXT NOT NULL REFERENCES orgs(org_id), metric TEXT NOT NULL, geo_code TEXT NOT NULL, weight NUMERIC(8,6) NOT NULL, PRIMARY KEY(org_id, metric, geo_code));
+
+Acceptance
+
+Flags on → richer signals; flags off → current behavior.
+
+
+---
+
+B) Deployment Health Checks
 
 Goal
 
-Offload frequent cron jobs or use external scheduler if Vercel plan limits reached.
+Fail fast if critical endpoints break post-deploy.
 
-Options
+Tasks
 
-Switch to Vercel Pro to increase cron frequency.
+Add job after deploy (or GitHub Action that hits preview URL):
 
-Or use GitHub Actions / Upstash QStash to POST to /api/cron/* endpoints.
+
+curl -fsS $URL/api/health/db
+curl -fsS $URL/api/admin/jobs --head | grep -E "HTTP/1.1 401|403|200" || exit 1
+curl -fsS $URL/api/jobs/test-id || true
+
+Optional Slack notification on failure.
 
 
 Acceptance
 
-Cron jobs execute on schedule; retries visible in logs; no job backlog.
+Bad deploys alert immediately; rollbacks are quick.
 
 
 ---
 
-10. Deployment Health Checks
+C) Dashboards & Analytics
 
 Goal
 
-Automate post-deployment validation to catch broken routes immediately.
+Executive dashboards for: upload→report funnel, suppressions, confidence trend, cron throughput.
 
-Implementation
+Tasks
 
-Add a GitHub Action or Vercel post-deploy script:
+Use your analytics vendor to chart:
 
-- name: Post-Deploy Health
-  run: |
-    curl -f https://$DEPLOYMENT_URL/api/health/db
-    curl -f https://$DEPLOYMENT_URL/api/jobs/test-id || true
+csv_upload_*, ingest_committed, report_snapshot_*
 
-Optionally send Slack notification if any fail.
+metric_suppressed, confidence_adjusted
+
+cron_run (processed/ms) by kind
+
+
+Add a small internal /admin/analytics page rendering selected KPIs.
+
 
 Acceptance
 
-Every deploy verifies DB and key API routes automatically.
+Leaders can review health at a glance; actionable alerts configured.
 
 
 ---
 
-High-Priority Quick-Wins
+D) A/B Testing (prompts, confidence rules, layouts)
 
-Priority	Feature	Why	Time	Impact
+Goal
 
-1	PDF Snapshot Test	Catch layout drift automatically	~1 hr	Prevents production PDF bugs
-2	Cron Validation & Observability	Safer recurring jobs	~45 min	Better monitoring and idempotency
-3	Zero-Lead Guidance Enhancements	Already partially done	~1.5 hr	Clearer UX when leads=0
-4	Accuracy Sparkline UI	Visual forecast accuracy	~2 hr	Adds exec-visible insight
+Safely compare improvements.
+
+Tasks
+
+Table feature_flags (if not present) or experiments.
+
+llm_prompt_versions already exists; route users/orgs to A/B via flag.
+
+Emit evt:'ab_assignment' when assigning; track goal events per cohort.
 
 
-Option D: Implement all 4 in order (~5–6 hours total).
+Acceptance
+
+You can answer “did v2 improve outcomes?” with data.
 
 
 ---
 
-If you’d like, I can generate PR checklists and directory mappings (e.g., frontend/pages/api/*, src/server/cron/*, components/analytics/*, tests/e2e/*) for this batch so Codex or your collaborator can start coding immediately. Would you like me to prepare that next?
+Quick PR Checklists
 
+Week 1
+
+[x] Add lib/telemetry.ts, wire to DQ + confidence.
+
+[ ] Add auth_policies, audit_log migrations.
+
+[ ] Replace guards with requireAccess; add logAudit.
+
+[ ] Unit + integration tests pass.
+
+
+
+[x] Implement live adapters + limiter; feature flag EXTERNAL_MODE.
+
+[x] E2E Playwright test added and green.
+
+[x] verify.yml consolidated workflow running full suite.
+
+
+
+[ ] Advanced externals migrations & cron.
+
+[ ] Health check step after deploy.
+
+[ ] Analytics dashboards & optional A/B scaffolding.
+
+
+If you want, I can turn Week 1 into a PR plan with exact file paths matching your repo (Pages vs App Router) and include the specific test files and fixtures to drop in.

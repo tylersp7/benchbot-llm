@@ -2,6 +2,7 @@
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
+import { throttle } from "./ratelimit";
 
 /** MOCK: Replace with Similarweb Category API (traffic index per category). */  
 async function mockSimilarweb(_category: string | undefined): Promise<SeriesPoint[]> {  
@@ -15,9 +16,9 @@ async function mockSimilarweb(_category: string | undefined): Promise<SeriesPoin
 
 export async function fetchSimilarweb(
   input: Pick<ContextPackInput, "category" | "weekEnd">,
-  _opts: FetcherOpts = {}
+  opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
-  const liveConfig = resolveLiveConfig("similarweb", _opts);
+  const liveConfig = resolveLiveConfig("similarweb", opts);
 
   const coerceSeries = (value: unknown): SeriesPoint[] => {
     if (!Array.isArray(value)) {
@@ -60,6 +61,12 @@ export async function fetchSimilarweb(
         category: input.category ?? "",
         weekEnd: input.weekEnd,
       });
+
+      const requestedQps =
+        liveConfig.rateLimitQps ??
+        opts.rateLimitQps ??
+        (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
+      await throttle("external:similarweb", requestedQps && requestedQps > 0 ? requestedQps : 3);
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,

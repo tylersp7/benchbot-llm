@@ -2,6 +2,7 @@
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex, scale01 } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
+import { throttle } from "./ratelimit";
 
 /** MOCK: Replace with real SEMrush REST calls. */  
 async function mockSemrush(categoryTerms: string[], weekEnd: string) {  
@@ -18,10 +19,10 @@ async function mockSemrush(categoryTerms: string[], weekEnd: string) {
 
 export async function fetchSemrush(  
   input: Pick<ContextPackInput, 'categoryTerms' | 'weekEnd'>,  
-  _opts: FetcherOpts = {}
+  opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {  
   // TODO: use opts.apiKey and call real endpoints  
-  const liveConfig = resolveLiveConfig("semrush", _opts);
+  const liveConfig = resolveLiveConfig("semrush", opts);
 
   const buildSignals = (series: SeriesPoint[], competitionIndex: number | null | undefined): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
@@ -82,6 +83,12 @@ export async function fetchSemrush(
       if (input.categoryTerms.length) {
         params.set("terms", input.categoryTerms.join(","));
       }
+
+      const requestedQps =
+        liveConfig.rateLimitQps ??
+        opts.rateLimitQps ??
+        (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
+      await throttle("external:semrush", requestedQps && requestedQps > 0 ? requestedQps : 3);
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,

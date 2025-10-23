@@ -2,6 +2,7 @@
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
+import { throttle } from "./ratelimit";
 
 /** MOCK: Replace with real Google Trends library/API. */  
 async function mockTrends(terms: string[], weeks = 60): Promise<SeriesPoint[]> {  
@@ -14,9 +15,9 @@ async function mockTrends(terms: string[], weeks = 60): Promise<SeriesPoint[]> {
 
 export async function fetchGTrends(
   input: Pick<ContextPackInput, "brandTerms" | "categoryTerms" | "weekEnd" | "geo">,
-  _opts: FetcherOpts = {}
+  opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
-  const liveConfig = resolveLiveConfig("gtrends", _opts);
+  const liveConfig = resolveLiveConfig("gtrends", opts);
 
   const coerceSeries = (value: unknown): SeriesPoint[] => {
     if (!Array.isArray(value)) {
@@ -85,6 +86,12 @@ export async function fetchGTrends(
       if (input.categoryTerms.length) {
         params.set("categoryTerms", input.categoryTerms.join(","));
       }
+
+      const requestedQps =
+        liveConfig.rateLimitQps ??
+        opts.rateLimitQps ??
+        (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
+      await throttle("external:gtrends", requestedQps && requestedQps > 0 ? requestedQps : 5);
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,

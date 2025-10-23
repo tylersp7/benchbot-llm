@@ -8,6 +8,7 @@ import { createJob, updateJobStatus } from "../db/job-ledger";
 import { buildForecastRunsForWindow } from "./forecast";
 import { alertOps } from "../logger";
 import { trackServerEvent } from "../analytics";
+import { emitTelemetry } from "../telemetry";
 
 export interface IngestForecastReportInput {
   orgId: string;
@@ -188,10 +189,42 @@ try {
       const periodStart = parseISO(periodStartRaw);
       const periodEnd = parseISO(periodEndRaw);
 
+      const dqTelemetryStartedAt = new Date();
       await client.query(
         "SELECT apply_dq_rules($1::text, $2::date, $3::date)",
         [orgId, periodStartRaw, periodEndRaw]
       );
+
+      // Subtract a small tolerance to account for clock drift between app and DB servers.
+      const dqTelemetryThreshold = new Date(dqTelemetryStartedAt.getTime() - 1_000).toISOString();
+      const dqFlags = await client.query<{
+        id: number;
+        metric: string | null;
+        severity: string;
+        reason: string;
+        scope: string;
+      }>(
+        `SELECT id, metric, severity, reason, scope
+         FROM data_quality_flags
+         WHERE org_id = $1
+           AND period_start = $2::date
+           AND period_end = $3::date
+           AND created_at >= $4::timestamptz`,
+        [orgId, periodStartRaw, periodEndRaw, dqTelemetryThreshold]
+      );
+
+      for (const flag of dqFlags.rows) {
+        emitTelemetry("metric_suppressed", {
+          orgId,
+          flagId: flag.id,
+          metric: flag.metric ?? null,
+          severity: flag.severity,
+          reason: flag.reason,
+          scope: flag.scope,
+          periodStart: periodStartRaw,
+          periodEnd: periodEndRaw,
+        });
+      }
 
       await client.query("SELECT refresh_kpi_matviews_concurrently()");
 

@@ -25,9 +25,10 @@ describe("emitTelemetry", () => {
     expect(console.log).toHaveBeenCalledTimes(1);
     const arg = (console.log as jest.Mock).mock.calls[0][0];
     const parsed = JSON.parse(arg);
-    expect(parsed.telemetry.event).toBe("metric_suppressed");
-    expect(parsed.telemetry.props.orgId).toBe("org_123");
-    expect(parsed.telemetry.props.metric).toBe("CPL");
+    expect(parsed.evt).toBe("metric_suppressed");
+    expect(parsed.orgId).toBe("org_123");
+    expect(parsed.metric).toBe("CPL");
+    expect(parsed.ts).toEqual(expect.any(String));
   });
 
   it("logs a warning when serialization fails", () => {

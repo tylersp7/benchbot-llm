@@ -2,6 +2,7 @@
 import type { ContextPackInput, ExternalSignal, FetcherOpts } from "./types";
 import { scale01 } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
+import { throttle } from "./ratelimit";
 
 /** MOCK: Replace with Moz API (domain authority, visibility, keyword difficulty). */  
 async function mockMoz(domain?: string) {  
@@ -14,9 +15,9 @@ async function mockMoz(domain?: string) {
 
 export async function fetchMoz(
   input: Pick<ContextPackInput, "domain" | "weekEnd">,
-  _opts: FetcherOpts = {}
+  opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
-  const liveConfig = resolveLiveConfig("moz", _opts);
+  const liveConfig = resolveLiveConfig("moz", opts);
 
   const buildSignals = (domainAuthority: number, keywordDifficulty: number): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
@@ -52,6 +53,12 @@ export async function fetchMoz(
         domain: input.domain ?? "",
         weekEnd: input.weekEnd,
       });
+
+      const requestedQps =
+        liveConfig.rateLimitQps ??
+        opts.rateLimitQps ??
+        (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
+      await throttle("external:moz", requestedQps && requestedQps > 0 ? requestedQps : 3);
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,

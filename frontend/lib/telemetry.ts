@@ -1,115 +1,52 @@
 /**
- * Telemetry and Observability Module for BenchBot
+ * Telemetry event types tracked by the system.
  *
- * REASONING:
- * Provides lightweight event tracking for monitoring system behavior,
- * data quality issues, and business logic execution. Essential for
- * debugging production issues and understanding system usage patterns.
- *
- * DESIGN DECISIONS:
- * - Structured JSON logging for easy parsing and analysis
- * - Type-safe event names to prevent typos
- * - Fail-safe operation (never throws, logs warnings in dev)
- * - Automatic timestamp injection
- * - Source tracking for multi-service attribution
- *
- * TELEMETRY EVENTS:
- * - metric_suppressed: A metric was excluded from the report due to data quality issues
- * - readiness_warning: Data readiness check failed (low sample size, missing data)
- * - confidence_adjusted: Confidence score was adjusted based on data quality factors
- *
- * OUTPUT FORMAT:
- * ```json
- * {
- *   "telemetry": {
- *     "event": "metric_suppressed",
- *     "source": "reporting-api",
- *     "timestamp": "2025-10-20T14:30:00.000Z",
- *     "props": {
- *       "metric": "CVR",
- *       "reason": "low_sample_size",
- *       "sample_size": 3
- *     }
- *   }
- * }
- * ```
- *
- * INTEGRATION:
- * - Logs are written to stdout for container log aggregation
- * - Compatible with CloudWatch, DataDog, Splunk, and other log aggregators
- * - Can be parsed and analyzed for alerting and dashboards
- *
- * PERFORMANCE:
- * - Minimal overhead (~0.1ms per event)
- * - No network calls or database writes
- * - Safe to call in hot paths
+ * Keep in sync with BenchBot_Fixes.md remediation guidelines so downstream
+ * dashboards can rely on a stable event vocabulary.
  */
-
-/**
- * Telemetry event types tracked by the system
- */
-type TelemetryEvent =
+export type TelemetryEvent =
   | "metric_suppressed"
   | "readiness_warning"
-  | "confidence_adjusted";
+  | "confidence_adjusted"
+  | "external_fetch"
+  | "cron_run"
+  | "cron_error"
+  | "ab_assignment";
+
+export type TelemetryPayload = Record<string, unknown>;
+
+const DEV_WARNING_PREFIX = "[telemetry] emit failed";
 
 /**
- * Additional properties attached to telemetry events
+ * Emit a structured telemetry event.
+ *
+ * Output shape (single line JSON):
+ * {
+ *   "evt": "metric_suppressed",
+ *   "orgId": "org_123",
+ *   "metric": "leads",
+ *   "periodStart": "2025-01-01",
+ *   "periodEnd": "2025-01-07",
+ *   "severity": "block",
+ *   "ts": "2025-01-07T12:34:56.789Z"
+ * }
  */
-type TelemetryProps = Record<string, unknown>;
-
-const DEFAULT_SOURCE = "reporting-api";
-
-/**
- * Emit a telemetry event with optional properties
- *
- * @param event - Type of event being tracked
- * @param props - Additional context properties (metric names, reasons, values, etc.)
- *
- * @example
- * // Track metric suppression
- * emitTelemetry('metric_suppressed', {
- *   metric: 'CVR',
- *   reason: 'low_sample_size',
- *   sample_size: 3,
- *   threshold: 7
- * });
- *
- * @example
- * // Track confidence adjustment
- * emitTelemetry('confidence_adjusted', {
- *   metric: 'Spend',
- *   original_confidence: 0.85,
- *   adjusted_confidence: 0.72,
- *   adjustment_reason: 'high_anomaly_rate'
- * });
- *
- * @example
- * // Track data readiness warning
- * emitTelemetry('readiness_warning', {
- *   check: 'minimum_days',
- *   days_available: 5,
- *   days_required: 7,
- *   severity: 'warn'
- * });
- */
-export function emitTelemetry(event: TelemetryEvent, props: TelemetryProps = {}): void {
+export function emitTelemetry(evt: TelemetryEvent, payload: TelemetryPayload = {}): void {
   try {
-    const payload = {
-      event,
-      source: props.source ?? DEFAULT_SOURCE,
-      timestamp: new Date().toISOString(),
-      props: {
-        ...props,
-      },
+    const { evt: _ignoredEvt, ts: _ignoredTs, ...rest } = payload;
+
+    const record = {
+      evt,
+      ...rest,
+      ts: new Date().toISOString(),
     };
 
     // eslint-disable-next-line no-console
-    console.log(JSON.stringify({ telemetry: payload }));
+    console.log(JSON.stringify(record));
   } catch (error) {
     if (process.env.NODE_ENV !== "production") {
       // eslint-disable-next-line no-console
-      console.warn("[telemetry] emit failed", error);
+      console.warn(DEV_WARNING_PREFIX, error);
     }
   }
 }

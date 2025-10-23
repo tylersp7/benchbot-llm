@@ -2154,6 +2154,13 @@ export default async function handler(
         kpis: { clicks: confidenceInputs.clicks },
         accuracy: confidenceInputs.accuracy,
         dq: confidenceInputs.dqFlags,
+        telemetryContext: {
+          orgId,
+          metric: "leads",
+          periodStart: periodStartDate,
+          periodEnd: periodEndDate,
+          source: "generate-report",
+        },
       });
 
       baseConfidenceScore = computed.base;
@@ -2227,17 +2234,6 @@ export default async function handler(
         reasons: globalReliabilityWarnings.map(warning => warning.code),
         guidanceVariant: zeroLeadGuidance?.variant ?? null,
         guidanceHeadline: zeroLeadGuidance?.headline ?? null,
-      });
-    }
-
-    const confidenceDelta = adjustedConfidenceScore - baseConfidenceScore;
-    if (confidenceDelta !== 0) {
-      emitTelemetry("confidence_adjusted", {
-        ...telemetryBase,
-        baseScore: baseConfidenceScore,
-        adjustedScore: adjustedConfidenceScore,
-        adjustedDelta: confidenceDelta,
-        reasons: confidenceReasons,
       });
     }
 

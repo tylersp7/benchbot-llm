@@ -1,3 +1,5 @@
+import { emitTelemetry } from "./telemetry";
+
 export type DataQualityFlag = {
   severity: "info" | "warn" | "block";
 };
@@ -13,12 +15,21 @@ export type ConfidenceInputs = {
   };
   accuracy: AccuracySnapshot | null;
   dq: DataQualityFlag[];
+  telemetryContext?: ConfidenceTelemetryContext;
 };
 
 export type ConfidenceResult = {
   base: number;
   adjusted: number;
   reasons: string[];
+};
+
+export type ConfidenceTelemetryContext = {
+  orgId?: string;
+  metric?: string;
+  periodStart?: string | Date | null;
+  periodEnd?: string | Date | null;
+  source?: string;
 };
 
 export function computeConfidence(inputs: ConfidenceInputs): ConfidenceResult {
@@ -73,6 +84,31 @@ export function computeConfidence(inputs: ConfidenceInputs): ConfidenceResult {
 
   if (coverage !== null && coverage !== undefined) {
     reasons.push(`Prediction interval coverage ${(coverage * 100).toFixed(0)}%`);
+  }
+
+  const delta = adjusted - base;
+  if (inputs.telemetryContext && delta !== 0) {
+    const stringify = (value: string | Date | null | undefined): string | null => {
+      if (!value) {
+        return null;
+      }
+      if (value instanceof Date) {
+        return value.toISOString();
+      }
+      return value;
+    };
+
+    emitTelemetry("confidence_adjusted", {
+      orgId: inputs.telemetryContext.orgId ?? null,
+      metric: inputs.telemetryContext.metric ?? "leads",
+      periodStart: stringify(inputs.telemetryContext.periodStart),
+      periodEnd: stringify(inputs.telemetryContext.periodEnd),
+      base,
+      adjusted,
+      delta,
+      reasons,
+      source: inputs.telemetryContext.source ?? "computeConfidence",
+    });
   }
 
   return { base, adjusted, reasons };
