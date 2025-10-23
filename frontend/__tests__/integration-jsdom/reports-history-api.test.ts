@@ -1,5 +1,30 @@
 import handler from "../../pages/api/reports/history";
 import { createMocks } from "node-mocks-http";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
+
+jest.mock(
+  "@/lib/auth",
+  () => ({
+    __esModule: true,
+    authenticateApiRequest: jest.fn(() => ({
+      orgId: "org_1",
+      userId: "user_1",
+      role: "VIEWER",
+    })),
+  }),
+  { virtual: true }
+);
+
+jest.mock(
+  "@/lib/authz",
+  () => ({
+    __esModule: true,
+    requireAccess: jest.fn(),
+    logAudit: jest.fn(),
+  }),
+  { virtual: true }
+);
 
 jest.mock(
   "@/lib/db/client",
@@ -8,15 +33,6 @@ jest.mock(
       const client = { query: jest.fn() };
       return callback(client);
     }),
-  }),
-  { virtual: true }
-);
-
-jest.mock(
-  "@/lib/db/tenancy",
-  () => ({
-    resolveOrgContext: jest.fn(() => ({ orgId: "org_1", userId: "user_1" })),
-    handleOrgContextError: jest.fn(),
   }),
   { virtual: true }
 );
@@ -31,11 +47,13 @@ const { withPgClient } = jest.requireMock("@/lib/db/client") as {
 const { loadSignalsForRuns } = jest.requireMock("../../lib/external/signals-db") as {
   loadSignalsForRuns: jest.Mock;
 };
+const mockLogAudit = logAudit as jest.Mock;
 
 describe("reports history API", () => {
   beforeEach(() => {
     (withPgClient as jest.Mock).mockClear();
     (loadSignalsForRuns as jest.Mock).mockClear();
+    mockLogAudit.mockClear();
   });
 
   it("returns serialized history with external runs", async () => {

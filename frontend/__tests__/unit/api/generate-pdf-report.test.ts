@@ -1,8 +1,20 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/generate-pdf-report";
-import { getAuth } from "@clerk/nextjs/server";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "../../../lib/auth";
+import { requireAccess, logAudit } from "../../../lib/authz";
 
-jest.mock("@clerk/nextjs/server");
+jest.mock("../../../lib/auth", () => ({
+  authenticateApiRequest: jest.fn(),
+  validateOrgScopedRequest: jest.fn(),
+}));
+
+jest.mock("../../../lib/authz", () => ({
+  requireAccess: jest.fn(),
+  logAudit: jest.fn(),
+}));
 
 describe("API /generate-pdf-report", () => {
   const baseReport = {
@@ -48,8 +60,24 @@ describe("API /generate-pdf-report", () => {
     },
   };
 
+  const authContext = {
+    orgId: "org_123",
+    userId: "user_123",
+    role: "ADMIN",
+  };
+
+  beforeEach(() => {
+    (authenticateApiRequest as jest.Mock).mockResolvedValue({ ...authContext });
+    (requireAccess as jest.Mock).mockResolvedValue(undefined);
+    (validateOrgScopedRequest as jest.Mock).mockReturnValue(undefined);
+    (logAudit as jest.Mock).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it("returns base64 PDF when valid report is provided", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
     const { req, res } = createMocks({
       method: "POST",
       body: { report: baseReport },
@@ -62,10 +90,18 @@ describe("API /generate-pdf-report", () => {
     expect(typeof data.pdf).toBe("string");
     expect(data.pdf.length).toBeGreaterThan(1000);
     expect(data.filename).toMatch(/Spec_Client_Report_/);
+    expect(validateOrgScopedRequest).toHaveBeenCalledWith(
+      baseReport,
+      expect.objectContaining(authContext)
+    );
+    expect(logAudit).toHaveBeenCalledTimes(1);
+    const auditPayload = (logAudit as jest.Mock).mock.calls[0][0];
+    expect(auditPayload.orgId).toBe(authContext.orgId);
+    expect(auditPayload.userId).toBe(authContext.userId);
+    expect(auditPayload.meta?.format).toBe("pdf");
   });
 
   it("rejects requests without report payload", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
     const { req, res } = createMocks({
       method: "POST",
       body: {},
@@ -73,10 +109,15 @@ describe("API /generate-pdf-report", () => {
 
     await handler(req, res);
     expect(res._getStatusCode()).toBe(400);
+    expect(logAudit).not.toHaveBeenCalled();
   });
 
   it("rejects requests without authentication", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: null });
+    (authenticateApiRequest as jest.Mock).mockRejectedValue({
+      status: 401,
+      message: "Unauthorized",
+    });
+
     const { req, res } = createMocks({
       method: "POST",
       body: { report: baseReport },
@@ -84,5 +125,6 @@ describe("API /generate-pdf-report", () => {
 
     await handler(req, res);
     expect(res._getStatusCode()).toBe(401);
+    expect(logAudit).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,7 @@
-import { NextApiRequest, NextApiResponse } from "next";
+import type { NextApiRequest, NextApiResponse } from "next";
 import jsPDF from "jspdf";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 
 /**
  * Generate a sample PDF report matching the actual email attachment format
@@ -10,8 +12,11 @@ import jsPDF from "jspdf";
  * Uses jsPDF to create a professional PDF document with the same styling
  */
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
+    const authContext = await authenticateApiRequest(req, ["VIEWER"]);
+    await requireAccess(authContext, "report", "download");
+
     // Create new PDF document
     const doc = new jsPDF();
 
@@ -182,6 +187,15 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       'attachment; filename="Acme_Testing_Sample_Report.pdf"'
     );
     res.setHeader("Content-Length", buffer.length.toString());
+
+    await logAudit({
+      orgId: authContext.orgId,
+      userId: authContext.userId,
+      action: "report.sample",
+      resource: "report",
+      refId: "rpt_1734307200000_sample",
+      meta: { format: "pdf_sample_static" },
+    });
 
     return res.send(buffer);
   } catch (error) {

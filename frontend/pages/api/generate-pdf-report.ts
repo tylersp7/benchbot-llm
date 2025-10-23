@@ -7,8 +7,7 @@
  * - Rate limiting recommended in production
  */
 
-import { NextApiRequest, NextApiResponse } from "next";
-import { getAuth } from "@clerk/nextjs/server";
+import type { NextApiRequest, NextApiResponse } from "next";
 import jsPDF from "jspdf";
 import { readFileSync, existsSync } from "fs";
 import path from "path";
@@ -36,6 +35,8 @@ import {
   ForecastDTO,
   ReliabilityWarning,
 } from "../../lib/report-dto";
+import { authenticateApiRequest, validateOrgScopedRequest } from "../../lib/auth";
+import { requireAccess, logAudit } from "../../lib/authz";
 
 const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
 const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
@@ -944,10 +945,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Verify Clerk session authentication
-  const { userId } = getAuth(req);
-  if (!userId) {
-    return res.status(401).json({ error: "Unauthorized - Please sign in" });
+  let auth;
+  try {
+    auth = await authenticateApiRequest(req, ["VIEWER"]);
+    await requireAccess(auth, "report", "download");
+  } catch (error) {
+    const err = error as { status?: number; message?: string };
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
 
   try {
@@ -956,20 +962,33 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "Report data required" });
     }
 
-    const reportV2 = adaptReportToV2(report);
+    validateOrgScopedRequest(report, auth);
 
-    return buildPdfBuffer(reportV2)
-      .then(buffer =>
-        res.status(200).json({
-          success: true,
-          pdf: buffer.toString("base64"),
-          filename: `${reportV2.client_name.replace(/\s+/g, "_")}_Report_${new Date().toISOString().split("T")[0]}.pdf`,
-        })
-      )
-      .catch(error => {
-        console.error("PDF generation error:", error);
-        res.status(500).json({ error: "Failed to generate PDF" });
-      });
+    const reportV2 = adaptReportToV2(report);
+    const buffer = await buildPdfBuffer(reportV2);
+    const filename = `${(reportV2.client_name ?? "BenchBot")
+      .replace(/\s+/g, "_")
+      .replace(/[^A-Za-z0-9_]/g, "")}_Report_${new Date()
+      .toISOString()
+      .split("T")[0]}.pdf`;
+
+    await logAudit({
+      orgId: auth.orgId,
+      userId: auth.userId,
+      action: "report.download",
+      resource: "report",
+      refId: reportV2.report_id ?? undefined,
+      meta: {
+        format: "pdf",
+        filename,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      pdf: buffer.toString("base64"),
+      filename,
+    });
   } catch (error) {
     console.error("PDF generation error:", error);
     return res.status(500).json({ error: "Failed to generate PDF" });

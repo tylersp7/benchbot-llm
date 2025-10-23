@@ -1,41 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="40" failures="0" errors="0" time="2.533">
-  <testsuite name="/api/admin/jobs/[id]/retry" errors="0" failures="0" skipped="0" timestamp="2025-10-23T09:32:33" time="1.511" tests="10">
-    <testcase classname="/api/admin/jobs/[id]/retry" name="rejects unsupported methods" time="0.009">
+<testsuites name="jest tests" tests="26" failures="0" errors="0" time="0.973">
+  <testsuite name="authz.requireAccess" errors="0" failures="0" skipped="0" timestamp="2025-10-23T10:20:15" time="0.417" tests="26">
+    <testcase classname="authz.requireAccess" name="grants access when policy allows" time="0.004">
     </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="requires authentication" time="0.013">
-    </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="requires policy approval" time="0.003">
-    </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="validates presence of job id" time="0.002">
-    </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="returns 404 when job is not found" time="0.002">
-    </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="returns 404 for cross-org access" time="0.001">
-    </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="blocks retry when status is not eligible" time="0.001">
-    </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="requeues an existing job by default" time="0.005">
-    </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="clones the job when strategy=clone" time="0.004">
-    </testcase>
-    <testcase classname="/api/admin/jobs/[id]/retry" name="emits alert and returns error when DB operation fails" time="0.003">
-    </testcase>
-  </testsuite>
-  <testsuite name="/api/admin/jobs" errors="0" failures="0" skipped="0" timestamp="2025-10-23T09:32:35" time="0.254" tests="4">
-    <testcase classname="/api/admin/jobs" name="rejects unsupported methods" time="0.001">
-    </testcase>
-    <testcase classname="/api/admin/jobs" name="requires admin authentication" time="0">
-    </testcase>
-    <testcase classname="/api/admin/jobs" name="returns filtered job list for admins" time="0.001">
-    </testcase>
-    <testcase classname="/api/admin/jobs" name="returns 403 when policy denies access" time="0">
-    </testcase>
-  </testsuite>
-  <testsuite name="authz.requireAccess" errors="0" failures="0" skipped="0" timestamp="2025-10-23T09:32:35" time="0.271" tests="26">
-    <testcase classname="authz.requireAccess" name="grants access when policy allows" time="0.002">
-    </testcase>
-    <testcase classname="authz.requireAccess" name="denies access when policy denies" time="0.022">
+    <testcase classname="authz.requireAccess" name="denies access when policy denies" time="0.01">
     </testcase>
     <testcase classname="authz.requireAccess" name="falls back to default roles when no policy row exists" time="0">
     </testcase>
@@ -43,7 +11,7 @@
     </testcase>
     <testcase classname="authz.requireAccess" name="denies when no policy and role not allowed" time="0.001">
     </testcase>
-    <testcase classname="authz.requireAccess" name="throws BadRequestError when orgId is missing" time="0.002">
+    <testcase classname="authz.requireAccess" name="throws BadRequestError when orgId is missing" time="0.001">
     </testcase>
     <testcase classname="authz.customErrorClasses" name="ForbiddenError has correct properties" time="0.001">
     </testcase>
@@ -53,17 +21,17 @@
     </testcase>
     <testcase classname="authz.customErrorClasses" name="BadRequestError uses default message" time="0">
     </testcase>
-    <testcase classname="authz.policyCache" name="caches policy allow decisions" time="0.001">
+    <testcase classname="authz.policyCache" name="caches policy allow decisions" time="0">
     </testcase>
     <testcase classname="authz.policyCache" name="caches policy deny decisions" time="0.002">
     </testcase>
-    <testcase classname="authz.policyCache" name="caches fallback role decisions" time="0.001">
+    <testcase classname="authz.policyCache" name="caches fallback role decisions" time="0">
     </testcase>
-    <testcase classname="authz.policyCache" name="respects cache TTL expiration" time="0.003">
+    <testcase classname="authz.policyCache" name="respects cache TTL expiration" time="0.002">
     </testcase>
     <testcase classname="authz.policyCache" name="clearPolicyCache clears all policies" time="0">
     </testcase>
-    <testcase classname="authz.policyCache" name="clearPolicyCache clears org-specific policies" time="0.001">
+    <testcase classname="authz.policyCache" name="clearPolicyCache clears org-specific policies" time="0">
     </testcase>
     <testcase classname="authz.policyCache" name="cache keys are org-scoped to prevent cross-org leakage" time="0">
     </testcase>
@@ -71,19 +39,19 @@
     </testcase>
     <testcase classname="authz.logAudit" name="swallows errors in non-production environments" time="0.001">
     </testcase>
-    <testcase classname="authz.auditLogFallback" name="falls back to structured JSON logging when database fails" time="0.015">
+    <testcase classname="authz.auditLogFallback" name="falls back to structured JSON logging when database fails" time="0.071">
     </testcase>
-    <testcase classname="authz.auditLogFallback" name="includes stack trace in non-production environments" time="0.002">
+    <testcase classname="authz.auditLogFallback" name="includes stack trace in non-production environments" time="0.006">
     </testcase>
     <testcase classname="authz.auditLogFallback" name="excludes stack trace in production" time="0.001">
     </testcase>
-    <testcase classname="authz.auditLogFallback" name="handles non-Error error objects in fallback" time="0.002">
+    <testcase classname="authz.auditLogFallback" name="handles non-Error error objects in fallback" time="0.003">
     </testcase>
-    <testcase classname="authz.auditLogFallback" name="handles null and undefined metadata in fallback" time="0.002">
+    <testcase classname="authz.auditLogFallback" name="handles null and undefined metadata in fallback" time="0.003">
     </testcase>
-    <testcase classname="authz.auditLogFallback" name="structured fallback logs are valid JSON for log aggregators" time="0.003">
+    <testcase classname="authz.auditLogFallback" name="structured fallback logs are valid JSON for log aggregators" time="0.005">
     </testcase>
-    <testcase classname="authz.auditLogFallback" name="100% reliability - does not throw on database errors" time="0.002">
+    <testcase classname="authz.auditLogFallback" name="100% reliability - does not throw on database errors" time="0.005">
     </testcase>
   </testsuite>
 </testsuites>

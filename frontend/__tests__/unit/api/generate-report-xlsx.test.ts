@@ -6,13 +6,41 @@ import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/generate-report-xlsx";
 import { buildSampleReport } from "../../../lib/sample-report";
 import { buildXlsxBuffer } from "../../../lib/xlsx-export";
-import { getAuth } from "@clerk/nextjs/server";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "../../../lib/auth";
+import { requireAccess, logAudit } from "../../../lib/authz";
 
-jest.mock("@clerk/nextjs/server");
+jest.mock("../../../lib/auth", () => ({
+  authenticateApiRequest: jest.fn(),
+  validateOrgScopedRequest: jest.fn(),
+}));
+
+jest.mock("../../../lib/authz", () => ({
+  requireAccess: jest.fn(),
+  logAudit: jest.fn(),
+}));
 
 describe("API /generate-report-xlsx", () => {
+  const authContext = {
+    orgId: "org_123",
+    userId: "user_123",
+    role: "ADMIN",
+  };
+
+  beforeEach(() => {
+    (authenticateApiRequest as jest.Mock).mockResolvedValue({ ...authContext });
+    (requireAccess as jest.Mock).mockResolvedValue(undefined);
+    (validateOrgScopedRequest as jest.Mock).mockReturnValue(undefined);
+    (logAudit as jest.Mock).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it("returns Excel buffer for valid report payload", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
     const sample = buildSampleReport();
     const { req, res } = createMocks({
       method: "POST",
@@ -26,19 +54,33 @@ describe("API /generate-report-xlsx", () => {
     const buffer = res._getBuffer();
     expect(Buffer.isBuffer(buffer)).toBe(true);
     expect(buildXlsxBuffer).toHaveBeenCalled();
+    expect(validateOrgScopedRequest).toHaveBeenCalledWith(
+      sample,
+      expect.objectContaining(authContext)
+    );
+    expect(logAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orgId: authContext.orgId,
+        userId: authContext.userId,
+        action: "report.download",
+      })
+    );
   });
 
   it("rejects requests without report payload", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
     const { req, res } = createMocks({ method: "POST", body: {} });
 
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(400);
+    expect(logAudit).not.toHaveBeenCalled();
   });
 
   it("rejects requests without authentication", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: null });
+    (authenticateApiRequest as jest.Mock).mockRejectedValue({
+      status: 401,
+      message: "Unauthorized",
+    });
     const sample = buildSampleReport();
     const { req, res } = createMocks({
       method: "POST",
@@ -48,5 +90,6 @@ describe("API /generate-report-xlsx", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(401);
+    expect(logAudit).not.toHaveBeenCalled();
   });
 });

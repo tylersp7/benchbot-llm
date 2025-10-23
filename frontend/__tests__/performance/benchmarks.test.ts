@@ -12,6 +12,21 @@ import {
   createMockApiResponse,
 } from "../utils/test-helpers";
 
+// Mock the new auth system for performance tests
+jest.mock('../../lib/auth', () => ({
+  authenticateApiRequest: jest.fn(async () => ({
+    userId: 'benchmark-user-id',
+    orgId: 'benchmark-org-id',
+    role: 'ADMIN',
+  })),
+  validateOrgScopedRequest: jest.fn(),
+}));
+
+jest.mock('../../lib/authz', () => ({
+  requireAccess: jest.fn(async () => undefined),
+  logAudit: jest.fn(async () => undefined),
+}));
+
 describe("Performance Benchmarks", () => {
   describe("API Endpoint Performance", () => {
     test("health endpoint consistently fast", async () => {

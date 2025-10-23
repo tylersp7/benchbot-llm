@@ -3,25 +3,19 @@ import generateXlsxHandler from "../../../pages/api/generate-report-xlsx";
 import sampleXlsxHandler from "../../../pages/api/sample-report.xlsx";
 import { buildSampleReport } from "../../../lib/sample-report";
 
-// Mock Clerk auth to return authenticated user for these tests
-jest.mock('@clerk/nextjs/server', () => ({
-  __esModule: true,
-  getAuth: jest.fn(() => ({
+// Mock the new auth system
+jest.mock('../../../lib/auth', () => ({
+  authenticateApiRequest: jest.fn(async () => ({
     userId: 'test-user-id-123',
     orgId: 'test-org-id-456',
+    role: 'ADMIN',
   })),
-  auth: jest.fn(() => ({
-    userId: 'test-user-id-123',
-    orgId: 'test-org-id-456',
-  })),
-  clerkClient: {
-    organizations: {
-      getOrganization: jest.fn(),
-      getOrganizationMembership: jest.fn(),
-    },
-  },
-  clerkMiddleware: jest.fn((handler) => handler),
-  createRouteMatcher: jest.fn(() => jest.fn(() => false)),
+  validateOrgScopedRequest: jest.fn(),
+}));
+
+jest.mock('../../../lib/authz', () => ({
+  requireAccess: jest.fn(async () => undefined),
+  logAudit: jest.fn(async () => undefined),
 }));
 
 jest.mock("../../../lib/xlsx-export", () => ({

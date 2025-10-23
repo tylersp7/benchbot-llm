@@ -2,6 +2,8 @@ import { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 
 /**
  * JSON-based report generation endpoint for the simplified frontend
@@ -482,6 +484,14 @@ export default async function handler(
 
   try {
     const body = req.body as ReportRequestBody;
+    const authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+    await requireAccess(authContext, "report", "write");
+    logger.setContext("userId", authContext.userId);
+    logger.setContext("orgId", authContext.orgId);
+    logger.setContext("role", authContext.role ?? "unknown");
+
+    validateOrgScopedRequest(body as Record<string, unknown>, authContext);
+
     const { csvData, clientName } = body;
 
     if (!csvData || !Array.isArray(csvData)) {
@@ -610,6 +620,20 @@ export default async function handler(
 
     logger.info("Report generated successfully", {
       context: { reportId, clientName: report.client_name },
+    });
+
+    await logAudit({
+      orgId: authContext.orgId,
+      userId: authContext.userId,
+      action: "report.generate",
+      resource: "report",
+      refId: reportId,
+      meta: {
+        format: "json_api",
+        cached: false,
+        rows: csvData.length,
+        clientName: report.client_name,
+      },
     });
 
     return res.status(200).json({

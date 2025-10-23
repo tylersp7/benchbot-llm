@@ -1,7 +1,9 @@
-import { NextApiRequest, NextApiResponse } from "next";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
 import { withResendRetry } from "../../lib/email/resend-retry";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 
 type MetricSnapshot = {
   current?: number | string;
@@ -393,6 +395,23 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  let authContext;
+  try {
+    authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+    await requireAccess(authContext, "report", "download");
+    logger.setContext("userId", authContext.userId);
+    logger.setContext("orgId", authContext.orgId);
+    logger.setContext("role", authContext.role ?? "unknown");
+  } catch (error) {
+    const err = error as { status?: number; message?: string };
+    logger.warn("Authorization failed", {
+      context: { status: err.status ?? 401, message: err.message ?? "Unauthorized" },
+    });
+    return res
+      .status(err.status ?? 401)
+      .json({ success: false, error: err.message ?? "Unauthorized" });
+  }
+
   try {
     const { to, report, sendCopy } = req.body as EmailRequestBody;
 
@@ -422,6 +441,8 @@ export default async function handler(
         error: "Email service not configured",
       });
     }
+
+    validateOrgScopedRequest(report as Record<string, unknown>, authContext);
 
     const clientName =
       report.client_name ?? report.clientName ?? "Your Business";
@@ -508,6 +529,20 @@ export default async function handler(
         logger.info("Copy email sent", { context: { agencyEmail } });
       }
     }
+
+    await logAudit({
+      orgId: authContext.orgId,
+      userId: authContext.userId,
+      action: "report.email",
+      resource: "report",
+      refId: report.report_id ?? null,
+      meta: {
+        to,
+        sendCopy: Boolean(sendCopy && process.env.AGENCY_EMAIL),
+        emailId: emailResult.id ?? null,
+        hasPdfAttachment: Boolean(pdfBuffer),
+      },
+    });
 
     return res.status(200).json({
       success: true,

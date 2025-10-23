@@ -1,4 +1,6 @@
-import { NextApiRequest, NextApiResponse } from "next";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 
 /**
  * Create sample PDF using the actual PDF generation endpoint
@@ -98,6 +100,9 @@ export default async function handler(
   }
 
   try {
+    const authContext = await authenticateApiRequest(req, ["VIEWER"]);
+    await requireAccess(authContext, "report", "download");
+
     // Use the actual PDF generation endpoint with sample data
     const baseUrl = process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
@@ -127,6 +132,15 @@ export default async function handler(
       `attachment; filename="${pdfData.filename}"`
     );
     res.setHeader("Content-Length", buffer.length.toString());
+
+    await logAudit({
+      orgId: authContext.orgId,
+      userId: authContext.userId,
+      action: "report.sample",
+      resource: "report",
+      refId: SAMPLE_REPORT_DATA.report_id,
+      meta: { format: "pdf_sample_proxy", filename: pdfData.filename },
+    });
 
     return res.send(buffer);
   } catch (error) {

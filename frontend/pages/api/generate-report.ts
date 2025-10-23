@@ -25,7 +25,6 @@ import type { DisclaimerBlock, SalesFAQ } from "../../lib/report-dto";
 import { buildExternalContextPack } from "../../lib/external/buildContextPack";
 import type { ExternalContextPack } from "../../lib/external/buildContextPack";
 import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
-import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
 import { withPgClient } from "@/lib/db/client";
 import { withDbRetry } from "@/lib/db/retry";
 import { createJob } from "../../lib/db/job-ledger";
@@ -38,6 +37,8 @@ import { emitTelemetry } from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 import { fetchIntervalTuning } from "@/lib/db/forecast-interval-tuning";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -1770,32 +1771,35 @@ export default async function handler(
   logger.setContext("route", "pages/api/generate-report");
   logger.setContext("method", req.method);
 
-  let userId: string | null = null;
-  let orgId: string | null = null;
+  let authContext;
   try {
-    const ctx = resolveOrgContext(req);
-    ({ userId, orgId } = ctx);
+    authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+    await requireAccess(authContext, "report", "write");
   } catch (error) {
-    handleOrgContextError(error, res);
-    return;
-  }
-
-  if (!userId || !orgId) {
-    alertOps("report generation missing auth context", {
-      hasUser: Boolean(userId),
-      hasOrg: Boolean(orgId),
+    const err = error as { status?: number; message?: string };
+    logger.warn("Authorization failed", {
+      context: {
+        status: err.status ?? 401,
+        message: err.message ?? "Unauthorized",
+      },
     });
-    return res.status(401).json({ error: "Authentication required" });
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
 
+  const { userId, orgId } = authContext;
   logger.setContext("userId", userId);
   logger.setContext("orgId", orgId);
+  logger.setContext("role", authContext.role ?? "unknown");
   logger.info("Authenticated request");
 
   try {
     // Parse form data with file upload support
     const form = new IncomingForm();
     const [fields, files] = await form.parse(req);
+
+    validateOrgScopedRequest(fields as Record<string, unknown>, authContext);
 
     const clientName = Array.isArray(fields.client_name)
       ? fields.client_name[0]
@@ -1850,6 +1854,20 @@ export default async function handler(
       logger.info("Returning cached report from cache", {
         context: { cacheKey },
       });
+
+      await logAudit({
+        orgId,
+        userId,
+        action: "report.generate",
+        resource: "report",
+        refId: cachedResult.report?.report_id ?? `cache:${cacheKey}`,
+        meta: {
+          cached: true,
+          clientSlug: cachedResult.report?.client_slug ?? null,
+          periodLabel: cachedResult.report?.period_label ?? null,
+        },
+      });
+
       return res.status(200).json(cachedResult);
     }
 
@@ -2441,6 +2459,22 @@ export default async function handler(
     }
 
     response.jobId = exportJobId;
+
+    await logAudit({
+      orgId,
+      userId,
+      action: "report.generate",
+      resource: "report",
+      refId: reportId,
+      meta: {
+        cached: false,
+        clientSlug,
+        jobId: exportJobId,
+        enableForecasting,
+        periodStart: periodStartDate ?? null,
+        periodEnd: periodEndDate ?? null,
+      },
+    });
 
     // Cache the successful result
     setCachedResult(cacheKey, response);

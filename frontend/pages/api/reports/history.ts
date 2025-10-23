@@ -1,9 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
 import { withPgClient } from "@/lib/db/client";
 import type { ClientReportV2 } from "../../../lib/report-dto";
 import { loadSignalsForRuns } from "../../../lib/external/signals-db";
 import type { ExternalSignal, Source } from "../../../lib/external/types";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 
 type HistoryRun = {
   runId: string;
@@ -37,15 +38,18 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  let orgId: string;
-
+  let authContext;
   try {
-    const ctx = resolveOrgContext(req);
-    orgId = ctx.orgId;
+    authContext = await authenticateApiRequest(req, ["VIEWER"]);
+    await requireAccess(authContext, "report", "read");
   } catch (error) {
-    handleOrgContextError(error, res);
-    return;
+    const err = error as { status?: number; message?: string };
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
+
+  const orgId = authContext.orgId;
 
   const limitParam = Array.isArray(req.query.limit)
     ? req.query.limit[0]
@@ -144,6 +148,18 @@ export default async function handler(
           externalRuns,
         };
       });
+    });
+
+    await logAudit({
+      orgId,
+      userId: authContext.userId,
+      action: "report.history",
+      resource: "report",
+      refId: null,
+      meta: {
+        limit,
+        returned: history.length,
+      },
     });
 
     return res.status(200).json({ history });

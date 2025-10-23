@@ -1,6 +1,8 @@
-import { NextApiRequest, NextApiResponse } from "next";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { buildSampleReport } from "../../lib/sample-report";
 import { buildXlsxBuffer } from "../../lib/xlsx-export";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
@@ -9,9 +11,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
+    const authContext = await authenticateApiRequest(req, ["VIEWER"]);
+    await requireAccess(authContext, "report", "download");
+
     const report = buildSampleReport();
     const buffer = await buildXlsxBuffer(report);
     const filename = `${report.client_slug ?? "benchbot"}_${report.period_dates.current.split(" to ")[1]}_BenchBot_Report.xlsx`;
+
+    await logAudit({
+      orgId: authContext.orgId,
+      userId: authContext.userId,
+      action: "report.sample",
+      resource: "report",
+      refId: report.report_id,
+      meta: { format: "xlsx_sample", filename },
+    });
 
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);

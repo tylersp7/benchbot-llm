@@ -369,11 +369,11 @@ Week 1
 
 [x] Add lib/telemetry.ts, wire to DQ + confidence.
 
-[ ] Add auth_policies, audit_log migrations.
+[x] Add auth_policies, audit_log migrations.
 
-[ ] Replace guards with requireAccess; add logAudit.
+[x] Replace guards with requireAccess; add logAudit.
 
-[ ] Unit + integration tests pass.
+[x] Unit + integration tests pass.
 
 
 

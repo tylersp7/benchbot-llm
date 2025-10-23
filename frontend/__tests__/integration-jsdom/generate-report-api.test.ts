@@ -1,14 +1,30 @@
 import { createMocks } from "node-mocks-http";
 import generateReportHandler, { requestCache } from "../../pages/api/generate-report";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess } from "@/lib/authz";
 
 process.env.OPENAI_API_KEY = process.env.OPENAI_API_KEY ?? "sk-test";
 
 jest.mock(
-  "@/lib/db/tenancy",
+  "@/lib/auth",
   () => ({
     __esModule: true,
-    resolveOrgContext: jest.fn(() => ({ orgId: "org_1", userId: "user_1" })),
-    handleOrgContextError: jest.fn(),
+    authenticateApiRequest: jest.fn(() => ({
+      orgId: "org_1",
+      userId: "user_1",
+      role: "ADMIN",
+    })),
+    validateOrgScopedRequest: jest.fn(),
+  }),
+  { virtual: true }
+);
+
+jest.mock(
+  "@/lib/authz",
+  () => ({
+    __esModule: true,
+    requireAccess: jest.fn(),
+    logAudit: jest.fn(),
   }),
   { virtual: true }
 );
@@ -49,6 +65,9 @@ jest.mock(
   { virtual: true }
 );
 
+const mockAuthenticate = authenticateApiRequest as jest.Mock;
+const mockRequireAccess = requireAccess as jest.Mock;
+
 describe("/api/generate-report basic integration", () => {
   beforeAll(() => {
     // Ensure environment validation inside handler passes on import.
@@ -57,6 +76,7 @@ describe("/api/generate-report basic integration", () => {
 
   afterEach(() => {
     requestCache.clear();
+    jest.clearAllMocks();
   });
 
   it("rejects non-POST methods with 405", async () => {
@@ -65,6 +85,8 @@ describe("/api/generate-report basic integration", () => {
     await generateReportHandler(req as any, res as any);
 
     expect(res._getStatusCode()).toBe(405);
+    expect(mockAuthenticate).not.toHaveBeenCalled();
+    expect(mockRequireAccess).not.toHaveBeenCalled();
   });
 
   it("deduplicates identical requests via requestCache", () => {
@@ -77,5 +99,7 @@ describe("/api/generate-report basic integration", () => {
     // Second insertion should overwrite without error
     requestCache.set(cacheKey, { status: 201 });
     expect(requestCache.get(cacheKey)).toEqual({ status: 201 });
+
+    expect(mockAuthenticate).not.toHaveBeenCalled();
   });
 });

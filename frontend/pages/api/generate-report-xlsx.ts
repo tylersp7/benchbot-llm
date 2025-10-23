@@ -1,7 +1,8 @@
-import { NextApiRequest, NextApiResponse } from "next";
-import { getAuth } from "@clerk/nextjs/server";
-import { adaptReportToV2 } from "../../lib/report-dto";
-import { buildXlsxBuffer } from "../../lib/xlsx-export";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { adaptReportToV2 } from "@/lib/report-dto";
+import { buildXlsxBuffer } from "@/lib/xlsx-export";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -9,10 +10,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Verify Clerk session authentication
-  const { userId } = getAuth(req);
-  if (!userId) {
-    return res.status(401).json({ error: "Unauthorized - Please sign in" });
+  let auth;
+  try {
+    auth = await authenticateApiRequest(req, ["VIEWER"]);
+    await requireAccess(auth, "report", "download");
+  } catch (error) {
+    const err = error as { status?: number; message?: string };
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
 
   try {
@@ -21,9 +27,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "Report data required" });
     }
 
+    validateOrgScopedRequest(report, auth);
+
     const reportV2 = adaptReportToV2(report);
     const buffer = await buildXlsxBuffer(reportV2);
     const filename = `${reportV2.client_slug ?? "benchbot"}_${new Date().toISOString().split("T")[0]}_BenchBot_Report.xlsx`;
+
+    await logAudit({
+      orgId: auth.orgId,
+      userId: auth.userId,
+      action: "report.download",
+      resource: "report",
+      refId: reportV2.report_id ?? undefined,
+      meta: {
+        format: "xlsx",
+        filename,
+      },
+    });
 
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);

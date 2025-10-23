@@ -2,6 +2,20 @@ jest.mock("../../../lib/xlsx-export", () => ({
   buildXlsxBuffer: jest.fn().mockResolvedValue(Buffer.from("sample-excel")),
 }));
 
+jest.mock("@/lib/auth", () => ({
+  authenticateApiRequest: jest.fn(() => ({
+    orgId: "org_123",
+    userId: "user_123",
+    role: "VIEWER",
+  })),
+  validateOrgScopedRequest: jest.fn(),
+}));
+
+jest.mock("@/lib/authz", () => ({
+  requireAccess: jest.fn(),
+  logAudit: jest.fn(),
+}));
+
 import { createMocks } from "node-mocks-http";
 import sampleHandler from "../../../pages/api/sample-report";
 import samplePdfHandler from "../../../pages/api/sample-report.pdf";
@@ -9,6 +23,18 @@ import sampleXlsxHandler from "../../../pages/api/sample-report.xlsx";
 import { SAMPLE_REPORT, buildSampleReport } from "../../../lib/sample-report";
 import { buildPdfBuffer } from "../../../pages/api/generate-pdf-report";
 import { buildXlsxBuffer } from "../../../lib/xlsx-export";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
+
+const mockAuth = authenticateApiRequest as jest.Mock;
+const mockRequireAccess = requireAccess as jest.Mock;
+const mockLogAudit = logAudit as jest.Mock;
+
+beforeEach(() => {
+  mockAuth.mockClear();
+  mockRequireAccess.mockClear();
+  mockLogAudit.mockClear();
+});
 
 describe("API /sample-report", () => {
   it("returns deterministic sample report JSON", async () => {
@@ -22,6 +48,7 @@ describe("API /sample-report", () => {
     expect(data.client_name).toBe("Acme Inc. (Sample)");
     expect(Array.isArray(data.high_level)).toBe(true);
     expect(data.high_level.length).toBeGreaterThan(0);
+    expect(mockLogAudit).toHaveBeenCalled();
   });
 });
 
@@ -35,6 +62,7 @@ describe("API /sample-report.pdf", () => {
     expect(res.getHeader("Content-Type")).toBe("application/pdf");
     const buffer = res._getBuffer();
     expect(Buffer.isBuffer(buffer)).toBe(true);
+    expect(mockLogAudit).toHaveBeenCalled();
   });
 
   it("generates a non-empty sample PDF buffer", async () => {
@@ -55,5 +83,6 @@ describe("API /sample-report.xlsx", () => {
     const buffer = res._getBuffer();
     expect(Buffer.isBuffer(buffer)).toBe(true);
     expect(buildXlsxBuffer).toHaveBeenCalled();
+    expect(mockLogAudit).toHaveBeenCalled();
   });
 });
