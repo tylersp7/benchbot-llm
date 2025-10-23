@@ -22,6 +22,8 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { withPgClient } from "../../../lib/db/client";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess } from "@/lib/authz";
 
 /**
  * Accuracy data point for sparkline
@@ -110,11 +112,10 @@ function calculateBadge(avgSmape: number | null, avgCoverage: number | null): "g
 interface ValidatedParams {
   metric: string;
   window: number;
-  orgId?: string;
 }
 
 function validateParams(req: NextApiRequest): ValidatedParams | { error: string; status: number } {
-  const { metric, window = String(DEFAULT_WINDOW), orgId } = req.query;
+  const { metric, window = String(DEFAULT_WINDOW) } = req.query;
 
   // Validate metric
   if (!metric || typeof metric !== "string" || !VALID_METRICS.includes(metric as any)) {
@@ -136,7 +137,6 @@ function validateParams(req: NextApiRequest): ValidatedParams | { error: string;
   return {
     metric,
     window: windowNum,
-    orgId: typeof orgId === "string" ? orgId : undefined,
   };
 }
 
@@ -246,16 +246,30 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  // Authenticate and authorize
+  let authContext;
+  try {
+    authContext = await authenticateApiRequest(req, ["VIEWER", "ANALYST", "ADMIN", "OWNER"]);
+    await requireAccess(authContext, "forecast", "read");
+  } catch (error) {
+    const err = error as { status?: number; message?: string };
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
+  }
+
+  const { orgId } = authContext;
+
   // Validate parameters
   const validated = validateParams(req);
   if ("error" in validated) {
     return res.status(validated.status).json({ error: validated.error });
   }
 
-  const { metric, window, orgId } = validated;
+  const { metric, window } = validated;
 
   try {
-    // Fetch data
+    // Fetch data using authenticated user's orgId
     const points = await fetchAccuracySamples(metric, window, orgId);
 
     // Calculate metrics
@@ -269,7 +283,7 @@ export default async function handler(
     // Sanitized error logging (Code Review Recommendation: Error Information Disclosure)
     console.error("Accuracy summary error:", {
       metric,
-      orgId: orgId || "none",
+      orgId,
       timestamp: new Date().toISOString(),
     });
 

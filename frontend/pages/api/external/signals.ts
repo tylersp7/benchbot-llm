@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 import { saveExternalSignals } from "../../../lib/external/signals-db";
 import type { Source, SignalMetric } from "../../../lib/external/types";
 
@@ -22,17 +23,19 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  let orgId: string;
-  let userId: string;
-
+  // Authenticate and authorize
+  let authContext;
   try {
-    const ctx = resolveOrgContext(req);
-    orgId = ctx.orgId;
-    userId = ctx.userId;
+    authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+    await requireAccess(authContext, "external", "write");
   } catch (error) {
-    handleOrgContextError(error, res);
-    return;
+    const err = error as { status?: number; message?: string };
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
+
+  const { orgId, userId } = authContext;
 
   const {
     source,
@@ -124,6 +127,20 @@ export default async function handler(
       })),
       annotations: annotationsPayload,
       reportId: typeof reportId === "string" ? reportId : undefined,
+    });
+
+    // Audit log the signal ingestion
+    await logAudit({
+      orgId,
+      userId,
+      action: "external.signals.ingest",
+      resource: "external",
+      refId: `${source}:${weekEnd}`,
+      meta: {
+        source,
+        signalsCount: signals.length,
+        reportId: reportId ?? null,
+      },
     });
 
     return res.status(200).json(result);

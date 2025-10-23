@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess, logAudit } from "@/lib/authz";
 import { processForecastAccuracy } from "../../../lib/ingest/accuracy";
 
 export default async function handler(
@@ -11,15 +12,32 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  // Authenticate and authorize
+  let authContext;
   try {
-    resolveOrgContext(req);
+    authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
+    await requireAccess(authContext, "forecast", "write");
   } catch (error) {
-    handleOrgContextError(error, res);
-    return;
+    const err = error as { status?: number; message?: string };
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
 
   try {
     const result = await processForecastAccuracy();
+
+    // Audit log the operation
+    await logAudit({
+      orgId: authContext.orgId,
+      userId: authContext.userId,
+      action: "forecast.accuracy.process",
+      resource: "forecast",
+      meta: {
+        samplesProcessed: result.samplesProcessed ?? null,
+      },
+    });
+
     return res.status(200).json(result);
   } catch (error) {
     console.error("[BenchBot] forecast accuracy job failed", error);

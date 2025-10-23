@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { resolveOrgContext, handleOrgContextError } from "@/lib/db/tenancy";
+import { authenticateApiRequest } from "@/lib/auth";
+import { requireAccess } from "@/lib/authz";
 import { getJobById } from "@/lib/db/job-ledger";
 import { withPgClient } from "@/lib/db/client";
 
@@ -44,15 +45,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  let orgId: string;
+  // Authenticate and authorize
+  let authContext;
   try {
-    const ctx = resolveOrgContext(req);
-    orgId = ctx.orgId;
+    authContext = await authenticateApiRequest(req, ["VIEWER", "ANALYST", "ADMIN", "OWNER"]);
+    await requireAccess(authContext, "job", "read");
   } catch (error) {
-    handleOrgContextError(error, res);
-    return;
+    const err = error as { status?: number; message?: string };
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
 
+  const { orgId } = authContext;
   const id = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
   if (!id) {
     return res.status(400).json({ error: "Job id is required" });
