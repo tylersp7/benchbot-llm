@@ -22,8 +22,8 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { withPgClient } from "../../../lib/db/client";
-import { authenticateApiRequest } from "@/lib/auth";
-import { requireAccess } from "@/lib/authz";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { requireAccess } from "@/lib/server/authz";
 
 /**
  * Accuracy data point for sparkline

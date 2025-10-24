@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 
 /**
  * Create sample PDF using the actual PDF generation endpoint

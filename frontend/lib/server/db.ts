@@ -1,3 +1,4 @@
+import 'server-only';
 import { Pool, DatabaseError } from "pg";
 import type { PoolClient } from "pg";
 
@@ -92,12 +93,13 @@ const createPool = (): Pool => {
   return new Pool({
     connectionString,
     max: Number(process.env.BENCHBOT_PG_POOL_MAX ?? 5), // OPTIMIZED: Reduced from 10 to 5 for serverless
-    idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 30_000),
-    connectionTimeoutMillis: Number(process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 3_000),
+    idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 30000),
+    connectionTimeoutMillis: Number(process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 3000),
     // Note: statement_timeout is set per-query in critical sections
-    ssl: caPem
-      ? { ca: caPem, rejectUnauthorized: true }
-      : { rejectUnauthorized: !allowSelfSigned },
+    ssl:
+      caPem
+        ? { ca: caPem, rejectUnauthorized: true }
+        : { rejectUnauthorized: !allowSelfSigned },
   });
 };
 

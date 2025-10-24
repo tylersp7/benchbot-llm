@@ -23,8 +23,8 @@ import sampleXlsxHandler from "../../../pages/api/sample-report.xlsx";
 import { SAMPLE_REPORT, buildSampleReport } from "../../../lib/sample-report";
 import { buildPdfBuffer } from "../../../pages/api/generate-pdf-report";
 import { buildXlsxBuffer } from "../../../lib/xlsx-export";
-import { authenticateApiRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 
 const mockAuth = authenticateApiRequest as jest.Mock;
 const mockRequireAccess = requireAccess as jest.Mock;

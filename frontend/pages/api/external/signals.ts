@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 import { saveExternalSignals } from "../../../lib/external/signals-db";
 import type { Source, SignalMetric } from "../../../lib/external/types";
 

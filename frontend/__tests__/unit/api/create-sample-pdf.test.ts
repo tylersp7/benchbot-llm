@@ -1,7 +1,7 @@
 import { createMocks } from "node-mocks-http";
 import createSampleHandler from "../../../pages/api/create-sample-pdf";
-import { authenticateApiRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 
 jest.mock("@/lib/auth", () => ({
   __esModule: true,

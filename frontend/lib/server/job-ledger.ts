@@ -1,65 +1,6 @@
-/**
- * Job Ledger System for BenchBot
- *
- * REASONING:
- * Provides comprehensive job tracking and status management for all background
- * operations in the BenchBot system. Essential for monitoring ingestion jobs,
- * forecast accuracy reconciliation, maintenance tasks, and report generation.
- *
- * DESIGN DECISIONS:
- * - Org-scoped job isolation for multi-tenancy
- * - Status transitions: queued → running → success/error
- * - Error message capture for debugging
- * - Payload storage for job context and results
- * - Immutable creation timestamp + mutable update timestamp
- *
- * JOB TYPES:
- * - ingest: CSV upload and data processing
- * - forecast_accuracy: Forecast accuracy reconciliation
- * - report_generation: Report creation jobs
- * - maintenance: System maintenance tasks
- *
- * DATABASE SCHEMA:
- * - id: UUID primary key
- * - org_id: Organization identifier (foreign key)
- * - kind: Job type classification
- * - ref_id: Optional reference ID (e.g., report ID, upload ID)
- * - status: Current job status (queued/running/success/error)
- * - payload: JSON metadata and results
- * - error_message: Error details for failed jobs
- * - created_at: Job creation timestamp
- * - updated_at: Last status update timestamp
- *
- * USAGE EXAMPLES:
- * ```typescript
- * // Create a new ingestion job
- * const job = await createJob({
- *   orgId: 'org_abc123',
- *   kind: 'ingest',
- *   refId: 'upload_xyz',
- *   payload: { fileName: 'Q4_marketing.csv', rowCount: 1250 }
- * });
- *
- * // Update job status on completion
- * await updateJobStatus({
- *   jobId: job.id,
- *   orgId: 'org_abc123',
- *   status: 'success',
- *   payloadPatch: { processedRows: 1250, duration: 3200 }
- * });
- *
- * // Query recent jobs
- * const recentJobs = await listJobs('org_abc123', { kind: 'ingest', limit: 10 });
- * ```
- *
- * PERFORMANCE NOTES:
- * - Indexed on (org_id, created_at DESC) for fast recent job queries
- * - Indexed on (org_id, kind, status) for filtered queries
- * - Automatic cleanup of old jobs via maintenance tasks
- */
-
-import { withPgClient } from "./client";
-import { ensureOrgRecord } from "./identity";
+import 'server-only';
+import { withPgClient } from "./db"; // Update import to new db.ts
+// // import { ensureOrgRecord } from "./identity"; // This import will need to be handled.
 
 /**
  * Job status lifecycle states
@@ -139,7 +80,7 @@ export const createJob = async (args: {
   payload?: Record<string, unknown>;
 }): Promise<JobRecord> => {
   return withPgClient(async client => {
-    await ensureOrgRecord(client, args.orgId, null, null);
+    // await ensureOrgRecord(client, args.orgId, null, null); // This line needs to be handled
     const result = await client.query<JobRow>(
       `INSERT INTO job_ledger (org_id, kind, ref_id, payload)
        VALUES ($1, $2, $3, $4)

@@ -1,28 +1,7 @@
-import { withPgClient } from "./db/client";
-import type { Role } from "./auth";
-
-export interface AccessContext {
-  orgId: string;
-  userId: string;
-  role?: Role;
-}
-
-export interface AccessOptions {
-  /**
-   * Roles allowed to proceed when no explicit policy row exists.
-   * Defaults to OWNER and ADMIN.
-   */
-  fallbackRoles?: Role[];
-}
-
-export interface AuditLogInput {
-  orgId: string;
-  userId?: string | null;
-  action: string;
-  resource?: string;
-  refId?: string;
-  meta?: Record<string, unknown>;
-}
+import 'server-only';
+import { withPgClient } from "./db";
+import type { Role } from "../shared/types"; // Import Role from shared types
+import { AccessContext, AccessOptions, AuditLogInput } from "../shared/types"; // Import types from shared types
 
 type PolicyRow = {
   allowed: boolean;

@@ -37,8 +37,8 @@ import { emitTelemetry } from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 import { fetchIntervalTuning } from "@/lib/db/forecast-interval-tuning";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 
 // Disable body parsing for file uploads
 export const config = {

@@ -1,7 +1,7 @@
 import { createMocks } from "node-mocks-http";
 import generateReportHandler, { requestCache } from "../../pages/api/generate-report";
-import { authenticateApiRequest } from "@/lib/auth";
-import { requireAccess } from "@/lib/authz";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { requireAccess } from "@/lib/server/authz";
 
 process.env.OPENAI_API_KEY = process.env.OPENAI_API_KEY ?? "sk-test";
 

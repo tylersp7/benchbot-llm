@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { withPgClient } from "@/lib/db/client";
-import { createJob, updateJobStatus } from "@/lib/db/job-ledger";
+import { createJob, updateJobStatus } from "@/lib/server/job-ledger";
 import { alertOps } from "@/lib/logger";
 
 export const runRefreshMetricsJob = async (): Promise<{ jobId: string }> => {

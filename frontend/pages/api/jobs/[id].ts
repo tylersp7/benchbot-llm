@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest } from "@/lib/auth";
-import { requireAccess } from "@/lib/authz";
-import { getJobById } from "@/lib/db/job-ledger";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { requireAccess } from "@/lib/server/authz";
+import { getJobById } from "@/lib/server/job-ledger";
 import { withPgClient } from "@/lib/db/client";
 
 type ReportArtifact = {

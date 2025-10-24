@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest, type Role } from "@/lib/auth";
-import { requireAccess } from "@/lib/authz";
-import { queryJobs, type JobQueryOptions, type JobStatus } from "@/lib/db/job-ledger";
+import { authenticateApiRequest, type Role } from "@/lib/server/auth";
+import { requireAccess } from "@/lib/server/authz";
+import { queryJobs, type JobQueryOptions, type JobStatus } from "@/lib/server/job-ledger";
 
 const ADMIN_ROLES: Role[] = ["ADMIN", "OWNER"];
 

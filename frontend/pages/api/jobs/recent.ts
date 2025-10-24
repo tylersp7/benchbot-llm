@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest } from "@/lib/auth";
-import { requireAccess } from "@/lib/authz";
-import { listJobs } from "@/lib/db/job-ledger";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { requireAccess } from "@/lib/server/authz";
+import { listJobs } from "@/lib/server/job-ledger";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {

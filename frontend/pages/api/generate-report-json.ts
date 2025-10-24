@@ -2,8 +2,8 @@ import { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 
 /**
  * JSON-based report generation endpoint for the simplified frontend

@@ -1,58 +1,8 @@
-/**
- * BenchBot Authentication & Authorization (Spec #5)
- *
- * REASONING:
- * Provides server-side authentication and org-based authorization using Clerk.
- * Implements multi-tenancy with role-based access control (RBAC).
- *
- * DESIGN DECISIONS:
- * - Clerk for authentication (OAuth, magic links, org management)
- * - Server-side only checks (never rely on client)
- * - Role hierarchy: OWNER > ADMIN > ANALYST > VIEWER > CLIENT
- * - Every query filtered by orgId for data isolation
- *
- * SECURITY:
- * - All auth checks happen server-side
- * - Org membership validated on every request
- * - Cross-org access explicitly denied
- * - Audit logging for sensitive actions
- */
-
+import 'server-only';
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import type { NextApiRequest } from 'next';
 import { logAudit } from './authz';
-
-// ============================================================================
-// TYPES & CONSTANTS
-// ============================================================================
-
-export type Role = 'OWNER' | 'ADMIN' | 'ANALYST' | 'VIEWER' | 'CLIENT';
-
-export type AuthContext = {
-  userId: string;
-  orgId: string;
-  orgSlug?: string;
-  orgName?: string;
-  role?: Role;
-};
-
-/**
- * Role hierarchy for permission checks
- * Higher index = more permissions
- */
-const ROLE_HIERARCHY: Role[] = ['CLIENT', 'VIEWER', 'ANALYST', 'ADMIN', 'OWNER'];
-
-/**
- * Permission matrix by role
- */
-export const PERMISSIONS = {
-  canView: ['CLIENT', 'VIEWER', 'ANALYST', 'ADMIN', 'OWNER'] as Role[],
-  canDownload: ['CLIENT', 'VIEWER', 'ANALYST', 'ADMIN', 'OWNER'] as Role[],
-  canCreate: ['ANALYST', 'ADMIN', 'OWNER'] as Role[],
-  canManageMembers: ['ADMIN', 'OWNER'] as Role[],
-  canConfigure: ['ADMIN', 'OWNER'] as Role[],
-  canTransferOwnership: ['OWNER'] as Role[],
-} as const;
+import { Role, AuthContext, ROLE_HIERARCHY, PERMISSIONS, AuditAction, AuditLogEntry } from '../shared/types'; // Import from shared types
 
 // ============================================================================
 // CORE AUTH FUNCTIONS
@@ -359,28 +309,6 @@ export function canConfigure(role: Role): boolean {
 // AUDIT LOGGING
 // ============================================================================
 
-export type AuditAction =
-  | 'report.view'
-  | 'report.download'
-  | 'report.generate'
-  | 'report.delete'
-  | 'member.invite'
-  | 'member.remove'
-  | 'member.role_change'
-  | 'settings.update'
-  | 'org.create'
-  | 'org.delete';
-
-export interface AuditLogEntry {
-  orgId: string;
-  userId: string;
-  action: AuditAction;
-  targetType?: string;
-  targetId?: string;
-  metadata?: Record<string, unknown>;
-  timestamp: Date;
-}
-
 /**
  * Log audit event
  *
@@ -398,7 +326,7 @@ export async function audit(entry: AuditLogEntry): Promise<void> {
     timestamp: entry.timestamp.toISOString(),
   };
 
-  await logAudit({
+  await logAudit({ // This will need to be updated to point to the new authz location
     orgId: entry.orgId,
     userId: entry.userId,
     action: entry.action,

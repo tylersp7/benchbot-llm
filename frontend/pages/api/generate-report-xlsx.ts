@@ -1,8 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { adaptReportToV2 } from "@/lib/report-dto";
 import { buildXlsxBuffer } from "@/lib/xlsx-export";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {

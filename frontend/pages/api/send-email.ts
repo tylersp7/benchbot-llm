@@ -2,8 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
 import { withResendRetry } from "../../lib/email/resend-retry";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 
 type MetricSnapshot = {
   current?: number | string;

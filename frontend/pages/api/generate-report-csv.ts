@@ -1,8 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { adaptReportToV2, type ClientReportV2 } from "@/lib/report-dto";
 import { getZipFilename, toCsvArtifacts, toZip } from "@/lib/csv-export";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/auth";
-import { requireAccess, logAudit } from "@/lib/authz";
+import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 
 type CsvExportResponse = {
   success: true;
