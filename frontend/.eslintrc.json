@@ -37,7 +37,20 @@
 
     // Next.js specific rules
     "@next/next/no-img-element": "warn",
-    "@next/next/no-page-custom-font": "off"
+    "@next/next/no-page-custom-font": "off",
+
+    // Prevent client components from importing server-only modules
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@/lib/server/*", "**/lib/server/*"],
+            "message": "Server-only modules cannot be imported in client components. Use API routes instead."
+          }
+        ]
+      }
+    ]
   },
   "ignorePatterns": [
     "node_modules/",
