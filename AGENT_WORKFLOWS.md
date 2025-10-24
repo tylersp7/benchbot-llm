@@ -22,8 +22,8 @@ Use these coordinated flows when collaborating with the new BenchBot subagents. 
 
 ## 3. Quality Verification & Release Prep
 1. `benchbot-quality-ops` reviews the implementation summary and determines required suites (`npm run test:ci`, `scripts/test-runner.sh`, `npm run security:audit`, `npm run perf:size`, CodeQL workflows, `.github/workflows/verify.yml` coverage).
-2. Execute relevant commands, capturing pass/fail results and coverage notes (target ≥95%); when confidence logic changes, re-run `CI=1 npm run test:unit -- --runTestsByPath __tests__/unit/components/metric-table.test.tsx --runInBand` and the API suite via `CI=1 npm run test:integration`, and include PDF snapshot/accuracy rollup suites plus Playwright smoke (`npx playwright test --project=chromium`) if UI or reporting changed.
-3. Confirm CI alignment with `AUTOMATION_WORKFLOW.md` expectations; update issue trackers if failures persist.
+2. Execute relevant commands, capturing pass/fail results and coverage notes (target ≥95%); when confidence logic changes, re-run `CI=1 npm run test:unit -- --runTestsByPath __tests__/unit/components/metric-table.test.tsx --runInBand` and the API suite via `CI=1 npm run test:integration`, and include PDF snapshot/accuracy rollup suites plus Playwright smoke (`npx playwright test --project=chromium`) if UI or reporting changed. For core workflow changes, also run the new workflow integration tests: `CI=1 npm run test:integration -- --runTestsByPath __tests__/integration/ingest-workflow.integration.test.ts __tests__/integration/forecast-workflow.integration.test.ts`.
+3. Confirm CI alignment with `AUTOMATION_WORKFLOW.md` expectations; update issue trackers if failures persist. After deployment, monitor the post-deployment health checks.
 4. Validate documentation updates per `CLAUDE.md` (SESSION_SUMMARY, PROJECT_STATE, DECISION_LOG if architectural).
 5. Provide a deployment readiness note including risks and follow-up actions.
 

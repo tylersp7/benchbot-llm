@@ -45,23 +45,53 @@ BenchBot uses GitHub Actions for continuous integration and deployment, ensuring
 ##### Integration Tests
 - **Dependencies**: Requires unit tests to pass
 - **Environment**: Mock API keys for testing
-- **Focus**: API endpoints and data flow
+- **Focus**: API endpoints, data flow, and workflow integration. Includes tests for ingest and forecast workflows.
 
 ##### End-to-End Tests
-- **Setup**: Full application build and startup
-- **Validation**: Complete user workflows
-- **Health Check**: Waits for application readiness
+- **Setup**: Full application build and startup using Playwright.
+- **Validation**: Complete user workflows, including admin retry flow, job status polling, and artifact links.
+- **Health Check**: Waits for application readiness.
 
 ##### Performance Tests
 - **Benchmarks**: Memory and response time metrics
 - **Environment**: Garbage collection enabled for memory tests
 - **Baseline**: Performance regression detection
 
-##### Production Health Checks
+##### Scheduled Production Health Checks
 - **Schedule**: Daily at 6 AM UTC
 - **Scope**: Live production endpoints
 - **Alerts**: GitHub issues created on failure
 - **Focus**: Smoke tests and system health
+
+##### Security Tests
+- **Audits**: npm audit for vulnerabilities
+- **Headers**: Security header validation
+- **Input**: Malformed request rejection testing
+- **Dependencies**: Vulnerability scanning with audit-ci
+
+##### Code Quality
+- **Linting**: ESLint validation
+- **TypeScript**: Compilation checks
+- **Formatting**: Prettier consistency
+- **Coverage**: Comprehensive test coverage
+
+### 3. Post-Deployment Health Checks (`/.github/workflows/post-deploy-health-checks.yml`)
+
+**Trigger**: Vercel deployment webhook, manual trigger, and scheduled every 6 hours.
+
+**Purpose**: Ensure critical endpoints are functional after a deployment.
+
+**Checks**:
+- `/api/health`: Basic health (memory, pool stats, services)
+- `/api/health/db`: Database connectivity and latency
+- `/api/admin/jobs`: Auth endpoint validation
+- `/api/cron/health`: Cron system health
+
+**Failure Handling**:
+- Slack notifications (optional)
+- Automatic GitHub issue creation
+- Detailed workflow summaries
+- Artifact upload for debugging
 
 ##### Security Tests
 - **Audits**: npm audit for vulnerabilities

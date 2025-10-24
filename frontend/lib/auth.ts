@@ -110,6 +110,10 @@ export async function getAuthContext(): Promise<AuthContext | null> {
 export async function requireAuthOrg(): Promise<AuthContext> {
   const { userId, orgId } = auth();
 
+  //-- ADDED FOR DEBUGGING --//
+  console.log('[auth] requireAuthOrg: auth() result', { userId, orgId });
+  //-- END ADDED FOR DEBUGGING --//
+
   if (!userId) {
     throw new Response('Unauthorized - Please sign in', { status: 401 });
   }
