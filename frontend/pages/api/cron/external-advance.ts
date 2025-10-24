@@ -5,7 +5,7 @@ import {
   validateCronMethod,
 } from "@/lib/cron-middleware";
 import { withPgClient } from "@/lib/server/db";
-import { upsertIntervalTuning } from "../../lib/forecast-interval-tuning";
+import { upsertIntervalTuning } from "@/lib/forecast-interval-tuning";
 import { discoverCategories } from "@/lib/external/category-discovery";
 import { scrapeCompetitorCreatives } from "@/lib/external/competitor-creatives";
 

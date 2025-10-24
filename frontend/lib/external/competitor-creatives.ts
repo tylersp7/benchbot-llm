@@ -12,7 +12,7 @@
  * 5. Update stale creatives (re-fetch after N days)
  */
 
-import { withPgClient } from "../db/client";
+import { withPgClient } from "../../lib/server/db";
 
 export type CreativeStatus = "pending" | "fetched" | "error" | "stale";
 
