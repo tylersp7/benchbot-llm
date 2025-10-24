@@ -2,7 +2,7 @@ import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/jobs/recent";
 import { authenticateApiRequest } from "../../../lib/auth";
 import { requireAccess } from "../../../lib/authz";
-import { listJobs } from "../../../lib/db/job-ledger";
+import { listJobs } from "../../../lib/server/job-ledger";
 
 jest.mock("../../../lib/auth", () => ({
   authenticateApiRequest: jest.fn(),

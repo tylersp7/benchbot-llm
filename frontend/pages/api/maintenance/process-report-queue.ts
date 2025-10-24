@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createLogger, alertOps } from "../../../lib/logger";
 import type { Logger } from "../../../lib/logger";
-import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../lib/db/job-ledger";
+import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../lib/server/job-ledger";
 import { saveReportSnapshot } from "../../../lib/db/reports";
 import { linkRunsToReport } from "../../../lib/external/signals-db";
 import { withRetry } from "../../../lib/server/db";

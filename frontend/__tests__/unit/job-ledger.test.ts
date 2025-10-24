@@ -4,7 +4,7 @@ import {
   listJobs,
   getJobById,
   queryJobs,
-} from "../../lib/db/job-ledger";
+} from "../../lib/server/job-ledger";
 
 const mockQuery = jest.fn();
 

@@ -31,7 +31,7 @@ import { withPgClient } from "../../lib/db/client";
 import { ensureOrgAndUser } from "../../lib/db/identity";
 import { buildForecastRunsForWindow } from "../../lib/ingest/forecast";
 import { saveReportSnapshot } from "../../lib/db/reports";
-import { createJob, updateJobStatus } from "../../lib/db/job-ledger";
+import { createJob, updateJobStatus } from "../../lib/server/job-ledger";
 
 describe("ingestForecastReport", () => {
   it("runs merge, dq rules, matview refresh, and logs jobs", async () => {

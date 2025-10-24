@@ -37,7 +37,7 @@ jest.mock("../../../lib/db/client", () => ({
 
 import { authenticateApiRequest } from "../../../lib/auth";
 import { requireAccess, clearPolicyCache } from "../../../lib/authz";
-import { listJobs, getJobById } from "../../../lib/db/job-ledger";
+import { listJobs, getJobById } from "../../../lib/server/job-ledger";
 
 const mockAuth = authenticateApiRequest as jest.Mock;
 const mockRequireAccess = requireAccess as jest.Mock;

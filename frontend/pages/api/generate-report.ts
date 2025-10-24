@@ -27,7 +27,7 @@ import type { ExternalContextPack } from "../../lib/external/buildContextPack";
 import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
 import { withPgClient } from "@/lib/server/db";
 import { withDbRetry } from "@/lib/db/retry";
-import { createJob } from "../../lib/db/job-ledger";
+import { createJob } from "../../lib/server/job-ledger";
 import { computeConfidence } from "../../lib/confidence";
 import { createLogger, alertOps } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
