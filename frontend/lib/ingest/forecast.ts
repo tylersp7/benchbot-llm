@@ -1,3 +1,4 @@
+import 'server-only';
 import { addDays, differenceInCalendarDays } from "date-fns";
 import type { PoolClient } from "pg";
 import { ensureOrgAndUser } from "@/lib/server/identity";

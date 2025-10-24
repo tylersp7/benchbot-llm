@@ -1,3 +1,4 @@
+import 'server-only';
 import { parseISO, subWeeks } from "date-fns";
 import { withPgClient } from "@/lib/server/db";
 import type { ExternalSignal } from "./types";

@@ -1,3 +1,4 @@
+import 'server-only';
 import { parseISO } from "date-fns";
 import type { PoolClient } from "pg";
 import { withPgClient } from "@/lib/server/db";
