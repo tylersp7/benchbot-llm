@@ -1,5 +1,5 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
-import { withPgClient } from "../db/client";
+import { withPgClient } from "@/lib/server/db";
 
 type ForecastMetric = "spend" | "leads" | "conversions";
 

@@ -1,5 +1,5 @@
 import { parseISO, subWeeks } from "date-fns";
-import { withPgClient } from "../db/client";
+import { withPgClient } from "@/lib/server/db";
 import type { ExternalSignal } from "./types";
 
 interface InternalSignalOptions {

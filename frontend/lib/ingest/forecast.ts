@@ -1,6 +1,6 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
 import type { PoolClient } from "pg";
-import { ensureOrgAndUser } from "../db/identity";
+import { ensureOrgAndUser } from "@/lib/server/identity";
 
 export interface ForecastWindow {
   orgId: string;

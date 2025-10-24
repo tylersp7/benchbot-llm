@@ -1,5 +1,5 @@
 import type { ForecastingResult, TrendProjection } from "./forecasting";
-import type { IntervalTuning } from "./db/forecast-interval-tuning";
+import type { IntervalTuning } from "@/lib/server/forecast-interval-tuning";
 
 const DEFAULT_SCALE = 1;
 

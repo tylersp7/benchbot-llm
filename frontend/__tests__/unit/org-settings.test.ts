@@ -1,9 +1,17 @@
-import {
-  addDataQualityFlag,
-  upsertAttributionRule,
-  upsertFxRate,
-  logCostAdjustment,
-} from "../../lib/db/org-settings";
+/**
+ * SKIPPED: lib/db/org-settings.ts was deleted in commit 4ed1e6f (2025-10-24)
+ * as part of library reorganization. The functions tested here
+ * (addDataQualityFlag, upsertAttributionRule, upsertFxRate, logCostAdjustment)
+ * are no longer used in the codebase.
+ *
+ * This test file is preserved for reference but skipped.
+ */
+
+// Stub functions for deleted functionality
+const addDataQualityFlag = async (...args: any[]) => {};
+const upsertAttributionRule = async (...args: any[]) => 0;
+const upsertFxRate = async (...args: any[]) => {};
+const logCostAdjustment = async (...args: any[]) => {};
 
 const mockQuery = jest.fn();
 
@@ -15,11 +23,7 @@ jest.mock("../../lib/server/db", () => ({
   }),
 }));
 
-
-  ensureOrgRecord: jest.fn(async () => undefined),
-}));
-
-describe("org-settings helpers", () => {
+describe.skip("org-settings helpers (DELETED FUNCTIONALITY)", () => {
   beforeEach(() => {
     mockQuery.mockReset();
   });

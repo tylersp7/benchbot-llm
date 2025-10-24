@@ -1,19 +1,21 @@
 import { describe, expect, it } from "@jest/globals";
-import { withDbRetry } from "../../../lib/db/retry";
+import { withRetry } from "../../../lib/server/db";
 
-describe("withDbRetry", () => {
-  it("retries transient errors and resolves", async () => {
+describe("withRetry", () => {
+  it("retries transient errors (PostgreSQL error codes) and resolves", async () => {
     let attempts = 0;
     const fn = jest.fn().mockImplementation(async () => {
       attempts += 1;
       if (attempts < 2) {
-        const error = new Error("deadlock detected");
+        // Simulate a PostgreSQL deadlock error (code 40P01)
+        const error: any = new Error("deadlock detected");
+        error.code = "40P01";
         throw error;
       }
       return "ok";
     });
 
-    const result = await withDbRetry(fn, 2);
+    const result = await withRetry(fn, 2);
     expect(result).toBe("ok");
     expect(fn).toHaveBeenCalledTimes(2);
   });
@@ -21,7 +23,7 @@ describe("withDbRetry", () => {
   it("does not retry non-transient errors", async () => {
     const fn = jest.fn().mockRejectedValue(new Error("syntax error"));
 
-    await expect(withDbRetry(fn, 2)).rejects.toThrow("syntax error");
+    await expect(withRetry(fn, 2)).rejects.toThrow("syntax error");
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });

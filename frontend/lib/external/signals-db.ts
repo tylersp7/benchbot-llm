@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import type { PoolClient } from "pg";
-import { withPgClient } from "../db/client";
-import { ensureOrgAndUser } from "../db/identity";
+import { withPgClient } from "@/lib/server/db";
+import { ensureOrgAndUser } from "@/lib/server/identity";
 import type {
   ExternalSignal,
   Reliability,
