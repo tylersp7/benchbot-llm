@@ -387,7 +387,7 @@ Week 1
 
 [x] Advanced externals migrations & cron.
 
-[ ] Health check step after deploy.
+[x] Health check step after deploy.
 
 [ ] Analytics dashboards & optional A/B scaffolding.
 

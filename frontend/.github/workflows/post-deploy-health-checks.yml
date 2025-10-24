@@ -1,0 +1,380 @@
+name: Post-Deployment Health Checks
+
+on:
+  # Triggered by Vercel deployment webhook
+  repository_dispatch:
+    types: [vercel-deployment-succeeded]
+
+  # Manual trigger for testing
+  workflow_dispatch:
+    inputs:
+      deployment_url:
+        description: 'Deployment URL to test (leave empty for production)'
+        required: false
+        type: string
+      environment:
+        description: 'Environment name'
+        required: false
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - preview
+          - development
+
+  # Run daily to ensure production health
+  schedule:
+    - cron: '0 */6 * * *'  # Every 6 hours
+
+env:
+  PRODUCTION_URL: 'https://benchbot.vercel.app'  # Update with your production URL
+  HEALTH_CHECK_TIMEOUT: 30
+  MAX_RETRIES: 3
+  RETRY_DELAY: 10
+
+jobs:
+  determine-url:
+    runs-on: ubuntu-latest
+    outputs:
+      deployment_url: ${{ steps.set-url.outputs.url }}
+      environment: ${{ steps.set-url.outputs.environment }}
+    steps:
+      - name: Determine deployment URL
+        id: set-url
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            # Manual trigger
+            URL="${{ github.event.inputs.deployment_url }}"
+            ENV="${{ github.event.inputs.environment }}"
+
+            if [[ -z "$URL" ]]; then
+              URL="${{ env.PRODUCTION_URL }}"
+              ENV="production"
+            fi
+          elif [[ "${{ github.event_name }}" == "repository_dispatch" ]]; then
+            # Vercel deployment webhook
+            URL="${{ github.event.client_payload.deployment_url }}"
+            ENV="${{ github.event.client_payload.environment }}"
+
+            if [[ -z "$URL" ]]; then
+              URL="${{ env.PRODUCTION_URL }}"
+            fi
+            if [[ -z "$ENV" ]]; then
+              ENV="production"
+            fi
+          else
+            # Scheduled run - check production
+            URL="${{ env.PRODUCTION_URL }}"
+            ENV="production"
+          fi
+
+          echo "url=$URL" >> $GITHUB_OUTPUT
+          echo "environment=$ENV" >> $GITHUB_OUTPUT
+          echo "Testing URL: $URL (Environment: $ENV)"
+
+  health-checks:
+    runs-on: ubuntu-latest
+    needs: determine-url
+    env:
+      DEPLOYMENT_URL: ${{ needs.determine-url.outputs.deployment_url }}
+      ENVIRONMENT: ${{ needs.determine-url.outputs.environment }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Wait for deployment to be ready
+        run: |
+          echo "Waiting for deployment at $DEPLOYMENT_URL to be ready..."
+          MAX_WAIT=300  # 5 minutes
+          WAITED=0
+
+          while [[ $WAITED -lt $MAX_WAIT ]]; do
+            if curl -fsS --max-time 10 "$DEPLOYMENT_URL" > /dev/null 2>&1; then
+              echo "✅ Deployment is ready!"
+              exit 0
+            fi
+
+            echo "Waiting for deployment... ($WAITED/$MAX_WAIT seconds)"
+            sleep 10
+            WAITED=$((WAITED + 10))
+          done
+
+          echo "❌ Deployment not ready after $MAX_WAIT seconds"
+          exit 1
+
+      - name: Health Check - Basic API
+        id: health-basic
+        run: |
+          echo "Testing $DEPLOYMENT_URL/api/health"
+
+          for i in $(seq 1 $MAX_RETRIES); do
+            HTTP_CODE=$(curl -s -o /tmp/health-basic.json -w "%{http_code}" \
+              --max-time $HEALTH_CHECK_TIMEOUT \
+              "$DEPLOYMENT_URL/api/health")
+
+            if [[ "$HTTP_CODE" == "200" ]]; then
+              echo "✅ Basic health check passed (attempt $i/$MAX_RETRIES)"
+
+              # Validate JSON response
+              if jq -e '.ok == true and .status == "healthy"' /tmp/health-basic.json > /dev/null; then
+                echo "✅ Health response is valid"
+                cat /tmp/health-basic.json | jq '.'
+                exit 0
+              elif jq -e '.ok == true and .status == "degraded"' /tmp/health-basic.json > /dev/null; then
+                echo "⚠️ Health check returned 'degraded' status"
+                cat /tmp/health-basic.json | jq '.'
+                exit 1
+              else
+                echo "❌ Unexpected health response"
+                cat /tmp/health-basic.json | jq '.'
+                exit 1
+              fi
+            fi
+
+            echo "❌ Health check failed with HTTP $HTTP_CODE (attempt $i/$MAX_RETRIES)"
+            if [[ $i -lt $MAX_RETRIES ]]; then
+              sleep $RETRY_DELAY
+            fi
+          done
+
+          echo "❌ Health check failed after $MAX_RETRIES attempts"
+          exit 1
+
+      - name: Health Check - Database
+        id: health-db
+        run: |
+          echo "Testing $DEPLOYMENT_URL/api/health/db"
+
+          for i in $(seq 1 $MAX_RETRIES); do
+            HTTP_CODE=$(curl -s -o /tmp/health-db.json -w "%{http_code}" \
+              --max-time $HEALTH_CHECK_TIMEOUT \
+              "$DEPLOYMENT_URL/api/health/db")
+
+            if [[ "$HTTP_CODE" == "200" ]]; then
+              echo "✅ Database health check passed (attempt $i/$MAX_RETRIES)"
+
+              # Validate JSON response
+              if jq -e '.ok == true and .status == "healthy"' /tmp/health-db.json > /dev/null; then
+                LATENCY=$(jq -r '.latencyMs' /tmp/health-db.json)
+                echo "✅ Database health is healthy (latency: ${LATENCY}ms)"
+
+                # Warn if latency is high
+                if [[ $(echo "$LATENCY > 200" | bc -l) == 1 ]]; then
+                  echo "⚠️ Database latency is high: ${LATENCY}ms"
+                fi
+
+                cat /tmp/health-db.json | jq '.'
+                exit 0
+              elif jq -e '.ok == true and .status == "degraded"' /tmp/health-db.json > /dev/null; then
+                LATENCY=$(jq -r '.latencyMs' /tmp/health-db.json)
+                echo "⚠️ Database health is degraded (latency: ${LATENCY}ms)"
+                cat /tmp/health-db.json | jq '.'
+                # Still exit 0 for degraded, but log warning
+                exit 0
+              fi
+            fi
+
+            echo "❌ Database health check failed with HTTP $HTTP_CODE (attempt $i/$MAX_RETRIES)"
+            if [[ $i -lt $MAX_RETRIES ]]; then
+              sleep $RETRY_DELAY
+            fi
+          done
+
+          echo "❌ Database health check failed after $MAX_RETRIES attempts"
+          exit 1
+
+      - name: API Endpoint - Admin Jobs (Auth Check)
+        id: check-admin-jobs
+        run: |
+          echo "Testing $DEPLOYMENT_URL/api/admin/jobs (should return 401/403)"
+
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            --max-time $HEALTH_CHECK_TIMEOUT \
+            "$DEPLOYMENT_URL/api/admin/jobs")
+
+          # Admin endpoint should reject unauthenticated requests
+          if [[ "$HTTP_CODE" == "401" || "$HTTP_CODE" == "403" ]]; then
+            echo "✅ Admin jobs endpoint correctly rejects unauthenticated requests (HTTP $HTTP_CODE)"
+            exit 0
+          elif [[ "$HTTP_CODE" == "200" ]]; then
+            echo "❌ Admin jobs endpoint returned 200 without authentication - SECURITY ISSUE!"
+            exit 1
+          else
+            echo "⚠️ Unexpected status code: $HTTP_CODE"
+            exit 1
+          fi
+
+      - name: API Endpoint - Cron Health
+        id: check-cron-health
+        run: |
+          echo "Testing $DEPLOYMENT_URL/api/cron/health"
+
+          # Cron health endpoint should be accessible (may require cron token in production)
+          HTTP_CODE=$(curl -s -o /tmp/cron-health.json -w "%{http_code}" \
+            --max-time $HEALTH_CHECK_TIMEOUT \
+            -H "Authorization: Bearer ${{ secrets.X_CRON_TOKEN }}" \
+            "$DEPLOYMENT_URL/api/cron/health")
+
+          # Accept 200 (healthy) or 401/403 (auth required, but endpoint exists)
+          if [[ "$HTTP_CODE" == "200" ]]; then
+            echo "✅ Cron health endpoint is accessible"
+            cat /tmp/cron-health.json | jq '.' || true
+            exit 0
+          elif [[ "$HTTP_CODE" == "401" || "$HTTP_CODE" == "403" ]]; then
+            echo "✅ Cron health endpoint exists (auth required)"
+            exit 0
+          elif [[ "$HTTP_CODE" == "404" ]]; then
+            echo "⚠️ Cron health endpoint not found (may not be deployed yet)"
+            exit 0  # Don't fail for missing optional endpoint
+          else
+            echo "❌ Unexpected status code: $HTTP_CODE"
+            cat /tmp/cron-health.json | jq '.' || true
+            exit 1
+          fi
+
+      - name: Generate health check summary
+        if: always()
+        run: |
+          echo "# Deployment Health Check Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** $ENVIRONMENT" >> $GITHUB_STEP_SUMMARY
+          echo "**URL:** $DEPLOYMENT_URL" >> $GITHUB_STEP_SUMMARY
+          echo "**Timestamp:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # Basic Health
+          if [[ "${{ steps.health-basic.outcome }}" == "success" ]]; then
+            echo "✅ **Basic Health Check:** PASSED" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **Basic Health Check:** FAILED" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Database Health
+          if [[ "${{ steps.health-db.outcome }}" == "success" ]]; then
+            echo "✅ **Database Health Check:** PASSED" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **Database Health Check:** FAILED" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Admin Jobs
+          if [[ "${{ steps.check-admin-jobs.outcome }}" == "success" ]]; then
+            echo "✅ **Admin Jobs Endpoint:** PASSED" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **Admin Jobs Endpoint:** FAILED" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Cron Health
+          if [[ "${{ steps.check-cron-health.outcome }}" == "success" ]]; then
+            echo "✅ **Cron Health Endpoint:** PASSED" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ **Cron Health Endpoint:** FAILED" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # Overall status
+          if [[ "${{ steps.health-basic.outcome }}" == "success" && "${{ steps.health-db.outcome }}" == "success" && "${{ steps.check-admin-jobs.outcome }}" == "success" ]]; then
+            echo "🎉 **Overall Status:** ALL CRITICAL CHECKS PASSED" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **Overall Status:** CRITICAL FAILURES DETECTED" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Upload health check artifacts
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: health-check-results-${{ needs.determine-url.outputs.environment }}
+          path: /tmp/*.json
+          retention-days: 7
+
+  notify-failure:
+    runs-on: ubuntu-latest
+    needs: [determine-url, health-checks]
+    if: failure() && needs.determine-url.outputs.environment == 'production'
+    steps:
+      - name: Send Slack notification
+        if: vars.SLACK_WEBHOOK_URL
+        uses: slackapi/slack-github-action@v1
+        with:
+          payload: |
+            {
+              "text": "🚨 Production Health Check Failed",
+              "blocks": [
+                {
+                  "type": "header",
+                  "text": {
+                    "type": "plain_text",
+                    "text": "🚨 Production Health Check Failed"
+                  }
+                },
+                {
+                  "type": "section",
+                  "fields": [
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Environment:*\n${{ needs.determine-url.outputs.environment }}"
+                    },
+                    {
+                      "type": "mrkdwn",
+                      "text": "*URL:*\n${{ needs.determine-url.outputs.deployment_url }}"
+                    },
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Workflow:*\n<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Details>"
+                    },
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Commit:*\n<${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>"
+                    }
+                  ]
+                },
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "⚠️ *Action Required:* Check deployment logs and consider rollback if issues persist."
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ vars.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+      - name: Create GitHub Issue
+        if: needs.determine-url.outputs.environment == 'production'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `🚨 Production Health Check Failed - ${new Date().toISOString().split('T')[0]}`,
+              body: `## Health Check Failure
+
+              **Environment:** ${{ needs.determine-url.outputs.environment }}
+              **URL:** ${{ needs.determine-url.outputs.deployment_url }}
+              **Workflow Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+              **Commit:** ${{ github.sha }}
+              **Timestamp:** ${new Date().toISOString()}
+
+              ### Action Required
+              - [ ] Review health check logs
+              - [ ] Check application logs in Vercel
+              - [ ] Verify database connectivity
+              - [ ] Consider rollback if issues persist
+              - [ ] Update incident timeline
+
+              ### Next Steps
+              1. Investigate root cause
+              2. Fix underlying issue
+              3. Re-run health checks
+              4. Close this issue when resolved
+              `,
+              labels: ['incident', 'production', 'health-check-failure'],
+              assignees: []  // Add assignees if needed
+            });
+
+            console.log(`Created issue #${issue.data.number}`);
