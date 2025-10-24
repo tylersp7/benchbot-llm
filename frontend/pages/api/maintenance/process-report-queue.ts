@@ -3,7 +3,7 @@ import { createLogger, alertOps } from "../../../lib/logger";
 import type { Logger } from "../../../lib/logger";
 import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../lib/server/job-ledger";
 import { saveReportSnapshot } from "../../../lib/server/reports";
-import { linkRunsToReport } from "../../../lib/external/signals-db";
+import { linkRunsToReport } from "../../../lib/server/external/signals-db";
 import { withRetry } from "../../../lib/server/db";
 import { guardReportDTO } from "../../../lib/validation";
 import type { ClientReport } from "../../../lib/report-dto";

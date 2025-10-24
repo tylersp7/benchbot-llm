@@ -2,7 +2,7 @@ import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/external/signals";
 import { authenticateApiRequest } from "../../../lib/server/auth";
 import { requireAccess, logAudit } from "../../../lib/server/authz";
-import { saveExternalSignals } from "../../../lib/external/signals-db";
+import { saveExternalSignals } from "../../../lib/server/external/signals-db";
 
 jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),

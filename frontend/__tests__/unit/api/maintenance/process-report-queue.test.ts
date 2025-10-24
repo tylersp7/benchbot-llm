@@ -35,9 +35,9 @@ jest.mock("../../../../lib/worker-lock", () => ({
   releaseLock: jest.fn(),
 }));
 
-import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../../lib/db/job-ledger";
-import { saveReportSnapshot } from "../../../../lib/db/reports";
-import { linkRunsToReport } from "../../../../lib/external/signals-db";
+import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../../lib/server/job-ledger";
+import { saveReportSnapshot } from "../../../../lib/server/reports";
+import { linkRunsToReport } from "../../../../lib/server/external/signals-db";
 import handler, { runReportQueueBatch } from "../../../../pages/api/maintenance/process-report-queue";
 import { trackServerEvent } from "../../../../lib/analytics";
 import { alertOps } from "../../../../lib/logger";

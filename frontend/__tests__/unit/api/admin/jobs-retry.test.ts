@@ -1,8 +1,8 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../../pages/api/admin/jobs/[id]/retry";
-import { authenticateApiRequest } from "../../../../lib/auth";
-import { requireAccess, logAudit } from "../../../../lib/authz";
-import { getJobById } from "../../../../lib/db/job-ledger";
+import { authenticateApiRequest } from "../../../../lib/server/auth";
+import { requireAccess, logAudit } from "../../../../lib/server/authz";
+import { getJobById } from "../../../../lib/server/job-ledger";
 import { alertOps } from "../../../../lib/logger";
 
 jest.mock("../../../../lib/server/auth", () => ({

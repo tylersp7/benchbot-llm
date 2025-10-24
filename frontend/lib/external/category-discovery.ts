@@ -13,7 +13,7 @@
  */
 
 import OpenAI from "openai";
-import { withPgClient } from "../db/client";
+import { withPgClient } from "../../lib/server/db";
 
 export type EmbeddingSource = "campaign" | "manual" | "proposal";
 

@@ -5,7 +5,7 @@ jest.mock("../../../lib/server/db", () => ({
 }));
 
 import { withPgClient } from "../../../lib/server/db";
-import { linkRunsToReport } from "../../../lib/external/signals-db";
+import { linkRunsToReport } from "../../../lib/server/external/signals-db";
 
 const mockQuery = jest.fn();
 

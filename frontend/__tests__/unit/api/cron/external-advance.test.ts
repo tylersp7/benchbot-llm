@@ -1,7 +1,7 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../../pages/api/cron/external-advance";
 import { validateCronRequest, createCronTimer, validateCronMethod } from "../../../../lib/cron-middleware";
-import { upsertIntervalTuning } from "../../../../lib/db/forecast-interval-tuning";
+import { upsertIntervalTuning } from "../../../../lib/forecast-interval-tuning";
 
 jest.mock("../../../../lib/cron-middleware", () => ({
   validateCronRequest: jest.fn(),

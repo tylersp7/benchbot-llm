@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
-import { saveExternalSignals } from "../../../lib/external/signals-db";
+import { saveExternalSignals } from "../../../lib/server/external/signals-db";
 import type { Source, SignalMetric } from "../../../lib/external/types";
 
 interface SignalPayload {

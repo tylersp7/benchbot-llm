@@ -1,6 +1,6 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/jobs/[id]";
-import { resolveOrgContext, handleOrgContextError } from "../../../lib/db/tenancy";
+import { resolveOrgContext, handleOrgContextError } from "../../../lib/server/tenancy";
 import { getJobById } from "../../../lib/server/job-ledger";
 
 jest.mock("../../../lib/server/tenancy", () => ({

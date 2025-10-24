@@ -3,7 +3,7 @@ import { withPgClient } from "@/lib/server/db";
 import type { ClientReportV2 } from "../../../lib/report-dto";
 import { loadSignalsForRuns } from "../../../lib/external/signals-db";
 import type { ExternalSignal, Source } from "../../../lib/external/types";
-import { authenticateApiRequest } from "@/lib/auth";
+import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/authz";
 
 type HistoryRun = {

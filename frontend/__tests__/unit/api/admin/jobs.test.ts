@@ -1,8 +1,8 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../../pages/api/admin/jobs";
-import { authenticateApiRequest } from "../../../../lib/auth";
-import { queryJobs } from "../../../../lib/db/job-ledger";
-import { requireAccess } from "../../../../lib/authz";
+import { authenticateApiRequest } from "../../../../lib/server/auth";
+import { queryJobs } from "../../../../lib/server/job-ledger";
+import { requireAccess } from "../../../../lib/server/authz";
 
 jest.mock("../../../../lib/auth", () => ({
   authenticateApiRequest: jest.fn(),

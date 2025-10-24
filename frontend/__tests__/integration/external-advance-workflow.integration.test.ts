@@ -56,7 +56,7 @@ jest.mock("../../lib/external/competitor-creatives", () => ({
 }));
 
 import { validateCronRequest } from "../../lib/cron-middleware";
-import { upsertIntervalTuning } from "../../lib/db/forecast-interval-tuning";
+import { upsertIntervalTuning } from "../../lib/forecast-interval-tuning";
 import { discoverCategories } from "../../lib/external/category-discovery";
 import { scrapeCompetitorCreatives } from "../../lib/external/competitor-creatives";
 

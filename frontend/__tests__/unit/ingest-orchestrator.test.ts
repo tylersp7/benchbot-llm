@@ -28,9 +28,9 @@ jest.mock("../../lib/server/job-ledger", () => ({
 }));
 
 import { withPgClient } from "../../lib/server/db";
-import { ensureOrgAndUser } from "../../lib/db/identity";
+
 import { buildForecastRunsForWindow } from "../../lib/ingest/forecast";
-import { saveReportSnapshot } from "../../lib/db/reports";
+import { saveReportSnapshot } from "../../lib/server/reports";
 import { createJob, updateJobStatus } from "../../lib/server/job-ledger";
 
 describe("ingestForecastReport", () => {

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="25" failures="0" errors="0" time="0.718">
-  <testsuite name="cron-middleware" errors="0" failures="0" skipped="0" timestamp="2025-10-24T11:47:18" time="0.327" tests="25">
+<testsuites name="jest tests" tests="25" failures="0" errors="0" time="0.589">
+  <testsuite name="cron-middleware" errors="0" failures="0" skipped="0" timestamp="2025-10-24T12:10:17" time="0.261" tests="25">
     <testcase classname="cron-middleware › validateCronRequest" name="authorizes Vercel cron header" time="0.003">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="rejects invalid Vercel cron header value" time="0.001">
+    <testcase classname="cron-middleware › validateCronRequest" name="rejects invalid Vercel cron header value" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="authorizes with CRON_SECRET token" time="0">
+    <testcase classname="cron-middleware › validateCronRequest" name="authorizes with CRON_SECRET token" time="0.001">
     </testcase>
     <testcase classname="cron-middleware › validateCronRequest" name="rejects invalid CRON_SECRET token" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="authorizes with MAINTENANCE_API_KEY Bearer token" time="0.001">
+    <testcase classname="cron-middleware › validateCronRequest" name="authorizes with MAINTENANCE_API_KEY Bearer token" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="rejects invalid MAINTENANCE_API_KEY" time="0">
+    <testcase classname="cron-middleware › validateCronRequest" name="rejects invalid MAINTENANCE_API_KEY" time="0.001">
     </testcase>
     <testcase classname="cron-middleware › validateCronRequest" name="rejects malformed Bearer token" time="0">
     </testcase>
@@ -29,9 +29,9 @@
     </testcase>
     <testcase classname="cron-middleware › createCronTimer" name="logs completion with structured JSON" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › createCronTimer" name="logs completion without metadata" time="0">
+    <testcase classname="cron-middleware › createCronTimer" name="logs completion without metadata" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › createCronTimer" name="multiple timers track independently" time="0.001">
+    <testcase classname="cron-middleware › createCronTimer" name="multiple timers track independently" time="0">
     </testcase>
     <testcase classname="cron-middleware › createCronTimer" name="handles zero duration edge case" time="0">
     </testcase>
@@ -39,17 +39,17 @@
     </testcase>
     <testcase classname="cron-middleware › validateCronMethod" name="returns true for GET method" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns false for POST method" time="0">
+    <testcase classname="cron-middleware › validateCronMethod" name="returns false for POST method" time="0.001">
     </testcase>
     <testcase classname="cron-middleware › validateCronMethod" name="returns false for PUT method" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns false for DELETE method" time="0.001">
+    <testcase classname="cron-middleware › validateCronMethod" name="returns false for DELETE method" time="0">
     </testcase>
     <testcase classname="cron-middleware › validateCronMethod" name="returns false for PATCH method" time="0">
     </testcase>
     <testcase classname="cron-middleware › validateCronMethod" name="is case-sensitive" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns false for undefined method" time="0.001">
+    <testcase classname="cron-middleware › validateCronMethod" name="returns false for undefined method" time="0.003">
     </testcase>
   </testsuite>
 </testsuites>
