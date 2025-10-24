@@ -6,6 +6,8 @@ import {
 } from "@/lib/cron-middleware";
 import { withPgClient } from "@/lib/db/client";
 import { upsertIntervalTuning } from "@/lib/db/forecast-interval-tuning";
+import { discoverCategories } from "@/lib/external/category-discovery";
+import { scrapeCompetitorCreatives } from "@/lib/external/competitor-creatives";
 
 const TARGET_COVERAGE = 0.85;
 const MAX_SCALE = 1.4;
@@ -171,16 +173,81 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return result.rowCount ?? 0;
     });
 
+    // Category auto-discovery: Extract campaign texts and generate proposals
+    let categoryProposals = 0;
+    let categoryEmbeddings = 0;
+    const distinctOrgs = new Set(aggregates.map(row => row.org_id));
+
+    for (const orgId of distinctOrgs) {
+      try {
+        // Fetch recent campaign data for category discovery
+        const campaignTexts = await withPgClient(async client => {
+          const { rows } = await client.query<{ text: string }>(
+            `SELECT DISTINCT
+                    COALESCE(c.name, '') || ' ' ||
+                    COALESCE(c.objective, '') || ' ' ||
+                    COALESCE(c.ad_copy_headline, '') AS text
+             FROM campaigns c
+             WHERE c.org_id = $1
+               AND c.created_at > NOW() - INTERVAL '90 days'
+               AND LENGTH(COALESCE(c.name, '') || COALESCE(c.objective, '') || COALESCE(c.ad_copy_headline, '')) > 20
+             LIMIT 50`,
+            [orgId]
+          );
+          return rows.map(r => r.text);
+        });
+
+        if (campaignTexts.length > 0) {
+          const result = await discoverCategories({
+            orgId,
+            campaignTexts,
+            minConfidence: 0.7,
+            maxProposals: 5,
+          });
+          categoryProposals += result.proposalsCreated;
+          categoryEmbeddings += result.embeddingsGenerated;
+        }
+      } catch (error) {
+        console.error(`[BenchBot] Category discovery failed for org ${orgId}:`, error);
+        // Continue with other orgs
+      }
+    }
+
+    // Competitor creative scraping: Scrape landing pages and ad metadata
+    let creativesScraped = 0;
+    let creativesErrored = 0;
+
+    for (const orgId of distinctOrgs) {
+      try {
+        const result = await scrapeCompetitorCreatives(orgId, {
+          maxCreativesPerCompetitor: 3, // Limit to 3 landing pages per competitor
+        });
+        creativesScraped += result.creativesScraped;
+        creativesErrored += result.creativesErrored;
+      } catch (error) {
+        console.error(`[BenchBot] Creative scraping failed for org ${orgId}:`, error);
+        // Continue with other orgs
+      }
+    }
+
     const duration = timer.getResult();
     timer.logComplete("external-advance", {
       processed: intervalUpdates,
       competitors: competitorInserts,
+      categoryProposals,
+      categoryEmbeddings,
+      creativesScraped,
+      creativesErrored,
     });
 
     return res.status(200).json({
       ok: true,
       processed: intervalUpdates,
       competitors: competitorInserts,
+      categoryProposals,
+      categoryEmbeddings,
+      creativesScraped,
+      creativesErrored,
       durationMs: duration.durationMs,
     });
   } catch (error) {

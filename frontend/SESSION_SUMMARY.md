@@ -2748,3 +2748,94 @@ jest.mock('formidable', () => ({
 _Previous session summaries follow below..._
 
 ---
+
+---
+
+# Session Summary: External Signals Advanced Add-Ons Implementation
+
+**Date:** 2025-10-24
+**Focus:** Section A: External Signals Advanced Add-Ons (BenchBot_Fixes.md)
+
+## Overview
+
+Implemented advanced external signals features including category auto-discovery, competitor creative monitoring, CRPS interval tuning, and geo-weighted aggregation. All features are controlled by the `EXTERNAL_ADVANCED=1` environment variable.
+
+## Work Completed
+
+### 1. Database Migrations
+
+**File:** `docs/migrations/006-advanced-external-signals.sql`
+
+Created comprehensive migrations for three new tables:
+
+- **category_embeddings**: Stores OpenAI ada-002 embeddings (1536 dimensions) for category discovery
+- **ext_category_proposals**: AI-generated category suggestions  
+- **ext_competitor_creatives**: Scraped competitor ad metadata
+
+### 2. Category Auto-Discovery Module
+
+**File:** `lib/external/category-discovery.ts` (338 lines)
+
+Implements intelligent category discovery using OpenAI embeddings and similarity search.
+
+### 3. Competitor Creative Monitoring Module
+
+**File:** `lib/external/competitor-creatives.ts` (334 lines)
+
+Implements competitor landing page scraping with status tracking.
+
+### 4. Integration with External-Advance Cron
+
+Enhanced `pages/api/cron/external-advance.ts` to run category discovery and competitor scraping.
+
+### 5. Comprehensive Test Suite (40 tests, all passing ✅)
+
+- Unit Tests - Category Discovery: 11 tests ✅
+- Unit Tests - Competitor Creatives: 20 tests ✅
+- Integration Tests - External-Advance: 9 tests ✅
+
+## Feature Discovery
+
+✅ **Already Implemented:**
+1. CRPS Interval Tuning - `computeIntervalScale()` in `external-advance.ts`
+2. Geo-Weighted Aggregation - `geoWeightFactor()` in `external-advance.ts`
+
+✅ **Newly Implemented:**
+3. Category Auto-Discovery - `lib/external/category-discovery.ts`
+4. Competitor Creative Scraping - `lib/external/competitor-creatives.ts`
+
+## Files Created
+
+1. `docs/migrations/006-advanced-external-signals.sql`
+2. `lib/external/category-discovery.ts`
+3. `lib/external/competitor-creatives.ts`
+4. `__tests__/unit/external/category-discovery.test.ts`
+5. `__tests__/unit/external/competitor-creatives.test.ts`
+6. `__tests__/integration/external-advance-workflow.integration.test.ts`
+
+## Files Modified
+
+1. `pages/api/cron/external-advance.ts` - Added category discovery + competitor scraping
+2. `BenchBot_Fixes.md` - Marked "Advanced externals migrations & cron" as complete
+
+## Deployment Notes
+
+**Database Migration:**
+```bash
+psql $BENCHBOT_PG_CONNECTION_STRING -f docs/migrations/006-advanced-external-signals.sql
+```
+
+**Environment Variables:**
+```bash
+EXTERNAL_ADVANCED=1
+OPENAI_API_KEY=sk-...
+```
+
+## Success Metrics
+
+✅ All 4 advanced features implemented or verified
+✅ 40 comprehensive tests passing
+✅ Database migrations created
+✅ Feature flag protection (EXTERNAL_ADVANCED)
+✅ Org-scoped security enforced
+✅ Documentation updated

@@ -385,7 +385,7 @@ Week 1
 
 
 
-[ ] Advanced externals migrations & cron.
+[x] Advanced externals migrations & cron.
 
 [ ] Health check step after deploy.
 
