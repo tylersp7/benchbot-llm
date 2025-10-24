@@ -1,4 +1,3 @@
-import "server-only";
 import { Pool, DatabaseError } from "pg";
 import type { PoolClient } from "pg";
 

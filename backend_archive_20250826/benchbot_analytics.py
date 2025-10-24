@@ -47,7 +47,11 @@ class CampaignAnalyzer:
         Args:
             df: DataFrame with columns like Spend, Clicks, Conversions, Date, Channel
         """
-        self.data = df.copy()
+        if df is None or df.empty:
+            logger.warning("CampaignAnalyzer initialized with empty or None DataFrame.")
+            self.data = pd.DataFrame() # Initialize with an empty DataFrame
+        else:
+            self.data = df.copy()
         self._prepare_data()
     
     def _prepare_data(self):
