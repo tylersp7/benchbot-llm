@@ -10,7 +10,7 @@ import dbHealthHandler from "../../pages/api/health/db";
 
 // Mock database
 const mockQuery = jest.fn();
-jest.mock("../../lib/db/client", () => ({
+jest.mock("../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
   getPoolStats: jest.fn(() => ({
     totalCount: 5,

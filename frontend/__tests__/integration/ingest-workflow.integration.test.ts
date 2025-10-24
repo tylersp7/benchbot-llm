@@ -9,13 +9,13 @@ import { createMocks } from "node-mocks-http";
 import ingestHandler from "../../pages/api/ingest/commit";
 
 // Mock auth
-jest.mock("../../lib/auth", () => ({
+jest.mock("../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
   validateOrgScopedRequest: jest.fn(),
 }));
 
 // Mock authz
-jest.mock("../../lib/authz", () => ({
+jest.mock("../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
   clearPolicyCache: jest.fn(),
@@ -28,12 +28,12 @@ jest.mock("../../lib/ingest/orchestrator", () => ({
 
 // Mock database client for policy checks
 const mockQuery = jest.fn();
-jest.mock("../../lib/db/client", () => ({
+jest.mock("../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 
 import { authenticateApiRequest } from "../../lib/server/auth";
-import { requireAccess, logAudit, clearPolicyCache } from "../../lib/authz";
+import { requireAccess, logAudit, clearPolicyCache } from "../../lib/server/authz";
 import { ingestForecastReport } from "../../lib/ingest/orchestrator";
 
 const mockAuth = authenticateApiRequest as jest.Mock;

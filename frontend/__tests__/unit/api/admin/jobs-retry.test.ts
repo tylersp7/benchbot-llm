@@ -5,18 +5,18 @@ import { requireAccess, logAudit } from "../../../../lib/authz";
 import { getJobById } from "../../../../lib/db/job-ledger";
 import { alertOps } from "../../../../lib/logger";
 
-jest.mock("../../../../lib/auth", () => ({
+jest.mock("../../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
 }));
 
-jest.mock("../../../../lib/authz", () => ({
+jest.mock("../../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
 }));
 
 const mockQuery = jest.fn();
 
-jest.mock("../../../../lib/db/client", () => {
+jest.mock("../../../../lib/server/db", () => {
   const query = jest.fn();
   return {
     withPgClient: jest.fn(async (cb: any) => cb({ query })),
@@ -24,7 +24,7 @@ jest.mock("../../../../lib/db/client", () => {
   };
 });
 
-jest.mock("../../../../lib/db/job-ledger", () => ({
+jest.mock("../../../../lib/server/job-ledger", () => ({
   getJobById: jest.fn(),
 }));
 

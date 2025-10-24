@@ -11,13 +11,13 @@ import signalsHandler from "../../../pages/api/external/signals";
 import accuracyHandler from "../../../pages/api/forecast/accuracy";
 
 // Mock auth
-jest.mock("../../../lib/auth", () => ({
+jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
   validateOrgScopedRequest: jest.fn(),
 }));
 
 // Mock authz
-jest.mock("../../../lib/authz", () => ({
+jest.mock("../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
 }));
@@ -35,8 +35,8 @@ jest.mock("../../../lib/external/signals-db", () => ({
   saveExternalSignals: jest.fn(async () => ({ success: true })),
 }));
 
-import { authenticateApiRequest } from "../../../lib/auth";
-import { requireAccess, logAudit } from "../../../lib/authz";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { requireAccess, logAudit } from "../../../lib/server/authz";
 
 const mockAuth = authenticateApiRequest as jest.Mock;
 const mockRequireAccess = requireAccess as jest.Mock;

@@ -3,7 +3,7 @@ import handler from "../../../pages/api/uploads/csv";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 
-jest.mock("@/lib/auth", () => ({
+jest.mock("@/lib/server/auth", () => ({
   __esModule: true,
   authenticateApiRequest: jest.fn(() => ({
     orgId: "org_123",
@@ -13,17 +13,17 @@ jest.mock("@/lib/auth", () => ({
   validateOrgScopedRequest: jest.fn(),
 }));
 
-jest.mock("@/lib/authz", () => ({
+jest.mock("@/lib/server/authz", () => ({
   __esModule: true,
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
 }));
 
-jest.mock("@/lib/db/client", () => ({
+jest.mock("@/lib/server/db", () => ({
   withPgClient: jest.fn(),
 }));
 
-jest.mock("@/lib/db/identity", () => ({
+
   ensureOrgAndUser: jest.fn(),
 }));
 

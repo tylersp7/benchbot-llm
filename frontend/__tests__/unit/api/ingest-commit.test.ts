@@ -1,14 +1,14 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/ingest/commit";
-import { authenticateApiRequest } from "../../../lib/auth";
-import { requireAccess, logAudit } from "../../../lib/authz";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { requireAccess, logAudit } from "../../../lib/server/authz";
 import { ingestForecastReport } from "../../../lib/ingest/orchestrator";
 
-jest.mock("../../../lib/auth", () => ({
+jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
 }));
 
-jest.mock("../../../lib/authz", () => ({
+jest.mock("../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
 }));

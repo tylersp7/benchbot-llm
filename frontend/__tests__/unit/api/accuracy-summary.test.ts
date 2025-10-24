@@ -1,19 +1,19 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/accuracy/summary";
-import { authenticateApiRequest } from "../../../lib/auth";
-import { requireAccess } from "../../../lib/authz";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { requireAccess } from "../../../lib/server/authz";
 
-jest.mock("../../../lib/auth", () => ({
+jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
 }));
 
-jest.mock("../../../lib/authz", () => ({
+jest.mock("../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
 }));
 
 // Mock database client
 const mockQuery = jest.fn();
-jest.mock("../../../lib/db/client", () => ({
+jest.mock("../../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 

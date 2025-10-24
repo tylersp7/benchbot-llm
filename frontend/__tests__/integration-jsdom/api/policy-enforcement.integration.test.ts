@@ -12,7 +12,7 @@ import accuracyHandler from "../../../pages/api/forecast/accuracy";
 import signalsHandler from "../../../pages/api/external/signals";
 
 // Mock auth but allow authz to run normally
-jest.mock("../../../lib/auth", () => ({
+jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
   validateOrgScopedRequest: jest.fn(),
 }));
@@ -40,8 +40,8 @@ jest.mock("../../../lib/db/client", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 
-import { authenticateApiRequest } from "../../../lib/auth";
-import { clearPolicyCache } from "../../../lib/authz";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { clearPolicyCache } from "../../../lib/server/authz";
 
 const mockAuth = authenticateApiRequest as jest.Mock;
 

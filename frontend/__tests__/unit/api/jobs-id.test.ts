@@ -1,24 +1,24 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/jobs/[id]";
-import { authenticateApiRequest } from "../../../lib/auth";
-import { requireAccess } from "../../../lib/authz";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { requireAccess } from "../../../lib/server/authz";
 import { getJobById } from "../../../lib/server/job-ledger";
 
-jest.mock("../../../lib/auth", () => ({
+jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
 }));
 
-jest.mock("../../../lib/authz", () => ({
+jest.mock("../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
 }));
 
-jest.mock("../../../lib/db/job-ledger", () => ({
+jest.mock("../../../lib/server/job-ledger", () => ({
   getJobById: jest.fn(),
 }));
 
 // Mock the withPgClient for artifact loading
 const mockQuery = jest.fn();
-jest.mock("../../../lib/db/client", () => ({
+jest.mock("../../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 

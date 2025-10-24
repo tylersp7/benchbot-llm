@@ -31,7 +31,7 @@
  */
 
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '../../../lib/db/client';
+import { getPoolStats, withPgClient } from "../../../lib/server/db";
 
 interface CronJobHealth {
   kind: string;

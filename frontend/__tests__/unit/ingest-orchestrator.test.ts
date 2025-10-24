@@ -5,12 +5,12 @@ jest.mock("../../lib/telemetry", () => ({
 import { emitTelemetry } from "../../lib/telemetry";
 import { ingestForecastReport } from "../../lib/ingest/orchestrator";
 
-jest.mock("../../lib/db/client", () => ({
+jest.mock("../../lib/server/db", () => ({
   __esModule: true,
   withPgClient: jest.fn(),
 }));
 
-jest.mock("../../lib/db/identity", () => ({
+
   ensureOrgAndUser: jest.fn(),
 }));
 
@@ -18,16 +18,16 @@ jest.mock("../../lib/ingest/forecast", () => ({
   buildForecastRunsForWindow: jest.fn(),
 }));
 
-jest.mock("../../lib/db/reports", () => ({
+jest.mock("../../lib/server/reports", () => ({
   saveReportSnapshot: jest.fn(),
 }));
 
-jest.mock("../../lib/db/job-ledger", () => ({
+jest.mock("../../lib/server/job-ledger", () => ({
   createJob: jest.fn(),
   updateJobStatus: jest.fn(),
 }));
 
-import { withPgClient } from "../../lib/db/client";
+import { withPgClient } from "../../lib/server/db";
 import { ensureOrgAndUser } from "../../lib/db/identity";
 import { buildForecastRunsForWindow } from "../../lib/ingest/forecast";
 import { saveReportSnapshot } from "../../lib/db/reports";

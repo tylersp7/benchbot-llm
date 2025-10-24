@@ -9,7 +9,7 @@ jest.mock("../../../../lib/cron-middleware", () => ({
   validateCronMethod: jest.fn(),
 }));
 
-jest.mock("../../../../lib/db/client", () => {
+jest.mock("../../../../lib/server/db", () => {
   const query = jest.fn();
   return {
     withPgClient: jest.fn(async (cb: any) => cb({ query })),
@@ -17,7 +17,7 @@ jest.mock("../../../../lib/db/client", () => {
   };
 });
 
-jest.mock("../../../../lib/db/forecast-interval-tuning", () => ({
+jest.mock("../../../../lib/forecast-interval-tuning", () => ({
   upsertIntervalTuning: jest.fn(),
 }));
 

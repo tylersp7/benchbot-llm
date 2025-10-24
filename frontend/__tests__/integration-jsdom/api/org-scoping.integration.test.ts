@@ -11,13 +11,13 @@ import jobByIdHandler from "../../../pages/api/jobs/[id]";
 import accuracySummaryHandler from "../../../pages/api/accuracy/summary";
 
 // Mock auth
-jest.mock("../../../lib/auth", () => ({
+jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
   validateOrgScopedRequest: jest.fn(),
 }));
 
 // Mock authz
-jest.mock("../../../lib/authz", () => ({
+jest.mock("../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
   clearPolicyCache: jest.fn(),
@@ -35,8 +35,8 @@ jest.mock("../../../lib/db/client", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 
-import { authenticateApiRequest } from "../../../lib/auth";
-import { requireAccess, clearPolicyCache } from "../../../lib/authz";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { requireAccess, clearPolicyCache } from "../../../lib/server/authz";
 import { listJobs, getJobById } from "../../../lib/server/job-ledger";
 
 const mockAuth = authenticateApiRequest as jest.Mock;

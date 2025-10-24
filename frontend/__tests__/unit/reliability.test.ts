@@ -7,7 +7,7 @@
 
 // Mock database modules to avoid actual database connections during tests
 jest.mock("@/lib/db/tenancy");
-jest.mock("@/lib/db/client");
+jest.mock("@/lib/server/db");
 
 import { assessReliability, DEFAULT_RELIABILITY_CONFIG, ReliabilityConfig } from '../../pages/api/generate-report';
 import { MetricReliability, ReliabilityWarning } from '../../lib/report-dto';

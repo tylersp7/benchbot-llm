@@ -1,20 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { createMocks } from "node-mocks-http";
 
-jest.mock("../../../../lib/db/job-ledger", () => ({
+jest.mock("../../../../lib/server/job-ledger", () => ({
   takeQueuedJob: jest.fn(),
   updateJobStatus: jest.fn(),
 }));
 
-jest.mock("../../../../lib/db/reports", () => ({
+jest.mock("../../../../lib/server/reports", () => ({
   saveReportSnapshot: jest.fn(),
 }));
 
-jest.mock("../../../../lib/external/signals-db", () => ({
+jest.mock("../../../../lib/server/external/signals-db", () => ({
   linkRunsToReport: jest.fn(),
 }));
 
-jest.mock("../../../../lib/db/client", () => ({
+jest.mock("../../../../lib/server/db", () => ({
   withRetry: (fn: any) => fn(),
 }));
 

@@ -23,12 +23,12 @@ jest.mock("../../lib/cron-middleware", () => ({
 
 // Mock database
 const mockQuery = jest.fn();
-jest.mock("../../lib/db/client", () => ({
+jest.mock("../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 
 // Mock interval tuning
-jest.mock("../../lib/db/forecast-interval-tuning", () => ({
+jest.mock("../../lib/forecast-interval-tuning", () => ({
   upsertIntervalTuning: jest.fn(async (rows: any[]) => rows.length),
 }));
 

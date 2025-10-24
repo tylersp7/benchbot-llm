@@ -3,7 +3,7 @@ import handler from "../../../pages/api/jobs/[id]";
 import { resolveOrgContext, handleOrgContextError } from "../../../lib/db/tenancy";
 import { getJobById } from "../../../lib/server/job-ledger";
 
-jest.mock("../../../lib/db/tenancy", () => ({
+jest.mock("../../../lib/server/tenancy", () => ({
   resolveOrgContext: jest.fn(),
   handleOrgContextError: jest.fn((error: any, res: any) => {
     res.status(error.status ?? 500).json({ error: error.message ?? "error" });
@@ -12,7 +12,7 @@ jest.mock("../../../lib/db/tenancy", () => ({
 
 const mockQuery = jest.fn();
 
-jest.mock("../../../lib/db/client", () => {
+jest.mock("../../../lib/server/db", () => {
   const query = jest.fn();
   return {
     withPgClient: jest.fn(async (cb: any) => cb({ query })),
@@ -20,7 +20,7 @@ jest.mock("../../../lib/db/client", () => {
   };
 });
 
-jest.mock("../../../lib/db/job-ledger", () => ({
+jest.mock("../../../lib/server/job-ledger", () => ({
   getJobById: jest.fn(),
 }));
 

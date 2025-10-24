@@ -4,7 +4,7 @@ import sampleXlsxHandler from "../../../pages/api/sample-report.xlsx";
 import { buildSampleReport } from "../../../lib/sample-report";
 
 // Mock the new auth system
-jest.mock('../../../lib/auth', () => ({
+jest.mock('../../../lib/server/auth', () => ({
   authenticateApiRequest: jest.fn(async () => ({
     userId: 'test-user-id-123',
     orgId: 'test-org-id-456',
@@ -13,7 +13,7 @@ jest.mock('../../../lib/auth', () => ({
   validateOrgScopedRequest: jest.fn(),
 }));
 
-jest.mock('../../../lib/authz', () => ({
+jest.mock('../../../lib/server/authz', () => ({
   requireAccess: jest.fn(async () => undefined),
   logAudit: jest.fn(async () => undefined),
 }));

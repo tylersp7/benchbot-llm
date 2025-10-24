@@ -9,13 +9,13 @@ import { createMocks } from "node-mocks-http";
 import accuracyHandler from "../../pages/api/forecast/accuracy";
 
 // Mock auth
-jest.mock("../../lib/auth", () => ({
+jest.mock("../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
   validateOrgScopedRequest: jest.fn(),
 }));
 
 // Mock authz
-jest.mock("../../lib/authz", () => ({
+jest.mock("../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
   clearPolicyCache: jest.fn(),
@@ -27,7 +27,7 @@ jest.mock("../../lib/ingest/accuracy", () => ({
 }));
 
 import { authenticateApiRequest } from "../../lib/server/auth";
-import { requireAccess, logAudit, clearPolicyCache } from "../../lib/authz";
+import { requireAccess, logAudit, clearPolicyCache } from "../../lib/server/authz";
 import { processForecastAccuracy } from "../../lib/ingest/accuracy";
 
 const mockAuth = authenticateApiRequest as jest.Mock;

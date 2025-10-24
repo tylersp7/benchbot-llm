@@ -8,7 +8,7 @@ import {
 
 const mockQuery = jest.fn();
 
-jest.mock("../../lib/db/client", () => ({
+jest.mock("../../lib/server/db", () => ({
   __esModule: true,
   withPgClient: jest.fn(async (callback: any) => {
     const client = { query: mockQuery };
@@ -16,7 +16,7 @@ jest.mock("../../lib/db/client", () => ({
   }),
 }));
 
-jest.mock("../../lib/db/identity", () => ({
+
   ensureOrgRecord: jest.fn(async () => undefined),
 }));
 

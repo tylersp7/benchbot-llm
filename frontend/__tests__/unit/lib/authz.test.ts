@@ -1,8 +1,8 @@
-import { requireAccess, logAudit, clearPolicyCache, ForbiddenError, BadRequestError } from "../../../lib/authz";
-import type { Role } from "../../../lib/auth";
+import { requireAccess, logAudit, clearPolicyCache, ForbiddenError, BadRequestError } from "../../../lib/server/authz";
+import type { Role } from "../../../lib/shared/types";
 import { withPgClient } from "../../../lib/server/db";
 
-jest.mock("../../../lib/db/client", () => {
+jest.mock("../../../lib/server/db", () => {
   const query = jest.fn();
   return {
     withPgClient: jest.fn(async (cb: any) => cb({ query })),

@@ -13,7 +13,7 @@ import {
 } from "../utils/test-helpers";
 
 // Mock the new auth system for performance tests
-jest.mock('../../lib/auth', () => ({
+jest.mock('../../lib/server/auth', () => ({
   authenticateApiRequest: jest.fn(async () => ({
     userId: 'benchmark-user-id',
     orgId: 'benchmark-org-id',
@@ -22,7 +22,7 @@ jest.mock('../../lib/auth', () => ({
   validateOrgScopedRequest: jest.fn(),
 }));
 
-jest.mock('../../lib/authz', () => ({
+jest.mock('../../lib/server/authz', () => ({
   requireAccess: jest.fn(async () => undefined),
   logAudit: jest.fn(async () => undefined),
 }));
