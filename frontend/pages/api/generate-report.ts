@@ -35,7 +35,7 @@ import { withOpenAIRetry } from "../../lib/openai/retry";
 import { guardReportDTO } from "../../lib/validation";
 import { emitTelemetry } from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
-import { fetchIntervalTuning } from "@/lib/forecast-interval-tuning";
+import { fetchIntervalTuning } from "../../lib/forecast-interval-tuning";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
 import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
