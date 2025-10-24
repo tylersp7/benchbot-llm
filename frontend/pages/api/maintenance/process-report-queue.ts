@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { createLogger, alertOps } from "../../../lib/logger";
 import type { Logger } from "../../../lib/logger";
 import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../lib/server/job-ledger";
-import { saveReportSnapshot } from "../../../lib/db/reports";
+import { saveReportSnapshot } from "../../../lib/server/reports";
 import { linkRunsToReport } from "../../../lib/external/signals-db";
 import { withRetry } from "../../../lib/server/db";
 import { guardReportDTO } from "../../../lib/validation";
