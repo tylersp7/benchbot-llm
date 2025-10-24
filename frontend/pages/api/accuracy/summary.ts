@@ -21,7 +21,7 @@
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { withPgClient } from "../../../lib/db/client";
+import { withPgClient } from "../../../lib/server/db";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess } from "@/lib/server/authz";
 

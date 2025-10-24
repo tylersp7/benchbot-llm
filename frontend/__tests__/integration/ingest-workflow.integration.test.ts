@@ -32,7 +32,7 @@ jest.mock("../../lib/db/client", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 
-import { authenticateApiRequest } from "../../lib/auth";
+import { authenticateApiRequest } from "../../lib/server/auth";
 import { requireAccess, logAudit, clearPolicyCache } from "../../lib/authz";
 import { ingestForecastReport } from "../../lib/ingest/orchestrator";
 

@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { withPgClient } from "../../../lib/db/client";
+import { withPgClient } from "../../../lib/server/db";
 
 type DbHealthResponse = {
   ok: boolean;

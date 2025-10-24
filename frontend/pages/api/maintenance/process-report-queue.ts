@@ -4,7 +4,7 @@ import type { Logger } from "../../../lib/logger";
 import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../lib/db/job-ledger";
 import { saveReportSnapshot } from "../../../lib/db/reports";
 import { linkRunsToReport } from "../../../lib/external/signals-db";
-import { withRetry } from "../../../lib/db/client";
+import { withRetry } from "../../../lib/server/db";
 import { guardReportDTO } from "../../../lib/validation";
 import type { ClientReport } from "../../../lib/report-dto";
 import { trackServerEvent } from "../../../lib/analytics";

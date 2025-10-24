@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { authenticateApiRequest, type Role } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 import { getJobById } from "@/lib/server/job-ledger";
-import { withPgClient } from "@/lib/db/client";
+import { withPgClient } from "@/lib/server/db";
 import { alertOps } from "@/lib/logger";
 
 const ADMIN_ROLES: Role[] = ["ADMIN", "OWNER"];

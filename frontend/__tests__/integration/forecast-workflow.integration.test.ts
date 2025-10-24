@@ -26,7 +26,7 @@ jest.mock("../../lib/ingest/accuracy", () => ({
   processForecastAccuracy: jest.fn(),
 }));
 
-import { authenticateApiRequest } from "../../lib/auth";
+import { authenticateApiRequest } from "../../lib/server/auth";
 import { requireAccess, logAudit, clearPolicyCache } from "../../lib/authz";
 import { processForecastAccuracy } from "../../lib/ingest/accuracy";
 

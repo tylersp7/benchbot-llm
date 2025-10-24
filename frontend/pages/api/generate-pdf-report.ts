@@ -35,7 +35,7 @@ import {
   ForecastDTO,
   ReliabilityWarning,
 } from "../../lib/report-dto";
-import { authenticateApiRequest, validateOrgScopedRequest } from "../../lib/auth";
+import { authenticateApiRequest, validateOrgScopedRequest } from "../../lib/server/auth";
 import { requireAccess, logAudit } from "../../lib/authz";
 
 const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";

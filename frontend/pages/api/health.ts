@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getPoolStats } from "@/lib/db/client";
+import { getPoolStats } from "@/lib/server/db";
 
 export default async function handler(
   req: NextApiRequest,

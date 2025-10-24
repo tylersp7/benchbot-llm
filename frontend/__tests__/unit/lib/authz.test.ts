@@ -1,6 +1,6 @@
 import { requireAccess, logAudit, clearPolicyCache, ForbiddenError, BadRequestError } from "../../../lib/authz";
 import type { Role } from "../../../lib/auth";
-import { withPgClient } from "../../../lib/db/client";
+import { withPgClient } from "../../../lib/server/db";
 
 jest.mock("../../../lib/db/client", () => {
   const query = jest.fn();

@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { withPgClient } from "@/lib/db/client";
+import { withPgClient } from "@/lib/server/db";
 import { createJob, updateJobStatus } from "@/lib/server/job-ledger";
 import { alertOps } from "@/lib/logger";
 

@@ -25,7 +25,7 @@ import type { DisclaimerBlock, SalesFAQ } from "../../lib/report-dto";
 import { buildExternalContextPack } from "../../lib/external/buildContextPack";
 import type { ExternalContextPack } from "../../lib/external/buildContextPack";
 import { toLLMExternalContext } from "../../lib/external/toLLMExternalContext";
-import { withPgClient } from "@/lib/db/client";
+import { withPgClient } from "@/lib/server/db";
 import { withDbRetry } from "@/lib/db/retry";
 import { createJob } from "../../lib/db/job-ledger";
 import { computeConfidence } from "../../lib/confidence";

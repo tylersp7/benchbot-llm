@@ -5,7 +5,7 @@ jest.mock("../../../lib/db/client", () => ({
   withPgClient: jest.fn(),
 }));
 
-import { withPgClient } from "../../../lib/db/client";
+import { withPgClient } from "../../../lib/server/db";
 import handler from "../../../pages/api/health/db";
 
 const mockWithPgClient = withPgClient as jest.Mock;
