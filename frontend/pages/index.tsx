@@ -777,9 +777,8 @@ export default function UnifiedHomepage() {
       <OrgRequiredModal
         isOpen={showOrgModal}
         onOrgCreated={() => {
+          // Simply close modal - user can now continue with upload
           setShowOrgModal(false);
-          // Reload page to get fresh org context
-          window.location.reload();
         }}
       />
 

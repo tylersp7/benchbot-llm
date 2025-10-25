@@ -9,14 +9,17 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import OrgRequiredModal from '../../../components/OrgRequiredModal';
 
-// Mock Clerk's CreateOrganization component
+// Mock Clerk's CreateOrganization component and useOrganization hook
 jest.mock('@clerk/nextjs', () => ({
-  CreateOrganization: jest.fn(({ afterCreateOrganizationUrl, appearance }) => (
+  CreateOrganization: jest.fn(({ skipInvitationScreen, appearance }) => (
     <div data-testid="clerk-create-org">
-      <div data-testid="after-create-url">{afterCreateOrganizationUrl}</div>
+      <div data-testid="skip-invitation">{String(skipInvitationScreen)}</div>
       <div data-testid="appearance">{JSON.stringify(appearance)}</div>
     </div>
   )),
+  useOrganization: jest.fn(() => ({
+    organization: null,
+  })),
 }));
 
 describe('OrgRequiredModal', () => {
@@ -74,10 +77,10 @@ describe('OrgRequiredModal', () => {
       expect(screen.getByTestId('clerk-create-org')).toBeInTheDocument();
     });
 
-    it('should configure afterCreateOrganizationUrl to redirect to root', () => {
+    it('should allow invitation screen (skipInvitationScreen=false)', () => {
       render(<OrgRequiredModal isOpen={true} />);
-      const urlElement = screen.getByTestId('after-create-url');
-      expect(urlElement).toHaveTextContent('/');
+      const skipElement = screen.getByTestId('skip-invitation');
+      expect(skipElement).toHaveTextContent('false');
     });
 
     it('should pass custom appearance configuration', () => {
@@ -94,14 +97,23 @@ describe('OrgRequiredModal', () => {
   });
 
   describe('Callbacks', () => {
-    it('should call onOrgCreated callback when provided', () => {
+    it('should call onOrgCreated when organization becomes available', () => {
+      const { useOrganization } = require('@clerk/nextjs');
       const onOrgCreated = jest.fn();
-      render(<OrgRequiredModal isOpen={true} onOrgCreated={onOrgCreated} />);
 
-      // Note: The actual callback is triggered by Clerk's component behavior
-      // which we can't test in unit tests without mocking Clerk's internal events
-      // This test just ensures the prop is accepted
-      expect(onOrgCreated).not.toHaveBeenCalled(); // Called by Clerk, not on mount
+      // Initially no org
+      useOrganization.mockReturnValue({ organization: null });
+      const { rerender } = render(<OrgRequiredModal isOpen={true} onOrgCreated={onOrgCreated} />);
+      expect(onOrgCreated).not.toHaveBeenCalled();
+
+      // Org becomes available (simulating user creating org)
+      useOrganization.mockReturnValue({
+        organization: { id: 'org_123', name: 'Test Org' },
+      });
+      rerender(<OrgRequiredModal isOpen={true} onOrgCreated={onOrgCreated} />);
+
+      // Should trigger callback
+      expect(onOrgCreated).toHaveBeenCalledTimes(1);
     });
 
     it('should handle missing onOrgCreated callback gracefully', () => {

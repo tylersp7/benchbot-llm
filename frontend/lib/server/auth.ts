@@ -123,18 +123,33 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
       userId,
     });
 
+    // DEBUG: Log the full membership object to see what Clerk returns
+    console.log('[DEBUG] getAppRole membership:', JSON.stringify({
+      userId,
+      orgId,
+      role: membership.role,
+      permissions: membership.permissions,
+      publicMetadata: membership.publicMetadata,
+      createdAt: membership.createdAt,
+    }, null, 2));
+
     // Map Clerk roles to app roles
-    // Clerk roles: 'org:admin', 'org:member', custom roles
+    // Clerk standard roles: 'admin' (creator), 'basic_member' (invited users)
     const clerkRole = membership.role;
 
-    // Simple mapping (customize based on your Clerk org role setup)
-    if (clerkRole === 'org:admin') return 'ADMIN';
-    if (clerkRole === 'org:owner') return 'OWNER';
+    // Map based on actual Clerk role strings
+    // Note: The org creator gets 'admin' role by default in Clerk
+    if (clerkRole === 'admin') return 'OWNER';  // Org creator/admin should be OWNER
+    if (clerkRole === 'org:admin') return 'OWNER';  // Also check prefixed version
+    if (clerkRole === 'basic_member') return 'ANALYST';  // Members can analyze data
+    if (clerkRole === 'org:member') return 'ANALYST';  // Also check prefixed version
 
-    // Default to VIEWER for members
-    // TODO: Query DB Membership table for fine-grained roles
+    // Default to VIEWER for unknown roles
+    console.log(`[WARN] Unknown Clerk role: ${clerkRole}, defaulting to VIEWER`);
     return 'VIEWER';
-  } catch {
+  } catch (error) {
+    // Log the error for debugging
+    console.error('[ERROR] getAppRole failed:', error);
     // Default to most restrictive role
     return 'CLIENT';
   }

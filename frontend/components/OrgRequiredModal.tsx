@@ -9,16 +9,17 @@
  * - Modal overlay with dark background
  * - Non-dismissible until org is created (required for app functionality)
  * - Uses Clerk's CreateOrganization for security and consistency
- * - Auto-closes and refreshes page after org creation
+ * - Auto-closes when org is detected (no page reload needed)
+ * - Skip and Finish buttons both close modal smoothly
  *
  * SECURITY:
  * - Org creation handled entirely by Clerk
  * - No manual org management or security concerns
- * - Redirect after creation ensures fresh auth context
+ * - Uses Clerk's useOrganization hook to detect org
  */
 
 import React, { useEffect } from "react";
-import { CreateOrganization } from "@clerk/nextjs";
+import { CreateOrganization, useOrganization } from "@clerk/nextjs";
 
 interface OrgRequiredModalProps {
   /**
@@ -36,27 +37,19 @@ export default function OrgRequiredModal({
   isOpen,
   onOrgCreated,
 }: OrgRequiredModalProps) {
-  // Auto-refresh page after org creation to get fresh auth context
+  const { organization } = useOrganization();
+
+  // Auto-close modal when organization becomes available
   useEffect(() => {
     if (!isOpen) return;
 
-    const handleOrgCreated = () => {
+    // If an organization exists, close the modal
+    if (organization) {
       if (onOrgCreated) {
         onOrgCreated();
-      } else {
-        // Default: reload page to get fresh org context
-        window.location.reload();
       }
-    };
-
-    // Listen for Clerk's org creation event
-    const timer = setTimeout(() => {
-      // Clerk doesn't expose a direct event, so we poll for org changes
-      // This is a fallback - ideally user will click "Continue" which triggers redirect
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [isOpen, onOrgCreated]);
+    }
+  }, [isOpen, organization, onOrgCreated]);
 
   if (!isOpen) return null;
 
@@ -78,7 +71,7 @@ export default function OrgRequiredModal({
         {/* Clerk CreateOrganization Component */}
         <div className="flex justify-center">
           <CreateOrganization
-            afterCreateOrganizationUrl="/"
+            skipInvitationScreen={false}
             appearance={{
               elements: {
                 rootBox: "w-full",
