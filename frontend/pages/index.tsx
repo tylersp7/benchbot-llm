@@ -3,7 +3,8 @@ import Head from "next/head";
 import Link from "next/link";
 import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
-import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
+import { useUser, SignInButton, UserButton, useOrganization } from "@clerk/nextjs";
+import OrgRequiredModal from "../components/OrgRequiredModal";
 
 // Lazy load markdown renderer and components to reduce initial bundle size
 const ReactMarkdown = dynamic(() => import("react-markdown"), {
@@ -405,6 +406,7 @@ const RANK_OPTIONS = [
 export default function UnifiedHomepage() {
   // Clerk authentication
   const { isSignedIn, user, isLoaded } = useUser();
+  const { organization } = useOrganization();
 
   // Landing page state
   const [showDemo, setShowDemo] = useState(false);
@@ -438,6 +440,9 @@ export default function UnifiedHomepage() {
   // UI State for progressive disclosure
   // Show landing page by default for unauthenticated users, upload for signed-in users
   const [currentSection, setCurrentSection] = useState<'landing' | 'upload' | 'results'>('landing');
+
+  // Organization required modal state
+  const [showOrgModal, setShowOrgModal] = useState(false);
 
   // Switch to upload section when user signs in
   useEffect(() => {
@@ -611,6 +616,17 @@ export default function UnifiedHomepage() {
 
       if (!res.ok) {
         const detail = data?.detail;
+
+        // Check for NO_ORGANIZATION error (403 with specific code)
+        if (res.status === 403 && data?.error?.includes?.("Organization required")) {
+          setShowOrgModal(true);
+          track("csv_upload_failed", {
+            status: res.status,
+            reason: "no_organization",
+          });
+          return;
+        }
+
         if (detail?.error_code && detail.message) {
           setErrors([detail.message, ...(detail.suggestions ?? [])]);
         } else {
@@ -757,6 +773,16 @@ export default function UnifiedHomepage() {
 
   return (
     <>
+      {/* Organization Required Modal */}
+      <OrgRequiredModal
+        isOpen={showOrgModal}
+        onOrgCreated={() => {
+          setShowOrgModal(false);
+          // Reload page to get fresh org context
+          window.location.reload();
+        }}
+      />
+
       <Head>
         <title>BenchBot - From CSV to Client Report in 60 Seconds</title>
         <meta
