@@ -17,8 +17,8 @@
  * - Redirect after creation ensures fresh auth context
  */
 
+import React, { useEffect } from "react";
 import { CreateOrganization } from "@clerk/nextjs";
-import { useEffect } from "react";
 
 interface OrgRequiredModalProps {
   /**

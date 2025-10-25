@@ -486,7 +486,53 @@ Vercel automatically deploys on push to `main`.
 1. Verify Organizations feature is enabled in Clerk dashboard
 2. Create an organization via organization switcher
 3. Check user is a member of the organization
-4. Verify `auth()` returns `orgId` in API routes
+4. Verify `getAuth(req)` returns `orgId` in API routes (Pages Router)
+
+---
+
+#### Issue: "Organization required - Please create or select an organization" (403)
+
+**Symptoms**: User signed in successfully but gets 403 errors with message about organization requirement. A modal appears prompting organization creation.
+
+**What's Happening**:
+- User authenticated successfully (has valid session)
+- User has NOT created or selected an active organization
+- BenchBot requires organizations for all data operations
+- Automatic modal prompt appears to guide org creation
+
+**Solution (Automatic - Recommended)**:
+1. **Modal will appear automatically** when you try to upload CSV or access protected features
+2. Click through Clerk's organization creation flow in the modal
+3. Enter organization name (e.g., "My Agency", "Personal")
+4. Page will auto-reload with fresh org context
+5. You can now use all BenchBot features ✅
+
+**Solution (Manual - Advanced)**:
+1. Sign in to BenchBot
+2. Before uploading CSV, use Organization Switcher (if visible in UI)
+3. Click "Create Organization"
+4. Fill in org details
+5. Select the newly created org
+6. Try upload again
+
+**Technical Details**:
+- Error response: `403 Forbidden` with `code: "NO_ORGANIZATION"`
+- Modal component: `OrgRequiredModal` (non-dismissible)
+- After org creation, calls `window.location.reload()` for fresh auth
+- Server validates org on all protected API endpoints
+
+**Preventing This Issue**:
+- **Option 1 (User-Driven)**: Always create org on first sign-in (guided by modal)
+- **Option 2 (Admin Config)**: Configure Clerk to auto-create personal orgs on signup:
+  1. Clerk Dashboard → Organizations
+  2. Enable "Personal Organizations" or "Auto-create organization"
+  3. Set default role (OWNER recommended)
+  4. Existing users will get org on next login
+
+**Related Files**:
+- Modal UI: `components/OrgRequiredModal.tsx`
+- Error detection: `pages/index.tsx` (lines 620-628)
+- Auth validation: `lib/server/auth.ts` (`requireAuthOrg` function)
 
 ---
 
