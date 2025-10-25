@@ -137,17 +137,32 @@ export async function requireAccess(
   }
 
   // Cache miss - query database
-  const policy = await withPgClient(async client => {
-    const result = await client.query<PolicyRow>(
-      `SELECT allowed, resource, action
-       FROM auth_policies
-       WHERE org_id = $1 AND role = $2 AND resource = $3 AND action = $4
-       LIMIT 1`,
-      [context.orgId, role ?? null, resource, action]
-    );
+  let policy: PolicyRow | null = null;
 
-    return (result.rowCount ?? 0) > 0 ? result.rows[0] : null;
-  });
+  try {
+    policy = await withPgClient(async client => {
+      const result = await client.query<PolicyRow>(
+        `SELECT allowed, resource, action
+         FROM auth_policies
+         WHERE org_id = $1 AND role = $2 AND resource = $3 AND action = $4
+         LIMIT 1`,
+        [context.orgId, role ?? null, resource, action]
+      );
+
+      return (result.rowCount ?? 0) > 0 ? result.rows[0] : null;
+    });
+  } catch (error) {
+    // Graceful degradation if auth_policies table doesn't exist yet
+    // This allows the app to function while migrations are pending
+    if (error instanceof Error && error.message.includes('relation "auth_policies" does not exist')) {
+      console.warn('[authz] auth_policies table not found - falling back to role-based authorization. Run migrations: postgres/migrations/006_auth_policies_audit_log.sql');
+      // Fall through to fallback logic below
+      policy = null;
+    } else {
+      // Re-throw unexpected errors
+      throw error;
+    }
+  }
 
   if (policy) {
     // Cache the policy result
@@ -238,6 +253,11 @@ export async function logAudit(entry: AuditLogInput): Promise<void> {
       );
     });
   } catch (error) {
+    // Check if audit_log table doesn't exist yet
+    if (error instanceof Error && error.message.includes('relation "audit_log" does not exist')) {
+      console.warn('[authz] audit_log table not found - using fallback logging. Run migrations: postgres/migrations/006_auth_policies_audit_log.sql');
+    }
+
     // Use fallback logging mechanism (Code Review Recommendation)
     logAuditFallback(entry, error);
 
