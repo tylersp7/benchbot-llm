@@ -28,6 +28,7 @@
     "check:imports": "node tools/check-client-server-imports.mjs",
     "pre-commit": "npm run quality:check && npm run check:imports",
     "prepare": "git rev-parse --git-dir > /dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "postinstall": "bash scripts/patch-server-only.sh",
     "analyze": "ANALYZE=true npm run build",
     "analyze:server": "BUNDLE_ANALYZE=server npm run build",
     "analyze:browser": "BUNDLE_ANALYZE=browser npm run build",
