@@ -1,4 +1,5 @@
-const { withSentryConfig } = require("@sentry/nextjs");
+// Sentry temporarily disabled to fix server-only import issues
+// const { withSentryConfig } = require("@sentry/nextjs");
 
 /**
  * Next.js Configuration with Performance Optimizations
@@ -308,8 +309,6 @@ const sentryNextConfigOptions = {
 
 const configWithAnalyzers = withBundleAnalyzer(nextConfig);
 
-module.exports = withSentryConfig(
-  configWithAnalyzers,
-  sentryWebpackPluginOptions,
-  sentryNextConfigOptions
-);
+// Sentry disabled temporarily to fix server-only import issues
+// See: instrumentation.ts.disabled for future proper Sentry setup
+module.exports = configWithAnalyzers;
