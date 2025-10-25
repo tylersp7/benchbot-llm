@@ -34,11 +34,12 @@ import {
   auditReportDownload,
   type Role,
   type AuthContext,
-} from '../../lib/auth';
+} from '../../lib/server/auth';
+import type { NextApiRequest } from 'next';
 
 // Mock Clerk
 jest.mock('@clerk/nextjs/server', () => ({
-  auth: jest.fn(),
+  getAuth: jest.fn(),
   currentUser: jest.fn(),
   clerkClient: {
     organizations: {
@@ -48,7 +49,17 @@ jest.mock('@clerk/nextjs/server', () => ({
   },
 }));
 
-const { auth, clerkClient } = require('@clerk/nextjs/server');
+const { getAuth, clerkClient } = require('@clerk/nextjs/server');
+
+// Mock request object for Pages Router
+const createMockRequest = (): NextApiRequest => {
+  return {
+    headers: {},
+    cookies: {},
+    query: {},
+    body: {},
+  } as NextApiRequest;
+};
 
 describe('Auth Performance Tests', () => {
   beforeEach(() => {
@@ -230,7 +241,7 @@ describe('Auth Performance Tests', () => {
   describe('Auth Check Performance (Mocked Clerk)', () => {
     beforeEach(() => {
       // Mock successful auth
-      auth.mockReturnValue({
+      getAuth.mockReturnValue({
         userId: 'user_123',
         orgId: 'org_456',
       });
@@ -247,11 +258,12 @@ describe('Auth Performance Tests', () => {
     });
 
     it('should authenticate in < 100ms (mocked)', async () => {
+      const req = createMockRequest();
       const iterations = 10;
       const start = performance.now();
 
       for (let i = 0; i < iterations; i++) {
-        await requireAuthOrg();
+        await requireAuthOrg(req);
       }
 
       const end = performance.now();
@@ -261,11 +273,12 @@ describe('Auth Performance Tests', () => {
     });
 
     it('should check role in < 150ms (mocked)', async () => {
+      const req = createMockRequest();
       const iterations = 10;
       const start = performance.now();
 
       for (let i = 0; i < iterations; i++) {
-        await requireRole(['ADMIN', 'OWNER']);
+        await requireRole(req, ['ADMIN', 'OWNER']);
       }
 
       const end = performance.now();
@@ -291,7 +304,7 @@ describe('Auth Performance Tests', () => {
 
   describe('Concurrent Request Performance', () => {
     beforeEach(() => {
-      auth.mockReturnValue({
+      getAuth.mockReturnValue({
         userId: 'user_123',
         orgId: 'org_456',
       });
@@ -304,11 +317,12 @@ describe('Auth Performance Tests', () => {
     });
 
     it('should handle 50 concurrent auth checks in < 2000ms', async () => {
+      const req = createMockRequest();
       const concurrentRequests = 50;
       const start = performance.now();
 
       const promises = Array.from({ length: concurrentRequests }, () =>
-        requireAuthOrg()
+        requireAuthOrg(req)
       );
 
       await Promise.all(promises);
@@ -341,6 +355,7 @@ describe('Auth Performance Tests', () => {
     });
 
     it('should handle mixed auth operations concurrently', async () => {
+      const req = createMockRequest();
       const authContext: AuthContext = {
         userId: 'user_123',
         orgId: 'org_456',
@@ -351,7 +366,7 @@ describe('Auth Performance Tests', () => {
 
       await Promise.all([
         // 10 auth checks
-        ...Array.from({ length: 10 }, () => requireAuthOrg()),
+        ...Array.from({ length: 10 }, () => requireAuthOrg(req)),
         // 20 permission checks
         ...Array.from({ length: 20 }, () =>
           Promise.resolve(canDownload('ADMIN'))
@@ -378,7 +393,8 @@ describe('Auth Performance Tests', () => {
 
   describe('Memory Performance', () => {
     it('should not leak memory during repeated auth checks', async () => {
-      auth.mockReturnValue({
+      const req = createMockRequest();
+      getAuth.mockReturnValue({
         userId: 'user_123',
         orgId: 'org_456',
       });
@@ -393,7 +409,7 @@ describe('Auth Performance Tests', () => {
 
       // Perform 1000 auth checks
       for (let i = 0; i < 1000; i++) {
-        await requireAuthOrg();
+        await requireAuthOrg(req);
       }
 
       // Force garbage collection if available
@@ -436,7 +452,8 @@ describe('Auth Performance Tests', () => {
 
   describe('Error Handling Performance', () => {
     it('should fail fast on invalid auth (< 50ms)', async () => {
-      auth.mockReturnValue({
+      const req = createMockRequest();
+      getAuth.mockReturnValue({
         userId: null,
         orgId: null,
       });
@@ -444,7 +461,7 @@ describe('Auth Performance Tests', () => {
       const start = performance.now();
 
       try {
-        await requireAuthOrg();
+        await requireAuthOrg(req);
       } catch (error) {
         // Expected
       }
@@ -456,7 +473,8 @@ describe('Auth Performance Tests', () => {
     });
 
     it('should fail fast on missing org (< 50ms)', async () => {
-      auth.mockReturnValue({
+      const req = createMockRequest();
+      getAuth.mockReturnValue({
         userId: 'user_123',
         orgId: null,
       });
@@ -464,7 +482,7 @@ describe('Auth Performance Tests', () => {
       const start = performance.now();
 
       try {
-        await requireAuthOrg();
+        await requireAuthOrg(req);
       } catch (error) {
         // Expected
       }
@@ -476,7 +494,8 @@ describe('Auth Performance Tests', () => {
     });
 
     it('should fail fast on insufficient permissions (< 10ms)', async () => {
-      auth.mockReturnValue({
+      const req = createMockRequest();
+      getAuth.mockReturnValue({
         userId: 'user_123',
         orgId: 'org_456',
       });
@@ -494,7 +513,7 @@ describe('Auth Performance Tests', () => {
 
       try {
         // VIEWER trying to access OWNER-only operation
-        await requireRole(['OWNER']);
+        await requireRole(req, ['OWNER']);
       } catch (error) {
         // Expected
       }
@@ -565,7 +584,8 @@ describe('Auth Performance Tests', () => {
 
   describe('Performance Regressions', () => {
     it('should track auth check baseline performance', async () => {
-      auth.mockReturnValue({
+      const req = createMockRequest();
+      getAuth.mockReturnValue({
         userId: 'user_123',
         orgId: 'org_456',
       });
@@ -580,7 +600,7 @@ describe('Auth Performance Tests', () => {
 
       for (let i = 0; i < iterations; i++) {
         const start = performance.now();
-        await requireAuthOrg();
+        await requireAuthOrg(req);
         const end = performance.now();
         timings.push(end - start);
       }

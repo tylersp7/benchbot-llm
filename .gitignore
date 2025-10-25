@@ -14,6 +14,7 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Next.js build output
+frontend/test-results/
 frontend/.next/
 frontend/out/
 .next/
@@ -45,6 +46,7 @@ yarn.lock.backup
 # BenchBot Specific
 # ================================
 # Generated PDF reports and temporary files
+frontend/test-results/junit.xml
 BenchBot_Fixes.md
 backend/generated_reports/
 backend/temp_reports/

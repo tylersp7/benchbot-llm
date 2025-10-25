@@ -1,6 +1,6 @@
 // TEMP FIX: Disabled server-only causing Vercel runtime errors
 // import 'server-only';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { getAuth, clerkClient } from '@clerk/nextjs/server';
 import type { NextApiRequest } from 'next';
 import { logAudit } from './authz';
 import { Role, AuthContext, ROLE_HIERARCHY, PERMISSIONS, AuditAction, AuditLogEntry } from '../shared/types'; // Import from shared types
@@ -16,11 +16,12 @@ import { Role, AuthContext, ROLE_HIERARCHY, PERMISSIONS, AuditAction, AuditLogEn
  * Central function to extract auth context from Clerk session.
  * Returns null if not authenticated (for optional auth checks).
  *
+ * @param req NextApiRequest (required for Pages Router)
  * @returns AuthContext or null if not authenticated
  */
-export async function getAuthContext(): Promise<AuthContext | null> {
+export async function getAuthContext(req: NextApiRequest): Promise<AuthContext | null> {
   try {
-    const { userId, orgId } = auth();
+    const { userId, orgId } = getAuth(req);
 
     if (!userId) {
       return null;
@@ -54,15 +55,16 @@ export async function getAuthContext(): Promise<AuthContext | null> {
  * Most protected routes/APIs require both user and org context.
  * Throws appropriate HTTP errors for middleware/API routes.
  *
+ * @param req NextApiRequest (required for Pages Router)
  * @throws Response with 401 if not authenticated
  * @throws Response with 403 if no active org
  * @returns AuthContext
  */
-export async function requireAuthOrg(): Promise<AuthContext> {
-  const { userId, orgId } = auth();
+export async function requireAuthOrg(req: NextApiRequest): Promise<AuthContext> {
+  const { userId, orgId } = getAuth(req);
 
   //-- ADDED FOR DEBUGGING --//
-  console.log('[auth] requireAuthOrg: auth() result', { userId, orgId });
+  console.log('[auth] requireAuthOrg: getAuth() result', { userId, orgId });
   //-- END ADDED FOR DEBUGGING --//
 
   if (!userId) {
@@ -137,12 +139,13 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
  * Enforces RBAC on protected routes and APIs.
  * Checks both authentication and authorization.
  *
+ * @param req NextApiRequest (required for Pages Router)
  * @param minRoles Array of allowed roles
  * @throws Response with 401/403 if unauthorized
  * @returns AuthContext with role
  */
-export async function requireRole(minRoles: Role[] = ['VIEWER']): Promise<AuthContext> {
-  const ctx = await requireAuthOrg();
+export async function requireRole(req: NextApiRequest, minRoles: Role[] = ['VIEWER']): Promise<AuthContext> {
+  const ctx = await requireAuthOrg(req);
   const role = await getAppRole(ctx.orgId, ctx.userId);
   ctx.role = role;
 
@@ -213,11 +216,11 @@ export function requireSameOrg(resourceOrgId: string, authOrgId: string): void {
  * @returns AuthContext with role
  */
 export async function authenticateApiRequest(
-  _req: NextApiRequest,
+  req: NextApiRequest,
   minRoles: Role[] = ['VIEWER']
 ): Promise<AuthContext> {
   try {
-    return await requireRole(minRoles);
+    return await requireRole(req, minRoles);
   } catch (error) {
     const err = error as { status?: number; message?: string };
     const status = err.status ?? 500;
