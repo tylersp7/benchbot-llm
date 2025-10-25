@@ -72,6 +72,7 @@ export default function OrgRequiredModal({
         <div className="flex justify-center">
           <CreateOrganization
             skipInvitationScreen={false}
+            afterCreateOrganizationUrl="/"
             appearance={{
               elements: {
                 rootBox: "w-full",

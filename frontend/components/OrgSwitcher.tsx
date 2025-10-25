@@ -9,7 +9,7 @@
  * - Clerk's OrganizationSwitcher component for org management
  * - Dropdown appearance with customizable styling
  * - Includes create organization option
- * - Redirects to dashboard after org switch
+ * - Stays on current page after org switch/creation
  *
  * SECURITY:
  * - All org validation happens server-side via middleware
@@ -33,7 +33,7 @@ interface OrgSwitcherProps {
 
   /**
    * URL to redirect to after switching organizations
-   * @default "/dashboard"
+   * @default "/"
    */
   afterSwitchOrganizationUrl?: string;
 }
@@ -41,13 +41,13 @@ interface OrgSwitcherProps {
 export default function OrgSwitcher({
   className = "",
   hidePersonal = false,
-  afterSwitchOrganizationUrl = "/dashboard",
+  afterSwitchOrganizationUrl = "/",
 }: OrgSwitcherProps) {
   return (
     <div className={`org-switcher ${className}`}>
       <OrganizationSwitcher
         hidePersonal={hidePersonal}
-        afterCreateOrganizationUrl="/dashboard"
+        afterCreateOrganizationUrl="/"
         afterSelectOrganizationUrl={afterSwitchOrganizationUrl}
         appearance={{
           elements: {
