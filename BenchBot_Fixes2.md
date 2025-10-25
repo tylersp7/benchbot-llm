@@ -198,3 +198,4 @@ Keeping shared types/pure helpers in lib/shared/* lets UI reuse contracts withou
 
 
 If you want, send over the places where UI components were importing @/lib/auth/@/lib/authz/@/lib/db/job-ledger, and I’ll give you exact line edits to switch them to API fetches.
+
