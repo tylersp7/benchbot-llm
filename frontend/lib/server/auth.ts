@@ -118,10 +118,21 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
   try {
     // Get user's membership in the org from Clerk (clerkClient is a function in Clerk v5)
     const client = await clerkClient();
-    const membership = await client.organizations.getOrganizationMembership({
+
+    // Clerk v5 uses getOrganizationMembershipList (not getOrganizationMembership)
+    // Returns { data: OrganizationMembership[], totalCount: number }
+    const response = await client.organizations.getOrganizationMembershipList({
       organizationId: orgId,
-      userId,
+      userId: [userId],  // userId parameter accepts an array
     });
+
+    // Check if user has membership in this org
+    if (!response.data || response.data.length === 0) {
+      console.error('[ERROR] getAppRole: User not a member of org', { userId, orgId });
+      return 'CLIENT';  // No membership = most restrictive role
+    }
+
+    const membership = response.data[0];  // Get first (and should be only) membership
 
     // DEBUG: Log the full membership object to see what Clerk returns
     console.log('[DEBUG] getAppRole membership:', JSON.stringify({
