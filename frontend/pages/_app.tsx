@@ -14,12 +14,16 @@
 import { useEffect } from "react";
 import Router from "next/router";
 import type { AppProps } from "next/app";
-import { ClerkProvider, useUser } from "@clerk/nextjs";
+import { ClerkProvider } from "@clerk/nextjs";
+// useUser temporarily removed (only used by TrackJS component)
 import { Analytics } from "@vercel/analytics/react";
-import { ensureTrackJS, syncTrackJSUser } from "@/lib/trackjs";
+// TrackJS temporarily disabled to fix server-only import issues
+// import { ensureTrackJS, syncTrackJSUser } from "@/lib/trackjs";
 import "@/styles/globals.css";
 
 
+// TrackJS temporarily disabled to fix server-only import issues
+/*
 const TrackJSInitializer = () => {
   const { user } = useUser();
 
@@ -40,6 +44,7 @@ const TrackJSInitializer = () => {
 
   return null;
 };
+*/
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   useEffect(() => {
@@ -89,7 +94,8 @@ export default function MyApp({ Component, pageProps }: AppProps) {
 
   return (
     <ClerkProvider {...pageProps}>
-      <TrackJSInitializer />
+      {/* TrackJS temporarily disabled to fix server-only import issues */}
+      {/* <TrackJSInitializer /> */}
       <Component {...pageProps} />
       <Analytics />
     </ClerkProvider>
