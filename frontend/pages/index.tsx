@@ -5,6 +5,7 @@ import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
 import { useUser, SignInButton, UserButton, useOrganization } from "@clerk/nextjs";
 import OrgRequiredModal from "../components/OrgRequiredModal";
+import OrgSwitcher from "../components/OrgSwitcher";
 
 // Lazy load markdown renderer and components to reduce initial bundle size
 const ReactMarkdown = dynamic(() => import("react-markdown"), {
@@ -413,7 +414,6 @@ export default function UnifiedHomepage() {
 
   // Upload functionality state (from upload.tsx)
   const [file, setFile] = useState<File | null>(null);
-  const [clientName, setClientName] = useState("Acme Co");
   const [topChannels, setTopChannels] = useState<number>(3);
   const [rankBy, setRankBy] = useState<string>("spend");
   const [analystNotes, setAnalystNotes] = useState<string>("");
@@ -582,7 +582,7 @@ export default function UnifiedHomepage() {
 
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("client_name", clientName || "Test Client");
+    formData.append("client_name", organization?.name || "Organization");
     if (analystNotes) {
       formData.append("analyst_notes", analystNotes);
     }
@@ -900,13 +900,27 @@ export default function UnifiedHomepage() {
                 </div>
               </div>
 
-              <input
-                type="text"
-                className="w-full rounded border p-2"
-                placeholder="Client name"
-                value={clientName}
-                onChange={e => setClientName(e.target.value)}
-              />
+              {/* Organization Name Display */}
+              <div className="w-full rounded border border-gray-300 bg-gray-50 p-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex-1">
+                    <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                      Organization
+                    </label>
+                    <div className="text-base font-semibold text-gray-900 mt-1">
+                      {organization?.name || "No organization selected"}
+                    </div>
+                  </div>
+                  <div className="ml-4">
+                    <OrgSwitcher className="inline-block" />
+                  </div>
+                </div>
+                {!organization && (
+                  <p className="text-sm text-amber-600 mt-2">
+                    ⚠️ Please create or select an organization to continue
+                  </p>
+                )}
+              </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <label className="text-sm text-gray-700">Top channels:</label>
@@ -1034,7 +1048,7 @@ export default function UnifiedHomepage() {
                 <button
                   onClick={handleUpload}
                   className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={loading || !file}
+                  disabled={loading || !file || !organization}
                 >
                   {loading ? (
                     <>
