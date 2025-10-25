@@ -1,4 +1,5 @@
-import 'server-only';
+// TEMP FIX: Disabled server-only causing Vercel runtime errors
+// import 'server-only';
 /**
  * Category Auto-Discovery
  *

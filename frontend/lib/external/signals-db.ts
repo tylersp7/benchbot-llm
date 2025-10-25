@@ -1,4 +1,5 @@
-import 'server-only';
+// TEMP FIX: Disabled server-only causing Vercel runtime errors
+// import 'server-only';
 import { createHash } from "crypto";
 import type { PoolClient } from "pg";
 import { withPgClient } from "@/lib/server/db";

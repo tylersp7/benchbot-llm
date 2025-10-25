@@ -1,4 +1,5 @@
-import 'server-only';
+// TEMP FIX: Disabled server-only causing Vercel runtime errors
+// import 'server-only';
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import type { NextApiRequest } from 'next';
 import { logAudit } from './authz';

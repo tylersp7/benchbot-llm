@@ -1,4 +1,5 @@
-import 'server-only';
+// TEMP FIX: Disabled server-only causing Vercel runtime errors
+// import 'server-only';
 import { withPgClient } from "./db"; // Update import to new db.ts
 // // import { ensureOrgRecord } from "./identity"; // This import will need to be handled.
 

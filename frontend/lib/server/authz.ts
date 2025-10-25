@@ -1,4 +1,5 @@
-import 'server-only';
+// TEMP FIX: Disabled server-only causing Vercel runtime errors
+// import 'server-only';
 import { withPgClient } from "./db";
 import type { Role } from "../shared/types"; // Import Role from shared types
 import { AccessContext, AccessOptions, AuditLogInput } from "../shared/types"; // Import types from shared types

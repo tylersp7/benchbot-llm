@@ -1,4 +1,5 @@
-import 'server-only';
+// TEMP FIX: Disabled server-only causing Vercel runtime errors
+// import 'server-only';
 import type { PoolClient } from "pg";
 
 export const ensureOrgRecord = async (

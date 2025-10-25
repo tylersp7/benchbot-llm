@@ -1,4 +1,5 @@
-import 'server-only';
+// TEMPORARILY DISABLED: 'server-only' causing runtime errors in Vercel
+// import 'server-only';
 import { Pool, DatabaseError } from "pg";
 import type { PoolClient } from "pg";
 
