@@ -62,6 +62,44 @@ console.log('[DEBUG] getAppRole membership:', JSON.stringify({
 
 **Impact**: Org creators now correctly receive OWNER permissions and can upload reports immediately after creating organization.
 
+**Follow-up Fix Required**: Initial fix revealed a second bug - the method name was also wrong.
+
+#### 1b. Clerk v5 API Method Name Bug ✅
+
+**Issue**: Production runtime error: `r.organizations.getOrganizationMembership is not a function`
+
+**Root Cause**: The method `getOrganizationMembership()` doesn't exist in Clerk v5 Backend SDK. The correct method is `getOrganizationMembershipList()`.
+
+**Solution**: Updated API call in `lib/server/auth.ts:117-167`:
+```typescript
+// Before (INCORRECT - method doesn't exist)
+const membership = await client.organizations.getOrganizationMembership({
+  organizationId: orgId,
+  userId,
+});
+
+// After (CORRECT - Clerk v5 API)
+const response = await client.organizations.getOrganizationMembershipList({
+  organizationId: orgId,
+  userId: [userId],  // Must be an array
+});
+
+// Check membership exists
+if (!response.data || response.data.length === 0) {
+  return 'CLIENT';  // No membership
+}
+
+const membership = response.data[0];  // Get first membership
+```
+
+**Key Changes**:
+- Method: `getOrganizationMembership()` → `getOrganizationMembershipList()`
+- Parameter: `userId` (string) → `userId: [userId]` (array)
+- Response: Direct object → `{ data: OrganizationMembership[], totalCount: number }`
+- Safety: Added check for empty membership list
+
+**Impact**: Runtime error resolved, role detection now works correctly in production.
+
 #### 2. Smooth Org Creation UX ✅
 
 **Issue**: After creating an organization, the entire page reloaded (`window.location.reload()`), causing jarring UX and potential data loss.
