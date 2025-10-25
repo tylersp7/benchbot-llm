@@ -41,12 +41,13 @@ import type { NextApiRequest } from 'next';
 jest.mock('@clerk/nextjs/server', () => ({
   getAuth: jest.fn(),
   currentUser: jest.fn(),
-  clerkClient: {
+  // clerkClient is now a function in Clerk v5 that returns the client
+  clerkClient: jest.fn().mockResolvedValue({
     organizations: {
       getOrganization: jest.fn(),
       getOrganizationMembership: jest.fn(),
     },
-  },
+  }),
 }));
 
 const { getAuth, clerkClient } = require('@clerk/nextjs/server');
@@ -246,14 +247,18 @@ describe('Auth Performance Tests', () => {
         orgId: 'org_456',
       });
 
-      clerkClient.organizations.getOrganization.mockResolvedValue({
-        id: 'org_456',
-        name: 'Test Org',
-        slug: 'test-org',
-      });
-
-      clerkClient.organizations.getOrganizationMembership.mockResolvedValue({
-        role: 'org:admin',
+      // Mock clerkClient as an async function returning mocked organizations
+      clerkClient.mockResolvedValue({
+        organizations: {
+          getOrganization: jest.fn().mockResolvedValue({
+            id: 'org_456',
+            name: 'Test Org',
+            slug: 'test-org',
+          }),
+          getOrganizationMembership: jest.fn().mockResolvedValue({
+            role: 'org:admin',
+          }),
+        },
       });
     });
 
@@ -309,10 +314,14 @@ describe('Auth Performance Tests', () => {
         orgId: 'org_456',
       });
 
-      clerkClient.organizations.getOrganization.mockResolvedValue({
-        id: 'org_456',
-        name: 'Test Org',
-        slug: 'test-org',
+      clerkClient.mockResolvedValue({
+        organizations: {
+          getOrganization: jest.fn().mockResolvedValue({
+            id: 'org_456',
+            name: 'Test Org',
+            slug: 'test-org',
+          }),
+        },
       });
     });
 
@@ -399,10 +408,14 @@ describe('Auth Performance Tests', () => {
         orgId: 'org_456',
       });
 
-      clerkClient.organizations.getOrganization.mockResolvedValue({
-        id: 'org_456',
-        name: 'Test Org',
-        slug: 'test-org',
+      clerkClient.mockResolvedValue({
+        organizations: {
+          getOrganization: jest.fn().mockResolvedValue({
+            id: 'org_456',
+            name: 'Test Org',
+            slug: 'test-org',
+          }),
+        },
       });
 
       const initialMemory = process.memoryUsage().heapUsed;
@@ -500,13 +513,16 @@ describe('Auth Performance Tests', () => {
         orgId: 'org_456',
       });
 
-      clerkClient.organizations.getOrganization.mockResolvedValue({
-        id: 'org_456',
-        name: 'Test Org',
-      });
-
-      clerkClient.organizations.getOrganizationMembership.mockResolvedValue({
-        role: 'org:member', // Maps to VIEWER
+      clerkClient.mockResolvedValue({
+        organizations: {
+          getOrganization: jest.fn().mockResolvedValue({
+            id: 'org_456',
+            name: 'Test Org',
+          }),
+          getOrganizationMembership: jest.fn().mockResolvedValue({
+            role: 'org:member', // Maps to VIEWER
+          }),
+        },
       });
 
       const start = performance.now();
@@ -590,9 +606,13 @@ describe('Auth Performance Tests', () => {
         orgId: 'org_456',
       });
 
-      clerkClient.organizations.getOrganization.mockResolvedValue({
-        id: 'org_456',
-        name: 'Test Org',
+      clerkClient.mockResolvedValue({
+        organizations: {
+          getOrganization: jest.fn().mockResolvedValue({
+            id: 'org_456',
+            name: 'Test Org',
+          }),
+        },
       });
 
       const iterations = 50;

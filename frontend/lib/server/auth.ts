@@ -32,8 +32,9 @@ export async function getAuthContext(req: NextApiRequest): Promise<AuthContext |
       return { userId, orgId: '' };
     }
 
-    // Fetch org details from Clerk
-    const org = await clerkClient.organizations.getOrganization({
+    // Fetch org details from Clerk (clerkClient is a function in Clerk v5)
+    const client = await clerkClient();
+    const org = await client.organizations.getOrganization({
       organizationId: orgId
     });
 
@@ -68,18 +69,24 @@ export async function requireAuthOrg(req: NextApiRequest): Promise<AuthContext> 
   //-- END ADDED FOR DEBUGGING --//
 
   if (!userId) {
-    throw new Response('Unauthorized - Please sign in', { status: 401 });
+    throw {
+      status: 401,
+      message: 'Unauthorized - Please sign in to access this resource'
+    };
   }
 
   if (!orgId) {
-    throw new Response('Organization required - Please select an organization', {
-      status: 403
-    });
+    throw {
+      status: 403,
+      message: 'Organization required - Please create or select an organization to continue',
+      code: 'NO_ORGANIZATION'
+    };
   }
 
   try {
-    // Fetch org details
-    const org = await clerkClient.organizations.getOrganization({
+    // Fetch org details (clerkClient is a function in Clerk v5)
+    const client = await clerkClient();
+    const org = await client.organizations.getOrganization({
       organizationId: orgId
     });
 
@@ -109,8 +116,9 @@ export async function requireAuthOrg(req: NextApiRequest): Promise<AuthContext> 
  */
 export async function getAppRole(orgId: string, userId: string): Promise<Role> {
   try {
-    // Get user's membership in the org from Clerk
-    const membership = await clerkClient.organizations.getOrganizationMembership({
+    // Get user's membership in the org from Clerk (clerkClient is a function in Clerk v5)
+    const client = await clerkClient();
+    const membership = await client.organizations.getOrganizationMembership({
       organizationId: orgId,
       userId,
     });
@@ -154,10 +162,10 @@ export async function requireRole(req: NextApiRequest, minRoles: Role[] = ['VIEW
     hasPermission(role, minRoles);
 
   if (!isAuthorized) {
-    throw new Response(
-      `Forbidden - Required role: ${minRoles.join(' or ')}`,
-      { status: 403 }
-    );
+    throw {
+      status: 403,
+      message: `Forbidden - Required role: ${minRoles.join(' or ')}, you have: ${role}`
+    };
   }
 
   return ctx;
