@@ -43,7 +43,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **CRITICAL**: Never commit without completing ALL these steps:
 
 6. **Run comprehensive code review** using code-reviewer subagent (security vulnerabilities, performance, type safety, error handling)
-7. **Run local tests and build validation**: `npm run build` and `npm test` (if tests pass)
+7. **Run local tests and build validation**: `npm run build` and `npm test` (if tests pass). The CI/CD pipeline is defined in `.github/workflows/verify.yml`.
 8. **Update documentation comprehensively**: SESSION_SUMMARY.md, ARCHITECTURE.md, CLAUDE.md, inline comments
 9. **Security validation checklist**: No hardcoded API keys, no logged sensitive data, input sanitization, type guards
 10. **Commit with detailed message and deploy**: Structured commit messages explaining what, why, and impact
@@ -441,7 +441,7 @@ export const getUserData = async (userId: string) => {
 - **Deploy Process**: `git push` → Vercel builds/deploys → Available in 2-3 minutes
 
 ### GitHub Actions Pre-Deploy Checks
-**Active Workflow**: `.github/workflows/pre-deploy.yml`
+**Active Workflow**: `.github/workflows/verify.yml`
 - ESLint, TypeScript type checking, production build, build output validation
 - Execution time: ~2-3 minutes
 - Failing checks block Vercel auto-deployment

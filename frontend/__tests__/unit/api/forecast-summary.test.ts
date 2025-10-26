@@ -208,11 +208,12 @@ describe("POST /api/forecast/summary", () => {
 
       const response = jsonMock.mock.calls[0][0];
       expect(response.trend_reason.length).toBeGreaterThan(0);
+      expect(response.trend_reason).toMatch(/increasing/i);
     });
 
     test("provides seasonality comment", async () => {
       req.body = {
-        series: [100, 110, 120, 130, 140, 150],
+        series: [100, 110, 120, 130, 140, 150, 100, 110, 120, 130, 140, 150, 100, 110, 120, 130, 140, 150, 100, 110, 120],
         metric: "conversions",
         horizon_days: 7,
       };
@@ -221,7 +222,7 @@ describe("POST /api/forecast/summary", () => {
 
       expect(jsonMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          seasonality_comment: expect.any(String),
+          seasonality_comment: expect.stringContaining("Weekly seasonality detected"),
         })
       );
     });
@@ -247,6 +248,10 @@ describe("POST /api/forecast/summary", () => {
           }),
         })
       );
+
+      const response = jsonMock.mock.calls[0][0];
+      expect(response.data_quality.score).toBeLessThan(1);
+      expect(response.data_quality.isIntermittent).toBe(true);
     });
 
     test("provides confidence intervals", async () => {

@@ -344,6 +344,69 @@ test.describe("Export Error Handling", () => {
     });
   });
 
+  test("Handles large data export", async ({ page }) => {
+    await page.goto("/");
+
+    // Mock report generation with large data
+    await page.route("/api/generate-report", async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          report: {
+            id: "report_large_data_test",
+            clientName: "Large Data Co",
+            metrics: { spend: 1000000, impressions: 50000000, clicks: 2500000 },
+          },
+        }),
+      });
+    });
+
+    // Mock PDF generation endpoint
+    await page.route("/api/generate-pdf-report", async route => {
+      const pdfBuffer = Buffer.from("%PDF-1.4 mock pdf content");
+      await route.fulfill({
+        status: 200,
+        contentType: "application/pdf",
+        headers: {
+          "Content-Disposition": 'attachment; filename="BenchBot_Report_Large_Data_Co.pdf"',
+        },
+        body: pdfBuffer,
+      });
+    });
+
+    // Upload CSV
+    const csvContent = `Date,Campaign,Spend,Impressions,Clicks,Leads,Conversions
+2025-01-01,Large Data Test,10000,500000,25000,1000,200`;
+
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles({
+      name: "large-data-test.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csvContent),
+    });
+
+    await page.getByRole("button", { name: /Upload|Generate/i }).click();
+
+    // Wait for report
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+
+    // Find and click PDF download button
+    const downloadPromise = page.waitForEvent("download");
+    const pdfButton = page.getByRole("button", { name: /Download PDF|Export PDF|PDF/i });
+    await expect(pdfButton).toBeVisible();
+    await pdfButton.click();
+
+    // Verify download started
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
+
+    // Verify file can be saved
+    const path = await download.path();
+    expect(path).toBeTruthy();
+  });
+
   test("Export buttons only visible after report loads", async ({ page }) => {
     await page.goto("/");
 

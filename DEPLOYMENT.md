@@ -175,6 +175,8 @@ curl http://localhost:3000/api/health/db
 
 **Automatic deployment on every push to `main`**
 
+The `.github/workflows/verify.yml` workflow runs checks on every push to `main`. If these checks pass, Vercel will automatically deploy the new version.
+
 1. Visit [vercel.com](https://vercel.com) and sign in
 2. Click **"New Project"**
 3. Import from GitHub: `tylersp7/benchbot-llm`
@@ -378,6 +380,8 @@ See [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md) for complete reference.
 ---
 
 ## Post-Deployment
+
+After a successful deployment, the `.github/workflows/post-deploy-health-checks.yml` workflow automatically runs to verify the health of the production environment.
 
 ### 1. Verify Deployment
 

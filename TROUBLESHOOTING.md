@@ -162,6 +162,38 @@ export OPENAI_API_KEY="your_key_here"
 
 ## Test Failures
 
+### Playwright E2E Test Failures
+
+**Symptoms:**
+- `Error: Playwright Test failed: ...`
+- Browser fails to launch
+- Tests are flaky (sometimes pass, sometimes fail)
+
+**Diagnosis:**
+```bash
+cd frontend
+
+# Run Playwright tests in debug mode
+npx playwright test --debug
+
+# Run with UI for visual inspection
+npx playwright test --ui
+
+# Check for outdated browsers
+npx playwright install
+```
+
+**Solutions:**
+
+**Fix flaky tests:**
+- Increase timeouts in `playwright.config.ts`.
+- Use `page.waitForSelector()` or `page.waitForNavigation()` to wait for elements to be ready.
+- Avoid `page.waitForTimeout()`.
+
+**Fix browser launch issues:**
+- Ensure all dependencies are installed: `npx playwright install --with-deps`
+- Check for conflicting processes using the same ports.
+
 ### Jest Configuration Issues
 
 **Symptoms:**
@@ -310,6 +342,8 @@ export const formatInsights = (insights: string[] | string): string => {
 ```
 
 ## CI/CD Pipeline Issues
+
+The main CI/CD workflow is defined in `.github/workflows/verify.yml`. This file consolidates linting, unit tests, and integration tests.
 
 ### GitHub Actions Workflow Failures
 

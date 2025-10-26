@@ -126,6 +126,78 @@ test.describe("CSV Upload Flow", () => {
     await expect(page.locator('[data-testid="report-results"]')).not.toBeVisible();
   });
 
+  test("Upload fails with missing or extra columns", async ({ page }) => {
+    await page.goto("/");
+
+    // Mock API to return validation error
+    await page.route("/api/generate-report", async route => {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "Invalid CSV format",
+          message: "Missing required columns: Spend, Clicks",
+        }),
+      });
+    });
+
+    // Upload invalid CSV
+    const invalidCsv = `Date,Campaign,Impressions,Leads,Conversions,ExtraColumn
+2025-01-01,Test,5000,10,2,extra`;
+
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles({
+      name: "invalid-columns.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(invalidCsv),
+    });
+
+    // Click upload
+    const uploadButton = page.getByRole("button", { name: /Upload|Generate|Analyze/i });
+    await uploadButton.click();
+
+    // Verify error message is displayed
+    await expect(page.getByText(/Invalid CSV|Missing required columns|Error/i)).toBeVisible({
+      timeout: 10000,
+    });
+  });
+
+  test("Upload fails with invalid data types", async ({ page }) => {
+    await page.goto("/");
+
+    // Mock API to return validation error
+    await page.route("/api/generate-report", async route => {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "Invalid data type",
+          message: "Spend column must be a number",
+        }),
+      });
+    });
+
+    // Upload invalid CSV
+    const invalidCsv = `Date,Campaign,Spend,Impressions,Clicks,Leads,Conversions
+2025-01-01,Test,not-a-number,5000,250,10,2`;
+
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles({
+      name: "invalid-types.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(invalidCsv),
+    });
+
+    // Click upload
+    const uploadButton = page.getByRole("button", { name: /Upload|Generate|Analyze/i });
+    await uploadButton.click();
+
+    // Verify error message is displayed
+    await expect(page.getByText(/Invalid data type|Spend column must be a number|Error/i)).toBeVisible({
+      timeout: 10000,
+    });
+  });
+
   test("Upload requires organization selection", async ({ page }) => {
     await page.goto("/");
 

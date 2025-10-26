@@ -236,4 +236,46 @@ describe("Policy Enforcement Integration", () => {
       expect(res2._getStatusCode()).toBe(200);
     });
   });
+
+  describe("Fallback Roles", () => {
+    it("should allow access if the user role is in fallbackRoles when the database is down", async () => {
+      mockAuth.mockResolvedValue({
+        userId: "user_analyst",
+        orgId: "org_test",
+        role: "ANALYST",
+      });
+
+      // Mock a database failure
+      mockQuery.mockRejectedValueOnce(new Error("Database is down"));
+
+      const { req, res } = createMocks({
+        method: "POST",
+        body: { uploadId: "upload_123" },
+      });
+
+      await ingestHandler(req, res);
+
+      expect(res._getStatusCode()).toBe(200);
+    });
+
+    it("should deny access if the user role is not in fallbackRoles when the database is down", async () => {
+      mockAuth.mockResolvedValue({
+        userId: "user_viewer",
+        orgId: "org_test",
+        role: "VIEWER",
+      });
+
+      // Mock a database failure
+      mockQuery.mockRejectedValueOnce(new Error("Database is down"));
+
+      const { req, res } = createMocks({
+        method: "POST",
+        body: { uploadId: "upload_123" },
+      });
+
+      await ingestHandler(req, res);
+
+      expect(res._getStatusCode()).toBe(403);
+    });
+  });
 });

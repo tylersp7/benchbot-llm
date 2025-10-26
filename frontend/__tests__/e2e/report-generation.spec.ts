@@ -213,6 +213,69 @@ test.describe("Report Generation", () => {
     await expect(page.locator('.info, [data-severity="info"], .text-blue-600')).toBeVisible();
   });
 
+  test("Report displays different data quality warnings", async ({ page }) => {
+    await page.goto("/");
+
+    await page.route("/api/generate-report", async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          report: {
+            id: "report_warnings_variety_test",
+            clientName: "Warnings Variety Co",
+            dataWarnings: [
+              {
+                severity: "block",
+                metric: "Conversions",
+                reason: "Tracking issue detected",
+                impact: "Conversions may be underreported",
+              },
+              {
+                severity: "warn",
+                metric: "CTR",
+                reason: "High fluctuation in click-through rate",
+                impact: "CTR may not be reliable",
+              },
+              {
+                severity: "info",
+                metric: "Impressions",
+                reason: "Data source changed mid-period",
+                impact: "Impressions data may not be comparable",
+              },
+            ],
+          },
+        }),
+      });
+    });
+
+    const csvContent = `Date,Campaign,Spend,Impressions,Clicks,Leads,Conversions
+2025-01-01,Warnings,100,5000,250,1,0`;
+
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles({
+      name: "warnings-variety-test.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csvContent),
+    });
+
+    await page.getByRole("button", { name: /Upload|Generate/i }).click();
+
+    // Wait for results
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+
+    // Verify warnings are displayed
+    await expect(page.getByText(/Tracking issue detected/i)).toBeVisible();
+    await expect(page.getByText(/High fluctuation in click-through rate/i)).toBeVisible();
+    await expect(page.getByText(/Data source changed mid-period/i)).toBeVisible();
+
+    // Verify warning severity indicators
+    await expect(page.locator('[data-severity="block"], .text-red-600')).toBeVisible();
+    await expect(page.locator('[data-severity="warn"], .text-amber-600')).toBeVisible();
+    await expect(page.locator('[data-severity="info"], .text-blue-600')).toBeVisible();
+  });
+
   test("Report shows growth opportunities", async ({ page }) => {
     await page.goto("/");
 

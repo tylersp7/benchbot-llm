@@ -129,6 +129,30 @@ describe("Croston Forecaster", () => {
     });
   });
 
+  test("handles a single value series", () => {
+    const series = [100];
+    const forecaster = new CrostonForecaster(0.2);
+    const forecast = forecaster.forecast(series, 7);
+
+    expect(forecast).toHaveLength(7);
+    forecast.forEach((val) => expect(val).toBe(100));
+  });
+
+  test("handles different levels of intermittency", () => {
+    const series31 = [100, 0, 100, 0, 100, 0, 100, 0, 100, 0]; // 50%
+    const series50 = [100, 0, 100, 0, 100, 0, 100, 0, 0, 0]; // 60%
+    const series90 = [100, 0, 0, 0, 0, 0, 0, 0, 0, 0]; // 90%
+
+    const forecaster = new CrostonForecaster(0.2);
+
+    const forecast31 = forecaster.forecast(series31, 7);
+    const forecast50 = forecaster.forecast(series50, 7);
+    const forecast90 = forecaster.forecast(series90, 7);
+
+    expect(forecast31[0]).toBeGreaterThan(forecast50[0]);
+    expect(forecast50[0]).toBeGreaterThan(forecast90[0]);
+  });
+
   test("provides confidence intervals", () => {
     const series = [100, 0, 0, 150, 0, 0, 200];
     const forecaster = new CrostonForecaster(0.2);

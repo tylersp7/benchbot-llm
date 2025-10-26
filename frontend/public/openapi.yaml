@@ -299,6 +299,32 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
 
+  /forecast/summary:
+    post:
+      tags: [Forecast Accuracy]
+      summary: Get forecast summary with explainability
+      description: |
+        Provides a forecast summary with explainability features, including the model used,
+        confidence intervals, trend reasoning, seasonality comments, and data quality metrics.
+      operationId: getForecastSummary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForecastSummaryRequest'
+      responses:
+        '200':
+          description: Forecast summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastSummaryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   # ==================== JOB MANAGEMENT ====================
   /jobs/recent:
     get:
@@ -667,6 +693,33 @@ paths:
                 $ref: '#/components/schemas/CronResult'
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /cron/forecast-retrain:
+    post:
+      tags: [Cron]
+      summary: Forecast retraining cron job
+      description: |
+        Automated daily/weekly model retraining and performance tracking.
+        Requires X-Cron-Token header for authentication.
+      operationId: cronForecastRetrain
+      security:
+        - CronToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForecastRetrainRequest'
+      responses:
+        '200':
+          description: Forecast retraining completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastRetrainResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
 
   # ==================== HEALTH & MONITORING ====================
   /health:
@@ -1314,6 +1367,107 @@ components:
         timestamp:
           type: string
           format: date-time
+
+    ForecastSummaryRequest:
+      type: object
+      properties:
+        series:
+          type: array
+          items:
+            type: number
+          description: The time series data to be forecasted.
+        metric:
+          type: string
+          description: The name of the metric being forecasted.
+        horizon_days:
+          type: integer
+          description: The number of days to forecast into the future.
+
+    ForecastSummaryResponse:
+      type: object
+      properties:
+        model_used:
+          type: string
+          description: The forecasting model used.
+        confidence_interval:
+          type: array
+          items:
+            type: number
+          description: The confidence interval of the forecast.
+        trend_reason:
+          type: string
+          description: A human-readable explanation of the trend.
+        seasonality_comment:
+          type: string
+          description: Comments on the seasonality of the data.
+        data_quality:
+          type: object
+          properties:
+            score:
+              type: number
+            missingness:
+              type: number
+            variance:
+              type: number
+            sampleSize:
+              type: number
+            zeroRate:
+              type: number
+            isIntermittent:
+              type: boolean
+        forecast_points:
+          type: array
+          items:
+            type: number
+        metadata:
+          type: object
+          properties:
+            series_length:
+              type: integer
+            horizon_days:
+              type: integer
+            is_intermittent:
+              type: boolean
+            zero_rate:
+              type: number
+
+    ForecastRetrainRequest:
+      type: object
+      properties:
+        trigger:
+          type: string
+          enum: [scheduled_daily, scheduled_weekly, manual]
+          default: scheduled_daily
+        augment_policy:
+          type: string
+          enum: [none, noise, bootstrap]
+          default: none
+        org_id:
+          type: string
+          nullable: true
+          description: Optional organization ID to retrain a specific organization only.
+
+    ForecastRetrainResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        trigger:
+          type: string
+        orgs_processed:
+          type: integer
+        series_retrained:
+          type: integer
+        total_improvements:
+          type: integer
+        average_mae_improvement:
+          type: number
+        errors:
+          type: array
+          items:
+            type: string
+        duration_ms:
+          type: integer
 
   responses:
     BadRequest:
