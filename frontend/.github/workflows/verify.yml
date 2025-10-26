@@ -1,0 +1,190 @@
+name: Verify
+# Consolidated workflow for all quality checks and tests
+# BenchBot_Fixes.md: Workflow Consolidation #3
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: "18"
+  CI: true
+
+jobs:
+  # Lint and type checking
+  lint:
+    runs-on: ubuntu-latest
+    name: Lint & Type Check
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: placeholder-for-build
+
+  # Unit tests
+  unit-tests:
+    runs-on: ubuntu-latest
+    name: Unit Tests
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Upload coverage
+        if: matrix.node-version == '18.x'
+        uses: codecov/codecov-action@v3
+        with:
+          directory: ./coverage
+          flags: unit-tests
+          name: unit-tests
+
+  # Integration tests
+  integration-tests:
+    runs-on: ubuntu-latest
+    name: Integration Tests
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run integration tests
+        run: npm run test:integration
+        env:
+          OPENAI_API_KEY: test-key
+          RESEND_API_KEY: re_test_key
+          AGENCY_EMAIL: test@test.com
+
+  # E2E tests with Playwright (optional, can be disabled for speed)
+  e2e-tests:
+    runs-on: ubuntu-latest
+    name: E2E Tests (Playwright)
+    needs: integration-tests
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-e2e')
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Build application
+        run: npm run build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: placeholder-for-build
+
+      - name: Start application
+        run: |
+          npm start &
+          sleep 15
+          curl -f http://localhost:3000/api/health || exit 1
+        env:
+          OPENAI_API_KEY: test-key
+
+      - name: Run E2E tests
+        run: npx playwright test --project=chromium
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  # Test summary
+  test-summary:
+    runs-on: ubuntu-latest
+    name: Test Summary
+    needs: [lint, unit-tests, integration-tests]
+    if: always()
+    steps:
+      - name: Generate summary
+        run: |
+          echo "# Verification Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+
+          # Lint
+          if [[ "${{ needs.lint.result }}" == "success" ]]; then
+            echo "| Lint & Type Check | ✅ PASSED |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Lint & Type Check | ❌ FAILED |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Unit Tests
+          if [[ "${{ needs.unit-tests.result }}" == "success" ]]; then
+            echo "| Unit Tests | ✅ PASSED |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Unit Tests | ❌ FAILED |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Integration Tests
+          if [[ "${{ needs.integration-tests.result }}" == "success" ]]; then
+            echo "| Integration Tests | ✅ PASSED |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| Integration Tests | ❌ FAILED |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+
+      - name: Check for failures
+        run: |
+          if [[ "${{ needs.lint.result }}" != "success" ]] || \
+             [[ "${{ needs.unit-tests.result }}" != "success" ]] || \
+             [[ "${{ needs.integration-tests.result }}" != "success" ]]; then
+            echo "❌ Some checks failed"
+            exit 1
+          fi
+          echo "✅ All checks passed!"
