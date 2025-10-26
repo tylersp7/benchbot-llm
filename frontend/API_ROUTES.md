@@ -1012,7 +1012,7 @@ If you're still stuck:
 
 **Issues**: Report bugs at [GitHub Issues](https://github.com/tylersp7/benchbot-llm/issues)
 
-**Contact**: support@benchbot.ai
+**Contact**: support@benchbotreporting.ai
 
 ---
 

@@ -2752,7 +2752,7 @@ jobs:
   - `/api/cron/health` - Optional cron health (200/401/403/404)
 - Usage examples:
   - Local: `./scripts/health-check.sh http://localhost:3000`
-  - Production: `./scripts/health-check.sh https://benchbot.vercel.app`
+  - Production: `./scripts/health-check.sh https://www.benchbotreporting.ai`
 
 **Middleware Fix**:
 - Added `/api/health/db` to public routes (was causing 307 redirect)
@@ -2861,7 +2861,7 @@ jobs:
    - Alert on high suppression rates (>20%)
 
 2. **Validate Health Checks**:
-   - Run `./scripts/health-check.sh https://benchbot.vercel.app` after deployment
+   - Run `./scripts/health-check.sh https://www.benchbotreporting.ai` after deployment
    - Verify all 5 endpoints respond correctly
    - Monitor GitHub Actions post-deploy workflow runs
 

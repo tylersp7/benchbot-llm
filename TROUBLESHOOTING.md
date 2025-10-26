@@ -31,7 +31,7 @@ cd frontend && npm ls
 cd frontend && npm audit
 
 # 5. Test production connectivity
-curl -f https://benchbot.vercel.app/api/health || echo "Production issue detected"
+curl -f https://www.benchbotreporting.ai/api/health || echo "Production issue detected"
 
 # 6. Check GitHub Actions status
 gh run list --limit 5  # Requires GitHub CLI
@@ -231,7 +231,7 @@ cd frontend
 curl -f http://localhost:3000/api/health
 
 # Test API endpoint directly
-curl -f https://benchbot.vercel.app/api/health
+curl -f https://www.benchbotreporting.ai/api/health
 
 # Check API key validity
 curl -H "Authorization: Bearer $OPENAI_API_KEY" https://api.openai.com/v1/models
@@ -458,8 +458,8 @@ module.exports = {
 ./scripts/health-monitor.sh --once
 
 # Check specific endpoints
-curl -f https://benchbot.vercel.app/api/health
-curl -I https://benchbot.vercel.app  # Check headers
+curl -f https://www.benchbotreporting.ai/api/health
+curl -I https://www.benchbotreporting.ai  # Check headers
 
 # Check SSL certificate
 openssl s_client -servername benchbot.vercel.app -connect benchbot.vercel.app:443 -showcerts </dev/null 2>/dev/null | openssl x509 -noout -enddate
@@ -699,7 +699,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
 1. **Assess Impact**
    ```bash
    # Check production status
-   curl -f https://benchbot.vercel.app/api/health
+   curl -f https://www.benchbotreporting.ai/api/health
    
    # Check external services
    curl -f https://api.openai.com/v1/models

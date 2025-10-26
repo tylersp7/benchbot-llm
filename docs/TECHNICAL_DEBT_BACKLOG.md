@@ -589,7 +589,7 @@ jobs:
         run: |
           curl -X POST \
             -H "x-cron-token: ${{ secrets.CRON_SECRET }}" \
-            "https://benchbot.vercel.app/api/cron/${{ github.event.schedule }}"
+            "https://www.benchbotreporting.ai/api/cron/${{ github.event.schedule }}"
 ```
 
 **Tasks**:

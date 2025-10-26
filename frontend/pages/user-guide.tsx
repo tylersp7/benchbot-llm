@@ -357,8 +357,8 @@ export default function UserGuidePage() {
                   </h3>
                   <p className="text-red-800">
                     If the report generation fails, please try again. If the issue persists, please contact support at{" "}
-                    <a href="mailto:support@benchbot.ai" className="underline">
-                      support@benchbot.ai
+                    <a href="mailto:support@benchbotreporting.ai" className="underline">
+                      support@benchbotreporting.ai
                     </a>
                   </p>
                 </div>
@@ -469,10 +469,10 @@ export default function UserGuidePage() {
             <p className="mb-4">
               Questions? Email us at{" "}
               <a
-                href="mailto:support@benchbot.ai"
+                href="mailto:support@benchbotreporting.ai"
                 className="text-indigo-600 hover:text-indigo-500"
               >
-                support@benchbot.ai
+                support@benchbotreporting.ai
               </a>
             </p>
             <p className="text-sm">

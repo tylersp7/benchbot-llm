@@ -109,7 +109,7 @@ export default async function handler(
       : process.env.NEXT_PUBLIC_APP_URL
         ? process.env.NEXT_PUBLIC_APP_URL
         : process.env.NODE_ENV === "production"
-          ? "https://benchbot.ai"
+          ? "https://www.benchbotreporting.ai"
           : "http://localhost:3000";
 
     const pdfResponse = await fetch(`${baseUrl}/api/generate-pdf-report`, {

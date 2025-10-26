@@ -225,13 +225,13 @@ Tested 22 API routes that import from `lib/server/*`:
 npm run check:imports
 
 # Test production health
-curl https://benchbot.vercel.app/api/health | jq
+curl https://www.benchbotreporting.ai/api/health | jq
 
 # Test endpoints with server imports
-curl -I https://benchbot.vercel.app/api/jobs/recent
+curl -I https://www.benchbotreporting.ai/api/jobs/recent
 
 # Monitor Vercel deployment
-vercel logs https://benchbot.vercel.app
+vercel logs https://www.benchbotreporting.ai
 
 # Search for server imports in API routes
 git grep "from ['\"]\@/lib/server" pages/api/

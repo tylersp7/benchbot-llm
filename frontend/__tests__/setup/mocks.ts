@@ -287,7 +287,7 @@ export class MockEmailService {
     this.send.mockResolvedValue({
       id: messageId,
       to: "test@example.com",
-      from: "noreply@benchbot.ai",
+      from: "noreply@benchbotreporting.ai",
       subject: "BenchBot Report",
       created_at: new Date().toISOString(),
     });

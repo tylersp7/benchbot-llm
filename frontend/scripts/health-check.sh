@@ -6,7 +6,8 @@
 #   ./scripts/health-check.sh [URL]
 #
 # Examples:
-#   ./scripts/health-check.sh https://benchbot.vercel.app
+#   ./scripts/health-check.sh https://www.benchbotreporting.ai
+#   ./scripts/health-check.sh https://benchbot.vercel.app (staging)
 #   ./scripts/health-check.sh http://localhost:3000
 #
 
@@ -19,7 +20,7 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # Configuration
-URL="${1:-https://benchbot.vercel.app}"
+URL="${1:-https://www.benchbotreporting.ai}"
 TIMEOUT=30
 MAX_RETRIES=3
 RETRY_DELAY=5

@@ -282,7 +282,7 @@ html2canvas             ❌ Removed (1.4MB bundle reduction)
 ## 🚀 Deployment Status
 
 ### Production Environment (Vercel)
-- **URL**: https://benchbot.vercel.app
+- **URL**: https://www.benchbotreporting.ai
 - **Platform**: Vercel (automatic GitHub integration)
 - **Region**: Global Edge Network (Vercel CDN)
 - **Deployment**: Automatic on push to `main` branch

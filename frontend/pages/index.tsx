@@ -1611,10 +1611,10 @@ export default function UnifiedHomepage() {
             <p className="mb-4">
               Questions? Email us at{" "}
               <a
-                href="mailto:support@benchbot.ai"
+                href="mailto:support@benchbotreporting.ai"
                 className="text-indigo-600 hover:text-indigo-500"
               >
-                support@benchbot.ai
+                support@benchbotreporting.ai
               </a>
             </p>
             <p className="mb-4">

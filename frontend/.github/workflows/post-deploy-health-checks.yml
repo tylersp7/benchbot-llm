@@ -27,7 +27,7 @@ on:
     - cron: '0 */6 * * *'  # Every 6 hours
 
 env:
-  PRODUCTION_URL: 'https://benchbot.vercel.app'  # Update with your production URL
+  PRODUCTION_URL: 'https://www.benchbotreporting.ai'  # Production URL
   HEALTH_CHECK_TIMEOUT: 30
   MAX_RETRIES: 3
   RETRY_DELAY: 10

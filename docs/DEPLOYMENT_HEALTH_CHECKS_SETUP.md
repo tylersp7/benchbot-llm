@@ -141,17 +141,17 @@ curl -X POST $SLACK_WEBHOOK_URL \
 
 ```bash
 # Test basic health
-curl https://benchbot.vercel.app/api/health | jq '.'
+curl https://www.benchbotreporting.ai/api/health | jq '.'
 
 # Test database health
-curl https://benchbot.vercel.app/api/health/db | jq '.'
+curl https://www.benchbotreporting.ai/api/health/db | jq '.'
 
 # Test admin endpoint (should return 401/403)
-curl -I https://benchbot.vercel.app/api/admin/jobs
+curl -I https://www.benchbotreporting.ai/api/admin/jobs
 
 # Test cron health (requires token)
 curl -H "Authorization: Bearer $X_CRON_TOKEN" \
-  https://benchbot.vercel.app/api/cron/health | jq '.'
+  https://www.benchbotreporting.ai/api/cron/health | jq '.'
 ```
 
 ## Health Check Criteria

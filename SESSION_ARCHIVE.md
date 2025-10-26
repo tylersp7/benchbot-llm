@@ -120,7 +120,7 @@ NEXT_PUBLIC_TRACKJS_APPLICATION=benchbot-frontend
 **Usage**:
 ```bash
 curl -H "Authorization: Bearer $OBSERVABILITY_SELF_TEST_TOKEN" \
-  https://benchbot.vercel.app/api/observability/self-test
+  https://www.benchbotreporting.ai/api/observability/self-test
 ```
 
 ---

@@ -373,7 +373,7 @@ on:
     - cron: '0 */6 * * *'
 
 env:
-  PRODUCTION_URL: 'https://benchbot.vercel.app'
+  PRODUCTION_URL: 'https://www.benchbotreporting.ai'
 
 jobs:
   health-checks:

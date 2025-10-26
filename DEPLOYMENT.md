@@ -824,7 +824,7 @@ Before deploying to production, verify:
 
 **Issues & Support**:
 - [GitHub Issues](https://github.com/tylersp7/benchbot-llm/issues)
-- Email: support@benchbot.ai
+- Email: support@benchbotreporting.ai
 
 ---
 

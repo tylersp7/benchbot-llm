@@ -40,7 +40,7 @@ const nextConfig = {
   // Configure image optimization
   images: {
     // Use default Next.js image optimization
-    domains: ["localhost", "benchbot.ai"],
+    domains: ["localhost", "benchbotreporting.ai", "www.benchbotreporting.ai"],
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
     dangerouslyAllowSVG: true,
