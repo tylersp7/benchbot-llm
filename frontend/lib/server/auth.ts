@@ -417,3 +417,21 @@ export async function auditReportGeneration(
     timestamp: new Date(),
   });
 }
+
+/**
+ * Check if role can manage global models (train, activate, delete)
+ *
+ * REASONING: Model management is admin-only functionality
+ */
+export function canManageModels(role: Role): boolean {
+  return ['OWNER', 'ADMIN'].includes(role);
+}
+
+/**
+ * Check if role can view global models (list, inspect)
+ *
+ * REASONING: Analysts and above can view model information for forecasting insights
+ */
+export function canViewModels(role: Role): boolean {
+  return ['OWNER', 'ADMIN', 'ANALYST'].includes(role);
+}

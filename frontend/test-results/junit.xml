@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="25" failures="1" errors="0" time="0.758">
-  <testsuite name="Intermittent Series Detection" errors="0" failures="1" skipped="0" timestamp="2025-10-26T08:29:58" time="0.375" tests="25">
-    <testcase classname="Intermittent Series Detection" name="detects intermittent series with &gt;30% zeros" time="0.003">
+<testsuites name="jest tests" tests="25" failures="1" errors="0" time="1.185">
+  <testsuite name="Intermittent Series Detection" errors="0" failures="1" skipped="0" timestamp="2025-10-26T12:10:34" time="0.762" tests="25">
+    <testcase classname="Intermittent Series Detection" name="detects intermittent series with &gt;30% zeros" time="0.006">
     </testcase>
-    <testcase classname="Intermittent Series Detection" name="detects continuous series with &lt;30% zeros" time="0">
+    <testcase classname="Intermittent Series Detection" name="detects continuous series with &lt;30% zeros" time="0.001">
     </testcase>
-    <testcase classname="Intermittent Series Detection" name="handles edge case exactly at 30% threshold" time="0.001">
+    <testcase classname="Intermittent Series Detection" name="handles edge case exactly at 30% threshold" time="0">
     </testcase>
-    <testcase classname="Intermittent Series Detection" name="handles empty series" time="0">
+    <testcase classname="Intermittent Series Detection" name="handles empty series" time="0.001">
     </testcase>
     <testcase classname="Intermittent Series Detection" name="handles all-zero series" time="0">
     </testcase>
-    <testcase classname="Data Quality Scoring" name="computes quality for clean continuous series" time="0.002">
+    <testcase classname="Data Quality Scoring" name="computes quality for clean continuous series" time="0.001">
     </testcase>
-    <testcase classname="Data Quality Scoring" name="computes quality for intermittent series" time="0.002">
+    <testcase classname="Data Quality Scoring" name="computes quality for intermittent series" time="0.001">
     </testcase>
     <testcase classname="Data Quality Scoring" name="penalizes small sample sizes" time="0.001">
     </testcase>
-    <testcase classname="Data Quality Scoring" name="handles missing values correctly" time="0.001">
+    <testcase classname="Data Quality Scoring" name="handles missing values correctly" time="0">
     </testcase>
-    <testcase classname="Data Quality Scoring" name="handles high variance series" time="0.001">
+    <testcase classname="Data Quality Scoring" name="handles high variance series" time="0">
     </testcase>
-    <testcase classname="Croston Forecaster" name="forecasts intermittent series" time="0.004">
+    <testcase classname="Croston Forecaster" name="forecasts intermittent series" time="0.003">
     </testcase>
     <testcase classname="Croston Forecaster" name="handles all-zero series" time="0.001">
     </testcase>
-    <testcase classname="Croston Forecaster" name="handles single non-zero value" time="0.006">
+    <testcase classname="Croston Forecaster" name="handles single non-zero value" time="0.005">
     </testcase>
     <testcase classname="Croston Forecaster" name="handles a single value series" time="0.001">
     </testcase>
@@ -50,23 +50,23 @@ Received:   62.877263581488926
     at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
     at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="Croston Forecaster" name="provides confidence intervals" time="0.001">
+    <testcase classname="Croston Forecaster" name="provides confidence intervals" time="0.002">
     </testcase>
     <testcase classname="Croston Forecaster" name="handles insufficient data gracefully" time="0">
     </testcase>
     <testcase classname="SBA Forecaster" name="applies bias correction to Croston" time="0.001">
     </testcase>
-    <testcase classname="SBA Forecaster" name="provides lower forecasts than Croston (bias correction)" time="0">
+    <testcase classname="SBA Forecaster" name="provides lower forecasts than Croston (bias correction)" time="0.001">
     </testcase>
-    <testcase classname="SBA Forecaster" name="handles edge cases same as Croston" time="0.001">
+    <testcase classname="SBA Forecaster" name="handles edge cases same as Croston" time="0">
     </testcase>
-    <testcase classname="Rolling-Origin Evaluation" name="evaluates model performance with rolling windows" time="0">
+    <testcase classname="Rolling-Origin Evaluation" name="evaluates model performance with rolling windows" time="0.001">
     </testcase>
-    <testcase classname="Rolling-Origin Evaluation" name="handles insufficient data" time="0">
+    <testcase classname="Rolling-Origin Evaluation" name="handles insufficient data" time="0.001">
     </testcase>
-    <testcase classname="Rolling-Origin Evaluation" name="compares different models objectively" time="0.001">
+    <testcase classname="Rolling-Origin Evaluation" name="compares different models objectively" time="0">
     </testcase>
-    <testcase classname="Integration: Model Selection Workflow" name="selects appropriate model based on series characteristics" time="0">
+    <testcase classname="Integration: Model Selection Workflow" name="selects appropriate model based on series characteristics" time="0.001">
     </testcase>
     <testcase classname="Integration: Model Selection Workflow" name="data quality score guides model selection" time="0">
     </testcase>
