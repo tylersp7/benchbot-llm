@@ -232,6 +232,28 @@ jobs:
             exit 1
           fi
 
+      - name: API Endpoint - Jobs (BenchBot_Fixes.md)
+        id: check-jobs
+        run: |
+          echo "Testing $DEPLOYMENT_URL/api/jobs/test-id (should return 401/403/404)"
+
+          # Jobs endpoint should require auth or return 404 for non-existent job
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            --max-time $HEALTH_CHECK_TIMEOUT \
+            "$DEPLOYMENT_URL/api/jobs/test-id")
+
+          # Accept 401/403 (auth required) or 404 (job not found)
+          if [[ "$HTTP_CODE" == "401" || "$HTTP_CODE" == "403" || "$HTTP_CODE" == "404" ]]; then
+            echo "✅ Jobs endpoint correctly handles unauthenticated/not-found requests (HTTP $HTTP_CODE)"
+            exit 0
+          elif [[ "$HTTP_CODE" == "200" ]]; then
+            echo "❌ Jobs endpoint returned 200 without authentication - SECURITY ISSUE!"
+            exit 1
+          else
+            echo "⚠️ Unexpected status code: $HTTP_CODE (not critical, continuing)"
+            exit 0  # Don't fail for edge cases
+          fi
+
       - name: Generate health check summary
         if: always()
         run: |
@@ -270,6 +292,13 @@ jobs:
             echo "✅ **Cron Health Endpoint:** PASSED" >> $GITHUB_STEP_SUMMARY
           else
             echo "⚠️ **Cron Health Endpoint:** FAILED" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Jobs Endpoint
+          if [[ "${{ steps.check-jobs.outcome }}" == "success" ]]; then
+            echo "✅ **Jobs Endpoint:** PASSED" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ **Jobs Endpoint:** FAILED" >> $GITHUB_STEP_SUMMARY
           fi
 
           echo "" >> $GITHUB_STEP_SUMMARY

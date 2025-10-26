@@ -28,6 +28,7 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   "/health",
   "/api/health",
+  "/api/health/db",
   "/api-docs",
   "/api-docs-protected",
   "/api/verify-docs-password",
