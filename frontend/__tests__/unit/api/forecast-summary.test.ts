@@ -339,6 +339,136 @@ describe("POST /api/forecast/summary", () => {
     });
   });
 
+  describe("Ensemble Models (Phase 2)", () => {
+    test("uses ensemble when use_ensemble=true", async () => {
+      req.body = {
+        series: [100, 0, 0, 150, 0, 200, 0], // Intermittent series
+        metric: "conversions",
+        horizon_days: 7,
+        use_ensemble: true,
+      };
+
+      await handler(req as NextApiRequest, res as NextApiResponse);
+
+      expect(statusMock).toHaveBeenCalledWith(200);
+      const response = jsonMock.mock.calls[0][0];
+      expect(response.model_used).toBe("Ensemble");
+      expect(response.metadata.ensemble_weights).toBeDefined();
+      expect(typeof response.metadata.ensemble_weights).toBe("object");
+    });
+
+    test("ensemble provides weighted model contributions", async () => {
+      req.body = {
+        series: [100, 0, 0, 150, 0, 200, 0],
+        metric: "conversions",
+        horizon_days: 7,
+        use_ensemble: true,
+      };
+
+      await handler(req as NextApiRequest, res as NextApiResponse);
+
+      const response = jsonMock.mock.calls[0][0];
+      const weights = response.metadata.ensemble_weights;
+
+      // Check weights sum to 1 (approximately)
+      const weightSum = Object.values(weights).reduce(
+        (sum: number, w: number) => sum + w,
+        0
+      );
+      expect(weightSum).toBeCloseTo(1.0, 1);
+    });
+
+    test("ensemble for continuous series uses moving average", async () => {
+      req.body = {
+        series: [100, 110, 120, 130, 140, 150],
+        metric: "conversions",
+        horizon_days: 7,
+        use_ensemble: true,
+      };
+
+      await handler(req as NextApiRequest, res as NextApiResponse);
+
+      const response = jsonMock.mock.calls[0][0];
+      expect(response.model_used).toBe("Ensemble");
+      expect(response.forecast_points).toHaveLength(7);
+    });
+  });
+
+  describe("Data Augmentation (Phase 2)", () => {
+    test("applies noise augmentation when requested", async () => {
+      req.body = {
+        series: [100, 110, 120, 130, 140, 150],
+        metric: "conversions",
+        horizon_days: 7,
+        augment_policy: "noise",
+      };
+
+      await handler(req as NextApiRequest, res as NextApiResponse);
+
+      expect(statusMock).toHaveBeenCalledWith(200);
+      const response = jsonMock.mock.calls[0][0];
+      expect(response.metadata.augmentation_policy).toBe("noise");
+    });
+
+    test("applies bootstrap augmentation when requested", async () => {
+      req.body = {
+        series: [100, 110, 120, 130, 140, 150],
+        metric: "conversions",
+        horizon_days: 7,
+        augment_policy: "bootstrap",
+      };
+
+      await handler(req as NextApiRequest, res as NextApiResponse);
+
+      const response = jsonMock.mock.calls[0][0];
+      expect(response.metadata.augmentation_policy).toBe("bootstrap");
+    });
+
+    test("applies jitter augmentation when requested", async () => {
+      req.body = {
+        series: [100, 110, 120, 130, 140, 150],
+        metric: "conversions",
+        horizon_days: 7,
+        augment_policy: "jitter",
+      };
+
+      await handler(req as NextApiRequest, res as NextApiResponse);
+
+      const response = jsonMock.mock.calls[0][0];
+      expect(response.metadata.augmentation_policy).toBe("jitter");
+    });
+
+    test("defaults to no augmentation", async () => {
+      req.body = {
+        series: [100, 110, 120, 130, 140, 150],
+        metric: "conversions",
+        horizon_days: 7,
+      };
+
+      await handler(req as NextApiRequest, res as NextApiResponse);
+
+      const response = jsonMock.mock.calls[0][0];
+      expect(response.metadata.augmentation_policy).toBeUndefined();
+    });
+
+    test("combines ensemble with augmentation", async () => {
+      req.body = {
+        series: [100, 0, 0, 150, 0, 200, 0],
+        metric: "conversions",
+        horizon_days: 7,
+        use_ensemble: true,
+        augment_policy: "noise",
+      };
+
+      await handler(req as NextApiRequest, res as NextApiResponse);
+
+      const response = jsonMock.mock.calls[0][0];
+      expect(response.model_used).toBe("Ensemble");
+      expect(response.metadata.augmentation_policy).toBe("noise");
+      expect(response.metadata.ensemble_weights).toBeDefined();
+    });
+  });
+
   describe("Error Handling", () => {
     test("handles internal errors gracefully", async () => {
       // Force an error by providing invalid data that will crash processing

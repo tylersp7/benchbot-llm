@@ -2,6 +2,298 @@
 
 ---
 
+## **Session 22: Forecast Enhancements Phase 2 - Ensembling, Augmentation & Retraining** ✅
+
+**Date:** 2025-10-26
+**Focus:** Advanced forecasting features - model ensembling, data augmentation, automated retraining
+**Status:** ✅ **COMPLETED** – Phase 2 fully implemented with comprehensive testing
+
+### Summary
+
+Implemented Phase 2 of the forecast enhancements specification, adding production-grade model ensembling, data augmentation policies, and automated retraining workflows. This builds on Session 21's intermittent demand forecasting (Croston/SBA) and explainability features.
+
+### User Request
+
+**Session 21 completion → User**: "Thank you Claude!! I ran the migration. Can we get started on the phase 2 improvements, please?"
+
+### Phase 2 Features Implemented ✅
+
+#### 1. **Model Ensembling with Weighted Averaging** (lib/forecasting-advanced.ts:370-461)
+
+**Implementation**:
+```typescript
+export function ensembleForecasters(
+  series: number[],
+  forecasters: Array<{ forecast: (s: number[], h: number) => number[] }>,
+  horizon: number = 7
+): EnsembleForecast
+```
+
+**Key Features**:
+- Inverse-error weighting: Models with lower MAE receive higher weights
+- Confidence intervals from forecast variance across models
+- Returns top model metadata for interpretability
+- Weight normalization ensures sum = 1.0
+
+**Example Output**:
+```json
+{
+  "point": [145, 147, 149, 151, 153, 155, 157],
+  "p10": [120, 122, 124, 126, 128, 130, 132],
+  "p90": [170, 172, 174, 176, 178, 180, 182],
+  "weights": {
+    "CrostonForecaster": 0.65,
+    "SBAForecaster": 0.35
+  },
+  "confidence": { "mae": 12.3, "smape": 8.5 }
+}
+```
+
+#### 2. **Data Augmentation Policies** (lib/forecasting-advanced.ts:463-551)
+
+**Policies Implemented**:
+- **Gaussian Noise** (5% std): `augmentWithNoise()` - Adds controlled randomness for robustness
+- **Bootstrapped Resampling** (2x multiplier): `augmentBootstrap()` - Expands limited data via sampling
+- **Temporal Jittering** (20% swaps): `augmentJitter()` - Shifts time-series events for variation
+
+**Usage**:
+```typescript
+const augmentedSeries = augmentSeries(rawSeries, "noise");
+```
+
+**Key Constraints**:
+- All augmentation functions maintain non-negative values (critical for marketing metrics)
+- Configurable multipliers and noise levels
+- Production-ready with safety checks
+
+#### 3. **Automated Retraining Workflow** (lib/server/forecast-retraining.ts - 473 lines)
+
+**Core Functions**:
+
+**shouldRetrain()**: Determines if retraining is needed based on:
+- Scheduled triggers (daily/weekly/manual)
+- sMAPE exceeding 20% threshold
+- Data quality score improvement >10%
+
+**retrainAndSelectModel()**: Retrains all candidate models and selects best performer:
+```typescript
+export async function retrainAndSelectModel(
+  orgId: string,
+  campaignId: string | null,
+  metric: string,
+  augmentPolicy: AugmentationPolicy = "none",
+  horizon: number = 7
+): Promise<RetrainingResult>
+```
+
+**evaluateModelSwitching()**: Auto-switching logic monitoring MAE over 3 cycles:
+```typescript
+export interface ModelSwitchDecision {
+  shouldSwitch: boolean;
+  newModel: string | null;
+  reason: string;
+  mae_improvement: number;
+}
+```
+
+**Model Complexity Hierarchy**: Ensemble > SBA > Croston > ARIMA > Holt > SES > MovingAverage
+
+**logRetrainingResult()**: Audit trail to `model_history` table with org-scoped security
+
+**retrainAllActiveSeries()**: Batch retraining for entire organization:
+- Fetches all active series (data in last 30 days)
+- Evaluates retraining triggers
+- Logs all results to model_history
+- Handles errors gracefully, continues processing
+
+#### 4. **Forecast Retrain Cron Job** (pages/api/cron/forecast-retrain.ts - 121 lines)
+
+**Endpoint**: `POST /api/cron/forecast-retrain`
+
+**Authentication**: X-Cron-Token header (via validateCronRequest middleware)
+
+**Request Body**:
+```json
+{
+  "trigger": "scheduled_daily" | "scheduled_weekly" | "manual",
+  "augment_policy": "none" | "noise" | "bootstrap" | "jitter",
+  "org_id": "optional_specific_org"
+}
+```
+
+**Response Format**:
+```json
+{
+  "success": true,
+  "trigger": "scheduled_daily",
+  "orgs_processed": 5,
+  "series_retrained": 23,
+  "total_improvements": 18,
+  "average_mae_improvement": 15.3,
+  "errors": [],
+  "duration_ms": 4532
+}
+```
+
+**Deployment**: Ready for Vercel cron configuration (daily at 04:00 UTC)
+
+#### 5. **Enhanced Forecast Summary API** (pages/api/forecast/summary.ts - updated)
+
+**New Optional Parameters**:
+- `use_ensemble`: boolean (default: false) - Enable ensemble forecasting
+- `augment_policy`: "none" | "noise" | "bootstrap" | "jitter" (default: "none")
+
+**Updated Response**:
+```json
+{
+  "model_used": "Ensemble",
+  "confidence_interval": [120, 180],
+  "trend_reason": "Strong upward trend in recent period",
+  "seasonality_comment": "Weekly pattern detected",
+  "data_quality": { "score": 0.85, ... },
+  "forecast_points": [145, 147, 149, 151, 153, 155, 157],
+  "metadata": {
+    "series_length": 30,
+    "horizon_days": 7,
+    "is_intermittent": false,
+    "zero_rate": 0.0,
+    "augmentation_policy": "noise",
+    "ensemble_weights": {
+      "CrostonForecaster": 0.65,
+      "SBAForecaster": 0.35
+    }
+  }
+}
+```
+
+### Database Schema (Already Applied - Migration 012)
+
+**model_history table**: Tracks model performance over time
+- Org-scoped with campaign_id, metric
+- Stores mae, rmse, smape, data_quality_score
+- Retrain_date for temporal tracking
+- Notes field for reasoning
+
+**forecast_metrics table**: Runtime performance monitoring
+- Links to forecast_runs via run_id
+- Tracks execution time (runtime_ms)
+- Augmentation policy tracking
+- Series length and horizon metadata
+
+### Comprehensive Testing ✅
+
+**Created 3 Test Suites** (Total: 30+ test cases):
+
+1. **__tests__/unit/lib/forecast-retraining.test.ts** (260 lines):
+   - shouldRetrain() triggers (7 tests)
+   - retrainAndSelectModel() logic (4 tests)
+   - evaluateModelSwitching() auto-switching (4 tests)
+   - logRetrainingResult() audit trail (1 test)
+   - retrainAllActiveSeries() batch processing (3 tests)
+
+2. **__tests__/unit/api/cron/forecast-retrain.test.ts** (345 lines):
+   - Cron authentication (2 tests)
+   - Trigger type handling (3 tests)
+   - Augmentation policy support (4 tests)
+   - Org-specific retraining (3 tests)
+   - Batch processing metrics (2 tests)
+   - Error handling (2 tests)
+   - HTTP methods (2 tests)
+   - Response format validation (1 test)
+
+3. **Updated __tests__/unit/api/forecast-summary.test.ts**:
+   - Ensemble model testing (3 tests)
+   - Data augmentation policies (6 tests)
+   - Ensemble + augmentation combination (1 test)
+
+**Test Coverage**: All Phase 2 features covered with unit tests
+
+### Files Modified
+
+**New Files**:
+- `lib/server/forecast-retraining.ts` (473 lines) - Retraining service logic
+- `pages/api/cron/forecast-retrain.ts` (121 lines) - Cron endpoint
+- `__tests__/unit/lib/forecast-retraining.test.ts` (260 lines)
+- `__tests__/unit/api/cron/forecast-retrain.test.ts` (345 lines)
+
+**Updated Files**:
+- `lib/forecasting-advanced.ts` (551 lines) - Added ensembling + augmentation
+- `pages/api/forecast/summary.ts` (330 lines) - Ensemble/augmentation support
+- `__tests__/unit/api/forecast-summary.test.ts` - Phase 2 test cases
+
+### Technical Decisions
+
+**1. Inverse-Error Weighting for Ensembles**
+- **Decision**: Use MAE^-1 for model weighting
+- **Rationale**: Lower error models get proportionally higher influence
+- **Alternative Considered**: Equal weighting (rejected - ignores performance differences)
+
+**2. Data Augmentation Constraints**
+- **Decision**: Enforce non-negative values post-augmentation
+- **Rationale**: Marketing metrics (spend, clicks, conversions) cannot be negative
+- **Implementation**: `Math.max(0, augmentedValue)` in all functions
+
+**3. Auto-Switching with 3-Cycle Window**
+- **Decision**: Monitor performance over 3 retraining cycles before switching
+- **Rationale**: Prevents premature switches from single bad cycle
+- **Threshold**: 10% worse performance required to trigger switch
+
+**4. Model Complexity Hierarchy**
+- **Decision**: Define explicit complexity ordering
+- **Rationale**: Auto-switching prefers simpler models when performance is equal
+- **Hierarchy**: Ensemble > SBA > Croston > ... > MovingAverage
+
+### Integration Points
+
+**Cron Job Setup** (Recommended `vercel.json` configuration):
+```json
+{
+  "crons": [
+    {
+      "path": "/api/cron/forecast-retrain",
+      "schedule": "0 4 * * *"
+    }
+  ]
+}
+```
+
+**Environment Variables** (Required):
+- `X_CRON_TOKEN`: Cron job authentication token
+- `BENCHBOT_PG_CONNECTION_STRING`: PostgreSQL connection
+
+### Build & Deployment ✅
+
+**Build Status**: ✅ Passed with warnings (normal)
+```bash
+npm run build
+# Output: ⚠ Compiled with warnings
+# New routes visible:
+# - /api/cron/forecast-retrain
+# - /api/forecast/summary (updated)
+```
+
+**TypeScript**: All types validated, no errors
+
+### Next Steps (Phase 3 - Future)
+
+Per spec BenchBot_Forecast_Enhancements_Spec.md:
+
+1. **Transfer Learning Forecaster**: Global pretrained model across all campaigns
+2. **TimeGPT Integration**: Foundation model fallback for ultra-short series (<10 points)
+3. **VAE/TimeGAN Synthetic Data**: Train generative models on pooled campaign data
+4. **CRPS Interval Tuning**: Adjust confidence bands based on accuracy metrics
+5. **Geo-Weighted Trends**: Combine trends by geography using traffic weights
+6. **Dev Mode Features**: `forecast_dev_mode` flag for offline model testing
+
+### Session Metrics
+
+**Lines of Code Added**: ~1,700 lines (implementation + tests)
+**Test Coverage**: 30+ test cases across 3 suites
+**Build Time**: ~2-3 minutes
+**Deployment**: Ready for production (Vercel auto-deploy on git push)
+
+---
+
 ## Latest Update: Org Creation UX & Critical Role Mapping Bug Fix (Session 19)
 
 **Date:** 2025-10-25

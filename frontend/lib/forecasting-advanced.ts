@@ -366,3 +366,186 @@ export function rollingOriginEval(
     runtime,
   };
 }
+
+/**
+ * Model Ensembling with Weighted Averaging
+ *
+ * SPEC: Section 2 - Ensemble Blend
+ *
+ * ALGORITHM:
+ * 1. Evaluate multiple models using rolling-origin
+ * 2. Compute inverse-error weights (lower error = higher weight)
+ * 3. Combine forecasts using weighted average
+ * 4. Generate ensemble confidence intervals
+ */
+export function ensembleForecasters(
+  series: number[],
+  forecasters: Array<{ forecast: (series: number[], horizon: number) => number[] }>,
+  horizon: number = 7
+): EnsembleForecast {
+  if (forecasters.length === 0) {
+    return {
+      point: Array(horizon).fill(0),
+      p10: Array(horizon).fill(0),
+      p50: Array(horizon).fill(0),
+      p90: Array(horizon).fill(0),
+      models: [],
+      weights: {},
+      confidence: 0,
+    };
+  }
+
+  // Evaluate each model
+  const performances: ModelPerformance[] = [];
+  const forecasts: number[][] = [];
+
+  for (const forecaster of forecasters) {
+    const performance = rollingOriginEval(series, forecaster, horizon);
+    performances.push(performance);
+    forecasts.push(forecaster.forecast(series, horizon));
+  }
+
+  // Compute inverse-error weights (lower MAE = higher weight)
+  const inverseErrors = performances.map((perf) => (perf.mae === 0 ? 1000 : 1 / perf.mae));
+  const sumInverseErrors = inverseErrors.reduce((sum, val) => sum + val, 0);
+  const weights = inverseErrors.map((inv) => inv / sumInverseErrors);
+
+  // Compute model name -> weight mapping
+  const weightMap: Record<string, number> = {};
+  performances.forEach((perf, idx) => {
+    weightMap[perf.modelName] = weights[idx] ?? 0;
+  });
+
+  // Weighted average ensemble
+  const ensembleForecast: number[] = Array(horizon).fill(0);
+  for (let i = 0; i < horizon; i++) {
+    let weightedSum = 0;
+    for (let j = 0; j < forecasts.length; j++) {
+      weightedSum += (forecasts[j]?.[i] ?? 0) * (weights[j] ?? 0);
+    }
+    ensembleForecast[i] = weightedSum;
+  }
+
+  // Estimate confidence intervals using forecast variance
+  const p10: number[] = [];
+  const p90: number[] = [];
+
+  for (let i = 0; i < horizon; i++) {
+    const forecastsAtI = forecasts.map((f) => f[i] ?? 0);
+    const mean = forecastsAtI.reduce((sum, val) => sum + val, 0) / forecastsAtI.length;
+    const variance =
+      forecastsAtI.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
+      forecastsAtI.length;
+    const stdDev = Math.sqrt(variance);
+
+    p10.push(Math.max(0, ensembleForecast[i] ?? 0 - 1.28 * stdDev));
+    p90.push((ensembleForecast[i] ?? 0) + 1.28 * stdDev);
+  }
+
+  // Compute overall confidence (inverse of weighted average MAE)
+  const weightedMAE = performances.reduce(
+    (sum, perf, idx) => sum + perf.mae * (weights[idx] ?? 0),
+    0
+  );
+  const confidence = Math.max(0, Math.min(1, 1 / (1 + weightedMAE / 100)));
+
+  return {
+    point: ensembleForecast,
+    p10,
+    p50: ensembleForecast, // median = point estimate for ensemble
+    p90,
+    models: performances,
+    weights: weightMap,
+    confidence,
+  };
+}
+
+/**
+ * Data Augmentation Policies
+ *
+ * SPEC: Section 5 - Data Augmentation & Generative Expansion
+ *
+ * POLICIES:
+ * - 'none': No augmentation
+ * - 'noise': Gaussian noise injection (5% std)
+ * - 'bootstrap': Bootstrapped resampling
+ * - 'jitter': Temporal jittering (small time shifts)
+ */
+export type AugmentationPolicy = "none" | "noise" | "bootstrap" | "jitter";
+
+export function augmentSeries(
+  series: number[],
+  policy: AugmentationPolicy,
+  multiplier: number = 2
+): number[] {
+  if (policy === "none" || series.length === 0) {
+    return series;
+  }
+
+  const validSeries = series.filter((val) => !isNaN(val) && val !== null);
+
+  switch (policy) {
+    case "noise":
+      return augmentWithNoise(validSeries, 0.05); // 5% noise
+
+    case "bootstrap":
+      return augmentBootstrap(validSeries, multiplier);
+
+    case "jitter":
+      return augmentJitter(validSeries);
+
+    default:
+      return validSeries;
+  }
+}
+
+/**
+ * Gaussian noise injection
+ * Adds random noise proportional to series std deviation
+ */
+function augmentWithNoise(series: number[], noiseLevel: number = 0.05): number[] {
+  const mean = series.reduce((sum, val) => sum + val, 0) / series.length;
+  const variance =
+    series.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / series.length;
+  const stdDev = Math.sqrt(variance);
+
+  return series.map((val) => {
+    const noise = (Math.random() - 0.5) * 2 * noiseLevel * stdDev;
+    return Math.max(0, val + noise); // Ensure non-negative
+  });
+}
+
+/**
+ * Bootstrapped resampling
+ * Creates synthetic samples by resampling with replacement
+ */
+function augmentBootstrap(series: number[], multiplier: number = 2): number[] {
+  const augmented: number[] = [...series];
+
+  for (let i = 0; i < series.length * (multiplier - 1); i++) {
+    const randomIndex = Math.floor(Math.random() * series.length);
+    augmented.push(series[randomIndex] ?? 0);
+  }
+
+  return augmented;
+}
+
+/**
+ * Temporal jittering
+ * Slight random shifts in time (swaps adjacent values)
+ */
+function augmentJitter(series: number[]): number[] {
+  const jittered = [...series];
+
+  // Randomly swap ~20% of adjacent pairs
+  const numSwaps = Math.floor(series.length * 0.2);
+
+  for (let i = 0; i < numSwaps; i++) {
+    const idx = Math.floor(Math.random() * (series.length - 1));
+    const temp = jittered[idx];
+    jittered[idx] = jittered[idx + 1] ?? 0;
+    jittered[idx + 1] = temp ?? 0;
+  }
+
+  return jittered;
+}
