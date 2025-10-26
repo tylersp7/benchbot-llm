@@ -1,5 +1,6 @@
 import type { FetchImplementation, FetcherOpts, Source } from "./types";
 import { enabledCheapSources, resolveExternalMode } from "./mode";
+import { emitExternalFetch } from "../telemetry";
 
 type SourceEnvConfig = {
   endpointEnv?: string;
@@ -169,4 +170,14 @@ export function reportLiveFallback(source: Source, reason: string, error?: unkno
 
   // eslint-disable-next-line no-console
   console.warn("[ExternalSignals][live-fallback]", JSON.stringify(context));
+
+  // Emit telemetry for external fetch failures (BenchBot_Fixes.md: Telemetry #1)
+  // Note: orgId not available in this context, will be null
+  emitExternalFetch({
+    orgId: 'unknown', // External fetch happens at system level
+    source,
+    status: 'error',
+    durationMs: 0, // Duration not tracked at this level
+    error: error instanceof Error ? error.message : String(error ?? reason),
+  });
 }

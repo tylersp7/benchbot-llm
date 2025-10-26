@@ -33,7 +33,7 @@ import { createLogger, alertOps } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
 import { withOpenAIRetry } from "../../lib/openai/retry";
 import { guardReportDTO } from "../../lib/validation";
-import { emitTelemetry } from "../../lib/telemetry";
+import { emitTelemetry, emitMetricSuppressed } from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 import { fetchIntervalTuning } from "@/lib/server/forecast-interval-tuning";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
@@ -2190,6 +2190,20 @@ export default async function handler(
         severity: flag.severity,
         reason: flag.reason,
       }));
+
+      // Emit telemetry for metric suppressions (BenchBot_Fixes.md: Telemetry #1)
+      confidenceInputs.dqFlags.forEach(flag => {
+        if (flag.severity === 'block' || flag.severity === 'warn') {
+          emitMetricSuppressed({
+            orgId,
+            metric: flag.metric || 'unknown',
+            periodStart: periodStartDate,
+            periodEnd: periodEndDate,
+            reason: flag.reason,
+            severity: flag.severity,
+          });
+        }
+      });
       if (!confidenceSummary) {
         confidenceSummary = {
           average_score: adjustedConfidenceScore,

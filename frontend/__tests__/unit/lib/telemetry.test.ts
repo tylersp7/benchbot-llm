@@ -1,4 +1,11 @@
-import { emitTelemetry } from "../../../lib/telemetry";
+import {
+  emitTelemetry,
+  emitMetricSuppressed,
+  emitConfidenceAdjusted,
+  emitExternalFetch,
+  emitCronRun,
+  emitCronError,
+} from "../../../lib/telemetry";
 
 describe("emitTelemetry", () => {
   const originalConsoleLog = console.log;
@@ -38,5 +45,116 @@ describe("emitTelemetry", () => {
     emitTelemetry("readiness_warning", { circular });
 
     expect(console.warn).toHaveBeenCalled();
+  });
+
+  describe("helper functions", () => {
+    it("emitMetricSuppressed emits structured event", () => {
+      emitMetricSuppressed({
+        orgId: "org_456",
+        metric: "leads",
+        periodStart: "2025-01-01",
+        periodEnd: "2025-01-31",
+        reason: "low_sample_size",
+        severity: "block",
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("metric_suppressed");
+      expect(parsed.orgId).toBe("org_456");
+      expect(parsed.metric).toBe("leads");
+      expect(parsed.reason).toBe("low_sample_size");
+      expect(parsed.severity).toBe("block");
+    });
+
+    it("emitConfidenceAdjusted emits with delta calculation", () => {
+      emitConfidenceAdjusted({
+        orgId: "org_789",
+        metric: "leads",
+        baseScore: 85,
+        adjustedScore: 75,
+        reasons: ["low_clicks", "anomaly_detected"],
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("confidence_adjusted");
+      expect(parsed.orgId).toBe("org_789");
+      expect(parsed.baseScore).toBe(85);
+      expect(parsed.adjustedScore).toBe(75);
+      expect(parsed.delta).toBe(-10);
+      expect(parsed.reasons).toEqual(["low_clicks", "anomaly_detected"]);
+    });
+
+    it("emitExternalFetch emits success events", () => {
+      emitExternalFetch({
+        orgId: "org_111",
+        source: "gtrends",
+        status: "success",
+        durationMs: 1250,
+        signalCount: 5,
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("external_fetch");
+      expect(parsed.source).toBe("gtrends");
+      expect(parsed.status).toBe("success");
+      expect(parsed.durationMs).toBe(1250);
+      expect(parsed.signalCount).toBe(5);
+    });
+
+    it("emitExternalFetch emits error events", () => {
+      emitExternalFetch({
+        orgId: "org_222",
+        source: "moz",
+        status: "error",
+        durationMs: 500,
+        error: "API rate limit exceeded",
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("external_fetch");
+      expect(parsed.status).toBe("error");
+      expect(parsed.error).toBe("API rate limit exceeded");
+    });
+
+    it("emitCronRun emits cron execution events", () => {
+      emitCronRun({
+        jobName: "external-advance",
+        status: "success",
+        durationMs: 3500,
+        processed: 12,
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("cron_run");
+      expect(parsed.jobName).toBe("external-advance");
+      expect(parsed.status).toBe("success");
+      expect(parsed.processed).toBe(12);
+    });
+
+    it("emitCronError emits cron failure events", () => {
+      emitCronError({
+        jobName: "forecast-accuracy",
+        error: "Database connection timeout",
+        durationMs: 5000,
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("cron_error");
+      expect(parsed.jobName).toBe("forecast-accuracy");
+      expect(parsed.error).toBe("Database connection timeout");
+      expect(parsed.status).toBe("error");
+    });
   });
 });
