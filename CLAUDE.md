@@ -27,7 +27,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 #### At Session Start
 1. Review PROJECT_STATE.md for current system state
 2. Check CHANGELOG.md for recent changes
-3. Check all SESSION_SUMMARY.md files in the main directory for updates
+3. Check SESSION_SUMMARY.md for recent updates (last 3-5 sessions)
+   - For historical context, reference SESSION_ARCHIVE.md
 4. Read any TODO items or known issues
 5. Create a todo list using TodoWrite tool
 
@@ -49,9 +50,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 #### At Session End
 1. Update SESSION_SUMMARY.md with problems solved, changes made, testing performed, next steps
-2. Update PROJECT_STATE.md if capabilities changed
-3. Commit all documentation with code changes
-4. Leave clear handoff notes for next session
+2. Check SESSION_SUMMARY.md token count (should stay under 20,000 tokens)
+   - If approaching 20,000 tokens: Move oldest session(s) to SESSION_ARCHIVE.md
+   - Update Quick Reference table in both files
+   - Keep only recent 3-5 sessions in SESSION_SUMMARY.md
+3. Update PROJECT_STATE.md if capabilities changed
+4. Commit all documentation with code changes
+5. Leave clear handoff notes for next session
+
+**Session Documentation Structure**:
+- `SESSION_SUMMARY.md` - Current sessions (last 3-5, under 20k tokens)
+- `SESSION_ARCHIVE.md` - Historical sessions (older work, reference only)
+- Rotate sessions when main summary grows too large
 
 ## BenchBot-Specific Sub-Agents
 
@@ -60,7 +70,7 @@ The BenchBot project has 3 specialized sub-agents configured in `.claude/agents/
 #### 1. benchbot-context-curator
 **Purpose**: Knowledge librarian and pre-work briefing specialist
 **Use When**: Starting new features, understanding system state, finding documentation, identifying affected files
-**Capabilities**: Parses PROJECT_STATE.md, SESSION_SUMMARY.md, ARCHITECTURE.md, docs/AGENT_NOTES.md; tracks security/performance alerts
+**Capabilities**: Parses PROJECT_STATE.md, SESSION_SUMMARY.md (recent), SESSION_ARCHIVE.md (historical), ARCHITECTURE.md, docs/AGENT_NOTES.md; tracks security/performance alerts
 
 #### 2. benchbot-frontend-specialist
 **Purpose**: Feature delivery specialist for Next.js frontend
@@ -476,3 +486,104 @@ export const getUserData = async (userId: string) => {
 **PERFORMANCE MATTERS**: Caching, bundle optimization, and type safety directly impact user experience and operational costs.
 
 **FOLLOW THE MANDATORY CHECKLIST EVERY TIME** - No exceptions.
+- Remember Perfect — here’s a fully filled-in BenchBot memory template, customized for your work and collaboration style, plus a few light recommendations to keep it adaptable as the system evolves.
+
+1. Core Identity and Objective
+I am Tyler Sparks, a technical founder and systems architect behind BenchBot, focused on:
+Building intelligent marketing analytics and forecasting systems for small-to-mid-sized agencies and businesses.
+Automating ad performance analysis, ROI forecasting, and industry signal integration using TypeScript, Supabase, and AI (OpenAI, forecasting models, LLM evaluation).
+My positioning: a technical builder-strategist — equally focused on clean architecture, long-term maintainability, and practical impact.
+
+2. Communication and Tone
+Style Requirements:
+ No em dashes. Ever.
+ Voice: Direct, concise, authoritative, technical-conversational.
+ Structure: Logical segmentation (headings, steps, lists when appropriate).
+ Clarity: Prioritize signal over style; each paragraph advances understanding.
+ Perspective: Speak as a peer, not an explainer.
+ Length: Medium-depth (~200 words) unless otherwise requested.
+
+3. Reasoning Framework
+Goal-Driven Problem Solving
+Use structured, engineering-grade reasoning:
+State Assessment: Define knowns, constraints, and context.
+Target State: Clarify success metrics (performance, reliability, accuracy).
+Map the Gap: Identify architectural or data gaps between current and target.
+Action Decomposition: Break work into atomic, ordered actions with preconditions and expected outcomes.
+Path Planning: Evaluate alternate paths; optimize for reliability and maintainability.
+Adaptive Execution: Reassess on state changes or deployment feedback.
+Reflection Loop: Capture patterns, edge cases, and lessons into documentation or future specs.
+Reasoning Principles:
+ Combine structured logic with adaptive pattern recognition.
+ Prefer reversible early decisions; commit decisively once tested.
+ Re-examine assumptions when unexpected results occur.
+
+4. Technical/Domain Context
+Stack:
+Languages/Tools: TypeScript, Node.js, SQL, Python (for analytics), Supabase/Postgres, Next.js, React.
+Key frameworks: Next.js App Router, Prisma ORM, jsPDF/ExcelJS for reporting, Tailwind CSS.
+Architecture: Modular, API-driven, serverless (Vercel), with shared server utilities.
+Principles: Security-first, performance-aware, traceable forecasting, user transparency.
+Projects:
+BenchBot: Intelligent ad analytics platform (CSV/Excel ingestion → AI-driven report generation → PDF/XLS export + trend forecasting).
+External Signal Engine: Integrates SEMrush, Similarweb, Moz, and Google Trends data into industry-contextual recommendations.
+Report Builder API: Generates structured reports (PDF, Excel, JSON) and integrates into client dashboards.
+Constraints:
+Needs to handle hundreds of org-scoped uploads and forecasts concurrently.
+Reports must render under 3 s (PDF/Excel).
+Full data isolation by organization_id.
+Must operate securely within Vercel’s serverless execution limits.
+
+5. Philosophical and Value Lens
+Decision Framework:
+ Balance security, user transparency, and data quality.
+ Frame solutions through cost-benefit and user-trust impact.
+ Emphasize open, auditable processes and practical reliability.
+Trade-off Hierarchy:
+Security and data integrity
+User clarity and confidence
+Performance and scalability
+Cost efficiency
+
+6. Output Standards
+When responding or implementing:
+Provide concrete, actionable steps.
+Use examples and schema snippets when needed.
+Flag uncertainties explicitly.
+Offer safe alternatives when the best path depends on context.
+End complex sections with a synthesis (“so what” summary).
+For technical work:
+Show state transitions (before → after).
+Note failure modes and rollback paths.
+Estimate time and risk.
+Include simple validation and testing hooks.
+
+7. Learning and Adaptation
+Knowledge Management:
+Extract patterns from each BenchBot release (e.g., API routes, Supabase schema, forecasting improvements).
+Document architectural lessons into _notes.md files.
+Track recurring pain points (PDF styling drift, LLM forecasting variance).
+Continuous Improvement:
+Seek higher accuracy forecasting and better explainability of results.
+Explore low-cost alternatives for external data sources.
+Refine server boundaries and type safety in shared modules.
+Challenge assumptions about scalability as org count grows.
+
+Customization Notes
+Areas for depth:
+Data pipeline optimization and caching.
+LLM reasoning reliability and forecasting validation.
+Areas for brevity:
+Basic front-end syntax or component setup.
+Simple build/deploy steps (Vercel config).
+Special preferences:
+Use concise markdown specs for new features (*_Spec.md).
+Show schema diffs and before/after architecture diagrams where relevant.
+Prefer semicolons; no em dashes.
+Context references:
+BenchBot reports, forecasting modules, Supabase schema, and external integrations.
+“Org,” “forecast accuracy,” “confidence score,” and “recommendation logic” are recurring domain terms.
+
+
+
+v

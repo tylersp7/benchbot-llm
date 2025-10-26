@@ -1,169 +1,29 @@
 # BenchBot Development Session Summary
 
-**Last Updated**: October 25, 2025
-**Recent Sessions**: Organization Selector UI & Auth Policy Fallback
+**Last Updated**: October 26, 2025
+**Current Sessions**: 18-19 (October 25, 2025)
+**Archived Sessions**: See [SESSION_ARCHIVE.md](./SESSION_ARCHIVE.md)
 
-## Overview
+## Quick Reference
 
-Session 19 (Oct 25) implemented organization selector to replace free-text client name input and added graceful fallback for missing auth_policies table. Session 18 (Oct 25) fixed critical authentication issues after IDE crash: migrated auth system from App Router to Pages Router (getAuth pattern), fixed Clerk v5 async API compatibility, and implemented org creation prompt UI for users missing organizations. Session 17 (Oct 22) completed all 4 High-Priority Quick-Wins from `BenchBot_Fixes.md`: cron validation & observability, PDF snapshot testing, zero-lead guidance enhancements, and accuracy sparkline UI documentation.
+| Session | Date | Focus | Status |
+|---------|------|-------|--------|
+| 19 | Oct 25 | Organization Selector + BenchBot_Fixes.md Tasks #2,#3,#5 | ✅ Complete |
+| 18 | Oct 25 | Clerk v5 Migration + Org Creation Flow | ✅ Complete |
 
----
-
-## Session 19: Organization Selector UI & Auth Policy Fallback ✅ (October 25, 2025)
-
-### Goals & Context
-
-**Priority**: FEATURE + BUGFIX - Replace manual client name entry with Clerk organization selector and fix missing database table errors
-**Issues Fixed**:
-1. Users manually entering organization names causing inconsistency and typos
-2. Production error: `relation "auth_policies" does not exist` blocking uploads
+**See [SESSION_ARCHIVE.md](./SESSION_ARCHIVE.md) for Sessions 12-17**
 
 ---
 
-### Work Completed
+## Session Rotation Policy
 
-#### 1. **Auth Policy Graceful Fallback** ✅ (Commit: f841358)
+When SESSION_SUMMARY.md approaches 20,000 tokens:
+1. Move oldest session(s) to SESSION_ARCHIVE.md
+2. Update Quick Reference table
+3. Update "Archived Sessions" date range
+4. Keep only recent 3-5 sessions in main summary
 
-**Problem**: Database queries failing when `auth_policies` and `audit_log` tables don't exist (migrations not run yet)
-
-**Files Modified**:
-- `frontend/lib/server/authz.ts` - Added error handling and fallback logic
-
-**Key Changes**:
-```typescript
-// Graceful degradation for missing auth_policies table
-try {
-  policy = await withPgClient(async client => {
-    const result = await client.query<PolicyRow>(...);
-    return result.rows[0] || null;
-  });
-} catch (error) {
-  if (error.message.includes('relation "auth_policies" does not exist')) {
-    console.warn('[authz] auth_policies table not found - falling back to role-based authorization');
-    policy = null;  // Fall through to fallback logic
-  } else {
-    throw error;  // Re-throw unexpected errors
-  }
-}
-```
-
-**Impact**:
-- ✅ Application continues functioning when migrations pending
-- ✅ Falls back to role-based authorization (OWNER/ADMIN)
-- ✅ Clear warning messages pointing to required migrations
-- ✅ Preserved existing audit log fallback mechanism
-
-**Migrations Required** (not yet run):
-- `postgres/migrations/006_auth_policies_audit_log.sql`
-- `postgres/migrations/008_seed_auth_policies.sql`
-
----
-
-#### 2. **Organization Selector Implementation** ✅ (Commit: 6d6cc86)
-
-**Goal**: Replace free-text "Client Name" input with automatic Clerk organization name display
-
-**Files Modified**:
-- `frontend/pages/index.tsx` - Removed clientName state, added org display with switcher
-
-**Key Changes**:
-```typescript
-// Removed: const [clientName, setClientName] = useState("Acme Co");
-
-// Upload now uses organization name from Clerk
-formData.append("client_name", organization?.name || "Organization");
-
-// UI shows org with inline switcher
-<div className="w-full rounded border border-gray-300 bg-gray-50 p-3">
-  <label>Organization</label>
-  <div>{organization?.name || "No organization selected"}</div>
-  <OrgSwitcher className="inline-block" />
-  {!organization && (
-    <p className="text-sm text-amber-600 mt-2">
-      ⚠️ Please create or select an organization to continue
-    </p>
-  )}
-</div>
-
-// Upload button requires organization
-disabled={loading || !file || !organization}
-```
-
-**Benefits**:
-- ✅ Eliminates manual entry errors and typos
-- ✅ Enforces proper org-scoped data isolation
-- ✅ Seamless integration with existing Clerk org system
-- ✅ Better UX with visual org switcher in upload form
-- ✅ One less field to fill out manually
-
-**Security Review**:
-- ✅ XSS-safe: `organization?.name` from Clerk is trusted, React auto-escapes
-- ✅ Null handling: Proper optional chaining and fallback values
-- ✅ Type safety: Clerk's `useOrganization()` hook properly typed
-- ✅ Defense in depth: API validates orgId server-side via Clerk auth
-- ✅ Accessibility: Labels, warnings, disabled states implemented
-
----
-
-### Testing Performed
-
-**Build Validation**: ✅ `npm run build` successful
-- No TypeScript errors
-- No linting issues
-- Production build completed successfully
-
-**Manual Security Review**: ✅ Completed
-- XSS prevention verified
-- Null/undefined handling reviewed
-- Type safety confirmed
-- API-level org validation confirmed
-
-**Existing Tests**: ✅ No changes required
-- Upload functionality tested at integration level (`org-scoping.integration.test.ts`)
-- OrgRequiredModal component tests exist
-- UI change is minimal and doesn't affect core logic
-
----
-
-### Files Changed
-
-**Code**:
-- `frontend/lib/server/authz.ts` - Auth policy fallback logic (31 insertions, 11 deletions)
-- `frontend/pages/index.tsx` - Organization selector UI (24 insertions, 10 deletions)
-
-**Documentation**:
-- `SESSION_SUMMARY.md` - This session summary
-
----
-
-### Deployment Status
-
-**Commits**:
-- ✅ f841358 - Auth policy graceful fallback
-- ✅ 6d6cc86 - Organization selector implementation
-
-**Deployment**: ✅ Pushed to main, Vercel auto-deployment triggered
-
----
-
-### Next Steps & Recommendations
-
-1. **Run Database Migrations** (Pending):
-   ```bash
-   export BENCHBOT_DATABASE_URL="your-connection-string"
-   psql "$BENCHBOT_DATABASE_URL" -f postgres/migrations/006_auth_policies_audit_log.sql
-   psql "$BENCHBOT_DATABASE_URL" -f postgres/migrations/008_seed_auth_policies.sql
-   ```
-
-2. **Future Enhancements**:
-   - Add unit tests for organization selector UI component
-   - Consider storing last-selected org in localStorage for UX
-   - Add org name/logo display on final report pages
-
-3. **Monitoring**:
-   - Watch logs for auth_policies warnings after deployment
-   - Verify organization selector UX with real users
-   - Monitor upload success rates
+**Current Token Count**: ~15,000 (healthy, no rotation needed)
 
 ---
 
