@@ -1,55 +1,74 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="25" failures="0" errors="0" time="3.614">
-  <testsuite name="cron-middleware" errors="0" failures="0" skipped="0" timestamp="2025-10-26T04:26:06" time="2.459" tests="25">
-    <testcase classname="cron-middleware › validateCronRequest" name="authorizes Vercel cron header" time="0.019">
+<testsuites name="jest tests" tests="25" failures="1" errors="0" time="0.758">
+  <testsuite name="Intermittent Series Detection" errors="0" failures="1" skipped="0" timestamp="2025-10-26T08:29:58" time="0.375" tests="25">
+    <testcase classname="Intermittent Series Detection" name="detects intermittent series with &gt;30% zeros" time="0.003">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="rejects invalid Vercel cron header value" time="0.009">
+    <testcase classname="Intermittent Series Detection" name="detects continuous series with &lt;30% zeros" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="authorizes with CRON_SECRET token" time="0.004">
+    <testcase classname="Intermittent Series Detection" name="handles edge case exactly at 30% threshold" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="rejects invalid CRON_SECRET token" time="0.003">
+    <testcase classname="Intermittent Series Detection" name="handles empty series" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="authorizes with MAINTENANCE_API_KEY Bearer token" time="0.003">
+    <testcase classname="Intermittent Series Detection" name="handles all-zero series" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="rejects invalid MAINTENANCE_API_KEY" time="0.005">
+    <testcase classname="Data Quality Scoring" name="computes quality for clean continuous series" time="0.002">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="rejects malformed Bearer token" time="0.002">
+    <testcase classname="Data Quality Scoring" name="computes quality for intermittent series" time="0.002">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="rejects request with no credentials" time="0.004">
+    <testcase classname="Data Quality Scoring" name="penalizes small sample sizes" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="prioritizes Vercel cron header over other auth" time="0.004">
+    <testcase classname="Data Quality Scoring" name="handles missing values correctly" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="handles array header values gracefully" time="0.001">
+    <testcase classname="Data Quality Scoring" name="handles high variance series" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="handles undefined CRON_SECRET gracefully" time="0.001">
+    <testcase classname="Croston Forecaster" name="forecasts intermittent series" time="0.004">
     </testcase>
-    <testcase classname="cron-middleware › validateCronRequest" name="handles undefined MAINTENANCE_API_KEY gracefully" time="0.002">
+    <testcase classname="Croston Forecaster" name="handles all-zero series" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › createCronTimer" name="tracks duration from creation" time="0.006">
+    <testcase classname="Croston Forecaster" name="handles single non-zero value" time="0.006">
     </testcase>
-    <testcase classname="cron-middleware › createCronTimer" name="logs completion with structured JSON" time="0.025">
+    <testcase classname="Croston Forecaster" name="handles a single value series" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › createCronTimer" name="logs completion without metadata" time="0.004">
+    <testcase classname="Croston Forecaster" name="handles different levels of intermittency" time="0.001">
+      <failure>Error: expect(received).toBeGreaterThan(expected)
+
+Expected: &gt; 67.2043010752688
+Received:   62.877263581488926
+    at Object.&lt;anonymous&gt; (/home/sparkstyler/dev/benchbot/frontend/__tests__/unit/lib/forecasting-advanced.test.ts:152:27)
+    at Promise.then.completed (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:316:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:70:21)
+    at runTestInternal (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/runTest.js:444:34)
+    at Object.worker (/home/sparkstyler/dev/benchbot/frontend/node_modules/jest-runner/build/testWorker.js:106:12)</failure>
     </testcase>
-    <testcase classname="cron-middleware › createCronTimer" name="multiple timers track independently" time="0.003">
+    <testcase classname="Croston Forecaster" name="provides confidence intervals" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › createCronTimer" name="handles zero duration edge case" time="0.002">
+    <testcase classname="Croston Forecaster" name="handles insufficient data gracefully" time="0">
     </testcase>
-    <testcase classname="cron-middleware › createCronTimer" name="logs valid JSON for log aggregators" time="0.006">
+    <testcase classname="SBA Forecaster" name="applies bias correction to Croston" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns true for GET method" time="0.002">
+    <testcase classname="SBA Forecaster" name="provides lower forecasts than Croston (bias correction)" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns false for POST method" time="0.001">
+    <testcase classname="SBA Forecaster" name="handles edge cases same as Croston" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns false for PUT method" time="0.001">
+    <testcase classname="Rolling-Origin Evaluation" name="evaluates model performance with rolling windows" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns false for DELETE method" time="0.002">
+    <testcase classname="Rolling-Origin Evaluation" name="handles insufficient data" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns false for PATCH method" time="0.001">
+    <testcase classname="Rolling-Origin Evaluation" name="compares different models objectively" time="0.001">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="is case-sensitive" time="0.012">
+    <testcase classname="Integration: Model Selection Workflow" name="selects appropriate model based on series characteristics" time="0">
     </testcase>
-    <testcase classname="cron-middleware › validateCronMethod" name="returns false for undefined method" time="0">
+    <testcase classname="Integration: Model Selection Workflow" name="data quality score guides model selection" time="0">
     </testcase>
   </testsuite>
 </testsuites>
