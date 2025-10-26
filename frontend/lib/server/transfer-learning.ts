@@ -14,7 +14,7 @@
  */
 
 import type { TrendProjection } from "../forecasting";
-import { withPgClient } from "./db/client";
+import { withPgClient } from "./db";
 
 // ============================================================================
 // Type Definitions

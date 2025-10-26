@@ -14,7 +14,7 @@
 import type { TrendProjection } from "../forecasting";
 import type { GlobalModelStatistics, FineTuningConfig, TrainingMetrics } from "./transfer-learning";
 import { GlobalModelLoader } from "./transfer-learning";
-import { withPgClient } from "./db/client";
+import { withPgClient } from "./db";
 
 // ============================================================================
 // Type Definitions
