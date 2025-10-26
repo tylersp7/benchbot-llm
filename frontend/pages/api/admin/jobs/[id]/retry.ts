@@ -24,7 +24,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let auth;
   try {
     auth = await authenticateApiRequest(req, ADMIN_ROLES);
-    await requireAccess(auth, "admin.jobs", "retry");
+    await requireAccess(auth, "admin.jobs", "retry", {
+      fallbackRoles: ADMIN_ROLES,
+    });
   } catch (error) {
     const err = error as { status?: number; message?: string };
     return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });

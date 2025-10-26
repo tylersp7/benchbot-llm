@@ -12,7 +12,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const authContext = await authenticateApiRequest(req, ["VIEWER"]);
-    await requireAccess(authContext, "report", "download");
+    await requireAccess(authContext, "report", "download", {
+      fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"],
+    });
 
     const report = buildSampleReport();
     const buffer = await buildPdfBuffer(report);

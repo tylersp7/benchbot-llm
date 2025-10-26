@@ -16,7 +16,9 @@ export default async function handler(
   let authContext;
   try {
     authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
-    await requireAccess(authContext, "forecast", "write");
+    await requireAccess(authContext, "forecast", "write", {
+      fallbackRoles: ["ADMIN", "OWNER"],
+    });
   } catch (error) {
     const err = error as { status?: number; message?: string };
     return res

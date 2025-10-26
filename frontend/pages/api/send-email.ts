@@ -398,7 +398,9 @@ export default async function handler(
   let authContext;
   try {
     authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
-    await requireAccess(authContext, "report", "download");
+    await requireAccess(authContext, "report", "download", {
+      fallbackRoles: ["ANALYST", "ADMIN", "OWNER"],
+    });
     logger.setContext("userId", authContext.userId);
     logger.setContext("orgId", authContext.orgId);
     logger.setContext("role", authContext.role ?? "unknown");

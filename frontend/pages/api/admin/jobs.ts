@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { authenticateApiRequest, type Role } from "@/lib/server/auth";
-import { requireAccess } from "@/lib/server/authz";
+import { requireAccess, logAudit } from "@/lib/server/authz";
 import { queryJobs, type JobQueryOptions, type JobStatus } from "@/lib/server/job-ledger";
 
 const ADMIN_ROLES: Role[] = ["ADMIN", "OWNER"];
@@ -26,7 +26,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let auth;
   try {
     auth = await authenticateApiRequest(req, ADMIN_ROLES);
-    await requireAccess(auth, "admin.jobs", "read");
+    await requireAccess(auth, "admin.jobs", "read", {
+      fallbackRoles: ADMIN_ROLES,
+    });
   } catch (error) {
     const err = error as { status?: number; message?: string };
     return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });
@@ -52,6 +54,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
+    await logAudit({
+      orgId: auth.orgId,
+      userId: auth.userId,
+      action: "admin.jobs.list",
+      resource: "admin.jobs",
+      refId: null,
+      meta: { filters: options },
+    });
+
     const jobs = await queryJobs(auth.orgId, options);
     return res.status(200).json({ jobs });
   } catch (error) {

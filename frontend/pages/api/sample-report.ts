@@ -11,7 +11,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const authContext = await authenticateApiRequest(req, ["VIEWER"]);
-    await requireAccess(authContext, "report", "read");
+    await requireAccess(authContext, "report", "read", {
+      fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"],
+    });
 
     await logAudit({
       orgId: authContext.orgId,

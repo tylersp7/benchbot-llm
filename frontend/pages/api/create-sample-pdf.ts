@@ -101,7 +101,9 @@ export default async function handler(
 
   try {
     const authContext = await authenticateApiRequest(req, ["VIEWER"]);
-    await requireAccess(authContext, "report", "download");
+    await requireAccess(authContext, "report", "download", {
+      fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"],
+    });
 
     // Use the actual PDF generation endpoint with sample data
     const baseUrl = process.env.VERCEL_URL
