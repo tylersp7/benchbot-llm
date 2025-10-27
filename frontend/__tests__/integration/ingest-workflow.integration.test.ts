@@ -6,6 +6,7 @@
  */
 
 import { createMocks } from "node-mocks-http";
+import type { MockResponse } from "node-mocks-http";
 import ingestHandler from "../../pages/api/ingest/commit";
 
 // Mock auth
@@ -32,8 +33,13 @@ jest.mock("../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 
+import type { NextApiRequest, NextApiResponse } from "next";
 import { authenticateApiRequest } from "../../lib/server/auth";
-import { requireAccess, logAudit, clearPolicyCache } from "../../lib/server/authz";
+import {
+  requireAccess,
+  logAudit,
+  clearPolicyCache,
+} from "../../lib/server/authz";
 import { ingestForecastReport } from "../../lib/ingest/orchestrator";
 
 const mockAuth = authenticateApiRequest as jest.Mock;
@@ -165,7 +171,10 @@ describe("Ingest Workflow E2E", () => {
         role: "ADMIN",
       });
       mockRequireAccess.mockResolvedValueOnce(undefined);
-      mockIngest.mockResolvedValueOnce({ recordsProcessed: 50, jobId: "job_125" });
+      mockIngest.mockResolvedValueOnce({
+        recordsProcessed: 50,
+        jobId: "job_125",
+      });
       mockLogAudit.mockResolvedValueOnce(undefined);
 
       const { req: req1, res: res1 } = createMocks({
@@ -185,7 +194,10 @@ describe("Ingest Workflow E2E", () => {
         role: "OWNER",
       });
       mockRequireAccess.mockResolvedValueOnce(undefined);
-      mockIngest.mockResolvedValueOnce({ recordsProcessed: 75, jobId: "job_126" });
+      mockIngest.mockResolvedValueOnce({
+        recordsProcessed: 75,
+        jobId: "job_126",
+      });
       mockLogAudit.mockResolvedValueOnce(undefined);
 
       const { req: req2, res: res2 } = createMocks({
@@ -241,7 +253,9 @@ describe("Ingest Workflow E2E", () => {
       await ingestHandler(req, res);
 
       expect(res._getStatusCode()).toBe(403);
-      expect(JSON.parse(res._getData())).toEqual({ error: "Insufficient permissions" });
+      expect(JSON.parse(res._getData())).toEqual({
+        error: "Insufficient permissions",
+      });
 
       // Authentication succeeded but authorization failed
       expect(mockAuth).toHaveBeenCalled();
@@ -269,7 +283,9 @@ describe("Ingest Workflow E2E", () => {
       await ingestHandler(req, res);
 
       expect(res._getStatusCode()).toBe(400);
-      expect(JSON.parse(res._getData())).toEqual({ error: "uploadId is required" });
+      expect(JSON.parse(res._getData())).toEqual({
+        error: "uploadId is required",
+      });
 
       // Auth steps succeeded but validation failed
       expect(mockAuth).toHaveBeenCalled();
@@ -289,7 +305,9 @@ describe("Ingest Workflow E2E", () => {
 
       mockRequireAccess.mockResolvedValueOnce(undefined);
 
-      mockIngest.mockRejectedValueOnce(new Error("Database connection timeout"));
+      mockIngest.mockRejectedValueOnce(
+        new Error("Database connection timeout")
+      );
 
       const { req, res } = createMocks({
         method: "POST",
@@ -299,7 +317,9 @@ describe("Ingest Workflow E2E", () => {
       await ingestHandler(req, res);
 
       expect(res._getStatusCode()).toBe(500);
-      expect(JSON.parse(res._getData())).toEqual({ error: "Ingestion pipeline failed" });
+      expect(JSON.parse(res._getData())).toEqual({
+        error: "Ingestion pipeline failed",
+      });
 
       // All steps before ingestion succeeded
       expect(mockAuth).toHaveBeenCalled();
@@ -408,7 +428,10 @@ describe("Ingest Workflow E2E", () => {
     });
 
     it("maintains consistency across concurrent requests", async () => {
-      const requests = Array.from({ length: 5 }, (_, i) => {
+      const requests: Array<{
+        req: NextApiRequest;
+        res: MockResponse<NextApiResponse>;
+      }> = Array.from({ length: 5 }, (_, i) => {
         mockAuth.mockResolvedValueOnce({
           userId: `user_${i}`,
           orgId: "org_concurrent",
@@ -424,7 +447,7 @@ describe("Ingest Workflow E2E", () => {
 
         mockLogAudit.mockResolvedValueOnce(undefined);
 
-        return createMocks({
+        return createMocks<NextApiRequest, NextApiResponse>({
           method: "POST",
           body: { uploadId: `upload_concurrent_${i}` },
         });

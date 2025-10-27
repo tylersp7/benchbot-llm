@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import path from "path";
 
 /**
  * E2E Tests: Upload Flow
@@ -37,9 +36,7 @@ test.describe("CSV Upload Flow", () => {
               conversions: 25,
             },
             forecasting: {
-              predictions: [
-                { metric: "leads", value: 120, confidence: 0.85 },
-              ],
+              predictions: [{ metric: "leads", value: 120, confidence: 0.85 }],
             },
           },
         }),
@@ -62,27 +59,39 @@ test.describe("CSV Upload Flow", () => {
     });
 
     // Verify file was selected
-    await expect(page.getByText(/test-data\.csv|Selected file/i)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/test-data\.csv|Selected file/i)).toBeVisible({
+      timeout: 5000,
+    });
 
     // Check if organization selector is present (Clerk integration)
-    const orgSelector = page.locator('text=/organization/i').first();
+    const orgSelector = page.locator("text=/organization/i").first();
     if (await orgSelector.isVisible()) {
       // Organization should be pre-selected or allow selection
-      await expect(page.locator('text=/Test Organization|No organization/i')).toBeVisible();
+      await expect(
+        page.locator("text=/Test Organization|No organization/i")
+      ).toBeVisible();
     }
 
     // Click upload button
-    const uploadButton = page.getByRole("button", { name: /Upload|Generate|Analyze/i });
+    const uploadButton = page.getByRole("button", {
+      name: /Upload|Generate|Analyze/i,
+    });
     await expect(uploadButton).toBeVisible();
     await uploadButton.click();
 
     // Wait for upload to complete
-    await expect(page.getByText(/Success|Report generated|Analysis complete/i)).toBeVisible({
+    await expect(
+      page.getByText(/Success|Report generated|Analysis complete/i)
+    ).toBeVisible({
       timeout: 30000,
     });
 
     // Verify results are displayed
-    await expect(page.locator('[data-testid="report-results"], .report-container, #results')).toBeVisible({
+    await expect(
+      page.locator(
+        '[data-testid="report-results"], .report-container, #results'
+      )
+    ).toBeVisible({
       timeout: 10000,
     });
   });
@@ -114,16 +123,22 @@ test.describe("CSV Upload Flow", () => {
     });
 
     // Click upload
-    const uploadButton = page.getByRole("button", { name: /Upload|Generate|Analyze/i });
+    const uploadButton = page.getByRole("button", {
+      name: /Upload|Generate|Analyze/i,
+    });
     await uploadButton.click();
 
     // Verify error message is displayed
-    await expect(page.getByText(/Invalid CSV|Missing required columns|Error/i)).toBeVisible({
+    await expect(
+      page.getByText(/Invalid CSV|Missing required columns|Error/i)
+    ).toBeVisible({
       timeout: 10000,
     });
 
     // Verify no results are shown
-    await expect(page.locator('[data-testid="report-results"]')).not.toBeVisible();
+    await expect(
+      page.locator('[data-testid="report-results"]')
+    ).not.toBeVisible();
   });
 
   test("Upload fails with missing or extra columns", async ({ page }) => {
@@ -153,11 +168,15 @@ test.describe("CSV Upload Flow", () => {
     });
 
     // Click upload
-    const uploadButton = page.getByRole("button", { name: /Upload|Generate|Analyze/i });
+    const uploadButton = page.getByRole("button", {
+      name: /Upload|Generate|Analyze/i,
+    });
     await uploadButton.click();
 
     // Verify error message is displayed
-    await expect(page.getByText(/Invalid CSV|Missing required columns|Error/i)).toBeVisible({
+    await expect(
+      page.getByText(/Invalid CSV|Missing required columns|Error/i)
+    ).toBeVisible({
       timeout: 10000,
     });
   });
@@ -189,11 +208,15 @@ test.describe("CSV Upload Flow", () => {
     });
 
     // Click upload
-    const uploadButton = page.getByRole("button", { name: /Upload|Generate|Analyze/i });
+    const uploadButton = page.getByRole("button", {
+      name: /Upload|Generate|Analyze/i,
+    });
     await uploadButton.click();
 
     // Verify error message is displayed
-    await expect(page.getByText(/Invalid data type|Spend column must be a number|Error/i)).toBeVisible({
+    await expect(
+      page.getByText(/Invalid data type|Spend column must be a number|Error/i)
+    ).toBeVisible({
       timeout: 10000,
     });
   });
@@ -213,10 +236,14 @@ test.describe("CSV Upload Flow", () => {
     });
 
     // Upload button should be disabled if no organization selected
-    const uploadButton = page.getByRole("button", { name: /Upload|Generate|Analyze/i });
+    const uploadButton = page.getByRole("button", {
+      name: /Upload|Generate|Analyze/i,
+    });
 
     // Check if organization is required
-    const noOrgWarning = page.getByText(/select an organization|organization required/i);
+    const noOrgWarning = page.getByText(
+      /select an organization|organization required/i
+    );
     if (await noOrgWarning.isVisible()) {
       // Verify button is disabled
       await expect(uploadButton).toBeDisabled();
@@ -242,12 +269,14 @@ test.describe("CSV Upload Flow", () => {
 2025-01-01,Drag Test,200,10000,500,20,5`;
 
     // Find drag-drop zone
-    const dropZone = page.locator('[data-testid="file-drop-zone"], .drop-zone, .file-upload-area').first();
+    const dropZone = page
+      .locator('[data-testid="file-drop-zone"], .drop-zone, .file-upload-area')
+      .first();
 
     // If drop zone exists, simulate drag and drop
     if (await dropZone.isVisible()) {
       // Create DataTransfer with file
-      const dataTransfer = await page.evaluateHandle((content) => {
+      const dataTransfer = await page.evaluateHandle(content => {
         const dt = new DataTransfer();
         const file = new File([content], "drag-drop.csv", { type: "text/csv" });
         dt.items.add(file);
@@ -258,7 +287,9 @@ test.describe("CSV Upload Flow", () => {
       await dropZone.dispatchEvent("drop", { dataTransfer });
 
       // Verify file was added
-      await expect(page.getByText(/drag-drop\.csv|File added/i)).toBeVisible({ timeout: 5000 });
+      await expect(page.getByText(/drag-drop\.csv|File added/i)).toBeVisible({
+        timeout: 5000,
+      });
     }
   });
 
@@ -288,15 +319,21 @@ test.describe("CSV Upload Flow", () => {
       buffer: Buffer.from(csvContent),
     });
 
-    const uploadButton = page.getByRole("button", { name: /Upload|Generate|Analyze/i });
+    const uploadButton = page.getByRole("button", {
+      name: /Upload|Generate|Analyze/i,
+    });
     await uploadButton.click();
 
     // Verify progress/loading indicator appears
     await expect(
-      page.locator('[data-testid="upload-progress"], .loading, .spinner, button:has-text("Processing")')
+      page.locator(
+        '[data-testid="upload-progress"], .loading, .spinner, button:has-text("Processing")'
+      )
     ).toBeVisible({ timeout: 1000 });
 
     // Wait for completion
-    await expect(page.getByText(/Success|complete/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Success|complete/i)).toBeVisible({
+      timeout: 10000,
+    });
   });
 });

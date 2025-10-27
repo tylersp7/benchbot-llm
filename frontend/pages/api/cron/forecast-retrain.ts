@@ -20,6 +20,7 @@ import {
   type AugmentationPolicy,
 } from "@/lib/server/forecast-retraining";
 import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
 export interface ForecastRetrainResponse {
   success: boolean;
@@ -36,6 +37,9 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ForecastRetrainResponse | { error: string }>
 ) {
+  const logger = createLogger();
+  logger.setContext("route", "api/cron/forecast-retrain");
+
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -46,26 +50,37 @@ export default async function handler(
     validateCronRequest(req);
   } catch (error) {
     const err = error as { status?: number; message?: string };
-    return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
 
   const startTime = Date.now();
 
   try {
     // Parse request body for trigger type and augmentation policy
-    const { trigger = "scheduled_daily", augment_policy = "none", org_id } = req.body as {
+    const {
+      trigger = "scheduled_daily",
+      augment_policy = "none",
+      org_id,
+    } = req.body as {
       trigger?: RetrainingTrigger;
       augment_policy?: AugmentationPolicy;
       org_id?: string; // Optional: retrain specific org only
     };
 
-    console.log(`[BenchBot] Starting forecast retraining: trigger=${trigger}, augment=${augment_policy}`);
+    logger.info("Starting forecast retraining", {
+      context: { trigger, augmentPolicy: augment_policy },
+      tags: ["cron", "forecast-retrain", "start"],
+    });
 
     // Fetch all active orgs (or specific org if provided)
     const activeOrgs = await getActiveOrgs(org_id);
 
     if (activeOrgs.length === 0) {
-      console.log("[BenchBot] No active organizations found for retraining");
+      logger.info("No active organizations found for retraining", {
+        tags: ["cron", "forecast-retrain", "noop"],
+      });
       return res.status(200).json({
         success: true,
         trigger,
@@ -86,36 +101,66 @@ export default async function handler(
     // Retrain all active series for each org
     for (const orgId of activeOrgs) {
       try {
-        console.log(`[BenchBot] Retraining series for org: ${orgId}`);
+        logger.info("Retraining series for organization", {
+          context: { orgId },
+          tags: ["cron", "forecast-retrain", "org-start"],
+        });
 
-        const results = await retrainAllActiveSeries(orgId, trigger, augment_policy);
+        const results = await retrainAllActiveSeries(
+          orgId,
+          trigger,
+          augment_policy
+        );
 
         totalSeriesRetrained += results.length;
 
         // Count improvements (positive improvement_percent)
-        const improvements = results.filter((r) => r.improvement_percent > 0);
+        const improvements = results.filter(r => r.improvement_percent > 0);
         totalImprovements += improvements.length;
 
         // Sum MAE improvements
-        sumMaeImprovement += results.reduce((sum, r) => sum + r.improvement_percent, 0);
-
-        console.log(
-          `[BenchBot] Retrained ${results.length} series for ${orgId}: ${improvements.length} improved`
+        sumMaeImprovement += results.reduce(
+          (sum, r) => sum + r.improvement_percent,
+          0
         );
+
+        logger.info("Organization retraining completed", {
+          context: {
+            orgId,
+            seriesRetrained: results.length,
+            improvements: improvements.length,
+          },
+          tags: ["cron", "forecast-retrain", "org-complete"],
+        });
       } catch (error) {
         const errorMsg = `Failed to retrain org ${orgId}: ${error instanceof Error ? error.message : String(error)}`;
-        console.error(`[BenchBot] ${errorMsg}`);
+        logger.error(
+          "Organization retraining failed",
+          error instanceof Error ? error : undefined,
+          {
+            context: { orgId },
+            tags: ["cron", "forecast-retrain", "error"],
+          }
+        );
         errors.push(errorMsg);
       }
     }
 
-    const averageMaeImprovement = totalSeriesRetrained > 0 ? sumMaeImprovement / totalSeriesRetrained : 0;
+    const averageMaeImprovement =
+      totalSeriesRetrained > 0 ? sumMaeImprovement / totalSeriesRetrained : 0;
 
     const duration = Date.now() - startTime;
 
-    console.log(
-      `[BenchBot] Forecast retraining completed: ${totalSeriesRetrained} series, ${totalImprovements} improved, avg improvement: ${averageMaeImprovement.toFixed(2)}%`
-    );
+    logger.info("Forecast retraining completed", {
+      context: {
+        seriesRetrained: totalSeriesRetrained,
+        improvements: totalImprovements,
+        averageMaeImprovement,
+        durationMs: duration,
+        orgsProcessed: activeOrgs.length,
+      },
+      tags: ["cron", "forecast-retrain", "complete"],
+    });
 
     return res.status(200).json({
       success: true,
@@ -128,9 +173,16 @@ export default async function handler(
       duration_ms: duration,
     });
   } catch (error) {
-    console.error("[BenchBot] Forecast retraining error:", error);
+    logger.error(
+      "Forecast retraining cron failed",
+      error instanceof Error ? error : undefined,
+      {
+        tags: ["cron", "forecast-retrain", "fatal"],
+      }
+    );
     return res.status(500).json({
-      error: error instanceof Error ? error.message : "Failed to retrain forecasts",
+      error:
+        error instanceof Error ? error.message : "Failed to retrain forecasts",
     });
   }
 }
@@ -139,7 +191,7 @@ export default async function handler(
  * Fetch all active organizations (organizations with recent data)
  */
 async function getActiveOrgs(orgId?: string): Promise<string[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     if (orgId) {
       // Return specific org if provided
       return [orgId];
@@ -153,6 +205,6 @@ async function getActiveOrgs(orgId?: string): Promise<string[]> {
        ORDER BY org_id`
     );
 
-    return result.rows.map((row) => row.org_id);
+    return result.rows.map(row => row.org_id);
   });
 }

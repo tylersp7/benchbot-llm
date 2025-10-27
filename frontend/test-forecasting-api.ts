@@ -50,17 +50,13 @@ async function testForecastingAPI(): Promise<void> {
 
     if (!response.ok) {
       const errorBody = await response.text();
-      logger.error(
-        "Forecasting API responded with an error",
-        undefined,
-        {
-          context: {
-            status: response.status,
-            statusText: response.statusText,
-            body: errorBody.slice(0, 1000),
-          },
-        }
-      );
+      logger.error("Forecasting API responded with an error", undefined, {
+        context: {
+          status: response.status,
+          statusText: response.statusText,
+          body: errorBody.slice(0, 1000),
+        },
+      });
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
 
@@ -86,28 +82,28 @@ async function testForecastingAPI(): Promise<void> {
         },
       });
 
-      if (forecasting.trend_projections.length > 0) {
-        const sample = forecasting.trend_projections[0];
+      const trendSample = forecasting.trend_projections?.[0];
+      if (trendSample) {
         logger.info("📈 Sample trend projection", {
           context: {
-            metric: sample.metric_name,
-            period: sample.period,
-            trend: sample.trend_direction,
-            confidence: sample.confidence,
-            growthRate: sample.growth_rate,
+            metric: trendSample.metric_name,
+            period: trendSample.period,
+            trend: trendSample.trend_direction,
+            confidence: trendSample.confidence,
+            growthRate: trendSample.growth_rate,
           },
         });
       }
 
-      if (forecasting.industry_benchmarks.length > 0) {
-        const sample = forecasting.industry_benchmarks[0];
+      const benchmarkSample = forecasting.industry_benchmarks?.[0];
+      if (benchmarkSample) {
         logger.info("📊 Sample industry benchmark", {
           context: {
-            metric: sample.metric_name,
-            industry: sample.industry,
-            assessment: sample.performance_assessment,
-            percentile: sample.percentile,
-            currentValue: sample.current_value,
+            metric: benchmarkSample.metric_name,
+            industry: benchmarkSample.industry,
+            assessment: benchmarkSample.performance_assessment,
+            percentile: benchmarkSample.percentile,
+            currentValue: benchmarkSample.current_value,
           },
         });
       }
@@ -126,8 +122,7 @@ async function testForecastingAPI(): Promise<void> {
       error instanceof Error ? error : undefined,
       {
         context: {
-          error:
-            error instanceof Error ? error.message : JSON.stringify(error),
+          error: error instanceof Error ? error.message : JSON.stringify(error),
         },
       }
     );

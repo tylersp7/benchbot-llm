@@ -1,9 +1,22 @@
 // TEMP FIX: Disabled server-only causing Vercel runtime errors
 // import 'server-only';
-import { getAuth, clerkClient } from '@clerk/nextjs/server';
-import type { NextApiRequest } from 'next';
-import { logAudit } from './authz';
-import { Role, AuthContext, ROLE_HIERARCHY, PERMISSIONS, AuditAction, AuditLogEntry } from '../shared/types'; // Import from shared types
+import { getAuth, clerkClient } from "@clerk/nextjs/server";
+import type { NextApiRequest } from "next";
+import { logAudit } from "./authz";
+import { createLogger } from "../logger";
+import {
+  Role,
+  AuthContext,
+  ROLE_HIERARCHY,
+  PERMISSIONS,
+  AuditLogEntry,
+} from "../shared/types"; // Import from shared types
+
+const createAuthLogger = () => {
+  const logger = createLogger();
+  logger.setContext("module", "server/auth");
+  return logger;
+};
 
 // ============================================================================
 // CORE AUTH FUNCTIONS
@@ -19,7 +32,9 @@ import { Role, AuthContext, ROLE_HIERARCHY, PERMISSIONS, AuditAction, AuditLogEn
  * @param req NextApiRequest (required for Pages Router)
  * @returns AuthContext or null if not authenticated
  */
-export async function getAuthContext(req: NextApiRequest): Promise<AuthContext | null> {
+export async function getAuthContext(
+  req: NextApiRequest
+): Promise<AuthContext | null> {
   try {
     const { userId, orgId } = getAuth(req);
 
@@ -29,13 +44,13 @@ export async function getAuthContext(req: NextApiRequest): Promise<AuthContext |
 
     // Org is optional in some flows (user profile, org selection)
     if (!orgId) {
-      return { userId, orgId: '' };
+      return { userId, orgId: "" };
     }
 
     // Fetch org details from Clerk (clerkClient is a function in Clerk v5)
     const client = await clerkClient();
     const org = await client.organizations.getOrganization({
-      organizationId: orgId
+      organizationId: orgId,
     });
 
     return {
@@ -61,25 +76,30 @@ export async function getAuthContext(req: NextApiRequest): Promise<AuthContext |
  * @throws Response with 403 if no active org
  * @returns AuthContext
  */
-export async function requireAuthOrg(req: NextApiRequest): Promise<AuthContext> {
+export async function requireAuthOrg(
+  req: NextApiRequest
+): Promise<AuthContext> {
   const { userId, orgId } = getAuth(req);
 
-  //-- ADDED FOR DEBUGGING --//
-  console.log('[auth] requireAuthOrg: getAuth() result', { userId, orgId });
-  //-- END ADDED FOR DEBUGGING --//
+  const logger = createAuthLogger();
+  logger.debug("requireAuthOrg context", {
+    context: { userId, orgId },
+    tags: ["auth", "requireAuthOrg"],
+  });
 
   if (!userId) {
     throw {
       status: 401,
-      message: 'Unauthorized - Please sign in to access this resource'
+      message: "Unauthorized - Please sign in to access this resource",
     };
   }
 
   if (!orgId) {
     throw {
       status: 403,
-      message: 'Organization required - Please create or select an organization to continue',
-      code: 'NO_ORGANIZATION'
+      message:
+        "Organization required - Please create or select an organization to continue",
+      code: "NO_ORGANIZATION",
     };
   }
 
@@ -87,7 +107,7 @@ export async function requireAuthOrg(req: NextApiRequest): Promise<AuthContext> 
     // Fetch org details (clerkClient is a function in Clerk v5)
     const client = await clerkClient();
     const org = await client.organizations.getOrganization({
-      organizationId: orgId
+      organizationId: orgId,
     });
 
     return {
@@ -97,7 +117,7 @@ export async function requireAuthOrg(req: NextApiRequest): Promise<AuthContext> 
       orgName: org.name,
     };
   } catch {
-    throw new Response('Failed to verify organization', { status: 500 });
+    throw new Response("Failed to verify organization", { status: 500 });
   }
 }
 
@@ -115,6 +135,7 @@ export async function requireAuthOrg(req: NextApiRequest): Promise<AuthContext> 
  * @returns User's role in the organization
  */
 export async function getAppRole(orgId: string, userId: string): Promise<Role> {
+  const logger = createAuthLogger();
   try {
     // Get user's membership in the org from Clerk (clerkClient is a function in Clerk v5)
     const client = await clerkClient();
@@ -123,26 +144,32 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
     // Returns { data: OrganizationMembership[], totalCount: number }
     const response = await client.organizations.getOrganizationMembershipList({
       organizationId: orgId,
-      userId: [userId],  // userId parameter accepts an array
+      userId: [userId], // userId parameter accepts an array
     });
 
     // Check if user has membership in this org
     if (!response.data || response.data.length === 0) {
-      console.error('[ERROR] getAppRole: User not a member of org', { userId, orgId });
-      return 'CLIENT';  // No membership = most restrictive role
+      logger.error("User not a member of organization", undefined, {
+        context: { userId, orgId },
+        tags: ["auth", "getAppRole", "membership-missing"],
+      });
+      return "CLIENT"; // No membership = most restrictive role
     }
 
-    const membership = response.data[0];  // Get first (and should be only) membership
+    const membership = response.data[0]; // Get first (and should be only) membership
 
     // DEBUG: Log the full membership object to see what Clerk returns
-    console.log('[DEBUG] getAppRole membership:', JSON.stringify({
-      userId,
-      orgId,
-      role: membership.role,
-      permissions: membership.permissions,
-      publicMetadata: membership.publicMetadata,
-      createdAt: membership.createdAt,
-    }, null, 2));
+    logger.debug("Clerk membership fetched", {
+      context: {
+        userId,
+        orgId,
+        role: membership.role,
+        permissions: membership.permissions,
+        publicMetadata: membership.publicMetadata,
+        createdAt: membership.createdAt,
+      },
+      tags: ["auth", "getAppRole", "membership"],
+    });
 
     // Map Clerk roles to app roles
     // Clerk standard roles: 'admin' (creator), 'basic_member' (invited users)
@@ -150,19 +177,28 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
 
     // Map based on actual Clerk role strings
     // Note: The org creator gets 'admin' role by default in Clerk
-    if (clerkRole === 'admin') return 'OWNER';  // Org creator/admin should be OWNER
-    if (clerkRole === 'org:admin') return 'OWNER';  // Also check prefixed version
-    if (clerkRole === 'basic_member') return 'ANALYST';  // Members can analyze data
-    if (clerkRole === 'org:member') return 'ANALYST';  // Also check prefixed version
+    if (clerkRole === "admin") return "OWNER"; // Org creator/admin should be OWNER
+    if (clerkRole === "org:admin") return "OWNER"; // Also check prefixed version
+    if (clerkRole === "basic_member") return "ANALYST"; // Members can analyze data
+    if (clerkRole === "org:member") return "ANALYST"; // Also check prefixed version
 
     // Default to VIEWER for unknown roles
-    console.log(`[WARN] Unknown Clerk role: ${clerkRole}, defaulting to VIEWER`);
-    return 'VIEWER';
+    logger.warn("Unknown Clerk role", {
+      context: { clerkRole, userId, orgId },
+      tags: ["auth", "getAppRole", "unknown-role"],
+    });
+    return "VIEWER";
   } catch (error) {
-    // Log the error for debugging
-    console.error('[ERROR] getAppRole failed:', error);
+    logger.error(
+      "Failed to determine application role",
+      error instanceof Error ? error : undefined,
+      {
+        context: { userId, orgId },
+        tags: ["auth", "getAppRole", "error"],
+      }
+    );
     // Default to most restrictive role
-    return 'CLIENT';
+    return "CLIENT";
   }
 }
 
@@ -178,19 +214,21 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
  * @throws Response with 401/403 if unauthorized
  * @returns AuthContext with role
  */
-export async function requireRole(req: NextApiRequest, minRoles: Role[] = ['VIEWER']): Promise<AuthContext> {
+export async function requireRole(
+  req: NextApiRequest,
+  minRoles: Role[] = ["VIEWER"]
+): Promise<AuthContext> {
   const ctx = await requireAuthOrg(req);
   const role = await getAppRole(ctx.orgId, ctx.userId);
   ctx.role = role;
 
   // Check if user's role is in allowed roles
-  const isAuthorized = minRoles.includes(role) ||
-    hasPermission(role, minRoles);
+  const isAuthorized = minRoles.includes(role) || hasPermission(role, minRoles);
 
   if (!isAuthorized) {
     throw {
       status: 403,
-      message: `Forbidden - Required role: ${minRoles.join(' or ')}, you have: ${role}`
+      message: `Forbidden - Required role: ${minRoles.join(" or ")}, you have: ${role}`,
     };
   }
 
@@ -210,7 +248,9 @@ export async function requireRole(req: NextApiRequest, minRoles: Role[] = ['VIEW
  */
 export function hasPermission(userRole: Role, allowedRoles: Role[]): boolean {
   const userLevel = ROLE_HIERARCHY.indexOf(userRole);
-  const minLevel = Math.min(...allowedRoles.map(r => ROLE_HIERARCHY.indexOf(r)));
+  const minLevel = Math.min(
+    ...allowedRoles.map(r => ROLE_HIERARCHY.indexOf(r))
+  );
   return userLevel >= minLevel;
 }
 
@@ -227,10 +267,9 @@ export function hasPermission(userRole: Role, allowedRoles: Role[]): boolean {
  */
 export function requireSameOrg(resourceOrgId: string, authOrgId: string): void {
   if (resourceOrgId !== authOrgId) {
-    throw new Response(
-      'Forbidden - Cross-organization access denied',
-      { status: 403 }
-    );
+    throw new Response("Forbidden - Cross-organization access denied", {
+      status: 403,
+    });
   }
 }
 
@@ -251,14 +290,14 @@ export function requireSameOrg(resourceOrgId: string, authOrgId: string): void {
  */
 export async function authenticateApiRequest(
   req: NextApiRequest,
-  minRoles: Role[] = ['VIEWER']
+  minRoles: Role[] = ["VIEWER"]
 ): Promise<AuthContext> {
   try {
     return await requireRole(req, minRoles);
   } catch (error) {
     const err = error as { status?: number; message?: string };
     const status = err.status ?? 500;
-    const message = err.message ?? 'Authentication failed';
+    const message = err.message ?? "Authentication failed";
     throw { status, message };
   }
 }
@@ -279,17 +318,17 @@ export function validateOrgScopedRequest(
   authContext: AuthContext
 ): void {
   if (!payload) {
-    throw { status: 400, message: 'Missing request payload' };
+    throw { status: 400, message: "Missing request payload" };
   }
 
   // If payload includes orgId, it must match auth context
   if (payload.orgId && payload.orgId !== authContext.orgId) {
-    throw { status: 403, message: 'Cross-organization access denied' };
+    throw { status: 403, message: "Cross-organization access denied" };
   }
 
   // If payload includes report with orgId, validate it
   if (payload.report?.orgId && payload.report.orgId !== authContext.orgId) {
-    throw { status: 403, message: 'Cross-organization access denied' };
+    throw { status: 403, message: "Cross-organization access denied" };
   }
 }
 
@@ -312,35 +351,35 @@ export function can(role: Role, action: keyof typeof PERMISSIONS): boolean {
  * Check if user can view reports
  */
 export function canView(role: Role): boolean {
-  return can(role, 'canView');
+  return can(role, "canView");
 }
 
 /**
  * Check if user can download reports
  */
 export function canDownload(role: Role): boolean {
-  return can(role, 'canDownload');
+  return can(role, "canDownload");
 }
 
 /**
  * Check if user can create/run reports
  */
 export function canCreate(role: Role): boolean {
-  return can(role, 'canCreate');
+  return can(role, "canCreate");
 }
 
 /**
  * Check if user can manage organization members
  */
 export function canManageMembers(role: Role): boolean {
-  return can(role, 'canManageMembers');
+  return can(role, "canManageMembers");
 }
 
 /**
  * Check if user can configure organization settings
  */
 export function canConfigure(role: Role): boolean {
-  return can(role, 'canConfigure');
+  return can(role, "canConfigure");
 }
 
 // ============================================================================
@@ -364,7 +403,8 @@ export async function audit(entry: AuditLogEntry): Promise<void> {
     timestamp: entry.timestamp.toISOString(),
   };
 
-  await logAudit({ // This will need to be updated to point to the new authz location
+  await logAudit({
+    // This will need to be updated to point to the new authz location
     orgId: entry.orgId,
     userId: entry.userId,
     action: entry.action,
@@ -373,9 +413,12 @@ export async function audit(entry: AuditLogEntry): Promise<void> {
     meta: entry.metadata,
   });
 
-  if (process.env.NODE_ENV !== 'production') {
-    // eslint-disable-next-line no-console
-    console.info('[AUDIT]', JSON.stringify(payload));
+  if (process.env.NODE_ENV !== "production") {
+    const logger = createAuthLogger();
+    logger.info("Audit event", {
+      context: payload,
+      tags: ["auth", "audit"],
+    });
   }
 }
 
@@ -385,13 +428,13 @@ export async function audit(entry: AuditLogEntry): Promise<void> {
 export async function auditReportDownload(
   ctx: AuthContext,
   reportId: string,
-  format: 'pdf' | 'xlsx' | 'csv'
+  format: "pdf" | "xlsx" | "csv"
 ): Promise<void> {
   await audit({
     orgId: ctx.orgId,
     userId: ctx.userId,
-    action: 'report.download',
-    targetType: 'report',
+    action: "report.download",
+    targetType: "report",
     targetId: reportId,
     metadata: { format },
     timestamp: new Date(),
@@ -408,8 +451,8 @@ export async function auditReportGeneration(
   await audit({
     orgId: ctx.orgId,
     userId: ctx.userId,
-    action: 'report.generate',
-    targetType: 'report',
+    action: "report.generate",
+    targetType: "report",
     metadata: {
       clientSlug: reportData.clientSlug,
       weekEnd: reportData.currentWeekEnd,
@@ -424,7 +467,7 @@ export async function auditReportGeneration(
  * REASONING: Model management is admin-only functionality
  */
 export function canManageModels(role: Role): boolean {
-  return ['OWNER', 'ADMIN'].includes(role);
+  return ["OWNER", "ADMIN"].includes(role);
 }
 
 /**
@@ -433,5 +476,5 @@ export function canManageModels(role: Role): boolean {
  * REASONING: Analysts and above can view model information for forecasting insights
  */
 export function canViewModels(role: Role): boolean {
-  return ['OWNER', 'ADMIN', 'ANALYST'].includes(role);
+  return ["OWNER", "ADMIN", "ANALYST"].includes(role);
 }

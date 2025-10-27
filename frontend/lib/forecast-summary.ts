@@ -44,15 +44,21 @@ const formatGrowthReason = (
   }
 };
 
-const formatSeasonality = (diagnostics?: Record<string, unknown>): string => {
+const formatSeasonality = (
+  diagnostics?: TrendProjection["diagnostics"]
+): string => {
   if (!diagnostics) return "No material seasonal pattern detected.";
 
-  const adjustment =
+  const directAdjustment =
     typeof diagnostics.seasonalAdjustment === "number"
       ? diagnostics.seasonalAdjustment
-      : typeof (diagnostics as any)?.transferLearning?.seasonalAdjustment === "number"
-      ? (diagnostics as any).transferLearning.seasonalAdjustment
       : null;
+  const transferAdjustment =
+    typeof diagnostics.transferLearning?.seasonalAdjustment === "number"
+      ? diagnostics.transferLearning.seasonalAdjustment
+      : null;
+
+  const adjustment = directAdjustment ?? transferAdjustment;
 
   if (adjustment && Math.abs(adjustment) > 0.01) {
     const pct = (adjustment * 100).toFixed(1);
@@ -66,11 +72,11 @@ const formatSeasonality = (diagnostics?: Record<string, unknown>): string => {
 
 const describeModel = (projection: TrendProjection): string => {
   const foundation = projection.diagnostics?.foundationModel;
-  if (foundation && typeof foundation.provider === "string") {
+  if (foundation?.provider) {
     return `foundation:${foundation.provider}`;
   }
 
-  const transfer = (projection.diagnostics as any)?.transferLearning;
+  const transfer = projection.diagnostics?.transferLearning;
   if (transfer) {
     const global = transfer.globalContribution ?? 0;
     const local = transfer.localContribution ?? 0;
@@ -82,20 +88,26 @@ const describeModel = (projection: TrendProjection): string => {
 
 const buildReason = (projection: TrendProjection): string => {
   const pieces: string[] = [];
-  pieces.push(formatGrowthReason(projection.trend_direction, projection.growth_rate ?? 0));
+  pieces.push(
+    formatGrowthReason(projection.trend_direction, projection.growth_rate ?? 0)
+  );
 
   const foundation = projection.diagnostics?.foundationModel;
-  if (foundation && typeof foundation.provider === "string") {
+  if (foundation?.provider) {
     const provider = foundation.provider;
-    const version = foundation.modelVersion ? ` (v${foundation.modelVersion})` : "";
+    const version = foundation.modelVersion
+      ? ` (v${foundation.modelVersion})`
+      : "";
     pieces.push(`Forecast generated via ${provider}${version}.`);
   }
 
-  const transfer = (projection.diagnostics as any)?.transferLearning;
+  const transfer = projection.diagnostics?.transferLearning;
   if (transfer && typeof transfer.globalContribution === "number") {
     const globalPct = Math.round(transfer.globalContribution * 100);
     const localPct = Math.round((transfer.localContribution ?? 0) * 100);
-    pieces.push(`Blend includes ${globalPct}% global signal and ${localPct}% local signal.`);
+    pieces.push(
+      `Blend includes ${globalPct}% global signal and ${localPct}% local signal.`
+    );
   }
 
   return pieces.join(" ");
@@ -108,9 +120,12 @@ export const buildForecastSummaries = (
     const quantiles = projection.quantiles;
     const confidenceInterval: ForecastConfidenceInterval | null = quantiles
       ? {
-          lower: getLatestValue(quantiles.p10) ?? getLatestValue(quantiles.p50) ?? 0,
-          median: getLatestValue(quantiles.p50) ?? getLatestValue(quantiles.p90) ?? 0,
-          upper: getLatestValue(quantiles.p90) ?? getLatestValue(quantiles.p50) ?? 0,
+          lower:
+            getLatestValue(quantiles.p10) ?? getLatestValue(quantiles.p50) ?? 0,
+          median:
+            getLatestValue(quantiles.p50) ?? getLatestValue(quantiles.p90) ?? 0,
+          upper:
+            getLatestValue(quantiles.p90) ?? getLatestValue(quantiles.p50) ?? 0,
         }
       : null;
 

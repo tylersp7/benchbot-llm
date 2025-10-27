@@ -30,14 +30,16 @@ interface ZeroLeadGuidanceProps {
 
 const VARIANT_STYLES = {
   gathering: {
-    container: "bg-gradient-to-br from-amber-50 to-amber-100 border-amber-500 text-amber-950",
+    container:
+      "bg-gradient-to-br from-amber-50 to-amber-100 border-amber-500 text-amber-950",
     badge: "bg-amber-300 text-amber-950 ring-1 ring-amber-400",
     icon: "🚦",
     labelText: "text-amber-900",
     actionBox: "bg-white/80 border border-amber-200 shadow-sm",
   },
   limited: {
-    container: "bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-500 text-yellow-950",
+    container:
+      "bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-500 text-yellow-950",
     badge: "bg-yellow-300 text-yellow-950 ring-1 ring-yellow-400",
     icon: "⏳",
     labelText: "text-yellow-900",
@@ -53,23 +55,27 @@ export default function ZeroLeadGuidance({
 
   return (
     <section
-      className={`rounded-lg border-l-4 p-5 md:p-6 shadow-md hover:shadow-lg transition-all duration-200 ${styles.container} ${
+      className={`rounded-lg border-l-4 p-5 shadow-md transition-all duration-200 hover:shadow-lg md:p-6 ${styles.container} ${
         className ?? ""
       }`}
       aria-label="Zero-lead guidance callout"
       role="region"
       aria-live="polite"
     >
-      <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div className="flex items-start gap-3 flex-1">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-1 items-start gap-3">
           <span
-            className="text-2xl md:text-3xl flex-shrink-0"
+            className="flex-shrink-0 text-2xl md:text-3xl"
             role="img"
-            aria-label={guidance.variant === "gathering" ? "Traffic light icon" : "Hourglass icon"}
+            aria-label={
+              guidance.variant === "gathering"
+                ? "Traffic light icon"
+                : "Hourglass icon"
+            }
           >
             {styles.icon}
           </span>
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             <p
               className={`text-xs font-bold uppercase tracking-wider ${styles.labelText}`}
               id="zero-lead-label"
@@ -77,7 +83,7 @@ export default function ZeroLeadGuidance({
               Data Readiness Support
             </p>
             <h3
-              className="mt-1 text-lg md:text-xl font-bold leading-tight"
+              className="mt-1 text-lg font-bold leading-tight md:text-xl"
               id="zero-lead-headline"
             >
               {guidance.headline}
@@ -85,7 +91,7 @@ export default function ZeroLeadGuidance({
           </div>
         </div>
         <span
-          className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap self-start ${styles.badge}`}
+          className={`self-start whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold ${styles.badge}`}
           role="status"
           aria-label={`Status: ${guidance.variant === "gathering" ? "Gathering data" : "Limited data"}`}
         >
@@ -97,13 +103,16 @@ export default function ZeroLeadGuidance({
         <div className="mt-5">
           <h4 className="sr-only">Current situation</h4>
           <ul
-            className="space-y-2 text-sm md:text-base leading-relaxed"
+            className="space-y-2 text-sm leading-relaxed md:text-base"
             aria-labelledby="zero-lead-headline"
           >
             {guidance.bullets.map((bullet, index) => (
-              <li key={`zero-lead-bullet-${index}`} className="flex gap-2.5 items-start">
+              <li
+                key={`zero-lead-bullet-${index}`}
+                className="flex items-start gap-2.5"
+              >
                 <span
-                  className="mt-1 text-base leading-none text-amber-700 flex-shrink-0"
+                  className="mt-1 flex-shrink-0 text-base leading-none text-amber-700"
                   aria-hidden="true"
                 >
                   •
@@ -123,7 +132,7 @@ export default function ZeroLeadGuidance({
         >
           <h4
             id="zero-lead-actions-heading"
-            className="font-bold text-base flex items-center gap-2"
+            className="flex items-center gap-2 text-base font-bold"
           >
             <span aria-hidden="true">📋</span>
             <span>Recommended Actions</span>
@@ -132,12 +141,11 @@ export default function ZeroLeadGuidance({
             {guidance.actions.map((action, index) => {
               // ENHANCEMENT: Parse priority indicators from action text
               const isCritical = action.includes("🔴 CRITICAL");
-              const isWarning = action.includes("⚠️");
 
               return (
                 <li
                   key={`zero-lead-action-${index}`}
-                  className={`flex gap-3 items-start leading-relaxed ${
+                  className={`flex items-start gap-3 leading-relaxed ${
                     isCritical ? "font-semibold" : ""
                   }`}
                 >

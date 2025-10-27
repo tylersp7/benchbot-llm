@@ -12,19 +12,23 @@
  * - Graceful fallback when providers unavailable
  */
 
-import type { IFoundationModelProvider, ForecastInput, ForecastOutput, BudgetStatus } from './base';
-import { BudgetExceededError } from './base';
-import { timegptProvider } from './timegpt';
-import { chronosProvider } from './chronos';
-import { devProvider } from './dev';
-import { withPgClient } from '../db';
+import type {
+  IFoundationModelProvider,
+  ForecastInput,
+  ForecastOutput,
+  BudgetStatus,
+} from "./base";
+import { timegptProvider } from "./timegpt";
+import { chronosProvider } from "./chronos";
+import { devProvider } from "./dev";
+import { withPgClient } from "../db";
 
 // ============================================================================
 // Types
 // ============================================================================
 
 export interface ProviderSelectionOptions {
-  preferredProvider?: 'timegpt' | 'chronos' | 'dev' | 'auto';
+  preferredProvider?: "timegpt" | "chronos" | "dev" | "auto";
   maxDataPointsThreshold?: number;
 }
 
@@ -56,9 +60,9 @@ export class FoundationModelProviderManager implements FoundationModelManager {
 
   constructor() {
     this.providers = new Map([
-      ['dev', devProvider],
-      ['timegpt', timegptProvider],
-      ['chronos', chronosProvider],
+      ["dev", devProvider],
+      ["timegpt", timegptProvider],
+      ["chronos", chronosProvider],
     ]);
   }
 
@@ -77,14 +81,14 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     orgId: string,
     options?: ProviderSelectionOptions
   ): Promise<IFoundationModelProvider | null> {
-    const devMode = process.env.FORECAST_DEV_MODE === 'true';
+    const devMode = process.env.FORECAST_DEV_MODE === "true";
     if (devMode) {
-      const dev = this.providers.get('dev');
+      const dev = this.providers.get("dev");
       return dev ?? null;
     }
 
     // Check if foundation models enabled globally
-    const globalEnabled = process.env.FOUNDATION_MODELS_ENABLED === 'true';
+    const globalEnabled = process.env.FOUNDATION_MODELS_ENABLED === "true";
     if (!globalEnabled) {
       return null;
     }
@@ -93,7 +97,8 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     const config = await this.getOrgConfig(orgId);
 
     // Check if data points below threshold
-    const threshold = options?.maxDataPointsThreshold ?? config.maxDataPointsThreshold;
+    const threshold =
+      options?.maxDataPointsThreshold ?? config.maxDataPointsThreshold;
     if (dataPoints >= threshold) {
       return null; // Use transfer learning or traditional methods
     }
@@ -102,7 +107,7 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     const preferred = options?.preferredProvider ?? config.preferredProvider;
 
     // If specific provider requested, try it first
-    if (preferred !== 'auto') {
+    if (preferred !== "auto") {
       const provider = this.providers.get(preferred);
       if (provider && config[`${preferred}Enabled`]) {
         if (await this.canUseProvider(provider, orgId)) {
@@ -114,16 +119,16 @@ export class FoundationModelProviderManager implements FoundationModelManager {
 
     // Auto selection: Try TimeGPT first (if budget available)
     if (config.timegptEnabled) {
-      const timegpt = this.providers.get('timegpt');
-      if (timegpt && await this.canUseProvider(timegpt, orgId)) {
+      const timegpt = this.providers.get("timegpt");
+      if (timegpt && (await this.canUseProvider(timegpt, orgId))) {
         return timegpt;
       }
     }
 
     // Fall back to Chronos (free)
     if (config.chronosEnabled) {
-      const chronos = this.providers.get('chronos');
-      if (chronos && await chronos.isAvailable()) {
+      const chronos = this.providers.get("chronos");
+      if (chronos && (await chronos.isAvailable())) {
         return chronos;
       }
     }
@@ -145,7 +150,7 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     const provider = await this.selectProvider(input.series.length, orgId);
 
     if (!provider) {
-      throw new Error('No foundation model providers available');
+      throw new Error("No foundation model providers available");
     }
 
     // Generate forecast
@@ -157,11 +162,11 @@ export class FoundationModelProviderManager implements FoundationModelManager {
    */
   async getBudgetStatus(
     orgId: string,
-    provider: string = 'all'
+    provider: string = "all"
   ): Promise<BudgetStatus> {
     return withPgClient(async client => {
       const result = await client.query(
-        'SELECT * FROM get_budget_status($1, $2)',
+        "SELECT * FROM get_budget_status($1, $2)",
         [orgId, provider]
       );
 
@@ -199,7 +204,7 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     provider: IFoundationModelProvider,
     orgId: string
   ): Promise<boolean> {
-    if (provider.name === 'dev') {
+    if (provider.name === "dev") {
       return true;
     }
 
@@ -210,14 +215,16 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     }
 
     // For free providers (Chronos), no budget check needed
-    if (provider.name === 'chronos') {
+    if (provider.name === "chronos") {
       return true;
     }
 
     // Check budget for paid providers
     const budget = await this.getBudgetStatus(orgId, provider.name);
     if (budget.isExceeded) {
-      console.warn(`[FoundationModels] Budget exceeded for ${provider.name}: ${orgId}`);
+      console.warn(
+        `[FoundationModels] Budget exceeded for ${provider.name}: ${orgId}`
+      );
       return false;
     }
 
@@ -228,7 +235,7 @@ export class FoundationModelProviderManager implements FoundationModelManager {
    * Get org-specific configuration
    */
   private async getOrgConfig(orgId: string): Promise<{
-    preferredProvider: 'timegpt' | 'chronos' | 'auto';
+    preferredProvider: "timegpt" | "chronos" | "auto";
     timegptEnabled: boolean;
     chronosEnabled: boolean;
     maxDataPointsThreshold: number;
@@ -252,7 +259,7 @@ export class FoundationModelProviderManager implements FoundationModelManager {
       if (result.rows.length === 0) {
         // Return defaults
         return {
-          preferredProvider: 'auto',
+          preferredProvider: "auto",
           timegptEnabled: true,
           chronosEnabled: true,
           maxDataPointsThreshold: 10,
@@ -262,7 +269,7 @@ export class FoundationModelProviderManager implements FoundationModelManager {
       }
 
       const row = result.rows[0] as {
-        preferred_provider: 'timegpt' | 'chronos' | 'auto' | null;
+        preferred_provider: "timegpt" | "chronos" | "auto" | null;
         timegpt_enabled: boolean | null;
         chronos_enabled: boolean | null;
         max_data_points_threshold: number | null;
@@ -271,7 +278,10 @@ export class FoundationModelProviderManager implements FoundationModelManager {
       };
 
       return {
-        preferredProvider: (row.preferred_provider ?? 'auto') as 'timegpt' | 'chronos' | 'auto',
+        preferredProvider: (row.preferred_provider ?? "auto") as
+          | "timegpt"
+          | "chronos"
+          | "auto",
         timegptEnabled: row.timegpt_enabled ?? true,
         chronosEnabled: row.chronos_enabled ?? true,
         maxDataPointsThreshold: row.max_data_points_threshold ?? 10,
@@ -294,7 +304,10 @@ export const foundationModelManager = new FoundationModelProviderManager();
 /**
  * Check if campaign should use foundation models
  */
-export function shouldUseFoundationModels(dataPoints: number, threshold: number = 10): boolean {
+export function shouldUseFoundationModels(
+  dataPoints: number,
+  threshold: number = 10
+): boolean {
   return dataPoints < threshold && dataPoints >= 3;
 }
 
@@ -308,12 +321,15 @@ export async function getUsageStatistics(
 ): Promise<{
   totalCostUsd: number;
   totalCalls: number;
-  byProvider: Record<string, {
-    calls: number;
-    costUsd: number;
-    avgLatencyMs: number;
-    cacheHitRate: number;
-  }>;
+  byProvider: Record<
+    string,
+    {
+      calls: number;
+      costUsd: number;
+      avgLatencyMs: number;
+      cacheHitRate: number;
+    }
+  >;
 }> {
   return withPgClient(async client => {
     const result = await client.query(
@@ -325,13 +341,13 @@ export async function getUsageStatistics(
         SUM(CASE WHEN cache_hit THEN 1 ELSE 0 END)::float / COUNT(*) AS cache_hit_rate
       FROM foundation_model_usage
       WHERE org_id = $1
-        ${startDate ? 'AND created_at >= $2' : ''}
-        ${endDate ? 'AND created_at <= $3' : ''}
+        ${startDate ? "AND created_at >= $2" : ""}
+        ${endDate ? "AND created_at <= $3" : ""}
       GROUP BY provider`,
       [orgId, startDate, endDate].filter(Boolean)
     );
 
-    const byProvider: Record<string, any> = {};
+    const byProvider: Record<string, unknown> = {};
     let totalCostUsd = 0;
     let totalCalls = 0;
 

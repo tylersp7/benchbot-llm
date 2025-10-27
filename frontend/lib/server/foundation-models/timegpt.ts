@@ -18,7 +18,7 @@ import type {
   ForecastInput,
   ForecastOutput,
   FoundationModelProvider,
-} from './base';
+} from "./base";
 import {
   FoundationModelError,
   RateLimitError,
@@ -27,8 +27,8 @@ import {
   formatSeriesForAPI,
   hashSeriesData,
   generateCacheKey,
-} from './base';
-import { withPgClient } from '../db';
+} from "./base";
+import { withPgClient } from "../db";
 
 // ============================================================================
 // Types
@@ -59,15 +59,16 @@ interface TimeGPTConfig {
 // ============================================================================
 
 export class TimeGPTProvider implements IFoundationModelProvider {
-  readonly name: FoundationModelProvider = 'timegpt';
+  readonly name: FoundationModelProvider = "timegpt";
   private config: TimeGPTConfig;
 
   constructor() {
     this.config = {
-      apiKey: process.env.TIMEGPT_API_KEY || '',
-      baseUrl: process.env.TIMEGPT_BASE_URL || 'https://dashboard.nixtla.io/api',
-      timeoutMs: parseInt(process.env.TIMEGPT_TIMEOUT_MS || '30000'),
-      maxRetries: parseInt(process.env.TIMEGPT_MAX_RETRIES || '3'),
+      apiKey: process.env.TIMEGPT_API_KEY || "",
+      baseUrl:
+        process.env.TIMEGPT_BASE_URL || "https://dashboard.nixtla.io/api",
+      timeoutMs: parseInt(process.env.TIMEGPT_TIMEOUT_MS || "30000"),
+      maxRetries: parseInt(process.env.TIMEGPT_MAX_RETRIES || "3"),
     };
   }
 
@@ -89,7 +90,13 @@ export class TimeGPTProvider implements IFoundationModelProvider {
     }
 
     // Check cache first
-    const cacheKey = generateCacheKey(orgId, campaignId, metric, input.horizon, hashSeriesData(input.series));
+    const cacheKey = generateCacheKey(
+      orgId,
+      campaignId,
+      metric,
+      input.horizon,
+      hashSeriesData(input.series)
+    );
 
     const cached = await this.getCachedForecast(cacheKey, orgId);
     if (cached) {
@@ -111,16 +118,16 @@ export class TimeGPTProvider implements IFoundationModelProvider {
       ds: formattedData.ds,
       y: formattedData.y,
       h: input.horizon,
-      freq: input.frequency || 'D',
+      freq: input.frequency || "D",
       level: input.level || [80, 90],
-      model: 'timegpt-1',
+      model: "timegpt-1",
     };
 
     // Make API request with retry logic
     let lastError: Error | null = null;
     for (let attempt = 0; attempt < this.config.maxRetries; attempt++) {
       try {
-        const response = await this.makeApiRequest('/timegpt', payload);
+        const response = await this.makeApiRequest("/timegpt", payload);
         const latencyMs = Date.now() - startTime;
 
         // Parse response
@@ -137,10 +144,7 @@ export class TimeGPTProvider implements IFoundationModelProvider {
         lastError = error as Error;
 
         // Don't retry on non-retryable errors
-        if (
-          error instanceof FoundationModelError &&
-          !error.retryable
-        ) {
+        if (error instanceof FoundationModelError && !error.retryable) {
           throw error;
         }
 
@@ -152,11 +156,14 @@ export class TimeGPTProvider implements IFoundationModelProvider {
       }
     }
 
-    throw lastError || new FoundationModelError(
-      'TimeGPT request failed after retries',
-      this.name,
-      500,
-      false
+    throw (
+      lastError ||
+      new FoundationModelError(
+        "TimeGPT request failed after retries",
+        this.name,
+        500,
+        false
+      )
     );
   }
 
@@ -171,9 +178,9 @@ export class TimeGPTProvider implements IFoundationModelProvider {
     try {
       // Simple ping to validate API key
       const response = await fetch(`${this.config.baseUrl}/validate_token`, {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'Authorization': `Bearer ${this.config.apiKey}`,
+          Authorization: `Bearer ${this.config.apiKey}`,
         },
         signal: AbortSignal.timeout(5000),
       });
@@ -192,7 +199,7 @@ export class TimeGPTProvider implements IFoundationModelProvider {
    * - Estimated: $0.01 - $0.05 per forecast
    * - Actual cost tracked via API response headers
    */
-  async estimateCost(input: ForecastInput): Promise<number> {
+  async estimateCost(_input: ForecastInput): Promise<number> {
     // Conservative estimate: $0.02 per forecast
     return 0.02;
   }
@@ -213,15 +220,15 @@ export class TimeGPTProvider implements IFoundationModelProvider {
    */
   private async makeApiRequest(
     endpoint: string,
-    payload: Record<string, any>
+    payload: Record<string, unknown>
   ): Promise<TimeGPTResponse> {
     const url = `${this.config.baseUrl}${endpoint}`;
 
     const response = await fetch(url, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Authorization': `Bearer ${this.config.apiKey}`,
-        'Content-Type': 'application/json',
+        Authorization: `Bearer ${this.config.apiKey}`,
+        "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(this.config.timeoutMs),
@@ -229,7 +236,7 @@ export class TimeGPTProvider implements IFoundationModelProvider {
 
     // Handle rate limiting
     if (response.status === 429) {
-      const retryAfter = response.headers.get('Retry-After');
+      const retryAfter = response.headers.get("Retry-After");
       throw new RateLimitError(
         this.name,
         retryAfter ? parseInt(retryAfter) : undefined
@@ -274,7 +281,7 @@ export class TimeGPTProvider implements IFoundationModelProvider {
         provider: this.name,
         latencyMs,
         costUsd: 0.02, // Default estimate, actual cost from API if available
-        modelVersion: 'timegpt-1',
+        modelVersion: "timegpt-1",
         cacheHit: false,
       },
     };
@@ -324,7 +331,7 @@ export class TimeGPTProvider implements IFoundationModelProvider {
   ): Promise<void> {
     return withPgClient(async client => {
       const cacheTtlHours = parseInt(
-        process.env.FOUNDATION_MODELS_CACHE_TTL_HOURS || '24'
+        process.env.FOUNDATION_MODELS_CACHE_TTL_HOURS || "24"
       );
 
       await client.query(
@@ -387,10 +394,11 @@ export class TimeGPTProvider implements IFoundationModelProvider {
 
       // Update budget spend if cost > 0
       if (output.metadata.costUsd && output.metadata.costUsd > 0) {
-        await client.query(
-          'SELECT track_foundation_model_usage($1, $2, $3)',
-          [orgId, this.name, output.metadata.costUsd]
-        );
+        await client.query("SELECT track_foundation_model_usage($1, $2, $3)", [
+          orgId,
+          this.name,
+          output.metadata.costUsd,
+        ]);
       }
     });
   }

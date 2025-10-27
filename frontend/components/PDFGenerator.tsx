@@ -26,7 +26,8 @@ export const getDownloadFileName = (report: ClientReportV2): string => {
     report.period_dates?.current ||
     report.period_label ||
     new Date().toISOString().split("T")[0];
-  const safePeriod = sanitizeFilePart(period) || new Date().toISOString().split("T")[0];
+  const safePeriod =
+    sanitizeFilePart(period) || new Date().toISOString().split("T")[0];
   return `${clientSlug}_${safePeriod}_BenchBot_Report.pdf`;
 };
 
@@ -50,7 +51,6 @@ export default function PDFGenerator({
   }, [isReady]);
 
   const handleDownload = async () => {
-    console.log("handleDownload called");
     setIsGenerating(true);
     try {
       // Call server-side PDF generation API
@@ -63,7 +63,9 @@ export default function PDFGenerator({
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: "Unknown error" }));
+        const errorData = await response
+          .json()
+          .catch(() => ({ error: "Unknown error" }));
         throw new Error(errorData.error || `HTTP ${response.status}`);
       }
 
@@ -88,8 +90,13 @@ export default function PDFGenerator({
 
       onGenerate?.(blob);
     } catch (error) {
-      console.error("PDF generation error:", error);
-      alert(`PDF generation failed: ${error instanceof Error ? error.message : "Please try again."}`);
+      if (process.env.NODE_ENV !== "production") {
+        // eslint-disable-next-line no-console
+        console.error("PDF generation error:", error);
+      }
+      alert(
+        `PDF generation failed: ${error instanceof Error ? error.message : "Please try again."}`
+      );
     } finally {
       setIsGenerating(false);
     }

@@ -37,6 +37,16 @@ export interface TrendProjection {
     residualStd?: number;
     changePoints?: number[];
     anomalies?: number[];
+    seasonalAdjustment?: number;
+    foundationModel?: {
+      provider: string;
+      modelVersion?: string;
+    };
+    transferLearning?: {
+      seasonalAdjustment?: number;
+      globalContribution?: number;
+      localContribution?: number;
+    };
   };
 }
 
@@ -303,7 +313,9 @@ export class ForecastingService {
     };
   }
 
-  private extractMetricsTimeSeries(csvData: CSVRow[]): Record<string, number[]> {
+  private extractMetricsTimeSeries(
+    csvData: CSVRow[]
+  ): Record<string, number[]> {
     const metricsData: Record<string, number[]> = {};
 
     // Key metrics to forecast
@@ -485,8 +497,9 @@ export class ForecastingService {
     const baselineStd = this.calculateStd(recentWindow);
     const residualStd =
       (backtestStats?.residualStd ?? 0) > 0
-        ? backtestStats?.residualStd ?? 0
-        : baselineStd || (predictions.length > 0 ? Math.abs(predictions[0]) * 0.05 : 0.1);
+        ? (backtestStats?.residualStd ?? 0)
+        : baselineStd ||
+          (predictions.length > 0 ? Math.abs(predictions[0]) * 0.05 : 0.1);
 
     const clamp = (value: number) => this.clampForecast(metricName, value);
 
@@ -518,7 +531,8 @@ export class ForecastingService {
       return [];
     }
 
-    const relativeShift = Math.abs(recentAverage - priorAverage) / Math.abs(priorAverage);
+    const relativeShift =
+      Math.abs(recentAverage - priorAverage) / Math.abs(priorAverage);
     if (relativeShift >= 0.2) {
       return [0];
     }

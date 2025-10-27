@@ -15,7 +15,10 @@
 import type { CSVRow } from "../type-guards";
 import type { TrendProjection, ForecastingResult } from "../forecasting";
 import { ForecastingServiceWithTransferLearning } from "./forecasting-with-transfer-learning";
-import { foundationModelManager, shouldUseFoundationModels } from "./foundation-models/manager";
+import {
+  foundationModelManager,
+  shouldUseFoundationModels,
+} from "./foundation-models/manager";
 import type { ForecastOutput } from "./foundation-models/base";
 
 // ============================================================================
@@ -142,11 +145,13 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
       const horizon = parseInt(period.split("_")[0]);
 
       // Try foundation models for ultra-short series
-      if (this.foundationModelsEnabled &&
-          foundationMetric &&
-          shouldUseFoundationModels(data.length) &&
-          options?.orgId &&
-          options?.campaignId) {
+      if (
+        this.foundationModelsEnabled &&
+        foundationMetric &&
+        shouldUseFoundationModels(data.length) &&
+        options?.orgId &&
+        options?.campaignId
+      ) {
         try {
           const fmProjection = await this.generateFoundationModelProjection(
             metricName,
@@ -163,7 +168,10 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
             continue; // Successfully used foundation model
           }
         } catch (error) {
-          console.warn(`Foundation model failed for ${metricName}, falling back:`, error);
+          console.warn(
+            `Foundation model failed for ${metricName}, falling back:`,
+            error
+          );
           // Continue to fallback options
         }
       }
@@ -211,7 +219,7 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
       {
         series: data,
         horizon,
-        frequency: 'D',
+        frequency: "D",
         level: [80, 90],
       },
       orgId,
@@ -235,9 +243,9 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     metricName: string,
     data: number[],
     period: string,
-    horizon: number,
-    industry: string,
-    options?: {
+    _horizon: number,
+    _industry: string,
+    _options?: {
       orgId?: string;
       campaignId?: string;
       channel?: string;
@@ -245,10 +253,9 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
   ): Promise<TrendProjection> {
     // Use parent class logic (transfer learning + traditional)
     const metricsData = { [metricName]: data };
-    const traditionalProjections = this.generateTrendProjections(
-      metricsData,
-      [period]
-    );
+    const traditionalProjections = this.generateTrendProjections(metricsData, [
+      period,
+    ]);
 
     return traditionalProjections[0];
   }
@@ -281,7 +288,8 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     historicalData: number[]
   ): TrendProjection {
     const recentAvg =
-      historicalData.slice(-Math.min(7, historicalData.length))
+      historicalData
+        .slice(-Math.min(7, historicalData.length))
         .reduce((sum, val) => sum + val, 0) /
       Math.min(7, historicalData.length);
 
@@ -289,14 +297,11 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
       fmOutput.predictions.reduce((sum, val) => sum + val, 0) /
       fmOutput.predictions.length;
 
-    const growthRate = recentAvg > 0
-      ? ((projectedAvg - recentAvg) / recentAvg) * 100
-      : 0;
+    const growthRate =
+      recentAvg > 0 ? ((projectedAvg - recentAvg) / recentAvg) * 100 : 0;
 
     const trendDirection =
-      growthRate > 5 ? "increasing" :
-      growthRate < -5 ? "decreasing" :
-      "stable";
+      growthRate > 5 ? "increasing" : growthRate < -5 ? "decreasing" : "stable";
 
     // Extract confidence intervals (use 80% CI if available)
     const ciLevel80 = fmOutput.confidenceIntervals?.find(ci => ci.level === 80);
@@ -313,11 +318,13 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
       ),
       trend_direction: trendDirection,
       growth_rate: growthRate,
-      quantiles: ciLevel80 ? {
-        p10: ciLevel80.lower,
-        p50: ciLevel80.median,
-        p90: ciLevel80.upper,
-      } : undefined,
+      quantiles: ciLevel80
+        ? {
+            p10: ciLevel80.lower,
+            p50: ciLevel80.median,
+            p90: ciLevel80.upper,
+          }
+        : undefined,
       diagnostics: {
         foundationModel: {
           provider: fmOutput.metadata.provider,

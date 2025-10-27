@@ -15,61 +15,70 @@
  * - Color contrast (via class validation)
  */
 
-import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import DisclaimerCallout from '../../components/DisclaimerCallout';
-import SalesFAQ from '../../components/SalesFAQ';
-import { DISCLAIMERS, SALES_FAQ } from '../../lib/copy';
-import type { DisclaimerBlock, SalesFAQ as SalesFAQType } from '../../lib/report-dto';
+import React from "react";
+import { render, screen, fireEvent } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import DisclaimerCallout from "../../components/DisclaimerCallout";
+import SalesFAQ from "../../components/SalesFAQ";
+import { DISCLAIMERS, SALES_FAQ } from "../../lib/copy";
+import type {
+  DisclaimerBlock,
+  SalesFAQ as SalesFAQType,
+} from "../../lib/report-dto";
 
-describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
-  describe('DisclaimerCallout - ARIA Attributes', () => {
+describe("Messaging Components - Accessibility (WCAG 2.1 AA)", () => {
+  describe("DisclaimerCallout - ARIA Attributes", () => {
     const mockDisclaimer: DisclaimerBlock = {
-      id: 'forecasts_are_projections',
+      id: "forecasts_are_projections",
       title: DISCLAIMERS.forecasts_are_projections.title,
       body: DISCLAIMERS.forecasts_are_projections.body,
-      style: 'info',
+      style: "info",
       show: true,
     };
 
     it('should have role="alert" for screen readers', () => {
-      const { container } = render(<DisclaimerCallout disclaimer={mockDisclaimer} />);
+      const { container } = render(
+        <DisclaimerCallout disclaimer={mockDisclaimer} />
+      );
       const alert = container.querySelector('[role="alert"]');
       expect(alert).toBeInTheDocument();
     });
 
-    it('should have aria-labelledby linking to title', () => {
-      const { container } = render(<DisclaimerCallout disclaimer={mockDisclaimer} />);
+    it("should have aria-labelledby linking to title", () => {
+      const { container } = render(
+        <DisclaimerCallout disclaimer={mockDisclaimer} />
+      );
       const alert = container.querySelector('[role="alert"]');
-      const labelledBy = alert?.getAttribute('aria-labelledby');
-      expect(labelledBy).toBe('disclaimer-forecasts_are_projections-title');
+      const labelledBy = alert?.getAttribute("aria-labelledby");
+      expect(labelledBy).toBe("disclaimer-forecasts_are_projections-title");
 
       const title = container.querySelector(`#${labelledBy}`);
       expect(title).toBeInTheDocument();
       expect(title?.textContent).toBe(mockDisclaimer.title);
     });
 
-    it('should hide decorative icon from screen readers with aria-hidden', () => {
-      const { container } = render(<DisclaimerCallout disclaimer={mockDisclaimer} />);
+    it("should hide decorative icon from screen readers with aria-hidden", () => {
+      const { container } = render(
+        <DisclaimerCallout disclaimer={mockDisclaimer} />
+      );
       const icon = container.querySelector('[aria-hidden="true"]');
       expect(icon).toBeInTheDocument();
     });
 
-    it('should have unique aria-labelledby for multiple instances', () => {
+    it("should have unique aria-labelledby for multiple instances", () => {
       const disclaimers: DisclaimerBlock[] = [
         {
-          id: 'forecasts_are_projections',
+          id: "forecasts_are_projections",
           title: DISCLAIMERS.forecasts_are_projections.title,
           body: DISCLAIMERS.forecasts_are_projections.body,
-          style: 'info',
+          style: "info",
           show: true,
         },
         {
-          id: 'data_readiness',
+          id: "data_readiness",
           title: DISCLAIMERS.data_readiness_gathering.title,
           body: DISCLAIMERS.data_readiness_gathering.body,
-          style: 'caution',
+          style: "caution",
           show: true,
         },
       ];
@@ -83,241 +92,268 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
       );
 
       const alerts = container.querySelectorAll('[role="alert"]');
-      const labelIds = Array.from(alerts).map((alert) => alert.getAttribute('aria-labelledby'));
+      const labelIds = Array.from(alerts).map(alert =>
+        alert.getAttribute("aria-labelledby")
+      );
 
       // Ensure all IDs are unique
       const uniqueIds = new Set(labelIds);
       expect(uniqueIds.size).toBe(labelIds.length);
 
       // Ensure all referenced IDs exist
-      labelIds.forEach((id) => {
+      labelIds.forEach(id => {
         expect(container.querySelector(`#${id}`)).toBeInTheDocument();
       });
     });
   });
 
-  describe('DisclaimerCallout - Semantic HTML', () => {
+  describe("DisclaimerCallout - Semantic HTML", () => {
     const mockDisclaimer: DisclaimerBlock = {
-      id: 'forecasts_are_projections',
+      id: "forecasts_are_projections",
       title: DISCLAIMERS.forecasts_are_projections.title,
       body: DISCLAIMERS.forecasts_are_projections.body,
-      style: 'info',
+      style: "info",
       show: true,
     };
 
-    it('should use h3 heading for title', () => {
+    it("should use h3 heading for title", () => {
       render(<DisclaimerCallout disclaimer={mockDisclaimer} />);
       const title = screen.getByText(mockDisclaimer.title);
-      expect(title.tagName).toBe('H3');
+      expect(title.tagName).toBe("H3");
     });
 
-    it('should use p tag for body text', () => {
-      const { container } = render(<DisclaimerCallout disclaimer={mockDisclaimer} />);
-      const body = container.querySelector('p');
+    it("should use p tag for body text", () => {
+      const { container } = render(
+        <DisclaimerCallout disclaimer={mockDisclaimer} />
+      );
+      const body = container.querySelector("p");
       expect(body).toBeInTheDocument();
       expect(body?.textContent).toContain(mockDisclaimer.body);
     });
 
-    it('should have proper document outline structure', () => {
-      const { container } = render(<DisclaimerCallout disclaimer={mockDisclaimer} />);
+    it("should have proper document outline structure", () => {
+      const { container } = render(
+        <DisclaimerCallout disclaimer={mockDisclaimer} />
+      );
       const alert = container.querySelector('[role="alert"]');
-      const heading = alert?.querySelector('h3');
-      const paragraph = alert?.querySelector('p');
+      expect(alert).toBeTruthy();
+
+      const heading = alert?.querySelector("h3");
+      const paragraph = alert?.querySelector("p");
 
       expect(heading).toBeInTheDocument();
       expect(paragraph).toBeInTheDocument();
-      expect(alert && heading ? alert.contains(heading) : false).toBe(true);
-      expect(alert && paragraph ? alert.contains(paragraph) : false).toBe(true);
+
+      if (!alert || !heading || !paragraph) {
+        throw new Error(
+          "Expected disclaimer alert to include heading and paragraph nodes."
+        );
+      }
+
+      expect(alert.contains(heading)).toBe(true);
+      expect(alert.contains(paragraph)).toBe(true);
     });
   });
 
-  describe('DisclaimerCallout - Color and Contrast', () => {
-    it('should use sufficient color contrast for info style', () => {
+  describe("DisclaimerCallout - Color and Contrast", () => {
+    it("should use sufficient color contrast for info style", () => {
       const { container } = render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'forecasts_are_projections',
-            title: 'Test',
-            body: 'Test body',
-            style: 'info',
+            id: "forecasts_are_projections",
+            title: "Test",
+            body: "Test body",
+            style: "info",
             show: true,
           }}
         />
       );
 
       const alert = container.querySelector('[role="alert"]');
-      expect(alert).toHaveClass('text-blue-900'); // Dark text for contrast
-      expect(alert).toHaveClass('bg-blue-50'); // Light background
+      expect(alert).toHaveClass("text-blue-900"); // Dark text for contrast
+      expect(alert).toHaveClass("bg-blue-50"); // Light background
     });
 
-    it('should use sufficient color contrast for caution style', () => {
+    it("should use sufficient color contrast for caution style", () => {
       const { container } = render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'confidence_adjusts',
-            title: 'Test',
-            body: 'Test body',
-            style: 'caution',
+            id: "confidence_adjusts",
+            title: "Test",
+            body: "Test body",
+            style: "caution",
             show: true,
           }}
         />
       );
 
       const alert = container.querySelector('[role="alert"]');
-      expect(alert).toHaveClass('text-yellow-900'); // Dark text for contrast
-      expect(alert).toHaveClass('bg-yellow-50'); // Light background
+      expect(alert).toHaveClass("text-yellow-900"); // Dark text for contrast
+      expect(alert).toHaveClass("bg-yellow-50"); // Light background
     });
 
-    it('should use sufficient color contrast for muted style', () => {
+    it("should use sufficient color contrast for muted style", () => {
       const { container } = render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'methodology_summary',
-            title: 'Test',
-            body: 'Test body',
-            style: 'muted',
+            id: "methodology_summary",
+            title: "Test",
+            body: "Test body",
+            style: "muted",
             show: true,
           }}
         />
       );
 
       const alert = container.querySelector('[role="alert"]');
-      expect(alert).toHaveClass('text-gray-700'); // Dark text for contrast
-      expect(alert).toHaveClass('bg-gray-50'); // Light background
+      expect(alert).toHaveClass("text-gray-700"); // Dark text for contrast
+      expect(alert).toHaveClass("bg-gray-50"); // Light background
     });
   });
 
-  describe('SalesFAQ - ARIA Attributes', () => {
+  describe("SalesFAQ - ARIA Attributes", () => {
     const mockFaqs: SalesFAQType[] = [
       {
-        q: 'Your forecast was wrong — why trust it?',
-        a: 'BenchBot shows both accuracy and confidence.',
-        tag: 'forecast',
+        q: "Your forecast was wrong — why trust it?",
+        a: "BenchBot shows both accuracy and confidence.",
+        tag: "forecast",
       },
       {
-        q: 'We had zero leads — is the tracking broken?',
-        a: 'The report marks zero-lead periods.',
-        tag: 'tracking',
+        q: "We had zero leads — is the tracking broken?",
+        a: "The report marks zero-lead periods.",
+        tag: "tracking",
       },
     ];
 
-    it('should have button elements with proper ARIA attributes', () => {
+    it("should have button elements with proper ARIA attributes", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const buttons = screen.getAllByRole('button');
+      const buttons = screen.getAllByRole("button");
 
-      buttons.forEach((button) => {
-        expect(button).toHaveAttribute('aria-expanded');
-        expect(button).toHaveAttribute('aria-controls');
-        expect(button.getAttribute('aria-expanded')).toMatch(/true|false/);
+      buttons.forEach(button => {
+        expect(button).toHaveAttribute("aria-expanded");
+        expect(button).toHaveAttribute("aria-controls");
+        expect(button.getAttribute("aria-expanded")).toMatch(/true|false/);
       });
     });
 
-    it('should update aria-expanded when FAQ is toggled', () => {
+    it("should update aria-expanded when FAQ is toggled", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Your forecast was wrong/ });
+      const button = screen.getByRole("button", {
+        name: /Your forecast was wrong/,
+      });
 
-      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button).toHaveAttribute("aria-expanded", "false");
 
       fireEvent.click(button);
-      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(button).toHaveAttribute("aria-expanded", "true");
 
       fireEvent.click(button);
-      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button).toHaveAttribute("aria-expanded", "false");
     });
 
-    it('should have aria-controls linking to answer region', () => {
+    it("should have aria-controls linking to answer region", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Your forecast was wrong/ });
-      const ariaControls = button.getAttribute('aria-controls');
+      const button = screen.getByRole("button", {
+        name: /Your forecast was wrong/,
+      });
+      const ariaControls = button.getAttribute("aria-controls");
 
       expect(ariaControls).toBeTruthy();
-      expect(ariaControls).toContain('faq-answer');
+      expect(ariaControls).toContain("faq-answer");
 
       // Expand to verify region exists
       fireEvent.click(button);
-      const region = screen.getByRole('region');
+      const region = screen.getByRole("region");
       expect(region).toBeInTheDocument();
     });
 
     it('should have role="region" on expanded answer sections', () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Your forecast was wrong/ });
+      const button = screen.getByRole("button", {
+        name: /Your forecast was wrong/,
+      });
 
       fireEvent.click(button);
-      const region = screen.getByRole('region');
+      const region = screen.getByRole("region");
       expect(region).toBeInTheDocument();
     });
   });
 
-  describe('SalesFAQ - Keyboard Navigation', () => {
+  describe("SalesFAQ - Keyboard Navigation", () => {
     const mockFaqs: SalesFAQType[] = [
       {
-        q: 'Question 1?',
-        a: 'Answer 1',
-        tag: 'forecast',
+        q: "Question 1?",
+        a: "Answer 1",
+        tag: "forecast",
       },
       {
-        q: 'Question 2?',
-        a: 'Answer 2',
-        tag: 'tracking',
+        q: "Question 2?",
+        a: "Answer 2",
+        tag: "tracking",
       },
       {
-        q: 'Question 3?',
-        a: 'Answer 3',
-        tag: 'confidence',
+        q: "Question 3?",
+        a: "Answer 3",
+        tag: "confidence",
       },
     ];
 
-    it('should allow keyboard navigation through FAQ buttons', () => {
+    it("should allow keyboard navigation through FAQ buttons", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const buttons = screen.getAllByRole('button');
+      const buttons = screen.getAllByRole("button");
+      expect(buttons.length).toBeGreaterThanOrEqual(2);
+
+      const [firstButton, secondButton] = buttons;
+      if (!firstButton || !secondButton) {
+        throw new Error("Expected at least two FAQ buttons");
+      }
 
       // Focus first button
-      buttons[0].focus();
-      expect(document.activeElement).toBe(buttons[0]);
+      firstButton.focus();
+      expect(document.activeElement).toBe(firstButton);
 
       // Tab to next button
-      fireEvent.keyDown(buttons[0], { key: 'Tab' });
+      fireEvent.keyDown(firstButton, { key: "Tab" });
       // Note: Tab navigation is browser-controlled, we just verify buttons are focusable
-      expect(buttons[1]).toBeInTheDocument();
+      expect(secondButton).toBeInTheDocument();
     });
 
-    it('should toggle FAQ with Enter key', () => {
+    it("should toggle FAQ with Enter key", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Question 1/ });
+      const button = screen.getByRole("button", { name: /Question 1/ });
 
       button.focus();
-      fireEvent.keyDown(button, { key: 'Enter', code: 'Enter' });
+      fireEvent.keyDown(button, { key: "Enter", code: "Enter" });
 
       // Answer should be visible
-      expect(screen.getByText('Answer 1')).toBeInTheDocument();
-      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText("Answer 1")).toBeInTheDocument();
+      expect(button).toHaveAttribute("aria-expanded", "true");
     });
 
-    it('should toggle FAQ with Space key', () => {
+    it("should toggle FAQ with Space key", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Question 1/ });
+      const button = screen.getByRole("button", { name: /Question 1/ });
 
       button.focus();
-      fireEvent.keyDown(button, { key: ' ', code: 'Space' });
+      fireEvent.keyDown(button, { key: " ", code: "Space" });
 
       // Answer should be visible
-      expect(screen.getByText('Answer 1')).toBeInTheDocument();
-      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText("Answer 1")).toBeInTheDocument();
+      expect(button).toHaveAttribute("aria-expanded", "true");
     });
 
-    it('should have visible focus styles', () => {
+    it("should have visible focus styles", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Question 1/ });
+      const button = screen.getByRole("button", { name: /Question 1/ });
 
-      expect(button).toHaveClass('focus:outline-none');
-      expect(button).toHaveClass('focus:ring-2');
-      expect(button).toHaveClass('focus:ring-indigo-500');
+      expect(button).toHaveClass("focus:outline-none");
+      expect(button).toHaveClass("focus:ring-2");
+      expect(button).toHaveClass("focus:ring-indigo-500");
     });
 
-    it('should maintain focus when toggling FAQ', () => {
+    it("should maintain focus when toggling FAQ", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Question 1/ });
+      const button = screen.getByRole("button", { name: /Question 1/ });
 
       button.focus();
       expect(document.activeElement).toBe(button);
@@ -330,144 +366,148 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
     });
   });
 
-  describe('SalesFAQ - Semantic HTML', () => {
+  describe("SalesFAQ - Semantic HTML", () => {
     const mockFaqs: SalesFAQType[] = [
       {
-        q: 'Question?',
-        a: 'Answer.',
-        tag: 'forecast',
+        q: "Question?",
+        a: "Answer.",
+        tag: "forecast",
       },
     ];
 
-    it('should use button elements for interactive questions', () => {
+    it("should use button elements for interactive questions", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Question/ });
-      expect(button.tagName).toBe('BUTTON');
+      const button = screen.getByRole("button", { name: /Question/ });
+      expect(button.tagName).toBe("BUTTON");
     });
 
-    it('should have proper heading for FAQ section', () => {
+    it("should have proper heading for FAQ section", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const heading = screen.getByText('Frequently Asked Questions');
-      expect(heading.tagName).toBe('H2');
+      const heading = screen.getByText("Frequently Asked Questions");
+      expect(heading.tagName).toBe("H2");
     });
 
-    it('should use semantic structure for FAQ items', () => {
+    it("should use semantic structure for FAQ items", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
-      const button = screen.getByRole('button', { name: /Question/ });
+      const button = screen.getByRole("button", { name: /Question/ });
 
       fireEvent.click(button);
-      const region = screen.getByRole('region');
+      const region = screen.getByRole("region");
 
       expect(region).toBeInTheDocument();
-      expect(region.querySelector('p')).toBeInTheDocument();
+      expect(region.querySelector("p")).toBeInTheDocument();
     });
   });
 
-  describe('SalesFAQ Static - Accessibility', () => {
+  describe("SalesFAQ Static - Accessibility", () => {
     const mockFaqs: SalesFAQType[] = [
       {
-        q: 'Question 1?',
-        a: 'Answer 1',
-        tag: 'forecast',
+        q: "Question 1?",
+        a: "Answer 1",
+        tag: "forecast",
       },
       {
-        q: 'Question 2?',
-        a: 'Answer 2',
-        tag: 'tracking',
+        q: "Question 2?",
+        a: "Answer 2",
+        tag: "tracking",
       },
     ];
 
-    it('should not have interactive buttons in static variant', () => {
-      const SalesFAQStatic = require('../../components/SalesFAQ').SalesFAQStatic;
+    it("should not have interactive buttons in static variant", () => {
+      const SalesFAQStatic =
+        require("../../components/SalesFAQ").SalesFAQStatic;
       render(<SalesFAQStatic faqs={mockFaqs} />);
 
-      const buttons = screen.queryAllByRole('button');
+      const buttons = screen.queryAllByRole("button");
       expect(buttons.length).toBe(0);
     });
 
-    it('should render all content expanded in static variant', () => {
-      const SalesFAQStatic = require('../../components/SalesFAQ').SalesFAQStatic;
+    it("should render all content expanded in static variant", () => {
+      const SalesFAQStatic =
+        require("../../components/SalesFAQ").SalesFAQStatic;
       render(<SalesFAQStatic faqs={mockFaqs} />);
 
-      expect(screen.getByText('Question 1?')).toBeInTheDocument();
-      expect(screen.getByText('Answer 1')).toBeInTheDocument();
-      expect(screen.getByText('Question 2?')).toBeInTheDocument();
-      expect(screen.getByText('Answer 2')).toBeInTheDocument();
+      expect(screen.getByText("Question 1?")).toBeInTheDocument();
+      expect(screen.getByText("Answer 1")).toBeInTheDocument();
+      expect(screen.getByText("Question 2?")).toBeInTheDocument();
+      expect(screen.getByText("Answer 2")).toBeInTheDocument();
     });
 
-    it('should use semantic HTML in static variant', () => {
-      const SalesFAQStatic = require('../../components/SalesFAQ').SalesFAQStatic;
+    it("should use semantic HTML in static variant", () => {
+      const SalesFAQStatic =
+        require("../../components/SalesFAQ").SalesFAQStatic;
       render(<SalesFAQStatic faqs={mockFaqs} />);
 
-      const heading = screen.getByText('Frequently Asked Questions');
-      expect(heading.tagName).toBe('H2');
+      const heading = screen.getByText("Frequently Asked Questions");
+      expect(heading.tagName).toBe("H2");
     });
   });
 
-  describe('Screen Reader Compatibility', () => {
-    it('should announce disclaimer changes to screen readers', () => {
+  describe("Screen Reader Compatibility", () => {
+    it("should announce disclaimer changes to screen readers", () => {
       const { rerender } = render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'forecasts_are_projections',
-            title: 'Initial Title',
-            body: 'Initial body',
-            style: 'info',
+            id: "forecasts_are_projections",
+            title: "Initial Title",
+            body: "Initial body",
+            style: "info",
             show: true,
           }}
         />
       );
 
-      const alert = screen.getByRole('alert');
+      const alert = screen.getByRole("alert");
       expect(alert).toBeInTheDocument();
 
       rerender(
         <DisclaimerCallout
           disclaimer={{
-            id: 'confidence_adjusts',
-            title: 'Updated Title',
-            body: 'Updated body',
-            style: 'caution',
+            id: "confidence_adjusts",
+            title: "Updated Title",
+            body: "Updated body",
+            style: "caution",
             show: true,
           }}
         />
       );
 
-      expect(screen.getByText('Updated Title')).toBeInTheDocument();
-      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText("Updated Title")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
     });
 
-    it('should have descriptive FAQ button labels for screen readers', () => {
+    it("should have descriptive FAQ button labels for screen readers", () => {
       render(<SalesFAQ faqs={SALES_FAQ} />);
 
-      const buttons = screen.getAllByRole('button');
-      buttons.forEach((button) => {
-        const accessibleName = button.getAttribute('aria-label') || button.textContent;
+      const buttons = screen.getAllByRole("button");
+      buttons.forEach(button => {
+        const accessibleName =
+          button.getAttribute("aria-label") || button.textContent;
         expect(accessibleName).toBeTruthy();
         expect(accessibleName!.length).toBeGreaterThan(5);
       });
     });
 
-    it('should provide context for tag badges to screen readers', () => {
+    it("should provide context for tag badges to screen readers", () => {
       render(<SalesFAQ faqs={SALES_FAQ} />);
 
       // Tags should be visible text, not hidden from screen readers
-      const forecastTag = screen.getByText('forecast');
+      const forecastTag = screen.getByText("forecast");
       expect(forecastTag).toBeVisible();
     });
   });
 
-  describe('Focus Management', () => {
-    it('should not lose focus when disclaimer is re-rendered', () => {
+  describe("Focus Management", () => {
+    it("should not lose focus when disclaimer is re-rendered", () => {
       const { rerender } = render(
         <div>
           <button>Before</button>
           <DisclaimerCallout
             disclaimer={{
-              id: 'methodology_summary',
-              title: 'Test',
-              body: 'Test body',
-              style: 'info',
+              id: "methodology_summary",
+              title: "Test",
+              body: "Test body",
+              style: "info",
               show: true,
             }}
           />
@@ -475,7 +515,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
         </div>
       );
 
-      const afterButton = screen.getByText('After');
+      const afterButton = screen.getByText("After");
       afterButton.focus();
       expect(document.activeElement).toBe(afterButton);
 
@@ -484,10 +524,10 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
           <button>Before</button>
           <DisclaimerCallout
             disclaimer={{
-              id: 'methodology_summary',
-              title: 'Updated',
-              body: 'Updated body',
-              style: 'info',
+              id: "methodology_summary",
+              title: "Updated",
+              body: "Updated body",
+              style: "info",
               show: true,
             }}
           />
@@ -496,19 +536,19 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
       );
 
       // Focus should remain on the button
-      expect(document.activeElement).toBe(screen.getByText('After'));
+      expect(document.activeElement).toBe(screen.getByText("After"));
     });
 
-    it('should manage focus correctly when FAQs are toggled', () => {
+    it("should manage focus correctly when FAQs are toggled", () => {
       const mockFaqs: SalesFAQType[] = [
-        { q: 'Q1?', a: 'A1', tag: 'forecast' },
-        { q: 'Q2?', a: 'A2', tag: 'tracking' },
+        { q: "Q1?", a: "A1", tag: "forecast" },
+        { q: "Q2?", a: "A2", tag: "tracking" },
       ];
 
       render(<SalesFAQ faqs={mockFaqs} />);
 
-      const button1 = screen.getByRole('button', { name: /Q1/ });
-      const button2 = screen.getByRole('button', { name: /Q2/ });
+      const button1 = screen.getByRole("button", { name: /Q1/ });
+      const button2 = screen.getByRole("button", { name: /Q2/ });
 
       button1.focus();
       fireEvent.click(button1);
@@ -520,17 +560,19 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
     });
   });
 
-  describe('WCAG 2.1 AA Compliance Summary', () => {
-    it('should meet perceivable requirement (WCAG 1.0)', () => {
+  describe("WCAG 2.1 AA Compliance Summary", () => {
+    it("should meet perceivable requirement (WCAG 1.0)", () => {
       const disclaimer: DisclaimerBlock = {
-        id: 'forecasts_are_projections',
-        title: 'Test Title',
-        body: 'Test body',
-        style: 'info',
+        id: "forecasts_are_projections",
+        title: "Test Title",
+        body: "Test body",
+        style: "info",
         show: true,
       };
 
-      const { container } = render(<DisclaimerCallout disclaimer={disclaimer} />);
+      const { container } = render(
+        <DisclaimerCallout disclaimer={disclaimer} />
+      );
 
       // Text alternatives (1.1)
       const icon = container.querySelector('[aria-hidden="true"]');
@@ -538,56 +580,56 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
 
       // Sufficient color contrast (1.4.3)
       const alert = container.querySelector('[role="alert"]');
-      expect(alert).toHaveClass('text-blue-900'); // High contrast
+      expect(alert).toHaveClass("text-blue-900"); // High contrast
     });
 
-    it('should meet operable requirement (WCAG 2.0)', () => {
+    it("should meet operable requirement (WCAG 2.0)", () => {
       render(<SalesFAQ faqs={SALES_FAQ} />);
 
       // Keyboard accessible (2.1)
-      const buttons = screen.getAllByRole('button');
-      buttons.forEach((button) => {
-        expect(button.tagName).toBe('BUTTON'); // Native keyboard support
+      const buttons = screen.getAllByRole("button");
+      buttons.forEach(button => {
+        expect(button.tagName).toBe("BUTTON"); // Native keyboard support
       });
 
       // Focus visible (2.4.7)
       const firstButton = buttons[0];
-      expect(firstButton).toHaveClass('focus:ring-2');
+      expect(firstButton).toHaveClass("focus:ring-2");
     });
 
-    it('should meet understandable requirement (WCAG 3.0)', () => {
+    it("should meet understandable requirement (WCAG 3.0)", () => {
       render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'confidence_adjusts',
-            title: 'Test Title',
-            body: 'Test body',
-            style: 'info',
+            id: "confidence_adjusts",
+            title: "Test Title",
+            body: "Test body",
+            style: "info",
             show: true,
           }}
         />
       );
 
       // Labels and instructions (3.3)
-      const heading = screen.getByText('Test Title');
+      const heading = screen.getByText("Test Title");
       expect(heading).toBeInTheDocument();
-      expect(heading.tagName).toBe('H3'); // Semantic structure
+      expect(heading.tagName).toBe("H3"); // Semantic structure
     });
 
-    it('should meet robust requirement (WCAG 4.0)', () => {
+    it("should meet robust requirement (WCAG 4.0)", () => {
       const { container } = render(<SalesFAQ faqs={SALES_FAQ} />);
 
       // Valid HTML (4.1.1)
-      const buttons = container.querySelectorAll('button');
-      buttons.forEach((button) => {
+      const buttons = container.querySelectorAll("button");
+      buttons.forEach(button => {
         expect(button).toBeInTheDocument();
       });
 
       // ARIA attributes (4.1.2)
-      const ariaButtons = screen.getAllByRole('button');
-      ariaButtons.forEach((button) => {
-        expect(button).toHaveAttribute('aria-expanded');
-        expect(button).toHaveAttribute('aria-controls');
+      const ariaButtons = screen.getAllByRole("button");
+      ariaButtons.forEach(button => {
+        expect(button).toHaveAttribute("aria-expanded");
+        expect(button).toHaveAttribute("aria-controls");
       });
     });
   });

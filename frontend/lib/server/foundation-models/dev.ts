@@ -51,9 +51,7 @@ export class DevFoundationProvider implements IFoundationModelProvider {
     const predictions = Array.from({ length: input.horizon }, (_, idx) => {
       const projected = lastValue + slope * (idx + 1);
       return clamp(projected, 0);
-    }).map((value, idx) =>
-      Number.isFinite(value) ? value : clamp(recentAverage, 0)
-    );
+    }).map(value => (Number.isFinite(value) ? value : clamp(recentAverage, 0)));
 
     const lower = predictions.map(value => clamp(value * 0.9, 0));
     const upper = predictions.map(value => value * 1.1);

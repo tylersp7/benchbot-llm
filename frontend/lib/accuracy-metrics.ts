@@ -22,6 +22,9 @@
 
 const EPSILON = 1e-6; // Prevent division by zero
 
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
 /**
  * Compute Mean Absolute Percentage Error (MAPE)
  *
@@ -42,12 +45,15 @@ export function computeMAPE(actuals: number[], forecasts: number[]): number | nu
   let count = 0;
 
   for (let i = 0; i < actuals.length; i++) {
-    const actual = actuals[i];
-    const forecast = forecasts[i];
+    const actualCandidate = actuals[i];
+    const forecastCandidate = forecasts[i];
 
-    if (!Number.isFinite(actual) || !Number.isFinite(forecast)) {
+    if (!isFiniteNumber(actualCandidate) || !isFiniteNumber(forecastCandidate)) {
       continue;
     }
+
+    const actual = actualCandidate;
+    const forecast = forecastCandidate;
 
     // Compute absolute percentage error
     const denominator = Math.abs(actual) + EPSILON;
@@ -85,12 +91,15 @@ export function computeSMAPE(actuals: number[], forecasts: number[]): number | n
   let count = 0;
 
   for (let i = 0; i < actuals.length; i++) {
-    const actual = actuals[i];
-    const forecast = forecasts[i];
+    const actualCandidate = actuals[i];
+    const forecastCandidate = forecasts[i];
 
-    if (!Number.isFinite(actual) || !Number.isFinite(forecast)) {
+    if (!isFiniteNumber(actualCandidate) || !isFiniteNumber(forecastCandidate)) {
       continue;
     }
+
+    const actual = actualCandidate;
+    const forecast = forecastCandidate;
 
     // Compute symmetric absolute percentage error
     const numerator = Math.abs(actual - forecast);
@@ -145,12 +154,15 @@ export function computePinballLoss(
   let count = 0;
 
   for (let i = 0; i < actuals.length; i++) {
-    const actual = actuals[i];
-    const forecast = forecasts[i];
+    const actualCandidate = actuals[i];
+    const forecastCandidate = forecasts[i];
 
-    if (!Number.isFinite(actual) || !Number.isFinite(forecast)) {
+    if (!isFiniteNumber(actualCandidate) || !isFiniteNumber(forecastCandidate)) {
       continue;
     }
+
+    const actual = actualCandidate;
+    const forecast = forecastCandidate;
 
     const error = actual - forecast;
     const loss = Math.max(quantile * error, (quantile - 1) * error);
@@ -200,17 +212,21 @@ export function computeIntervalCoverage(
   let count = 0;
 
   for (let i = 0; i < actuals.length; i++) {
-    const actual = actuals[i];
-    const lower = lowerBounds[i];
-    const upper = upperBounds[i];
+    const actualCandidate = actuals[i];
+    const lowerCandidate = lowerBounds[i];
+    const upperCandidate = upperBounds[i];
 
     if (
-      !Number.isFinite(actual) ||
-      !Number.isFinite(lower) ||
-      !Number.isFinite(upper)
+      !isFiniteNumber(actualCandidate) ||
+      !isFiniteNumber(lowerCandidate) ||
+      !isFiniteNumber(upperCandidate)
     ) {
       continue;
     }
+
+    const actual = actualCandidate;
+    const lower = lowerCandidate;
+    const upper = upperCandidate;
 
     // Check if actual is within [lower, upper] interval
     if (actual >= lower && actual <= upper) {

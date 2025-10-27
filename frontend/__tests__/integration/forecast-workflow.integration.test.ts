@@ -27,7 +27,11 @@ jest.mock("../../lib/ingest/accuracy", () => ({
 }));
 
 import { authenticateApiRequest } from "../../lib/server/auth";
-import { requireAccess, logAudit, clearPolicyCache } from "../../lib/server/authz";
+import {
+  requireAccess,
+  logAudit,
+  clearPolicyCache,
+} from "../../lib/server/authz";
 import { processForecastAccuracy } from "../../lib/ingest/accuracy";
 
 const mockAuth = authenticateApiRequest as jest.Mock;
@@ -150,7 +154,10 @@ describe("Forecast Accuracy Workflow E2E", () => {
         samplesSkipped: 2,
         runId: "run_partial",
         warnings: [
-          { severity: "warn", message: "Insufficient historical data for 2 samples" },
+          {
+            severity: "warn",
+            message: "Insufficient historical data for 2 samples",
+          },
         ],
       });
 
@@ -418,7 +425,7 @@ describe("Forecast Accuracy Workflow E2E", () => {
 
       // Run sequentially
       for (let i = 0; i < runs.length; i++) {
-        const { req, res } = runs[i];
+        const { req, res } = runs[i]!;
         await accuracyHandler(req, res);
 
         expect(res._getStatusCode()).toBe(200);

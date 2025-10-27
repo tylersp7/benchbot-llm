@@ -30,8 +30,9 @@
  * }
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getPoolStats, withPgClient } from "../../../lib/server/db";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "../../../lib/server/db";
+import { createLogger } from "@/lib/logger";
 
 interface CronJobHealth {
   kind: string;
@@ -42,10 +43,16 @@ interface CronJobHealth {
   avgDurationMs: number | null;
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  const logger = createLogger();
+  logger.setContext("route", "api/cron/health");
+
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
@@ -100,13 +107,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         `
       );
 
-      return result.rows.map(row => ({
+      return result.rows.map<CronJobHealth>(row => ({
         kind: row.kind,
         lastRun: row.last_run,
         lastStatus: row.last_status,
         runs24h: parseInt(row.runs_24h, 10),
         successRate: parseFloat(row.success_rate),
-        avgDurationMs: row.avg_duration_ms ? parseFloat(row.avg_duration_ms) : null,
+        avgDurationMs: row.avg_duration_ms
+          ? parseFloat(row.avg_duration_ms)
+          : null,
       }));
     });
 
@@ -116,10 +125,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       jobs: jobHealthStats,
     });
   } catch (error) {
-    console.error('[BenchBot] Cron health check failed', error);
+    logger.error(
+      "Cron health check failed",
+      error instanceof Error ? error : undefined,
+      {
+        tags: ["cron", "health", "error"],
+      }
+    );
     return res.status(500).json({
       ok: false,
-      error: 'Failed to fetch cron job health status',
+      error: "Failed to fetch cron job health status",
     });
   }
 }

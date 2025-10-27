@@ -90,8 +90,7 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
 
   const renderTrendProjections = () => {
     // Get accuracy summaries from forecasting data (if available)
-    const accuracySummaries: Record<string, ForecastAccuracySummary> =
-      forecastingData.accuracy_summaries ?? {};
+    const accuracySummaries = forecastingData.accuracy_summaries ?? {};
 
     return (
       <div className="space-y-6">
@@ -162,14 +161,15 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
             // Extract accuracy data for this projection
             const metricName = projection.metric_name.toLowerCase();
             const horizonMatch = projection.period.match(/(\d+)_day/);
-            const horizonDays = horizonMatch ? parseInt(horizonMatch[1], 10) : null;
+            const horizonDays = horizonMatch
+              ? parseInt(horizonMatch[1] ?? "", 10)
+              : null;
             const accuracyKey = horizonDays
               ? `${metricName}_${horizonDays}`
               : null;
             const accuracySummary = accuracyKey
               ? accuracySummaries[accuracyKey]
               : null;
-            const confidenceCal = projection.confidenceCal;
 
             return (
               <div
@@ -212,8 +212,8 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Confidence:</span>
                     <ConfidenceBadge
-                      confidence={projection.confidence}
-                      confidenceCal={confidenceCal}
+                      confidence={projection.confidence ?? 0}
+                      confidenceCal={projection.confidenceCal}
                     />
                   </div>
 
@@ -235,14 +235,18 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
                         Projected Values:
                       </div>
                       <div className="flex space-x-2">
-                        {projection.projected_values.slice(0, 3).map((value, i) => (
-                          <span
-                            key={i}
-                            className="text-sm font-medium text-gray-700"
-                          >
-                            {typeof value === "number" ? value.toFixed(2) : value}
-                          </span>
-                        ))}
+                        {projection.projected_values
+                          .slice(0, 3)
+                          .map((value, i) => (
+                            <span
+                              key={i}
+                              className="text-sm font-medium text-gray-700"
+                            >
+                              {typeof value === "number"
+                                ? value.toFixed(2)
+                                : value}
+                            </span>
+                          ))}
                       </div>
                     </div>
                   )}
@@ -474,7 +478,9 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
   );
 
   return (
-    <div className={`rounded-lg border border-gray-200 bg-white p-6 shadow-sm ${className}`}>
+    <div
+      className={`rounded-lg border border-gray-200 bg-white p-6 shadow-sm ${className}`}
+    >
       <div className="mb-6">
         <h2 className="mb-2 flex items-center text-xl font-bold text-gray-900">
           <span className="mr-2">🔮</span>
@@ -489,7 +495,7 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
       {/* SPEC #4: Forecast projection disclaimer */}
       <DisclaimerCallout
         disclaimer={{
-          id: 'forecasts_are_projections',
+          id: "forecasts_are_projections",
           title: DISCLAIMERS.forecasts_are_projections.title,
           body: DISCLAIMERS.forecasts_are_projections.body,
           style: DISCLAIMERS.forecasts_are_projections.style,

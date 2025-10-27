@@ -47,13 +47,35 @@ export interface AccuracySample {
   status: 'pending' | 'complete' | 'partial';  // Sample completeness status
 
   // Computed accuracy metrics (calculated after backfill)
-  mape?: number;                       // Mean Absolute Percentage Error (0-1 scale)
-  smape?: number;                      // Symmetric MAPE (0-1 scale, more stable near zero)
-  pinballLossP10?: number;             // Pinball loss for P10 quantile
-  pinballLossP50?: number;             // Pinball loss for P50 quantile (median)
-  pinballLossP90?: number;             // Pinball loss for P90 quantile
-  intervalCoverage?: number;           // Fraction of days where actual fell within [P10, P90] (target: 0.80)
+  mape?: number | null;                // Mean Absolute Percentage Error (0-1 scale)
+  smape?: number | null;               // Symmetric MAPE (0-1 scale, more stable near zero)
+  pinballLossP10?: number | null;      // Pinball loss for P10 quantile
+  pinballLossP50?: number | null;      // Pinball loss for P50 quantile (median)
+  pinballLossP90?: number | null;      // Pinball loss for P90 quantile
+  intervalCoverage?: number | null;    // Fraction of days where actual fell within [P10, P90] (target: 0.80)
 }
+
+export interface CompletedAccuracySample extends AccuracySample {
+  status: 'complete';
+  mape: number | null;
+  smape: number | null;
+  pinballLossP10?: number | null;
+  pinballLossP50?: number | null;
+  pinballLossP90?: number | null;
+  intervalCoverage?: number | null;
+}
+
+export interface PartialAccuracySample extends AccuracySample {
+  status: 'partial';
+  mape?: number | null;
+  smape?: number | null;
+  pinballLossP10?: number | null;
+  pinballLossP50?: number | null;
+  pinballLossP90?: number | null;
+  intervalCoverage?: number | null;
+}
+
+export type CompletedOrPartialSample = CompletedAccuracySample | PartialAccuracySample;
 
 /**
  * ForecastAccuracySummary: Aggregated accuracy stats for a metric/horizon
@@ -148,6 +170,17 @@ export function generateSampleId(
 ): string {
   return `${clientSlug}_${metric}_${horizonDays}d_${issuedAt}`;
 }
+
+export const isCompletedSample = (
+  sample: AccuracySample
+): sample is CompletedAccuracySample => sample.status === 'complete';
+
+export const isPartialSample = (
+  sample: AccuracySample
+): sample is PartialAccuracySample => sample.status === 'partial';
+
+export const isPendingSample = (sample: AccuracySample): boolean =>
+  sample.status === 'pending';
 
 /**
  * Helper function to validate AccuracySample

@@ -22,7 +22,13 @@
  * 6. Persist summary for use in confidence adjustment
  */
 
-import type { AccuracySample, ForecastAccuracySummary, AccuracyStore } from "./forecast-accuracy-types";
+import type {
+  AccuracySample,
+  ForecastAccuracySummary,
+  AccuracyStore,
+  CompletedAccuracySample,
+} from "./forecast-accuracy-types";
+import { isCompletedSample } from "./forecast-accuracy-types";
 import { winsorize, median } from "./accuracy-metrics";
 import { computeOverallPenalty } from "./confidence-adjustment";
 
@@ -49,13 +55,12 @@ const isDefinedNumber = (value: number | null | undefined): value is number =>
  */
 export function computeAccuracySummary(
   samples: AccuracySample[],
-  clientSlug: string,
   metric: string,
   horizonDays: number,
   windowSize = MAX_SAMPLES
 ): ForecastAccuracySummary | null {
   // Filter to completed samples only
-  const completedSamples = samples.filter(s => s.status === 'complete');
+  const completedSamples: CompletedAccuracySample[] = samples.filter(isCompletedSample);
 
   // Check minimum sample count
   if (completedSamples.length < MIN_SAMPLES) {
@@ -166,7 +171,7 @@ export async function updateAccuracySummary(
   });
 
   // Compute new summary
-  const summary = computeAccuracySummary(samples, clientSlug, metric, horizonDays);
+  const summary = computeAccuracySummary(samples, metric, horizonDays);
 
   // Persist summary
   if (summary) {
@@ -241,12 +246,12 @@ export async function backfillActuals(
     );
 
     // Update sample with computed metrics
-    sample.mape = metrics.mape ?? undefined;
-    sample.smape = metrics.smape ?? undefined;
-    sample.pinballLossP10 = metrics.pinballLossP10 ?? undefined;
-    sample.pinballLossP50 = metrics.pinballLossP50 ?? undefined;
-    sample.pinballLossP90 = metrics.pinballLossP90 ?? undefined;
-    sample.intervalCoverage = metrics.intervalCoverage ?? undefined;
+    sample.mape = metrics.mape;
+    sample.smape = metrics.smape;
+    sample.pinballLossP10 = metrics.pinballLossP10;
+    sample.pinballLossP50 = metrics.pinballLossP50;
+    sample.pinballLossP90 = metrics.pinballLossP90;
+    sample.intervalCoverage = metrics.intervalCoverage;
 
     // Update status
     const hasPartialData = sample.actual.length < sample.forecastP50.length;

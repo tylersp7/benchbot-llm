@@ -12,14 +12,12 @@
  */
 
 import type { CSVRow } from "../type-guards";
-import type {
-  TrendProjection,
-  ForecastingResult,
-  IndustryBenchmark,
-  ForecastInsight,
-} from "../forecasting";
+import type { TrendProjection, ForecastingResult } from "../forecasting";
 import { ForecastingService } from "../forecasting";
-import { FineTuningEngine, shouldUseTransferLearning } from "./transfer-learning-finetune";
+import {
+  FineTuningEngine,
+  shouldUseTransferLearning,
+} from "./transfer-learning-finetune";
 import type { CampaignTimeSeries } from "./transfer-learning-finetune";
 
 // ============================================================================
@@ -91,7 +89,10 @@ export class ForecastingServiceWithTransferLearning extends ForecastingService {
         );
       } catch (error) {
         // Transfer learning failed, fall back to traditional
-        console.error("Transfer learning failed, using traditional forecasts:", error);
+        console.error(
+          "Transfer learning failed, using traditional forecasts:",
+          error
+        );
         enhancedProjections = traditionalProjections;
       }
     }

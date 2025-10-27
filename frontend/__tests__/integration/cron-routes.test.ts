@@ -11,27 +11,29 @@
  * - /api/cron/process-report-queue
  */
 
-import { createMocks } from 'node-mocks-http';
-import type { NextApiRequest, NextApiResponse } from 'next';
+import { createMocks } from "node-mocks-http";
+import type { NextApiRequest, NextApiResponse } from "next";
+
+type RequestMethod = NonNullable<NextApiRequest["method"]>;
 
 // Import handlers
-import refreshMetricsHandler from '../../pages/api/cron/refresh-metrics';
-import forecastAccuracyHandler from '../../pages/api/cron/forecast-accuracy';
-import processReportQueueHandler from '../../pages/api/cron/process-report-queue';
+import refreshMetricsHandler from "../../pages/api/cron/refresh-metrics";
+import forecastAccuracyHandler from "../../pages/api/cron/forecast-accuracy";
+import processReportQueueHandler from "../../pages/api/cron/process-report-queue";
 
 // Mock the maintenance functions
-jest.mock('../../pages/api/maintenance/refresh-metrics', () => ({
-  runRefreshMetricsJob: jest.fn().mockResolvedValue({ jobId: 'job-1' }),
+jest.mock("../../pages/api/maintenance/refresh-metrics", () => ({
+  runRefreshMetricsJob: jest.fn().mockResolvedValue({ jobId: "job-1" }),
 }));
 
-jest.mock('../../pages/api/maintenance/run-forecast-accuracy', () => ({
+jest.mock("../../pages/api/maintenance/run-forecast-accuracy", () => ({
   runForecastAccuracyJob: jest.fn().mockResolvedValue({
-    jobId: 'job-2',
+    jobId: "job-2",
     result: { processed: 5, completed: 5, skipped: 0 },
   }),
 }));
 
-jest.mock('../../pages/api/maintenance/process-report-queue', () => ({
+jest.mock("../../pages/api/maintenance/process-report-queue", () => ({
   runReportQueueBatch: jest.fn().mockResolvedValue({
     processed: 3,
     errors: [],
@@ -40,10 +42,13 @@ jest.mock('../../pages/api/maintenance/process-report-queue', () => ({
 
 const runHandler = async (
   handler: (req: NextApiRequest, res: NextApiResponse) => Promise<void>,
-  options: { method?: string; headers?: Record<string, string> } = {}
+  options: {
+    method?: RequestMethod;
+    headers?: Record<string, string>;
+  } = {}
 ) => {
-  const { req, res } = createMocks({
-    method: options.method || 'GET',
+  const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+    method: options.method ?? ("GET" as RequestMethod),
     headers: options.headers || {},
   });
 
@@ -55,11 +60,11 @@ const runHandler = async (
   };
 };
 
-describe('Cron Routes Integration', () => {
+describe("Cron Routes Integration", () => {
   let consoleLogSpy: jest.SpyInstance;
 
   beforeEach(() => {
-    consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    consoleLogSpy = jest.spyOn(console, "log").mockImplementation(() => {});
     jest.clearAllMocks();
   });
 
@@ -67,21 +72,21 @@ describe('Cron Routes Integration', () => {
     consoleLogSpy.mockRestore();
   });
 
-  describe('Authentication', () => {
-    it('accepts Vercel cron header', async () => {
+  describe("Authentication", () => {
+    it("accepts Vercel cron header", async () => {
       const response = await runHandler(refreshMetricsHandler, {
-        headers: { 'x-vercel-cron': '1' },
+        headers: { "x-vercel-cron": "1" },
       });
 
       expect(response.status).toBe(200);
       expect(response.data.ok).toBe(true);
     });
 
-    it('accepts valid MAINTENANCE_API_KEY', async () => {
-      process.env.MAINTENANCE_API_KEY = 'test-key-123';
+    it("accepts valid MAINTENANCE_API_KEY", async () => {
+      process.env.MAINTENANCE_API_KEY = "test-key-123";
 
       const response = await runHandler(refreshMetricsHandler, {
-        headers: { authorization: 'Bearer test-key-123' },
+        headers: { authorization: "Bearer test-key-123" },
       });
 
       expect(response.status).toBe(200);
@@ -90,18 +95,18 @@ describe('Cron Routes Integration', () => {
       delete process.env.MAINTENANCE_API_KEY;
     });
 
-    it('rejects missing credentials', async () => {
+    it("rejects missing credentials", async () => {
       const response = await runHandler(refreshMetricsHandler);
 
       expect(response.status).toBe(401);
-      expect(response.data.error).toContain('Unauthorized');
+      expect(response.data.error).toContain("Unauthorized");
     });
 
-    it('rejects invalid API key', async () => {
-      process.env.MAINTENANCE_API_KEY = 'correct-key';
+    it("rejects invalid API key", async () => {
+      process.env.MAINTENANCE_API_KEY = "correct-key";
 
       const response = await runHandler(refreshMetricsHandler, {
-        headers: { authorization: 'Bearer wrong-key' },
+        headers: { authorization: "Bearer wrong-key" },
       });
 
       expect(response.status).toBe(401);
@@ -110,45 +115,45 @@ describe('Cron Routes Integration', () => {
     });
   });
 
-  describe('Method Validation', () => {
-    it('rejects POST requests', async () => {
+  describe("Method Validation", () => {
+    it("rejects POST requests", async () => {
       const response = await runHandler(refreshMetricsHandler, {
-        method: 'POST',
+        method: "POST",
       });
 
       expect(response.status).toBe(405);
-      expect(response.data.error).toContain('Method not allowed');
+      expect(response.data.error).toContain("Method not allowed");
     });
 
-    it('rejects PUT requests', async () => {
+    it("rejects PUT requests", async () => {
       const response = await runHandler(forecastAccuracyHandler, {
-        method: 'PUT',
+        method: "PUT",
       });
 
       expect(response.status).toBe(405);
     });
 
-    it('rejects DELETE requests', async () => {
+    it("rejects DELETE requests", async () => {
       const response = await runHandler(processReportQueueHandler, {
-        method: 'DELETE',
+        method: "DELETE",
       });
 
       expect(response.status).toBe(405);
     });
   });
 
-  describe('Structured JSON Responses', () => {
+  describe("Structured JSON Responses", () => {
     beforeEach(() => {
-      process.env.MAINTENANCE_API_KEY = 'test-key';
+      process.env.MAINTENANCE_API_KEY = "test-key";
     });
 
     afterEach(() => {
       delete process.env.MAINTENANCE_API_KEY;
     });
 
-    it('returns structured success for refresh-metrics', async () => {
+    it("returns structured success for refresh-metrics", async () => {
       const response = await runHandler(refreshMetricsHandler, {
-        headers: { authorization: 'Bearer test-key' },
+        headers: { authorization: "Bearer test-key" },
       });
 
       expect(response.status).toBe(200);
@@ -160,9 +165,9 @@ describe('Cron Routes Integration', () => {
       });
     });
 
-    it('returns structured success for forecast-accuracy', async () => {
+    it("returns structured success for forecast-accuracy", async () => {
       const response = await runHandler(forecastAccuracyHandler, {
-        headers: { authorization: 'Bearer test-key' },
+        headers: { authorization: "Bearer test-key" },
       });
 
       expect(response.status).toBe(200);
@@ -174,9 +179,9 @@ describe('Cron Routes Integration', () => {
       });
     });
 
-    it('returns structured success for process-report-queue', async () => {
+    it("returns structured success for process-report-queue", async () => {
       const response = await runHandler(processReportQueueHandler, {
-        headers: { authorization: 'Bearer test-key' },
+        headers: { authorization: "Bearer test-key" },
       });
 
       expect(response.status).toBe(200);
@@ -189,18 +194,18 @@ describe('Cron Routes Integration', () => {
     });
   });
 
-  describe('Logging', () => {
+  describe("Logging", () => {
     beforeEach(() => {
-      process.env.MAINTENANCE_API_KEY = 'test-key';
+      process.env.MAINTENANCE_API_KEY = "test-key";
     });
 
     afterEach(() => {
       delete process.env.MAINTENANCE_API_KEY;
     });
 
-    it('logs structured JSON for refresh-metrics', async () => {
+    it("logs structured JSON for refresh-metrics", async () => {
       await runHandler(refreshMetricsHandler, {
-        headers: { authorization: 'Bearer test-key' },
+        headers: { authorization: "Bearer test-key" },
       });
 
       expect(consoleLogSpy).toHaveBeenCalledWith(
@@ -211,9 +216,9 @@ describe('Cron Routes Integration', () => {
       );
     });
 
-    it('logs duration_ms for all routes', async () => {
+    it("logs duration_ms for all routes", async () => {
       await runHandler(forecastAccuracyHandler, {
-        headers: { authorization: 'Bearer test-key' },
+        headers: { authorization: "Bearer test-key" },
       });
 
       const logCall = consoleLogSpy.mock.calls[0][0];
@@ -222,35 +227,35 @@ describe('Cron Routes Integration', () => {
       expect(parsed.duration_ms).toBeGreaterThanOrEqual(0);
     });
 
-    it('logs processed count', async () => {
+    it("logs processed count", async () => {
       await runHandler(processReportQueueHandler, {
-        headers: { authorization: 'Bearer test-key' },
+        headers: { authorization: "Bearer test-key" },
       });
 
       const logCall = consoleLogSpy.mock.calls[0][0];
       const parsed = JSON.parse(logCall);
 
       expect(parsed.processed).toBeDefined();
-      expect(typeof parsed.processed).toBe('number');
+      expect(typeof parsed.processed).toBe("number");
     });
   });
 
-  describe('Idempotency', () => {
+  describe("Idempotency", () => {
     beforeEach(() => {
-      process.env.MAINTENANCE_API_KEY = 'test-key';
+      process.env.MAINTENANCE_API_KEY = "test-key";
     });
 
     afterEach(() => {
       delete process.env.MAINTENANCE_API_KEY;
     });
 
-    it('can be called multiple times safely', async () => {
+    it("can be called multiple times safely", async () => {
       const response1 = await runHandler(refreshMetricsHandler, {
-        headers: { authorization: 'Bearer test-key' },
+        headers: { authorization: "Bearer test-key" },
       });
 
       const response2 = await runHandler(refreshMetricsHandler, {
-        headers: { authorization: 'Bearer test-key' },
+        headers: { authorization: "Bearer test-key" },
       });
 
       expect(response1.status).toBe(200);

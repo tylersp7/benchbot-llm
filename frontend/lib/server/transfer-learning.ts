@@ -13,7 +13,6 @@
  * - Org-scoped security maintained throughout
  */
 
-import type { TrendProjection } from "../forecasting";
 import { withPgClient } from "./db";
 
 // ============================================================================
@@ -34,7 +33,7 @@ export interface GlobalModelStatistics {
   metric: string;
   industry?: string;
   channel?: string;
-  trendSlopes: number[];  // Distribution of trend slopes across campaigns
+  trendSlopes: number[]; // Distribution of trend slopes across campaigns
   seasonalPatterns: SeasonalPattern[];
   volatilityDistribution: {
     p25: number;
@@ -47,14 +46,14 @@ export interface GlobalModelStatistics {
 
 export interface SeasonalPattern {
   type: "weekly" | "monthly";
-  amplitude: number;  // Average amplitude across campaigns
-  peaks: number[];  // Day of week (0-6) or day of month (1-31)
+  amplitude: number; // Average amplitude across campaigns
+  peaks: number[]; // Day of week (0-6) or day of month (1-31)
   confidence: number;
 }
 
 export interface FineTuningConfig {
   epochs: number;
-  blendWeight: number;  // Weight for global vs. local predictions (0-1)
+  blendWeight: number; // Weight for global vs. local predictions (0-1)
   augmentation: "none" | "bootstrap" | "noise";
   validationSplit: number;
 }
@@ -90,7 +89,10 @@ export class GlobalModelTrainer {
    * org-scoped security while enabling transfer learning benefits.
    */
   async trainGlobalModel(config: GlobalModelConfig): Promise<string> {
-    const trainingLogId = await this.createTrainingLog("global_pretrain", config);
+    const trainingLogId = await this.createTrainingLog(
+      "global_pretrain",
+      config
+    );
 
     try {
       await this.updateTrainingLog(trainingLogId, "running");
@@ -100,7 +102,10 @@ export class GlobalModelTrainer {
       const statistics = await this.extractGlobalStatistics(config);
 
       // Step 2: Validate statistics quality
-      const validationMetrics = await this.validateStatistics(statistics, config);
+      const validationMetrics = await this.validateStatistics(
+        statistics,
+        config
+      );
 
       // Step 3: Store global model in database
       const modelId = await this.saveGlobalModel(
@@ -253,8 +258,9 @@ export class GlobalModelTrainer {
         );
       }
 
-      const trendSlopes: number[] = (row.trend_slopes ?? []).map((value: string | number) =>
-        typeof value === 'number' ? value : Number(value)
+      const trendSlopes: number[] = (row.trend_slopes ?? []).map(
+        (value: string | number) =>
+          typeof value === "number" ? value : Number(value)
       );
 
       return {
@@ -351,7 +357,7 @@ export class GlobalModelTrainer {
           type: "weekly",
           amplitude,
           peaks,
-          confidence: Math.min(1, peaks.length / 7),  // Confidence based on peak coverage
+          confidence: Math.min(1, peaks.length / 7), // Confidence based on peak coverage
         },
       ];
     });
@@ -381,8 +387,8 @@ export class GlobalModelTrainer {
    * REASONING: Ensures global model generalizes well before deployment
    */
   private async runValidation(
-    statistics: GlobalModelStatistics[],
-    config: GlobalModelConfig
+    _statistics: GlobalModelStatistics[],
+    _config: GlobalModelConfig
   ): Promise<TrainingMetrics> {
     // Simplified validation: return placeholder metrics
     // TODO: Implement full rolling-origin validation
@@ -481,7 +487,9 @@ export class GlobalModelTrainer {
 
   private async countOrgs(): Promise<number> {
     return withPgClient(async client => {
-      const result = await client.query("SELECT COUNT(DISTINCT org_id) AS count FROM orgs");
+      const result = await client.query(
+        "SELECT COUNT(DISTINCT org_id) AS count FROM orgs"
+      );
       return result.rows[0]?.count || 0;
     });
   }
@@ -515,7 +523,7 @@ export class GlobalModelTrainer {
   ): Promise<void> {
     return withPgClient(async client => {
       const updateFields: string[] = ["status = $2"];
-      const params: any[] = [logId, status];
+      const params: Array<string | number | null> = [logId, status];
       let paramIndex = 3;
 
       if (updates?.modelId) {
@@ -609,7 +617,11 @@ export class GlobalModelLoader {
       const statisticsMap = new Map<string, GlobalModelStatistics>();
 
       for (const row of statsResult.rows) {
-        const key = this.makeStatisticsKey(row.metric, row.industry, row.channel);
+        const key = this.makeStatisticsKey(
+          row.metric,
+          row.industry,
+          row.channel
+        );
         const stats = JSON.parse(row.statistics);
 
         statisticsMap.set(key, {
@@ -642,7 +654,7 @@ export class GlobalModelLoader {
 
     // Try exact match first
     let key = this.makeStatisticsKey(metric, industry, channel);
-    let stats = this.cachedModel.statistics.get(key);
+    const stats = this.cachedModel.statistics.get(key);
     if (stats) return stats;
 
     // Fallback to metric-only

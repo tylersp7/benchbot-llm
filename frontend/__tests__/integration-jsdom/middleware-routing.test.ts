@@ -1,6 +1,8 @@
 import { createMocks } from "node-mocks-http";
 import type { NextApiRequest, NextApiResponse } from "next";
 
+type RequestMethod = NonNullable<NextApiRequest["method"]>;
+
 // Provide lightweight handler stubs so we can reason about routing expectations
 jest.mock("../../pages/api/generate-pdf-report", () => ({
   __esModule: true,
@@ -71,13 +73,17 @@ describe("Middleware routing guardrails", () => {
       res: NextApiResponse
     ) => Promise<void> | void;
 
-    const disallowed = ["GET", "POST", "PUT", "DELETE", "PATCH"].filter(
+    const allMethods = ["GET", "POST", "PUT", "DELETE", "PATCH"] as const;
+    type HttpMethod = (typeof allMethods)[number];
+    const disallowed = allMethods.filter(
       method => !allowed.includes(method)
-    );
+    ) as HttpMethod[];
 
     disallowed.forEach(method => {
       it(`${path} returns 405 for ${method}`, async () => {
-        const { req, res } = createMocks<NextApiRequest, NextApiResponse>({ method });
+        const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+          method,
+        });
         await handler(req, res);
         expect(res._getStatusCode()).toBe(405);
       });
@@ -115,7 +121,9 @@ describe("Middleware routing guardrails", () => {
       res: NextApiResponse
     ) => Promise<void> | void;
 
-    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({ method: "POST" });
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: "POST",
+    });
     await handler(req, res);
     expect(res._getStatusCode()).not.toBe(405);
   });

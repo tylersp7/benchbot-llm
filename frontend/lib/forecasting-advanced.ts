@@ -90,8 +90,7 @@ export function computeDataQuality(
   const varianceScore = Math.max(0, 1 - Math.min(1, cv / 2)); // normalize (high CV = low score)
 
   // Sample size score (1 = >=30, 0 = <7)
-  const sampleSizeScore =
-    n >= 30 ? 1 : n < 7 ? 0 : (n - 7) / (30 - 7);
+  const sampleSizeScore = n >= 30 ? 1 : n < 7 ? 0 : (n - 7) / (30 - 7);
 
   // Zero rate (intermittency)
   const zeroCount = validSeries.filter(val => val === 0).length;
@@ -190,10 +189,12 @@ export class CrostonForecaster {
   forecastWithCI(
     series: number[],
     horizon: number = 7,
-    confidenceLevel: number = 0.8
+    _confidenceLevel: number = 0.8
   ): { point: number[]; p10: number[]; p50: number[]; p90: number[] } {
     const pointForecast = this.forecast(series, horizon);
-    const validSeries = series.filter(val => !isNaN(val) && val !== null && val > 0);
+    const validSeries = series.filter(
+      val => !isNaN(val) && val !== null && val > 0
+    );
 
     if (validSeries.length === 0) {
       return {
@@ -205,7 +206,8 @@ export class CrostonForecaster {
     }
 
     // Estimate variance from non-zero observations
-    const mean = validSeries.reduce((sum, val) => sum + val, 0) / validSeries.length;
+    const mean =
+      validSeries.reduce((sum, val) => sum + val, 0) / validSeries.length;
     const variance =
       validSeries.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
       validSeries.length;
@@ -319,7 +321,10 @@ export function rollingOriginEval(
   const startTime = Date.now();
 
   // Perform rolling-origin evaluation
-  const numOrigins = Math.min(5, Math.floor((validSeries.length - minTrainSize) / horizon));
+  const numOrigins = Math.min(
+    5,
+    Math.floor((validSeries.length - minTrainSize) / horizon)
+  );
 
   for (let i = 0; i < numOrigins; i++) {
     const trainEnd = minTrainSize + i * horizon;
@@ -340,7 +345,9 @@ export function rollingOriginEval(
       // sMAPE (symmetric MAPE)
       const denominator = (Math.abs(actual) + Math.abs(predicted)) / 2;
       if (denominator > 0) {
-        percentageErrors.push((Math.abs(actual - predicted) / denominator) * 100);
+        percentageErrors.push(
+          (Math.abs(actual - predicted) / denominator) * 100
+        );
       }
     }
   }
@@ -348,14 +355,18 @@ export function rollingOriginEval(
   const runtime = Date.now() - startTime;
 
   // Compute metrics
-  const mae = errors.length > 0 ? errors.reduce((sum, e) => sum + e, 0) / errors.length : Infinity;
+  const mae =
+    errors.length > 0
+      ? errors.reduce((sum, e) => sum + e, 0) / errors.length
+      : Infinity;
   const rmse =
     errors.length > 0
       ? Math.sqrt(errors.reduce((sum, e) => sum + e * e, 0) / errors.length)
       : Infinity;
   const smape =
     percentageErrors.length > 0
-      ? percentageErrors.reduce((sum, e) => sum + e, 0) / percentageErrors.length
+      ? percentageErrors.reduce((sum, e) => sum + e, 0) /
+        percentageErrors.length
       : 100;
 
   return {
@@ -380,7 +391,9 @@ export function rollingOriginEval(
  */
 export function ensembleForecasters(
   series: number[],
-  forecasters: Array<{ forecast: (series: number[], horizon: number) => number[] }>,
+  forecasters: Array<{
+    forecast: (series: number[], horizon: number) => number[];
+  }>,
   horizon: number = 7
 ): EnsembleForecast {
   if (forecasters.length === 0) {
@@ -406,9 +419,11 @@ export function ensembleForecasters(
   }
 
   // Compute inverse-error weights (lower MAE = higher weight)
-  const inverseErrors = performances.map((perf) => (perf.mae === 0 ? 1000 : 1 / perf.mae));
+  const inverseErrors = performances.map(perf =>
+    perf.mae === 0 ? 1000 : 1 / perf.mae
+  );
   const sumInverseErrors = inverseErrors.reduce((sum, val) => sum + val, 0);
-  const weights = inverseErrors.map((inv) => inv / sumInverseErrors);
+  const weights = inverseErrors.map(inv => inv / sumInverseErrors);
 
   // Compute model name -> weight mapping
   const weightMap: Record<string, number> = {};
@@ -431,8 +446,9 @@ export function ensembleForecasters(
   const p90: number[] = [];
 
   for (let i = 0; i < horizon; i++) {
-    const forecastsAtI = forecasts.map((f) => f[i] ?? 0);
-    const mean = forecastsAtI.reduce((sum, val) => sum + val, 0) / forecastsAtI.length;
+    const forecastsAtI = forecasts.map(f => f[i] ?? 0);
+    const mean =
+      forecastsAtI.reduce((sum, val) => sum + val, 0) / forecastsAtI.length;
     const variance =
       forecastsAtI.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
       forecastsAtI.length;
@@ -482,7 +498,7 @@ export function augmentSeries(
     return series;
   }
 
-  const validSeries = series.filter((val) => !isNaN(val) && val !== null);
+  const validSeries = series.filter(val => !isNaN(val) && val !== null);
 
   switch (policy) {
     case "noise":
@@ -503,13 +519,17 @@ export function augmentSeries(
  * Gaussian noise injection
  * Adds random noise proportional to series std deviation
  */
-function augmentWithNoise(series: number[], noiseLevel: number = 0.05): number[] {
+function augmentWithNoise(
+  series: number[],
+  noiseLevel: number = 0.05
+): number[] {
   const mean = series.reduce((sum, val) => sum + val, 0) / series.length;
   const variance =
-    series.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / series.length;
+    series.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
+    series.length;
   const stdDev = Math.sqrt(variance);
 
-  return series.map((val) => {
+  return series.map(val => {
     const noise = (Math.random() - 0.5) * 2 * noiseLevel * stdDev;
     return Math.max(0, val + noise); // Ensure non-negative
   });

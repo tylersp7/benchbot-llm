@@ -130,17 +130,23 @@ export default function AccuracySparkline({
   const apiUrl = `/api/accuracy/summary?${params}`;
 
   // Fetch data with SWR (auto-caching + revalidation)
-  const { data, error, isLoading } = useSWR<AccuracySummaryData>(apiUrl, fetcher, {
-    refreshInterval: 60000, // Refresh every minute
-    revalidateOnFocus: false,
-  });
+  const { data, error, isLoading } = useSWR<AccuracySummaryData>(
+    apiUrl,
+    fetcher,
+    {
+      refreshInterval: 60000, // Refresh every minute
+      revalidateOnFocus: false,
+    }
+  );
 
   // Loading state
   if (isLoading) {
     return (
       <div className={`flex items-center gap-2 ${className}`}>
         <div className="h-5 w-16 animate-pulse rounded bg-gray-200"></div>
-        {showBadge && <div className="h-5 w-12 animate-pulse rounded bg-gray-200"></div>}
+        {showBadge && (
+          <div className="h-5 w-12 animate-pulse rounded bg-gray-200"></div>
+        )}
       </div>
     );
   }
@@ -148,7 +154,9 @@ export default function AccuracySparkline({
   // Error state
   if (error || !data) {
     return (
-      <div className={`flex items-center gap-2 text-xs text-gray-500 ${className}`}>
+      <div
+        className={`flex items-center gap-2 text-xs text-gray-500 ${className}`}
+      >
         <span>No accuracy data</span>
       </div>
     );
@@ -159,7 +167,9 @@ export default function AccuracySparkline({
     return (
       <div className={`flex items-center gap-2 ${className}`}>
         {showBadge && (
-          <span className={`rounded border px-2 py-0.5 text-xs font-medium ${BADGE_STYLES.unknown}`}>
+          <span
+            className={`rounded border px-2 py-0.5 text-xs font-medium ${BADGE_STYLES.unknown}`}
+          >
             {BADGE_LABELS.unknown}
           </span>
         )}
@@ -170,8 +180,8 @@ export default function AccuracySparkline({
 
   // Extract sMAPE values for sparkline (primary metric)
   const smapeValues = data.points
-    .map(p => p.smape)
-    .filter((v): v is number => v !== null);
+    .map(point => (typeof point.smape === "number" ? point.smape : undefined))
+    .filter((value): value is number => typeof value === "number");
 
   // Sparkline dimensions
   const sparklineWidth = 60;
@@ -191,7 +201,7 @@ export default function AccuracySparkline({
 
       {/* Sparkline SVG */}
       {smapeValues.length > 0 && (
-        <div className="relative group">
+        <div className="group relative">
           <svg
             width={sparklineWidth}
             height={sparklineHeight}
@@ -213,14 +223,18 @@ export default function AccuracySparkline({
 
             {/* Sparkline path */}
             <path
-              d={generateSparklinePath(smapeValues, sparklineWidth, sparklineHeight)}
+              d={generateSparklinePath(
+                smapeValues,
+                sparklineWidth,
+                sparklineHeight
+              )}
               fill="none"
               stroke={
                 data.badge === "good"
                   ? "#10b981"
                   : data.badge === "fair"
-                  ? "#f59e0b"
-                  : "#ef4444"
+                    ? "#f59e0b"
+                    : "#ef4444"
               }
               strokeWidth="1.5"
               strokeLinecap="round"
@@ -232,7 +246,8 @@ export default function AccuracySparkline({
               const min = Math.min(...smapeValues);
               const max = Math.max(...smapeValues);
               const range = max - min || 1;
-              const xStep = (sparklineWidth - 4) / (smapeValues.length - 1 || 1);
+              const xStep =
+                (sparklineWidth - 4) / (smapeValues.length - 1 || 1);
               const yScale = (sparklineHeight - 4) / range;
               const x = 2 + index * xStep;
               const y = sparklineHeight - 2 - (value - min) * yScale;
@@ -247,8 +262,8 @@ export default function AccuracySparkline({
                     data.badge === "good"
                       ? "#10b981"
                       : data.badge === "fair"
-                      ? "#f59e0b"
-                      : "#ef4444"
+                        ? "#f59e0b"
+                        : "#ef4444"
                   }
                   className="transition-all duration-150"
                   onMouseEnter={() => setHoveredPoint(index)}
@@ -259,25 +274,45 @@ export default function AccuracySparkline({
           </svg>
 
           {/* Tooltip on hover */}
-          {hoveredPoint !== null && data.points[hoveredPoint] && (
-            <div className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white shadow-lg">
-              <div>sMAPE: {data.points[hoveredPoint].smape?.toFixed(1)}%</div>
-              <div>Coverage: {data.points[hoveredPoint].coverage?.toFixed(1)}%</div>
-              <div className="text-gray-400">
-                {new Date(data.points[hoveredPoint].computedAt).toLocaleDateString()}
+          {(() => {
+            if (hoveredPoint === null) return null;
+            const point = data.points[hoveredPoint];
+            if (!point) return null;
+
+            return (
+              <div className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white shadow-lg">
+                <div>
+                  sMAPE:{" "}
+                  {typeof point.smape === "number"
+                    ? `${point.smape.toFixed(1)}%`
+                    : "N/A"}
+                </div>
+                <div>
+                  Coverage:{" "}
+                  {typeof point.coverage === "number"
+                    ? `${point.coverage.toFixed(1)}%`
+                    : "N/A"}
+                </div>
+                <div className="text-gray-400">
+                  {new Date(point.computedAt).toLocaleDateString()}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       )}
 
       {/* Average metrics (optional) */}
       {showMetrics && data.averageSmape !== null && (
         <div className="text-xs text-gray-600">
-          <span className="font-medium">{data.averageSmape.toFixed(1)}%</span> sMAPE
+          <span className="font-medium">{data.averageSmape.toFixed(1)}%</span>{" "}
+          sMAPE
           {data.averageCoverage !== null && (
             <span className="ml-2">
-              <span className="font-medium">{data.averageCoverage.toFixed(1)}%</span> coverage
+              <span className="font-medium">
+                {data.averageCoverage.toFixed(1)}%
+              </span>{" "}
+              coverage
             </span>
           )}
         </div>

@@ -14,20 +14,52 @@
 
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 import { adaptReportToV2 } from "../../lib/report-dto";
+import type { DataReadiness } from "../../lib/report-dto";
 import { DEFAULT_READINESS_CONFIG } from "../../lib/data-readiness";
+
+type RawReportInput = Parameters<typeof adaptReportToV2>[0];
 
 describe("Zero-Lead Scenarios - Integration", () => {
   describe("Gathering State (0 leads)", () => {
     it("builds complete report with zero-lead guidance", () => {
-      const rawReport = {
+      const rawReport: RawReportInput = {
         client_name: "Test Client",
         period_label: "Week 1",
-        period_dates: { current: "2025-01-01 to 2025-01-07", previous: "2024-12-25 to 2024-12-31" },
+        period_dates: {
+          current: "2025-01-01 to 2025-01-07",
+          previous: "2024-12-25 to 2024-12-31",
+        },
         high_level: [
-          { label: "Spend", current: 500, previous: 400, pct_change: 0.25, readiness: "ready" },
-          { label: "Clicks", current: 100, previous: 80, pct_change: 0.25, readiness: "ready" },
-          { label: "Leads", current: 0, previous: 0, pct_change: null, readiness: "gathering" },
-          { label: "CPL", current: null, previous: null, pct_change: null, readiness: "gathering", suppressed: true, suppressedReason: "Gathering lead data" },
+          {
+            label: "Spend",
+            current: 500,
+            previous: 400,
+            pct_change: 0.25,
+            readiness: "ready" as DataReadiness,
+          },
+          {
+            label: "Clicks",
+            current: 100,
+            previous: 80,
+            pct_change: 0.25,
+            readiness: "ready" as DataReadiness,
+          },
+          {
+            label: "Leads",
+            current: 0,
+            previous: 0,
+            pct_change: null,
+            readiness: "gathering" as DataReadiness,
+          },
+          {
+            label: "CPL",
+            current: 0,
+            previous: 0,
+            pct_change: null,
+            readiness: "gathering" as DataReadiness,
+            suppressed: true,
+            suppressedReason: "Gathering lead data",
+          },
         ],
         insights: [],
         methodology: [],
@@ -48,7 +80,9 @@ describe("Zero-Lead Scenarios - Integration", () => {
 
       // Verify guidance includes tracking verification
       expect(
-        guidance?.actions.some(action => action.toLowerCase().includes("verify conversion"))
+        guidance?.actions.some(action =>
+          action.toLowerCase().includes("verify conversion")
+        )
       ).toBe(true);
 
       // Add guidance to report
@@ -109,7 +143,9 @@ describe("Zero-Lead Scenarios - Integration", () => {
 
       // Verify bullets explain what's needed
       const bulletsText = guidance?.bullets.join(" ").toLowerCase() || "";
-      expect(bulletsText.includes("lead") || bulletsText.includes("cpl")).toBe(true);
+      expect(bulletsText.includes("lead") || bulletsText.includes("cpl")).toBe(
+        true
+      );
     });
 
     it("shows volume thresholds in guidance", () => {
@@ -130,7 +166,9 @@ describe("Zero-Lead Scenarios - Integration", () => {
       const allText = [
         ...(guidance?.bullets || []),
         ...(guidance?.actions || []),
-      ].join(" ").toLowerCase();
+      ]
+        .join(" ")
+        .toLowerCase();
 
       // Should mention needing more leads or clicks
       const mentionsThreshold =
@@ -154,15 +192,42 @@ describe("Zero-Lead Scenarios - Integration", () => {
     });
 
     it("hides guidance in report when thresholds are met", () => {
-      const rawReport = {
+      const rawReport: RawReportInput = {
         client_name: "Healthy Client",
         period_label: "Week 2",
-        period_dates: { current: "2025-01-08 to 2025-01-14", previous: "2025-01-01 to 2025-01-07" },
+        period_dates: {
+          current: "2025-01-08 to 2025-01-14",
+          previous: "2025-01-01 to 2025-01-07",
+        },
         high_level: [
-          { label: "Spend", current: 1000, previous: 900, pct_change: 0.11, readiness: "ready" },
-          { label: "Clicks", current: 500, previous: 450, pct_change: 0.11, readiness: "ready" },
-          { label: "Leads", current: 15, previous: 12, pct_change: 0.25, readiness: "ready" },
-          { label: "CPL", current: 66.67, previous: 75, pct_change: -0.11, readiness: "ready" },
+          {
+            label: "Spend",
+            current: 1000,
+            previous: 900,
+            pct_change: 0.11,
+            readiness: "ready" as DataReadiness,
+          },
+          {
+            label: "Clicks",
+            current: 500,
+            previous: 450,
+            pct_change: 0.11,
+            readiness: "ready" as DataReadiness,
+          },
+          {
+            label: "Leads",
+            current: 15,
+            previous: 12,
+            pct_change: 0.25,
+            readiness: "ready" as DataReadiness,
+          },
+          {
+            label: "CPL",
+            current: 66.67,
+            previous: 75,
+            pct_change: -0.11,
+            readiness: "ready" as DataReadiness,
+          },
         ],
         insights: ["Strong performance"],
         methodology: [],
@@ -206,9 +271,13 @@ describe("Zero-Lead Scenarios - Integration", () => {
         guidance?.headline,
         ...(guidance?.bullets || []),
         ...(guidance?.actions || []),
-      ].join(" ").toLowerCase();
+      ]
+        .join(" ")
+        .toLowerCase();
 
-      expect(allText.includes("tracking") || allText.includes("tag")).toBe(true);
+      expect(allText.includes("tracking") || allText.includes("tag")).toBe(
+        true
+      );
     });
 
     it("prioritizes tracking fix over budget increase when tracking is suspect", () => {
@@ -230,8 +299,8 @@ describe("Zero-Lead Scenarios - Integration", () => {
       const firstAction = guidance?.actions[0]?.toLowerCase() || "";
       expect(
         firstAction.includes("verify") ||
-        firstAction.includes("check") ||
-        firstAction.includes("tracking")
+          firstAction.includes("check") ||
+          firstAction.includes("tracking")
       ).toBe(true);
     });
   });

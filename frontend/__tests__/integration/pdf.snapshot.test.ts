@@ -166,10 +166,12 @@ describe("PDF snapshot regression", () => {
 
   beforeAll(() => {
     jest.useFakeTimers().setSystemTime(new Date("2025-08-11T00:00:00Z"));
-    const sequence = [0.123456789, 0.234567891, 0.345678912, 0.456789123, 0.567891234];
+    const sequence = [
+      0.123456789, 0.234567891, 0.345678912, 0.456789123, 0.567891234,
+    ];
     let index = 0;
     randomSpy = jest.spyOn(Math, "random").mockImplementation(() => {
-      const value = sequence[index % sequence.length];
+      const value = sequence[index % sequence.length] ?? 0;
       index += 1;
       return value;
     });

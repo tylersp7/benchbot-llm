@@ -11,6 +11,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { validateCronRequest } from "@/lib/cron-middleware";
 import { GlobalModelTrainer } from "@/lib/server/transfer-learning";
 import type { GlobalModelConfig } from "@/lib/server/transfer-learning";
+import { createLogger } from "@/lib/logger";
 
 interface RetrainResponse {
   success: boolean;
@@ -22,8 +23,13 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<RetrainResponse>
 ) {
+  const logger = createLogger();
+  logger.setContext("route", "api/cron/retrain-global-models");
+
   if (req.method !== "POST") {
-    return res.status(405).json({ success: false, message: "Method not allowed" });
+    return res
+      .status(405)
+      .json({ success: false, message: "Method not allowed" });
   }
 
   try {
@@ -43,7 +49,9 @@ export default async function handler(
       });
     }
 
-    console.log("[Cron] Starting global model retraining...");
+    logger.info("Starting global model retraining", {
+      tags: ["cron", "global-model", "start"],
+    });
 
     // Generate version based on timestamp
     const version = `v${new Date().toISOString().split("T")[0].replace(/-/g, ".")}`;
@@ -63,7 +71,10 @@ export default async function handler(
     const trainer = new GlobalModelTrainer();
     const modelId = await trainer.trainGlobalModel(config);
 
-    console.log(`[Cron] Global model ${version} trained successfully: ${modelId}`);
+    logger.info("Global model retraining completed", {
+      context: { version, modelId },
+      tags: ["cron", "global-model", "complete"],
+    });
 
     return res.status(200).json({
       success: true,
@@ -71,7 +82,13 @@ export default async function handler(
       message: `Global model ${version} trained and activated`,
     });
   } catch (error) {
-    console.error("[Cron] Global model retraining error:", error);
+    logger.error(
+      "Global model retraining failed",
+      error instanceof Error ? error : undefined,
+      {
+        tags: ["cron", "global-model", "error"],
+      }
+    );
     return res.status(500).json({
       success: false,
       message: error instanceof Error ? error.message : "Retraining failed",

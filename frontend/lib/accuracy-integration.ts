@@ -101,7 +101,12 @@ function validateISODate(dateString: string): string {
 }
 
 import { getServerAccuracyStore } from './accuracy-store';
-import { AccuracySample, ForecastAccuracySummary, generateSampleId } from './forecast-accuracy-types';
+import {
+  AccuracySample,
+  ForecastAccuracySummary,
+  ConfidenceCalibration,
+  generateSampleId,
+} from './forecast-accuracy-types';
 import { adjustConfidence } from './confidence-adjustment';
 import { getOrComputeSummary } from './accuracy-aggregation';
 import type { TrendProjection, ForecastingResult } from './forecasting';

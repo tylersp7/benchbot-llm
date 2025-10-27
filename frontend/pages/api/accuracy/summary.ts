@@ -29,9 +29,9 @@ import { requireAccess } from "@/lib/server/authz";
  * Accuracy data point for sparkline
  */
 interface AccuracyPoint {
-  computedAt: string;        // ISO timestamp when accuracy was computed
-  smape: number | null;      // Symmetric MAPE (0-200%, lower is better)
-  coverage: number | null;   // Interval coverage (0-100%, target 80-90%)
+  computedAt: string; // ISO timestamp when accuracy was computed
+  smape: number | null; // Symmetric MAPE (0-200%, lower is better)
+  coverage: number | null; // Interval coverage (0-100%, target 80-90%)
 }
 
 /**
@@ -60,13 +60,13 @@ interface AccuracySummaryResponse {
  */
 const BADGE_THRESHOLDS = {
   smape: {
-    good: 20,    // < 20% sMAPE
-    fair: 40,    // < 40% sMAPE
+    good: 20, // < 20% sMAPE
+    fair: 40, // < 40% sMAPE
   },
   coverage: {
-    min: 70,     // >= 70% coverage
-    max: 95,     // <= 95% coverage (too tight = overfitting)
-    fairTolerance: 10,  // Allow 10% below min for "fair" badge (60% still acceptable)
+    min: 70, // >= 70% coverage
+    max: 95, // <= 95% coverage (too tight = overfitting)
+    fairTolerance: 10, // Allow 10% below min for "fair" badge (60% still acceptable)
   },
 };
 
@@ -80,7 +80,10 @@ const MAX_WINDOW = 100;
 /**
  * Calculate badge classification from average metrics
  */
-function calculateBadge(avgSmape: number | null, avgCoverage: number | null): "good" | "fair" | "poor" | "unknown" {
+function calculateBadge(
+  avgSmape: number | null,
+  avgCoverage: number | null
+): "good" | "fair" | "poor" | "unknown" {
   if (avgSmape === null || avgCoverage === null) {
     return "unknown";
   }
@@ -96,7 +99,9 @@ function calculateBadge(avgSmape: number | null, avgCoverage: number | null): "g
   }
 
   // Allow slightly lower coverage for "fair" rating (Code Review Recommendation: Magic Number Documentation)
-  const coverageFair = avgCoverage >= BADGE_THRESHOLDS.coverage.min - BADGE_THRESHOLDS.coverage.fairTolerance;
+  const coverageFair =
+    avgCoverage >=
+    BADGE_THRESHOLDS.coverage.min - BADGE_THRESHOLDS.coverage.fairTolerance;
 
   if (smapeFair && coverageFair) {
     return "fair";
@@ -114,11 +119,17 @@ interface ValidatedParams {
   window: number;
 }
 
-function validateParams(req: NextApiRequest): ValidatedParams | { error: string; status: number } {
+function validateParams(
+  req: NextApiRequest
+): ValidatedParams | { error: string; status: number } {
   const { metric, window = String(DEFAULT_WINDOW) } = req.query;
 
   // Validate metric
-  if (!metric || typeof metric !== "string" || !VALID_METRICS.includes(metric as any)) {
+  if (
+    !metric ||
+    typeof metric !== "string" ||
+    !VALID_METRICS.some(validMetric => validMetric === metric)
+  ) {
     return {
       error: `Invalid metric. Must be one of: ${VALID_METRICS.join(", ")}`,
       status: 400,
@@ -175,7 +186,8 @@ async function fetchAccuracySamples(
     return result.rows.map(row => ({
       computedAt: row.computed_at.toISOString(),
       smape: row.smape !== null ? row.smape * 100 : null, // Convert to percentage
-      coverage: row.interval_coverage !== null ? row.interval_coverage * 100 : null,
+      coverage:
+        row.interval_coverage !== null ? row.interval_coverage * 100 : null,
     }));
   });
 }
@@ -188,8 +200,12 @@ function calculateAverages(points: AccuracyPoint[]): {
   avgSmape: number | null;
   avgCoverage: number | null;
 } {
-  const validSmapes = points.map(p => p.smape).filter((s): s is number => s !== null);
-  const validCoverages = points.map(p => p.coverage).filter((c): c is number => c !== null);
+  const validSmapes = points
+    .map(p => p.smape)
+    .filter((s): s is number => s !== null);
+  const validCoverages = points
+    .map(p => p.coverage)
+    .filter((c): c is number => c !== null);
 
   const avgSmape =
     validSmapes.length > 0
@@ -222,7 +238,8 @@ function formatResponse(
     points,
     badge: calculateBadge(avgSmape, avgCoverage),
     averageSmape: avgSmape !== null ? Math.round(avgSmape * 10) / 10 : null,
-    averageCoverage: avgCoverage !== null ? Math.round(avgCoverage * 10) / 10 : null,
+    averageCoverage:
+      avgCoverage !== null ? Math.round(avgCoverage * 10) / 10 : null,
   };
 }
 
@@ -249,7 +266,12 @@ export default async function handler(
   // Authenticate and authorize
   let authContext;
   try {
-    authContext = await authenticateApiRequest(req, ["VIEWER", "ANALYST", "ADMIN", "OWNER"]);
+    authContext = await authenticateApiRequest(req, [
+      "VIEWER",
+      "ANALYST",
+      "ADMIN",
+      "OWNER",
+    ]);
     await requireAccess(authContext, "forecast", "read", {
       fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"],
     });
@@ -278,10 +300,16 @@ export default async function handler(
     const { avgSmape, avgCoverage } = calculateAverages(points);
 
     // Format response
-    const response = formatResponse(metric, window, points, avgSmape, avgCoverage);
+    const response = formatResponse(
+      metric,
+      window,
+      points,
+      avgSmape,
+      avgCoverage
+    );
 
     return res.status(200).json(response);
-  } catch (error) {
+  } catch {
     // Sanitized error logging (Code Review Recommendation: Error Information Disclosure)
     console.error("Accuracy summary error:", {
       metric,

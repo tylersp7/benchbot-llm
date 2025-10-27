@@ -39,7 +39,7 @@ const isReplayEnabled =
   replaysSessionSampleRate > 0 || replaysOnErrorSampleRate > 0;
 
 Sentry.init({
-  dsn,
+  ...(dsn ? { dsn } : {}),
   enabled: Boolean(dsn),
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.NODE_ENV,
   tracesSampleRate,

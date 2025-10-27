@@ -6,7 +6,7 @@
  * for reuse across all test files.
  */
 
-import { test as setup, expect } from "@playwright/test";
+import { test as setup } from "@playwright/test";
 import path from "path";
 
 const authFile = path.join(__dirname, "../../playwright/.auth/user.json");

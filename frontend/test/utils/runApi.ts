@@ -1,57 +1,40 @@
+import { createMocks } from "node-mocks-http";
 import type { NextApiHandler, NextApiRequest, NextApiResponse } from "next";
 
 type RunApiOptions = {
-  method?: string;
+  method?: NextApiRequest["method"];
   query?: NextApiRequest["query"];
   body?: NextApiRequest["body"];
   headers?: NextApiRequest["headers"];
 };
 
-type MockResponse<T = unknown> = NextApiResponse<T> & {
-  statusCode: number;
-  _data: T | null;
+export type RunApiResponse<T = unknown> = NextApiResponse<T> & {
+  _getJSONData: () => T;
+  _getData: () => unknown;
+  _getStatusCode: () => number;
 };
-
-function createResponse<T>(): MockResponse<T> {
-  const res: Partial<MockResponse<T>> = {
-    statusCode: 200,
-    _data: null,
-    status(code: number) {
-      this.statusCode = code;
-      return this;
-    },
-    json(payload: T) {
-      this._data = payload;
-      return this;
-    },
-    send(payload: T) {
-      this._data = payload;
-      return this;
-    },
-    end() {
-      return this;
-    },
-  };
-
-  return res as MockResponse<T>;
-}
 
 export async function runApi<T = unknown>(
   handler: NextApiHandler<T>,
   options: RunApiOptions = {}
-): Promise<MockResponse<T>> {
-  const { method = "GET", query = {}, body = {}, headers = {} } = options;
+): Promise<RunApiResponse<T>> {
+  const {
+    method: requestMethod,
+    query = {},
+    body = {},
+    headers = {},
+  } = options;
 
-  const req = {
+  const method = (requestMethod ?? "GET") as NextApiRequest["method"];
+
+  const { req, res } = createMocks<NextApiRequest, NextApiResponse<T>>({
     method,
     query,
     body,
-    headers,
-  } as Partial<NextApiRequest> as NextApiRequest;
-
-  const res = createResponse<T>();
+    headers: headers as NextApiRequest["headers"],
+  });
 
   await handler(req, res);
 
-  return res;
+  return res as RunApiResponse<T>;
 }

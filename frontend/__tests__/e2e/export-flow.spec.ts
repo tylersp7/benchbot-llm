@@ -1,4 +1,4 @@
-import { test, expect, Download } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 /**
  * E2E Tests: PDF/Excel Export Flow
@@ -39,7 +39,8 @@ test.describe("PDF Export", () => {
         status: 200,
         contentType: "application/pdf",
         headers: {
-          "Content-Disposition": 'attachment; filename="BenchBot_Report_PDF_Co.pdf"',
+          "Content-Disposition":
+            'attachment; filename="BenchBot_Report_PDF_Co.pdf"',
         },
         body: pdfBuffer,
       });
@@ -59,11 +60,15 @@ test.describe("PDF Export", () => {
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
     // Wait for report
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Find and click PDF download button
     const downloadPromise = page.waitForEvent("download");
-    const pdfButton = page.getByRole("button", { name: /Download PDF|Export PDF|PDF/i });
+    const pdfButton = page.getByRole("button", {
+      name: /Download PDF|Export PDF|PDF/i,
+    });
     await expect(pdfButton).toBeVisible();
     await pdfButton.click();
 
@@ -112,9 +117,13 @@ test.describe("PDF Export", () => {
     });
 
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
-    const pdfButton = page.getByRole("button", { name: /Download PDF|Export PDF|PDF/i });
+    const pdfButton = page.getByRole("button", {
+      name: /Download PDF|Export PDF|PDF/i,
+    });
     await pdfButton.click();
 
     // Verify button becomes disabled during generation
@@ -153,9 +162,11 @@ test.describe("Excel Export", () => {
       const xlsxBuffer = Buffer.from("PK\x03\x04 mock xlsx content");
       await route.fulfill({
         status: 200,
-        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        contentType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers: {
-          "Content-Disposition": 'attachment; filename="BenchBot_Report_Excel_Co.xlsx"',
+          "Content-Disposition":
+            'attachment; filename="BenchBot_Report_Excel_Co.xlsx"',
         },
         body: xlsxBuffer,
       });
@@ -172,11 +183,15 @@ test.describe("Excel Export", () => {
     });
 
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Download Excel
     const downloadPromise = page.waitForEvent("download");
-    const excelButton = page.getByRole("button", { name: /Download Excel|Export Excel|Excel|XLSX/i });
+    const excelButton = page.getByRole("button", {
+      name: /Download Excel|Export Excel|Excel|XLSX/i,
+    });
     await expect(excelButton).toBeVisible();
     await excelButton.click();
 
@@ -209,7 +224,8 @@ test.describe("Excel Export", () => {
     await page.route("/api/generate-report-xlsx", async route => {
       await route.fulfill({
         status: 200,
-        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        contentType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers: {
           "Content-Disposition": 'attachment; filename="report.xlsx"',
           "X-Sheets-Count": "5", // Custom header to verify sheet count
@@ -229,7 +245,9 @@ test.describe("Excel Export", () => {
     });
 
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: /Excel|XLSX/i }).click();
@@ -270,7 +288,8 @@ Clicks,2000,+8%`;
         status: 200,
         contentType: "text/csv",
         headers: {
-          "Content-Disposition": 'attachment; filename="BenchBot_Report_CSV_Co.csv"',
+          "Content-Disposition":
+            'attachment; filename="BenchBot_Report_CSV_Co.csv"',
         },
         body: csvData,
       });
@@ -287,10 +306,14 @@ Clicks,2000,+8%`;
     });
 
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     const downloadPromise = page.waitForEvent("download");
-    const csvButton = page.getByRole("button", { name: /Download CSV|Export CSV|CSV/i });
+    const csvButton = page.getByRole("button", {
+      name: /Download CSV|Export CSV|CSV/i,
+    });
     await expect(csvButton).toBeVisible();
     await csvButton.click();
 
@@ -334,12 +357,16 @@ test.describe("Export Error Handling", () => {
     });
 
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     await page.getByRole("button", { name: /PDF/i }).click();
 
     // Verify error message is shown
-    await expect(page.getByText(/PDF generation failed|Error generating|Failed to export/i)).toBeVisible({
+    await expect(
+      page.getByText(/PDF generation failed|Error generating|Failed to export/i)
+    ).toBeVisible({
       timeout: 5000,
     });
   });
@@ -370,7 +397,8 @@ test.describe("Export Error Handling", () => {
         status: 200,
         contentType: "application/pdf",
         headers: {
-          "Content-Disposition": 'attachment; filename="BenchBot_Report_Large_Data_Co.pdf"',
+          "Content-Disposition":
+            'attachment; filename="BenchBot_Report_Large_Data_Co.pdf"',
         },
         body: pdfBuffer,
       });
@@ -390,11 +418,15 @@ test.describe("Export Error Handling", () => {
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
     // Wait for report
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Find and click PDF download button
     const downloadPromise = page.waitForEvent("download");
-    const pdfButton = page.getByRole("button", { name: /Download PDF|Export PDF|PDF/i });
+    const pdfButton = page.getByRole("button", {
+      name: /Download PDF|Export PDF|PDF/i,
+    });
     await expect(pdfButton).toBeVisible();
     await pdfButton.click();
 
@@ -411,7 +443,9 @@ test.describe("Export Error Handling", () => {
     await page.goto("/");
 
     // PDF button should not be visible before upload
-    await expect(page.getByRole("button", { name: /Download PDF/i })).not.toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Download PDF/i })
+    ).not.toBeVisible();
 
     // Mock report
     await page.route("/api/generate-report", async route => {
@@ -438,10 +472,14 @@ test.describe("Export Error Handling", () => {
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
     // Wait for report
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Export buttons should now be visible
     await expect(page.getByRole("button", { name: /PDF/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Excel|XLSX/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Excel|XLSX/i })
+    ).toBeVisible();
   });
 });

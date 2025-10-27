@@ -18,7 +18,7 @@ export default async function handler(
     let poolStats;
     try {
       poolStats = getPoolStats();
-    } catch (poolError) {
+    } catch {
       // Pool may not be initialized if database is not configured
       poolStats = {
         totalCount: 0,
@@ -30,7 +30,8 @@ export default async function handler(
 
     // Quick health indicators
     // Flag degraded if memory is high OR if database connections are exhausted
-    const isPoolHealthy = poolStats.totalCount === 0 || poolStats.waitingCount === 0;
+    const isPoolHealthy =
+      poolStats.totalCount === 0 || poolStats.waitingCount === 0;
     const isHealthy = memoryPercent < 90 && isPoolHealthy;
 
     const healthData = {
@@ -54,7 +55,12 @@ export default async function handler(
       services: {
         openai: process.env.OPENAI_API_KEY ? "configured" : "missing",
         resend: process.env.RESEND_API_KEY ? "configured" : "missing",
-        database: process.env.BENCHBOT_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL ? "configured" : "missing",
+        database:
+          process.env.BENCHBOT_DATABASE_URL ||
+          process.env.DATABASE_URL ||
+          process.env.POSTGRES_URL
+            ? "configured"
+            : "missing",
       },
     };
 

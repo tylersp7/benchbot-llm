@@ -18,13 +18,17 @@ import {
   computeDataQuality,
   CrostonForecaster,
   SBAForecaster,
-  rollingOriginEval,
   ensembleForecasters,
   augmentSeries,
-  type ModelPerformance,
-  type DataQualityMetrics,
   type AugmentationPolicy,
 } from "@/lib/forecasting-advanced";
+import { createLogger } from "@/lib/logger";
+
+const createRetrainLogger = () => {
+  const logger = createLogger();
+  logger.setContext("module", "server/forecast-retraining");
+  return logger;
+};
 
 /**
  * Retraining trigger reasons
@@ -74,9 +78,13 @@ export async function shouldRetrain(
   metric: string,
   trigger: RetrainingTrigger
 ): Promise<boolean> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // For scheduled triggers, always retrain
-    if (trigger === "scheduled_daily" || trigger === "scheduled_weekly" || trigger === "manual") {
+    if (
+      trigger === "scheduled_daily" ||
+      trigger === "scheduled_weekly" ||
+      trigger === "manual"
+    ) {
       return true;
     }
 
@@ -128,7 +136,7 @@ export async function shouldRetrain(
 
       if (seriesResult.rows.length === 0) return false;
 
-      const series = seriesResult.rows.reverse().map((row) => row.value);
+      const series = seriesResult.rows.reverse().map(row => row.value);
       const quality = computeDataQuality(series);
 
       // Retrain if quality improved by >10%
@@ -149,7 +157,7 @@ export async function retrainAndSelectModel(
   augmentPolicy: AugmentationPolicy = "none",
   horizon: number = 7
 ): Promise<RetrainingResult> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Fetch historical data
     const seriesResult = await client.query(
       `SELECT value
@@ -163,10 +171,12 @@ export async function retrainAndSelectModel(
     );
 
     if (seriesResult.rows.length < 7) {
-      throw new Error(`Insufficient data for retraining: ${seriesResult.rows.length} points (need 7+)`);
+      throw new Error(
+        `Insufficient data for retraining: ${seriesResult.rows.length} points (need 7+)`
+      );
     }
 
-    const rawSeries = seriesResult.rows.reverse().map((row) => row.value);
+    const rawSeries = seriesResult.rows.reverse().map(row => row.value);
 
     // Apply data augmentation if requested
     const series = augmentSeries(rawSeries, augmentPolicy);
@@ -187,11 +197,14 @@ export async function retrainAndSelectModel(
       [orgId, metric, campaignId]
     );
 
-    const previousModel = previousModelResult.rows[0]?.model_used ?? "MovingAverage";
+    const previousModel =
+      previousModelResult.rows[0]?.model_used ?? "MovingAverage";
     const previousMae = previousModelResult.rows[0]?.mae ?? Infinity;
 
     // Build candidate forecasters
-    const forecasters: Array<{ forecast: (s: number[], h: number) => number[] }> = [];
+    const forecasters: Array<{
+      forecast: (s: number[], h: number) => number[];
+    }> = [];
 
     if (isIntermittent) {
       // Intermittent series - use Croston and SBA
@@ -204,7 +217,9 @@ export async function retrainAndSelectModel(
         forecast: (s: number[], h: number) => {
           const windowSize = Math.min(7, s.length);
           const recentValues = s.slice(-windowSize);
-          const mean = recentValues.reduce((sum, val) => sum + val, 0) / recentValues.length;
+          const mean =
+            recentValues.reduce((sum, val) => sum + val, 0) /
+            recentValues.length;
           return Array(h).fill(mean);
         },
       };
@@ -220,7 +235,10 @@ export async function retrainAndSelectModel(
     const newMae = bestModel?.mae ?? ensembleResult.confidence.mae;
 
     // Calculate improvement
-    const improvement = previousMae === Infinity ? 0 : ((previousMae - newMae) / previousMae) * 100;
+    const improvement =
+      previousMae === Infinity
+        ? 0
+        : ((previousMae - newMae) / previousMae) * 100;
 
     // Determine if we should switch models
     const switched = newModel !== previousModel;
@@ -256,7 +274,7 @@ export async function evaluateModelSwitching(
   campaignId: string | null,
   metric: string
 ): Promise<ModelSwitchDecision> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Fetch last 3 retrain cycles
     const historyResult = await client.query(
       `SELECT model_used, mae, retrain_date
@@ -294,14 +312,16 @@ export async function evaluateModelSwitching(
       MovingAverage: 1,
     };
 
-    const currentComplexity = complexityMap[currentModel ?? "MovingAverage"] ?? 1;
+    const currentComplexity =
+      complexityMap[currentModel ?? "MovingAverage"] ?? 1;
 
     // Get average MAE for current model
-    const avgCurrentMae = history.reduce((sum, row) => sum + (row.mae ?? 0), 0) / history.length;
+    const avgCurrentMae =
+      history.reduce((sum, row) => sum + (row.mae ?? 0), 0) / history.length;
 
     // Determine simpler alternative
     const simplerModels = Object.keys(complexityMap).filter(
-      (model) => (complexityMap[model] ?? 0) < currentComplexity
+      model => (complexityMap[model] ?? 0) < currentComplexity
     );
 
     if (simplerModels.length === 0) {
@@ -345,7 +365,9 @@ export async function logRetrainingResult(
   result: RetrainingResult,
   trigger: RetrainingTrigger
 ): Promise<void> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
+    const logger = createRetrainLogger();
+
     await client.query(
       `INSERT INTO model_history (
         org_id, campaign_id, metric, model_used,
@@ -367,7 +389,15 @@ export async function logRetrainingResult(
       ]
     );
 
-    console.log(`[BenchBot] Logged retraining result for ${result.org_id}/${result.metric}: ${result.new_model}`);
+    logger.info("Logged retraining result", {
+      context: {
+        orgId: result.org_id,
+        metric: result.metric,
+        model: result.new_model,
+        trigger,
+      },
+      tags: ["forecast-retraining", "log-result"],
+    });
   });
 }
 
@@ -380,7 +410,9 @@ export async function retrainAllActiveSeries(
   trigger: RetrainingTrigger = "scheduled_daily",
   augmentPolicy: AugmentationPolicy = "none"
 ): Promise<RetrainingResult[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
+    const logger = createRetrainLogger();
+
     // Find all active series (series with data in last 30 days)
     const activeSeriesResult = await client.query(
       `SELECT DISTINCT metric, campaign_id
@@ -397,16 +429,29 @@ export async function retrainAllActiveSeries(
       const { metric, campaign_id } = row;
 
       // Check if retraining is needed
-      const needsRetrain = await shouldRetrain(orgId, campaign_id, metric, trigger);
+      const needsRetrain = await shouldRetrain(
+        orgId,
+        campaign_id,
+        metric,
+        trigger
+      );
 
       if (!needsRetrain) {
-        console.log(`[BenchBot] Skipping retrain for ${orgId}/${metric}/${campaign_id}: not needed`);
+        logger.info("Skipping retrain for series", {
+          context: { orgId, metric, campaignId: campaign_id, trigger },
+          tags: ["forecast-retraining", "skip"],
+        });
         continue;
       }
 
       try {
         // Retrain and select best model
-        const result = await retrainAndSelectModel(orgId, campaign_id, metric, augmentPolicy);
+        const result = await retrainAndSelectModel(
+          orgId,
+          campaign_id,
+          metric,
+          augmentPolicy
+        );
         result.trigger = trigger;
 
         // Log to database
@@ -414,11 +459,26 @@ export async function retrainAllActiveSeries(
 
         results.push(result);
 
-        console.log(
-          `[BenchBot] Retrained ${orgId}/${metric}/${campaign_id}: ${result.new_model} (MAE: ${result.new_mae.toFixed(2)})`
-        );
+        logger.info("Retrained series", {
+          context: {
+            orgId,
+            metric,
+            campaignId: campaign_id,
+            model: result.new_model,
+            newMae: result.new_mae,
+            trigger,
+          },
+          tags: ["forecast-retraining", "success"],
+        });
       } catch (error) {
-        console.error(`[BenchBot] Retraining failed for ${orgId}/${metric}/${campaign_id}:`, error);
+        logger.error(
+          "Retraining failed for series",
+          error instanceof Error ? error : undefined,
+          {
+            context: { orgId, metric, campaignId: campaign_id, trigger },
+            tags: ["forecast-retraining", "error"],
+          }
+        );
         // Continue with other series
       }
     }

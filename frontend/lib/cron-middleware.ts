@@ -27,13 +27,14 @@
  * ```
  */
 
-import type { NextApiRequest } from 'next';
+import type { NextApiRequest } from "next";
+import { createLogger } from "@/lib/logger";
 
 export interface CronAuthResult {
   authorized: boolean;
   status: number;
   error?: string;
-  source?: 'vercel-cron' | 'maintenance-key';
+  source?: "vercel-cron" | "maintenance-key";
 }
 
 export interface CronTimer {
@@ -54,22 +55,26 @@ export interface CronTimer {
  */
 export function validateCronRequest(req: NextApiRequest): CronAuthResult {
   // Check Vercel cron header
-  if (req.headers['x-vercel-cron'] === '1') {
+  if (req.headers["x-vercel-cron"] === "1") {
     return {
       authorized: true,
       status: 200,
-      source: 'vercel-cron',
+      source: "vercel-cron",
     };
   }
 
   // Dedicated cron token header
   const cronSecret = process.env.CRON_SECRET;
-  const headerToken = req.headers['x-cron-token'];
-  if (cronSecret && typeof headerToken === 'string' && headerToken === cronSecret) {
+  const headerToken = req.headers["x-cron-token"];
+  if (
+    cronSecret &&
+    typeof headerToken === "string" &&
+    headerToken === cronSecret
+  ) {
     return {
       authorized: true,
       status: 200,
-      source: 'maintenance-key',
+      source: "maintenance-key",
     };
   }
 
@@ -81,7 +86,7 @@ export function validateCronRequest(req: NextApiRequest): CronAuthResult {
     return {
       authorized: true,
       status: 200,
-      source: 'maintenance-key',
+      source: "maintenance-key",
     };
   }
 
@@ -89,7 +94,7 @@ export function validateCronRequest(req: NextApiRequest): CronAuthResult {
   return {
     authorized: false,
     status: 401,
-    error: 'Unauthorized - Missing or invalid cron token',
+    error: "Unauthorized - Missing or invalid cron token",
   };
 }
 
@@ -105,21 +110,24 @@ export function validateCronRequest(req: NextApiRequest): CronAuthResult {
  */
 export function createCronTimer(): CronTimer {
   const start = Date.now();
+  const logger = createLogger();
+  logger.setContext("component", "cron-timer");
 
   return {
     start,
     logComplete(kind: string, metadata: Record<string, unknown> = {}) {
       const durationMs = Date.now() - start;
 
-      console.log(
-        JSON.stringify({
-          evt: 'cron_run',
+      logger.info("Cron job completed", {
+        context: {
+          evt: "cron_run",
           kind,
           duration_ms: durationMs,
           timestamp: new Date().toISOString(),
           ...metadata,
-        })
-      );
+        },
+        tags: ["cron", "timer"],
+      });
     },
     getResult() {
       return {
@@ -136,5 +144,5 @@ export function createCronTimer(): CronTimer {
  * @returns True if GET, false otherwise
  */
 export function validateCronMethod(req: NextApiRequest): boolean {
-  return req.method === 'GET';
+  return req.method === "GET";
 }

@@ -66,7 +66,26 @@
   ],
   "overrides": [
     {
-      "files": ["**/__tests__/**/*", "**/*.test.ts", "**/*.test.tsx", "**/*.test.js", "**/*.test.jsx", "test-*.js"],
+      "files": [
+        "pages/api/**/*.{ts,tsx}",
+        "app/api/**/*.{ts,tsx}",
+        "lib/external/**/*.{ts,tsx}",
+        "lib/ingest/**/*.{ts,tsx}",
+        "lib/server/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "**/__tests__/**/*",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.test.js",
+        "**/*.test.jsx",
+        "test-*.js"
+      ],
       "rules": {
         "no-console": "off",
         "@typescript-eslint/no-explicit-any": "off",

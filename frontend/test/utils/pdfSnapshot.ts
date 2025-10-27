@@ -23,14 +23,19 @@
  * ```
  */
 
-import { PDFDocument } from 'pdf-lib';
-import * as fs from 'fs/promises';
-import * as path from 'path';
+import { PDFDocument } from "pdf-lib";
+import * as fs from "fs/promises";
+import * as path from "path";
 
 /**
  * Directory for storing golden PDF snapshots
  */
-const SNAPSHOT_DIR = path.join(__dirname, '..', '__fixtures__', 'pdf-snapshots');
+const SNAPSHOT_DIR = path.join(
+  __dirname,
+  "..",
+  "__fixtures__",
+  "pdf-snapshots"
+);
 
 /**
  * Normalize PDF by stripping non-deterministic metadata
@@ -52,12 +57,12 @@ export async function normalizePdf(pdfBuffer: Buffer): Promise<Buffer> {
     const pdfDoc = await PDFDocument.load(pdfBuffer);
 
     // Strip metadata that varies between runs
-    pdfDoc.setTitle('');
-    pdfDoc.setAuthor('');
-    pdfDoc.setSubject('');
+    pdfDoc.setTitle("");
+    pdfDoc.setAuthor("");
+    pdfDoc.setSubject("");
     pdfDoc.setKeywords([]);
-    pdfDoc.setProducer('');
-    pdfDoc.setCreator('');
+    pdfDoc.setProducer("");
+    pdfDoc.setCreator("");
 
     // Set deterministic dates (epoch 0)
     const epochDate = new Date(0);
@@ -72,12 +77,17 @@ export async function normalizePdf(pdfBuffer: Buffer): Promise<Buffer> {
 
     // Remove document ID from PDF (not accessible via pdf-lib API)
     // The ID field looks like: /ID [ <HEX> <HEX> ]
-    const pdfText = Buffer.from(normalizedBytes).toString('binary');
-    const cleanedText = pdfText.replace(/\/ID\s*\[\s*<[0-9A-F]+>\s*<[0-9A-F]+>\s*\]/gi, '');
+    const pdfText = Buffer.from(normalizedBytes).toString("binary");
+    const cleanedText = pdfText.replace(
+      /\/ID\s*\[\s*<[0-9A-F]+>\s*<[0-9A-F]+>\s*\]/gi,
+      ""
+    );
 
-    return Buffer.from(cleanedText, 'binary');
+    return Buffer.from(cleanedText, "binary");
   } catch (error) {
-    throw new Error(`PDF normalization failed: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `PDF normalization failed: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 
@@ -102,7 +112,10 @@ export function comparePdfs(buffer1: Buffer, buffer2: Buffer): boolean {
  * @param pdfBuffer - Normalized PDF buffer
  * @param snapshotName - Name of snapshot (without .pdf extension)
  */
-export async function savePdfSnapshot(pdfBuffer: Buffer, snapshotName: string): Promise<void> {
+export async function savePdfSnapshot(
+  pdfBuffer: Buffer,
+  snapshotName: string
+): Promise<void> {
   try {
     // Ensure snapshot directory exists
     await fs.mkdir(SNAPSHOT_DIR, { recursive: true });
@@ -110,7 +123,9 @@ export async function savePdfSnapshot(pdfBuffer: Buffer, snapshotName: string): 
     const snapshotPath = path.join(SNAPSHOT_DIR, `${snapshotName}.pdf`);
     await fs.writeFile(snapshotPath, pdfBuffer);
   } catch (error) {
-    throw new Error(`Failed to save PDF snapshot: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `Failed to save PDF snapshot: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 
@@ -120,13 +135,15 @@ export async function savePdfSnapshot(pdfBuffer: Buffer, snapshotName: string): 
  * @param snapshotName - Name of snapshot (without .pdf extension)
  * @returns PDF buffer or null if snapshot doesn't exist
  */
-export async function loadPdfSnapshot(snapshotName: string): Promise<Buffer | null> {
+export async function loadPdfSnapshot(
+  snapshotName: string
+): Promise<Buffer | null> {
   try {
     const snapshotPath = path.join(SNAPSHOT_DIR, `${snapshotName}.pdf`);
     const buffer = await fs.readFile(snapshotPath);
     return buffer;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return null; // Snapshot doesn't exist
     }
     throw error;
@@ -154,8 +171,11 @@ export async function loadPdfSnapshot(snapshotName: string): Promise<Buffer | nu
  * @param snapshotName - Name of snapshot (without .pdf extension)
  * @throws Error if PDF doesn't match snapshot and not in update mode
  */
-export async function expectPdfToMatchSnapshot(pdfBuffer: Buffer, snapshotName: string): Promise<void> {
-  const UPDATE_SNAPSHOTS = process.env.UPDATE_SNAPSHOTS === 'true';
+export async function expectPdfToMatchSnapshot(
+  pdfBuffer: Buffer,
+  snapshotName: string
+): Promise<void> {
+  const UPDATE_SNAPSHOTS = process.env.UPDATE_SNAPSHOTS === "true";
 
   // Normalize PDF for deterministic comparison
   const normalizedPdf = await normalizePdf(pdfBuffer);
@@ -175,7 +195,7 @@ export async function expectPdfToMatchSnapshot(pdfBuffer: Buffer, snapshotName: 
     await savePdfSnapshot(normalizedPdf, snapshotName);
     throw new Error(
       `PDF snapshot ${snapshotName}.pdf does not exist. ` +
-      `Created new snapshot. Please verify and commit it.`
+        `Created new snapshot. Please verify and commit it.`
     );
   }
 
@@ -189,10 +209,10 @@ export async function expectPdfToMatchSnapshot(pdfBuffer: Buffer, snapshotName: 
 
     throw new Error(
       `PDF snapshot mismatch for ${snapshotName}.pdf\n` +
-      `Expected: ${SNAPSHOT_DIR}/${snapshotName}.pdf (${existingSnapshot.length} bytes)\n` +
-      `Received: ${SNAPSHOT_DIR}/${snapshotName}.failed.pdf (${normalizedPdf.length} bytes)\n` +
-      `\n` +
-      `To update snapshot, run: UPDATE_SNAPSHOTS=true npm test`
+        `Expected: ${SNAPSHOT_DIR}/${snapshotName}.pdf (${existingSnapshot.length} bytes)\n` +
+        `Received: ${SNAPSHOT_DIR}/${snapshotName}.failed.pdf (${normalizedPdf.length} bytes)\n` +
+        `\n` +
+        `To update snapshot, run: UPDATE_SNAPSHOTS=true npm test`
     );
   }
 }
@@ -208,7 +228,9 @@ export async function getPdfPageCount(pdfBuffer: Buffer): Promise<number> {
     const pdfDoc = await PDFDocument.load(pdfBuffer);
     return pdfDoc.getPageCount();
   } catch (error) {
-    throw new Error(`Failed to get PDF page count: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `Failed to get PDF page count: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 
@@ -221,9 +243,11 @@ export async function getPdfPageCount(pdfBuffer: Buffer): Promise<number> {
  * @param pdfBuffer - PDF buffer
  * @returns Extracted text content
  */
-export async function extractPdfText(pdfBuffer: Buffer): Promise<string> {
+export async function extractPdfText(_pdfBuffer: Buffer): Promise<string> {
   // TODO: Implement with pdf-parse library if text content validation is needed
-  throw new Error('PDF text extraction not yet implemented. Use pdf-parse library if needed.');
+  throw new Error(
+    "PDF text extraction not yet implemented. Use pdf-parse library if needed."
+  );
 }
 
 /**
@@ -236,9 +260,14 @@ export async function extractPdfText(pdfBuffer: Buffer): Promise<string> {
  * @param page - Page number (1-indexed)
  * @returns PNG buffer
  */
-export async function renderToPng(pdfBuffer: Buffer, page: number = 1): Promise<Buffer> {
+export async function renderToPng(
+  _pdfBuffer: Buffer,
+  _page: number = 1
+): Promise<Buffer> {
   // TODO: Implement with pdf-to-img or canvas-based rendering if perceptual diff is needed
-  throw new Error('PDF to PNG rendering not yet implemented. Byte-level comparison is currently used.');
+  throw new Error(
+    "PDF to PNG rendering not yet implemented. Byte-level comparison is currently used."
+  );
 }
 
 /**
@@ -263,7 +292,10 @@ export async function assertPdfSnapshot(
     update?: boolean;
   } = {}
 ): Promise<void> {
-  const UPDATE_MODE = options.update ?? process.env.UPDATE_PDF_SNAPSHOT === 'true' ?? process.env.UPDATE_SNAPSHOTS === 'true';
+  const updateFromEnv =
+    process.env.UPDATE_PDF_SNAPSHOT === "true" ||
+    process.env.UPDATE_SNAPSHOTS === "true";
+  const UPDATE_MODE = options.update ?? updateFromEnv;
   const fixturesDir = options.fixturesDir ?? SNAPSHOT_DIR;
 
   // Normalize PDF for deterministic comparison
@@ -285,13 +317,13 @@ export async function assertPdfSnapshot(
   try {
     existingSnapshot = await fs.readFile(snapshotPath);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       // Snapshot doesn't exist - create it
       await fs.mkdir(fixturesDir, { recursive: true });
       await fs.writeFile(snapshotPath, normalizedPdf);
       throw new Error(
         `PDF snapshot ${snapshotName}.pdf does not exist. ` +
-        `Created new snapshot at ${snapshotPath}. Please verify and commit it.`
+          `Created new snapshot at ${snapshotPath}. Please verify and commit it.`
       );
     }
     throw error;
@@ -307,10 +339,10 @@ export async function assertPdfSnapshot(
 
     throw new Error(
       `PDF snapshot mismatch for ${snapshotName}.pdf\n` +
-      `Expected: ${snapshotPath} (${existingSnapshot.length} bytes)\n` +
-      `Received: ${failedPath} (${normalizedPdf.length} bytes)\n` +
-      `\n` +
-      `To update snapshot, run: UPDATE_PDF_SNAPSHOT=true npm test`
+        `Expected: ${snapshotPath} (${existingSnapshot.length} bytes)\n` +
+        `Received: ${failedPath} (${normalizedPdf.length} bytes)\n` +
+        `\n` +
+        `To update snapshot, run: UPDATE_PDF_SNAPSHOT=true npm test`
     );
   }
 }

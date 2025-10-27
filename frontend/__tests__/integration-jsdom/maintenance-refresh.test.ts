@@ -2,15 +2,16 @@ import handler from "../../pages/api/maintenance/refresh-metrics";
 import { createMocks } from "node-mocks-http";
 
 jest.mock(
-  "@/lib/db/client",
+  "@/lib/server/db",
   () => ({
     withPgClient: jest.fn(),
+    withRetry: jest.fn(async (fn: () => Promise<unknown>) => fn()),
   }),
   { virtual: true }
 );
 
 jest.mock(
-  "@/lib/db/job-ledger",
+  "@/lib/server/job-ledger",
   () => ({
     createJob: jest.fn(),
     updateJobStatus: jest.fn(),
@@ -26,15 +27,14 @@ jest.mock(
   { virtual: true }
 );
 
-const { withPgClient } = jest.requireMock("@/lib/db/client") as {
+const { withPgClient } = jest.requireMock("@/lib/server/db") as {
   withPgClient: jest.Mock;
 };
-const { createJob, updateJobStatus } = jest.requireMock("@/lib/db/job-ledger") as {
+const { createJob, updateJobStatus } = jest.requireMock(
+  "@/lib/server/job-ledger"
+) as {
   createJob: jest.Mock;
   updateJobStatus: jest.Mock;
-};
-const { alertOps } = jest.requireMock("@/lib/logger") as {
-  alertOps: jest.Mock;
 };
 
 describe("maintenance refresh endpoint", () => {
@@ -71,8 +71,12 @@ describe("maintenance refresh endpoint", () => {
 
     await handler(req as any, res as any);
 
-    expect(createJob).toHaveBeenCalledWith(expect.objectContaining({ kind: "refresh_kpi_matviews" }));
-    expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ status: "success" }));
+    expect(createJob).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "refresh_kpi_matviews" })
+    );
+    expect(updateJobStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success" })
+    );
     expect(res._getStatusCode()).toBe(200);
   });
 });

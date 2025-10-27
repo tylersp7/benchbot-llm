@@ -6,7 +6,6 @@
  */
 
 import { test, expect, Page, BrowserContext } from "@playwright/test";
-import path from "path";
 
 // Test configuration
 test.describe.configure({ mode: "serial" });

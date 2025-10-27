@@ -1,10 +1,8 @@
 import handler from "../../pages/api/reports/history";
 import { createMocks } from "node-mocks-http";
-import { authenticateApiRequest } from "@/lib/server/auth";
-import { requireAccess, logAudit } from "@/lib/server/authz";
 
 jest.mock(
-  "@/lib/auth",
+  "@/lib/server/auth",
   () => ({
     __esModule: true,
     authenticateApiRequest: jest.fn(() => ({
@@ -17,7 +15,7 @@ jest.mock(
 );
 
 jest.mock(
-  "@/lib/authz",
+  "@/lib/server/authz",
   () => ({
     __esModule: true,
     requireAccess: jest.fn(),
@@ -27,7 +25,7 @@ jest.mock(
 );
 
 jest.mock(
-  "@/lib/db/client",
+  "@/lib/server/db",
   () => ({
     withPgClient: jest.fn(async (callback: any) => {
       const client = { query: jest.fn() };
@@ -41,11 +39,16 @@ jest.mock("../../lib/external/signals-db", () => ({
   loadSignalsForRuns: jest.fn(),
 }));
 
-const { withPgClient } = jest.requireMock("@/lib/db/client") as {
+const { withPgClient } = jest.requireMock("@/lib/server/db") as {
   withPgClient: jest.Mock;
 };
-const { loadSignalsForRuns } = jest.requireMock("../../lib/external/signals-db") as {
+const { loadSignalsForRuns } = jest.requireMock(
+  "../../lib/external/signals-db"
+) as {
   loadSignalsForRuns: jest.Mock;
+};
+const { logAudit } = jest.requireMock("@/lib/server/authz") as {
+  logAudit: jest.Mock;
 };
 const mockLogAudit = logAudit as jest.Mock;
 
@@ -81,7 +84,9 @@ describe("reports history API", () => {
         });
       }
       if (typeof sql === "string" && sql.includes("FROM report_signal_links")) {
-        return Promise.resolve({ rows: [{ report_id: "report_1", run_id: "run_1" }] });
+        return Promise.resolve({
+          rows: [{ report_id: "report_1", run_id: "run_1" }],
+        });
       }
       return Promise.resolve({ rows: [] });
     });
@@ -95,7 +100,13 @@ describe("reports history API", () => {
         termSetKind: "category",
         terms: ["crm"],
         signals: [
-          { source: "semrush", metric: "demand_index", label: "Demand", value: 0.8, ts: "2025-01-07" },
+          {
+            source: "semrush",
+            metric: "demand_index",
+            label: "Demand",
+            value: 0.8,
+            ts: "2025-01-07",
+          },
         ],
         annotations: ["Demand rising"],
       },

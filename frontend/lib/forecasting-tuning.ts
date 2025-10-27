@@ -1,5 +1,12 @@
 import type { ForecastingResult, TrendProjection } from "./forecasting";
-import type { IntervalTuning } from "@/lib/server/forecast-interval-tuning";
+
+export interface IntervalTuning {
+  metric: string;
+  horizonDays: number;
+  crps: number | null;
+  intervalScale: number;
+  computedAt: string;
+}
 
 const DEFAULT_SCALE = 1;
 
@@ -15,7 +22,11 @@ const parseHorizon = (period: string, fallback: number): number => {
 const makeKey = (metric: string, horizon: number): string =>
   `${metric.toLowerCase()}::${horizon}`;
 
-const scaleAroundAnchor = (value: number, anchor: number | undefined, scale: number): number => {
+const scaleAroundAnchor = (
+  value: number,
+  anchor: number | undefined,
+  scale: number
+): number => {
   if (!Number.isFinite(value) || !Number.isFinite(anchor ?? NaN)) {
     return value;
   }
@@ -24,7 +35,10 @@ const scaleAroundAnchor = (value: number, anchor: number | undefined, scale: num
   return (anchor as number) + delta * scale;
 };
 
-const applyProjectionScale = (projection: TrendProjection, scale: number): void => {
+const applyProjectionScale = (
+  projection: TrendProjection,
+  scale: number
+): void => {
   if (!Number.isFinite(scale) || scale === DEFAULT_SCALE) {
     return;
   }
@@ -69,7 +83,10 @@ export function applyIntervalTuningToForecast(
   });
 
   forecasting.trend_projections.forEach(projection => {
-    const horizon = parseHorizon(projection.period, projection.projected_values.length);
+    const horizon = parseHorizon(
+      projection.period,
+      projection.projected_values.length
+    );
     const key = makeKey(projection.metric_name, horizon);
     const tuning = tuningMap.get(key);
 
@@ -77,9 +94,10 @@ export function applyIntervalTuningToForecast(
       return;
     }
 
-    const scale = Number.isFinite(tuning.intervalScale) && tuning.intervalScale > 0
-      ? tuning.intervalScale
-      : DEFAULT_SCALE;
+    const scale =
+      Number.isFinite(tuning.intervalScale) && tuning.intervalScale > 0
+        ? tuning.intervalScale
+        : DEFAULT_SCALE;
 
     applyProjectionScale(projection, scale);
   });

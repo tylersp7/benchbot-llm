@@ -17,7 +17,7 @@ import type {
   ForecastInput,
   ForecastOutput,
   FoundationModelProvider,
-} from './base';
+} from "./base";
 import {
   FoundationModelError,
   RateLimitError,
@@ -25,19 +25,26 @@ import {
   validateForecastInput,
   hashSeriesData,
   generateCacheKey,
-} from './base';
-import { withPgClient } from '../db';
+} from "./base";
+import { withPgClient } from "../db";
+import { createLogger } from "@/lib/logger";
+
+const createChronosLogger = () => {
+  const logger = createLogger();
+  logger.setContext("module", "foundation-models/chronos");
+  return logger;
+};
 
 // ============================================================================
 // Types
 // ============================================================================
 
 type ChronosModel =
-  | 'amazon/chronos-t5-small'
-  | 'amazon/chronos-t5-base'
-  | 'amazon/chronos-t5-large'
-  | 'amazon/chronos-bolt-small'
-  | 'amazon/chronos-bolt-base';
+  | "amazon/chronos-t5-small"
+  | "amazon/chronos-t5-base"
+  | "amazon/chronos-t5-large"
+  | "amazon/chronos-bolt-small"
+  | "amazon/chronos-bolt-base";
 
 interface ChronosConfig {
   model: ChronosModel;
@@ -57,19 +64,21 @@ interface HuggingFaceResponse {
 // ============================================================================
 
 export class ChronosProvider implements IFoundationModelProvider {
-  readonly name: FoundationModelProvider = 'chronos';
+  readonly name: FoundationModelProvider = "chronos";
   private config: ChronosConfig;
 
   constructor() {
-    const model = (process.env.CHRONOS_MODEL || 'amazon/chronos-t5-large') as ChronosModel;
+    const model = (process.env.CHRONOS_MODEL ||
+      "amazon/chronos-t5-large") as ChronosModel;
 
     this.config = {
       model,
-      endpoint: process.env.CHRONOS_ENDPOINT ||
+      endpoint:
+        process.env.CHRONOS_ENDPOINT ||
         `https://api-inference.huggingface.co/models/${model}`,
       apiKey: process.env.CHRONOS_API_KEY || process.env.HUGGINGFACE_API_KEY,
-      timeoutMs: parseInt(process.env.CHRONOS_TIMEOUT_MS || '60000'), // Chronos can be slower
-      maxRetries: parseInt(process.env.CHRONOS_MAX_RETRIES || '3'),
+      timeoutMs: parseInt(process.env.CHRONOS_TIMEOUT_MS || "60000"), // Chronos can be slower
+      maxRetries: parseInt(process.env.CHRONOS_MAX_RETRIES || "3"),
     };
   }
 
@@ -83,6 +92,7 @@ export class ChronosProvider implements IFoundationModelProvider {
     metric: string
   ): Promise<ForecastOutput> {
     const startTime = Date.now();
+    const logger = createChronosLogger();
 
     // Validate input
     const validation = this.validateInput(input);
@@ -91,7 +101,13 @@ export class ChronosProvider implements IFoundationModelProvider {
     }
 
     // Check cache first
-    const cacheKey = generateCacheKey(orgId, campaignId, metric, input.horizon, hashSeriesData(input.series));
+    const cacheKey = generateCacheKey(
+      orgId,
+      campaignId,
+      metric,
+      input.horizon,
+      hashSeriesData(input.series)
+    );
 
     const cached = await this.getCachedForecast(cacheKey, orgId);
     if (cached) {
@@ -135,11 +151,22 @@ export class ChronosProvider implements IFoundationModelProvider {
         lastError = error as Error;
 
         // Special handling for model loading
-        if (error instanceof FoundationModelError &&
-            error.message.includes('loading')) {
+        if (
+          error instanceof FoundationModelError &&
+          error.message.includes("loading")
+        ) {
           // Model is cold-starting, wait longer
           if (attempt < this.config.maxRetries - 1) {
-            console.log(`[Chronos] Model loading, attempt ${attempt + 1}/${this.config.maxRetries}`);
+            logger.info("Chronos model loading", {
+              context: {
+                attempt: attempt + 1,
+                maxRetries: this.config.maxRetries,
+                orgId,
+                metric,
+                campaignId,
+              },
+              tags: ["chronos", "retry", "model-loading"],
+            });
             await new Promise(resolve => setTimeout(resolve, 20000)); // Wait 20s
             continue;
           }
@@ -158,11 +185,14 @@ export class ChronosProvider implements IFoundationModelProvider {
       }
     }
 
-    throw lastError || new FoundationModelError(
-      'Chronos request failed after retries',
-      this.name,
-      500,
-      false
+    throw (
+      lastError ||
+      new FoundationModelError(
+        "Chronos request failed after retries",
+        this.name,
+        500,
+        false
+      )
     );
   }
 
@@ -185,7 +215,7 @@ export class ChronosProvider implements IFoundationModelProvider {
       };
 
       const response = await fetch(this.config.endpoint, {
-        method: 'POST',
+        method: "POST",
         headers: this.getHeaders(),
         body: JSON.stringify(testPayload),
         signal: AbortSignal.timeout(10000),
@@ -200,7 +230,7 @@ export class ChronosProvider implements IFoundationModelProvider {
   /**
    * Estimate cost for Chronos (FREE via Hugging Face)
    */
-  async estimateCost(input: ForecastInput): Promise<number> {
+  async estimateCost(_input: ForecastInput): Promise<number> {
     return 0; // Chronos is free via Hugging Face Inference API
   }
 
@@ -219,10 +249,10 @@ export class ChronosProvider implements IFoundationModelProvider {
    * Make API request to Hugging Face
    */
   private async makeApiRequest(
-    payload: Record<string, any>
+    payload: Record<string, unknown>
   ): Promise<HuggingFaceResponse> {
     const response = await fetch(this.config.endpoint, {
-      method: 'POST',
+      method: "POST",
       headers: this.getHeaders(),
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(this.config.timeoutMs),
@@ -231,9 +261,9 @@ export class ChronosProvider implements IFoundationModelProvider {
     // Handle model loading (503)
     if (response.status === 503) {
       const body = await response.json();
-      if (body.error && body.error.includes('loading')) {
+      if (body.error && body.error.includes("loading")) {
         throw new FoundationModelError(
-          'Model is currently loading, please retry',
+          "Model is currently loading, please retry",
           this.name,
           503,
           true // Retryable
@@ -279,7 +309,7 @@ export class ChronosProvider implements IFoundationModelProvider {
 
     if (!response.generated_text || response.generated_text.length === 0) {
       throw new FoundationModelError(
-        'Chronos returned empty forecast',
+        "Chronos returned empty forecast",
         this.name,
         500,
         false
@@ -295,11 +325,13 @@ export class ChronosProvider implements IFoundationModelProvider {
     const p90: number[] = [];
 
     for (let t = 0; t < horizon; t++) {
-      const valuesAtT = samples.map(sample => sample[t]).filter(v => v !== undefined);
+      const valuesAtT = samples
+        .map(sample => sample[t])
+        .filter(v => v !== undefined);
 
       if (valuesAtT.length === 0) {
         throw new FoundationModelError(
-          'Insufficient samples from Chronos',
+          "Insufficient samples from Chronos",
           this.name,
           500,
           false
@@ -342,11 +374,11 @@ export class ChronosProvider implements IFoundationModelProvider {
    */
   private getHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     };
 
     if (this.config.apiKey) {
-      headers['Authorization'] = `Bearer ${this.config.apiKey}`;
+      headers["Authorization"] = `Bearer ${this.config.apiKey}`;
     }
 
     return headers;
@@ -396,7 +428,7 @@ export class ChronosProvider implements IFoundationModelProvider {
   ): Promise<void> {
     return withPgClient(async client => {
       const cacheTtlHours = parseInt(
-        process.env.FOUNDATION_MODELS_CACHE_TTL_HOURS || '24'
+        process.env.FOUNDATION_MODELS_CACHE_TTL_HOURS || "24"
       );
 
       await client.query(

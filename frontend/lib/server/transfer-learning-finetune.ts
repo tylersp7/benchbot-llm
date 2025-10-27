@@ -11,8 +11,11 @@
  * - Org-scoped security maintained throughout
  */
 
-import type { TrendProjection } from "../forecasting";
-import type { GlobalModelStatistics, FineTuningConfig, TrainingMetrics } from "./transfer-learning";
+import type {
+  GlobalModelStatistics,
+  FineTuningConfig,
+  TrainingMetrics,
+} from "./transfer-learning";
 import { GlobalModelLoader } from "./transfer-learning";
 import { withPgClient } from "./db";
 
@@ -35,7 +38,7 @@ export interface CampaignTimeSeries {
 export interface FineTuneResult {
   finetuneId: string;
   validationMetrics: TrainingMetrics;
-  blendWeight: number;  // Actual blend weight used
+  blendWeight: number; // Actual blend weight used
 }
 
 export interface TransferLearningPrediction {
@@ -43,8 +46,8 @@ export interface TransferLearningPrediction {
   period: string;
   projectedValues: number[];
   confidence: number;
-  globalContribution: number;  // 0-1, how much came from global model
-  localContribution: number;  // 0-1, how much came from local data
+  globalContribution: number; // 0-1, how much came from global model
+  localContribution: number; // 0-1, how much came from local data
   diagnostics: {
     globalTrendSlope: number;
     localTrendSlope: number;
@@ -151,7 +154,6 @@ export class FineTuningEngine {
 
     // Step 1: Extract global patterns
     const globalTrendSlope = this.computeMedian(globalStats.trendSlopes);
-    const globalVolatility = globalStats.volatilityDistribution.p50;
 
     // Step 2: Extract local patterns
     const localTrendSlope = this.computeLocalTrend(campaignSeries.data);
@@ -218,7 +220,7 @@ export class FineTuningEngine {
       return Math.max(0.8, baseWeight);
     } else if (dataPoints < 30) {
       // Medium: Balanced blend
-      return 0.5 + (30 - dataPoints) / 40;  // 0.5-0.7 range
+      return 0.5 + (30 - dataPoints) / 40; // 0.5-0.7 range
     } else {
       // Rich: Trust local data more
       return Math.min(0.3, baseWeight);
@@ -230,8 +232,8 @@ export class FineTuningEngine {
    */
   private async validateFineTune(
     campaignSeries: CampaignTimeSeries,
-    globalStats: GlobalModelStatistics,
-    blendWeight: number
+    _globalStats: GlobalModelStatistics,
+    _blendWeight: number
   ): Promise<TrainingMetrics> {
     if (campaignSeries.data.length < 10) {
       // Not enough data for validation
@@ -279,7 +281,7 @@ export class FineTuningEngine {
     return {
       mae,
       rmse,
-      sMAPE: sMAPE * 100,  // Convert to percentage
+      sMAPE: sMAPE * 100, // Convert to percentage
     };
   }
 
@@ -335,7 +337,7 @@ export class FineTuningEngine {
       );
 
       if (result.rows.length === 0) {
-        return 0.5;  // Default
+        return 0.5; // Default
       }
 
       const config = result.rows[0].finetuning_config;

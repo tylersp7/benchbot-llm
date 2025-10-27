@@ -86,20 +86,23 @@ export default function DataWarnings({ warnings }: DataWarningsProps) {
 
                 <p className="font-medium">{warning.message}</p>
 
-                {warning.affected_metrics &&
-                  warning.affected_metrics.length > 0 && (
+                {(() => {
+                  const affected = warning.affected_metrics;
+                  if (!affected || affected.length === 0) return null;
+                  return (
                     <div className="mt-2 text-sm opacity-90">
                       <span className="font-semibold">Affects:</span>{" "}
-                      {warning.affected_metrics.map((metric, i) => (
+                      {affected.map((metric, i) => (
                         <span key={i}>
                           <code className="rounded bg-white bg-opacity-50 px-1 py-0.5">
                             {metric}
                           </code>
-                          {i < warning.affected_metrics.length - 1 && ", "}
+                          {i < affected.length - 1 && ", "}
                         </span>
                       ))}
                     </div>
-                  )}
+                  );
+                })()}
               </div>
             </div>
           </div>

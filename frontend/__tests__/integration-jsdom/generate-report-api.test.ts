@@ -1,12 +1,14 @@
 import { createMocks } from "node-mocks-http";
-import generateReportHandler, { requestCache } from "../../pages/api/generate-report";
+import generateReportHandler, {
+  requestCache,
+} from "../../pages/api/generate-report";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess } from "@/lib/server/authz";
 
 process.env.OPENAI_API_KEY = process.env.OPENAI_API_KEY ?? "sk-test";
 
 jest.mock(
-  "@/lib/auth",
+  "@/lib/server/auth",
   () => ({
     __esModule: true,
     authenticateApiRequest: jest.fn(() => ({
@@ -20,7 +22,7 @@ jest.mock(
 );
 
 jest.mock(
-  "@/lib/authz",
+  "@/lib/server/authz",
   () => ({
     __esModule: true,
     requireAccess: jest.fn(),
@@ -30,10 +32,13 @@ jest.mock(
 );
 
 jest.mock(
-  "@/lib/db/client",
+  "@/lib/server/db",
   () => ({
     __esModule: true,
-    withPgClient: jest.fn(async (callback: any) => callback({ query: jest.fn() })),
+    withPgClient: jest.fn(async (callback: any) =>
+      callback({ query: jest.fn() })
+    ),
+    withRetry: jest.fn(async (fn: () => Promise<unknown>) => fn()),
   }),
   { virtual: true }
 );
@@ -67,6 +72,8 @@ jest.mock(
 
 const mockAuthenticate = authenticateApiRequest as jest.Mock;
 const mockRequireAccess = requireAccess as jest.Mock;
+type CacheEntry = NonNullable<ReturnType<typeof requestCache.get>>;
+type CacheResult = CacheEntry["result"];
 
 describe("/api/generate-report basic integration", () => {
   beforeAll(() => {
@@ -93,12 +100,50 @@ describe("/api/generate-report basic integration", () => {
     const cacheKey = "test-key";
 
     expect(requestCache.has(cacheKey)).toBe(false);
-    requestCache.set(cacheKey, { status: 200 });
-    expect(requestCache.get(cacheKey)).toEqual({ status: 200 });
+    const baseResponse: CacheResult = {
+      success: true,
+      report: {
+        report_id: "report_demo",
+        client_slug: "demo",
+        created_at: new Date("2025-01-15T00:00:00Z").toISOString(),
+        client_name: "Demo",
+        period_label: "This Week vs Prior Week",
+        period_dates: { current: "2025-01-01", previous: "2024-12-25" },
+        timezone: "UTC",
+        data_freshness: new Date("2025-01-15T00:00:00Z").toISOString(),
+        high_level: [],
+        interpretation: "",
+        spend_change_analysis: [],
+        data_warnings: [],
+      },
+      rawData: [],
+      aiInsights: {
+        executive_summary: {
+          what_happened: [],
+          efficiency: "",
+          interpretation: "",
+        },
+        recommendations: [],
+        monitoring_plan: { metrics: [], alerts: [] },
+      },
+      message: "ok",
+    };
+    const entry: CacheEntry = {
+      result: baseResponse,
+      timestamp: Date.now(),
+      hash: "initial",
+    };
+    requestCache.set(cacheKey, entry);
+    expect(requestCache.get(cacheKey)).toEqual(entry);
 
     // Second insertion should overwrite without error
-    requestCache.set(cacheKey, { status: 201 });
-    expect(requestCache.get(cacheKey)).toEqual({ status: 201 });
+    const updated: CacheEntry = {
+      result: baseResponse,
+      timestamp: Date.now(),
+      hash: "updated",
+    };
+    requestCache.set(cacheKey, updated);
+    expect(requestCache.get(cacheKey)).toEqual(updated);
 
     expect(mockAuthenticate).not.toHaveBeenCalled();
   });

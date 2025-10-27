@@ -62,14 +62,15 @@ describe("Deployment Health Checks Integration", () => {
 
     it("returns degraded status when memory usage is high", async () => {
       // Mock high memory usage
-      const originalMemoryUsage = process.memoryUsage;
-      process.memoryUsage = jest.fn(() => ({
-        rss: 100000000,
-        heapTotal: 100000000,
-        heapUsed: 95000000, // 95% memory usage
-        external: 0,
-        arrayBuffers: 0,
-      }));
+      const memoryUsageSpy = jest
+        .spyOn(process, "memoryUsage")
+        .mockReturnValue({
+          rss: 100_000_000,
+          heapTotal: 100_000_000,
+          heapUsed: 95_000_000, // 95% memory usage
+          external: 0,
+          arrayBuffers: 0,
+        } as NodeJS.MemoryUsage);
 
       const { req, res } = createMocks({
         method: "GET",
@@ -85,12 +86,12 @@ describe("Deployment Health Checks Integration", () => {
       expect(response.memory.percent).toBeGreaterThan(90);
 
       // Restore original
-      process.memoryUsage = originalMemoryUsage;
+      memoryUsageSpy.mockRestore();
     });
 
     it("returns degraded status when database connections are exhausted", async () => {
       // Mock exhausted pool
-      const { getPoolStats } = require("../../lib/db/client");
+      const { getPoolStats } = require("../../lib/server/db");
       getPoolStats.mockReturnValueOnce({
         totalCount: 5,
         idleCount: 0,
@@ -170,7 +171,7 @@ describe("Deployment Health Checks Integration", () => {
 
     it("handles errors gracefully", async () => {
       // Force an error in pool stats
-      const { getPoolStats } = require("../../lib/db/client");
+      const { getPoolStats } = require("../../lib/server/db");
       getPoolStats.mockImplementationOnce(() => {
         throw new Error("Pool stats error");
       });
@@ -296,7 +297,9 @@ describe("Deployment Health Checks Integration", () => {
       const response = JSON.parse(res._getData());
 
       // Latency should be close to actual query execution time
-      expect(response.latencyMs).toBeGreaterThanOrEqual(queryExecutionTime - 10);
+      expect(response.latencyMs).toBeGreaterThanOrEqual(
+        queryExecutionTime - 10
+      );
       expect(response.latencyMs).toBeLessThanOrEqual(queryExecutionTime + 10);
     });
   });
@@ -430,7 +433,9 @@ describe("Deployment Health Checks Integration", () => {
       expect(response).toHaveProperty("services");
 
       // Validate timestamp format (ISO 8601)
-      expect(new Date(response.timestamp).toISOString()).toBe(response.timestamp);
+      expect(new Date(response.timestamp).toISOString()).toBe(
+        response.timestamp
+      );
     });
 
     it("database health response matches expected schema", async () => {
