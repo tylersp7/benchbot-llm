@@ -6,6 +6,7 @@ import OpenAI from "openai";
 import crypto from "crypto";
 import { ForecastingResult } from "../../lib/forecasting";
 import { createForecastingService } from "../../lib/server/forecasting-with-foundation-models";
+import { buildForecastSummariesFromResult, ForecastSummaryEntry } from "../../lib/forecast-summary";
 import type {
   MetricReliability,
   ReliabilityWarning,
@@ -298,6 +299,7 @@ interface ClientReport {
   competitive_intelligence?: CompetitiveIntelligence;
   predicted_warnings?: string[];
   forecasting_data?: ForecastingResult;
+  forecast_summary?: ForecastSummaryEntry[];
   confidence_summary?: ConfidenceSummary;
   // SPEC #3: Zero-Lead Handling
   global_readiness?: DataReadiness;
@@ -1558,7 +1560,8 @@ function createGPTPrompt(
   kCur: Record<string, number>,
   kPrev: Record<string, number>,
   confidenceNarrative?: string,
-  externalContext?: LLMExternalContext
+  externalContext?: LLMExternalContext,
+  forecastSummary?: ForecastSummaryEntry[]
 ): string {
   /**
    * REASONING:
@@ -1586,6 +1589,13 @@ CPM: $${kCur.CPM.toFixed(2)} (vs $${kPrev.CPM.toFixed(2)})
 
 EXTERNAL CONTEXT:
 ${externalContext ? JSON.stringify(externalContext, null, 2) : 'No external context available.'}
+
+FORECAST SNAPSHOT:
+${forecastSummary && forecastSummary.length > 0
+    ? forecastSummary
+        .map(summary => `- ${summary.metric} (${summary.period}, model=${summary.modelUsed}) ${summary.reason}`)
+        .join("\n")
+    : 'No forecast projections available.'}
 
 CONFIDENCE CONTEXT:
 ${confidenceNarrative || "Confidence diagnostics unavailable. Base reasoning on the metric deltas above."}
@@ -1617,6 +1627,7 @@ async function generateInsights(
   clientName: string,
   confidenceNarrative?: string,
   externalContext?: LLMExternalContext,
+  forecastSummary?: ForecastSummaryEntry[],
   logger?: Logger
 ): Promise<AIInsightsPayload> {
   /**
@@ -1633,7 +1644,15 @@ async function generateInsights(
     // Create cache key based on the input data
     const dataHash = crypto
       .createHash('sha256')
-      .update(JSON.stringify({ kCur, kPrev, clientName, confidenceNarrative }))
+      .update(
+        JSON.stringify({
+          kCur,
+          kPrev,
+          clientName,
+          confidenceNarrative,
+          forecastSummary,
+        })
+      )
       .digest('hex')
       .substring(0, 12);
 
@@ -1660,7 +1679,14 @@ async function generateInsights(
       apiKey: process.env.OPENAI_API_KEY,
     });
 
-    const prompt = createGPTPrompt(clientName, kCur, kPrev, confidenceNarrative, externalContext);
+    const prompt = createGPTPrompt(
+      clientName,
+      kCur,
+      kPrev,
+      confidenceNarrative,
+      externalContext,
+      forecastSummary
+    );
 
     const completion = await withOpenAIRetry(
       () =>
@@ -2272,18 +2298,9 @@ export default async function handler(
       });
     }
 
-    // Generate AI insights using GPT-4o-mini (95% cost reduction)
-    const aiInsights = await generateInsights(
-      kCur,
-      kPrev,
-      clientName,
-      confidenceNarrative,
-      toLLMExternalContext(externalContextPack),
-      logger
-    );
-
     // NEW: Generate forecasting data if enabled
     let forecastingData: ForecastingResult | undefined;
+    let forecastSummary: ForecastSummaryEntry[] | undefined;
     if (enableForecasting) {
       logger.info("Forecasting analysis starting", {
         context: { industry },
@@ -2386,6 +2403,20 @@ export default async function handler(
       logger.info("Forecasting disabled in request");
     }
 
+    if (forecastingData) {
+      forecastSummary = buildForecastSummariesFromResult(forecastingData);
+    }
+
+    const aiInsights = await generateInsights(
+      kCur,
+      kPrev,
+      clientName,
+      confidenceNarrative,
+      toLLMExternalContext(externalContextPack),
+      forecastSummary,
+      logger
+    );
+
     // SPEC #4: Build disclaimers based on report state
     const hasAccuracyData = forecastingData?.accuracy_summaries !== undefined &&
       Object.keys(forecastingData.accuracy_summaries || {}).length > 0;
@@ -2413,6 +2444,7 @@ export default async function handler(
       data_warnings: dataWarnings,
       analyst_notes: analystNotes,
       forecasting_data: forecastingData,
+      forecast_summary: forecastSummary,
       confidence_summary: confidenceSummary,
       metric_reliability: metricReliability,
       global_warnings: globalReliabilityWarnings,
