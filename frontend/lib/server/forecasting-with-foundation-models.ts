@@ -30,8 +30,9 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     super();
 
     // Check if foundation models enabled
+    const devMode = process.env.FORECAST_DEV_MODE === "true";
     this.foundationModelsEnabled =
-      process.env.FOUNDATION_MODELS_ENABLED === "true";
+      devMode || process.env.FOUNDATION_MODELS_ENABLED === "true";
 
     this.foundationMetricMap = {
       spend: "spend",
@@ -256,7 +257,18 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
    * Normalize metric names to supported foundation-model identifiers
    */
   private normalizeMetricForFoundation(metricName: string): string | null {
-    return this.foundationMetricMap[metricName.toLowerCase()] ?? null;
+    const key = metricName.toLowerCase();
+    const mapped = this.foundationMetricMap[key];
+
+    if (mapped) {
+      return mapped;
+    }
+
+    if (process.env.FORECAST_DEV_MODE === "true") {
+      return key;
+    }
+
+    return null;
   }
 
   /**

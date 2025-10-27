@@ -205,12 +205,14 @@ export class GlobalModelTrainer {
               WHEN $1 = 'conversions' THEN f.conversions::numeric
               ELSE 0
             END) AS value,
-            c.channel
+            c.channel,
+            ROW_NUMBER() OVER (
+              PARTITION BY f.org_id, f.campaign_id
+              ORDER BY f.day
+            ) AS rn
           FROM facts_daily f
           JOIN dim_campaigns c ON f.campaign_id = c.id
-          WHERE 1=1
-            ${industry ? "AND c.channel = $4" : ""}
-            ${channel ? "AND c.channel = $5" : ""}
+          WHERE ($4::text IS NULL OR c.channel = $4)
           GROUP BY f.org_id, f.campaign_id, f.day, c.channel
           HAVING COUNT(*) >= $2
         ),
@@ -218,7 +220,7 @@ export class GlobalModelTrainer {
           SELECT
             org_id,
             campaign_id,
-            REGR_SLOPE(value, EXTRACT(EPOCH FROM day)) AS trend_slope,
+            REGR_SLOPE(value, rn::double precision) AS trend_slope,
             STDDEV(value) / NULLIF(AVG(value), 0) AS coefficient_variation
           FROM campaign_series
           GROUP BY org_id, campaign_id
@@ -239,8 +241,7 @@ export class GlobalModelTrainer {
         metric,
         config.minCampaignsPerOrg,
         config.minDataPoints,
-        ...(industry ? [industry] : []),
-        ...(channel ? [channel] : []),
+        channel ?? null,
       ];
 
       const result = await client.query(query, params);
@@ -248,15 +249,19 @@ export class GlobalModelTrainer {
 
       if (!row || !row.trend_slopes || row.trend_slopes.length === 0) {
         throw new Error(
-          `Insufficient data for metric ${metric} (industry: ${industry || "all"}, channel: ${channel || "all"})`
+          `Insufficient data for metric ${metric} (channel: ${channel || "all"})`
         );
       }
+
+      const trendSlopes: number[] = (row.trend_slopes ?? []).map((value: string | number) =>
+        typeof value === 'number' ? value : Number(value)
+      );
 
       return {
         metric,
         industry: industry ?? undefined,
         channel: channel ?? undefined,
-        trendSlopes: row.trend_slopes,
+        trendSlopes,
         seasonalPatterns: await this.detectSeasonalPatterns(
           metric,
           config,
@@ -264,12 +269,12 @@ export class GlobalModelTrainer {
           channel
         ),
         volatilityDistribution: {
-          p25: row.volatility_p25 || 0,
-          p50: row.volatility_p50 || 0,
-          p75: row.volatility_p75 || 0,
-          p90: row.volatility_p90 || 0,
+          p25: Number(row.volatility_p25 ?? 0),
+          p50: Number(row.volatility_p50 ?? 0),
+          p75: Number(row.volatility_p75 ?? 0),
+          p90: Number(row.volatility_p90 ?? 0),
         },
-        sampleCount: row.sample_count || 0,
+        sampleCount: Number(row.sample_count ?? 0),
       };
     });
   }
@@ -300,9 +305,7 @@ export class GlobalModelTrainer {
             END) AS avg_value
           FROM facts_daily f
           JOIN dim_campaigns c ON f.campaign_id = c.id
-          WHERE 1=1
-            ${industry ? "AND c.channel = $2" : ""}
-            ${channel ? "AND c.channel = $3" : ""}
+          WHERE ($2::text IS NULL OR c.channel = $2)
           GROUP BY day_of_week
         ),
         pattern_stats AS (
@@ -322,7 +325,7 @@ export class GlobalModelTrainer {
         ORDER BY da.day_of_week
       `;
 
-      const params = [metric, ...(industry ? [industry] : []), ...(channel ? [channel] : [])];
+      const params = [metric, channel ?? null];
       const result = await client.query(query, params);
 
       if (result.rows.length === 0) {
@@ -415,7 +418,7 @@ export class GlobalModelTrainer {
           config.version,
           JSON.stringify(config),
           JSON.stringify(metrics),
-          statistics.reduce((sum, s) => sum + s.sampleCount, 0),
+          statistics.reduce((sum, s) => sum + Number(s.sampleCount ?? 0), 0),
           await this.countOrgs(),
           config.metrics,
         ]

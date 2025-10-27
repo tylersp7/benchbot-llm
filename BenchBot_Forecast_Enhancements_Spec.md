@@ -140,12 +140,17 @@ CREATE TABLE forecast\_metrics (
 
 ### **Dev Mode Features**
 
-* `forecast_dev_mode` flag for testing new models offline.  
+* `forecast_dev_mode` flag for testing new models offline. **Status (2025-10-26): Implemented via `FORECAST_DEV_MODE` env toggle + local provider (`foundation-models/dev.ts`) so engineers can exercise the flow without external APIs or budget writes.**  
 * Automated benchmark pipeline after each model update (compare to prior best).  
 * Auto-generate `_spec.md` after model promotion containing:  
   * Model details.  
   * Evaluation metrics.  
   * Tradeoffs summary.
+
+**Tooling (2025-10-27):**
+- `npm run forecast:train-global` — trains the statistical ensemble global model (persists to `global_models`, activates the version, and caches statistics for transfer learning).
+- `npm run forecast:benchmark -- --file <csv> [--mode dev|foundation|traditional]` — runs the forecasting stack against curated fixtures (defaults to dev provider) and emits JSON metrics under `benchmarks/results/`.
+- `npm run forecast:spec -- --input <benchmark-json>` — converts a benchmark output into a ready-to-review spec in `benchmarks/specs/`.
 
 ### **Example Auto-Spec**
 

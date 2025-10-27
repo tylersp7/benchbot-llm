@@ -20,12 +20,14 @@ describe("ForecastingServiceWithFoundationModels", () => {
 
   beforeEach(() => {
     process.env.FOUNDATION_MODELS_ENABLED = "true";
+    delete process.env.FORECAST_DEV_MODE;
     selectProviderSpy.mockReset();
   });
 
   afterAll(() => {
     selectProviderSpy.mockRestore();
     delete process.env.FOUNDATION_MODELS_ENABLED;
+    delete process.env.FORECAST_DEV_MODE;
   });
 
   it("routes short spend series through the foundation provider", async () => {
@@ -100,5 +102,28 @@ describe("ForecastingServiceWithFoundationModels", () => {
     );
 
     expect(selectProviderSpy).not.toHaveBeenCalled();
+  });
+
+  it("uses the dev provider when FORECAST_DEV_MODE is enabled", async () => {
+    delete process.env.FOUNDATION_MODELS_ENABLED;
+    process.env.FORECAST_DEV_MODE = "true";
+
+    const service = new ForecastingServiceWithFoundationModels();
+
+    const result = await service.generateForecast(
+      buildRows(6, "Spend"),
+      "b2b_saas",
+      ["7_day"],
+      {
+        orgId: "org_dev",
+        campaignId: "campaign_dev",
+      }
+    );
+
+    expect(
+      result.trend_projections.some(
+        projection => projection.method === "foundation_model_dev"
+      )
+    ).toBe(true);
   });
 });

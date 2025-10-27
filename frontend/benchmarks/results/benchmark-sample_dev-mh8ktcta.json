@@ -1,0 +1,249 @@
+{
+  "meta": {
+    "timestamp": "2025-10-27T03:26:41.182Z",
+    "file": "benchmarks/fixtures/sample_campaign.csv",
+    "orgId": "org_demo",
+    "campaignId": "sample_dev",
+    "industry": "b2b_saas",
+    "periods": [
+      "7_day",
+      "14_day"
+    ],
+    "mode": "dev"
+  },
+  "runtimeMs": 39.53447000030428,
+  "projections": [
+    {
+      "metric": "CTR",
+      "period": "7_day",
+      "provider": "traditional",
+      "mae": null,
+      "smape": null,
+      "bias": null,
+      "diagnostics": {
+        "residualStd": 0,
+        "changePoints": [],
+        "anomalies": []
+      }
+    },
+    {
+      "metric": "CTR",
+      "period": "14_day",
+      "provider": "traditional",
+      "mae": null,
+      "smape": null,
+      "bias": null,
+      "diagnostics": {
+        "residualStd": 0,
+        "changePoints": [],
+        "anomalies": []
+      }
+    },
+    {
+      "metric": "CVR",
+      "period": "7_day",
+      "provider": "traditional",
+      "mae": null,
+      "smape": null,
+      "bias": null,
+      "diagnostics": {
+        "residualStd": 0,
+        "changePoints": [],
+        "anomalies": []
+      }
+    },
+    {
+      "metric": "CVR",
+      "period": "14_day",
+      "provider": "traditional",
+      "mae": null,
+      "smape": null,
+      "bias": null,
+      "diagnostics": {
+        "residualStd": 0,
+        "changePoints": [],
+        "anomalies": []
+      }
+    },
+    {
+      "metric": "CPA",
+      "period": "7_day",
+      "provider": "traditional",
+      "mae": null,
+      "smape": null,
+      "bias": null,
+      "diagnostics": {
+        "residualStd": 0,
+        "changePoints": [],
+        "anomalies": []
+      }
+    },
+    {
+      "metric": "CPA",
+      "period": "14_day",
+      "provider": "traditional",
+      "mae": null,
+      "smape": null,
+      "bias": null,
+      "diagnostics": {
+        "residualStd": 0,
+        "changePoints": [],
+        "anomalies": []
+      }
+    },
+    {
+      "metric": "Spend",
+      "period": "7_day",
+      "provider": "dev",
+      "mae": 10,
+      "smape": 0.00892432742040435,
+      "bias": 10,
+      "diagnostics": {
+        "foundationModel": {
+          "provider": "dev",
+          "modelVersion": "dev-local-spend",
+          "latencyMs": 5,
+          "costUsd": 0,
+          "cacheHit": false
+        }
+      }
+    },
+    {
+      "metric": "Spend",
+      "period": "14_day",
+      "provider": "dev",
+      "mae": 18.75,
+      "smape": 0.01569747875752353,
+      "bias": 18.75,
+      "diagnostics": {
+        "foundationModel": {
+          "provider": "dev",
+          "modelVersion": "dev-local-spend",
+          "latencyMs": 5,
+          "costUsd": 0,
+          "cacheHit": false
+        }
+      }
+    },
+    {
+      "metric": "Conversions",
+      "period": "7_day",
+      "provider": "dev",
+      "mae": 0.2857142857142857,
+      "smape": 0.005367893486756259,
+      "bias": -0.2857142857142857,
+      "diagnostics": {
+        "foundationModel": {
+          "provider": "dev",
+          "modelVersion": "dev-local-conversions",
+          "latencyMs": 5,
+          "costUsd": 0,
+          "cacheHit": false
+        }
+      }
+    },
+    {
+      "metric": "Conversions",
+      "period": "14_day",
+      "provider": "dev",
+      "mae": 0.32142857142857145,
+      "smape": 0.005793318765143934,
+      "bias": -0.32142857142857145,
+      "diagnostics": {
+        "foundationModel": {
+          "provider": "dev",
+          "modelVersion": "dev-local-conversions",
+          "latencyMs": 5,
+          "costUsd": 0,
+          "cacheHit": false
+        }
+      }
+    },
+    {
+      "metric": "Clicks",
+      "period": "7_day",
+      "provider": "dev",
+      "mae": 1.2857142857142858,
+      "smape": 0.0011961925427947738,
+      "bias": -1.2857142857142858,
+      "diagnostics": {
+        "foundationModel": {
+          "provider": "dev",
+          "modelVersion": "dev-local-clicks",
+          "latencyMs": 5,
+          "costUsd": 0,
+          "cacheHit": false
+        }
+      }
+    },
+    {
+      "metric": "Clicks",
+      "period": "14_day",
+      "provider": "dev",
+      "mae": 2.5714285714285716,
+      "smape": 0.0022605901086897163,
+      "bias": -2.5714285714285716,
+      "diagnostics": {
+        "foundationModel": {
+          "provider": "dev",
+          "modelVersion": "dev-local-clicks",
+          "latencyMs": 5,
+          "costUsd": 0,
+          "cacheHit": false
+        }
+      }
+    },
+    {
+      "metric": "Impressions",
+      "period": "7_day",
+      "provider": "dev",
+      "mae": 178.57142857142858,
+      "smape": 0.003444988910932375,
+      "bias": -178.57142857142858,
+      "diagnostics": {
+        "foundationModel": {
+          "provider": "dev",
+          "modelVersion": "dev-local-impressions",
+          "latencyMs": 5,
+          "costUsd": 0,
+          "cacheHit": false
+        }
+      }
+    },
+    {
+      "metric": "Impressions",
+      "period": "14_day",
+      "provider": "dev",
+      "mae": 526.7857142857143,
+      "smape": 0.009706129367368657,
+      "bias": -526.7857142857143,
+      "diagnostics": {
+        "foundationModel": {
+          "provider": "dev",
+          "modelVersion": "dev-local-impressions",
+          "latencyMs": 5,
+          "costUsd": 0,
+          "cacheHit": false
+        }
+      }
+    }
+  ],
+  "aggregates": {
+    "mae": {
+      "mean": 92.32142857142858,
+      "max": 526.7857142857143
+    },
+    "smape": {
+      "mean": 0.0065488649199517,
+      "max": 0.01569747875752353
+    },
+    "providerUsage": {
+      "traditional": 6,
+      "dev": 8
+    }
+  },
+  "thresholds": {
+    "mae": 0.15,
+    "smape": 0.25
+  }
+}

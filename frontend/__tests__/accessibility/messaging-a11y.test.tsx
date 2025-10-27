@@ -126,8 +126,8 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
 
       expect(heading).toBeInTheDocument();
       expect(paragraph).toBeInTheDocument();
-      expect(alert?.contains(heading!)).toBe(true);
-      expect(alert?.contains(paragraph!)).toBe(true);
+      expect(alert && heading ? alert.contains(heading) : false).toBe(true);
+      expect(alert && paragraph ? alert.contains(paragraph) : false).toBe(true);
     });
   });
 
@@ -136,7 +136,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
       const { container } = render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'test',
+            id: 'forecasts_are_projections',
             title: 'Test',
             body: 'Test body',
             style: 'info',
@@ -154,7 +154,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
       const { container } = render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'test',
+            id: 'confidence_adjusts',
             title: 'Test',
             body: 'Test body',
             style: 'caution',
@@ -172,7 +172,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
       const { container } = render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'test',
+            id: 'methodology_summary',
             title: 'Test',
             body: 'Test body',
             style: 'muted',
@@ -409,7 +409,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
       const { rerender } = render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'test',
+            id: 'forecasts_are_projections',
             title: 'Initial Title',
             body: 'Initial body',
             style: 'info',
@@ -424,7 +424,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
       rerender(
         <DisclaimerCallout
           disclaimer={{
-            id: 'test',
+            id: 'confidence_adjusts',
             title: 'Updated Title',
             body: 'Updated body',
             style: 'caution',
@@ -464,7 +464,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
           <button>Before</button>
           <DisclaimerCallout
             disclaimer={{
-              id: 'test',
+              id: 'methodology_summary',
               title: 'Test',
               body: 'Test body',
               style: 'info',
@@ -484,7 +484,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
           <button>Before</button>
           <DisclaimerCallout
             disclaimer={{
-              id: 'test',
+              id: 'methodology_summary',
               title: 'Updated',
               body: 'Updated body',
               style: 'info',
@@ -523,7 +523,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
   describe('WCAG 2.1 AA Compliance Summary', () => {
     it('should meet perceivable requirement (WCAG 1.0)', () => {
       const disclaimer: DisclaimerBlock = {
-        id: 'test',
+        id: 'forecasts_are_projections',
         title: 'Test Title',
         body: 'Test body',
         style: 'info',
@@ -559,7 +559,7 @@ describe('Messaging Components - Accessibility (WCAG 2.1 AA)', () => {
       render(
         <DisclaimerCallout
           disclaimer={{
-            id: 'test',
+            id: 'confidence_adjusts',
             title: 'Test Title',
             body: 'Test body',
             style: 'info',

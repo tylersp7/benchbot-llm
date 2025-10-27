@@ -16,7 +16,7 @@
 // Core Types
 // ============================================================================
 
-export type FoundationModelProvider = 'timegpt' | 'chronos';
+export type FoundationModelProvider = 'timegpt' | 'chronos' | 'dev';
 
 export type TimeSeriesFrequency = 'D' | 'W' | 'M' | 'Q' | 'Y';  // Daily, Weekly, Monthly, Quarterly, Yearly
 

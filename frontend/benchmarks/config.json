@@ -1,0 +1,10 @@
+{
+  "defaultIndustry": "b2b_saas",
+  "defaultPeriods": ["7_day", "14_day", "30_day"],
+  "thresholds": {
+    "mae": 0.15,
+    "smape": 0.25
+  },
+  "outputDir": "benchmarks/results",
+  "specDir": "benchmarks/specs"
+}

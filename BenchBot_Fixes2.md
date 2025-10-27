@@ -45,14 +45,16 @@
 
   Dev Mode Features:
   - forecast_dev_mode environment flag for testing
-  new models offline
+  new models offline (Completed via `FORECAST_DEV_MODE` + dev provider)
+  - Global ensemble training via `npm run forecast:train-global`
   - Automated benchmark pipeline after each model
-  update
+  update (2025-10-27: `npm run forecast:benchmark`)
   - Auto-generate _spec.md files after model
   promotion with:
     - Model details
     - Evaluation metrics (MAE, RMSE, sMAPE)
     - Tradeoffs summary
+    *(2025-10-27: `npm run forecast:spec` transforms benchmark JSON into markdown summaries)*
 
   Example Auto-Generated Spec:
   # ForecastModel_v3_Spec

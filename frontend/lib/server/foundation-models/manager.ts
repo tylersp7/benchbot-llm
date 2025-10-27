@@ -16,6 +16,7 @@ import type { IFoundationModelProvider, ForecastInput, ForecastOutput, BudgetSta
 import { BudgetExceededError } from './base';
 import { timegptProvider } from './timegpt';
 import { chronosProvider } from './chronos';
+import { devProvider } from './dev';
 import { withPgClient } from '../db';
 
 // ============================================================================
@@ -23,7 +24,7 @@ import { withPgClient } from '../db';
 // ============================================================================
 
 export interface ProviderSelectionOptions {
-  preferredProvider?: 'timegpt' | 'chronos' | 'auto';
+  preferredProvider?: 'timegpt' | 'chronos' | 'dev' | 'auto';
   maxDataPointsThreshold?: number;
 }
 
@@ -55,6 +56,7 @@ export class FoundationModelProviderManager implements FoundationModelManager {
 
   constructor() {
     this.providers = new Map([
+      ['dev', devProvider],
       ['timegpt', timegptProvider],
       ['chronos', chronosProvider],
     ]);
@@ -75,6 +77,12 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     orgId: string,
     options?: ProviderSelectionOptions
   ): Promise<IFoundationModelProvider | null> {
+    const devMode = process.env.FORECAST_DEV_MODE === 'true';
+    if (devMode) {
+      const dev = this.providers.get('dev');
+      return dev ?? null;
+    }
+
     // Check if foundation models enabled globally
     const globalEnabled = process.env.FOUNDATION_MODELS_ENABLED === 'true';
     if (!globalEnabled) {
@@ -191,6 +199,10 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     provider: IFoundationModelProvider,
     orgId: string
   ): Promise<boolean> {
+    if (provider.name === 'dev') {
+      return true;
+    }
+
     // Check availability
     const available = await provider.isAvailable();
     if (!available) {
