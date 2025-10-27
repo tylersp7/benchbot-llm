@@ -10,7 +10,7 @@ jest.mock("../../lib/server/db", () => ({
   withPgClient: jest.fn(),
 }));
 
-
+jest.mock("../../lib/server/identity", () => ({
   ensureOrgAndUser: jest.fn(),
 }));
 
@@ -29,6 +29,7 @@ jest.mock("../../lib/server/job-ledger", () => ({
 
 import { withPgClient } from "../../lib/server/db";
 
+import { ensureOrgAndUser } from "../../lib/server/identity";
 import { buildForecastRunsForWindow } from "../../lib/ingest/forecast";
 import { saveReportSnapshot } from "../../lib/server/reports";
 import { createJob, updateJobStatus } from "../../lib/server/job-ledger";

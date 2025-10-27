@@ -7,7 +7,8 @@
  * ensures proper data structure handling.
  */
 
-import { ForecastingService, ForecastingResult } from "./forecasting";
+import { ForecastingResult } from "./forecasting";
+import { createForecastingService } from "./server/forecasting-with-foundation-models";
 import { createLogger } from "./logger";
 
 const logger = createLogger("test-forecasting");
@@ -87,14 +88,22 @@ const sampleData = [
   },
 ];
 
-export function testForecasting(): ForecastingResult | void {
+export async function testForecasting(): Promise<ForecastingResult | void> {
   logger.info("🔮 Testing BenchBot Forecasting System...");
 
   try {
-    const forecastingService = new ForecastingService();
+    const forecastingService = createForecastingService();
 
     logger.info("1. Testing forecast generation...");
-    const forecast = forecastingService.generateForecast(sampleData, "b2b_saas");
+    const forecast = await forecastingService.generateForecast(
+      sampleData,
+      "b2b_saas",
+      undefined,
+      {
+        orgId: "org_test",
+        campaignId: "sample_campaign",
+      }
+    );
 
     logger.info("Forecast generation summary", {
       context: {
@@ -187,5 +196,11 @@ export function testForecasting(): ForecastingResult | void {
 // Run test if this file is executed directly
 if (typeof window === "undefined") {
   // Node.js environment
-  testForecasting();
+  testForecasting().catch(error => {
+    logger.error("❌ Forecasting test failed during execution", error instanceof Error ? error : undefined, {
+      context: {
+        error: error instanceof Error ? error.message : String(error),
+      },
+    });
+  });
 }

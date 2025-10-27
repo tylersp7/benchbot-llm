@@ -4,7 +4,8 @@ import { promises as fs } from "fs";
 import Papa from "papaparse";
 import OpenAI from "openai";
 import crypto from "crypto";
-import { ForecastingService, ForecastingResult } from "../../lib/forecasting";
+import { ForecastingResult } from "../../lib/forecasting";
+import { createForecastingService } from "../../lib/server/forecasting-with-foundation-models";
 import type {
   MetricReliability,
   ReliabilityWarning,
@@ -2289,7 +2290,7 @@ export default async function handler(
       });
       try {
         logger.debug("Initializing ForecastingService");
-        const forecastingService = new ForecastingService();
+        const forecastingService = createForecastingService();
 
         logger.debug("Generating forecast dataset", {
           context: {
@@ -2300,9 +2301,14 @@ export default async function handler(
           },
         });
 
-        forecastingData = forecastingService.generateForecast(
+        forecastingData = await forecastingService.generateForecast(
           processedDaily,
-          industry
+          industry,
+          undefined,
+          {
+            orgId,
+            campaignId: clientSlug,
+          }
         );
 
         logger.info("Forecasting completed successfully", {

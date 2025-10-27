@@ -16,7 +16,7 @@ jest.mock("../../lib/server/db", () => ({
   }),
 }));
 
-
+jest.mock("../../lib/server/identity", () => ({
   ensureOrgRecord: jest.fn(async () => undefined),
 }));
 

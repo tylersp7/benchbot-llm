@@ -35,7 +35,7 @@
 ### **Long-Term Upgrade Path**
 
 * Add **Transfer Learning Forecaster** (global pretrained model trained across all campaigns).  
-* Integrate **TimeGPT** or similar foundation model as fallback for ultra-short series (\<10 points).
+* Integrate **TimeGPT** or similar foundation model as fallback for ultra-short series (\<10 points). **Status (2025-10-26): Implemented with TimeGPT primary + Chronos fallback via `createForecastingService` (Next.js API), including usage logging to `foundation_model_usage` and budget enforcement.**
 
 ---
 
@@ -208,7 +208,7 @@ Would you like me to expand it with **architecture diagrams and data flow visual
 ### **Long-Term Upgrade Path**
 
 * Add **Transfer Learning Forecaster** (global pretrained model trained across all campaigns).  
-* Integrate **TimeGPT** or similar foundation model as fallback for ultra-short series (\<10 points).
+* Integrate **TimeGPT** or similar foundation model as fallback for ultra-short series (\<10 points). **Status (2025-10-26): Implemented with TimeGPT primary + Chronos fallback via `createForecastingService` (Next.js API), including usage logging to `foundation_model_usage` and budget enforcement.**
 
 ---
 
@@ -482,4 +482,3 @@ All set\! I added a new **Architecture & Data Flow Diagrams** section to your sp
 6. Observability and alerts
 
 If you want PNG/SVG exports for docs or decks, I can generate static renders or tweak styles and labels.
-

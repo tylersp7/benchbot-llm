@@ -23,7 +23,7 @@ jest.mock("@/lib/server/db", () => ({
   withPgClient: jest.fn(),
 }));
 
-
+jest.mock("@/lib/server/identity", () => ({
   ensureOrgAndUser: jest.fn(),
 }));
 
@@ -47,8 +47,8 @@ jest.mock("fs", () => ({
   },
 }));
 
-const { withPgClient } = jest.requireMock("@/lib/db/client");
-const { ensureOrgAndUser } = jest.requireMock("@/lib/db/identity");
+const { withPgClient } = jest.requireMock("@/lib/server/db");
+const { ensureOrgAndUser } = jest.requireMock("@/lib/server/identity");
 const { __parseMock: parseMock } = jest.requireMock("formidable");
 const { promises: fsPromises } = jest.requireMock("fs");
 
