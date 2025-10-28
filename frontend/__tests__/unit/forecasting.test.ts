@@ -21,8 +21,8 @@ const buildSeries = (length = 14, overrides?: Partial<Record<string, number>>) =
   }));
 
 describe("ForecastingService", () => {
-  it("returns structured forecast data for populated series", () => {
-    const result = service.generateForecast(buildSeries(), "b2b_saas", [
+  it("returns structured forecast data for populated series", async () => {
+    const result = await service.generateForecast(buildSeries(), "b2b_saas", [
       "7_day",
       "14_day",
     ]);
@@ -34,25 +34,29 @@ describe("ForecastingService", () => {
     expect(["positive", "negative", "stable"]).toContain(result.overall_trend);
   });
 
-  it("handles empty datasets gracefully", () => {
-    const result = service.generateForecast([], "b2b_saas", ["7_day"]);
+  it("handles empty datasets gracefully", async () => {
+    const result = await service.generateForecast([], "b2b_saas", ["7_day"]);
 
     expect(result.trend_projections.length).toBeGreaterThanOrEqual(0);
     expect(result.forecast_insights.length).toBeGreaterThanOrEqual(0);
     expect(result.overall_trend).toBe("stable");
   });
 
-  it("falls back to default benchmarks for unknown industries", () => {
-    const result = service.generateForecast(buildSeries(), "unknown_industry", [
-      "7_day",
-    ]);
+  it("falls back to default benchmarks for unknown industries", async () => {
+    const result = await service.generateForecast(
+      buildSeries(),
+      "unknown_industry",
+      [
+        "7_day",
+      ]
+    );
 
     expect(result.industry_benchmarks.length).toBeGreaterThan(0);
     expect(result.industry_benchmarks[0].metric_name).toBeDefined();
   });
 
-  it("produces non-negative projections for metrics that should not be negative", () => {
-    const result = service.generateForecast(buildSeries(), "b2b_saas", [
+  it("produces non-negative projections for metrics that should not be negative", async () => {
+    const result = await service.generateForecast(buildSeries(), "b2b_saas", [
       "7_day",
     ]);
 
@@ -63,8 +67,8 @@ describe("ForecastingService", () => {
     });
   });
 
-  it("calculates quantiles and backtest metrics for each projection", () => {
-    const result = service.generateForecast(buildSeries(), "b2b_saas", [
+  it("calculates quantiles and backtest metrics for each projection", async () => {
+    const result = await service.generateForecast(buildSeries(), "b2b_saas", [
       "7_day",
     ]);
     const projection = result.trend_projections[0];

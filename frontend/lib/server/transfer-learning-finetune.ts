@@ -176,9 +176,10 @@ export class FineTuningEngine {
       campaignSeries,
       horizon
     );
-    const adjustedPredictions = basePredictions.map(
-      (val, idx) => val * (1 + seasonalAdjustments[idx])
-    );
+    const adjustedPredictions = basePredictions.map((val, idx) => {
+      const adjustment = seasonalAdjustments[idx] ?? 0;
+      return val * (1 + adjustment);
+    });
 
     // Step 6: Compute confidence
     const confidence = this.computePredictionConfidence(
@@ -260,19 +261,21 @@ export class FineTuningEngine {
     const predictions = await this.predict(trainSeries, validData.length);
 
     // Compute validation metrics
-    const errors = validData.map((actual, idx) =>
-      Math.abs(actual - predictions.projectedValues[idx])
-    );
+    const errors = validData.map((actual, idx) => {
+      const forecast = predictions.projectedValues[idx] ?? 0;
+      return Math.abs(actual - forecast);
+    });
     const mae = this.computeMean(errors);
 
-    const squaredErrors = validData.map((actual, idx) =>
-      Math.pow(actual - predictions.projectedValues[idx], 2)
-    );
+    const squaredErrors = validData.map((actual, idx) => {
+      const forecast = predictions.projectedValues[idx] ?? 0;
+      return Math.pow(actual - forecast, 2);
+    });
     const rmse = Math.sqrt(this.computeMean(squaredErrors));
 
     const sMAPE =
       validData.reduce((sum, actual, idx) => {
-        const forecast = predictions.projectedValues[idx];
+        const forecast = predictions.projectedValues[idx] ?? 0;
         const denominator = Math.abs(actual) + Math.abs(forecast);
         if (denominator === 0) return sum;
         return sum + (2 * Math.abs(forecast - actual)) / denominator;

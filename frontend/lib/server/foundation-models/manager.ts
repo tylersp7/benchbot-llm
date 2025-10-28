@@ -59,11 +59,10 @@ export class FoundationModelProviderManager implements FoundationModelManager {
   private providers: Map<string, IFoundationModelProvider>;
 
   constructor() {
-    this.providers = new Map([
-      ["dev", devProvider],
-      ["timegpt", timegptProvider],
-      ["chronos", chronosProvider],
-    ]);
+    this.providers = new Map();
+    this.providers.set("dev", devProvider);
+    this.providers.set("timegpt", timegptProvider);
+    this.providers.set("chronos", chronosProvider);
   }
 
   /**
@@ -109,10 +108,15 @@ export class FoundationModelProviderManager implements FoundationModelManager {
     // If specific provider requested, try it first
     if (preferred !== "auto") {
       const provider = this.providers.get(preferred);
-      if (provider && config[`${preferred}Enabled`]) {
-        if (await this.canUseProvider(provider, orgId)) {
-          return provider;
-        }
+      const enabled =
+        preferred === "dev"
+          ? true
+          : preferred === "timegpt"
+            ? config.timegptEnabled
+            : config.chronosEnabled;
+
+      if (provider && enabled && (await this.canUseProvider(provider, orgId))) {
+        return provider;
       }
       // Requested provider not available, continue with auto selection
     }
@@ -347,19 +351,34 @@ export async function getUsageStatistics(
       [orgId, startDate, endDate].filter(Boolean)
     );
 
-    const byProvider: Record<string, unknown> = {};
+    const byProvider: Record<
+      string,
+      {
+        calls: number;
+        costUsd: number;
+        avgLatencyMs: number;
+        cacheHitRate: number;
+      }
+    > = {};
     let totalCostUsd = 0;
     let totalCalls = 0;
 
     for (const row of result.rows) {
+      const calls = Number.parseInt(row.calls, 10);
+      const costUsd = Number.parseFloat(row.cost_usd);
+      const avgLatencyMs = Number.parseFloat(row.avg_latency_ms);
+      const cacheHitRate = Number.parseFloat(row.cache_hit_rate);
+
       byProvider[row.provider] = {
-        calls: parseInt(row.calls),
-        costUsd: parseFloat(row.cost_usd),
-        avgLatencyMs: Math.round(parseFloat(row.avg_latency_ms)),
-        cacheHitRate: parseFloat(row.cache_hit_rate),
+        calls,
+        costUsd,
+        avgLatencyMs: Number.isFinite(avgLatencyMs)
+          ? Math.round(avgLatencyMs)
+          : 0,
+        cacheHitRate: Number.isFinite(cacheHitRate) ? cacheHitRate : 0,
       };
-      totalCostUsd += parseFloat(row.cost_usd);
-      totalCalls += parseInt(row.calls);
+      totalCostUsd += Number.isFinite(costUsd) ? costUsd : 0;
+      totalCalls += Number.isFinite(calls) ? calls : 0;
     }
 
     return {

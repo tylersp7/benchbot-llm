@@ -32,8 +32,9 @@ const computeChange = (current: number, prior: number, max: number): number => {
 };
 
 const toWeeklyKey = (date: Date): string => {
-  const iso = date.toISOString().split("T")[0];
-  return iso;
+  const iso = date.toISOString();
+  const [datePart] = iso.split("T");
+  return datePart ?? iso;
 };
 
 const fetchWeeklySeries = async (orgId: string, weekEnd: string): Promise<WeeklyPoint[]> => {
@@ -83,8 +84,13 @@ export async function fetchInternalSignals(options: InternalSignalOptions): Prom
   }
 
   const latest = series[series.length - 1];
-  const previous = series[series.length - 2] ?? latest;
-  const yearAgo = series[series.length - 5] ?? previous;
+  if (!latest) {
+    return [];
+  }
+  const previousCandidate = series.length >= 2 ? series[series.length - 2] : undefined;
+  const previous = previousCandidate ?? latest;
+  const yearAgoCandidate = series.length >= 5 ? series[series.length - 5] : undefined;
+  const yearAgo = yearAgoCandidate ?? previous;
 
   const spendMax = Math.max(...series.map(point => point.spend), 1);
   const leadsMax = Math.max(...series.map(point => point.leads), 1);

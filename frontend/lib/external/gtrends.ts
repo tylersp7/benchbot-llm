@@ -5,7 +5,7 @@ import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
 
 /** MOCK: Replace with real Google Trends library/API. */  
-async function mockTrends(terms: string[], weeks = 60): Promise<SeriesPoint[]> {  
+async function mockTrends(_terms: string[], weeks = 60): Promise<SeriesPoint[]> {  
   const base = 40 + Math.random() * 30;  
   return Array.from({ length: weeks }, (_, i) => ({  
     ts: new Date(Date.now() - (weeks - i) * 7 * 864e5).toISOString().slice(0, 10),  

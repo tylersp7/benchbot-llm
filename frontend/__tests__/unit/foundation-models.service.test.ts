@@ -108,6 +108,35 @@ describe("ForecastingServiceWithFoundationModels", () => {
     delete process.env.FOUNDATION_MODELS_ENABLED;
     process.env.FORECAST_DEV_MODE = "true";
 
+    const devForecast: ForecastOutput = {
+      predictions: Array(7).fill(250),
+      confidenceIntervals: [
+        {
+          lower: Array(7).fill(225),
+          median: Array(7).fill(250),
+          upper: Array(7).fill(275),
+          level: 80,
+        },
+      ],
+      metadata: {
+        provider: "dev",
+        latencyMs: 5,
+        costUsd: 0,
+        cacheHit: false,
+        modelVersion: "dev-local-spend",
+      },
+    };
+
+    const devProvider: IFoundationModelProvider = {
+      name: "dev",
+      forecast: jest.fn().mockResolvedValue(devForecast),
+      isAvailable: jest.fn().mockResolvedValue(true),
+      estimateCost: jest.fn().mockResolvedValue(0),
+      validateInput: jest.fn().mockReturnValue({ valid: true }),
+    };
+
+    selectProviderSpy.mockResolvedValue(devProvider);
+
     const service = new ForecastingServiceWithFoundationModels();
 
     const result = await service.generateForecast(
@@ -120,6 +149,8 @@ describe("ForecastingServiceWithFoundationModels", () => {
       }
     );
 
+    expect(selectProviderSpy).toHaveBeenCalled();
+    expect(devProvider.forecast).toHaveBeenCalled();
     expect(
       result.trend_projections.some(
         projection => projection.method === "foundation_model_dev"

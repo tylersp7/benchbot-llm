@@ -1,4 +1,9 @@
-import { ClientReportV2, MetricEntry } from "./report-dto";
+import {
+  ClientReportV2,
+  ConfidenceExplanation,
+  ForecastDTO,
+  MetricEntry,
+} from "./report-dto";
 
 export const SAMPLE_REPORT_SEED = 1337;
 
@@ -106,7 +111,8 @@ function buildMetrics(rng: Rng): MetricEntry[] {
 }
 
 function formatDate(date: Date): string {
-  return date.toISOString().split("T")[0];
+  const [isoDate] = date.toISOString().split("T");
+  return isoDate ?? date.toISOString();
 }
 
 function addDays(base: Date, days: number): Date {
@@ -115,7 +121,7 @@ function addDays(base: Date, days: number): Date {
   return copy;
 }
 
-function buildForecast(metric: MetricEntry, rng: Rng, startDate: Date): ClientReportV2["forecasts"][number] {
+function buildForecast(metric: MetricEntry, rng: Rng, startDate: Date): ForecastDTO {
   const horizon = 28;
   const baseline = metric.current / 7;
   const dates: string[] = [];
@@ -139,7 +145,7 @@ function buildForecast(metric: MetricEntry, rng: Rng, startDate: Date): ClientRe
     rows.push([formatDate(targetDate), Math.round(lower), Math.round(p50), Math.round(upper)]);
   }
 
-  return {
+  const forecast: ForecastDTO = {
     metric: metric.label.toLowerCase(),
     horizon_days: horizon,
     dates,
@@ -148,8 +154,14 @@ function buildForecast(metric: MetricEntry, rng: Rng, startDate: Date): ClientRe
         title: "28-Day Outlook",
         summary: `${metric.label} is projected to grow ${(pick(rng, 0.08, 0.14) * 100).toFixed(0)}% over the next month.`,
         bullets: [
-          `Median daily values trend toward ${(q50[q50.length - 1]).toFixed(0)} by day 28.`,
-          `Upside scenario peaks around ${(q90[q90.length - 1]).toFixed(0)} with strong spend alignment.`,
+          (() => {
+            const terminalMedian = q50[q50.length - 1] ?? q50[0] ?? 0;
+            return `Median daily values trend toward ${terminalMedian.toFixed(0)} by day 28.`;
+          })(),
+          (() => {
+            const terminalUpper = q90[q90.length - 1] ?? q90[0] ?? q50[0] ?? 0;
+            return `Upside scenario peaks around ${terminalUpper.toFixed(0)} with strong spend alignment.`;
+          })(),
         ],
       },
       {
@@ -171,6 +183,12 @@ function buildForecast(metric: MetricEntry, rng: Rng, startDate: Date): ClientRe
       },
     ],
   };
+
+  if (metric.reliability) {
+    forecast.reliability = metric.reliability;
+  }
+
+  return forecast;
 }
 
 export function buildSampleReport(seed: number = SAMPLE_REPORT_SEED): ClientReportV2 {
@@ -182,29 +200,35 @@ export function buildSampleReport(seed: number = SAMPLE_REPORT_SEED): ClientRepo
   const previousStart = formatDate(addDays(generatedAt, -13));
 
   const metrics = buildMetrics(rng);
-  const highLevel = metrics.map(metric => ({
+  const highLevel: MetricEntry[] = metrics.map(metric => ({
     ...metric,
-    trend_direction: metric.trend_direction,
+    trend_direction: metric.trend_direction ?? "flat",
   }));
 
   const confidenceEntries = metrics.reduce<Record<string, ClientReportV2["confidence"][string]>>(
     (acc, metric) => {
-      acc[metric.label] = {
+      const explanation: ConfidenceExplanation = {
         score: metric.confidence_score ?? 78,
         band: (metric.confidence ?? "medium") as "high" | "medium" | "low",
         factors: metric.confidence_factors ?? [],
-        notes: metric.trend_direction === "down" ? "Short-term volatility detected" : undefined,
       };
+      if (metric.trend_direction === "down") {
+        explanation.notes = "Short-term volatility detected";
+      }
+      acc[metric.label] = explanation;
       return acc;
     },
     {}
   );
 
-  const leadsMetric = highLevel.find(m => m.label === "Leads") ?? highLevel[3];
+  const leadsMetric =
+    highLevel.find(m => m.label === "Leads") ??
+    highLevel[3] ??
+    highLevel[0];
   const forecastStart = addDays(generatedAt, 0);
-  const forecasts = [buildForecast(leadsMetric, rng, forecastStart)];
+  const forecasts = leadsMetric ? [buildForecast(leadsMetric, rng, forecastStart)] : [];
 
-  return {
+  const report: ClientReportV2 = {
     report_id: "rpt_sample_1337",
     client_name: "Acme Inc. (Sample)",
     client_slug: "acme-inc-sample",
@@ -303,7 +327,6 @@ export function buildSampleReport(seed: number = SAMPLE_REPORT_SEED): ClientRepo
       },
     ],
     confidence: confidenceEntries,
-    forecasts,
     pdf_meta: {
       brandColor: [79, 70, 229],
       footerTagline: "BenchBot • Sample performance report",
@@ -321,6 +344,12 @@ export function buildSampleReport(seed: number = SAMPLE_REPORT_SEED): ClientRepo
       },
     },
   };
+
+  if (forecasts.length > 0) {
+    report.forecasts = forecasts;
+  }
+
+  return report;
 }
 
 export const SAMPLE_REPORT: ClientReportV2 = buildSampleReport();

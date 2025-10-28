@@ -22,7 +22,8 @@ const getLatestValue = (values?: number[]): number | null => {
   if (!values || values.length === 0) {
     return null;
   }
-  return values[values.length - 1];
+  const value = values[values.length - 1];
+  return value ?? null;
 };
 
 const formatGrowthReason = (

@@ -1,5 +1,6 @@
 // src/external/toLLMExternalContext.ts  
-import type { ExternalSignal, ExternalContextPack } from './buildContextPack';
+import type { ExternalContextPack } from './buildContextPack';
+import type { ExternalSignal } from './types';
 
 const pickMetric = (signals: ExternalSignal[], metric: string) =>  
   signals.find(s => s.metric === metric);

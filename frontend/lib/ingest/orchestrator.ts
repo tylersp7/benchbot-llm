@@ -180,7 +180,7 @@ try {
 
       if (!periodStartRaw || !periodEndRaw) {
         return {
-          status: "no_changes",
+          status: "no_changes" as const,
           inserted,
           updated,
           periodStart: null,
@@ -265,7 +265,7 @@ try {
       });
 
       return {
-        status: "ok",
+        status: "ok" as const,
         inserted,
         updated,
         periodStart: computePeriodISO(periodStart),

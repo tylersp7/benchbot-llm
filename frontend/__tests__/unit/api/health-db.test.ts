@@ -1,7 +1,7 @@
 import { describe, expect, it, jest, beforeEach, afterEach } from "@jest/globals";
 import { createMocks } from "node-mocks-http";
 
-jest.mock("../../../lib/db/client", () => ({
+jest.mock("../../../lib/server/db", () => ({
   withPgClient: jest.fn(),
 }));
 

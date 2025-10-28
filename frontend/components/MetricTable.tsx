@@ -68,7 +68,7 @@ const getDeltaColor = (label: string, trend_direction?: string): string => {
   return "text-gray-600";
 };
 
-const getTrendIcon = (label: string, trend_direction?: string): string => {
+const getTrendIcon = (trend_direction?: string): string => {
   if (trend_direction === "up") return "↑";
   if (trend_direction === "down") return "↓";
   return "→";
@@ -216,10 +216,7 @@ export default function MetricTable({ metrics }: MetricTableProps) {
               metric.label,
               metric.trend_direction
             );
-            const trendIcon = getTrendIcon(
-              metric.label,
-              metric.trend_direction
-            );
+            const trendIcon = getTrendIcon(metric.trend_direction);
             // SPEC #3: Use backend suppression flags instead of deriving from reliability
             const suppressValues = metric.suppressed ?? false;
             const isGatheringData = metric.readiness === "gathering" && metric.current === 0;

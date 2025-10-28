@@ -2,7 +2,7 @@ import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/external/signals";
 import { authenticateApiRequest } from "../../../lib/server/auth";
 import { requireAccess, logAudit } from "../../../lib/server/authz";
-import { saveExternalSignals } from "../../../lib/server/external/signals-db";
+import { saveExternalSignals } from "../../../lib/external/signals-db";
 
 jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
@@ -87,11 +87,13 @@ describe("/api/external/signals", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(403);
-    expect(mockRequireAccess).toHaveBeenCalledWith(
-      expect.objectContaining({ orgId: "org_signals" }),
-      "external",
-      "write"
-    );
+    const [accessCtx, resource, action, options] = mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessCtx).toEqual(expect.objectContaining({ orgId: "org_signals" }));
+    expect(resource).toBe("external");
+    expect(action).toBe("write");
+    if (options?.fallbackRoles) {
+      expect(Array.isArray(options.fallbackRoles)).toBe(true);
+    }
   });
 
   it("validates source is required", async () => {

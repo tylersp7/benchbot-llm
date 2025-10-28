@@ -154,15 +154,16 @@ export function renderTable(doc: jsPDF, options: TableOptions): number {
 
     let headerX = PAGE.marginX;
     columns.forEach((column, index) => {
+      const width = columnWidths[index] ?? fallbackWidth;
       const align = column.align ?? "left";
       const textX =
         align === "right"
-          ? headerX + columnWidths[index] - 2
+          ? headerX + width - 2
           : align === "center"
-            ? headerX + columnWidths[index] / 2
+            ? headerX + width / 2
             : headerX + 2;
       doc.text(sanitizePdfText(column.label), textX, baseline, { align });
-      headerX += columnWidths[index];
+      headerX += width;
     });
 
     setFont(doc, FONTS.body);
@@ -190,7 +191,13 @@ export function renderTable(doc: jsPDF, options: TableOptions): number {
 
     row.forEach((cell, colIndex) => {
       const column = columns[colIndex];
-      const width = columnWidths[colIndex];
+      const width = columnWidths[colIndex] ?? fallbackWidth;
+
+      if (!column) {
+        x += width;
+        return;
+      }
+
       const align = column.align ?? "left";
       const cellText = typeof cell === "number" ? cell.toLocaleString() : String(cell);
       const text = sanitizePdfText(cellText);

@@ -24,14 +24,14 @@ jest.mock("../../../lib/server/authz", () => ({
 }));
 
 // Mock database operations
-jest.mock("../../../lib/db/job-ledger", () => ({
+jest.mock("../../../lib/server/job-ledger", () => ({
   listJobs: jest.fn(),
   getJobById: jest.fn(),
 }));
 
 // Mock database client
 const mockQuery = jest.fn();
-jest.mock("../../../lib/db/client", () => ({
+jest.mock("../../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 

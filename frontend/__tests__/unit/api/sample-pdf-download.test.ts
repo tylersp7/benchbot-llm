@@ -3,7 +3,7 @@ import samplePdfHandler from "../../../pages/api/sample-pdf";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 
-jest.mock("@/lib/auth", () => ({
+jest.mock("@/lib/server/auth", () => ({
   __esModule: true,
   authenticateApiRequest: jest.fn(() => ({
     orgId: "org_123",
@@ -12,7 +12,7 @@ jest.mock("@/lib/auth", () => ({
   })),
 }));
 
-jest.mock("@/lib/authz", () => ({
+jest.mock("@/lib/server/authz", () => ({
   __esModule: true,
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
@@ -38,7 +38,8 @@ describe("API /sample-pdf standalone", () => {
     expect(mockRequireAccess).toHaveBeenCalledWith(
       expect.objectContaining({ orgId: "org_123" }),
       "report",
-      "download"
+      "download",
+      expect.objectContaining({ fallbackRoles: expect.arrayContaining(["VIEWER"]) })
     );
     expect(mockLogAudit).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -241,24 +241,35 @@ export async function buildExternalContextPack(
 
     if (orgId) {
       try {
-        const saveResult = await saveExternalSignals({
-          orgId,
-          userId,
-          source,
-          weekEnd,
-          termSet: options.termSet ?? null,
-          params: options.params,
-          signals: signals.map(signal => ({
+        const mappedSignals = signals.map(signal => {
+          const base = {
             metric: signal.metric,
             label: signal.label,
             value: signal.value ?? null,
             changeWk: signal.changeWk ?? null,
             changeYr: signal.changeYr ?? null,
             reliability: signal.reliability ?? null,
-            raw: signal.raw ?? undefined,
-          })),
-          annotations,
+          };
+
+          if (signal.raw !== undefined) {
+            return { ...base, raw: signal.raw };
+          }
+
+          return base;
         });
+
+        const saveArgs = {
+          orgId,
+          source,
+          weekEnd,
+          signals: mappedSignals,
+          annotations,
+          ...(typeof userId === "string" ? { userId } : {}),
+          ...(options.termSet !== undefined ? { termSet: options.termSet } : {}),
+          ...(options.params !== undefined ? { params: options.params } : {}),
+        };
+
+        const saveResult = await saveExternalSignals(saveArgs);
 
         accumulator.runs.push({
           source,
@@ -302,7 +313,11 @@ export async function buildExternalContextPack(
           );
         },
       });
-      await processNewRun(source, freshSignals, { termSet });
+      const newRunOptions: { termSet?: TermSetDescriptor | null } = {};
+      if (termSet !== undefined) {
+        newRunOptions.termSet = termSet;
+      }
+      await processNewRun(source, freshSignals, newRunOptions);
     } catch (error) {
       recordFailure(source, error);
     }
@@ -333,14 +348,13 @@ export async function buildExternalContextPack(
               },
             }
           );
-          await processNewRun("semrush", semSignals, {
-            termSet: {
-              kind: "category",
-              terms: safeCategoryTerms,
-              geo,
-              categoryLabel: category,
-            },
-          });
+          const termSet: TermSetDescriptor = {
+            kind: "category",
+            terms: safeCategoryTerms,
+            ...(geo ? { geo } : {}),
+            ...(category ? { categoryLabel: category } : {}),
+          };
+          await processNewRun("semrush", semSignals, { termSet });
         } catch (error) {
           recordFailure("semrush", error);
         }
@@ -377,7 +391,7 @@ export async function buildExternalContextPack(
                 brandTerms: safeBrandTerms,
                 categoryTerms: safeCategoryTerms,
                 weekEnd,
-                geo,
+                ...(geo ? { geo } : {}),
               },
               vendorFetchOpts
             ),
@@ -402,27 +416,25 @@ export async function buildExternalContextPack(
           const categorySignals = gtrSignals.filter(
             signal => signal.metric === "category_interest"
           );
-          await processNewRun("gtrends", categorySignals, {
-            termSet: {
-              kind: "category",
-              terms: safeCategoryTerms,
-              geo,
-              categoryLabel: category,
-            },
-          });
+          const termSet: TermSetDescriptor = {
+            kind: "category",
+            terms: safeCategoryTerms,
+            ...(geo ? { geo } : {}),
+            ...(category ? { categoryLabel: category } : {}),
+          };
+          await processNewRun("gtrends", categorySignals, { termSet });
         }
 
         if (!hasStoredBrand && safeBrandTerms.length > 0) {
           const brandSignals = gtrSignals.filter(
             signal => signal.metric === "brand_interest"
           );
-          await processNewRun("gtrends", brandSignals, {
-            termSet: {
-              kind: "brand",
-              terms: safeBrandTerms,
-              geo,
-            },
-          });
+          const termSet: TermSetDescriptor = {
+            kind: "brand",
+            terms: safeBrandTerms,
+            ...(geo ? { geo } : {}),
+          };
+          await processNewRun("gtrends", brandSignals, { termSet });
         }
       } catch (error) {
         recordFailure("gtrends", error);
@@ -434,10 +446,7 @@ export async function buildExternalContextPack(
         "moz",
         () =>
           fetchMoz(
-            {
-              domain: normalizedDomain,
-              weekEnd,
-            },
+            normalizedDomain ? { domain: normalizedDomain, weekEnd } : { weekEnd },
             vendorFetchOpts
           ),
         null
@@ -447,10 +456,7 @@ export async function buildExternalContextPack(
         "ahrefs",
         () =>
           fetchAhrefs(
-            {
-              domain: normalizedDomain,
-              weekEnd,
-            },
+            normalizedDomain ? { domain: normalizedDomain, weekEnd } : { weekEnd },
             vendorFetchOpts
           ),
         null
@@ -460,17 +466,14 @@ export async function buildExternalContextPack(
         "similarweb",
         () =>
           fetchSimilarweb(
-            {
-              category,
-              weekEnd,
-            },
+            category ? { category, weekEnd } : { weekEnd },
             vendorFetchOpts
           ),
         category
           ? {
               kind: "category",
               terms: safeCategoryTerms,
-              categoryLabel: category,
+              ...(category ? { categoryLabel: category } : {}),
             }
           : null
       );
@@ -564,12 +567,12 @@ export async function buildExternalContextPack(
 
   return {
     weekEnd,
-    geo,
-    category,
     brandTerms: safeBrandTerms,
     categoryTerms: safeCategoryTerms,
     signals: accumulator.signals,
     annotations: Array.from(accumulator.annotations),
     runs: accumulator.runs,
+    ...(geo ? { geo } : {}),
+    ...(category ? { category } : {}),
   };
 }

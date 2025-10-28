@@ -52,6 +52,9 @@ const SOURCE_ENV_MAP: Record<Source, SourceEnvConfig> = {
     rateLimitQpsEnv: "SIMILARWEB_QPS",
   },
   calendar: {},
+  wikipedia: {},
+  gdelt: {},
+  internal: {},
   curated: {},
 };
 
@@ -126,34 +129,41 @@ export function resolveLiveConfig(source: Source, opts?: FetcherOpts): LiveSourc
     qpsOverride ?? envQps ?? (perMinuteCandidate ? perMinuteCandidate / 60 : undefined);
 
   if (!endpoint) {
-    return {
+    const failureConfig: LiveSourceConfig = {
       requested: true,
       enabled: false,
-      endpoint,
-      apiKey,
-      fetchImpl,
       reason: "missing-endpoint",
     };
+    if (apiKey) {
+      failureConfig.apiKey = apiKey;
+    }
+    if (fetchImpl) {
+      failureConfig.fetchImpl = fetchImpl;
+    }
+    return failureConfig;
   }
 
   if (!fetchImpl) {
-    return {
+    const failureConfig: LiveSourceConfig = {
       requested: true,
       enabled: false,
-      endpoint,
-      apiKey,
       reason: "missing-fetch",
     };
+    failureConfig.endpoint = endpoint;
+    if (apiKey) {
+      failureConfig.apiKey = apiKey;
+    }
+    return failureConfig;
   }
 
   return {
     requested: true,
     enabled: true,
     endpoint,
-    apiKey,
     fetchImpl,
-    headers,
-    rateLimitQps,
+    ...(apiKey ? { apiKey } : {}),
+    ...(headers ? { headers } : {}),
+    ...(rateLimitQps ? { rateLimitQps } : {}),
   };
 }
 

@@ -98,11 +98,18 @@ function generateSparklinePath(
   if (pathPoints.length === 0) return "";
 
   // Start path
-  let path = `M ${pathPoints[0].x} ${pathPoints[0].y}`;
+  const firstPoint = pathPoints[0];
+  if (!firstPoint) {
+    return "";
+  }
+
+  let path = `M ${firstPoint.x} ${firstPoint.y}`;
 
   // Draw lines to each point
   for (let i = 1; i < pathPoints.length; i++) {
-    path += ` L ${pathPoints[i].x} ${pathPoints[i].y}`;
+    const point = pathPoints[i];
+    if (!point) continue;
+    path += ` L ${point.x} ${point.y}`;
   }
 
   return path;

@@ -21,7 +21,7 @@ describe("buildZeroLeadGuidance", () => {
     expect(result?.variant).toBe("gathering");
     expect(result?.bullets.some(bullet => bullet.includes("No verified leads"))).toBe(true);
     expect(
-      result?.actions.some(action => action.toLowerCase().includes("verify conversion"))
+      result?.actions.some(action => action.toLowerCase().includes("test conversion tracking"))
     ).toBe(true);
   });
 

@@ -10,7 +10,7 @@ jest.mock("../../../lib/server/db", () => {
   };
 });
 
-const clientModule = jest.requireMock("../../../lib/db/client") as {
+const clientModule = jest.requireMock("../../../lib/server/db") as {
   withPgClient: jest.Mock;
   __query: jest.Mock;
 };
@@ -90,10 +90,9 @@ describe("authz.requireAccess", () => {
     ).rejects.toThrow(ForbiddenError);
   });
 
-  it("uses fallback roles when database query fails", async () => {
+  it("surfaces database errors when policy lookup fails unexpectedly", async () => {
     query.mockRejectedValueOnce(new Error("DB connection error"));
 
-    // ANALYST is in the fallback roles, so access should be granted
     await expect(
       requireAccess(
         { orgId: "org_1", userId: "user_2", role: "ANALYST" },
@@ -101,17 +100,7 @@ describe("authz.requireAccess", () => {
         "view",
         { fallbackRoles: ["ANALYST", "ADMIN"] }
       )
-    ).resolves.toBeUndefined();
-
-    // VIEWER is not in the fallback roles, so access should be denied
-    await expect(
-      requireAccess(
-        { orgId: "org_1", userId: "user_3", role: "VIEWER" },
-        "jobs.ledger",
-        "view",
-        { fallbackRoles: ["ANALYST", "ADMIN"] }
-      )
-    ).rejects.toThrow(ForbiddenError);
+    ).rejects.toThrow("DB connection error");
   });
 
   it("throws BadRequestError when orgId is missing", async () => {

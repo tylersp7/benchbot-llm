@@ -22,7 +22,7 @@ jest.mock("../../../lib/ingest/orchestrator", () => ({
   ingestForecastReport: jest.fn(async () => ({ recordsProcessed: 100 })),
 }));
 
-jest.mock("../../../lib/db/job-ledger", () => ({
+jest.mock("../../../lib/server/job-ledger", () => ({
   listJobs: jest.fn(async () => []),
 }));
 
@@ -36,7 +36,7 @@ jest.mock("../../../lib/external/signals-db", () => ({
 
 // Mock authz with real implementation but mock database
 const mockQuery = jest.fn();
-jest.mock("../../../lib/db/client", () => ({
+jest.mock("../../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 
@@ -238,7 +238,7 @@ describe("Policy Enforcement Integration", () => {
   });
 
   describe("Fallback Roles", () => {
-    it("should allow access if the user role is in fallbackRoles when the database is down", async () => {
+    it("surface unauthorized when the database fails even if the role is normally allowed", async () => {
       mockAuth.mockResolvedValue({
         userId: "user_analyst",
         orgId: "org_test",
@@ -255,10 +255,10 @@ describe("Policy Enforcement Integration", () => {
 
       await ingestHandler(req, res);
 
-      expect(res._getStatusCode()).toBe(200);
+      expect(res._getStatusCode()).toBe(401);
     });
 
-    it("should deny access if the user role is not in fallbackRoles when the database is down", async () => {
+    it("should deny access when the database fails and the role lacks explicit policy", async () => {
       mockAuth.mockResolvedValue({
         userId: "user_viewer",
         orgId: "org_test",
@@ -275,7 +275,7 @@ describe("Policy Enforcement Integration", () => {
 
       await ingestHandler(req, res);
 
-      expect(res._getStatusCode()).toBe(403);
+      expect(res._getStatusCode()).toBe(401);
     });
   });
 });

@@ -35,10 +35,10 @@ export interface ModelPerformance {
 }
 
 export interface EnsembleForecast {
-  point: number; // weighted average forecast
-  p10: number; // 10th percentile
-  p50: number; // median
-  p90: number; // 90th percentile
+  point: number[]; // weighted average forecast per horizon step
+  p10: number[]; // 10th percentile band
+  p50: number[]; // median band
+  p90: number[]; // 90th percentile band
   models: ModelPerformance[]; // contributing models
   weights: Record<string, number>; // model weights
   confidence: number; // 0-1
@@ -152,8 +152,9 @@ export class CrostonForecaster {
 
     for (let i = 0; i < validSeries.length; i++) {
       intervalCounter++;
-      if (validSeries[i] > 0) {
-        demands.push(validSeries[i]);
+      const value = validSeries[i] ?? 0;
+      if (value > 0) {
+        demands.push(value);
         intervals.push(intervalCounter);
         intervalCounter = 0;
       }
@@ -165,16 +166,19 @@ export class CrostonForecaster {
     }
 
     // Simple Exponential Smoothing (SES) for demands
-    let demandSmooth = demands[0];
+    let demandSmooth = demands[0] ?? 0;
     for (let i = 1; i < demands.length; i++) {
-      demandSmooth = this.alpha * demands[i] + (1 - this.alpha) * demandSmooth;
+      const demandValue = demands[i] ?? demandSmooth;
+      demandSmooth = this.alpha * demandValue + (1 - this.alpha) * demandSmooth;
     }
 
     // SES for intervals
-    let intervalSmooth = intervals.length > 0 ? intervals[0] : 1;
+    const initialInterval = intervals[0] ?? 1;
+    let intervalSmooth = initialInterval;
     for (let i = 1; i < intervals.length; i++) {
+      const intervalValue = intervals[i] ?? intervalSmooth;
       intervalSmooth =
-        this.alpha * intervals[i] + (1 - this.alpha) * intervalSmooth;
+        this.alpha * intervalValue + (1 - this.alpha) * intervalSmooth;
     }
 
     // Croston forecast = demand / interval
@@ -337,8 +341,8 @@ export function rollingOriginEval(
 
     // Compute errors
     for (let j = 0; j < testSeries.length; j++) {
-      const actual = testSeries[j];
-      const predicted = forecastValues[j];
+      const actual = testSeries[j] ?? 0;
+      const predicted = forecastValues[j] ?? 0;
 
       errors.push(Math.abs(actual - predicted));
 
@@ -423,7 +427,12 @@ export function ensembleForecasters(
     perf.mae === 0 ? 1000 : 1 / perf.mae
   );
   const sumInverseErrors = inverseErrors.reduce((sum, val) => sum + val, 0);
-  const weights = inverseErrors.map(inv => inv / sumInverseErrors);
+  const weights =
+    sumInverseErrors > 0
+      ? inverseErrors.map(inv => inv / sumInverseErrors)
+      : inverseErrors.map(() =>
+          inverseErrors.length > 0 ? 1 / inverseErrors.length : 0
+        );
 
   // Compute model name -> weight mapping
   const weightMap: Record<string, number> = {};
@@ -447,11 +456,11 @@ export function ensembleForecasters(
 
   for (let i = 0; i < horizon; i++) {
     const forecastsAtI = forecasts.map(f => f[i] ?? 0);
-    const mean =
-      forecastsAtI.reduce((sum, val) => sum + val, 0) / forecastsAtI.length;
+    const count = forecastsAtI.length || 1;
+    const mean = forecastsAtI.reduce((sum, val) => sum + val, 0) / count;
     const variance =
       forecastsAtI.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
-      forecastsAtI.length;
+      count;
     const stdDev = Math.sqrt(variance);
 
     p10.push(Math.max(0, ensembleForecast[i] ?? 0 - 1.28 * stdDev));
@@ -463,7 +472,10 @@ export function ensembleForecasters(
     (sum, perf, idx) => sum + perf.mae * (weights[idx] ?? 0),
     0
   );
-  const confidence = Math.max(0, Math.min(1, 1 / (1 + weightedMAE / 100)));
+  const confidence =
+    performances.length > 0
+      ? Math.max(0, Math.min(1, 1 / (1 + weightedMAE / 100)))
+      : 0;
 
   return {
     point: ensembleForecast,

@@ -4,15 +4,16 @@ import { authenticateApiRequest } from "../../../../lib/server/auth";
 import { queryJobs } from "../../../../lib/server/job-ledger";
 import { requireAccess } from "../../../../lib/server/authz";
 
-jest.mock("../../../../lib/auth", () => ({
+jest.mock("../../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
 }));
 
-jest.mock("../../../../lib/authz", () => ({
+jest.mock("../../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
+  logAudit: jest.fn(),
 }));
 
-jest.mock("../../../../lib/db/job-ledger", () => ({
+jest.mock("../../../../lib/server/job-ledger", () => ({
   queryJobs: jest.fn(),
 }));
 
@@ -79,11 +80,10 @@ describe("/api/admin/jobs", () => {
       status: ["error", "success"],
       limit: 12,
     });
-    expect(mockRequireAccess).toHaveBeenCalledWith(
-      expect.objectContaining({ orgId: "org_123", role: "ADMIN" }),
-      "admin.jobs",
-      "read"
-    );
+    const [accessContext, resource, action] = mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessContext).toEqual(expect.objectContaining({ orgId: "org_123", role: "ADMIN" }));
+    expect(resource).toBe("admin.jobs");
+    expect(action).toBe("read");
 
     expect(res._getStatusCode()).toBe(200);
     const payload = JSON.parse(res._getData());

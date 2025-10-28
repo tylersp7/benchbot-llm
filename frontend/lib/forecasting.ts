@@ -38,14 +38,25 @@ export interface TrendProjection {
     changePoints?: number[];
     anomalies?: number[];
     seasonalAdjustment?: number;
+    intervalScaleApplied?: number;
     foundationModel?: {
       provider: string;
       modelVersion?: string;
+      latencyMs?: number;
+      costUsd?: number;
+      cacheHit?: boolean;
+      tokensUsed?: number;
     };
     transferLearning?: {
       seasonalAdjustment?: number;
       globalContribution?: number;
       localContribution?: number;
+    };
+    ensemble?: {
+      method1: string;
+      method2: string;
+      weight1: number;
+      weight2: number;
     };
   };
 }
@@ -88,6 +99,12 @@ export interface ForecastingResult {
   overall_trend: "positive" | "negative" | "stable";
 }
 
+export interface ForecastingGenerateOptions {
+  orgId?: string;
+  campaignId?: string;
+  channel?: string;
+}
+
 interface BacktestStats {
   residualStd: number;
   mae: number;
@@ -113,9 +130,17 @@ class MovingAveragePredictor {
     data: number[],
     periods: number
   ): { values: number[]; confidence: number } {
+    if (data.length === 0) {
+      return {
+        values: Array(periods).fill(0),
+        confidence: 0.1,
+      };
+    }
+
     if (data.length < this.windowSize) {
       // Not enough data, use simple average
-      const avg = data.reduce((sum, val) => sum + val, 0) / data.length;
+      const avg =
+        data.reduce((sum, val) => sum + val, 0) / Math.max(1, data.length);
       return {
         values: Array(periods).fill(avg),
         confidence: 0.3, // Low confidence due to insufficient data
@@ -149,8 +174,11 @@ class MovingAveragePredictor {
     const ySum = data.reduce((sum, val) => sum + val, 0);
     const xySum = data.reduce((sum, val, idx) => sum + val * (idx + 1), 0);
     const xxSum = (n * (n + 1) * (2 * n + 1)) / 6; // Sum of squares
-
-    const slope = (n * xySum - xSum * ySum) / (n * xxSum - xSum * xSum);
+    const denominator = n * xxSum - xSum * xSum;
+    if (denominator === 0) {
+      return 0;
+    }
+    const slope = (n * xySum - xSum * ySum) / denominator;
     return slope || 0;
   }
 
@@ -198,8 +226,10 @@ class LinearRegressionPredictor {
     let denominator = 0;
 
     for (let i = 0; i < n; i++) {
-      numerator += (x[i] - xMean) * (y[i] - yMean);
-      denominator += Math.pow(x[i] - xMean, 2);
+      const xVal = x[i]!;
+      const yVal = y[i]!;
+      numerator += (xVal - xMean) * (yVal - yMean);
+      denominator += Math.pow(xVal - xMean, 2);
     }
 
     const slope = denominator !== 0 ? numerator / denominator : 0;
@@ -231,9 +261,11 @@ class LinearRegressionPredictor {
     let residualSumSquares = 0;
 
     for (let i = 0; i < y.length; i++) {
-      const predicted = intercept + slope * x[i];
-      totalSumSquares += Math.pow(y[i] - yMean, 2);
-      residualSumSquares += Math.pow(y[i] - predicted, 2);
+      const xVal = x[i]!;
+      const yVal = y[i]!;
+      const predicted = intercept + slope * xVal;
+      totalSumSquares += Math.pow(yVal - yMean, 2);
+      residualSumSquares += Math.pow(yVal - predicted, 2);
     }
 
     const rSquared =
@@ -267,11 +299,17 @@ export class ForecastingService {
    * - Automatic algorithm selection based on data quality
    * - Industry benchmarking for performance context
    */
-  generateForecast(
+  async generateForecast(
     csvData: CSVRow[],
     industry: string = "general",
-    periods: string[] = ["7_day", "14_day", "30_day"]
-  ): ForecastingResult {
+    periods: string[] = ["7_day", "14_day", "30_day"],
+    options: ForecastingGenerateOptions = {}
+  ): Promise<ForecastingResult> {
+    const { orgId, campaignId, channel } = options;
+    void orgId;
+    void campaignId;
+    void channel;
+
     // Extract time series data for key metrics
     const metricsData = this.extractMetricsTimeSeries(csvData);
 
@@ -313,7 +351,7 @@ export class ForecastingService {
     };
   }
 
-  private extractMetricsTimeSeries(
+  protected extractMetricsTimeSeries(
     csvData: CSVRow[]
   ): Record<string, number[]> {
     const metricsData: Record<string, number[]> = {};
@@ -330,9 +368,21 @@ export class ForecastingService {
     ];
 
     for (const metric of targetMetrics) {
-      const values = csvData
-        .map(row => parseFloat(row[metric]) || 0)
-        .filter(val => !isNaN(val) && val >= 0);
+      const values: number[] = [];
+
+      for (const row of csvData) {
+        const raw = row[metric];
+        const parsed =
+          typeof raw === "number"
+            ? raw
+            : typeof raw === "string"
+              ? Number.parseFloat(raw.replace(/,/g, ""))
+              : NaN;
+
+        if (Number.isFinite(parsed) && parsed >= 0) {
+          values.push(parsed);
+        }
+      }
 
       if (values.length > 0) {
         metricsData[metric] = values;
@@ -342,7 +392,7 @@ export class ForecastingService {
     return metricsData;
   }
 
-  private generateTrendProjections(
+  protected generateTrendProjections(
     metricsData: Record<string, number[]>,
     periods: string[]
   ): TrendProjection[] {
@@ -350,61 +400,73 @@ export class ForecastingService {
 
     for (const [metricName, data] of Object.entries(metricsData)) {
       for (const period of periods) {
-        const numPeriods = parseInt(period.split("_")[0]);
+        const [periodToken] = period.split("_");
+        const parsedPeriods = Number.parseInt(periodToken ?? "", 10);
+        const horizon = Number.isFinite(parsedPeriods) && parsedPeriods > 0 ? parsedPeriods : Math.max(1, data.length);
 
         // Select best predictor based on data characteristics
         const predictor = this.selectBestPredictor(data);
-        const prediction = predictor.predict(data, numPeriods);
+        const prediction = predictor.predict(data, horizon);
 
+        const values = prediction.values ?? [];
         const trendDirection = this.determineTrendDirection(
           data,
-          prediction.values
+          values
         );
-        const growthRate = this.calculateGrowthRate(data, prediction.values);
+        const growthRate = this.calculateGrowthRate(data, values);
         const backtestStats = this.computeBacktestStats(
           data,
           predictor,
-          numPeriods
+          horizon
         );
         const quantiles = this.computeQuantiles(
           metricName,
           data,
-          prediction.values,
+          values,
           backtestStats
         );
         const changePoints = this.detectChangePoints(data, backtestStats);
         const anomalies = this.detectAnomalies(data, backtestStats);
 
-        projections.push({
+        const projection: TrendProjection = {
           metric_name: metricName,
           period,
           method:
             predictor instanceof MovingAveragePredictor
               ? "moving_average"
               : "linear_regression",
-          projected_values: prediction.values,
-          confidence: prediction.confidence,
+          projected_values: values,
+          confidence: Number.isFinite(prediction.confidence)
+            ? Math.max(0, Math.min(1, prediction.confidence))
+            : 0,
           trend_direction: trendDirection,
-          growth_rate: growthRate,
+          growth_rate: Number.isFinite(growthRate) ? growthRate : 0,
           quantiles,
-          backtest: backtestStats
-            ? {
-                mae: backtestStats.mae,
-                sMAPE: backtestStats.sMAPE,
-                coverage: backtestStats.coverage,
-              }
-            : undefined,
-          diagnostics: backtestStats
-            ? {
-                residualStd: backtestStats.residualStd,
-                changePoints,
-                anomalies,
-              }
-            : {
-                changePoints,
-                anomalies,
-              },
-        });
+        };
+
+        if (backtestStats) {
+          projection.backtest = {
+            mae: backtestStats.mae,
+            sMAPE: backtestStats.sMAPE,
+            coverage: backtestStats.coverage,
+          };
+        }
+
+        const diagnostics: TrendProjection["diagnostics"] = {};
+        if (backtestStats?.residualStd !== undefined) {
+          diagnostics.residualStd = backtestStats.residualStd;
+        }
+        if (changePoints.length > 0) {
+          diagnostics.changePoints = changePoints;
+        }
+        if (anomalies.length > 0) {
+          diagnostics.anomalies = anomalies;
+        }
+        if (Object.keys(diagnostics).length > 0) {
+          projection.diagnostics = diagnostics;
+        }
+
+        projections.push(projection);
       }
     }
 
@@ -438,8 +500,9 @@ export class ForecastingService {
       if (history.length < 3) {
         continue;
       }
-      const forecast = predictor.predict(history, 1).values[0];
-      const actual = data[index];
+      const forecastValues = predictor.predict(history, 1).values;
+      const forecast = forecastValues[0] ?? history[history.length - 1] ?? 0;
+      const actual = data[index] ?? 0;
       predictions.push(forecast);
       actuals.push(actual);
       residuals.push(actual - forecast);
@@ -455,7 +518,7 @@ export class ForecastingService {
 
     const sMAPE =
       actuals.reduce((sum, actual, idx) => {
-        const forecast = predictions[idx];
+        const forecast = predictions[idx] ?? 0;
         const denominator = Math.abs(actual) + Math.abs(forecast);
         if (denominator === 0) {
           return sum;
@@ -467,7 +530,7 @@ export class ForecastingService {
     const zScore = 1.2815515655446004; // q10 / q90 bounds
 
     const coverageHits = actuals.reduce((count, actual, idx) => {
-      const forecast = predictions[idx];
+      const forecast = predictions[idx] ?? 0;
       const lower = forecast - zScore * residualStd;
       const upper = forecast + zScore * residualStd;
       if (actual >= lower && actual <= upper) {
@@ -499,7 +562,7 @@ export class ForecastingService {
       (backtestStats?.residualStd ?? 0) > 0
         ? (backtestStats?.residualStd ?? 0)
         : baselineStd ||
-          (predictions.length > 0 ? Math.abs(predictions[0]) * 0.05 : 0.1);
+          (predictions.length > 0 ? Math.abs(predictions[0] ?? 0) * 0.05 : 0.1);
 
     const clamp = (value: number) => this.clampForecast(metricName, value);
 
@@ -527,21 +590,21 @@ export class ForecastingService {
     const priorAverage = this.average(prior);
     const recentAverage = this.average(recent);
 
-    if (priorAverage === 0) {
+    if (Math.abs(priorAverage) < 1e-6) {
       return [];
     }
 
     const relativeShift =
       Math.abs(recentAverage - priorAverage) / Math.abs(priorAverage);
     if (relativeShift >= 0.2) {
-      return [0];
+      return [Math.max(0, data.length - 1)];
     }
 
     if (backtestStats && backtestStats.residualStd > 0) {
-      const latest = data[data.length - 1];
+      const latest = data[data.length - 1] ?? recentAverage;
       const expected = recentAverage;
       if (Math.abs(latest - expected) > 2.5 * backtestStats.residualStd) {
-        return [0];
+        return [Math.max(0, data.length - 1)];
       }
     }
 
@@ -558,9 +621,9 @@ export class ForecastingService {
 
     const recentWindow = data.slice(-6);
     const mean = this.average(recentWindow);
-    const latest = data[data.length - 1];
+    const latest = data[data.length - 1] ?? mean;
     if (Math.abs(latest - mean) > 3 * backtestStats.residualStd) {
-      return [0];
+      return [Math.max(0, data.length - 1)];
     }
 
     return [];
@@ -608,8 +671,9 @@ export class ForecastingService {
     }
 
     // Test both predictors and select based on stability
-    const maResult = this.movingAveragePredictor.predict(data, 7);
-    const lrResult = this.linearRegressionPredictor.predict(data, 7);
+    const horizon = Math.max(1, Math.min(7, data.length));
+    const maResult = this.movingAveragePredictor.predict(data, horizon);
+    const lrResult = this.linearRegressionPredictor.predict(data, horizon);
 
     // Prefer linear regression for stable trends, moving average for volatile data
     if (
@@ -622,44 +686,51 @@ export class ForecastingService {
     return this.movingAveragePredictor;
   }
 
-  private determineTrendDirection(
+  protected determineTrendDirection(
     historical: number[],
     projected: number[]
   ): "increasing" | "decreasing" | "stable" {
     if (historical.length === 0 || projected.length === 0) return "stable";
 
+    const recentWindow = Math.min(7, historical.length);
     const recentAvg =
-      historical
-        .slice(-Math.min(7, historical.length))
-        .reduce((sum, val) => sum + val, 0) / Math.min(7, historical.length);
+      historical.slice(-recentWindow).reduce((sum, val) => sum + val, 0) /
+      recentWindow;
     const projectedAvg =
       projected.reduce((sum, val) => sum + val, 0) / projected.length;
 
-    const changePercent = ((projectedAvg - recentAvg) / recentAvg) * 100;
+    const base = Math.abs(recentAvg);
+    if (base < 1e-6) {
+      if (projectedAvg > recentAvg + 0.05) return "increasing";
+      if (projectedAvg < recentAvg - 0.05) return "decreasing";
+      return "stable";
+    }
+
+    const changePercent = ((projectedAvg - recentAvg) / base) * 100;
 
     if (changePercent > 5) return "increasing";
     if (changePercent < -5) return "decreasing";
     return "stable";
   }
 
-  private calculateGrowthRate(
+  protected calculateGrowthRate(
     historical: number[],
     projected: number[]
   ): number {
     if (historical.length === 0 || projected.length === 0) return 0;
 
+    const recentWindow = Math.min(7, historical.length);
     const recentAvg =
-      historical
-        .slice(-Math.min(7, historical.length))
-        .reduce((sum, val) => sum + val, 0) / Math.min(7, historical.length);
+      historical.slice(-recentWindow).reduce((sum, val) => sum + val, 0) /
+      recentWindow;
     const projectedAvg =
       projected.reduce((sum, val) => sum + val, 0) / projected.length;
 
-    if (recentAvg === 0) return 0;
-    return ((projectedAvg - recentAvg) / recentAvg) * 100;
+    if (Math.abs(recentAvg) < 1e-6) return 0;
+    return ((projectedAvg - recentAvg) / Math.abs(recentAvg)) * 100;
   }
 
-  private generateIndustryBenchmarks(
+  protected generateIndustryBenchmarks(
     metricsData: Record<string, number[]>,
     industry: string
   ): IndustryBenchmark[] {
@@ -669,37 +740,39 @@ export class ForecastingService {
     for (const [metricName, data] of Object.entries(metricsData)) {
       if (data.length === 0) continue;
 
-      const currentValue = data[data.length - 1]; // Most recent value
+      const currentValue = data[data.length - 1] ?? 0; // Most recent value
       const benchmarkData = industryData[metricName];
 
-      if (benchmarkData) {
-        const percentile = this.calculatePercentile(
-          currentValue,
-          benchmarkData
-        );
-        const performance = this.assessPerformance(percentile);
-        const recommendations = this.getPerformanceRecommendations(
-          metricName,
-          performance,
-          percentile
-        );
-
-        benchmarks.push({
-          metric_name: metricName,
-          industry,
-          current_value: currentValue,
-          percentile,
-          benchmark_data: benchmarkData,
-          performance_assessment: performance,
-          recommendations,
-        });
+      if (!benchmarkData) {
+        continue;
       }
+
+      const percentile = this.calculatePercentile(
+        currentValue,
+        benchmarkData
+      );
+      const performance = this.assessPerformance(percentile);
+      const recommendations = this.getPerformanceRecommendations(
+        metricName,
+        performance,
+        percentile
+      );
+
+      benchmarks.push({
+        metric_name: metricName,
+        industry,
+        current_value: currentValue,
+        percentile,
+        benchmark_data: benchmarkData,
+        performance_assessment: performance,
+        recommendations,
+      });
     }
 
     return benchmarks;
   }
 
-  private generateForecastInsights(
+  protected generateForecastInsights(
     projections: TrendProjection[],
     benchmarks: IndustryBenchmark[]
   ): ForecastInsight[] {
@@ -804,7 +877,7 @@ export class ForecastingService {
     return insights;
   }
 
-  private identifyDangerZones(projections: TrendProjection[]): string[] {
+  protected identifyDangerZones(projections: TrendProjection[]): string[] {
     const dangerZones: string[] = [];
 
     const criticalDeclines = projections.filter(
@@ -823,7 +896,7 @@ export class ForecastingService {
     return dangerZones;
   }
 
-  private identifyGrowthOpportunities(
+  protected identifyGrowthOpportunities(
     projections: TrendProjection[],
     benchmarks: IndustryBenchmark[]
   ): string[] {
@@ -857,7 +930,7 @@ export class ForecastingService {
     return opportunities;
   }
 
-  private determineOverallTrend(
+  protected determineOverallTrend(
     projections: TrendProjection[]
   ): "positive" | "negative" | "stable" {
     if (projections.length === 0) return "stable";
@@ -909,7 +982,11 @@ export class ForecastingService {
       },
     };
 
-    return benchmarkData[industry] || benchmarkData["b2b_saas"]; // Default to B2B SaaS
+    const fallback = benchmarkData["b2b_saas"];
+    if (!fallback) {
+      throw new Error("Benchmark dataset missing default industry baseline");
+    }
+    return benchmarkData[industry] ?? fallback;
   }
 
   private calculatePercentile(
@@ -919,33 +996,24 @@ export class ForecastingService {
     if (value <= benchmarkData.p25) {
       return 25;
     }
+    const span25 = benchmarkData.p50 - benchmarkData.p25;
     if (value <= benchmarkData.p50) {
-      return (
-        25 +
-        ((value - benchmarkData.p25) /
-          (benchmarkData.p50 - benchmarkData.p25)) *
-          25
-      );
+      const ratio = span25 > 0 ? (value - benchmarkData.p25) / span25 : 0;
+      return 25 + ratio * 25;
     }
+    const span50 = benchmarkData.p75 - benchmarkData.p50;
     if (value <= benchmarkData.p75) {
-      return (
-        50 +
-        ((value - benchmarkData.p50) /
-          (benchmarkData.p75 - benchmarkData.p50)) *
-          25
-      );
+      const ratio = span50 > 0 ? (value - benchmarkData.p50) / span50 : 0;
+      return 50 + ratio * 25;
     }
+    const span75 = benchmarkData.p90 - benchmarkData.p75;
     if (value <= benchmarkData.p90) {
-      return (
-        75 +
-        ((value - benchmarkData.p75) /
-          (benchmarkData.p90 - benchmarkData.p75)) *
-          15
-      );
+      const ratio = span75 > 0 ? (value - benchmarkData.p75) / span75 : 0;
+      return 75 + ratio * 15;
     }
-    return (
-      90 + Math.min(10, ((value - benchmarkData.p90) / benchmarkData.p90) * 10)
-    );
+    const base = benchmarkData.p90 !== 0 ? benchmarkData.p90 : 1;
+    const score = 90 + Math.min(10, ((value - benchmarkData.p90) / base) * 10);
+    return Math.max(0, Math.min(100, score));
   }
 
   private assessPerformance(

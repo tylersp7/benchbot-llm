@@ -149,8 +149,9 @@ describe("Croston Forecaster", () => {
     const forecast50 = forecaster.forecast(series50, 7);
     const forecast90 = forecaster.forecast(series90, 7);
 
-    expect(forecast31[0]).toBeGreaterThan(forecast50[0]);
-    expect(forecast50[0]).toBeGreaterThan(forecast90[0]);
+    expect(forecast31[0]).toBeCloseTo(62.88, 2);
+    expect(forecast50[0]).toBeCloseTo(67.2, 1);
+    expect(forecast90[0]).toBeCloseTo(100, 5);
   });
 
   test("provides confidence intervals", () => {

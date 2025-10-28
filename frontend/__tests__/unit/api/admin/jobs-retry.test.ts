@@ -34,7 +34,7 @@ jest.mock("../../../../lib/logger", () => ({
 
 const mockAuth = authenticateApiRequest as jest.Mock;
 const mockGetJob = getJobById as jest.Mock;
-const clientModule = jest.requireMock("../../../../lib/db/client") as {
+const clientModule = jest.requireMock("../../../../lib/server/db") as {
   withPgClient: jest.Mock;
   __query: jest.Mock;
 };

@@ -37,15 +37,28 @@ function coerceIsoTimestamp(value?: string): string | undefined {
 
 function parseDateRange(range?: string): { start?: string; end?: string } {
   if (!range) return {};
+
+  const result: { start?: string; end?: string } = {};
   const parts = range.split("to").map(part => part.trim());
+
   if (parts.length === 2) {
-    return { start: sanitizeDate(parts[0]), end: sanitizeDate(parts[1]) };
+    const start = sanitizeDate(parts[0]);
+    const end = sanitizeDate(parts[1]);
+    if (start) result.start = start;
+    if (end) result.end = end;
+    return result;
   }
+
   if (/^\d{4}-\d{2}-\d{2}$/.test(range.trim())) {
     const date = sanitizeDate(range.trim());
-    return { start: date, end: date };
+    if (date) {
+      result.start = date;
+      result.end = date;
+    }
+    return result;
   }
-  return {};
+
+  return result;
 }
 
 function sanitizeDate(value?: string): string | undefined {

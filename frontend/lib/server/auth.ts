@@ -10,6 +10,7 @@ import {
   ROLE_HIERARCHY,
   PERMISSIONS,
   AuditLogEntry,
+  AuditLogInput,
 } from "../shared/types"; // Import from shared types
 
 const createAuthLogger = () => {
@@ -44,7 +45,7 @@ export async function getAuthContext(
 
     // Org is optional in some flows (user profile, org selection)
     if (!orgId) {
-      return { userId, orgId: "" };
+      return { userId, orgId: "", orgSlug: "", orgName: "" };
     }
 
     // Fetch org details from Clerk (clerkClient is a function in Clerk v5)
@@ -53,11 +54,14 @@ export async function getAuthContext(
       organizationId: orgId,
     });
 
+    const orgSlug = org.slug ?? "";
+    const orgName = org.name ?? "";
+
     return {
       userId,
       orgId,
-      orgSlug: org.slug || undefined,
-      orgName: org.name,
+      orgSlug,
+      orgName,
     };
   } catch {
     return null;
@@ -110,11 +114,14 @@ export async function requireAuthOrg(
       organizationId: orgId,
     });
 
+    const orgSlug = org.slug ?? "";
+    const orgName = org.name ?? "";
+
     return {
       userId,
       orgId,
-      orgSlug: org.slug || undefined,
-      orgName: org.name,
+      orgSlug,
+      orgName,
     };
   } catch {
     throw new Response("Failed to verify organization", { status: 500 });
@@ -148,15 +155,17 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
     });
 
     // Check if user has membership in this org
-    if (!response.data || response.data.length === 0) {
+    const membership = (response.data ?? []).find(
+      member => Boolean(member) && typeof member.role === "string"
+    );
+
+    if (!membership || !membership.role) {
       logger.error("User not a member of organization", undefined, {
         context: { userId, orgId },
         tags: ["auth", "getAppRole", "membership-missing"],
       });
       return "CLIENT"; // No membership = most restrictive role
     }
-
-    const membership = response.data[0]; // Get first (and should be only) membership
 
     // DEBUG: Log the full membership object to see what Clerk returns
     logger.debug("Clerk membership fetched", {
@@ -173,7 +182,7 @@ export async function getAppRole(orgId: string, userId: string): Promise<Role> {
 
     // Map Clerk roles to app roles
     // Clerk standard roles: 'admin' (creator), 'basic_member' (invited users)
-    const clerkRole = membership.role;
+    const clerkRole = membership.role ?? "";
 
     // Map based on actual Clerk role strings
     // Note: The org creator gets 'admin' role by default in Clerk
@@ -322,12 +331,23 @@ export function validateOrgScopedRequest(
   }
 
   // If payload includes orgId, it must match auth context
-  if (payload.orgId && payload.orgId !== authContext.orgId) {
+  const payloadOrgId =
+    typeof payload.orgId === "string" ? payload.orgId : null;
+
+  if (payloadOrgId && payloadOrgId !== authContext.orgId) {
     throw { status: 403, message: "Cross-organization access denied" };
   }
 
   // If payload includes report with orgId, validate it
-  if (payload.report?.orgId && payload.report.orgId !== authContext.orgId) {
+  const reportOrgId =
+    typeof payload.report === "object" &&
+    payload.report !== null &&
+    "orgId" in payload.report &&
+    typeof (payload.report as { orgId?: unknown }).orgId === "string"
+      ? (payload.report as { orgId: string }).orgId
+      : null;
+
+  if (reportOrgId && reportOrgId !== authContext.orgId) {
     throw { status: 403, message: "Cross-organization access denied" };
   }
 }
@@ -403,15 +423,22 @@ export async function audit(entry: AuditLogEntry): Promise<void> {
     timestamp: entry.timestamp.toISOString(),
   };
 
-  await logAudit({
-    // This will need to be updated to point to the new authz location
+  const resource = entry.targetType ?? "unknown";
+  const refId = entry.targetId ?? "untracked";
+  const logPayload: AuditLogInput = {
     orgId: entry.orgId,
     userId: entry.userId,
     action: entry.action,
-    resource: entry.targetType,
-    refId: entry.targetId,
-    meta: entry.metadata,
-  });
+    resource,
+    refId,
+  };
+
+  if (entry.metadata) {
+    logPayload.meta = entry.metadata;
+  }
+
+  // This will need to be updated to point to the new authz location
+  await logAudit(logPayload);
 
   if (process.env.NODE_ENV !== "production") {
     const logger = createAuthLogger();

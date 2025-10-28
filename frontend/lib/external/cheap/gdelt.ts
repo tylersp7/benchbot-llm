@@ -54,8 +54,12 @@ export async function fetchGdeltSignals(options: GdeltOptions): Promise<External
     return [];
   }
 
-  const term = categoryTerms[0];
-  const count = await fetchArticleCount(term, weekEnd, fetchImpl);
+  const [primaryTerm] = categoryTerms;
+  if (!primaryTerm) {
+    return [];
+  }
+
+  const count = await fetchArticleCount(primaryTerm, weekEnd, fetchImpl);
 
   const normalized = Math.min(1, count / 50);
 
@@ -67,7 +71,7 @@ export async function fetchGdeltSignals(options: GdeltOptions): Promise<External
       value: normalized,
       changeWk: Math.min(1, normalized * 0.1),
       changeYr: Math.min(1, normalized * 0.15),
-      raw: { term, count },
+      raw: { term: primaryTerm, count },
       ts: weekEnd,
       reliability: "medium",
     },

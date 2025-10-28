@@ -20,6 +20,8 @@ interface AccuracyJobResult {
 const toDate = (value: string | Date): Date =>
   typeof value === "string" ? new Date(value) : value;
 
+const formatISODate = (value: Date): string => value.toISOString().slice(0, 10);
+
 const pinballLoss = (actual: number, forecast: number, quantile: number): number => {
   const diff = actual - forecast;
   return (quantile - (diff < 0 ? 1 : 0)) * diff;
@@ -32,8 +34,13 @@ const calculateCrps = (actual: number, p10: number, p50: number, p90: number): n
     return 0;
   }
 
-  const sorted = [p10, p50, p90].sort((a, b) => a - b);
-  let [q10, q50, q90] = sorted;
+  const sorted = [p10, p50, p90]
+    .map(value => (Number.isFinite(value) ? value : 0))
+    .sort((a, b) => a - b);
+  let [q10Raw, q50Raw, q90Raw] = sorted;
+  let q10 = q10Raw ?? p10;
+  let q50 = q50Raw ?? p50;
+  let q90 = q90Raw ?? p90;
 
   if (q90 - q10 < 1e-6) {
     q10 = q50 = q90 = (q10 + q90) / 2;
@@ -146,7 +153,8 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
 
         const actualMap = new Map<string, number>();
         for (const row of actuals.rows) {
-          actualMap.set(new Date(row.day).toISOString().split("T")[0], Number(row.value ?? 0));
+          const dayKey = formatISODate(new Date(row.day));
+          actualMap.set(dayKey, Number(row.value ?? 0));
         }
 
         let mapeSum = 0;
@@ -163,21 +171,25 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
         let totalP50 = 0;
         let totalP90 = 0;
 
+        const forecastMap = new Map<string, typeof forecastPoints.rows[number]>();
+        for (const point of forecastPoints.rows) {
+          forecastMap.set(formatISODate(new Date(point.day)), point);
+        }
+
         for (let offset = 0; offset < horizon; offset += 1) {
           const day = addDays(targetStart, offset);
-          const dayKey = day.toISOString().split("T")[0];
+          const dayKey = formatISODate(day);
           const actual = actualMap.get(dayKey) ?? 0;
-          const forecast = forecastPoints.rows.find(
-            point => point.day.toISOString().split("T")[0] === dayKey
-          );
+          const forecast = forecastMap.get(dayKey);
 
           if (!forecast) {
             continue;
           }
 
-          const p50 = Number(forecast.p50 ?? 0);
-          const p10 = Number(forecast.p10 ?? p50);
-          const p90 = Number(forecast.p90 ?? p50);
+          const rawP50 = forecast.p50;
+          const p50 = Number(rawP50 ?? 0);
+          const p10 = Number(forecast.p10 ?? rawP50 ?? p50);
+          const p90 = Number(forecast.p90 ?? rawP50 ?? p50);
 
           actualTotal += actual;
           totalP10 += p10;

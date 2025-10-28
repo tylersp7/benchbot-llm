@@ -107,28 +107,30 @@ export class Logger {
   }
 
   error(message: string, error?: Error, meta?: Partial<LogEntry>): void {
+    const errorPayload = error
+      ? {
+          name: error.name,
+          message: error.message,
+          ...(error.stack ? { stack: error.stack } : {}),
+        }
+      : undefined;
     this.log("ERROR", message, {
       ...meta,
-      error: error
-        ? {
-            name: error.name,
-            message: error.message,
-            stack: error.stack,
-          }
-        : undefined,
+      ...(errorPayload ? { error: errorPayload } : {}),
     });
   }
 
   fatal(message: string, error?: Error, meta?: Partial<LogEntry>): void {
+    const errorPayload = error
+      ? {
+          name: error.name,
+          message: error.message,
+          ...(error.stack ? { stack: error.stack } : {}),
+        }
+      : undefined;
     this.log("FATAL", message, {
       ...meta,
-      error: error
-        ? {
-            name: error.name,
-            message: error.message,
-            stack: error.stack,
-          }
-        : undefined,
+      ...(errorPayload ? { error: errorPayload } : {}),
     });
   }
 

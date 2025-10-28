@@ -78,11 +78,10 @@ describe("/api/jobs/[id]", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(403);
-    expect(mockRequireAccess).toHaveBeenCalledWith(
-      expect.objectContaining({ orgId: "org_456" }),
-      "job",
-      "read"
-    );
+    const [accessCtx, resource, action] = mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessCtx).toEqual(expect.objectContaining({ orgId: "org_456" }));
+    expect(resource).toBe("job");
+    expect(action).toBe("read");
   });
 
   it("validates job id is present", async () => {

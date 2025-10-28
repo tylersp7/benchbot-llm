@@ -47,7 +47,7 @@ jest.mock("openai", () => {
 
 // Mock database
 const mockQuery = jest.fn();
-jest.mock("../../../lib/db/client", () => ({
+jest.mock("../../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 

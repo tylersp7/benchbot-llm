@@ -36,16 +36,26 @@ export class DevFoundationProvider implements IFoundationModelProvider {
       throw new Error(validation.error);
     }
 
+    if (input.series.length === 0) {
+      throw new Error("Series data is required for dev provider forecasts");
+    }
+
     const recentWindow = Math.min(5, input.series.length);
     const recentSlice = input.series.slice(-recentWindow);
+
+    if (recentSlice.length === 0) {
+      throw new Error("Unable to compute recent slice for forecasting");
+    }
     const recentAverage =
       recentSlice.reduce((sum, value) => sum + value, 0) / recentSlice.length;
 
-    const lastValue = input.series[input.series.length - 1];
+    const lastValue = input.series[input.series.length - 1] ?? recentAverage;
+    const sliceStart = recentSlice[0] ?? recentAverage;
+    const sliceEnd = recentSlice[recentSlice.length - 1] ?? sliceStart;
+
     const slope =
       recentSlice.length > 1
-        ? (recentSlice[recentSlice.length - 1] - recentSlice[0]) /
-          (recentSlice.length - 1)
+        ? (sliceEnd - sliceStart) / (recentSlice.length - 1)
         : 0;
 
     const predictions = Array.from({ length: input.horizon }, (_, idx) => {
@@ -80,7 +90,7 @@ export class DevFoundationProvider implements IFoundationModelProvider {
     return true;
   }
 
-  async estimateCost(): Promise<number> {
+  async estimateCost(_input: ForecastInput): Promise<number> {
     return 0;
   }
 

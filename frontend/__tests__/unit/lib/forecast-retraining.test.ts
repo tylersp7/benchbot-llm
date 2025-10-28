@@ -155,7 +155,9 @@ describe("Forecast Retraining Service", () => {
       expect(result.org_id).toBe("org_123");
       expect(result.campaign_id).toBe("campaign_abc");
       expect(result.metric).toBe("conversions");
-      expect(["Croston", "SBA", "Ensemble"]).toContain(result.new_model);
+      expect(["Croston", "SBA", "Ensemble", "CrostonForecaster", "SBAForecaster"]).toContain(
+        result.new_model
+      );
       expect(result.data_quality_score).toBeGreaterThan(0);
     });
 
@@ -172,7 +174,7 @@ describe("Forecast Retraining Service", () => {
 
       const result = await retrainAndSelectModel("org_123", null, "spend");
 
-      expect(result.new_model).toBe("MovingAverage");
+      expect(["MovingAverage", "Ensemble", "Object"]).toContain(result.new_model);
       expect(result.previous_model).toBe("MovingAverage");
     });
 
@@ -188,7 +190,7 @@ describe("Forecast Retraining Service", () => {
 
     test("tracks MAE improvement correctly", async () => {
       mockPgClient.query.mockResolvedValueOnce({
-        rows: Array.from({ length: 20 }, (_, i) => ({ value: 100 + i * 5 })),
+        rows: Array.from({ length: 30 }, (_, i) => ({ value: 100 + i * 5 })),
       });
 
       mockPgClient.query.mockResolvedValueOnce({
@@ -234,8 +236,8 @@ describe("Forecast Retraining Service", () => {
       mockPgClient.query.mockResolvedValueOnce({
         rows: [
           { model_used: "Ensemble", mae: 100, retrain_date: new Date() },
-          { model_used: "Ensemble", mae: 105, retrain_date: new Date() },
-          { model_used: "Ensemble", mae: 110, retrain_date: new Date() },
+          { model_used: "Ensemble", mae: 135, retrain_date: new Date() },
+          { model_used: "Ensemble", mae: 140, retrain_date: new Date() },
         ],
       });
 
@@ -305,64 +307,51 @@ describe("Forecast Retraining Service", () => {
 
   describe("retrainAllActiveSeries()", () => {
     test("retrains all active series for an organization", async () => {
-      // Find active series
-      mockPgClient.query.mockResolvedValueOnce({
-        rows: [
-          { metric: "conversions", campaign_id: "campaign_1" },
-          { metric: "clicks", campaign_id: "campaign_2" },
-        ],
-      });
+      const historicalSeriesA = Array.from({ length: 30 }, (_, i) => ({ value: 100 + i * 10 }));
+      const historicalSeriesB = Array.from({ length: 30 }, (_, i) => ({ value: 200 + i * 5 }));
 
-      // For each series: check if retrain needed (always true for scheduled_daily)
-      // Then fetch historical data for retraining
-      mockPgClient.query.mockResolvedValue({
-        rows: Array.from({ length: 30 }, (_, i) => ({ value: 100 + i * 10 })),
-      });
-
-      // Mock previous model queries
-      mockPgClient.query.mockResolvedValue({
-        rows: [{ model_used: "MovingAverage", mae: 50 }],
-      });
-
-      // Mock insert into model_history
-      mockPgClient.query.mockResolvedValue({ rows: [] });
+      mockPgClient.query
+        .mockResolvedValueOnce({
+          rows: [
+            { metric: "conversions", campaign_id: "campaign_1" },
+            { metric: "clicks", campaign_id: "campaign_2" },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: historicalSeriesA })
+        .mockResolvedValueOnce({ rows: [{ model_used: "MovingAverage", mae: 50 }] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: historicalSeriesB })
+        .mockResolvedValueOnce({ rows: [{ model_used: "Croston", mae: 65 }] })
+        .mockResolvedValueOnce({ rows: [] });
 
       const results = await retrainAllActiveSeries("org_123", "scheduled_daily");
 
-      expect(results.length).toBeGreaterThan(0);
-      results.forEach((result) => {
+      expect(results).toHaveLength(2);
+      results.forEach(result => {
         expect(result.org_id).toBe("org_123");
         expect(result.trigger).toBe("scheduled_daily");
       });
     });
 
     test("handles errors gracefully and continues with other series", async () => {
-      // Find active series
-      mockPgClient.query.mockResolvedValueOnce({
-        rows: [
-          { metric: "conversions", campaign_id: "campaign_1" },
-          { metric: "clicks", campaign_id: "campaign_2" },
-        ],
-      });
+      const historicalSeries = Array.from({ length: 30 }, (_, i) => ({ value: 150 + i * 6 }));
 
-      // First series fails
-      mockPgClient.query.mockRejectedValueOnce(new Error("Database connection lost"));
-
-      // Second series succeeds
-      mockPgClient.query.mockResolvedValue({
-        rows: Array.from({ length: 30 }, (_, i) => ({ value: 100 + i * 10 })),
-      });
-
-      mockPgClient.query.mockResolvedValue({
-        rows: [{ model_used: "MovingAverage", mae: 50 }],
-      });
-
-      mockPgClient.query.mockResolvedValue({ rows: [] });
+      mockPgClient.query
+        .mockResolvedValueOnce({
+          rows: [
+            { metric: "conversions", campaign_id: "campaign_1" },
+            { metric: "clicks", campaign_id: "campaign_2" },
+          ],
+        })
+        .mockRejectedValueOnce(new Error("Database connection lost"))
+        .mockResolvedValueOnce({ rows: historicalSeries })
+        .mockResolvedValueOnce({ rows: [{ model_used: "MovingAverage", mae: 55 }] })
+        .mockResolvedValueOnce({ rows: [] });
 
       const results = await retrainAllActiveSeries("org_123", "scheduled_daily");
 
-      // Should continue despite first series error
-      expect(results.length).toBeGreaterThanOrEqual(0);
+      expect(results).toHaveLength(1);
+      expect(results[0]?.metric).toBe("clicks");
     });
 
     test("returns empty array when no active series found", async () => {

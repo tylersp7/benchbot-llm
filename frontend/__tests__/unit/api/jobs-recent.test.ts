@@ -12,7 +12,7 @@ jest.mock("../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
 }));
 
-jest.mock("../../../lib/db/job-ledger", () => ({
+jest.mock("../../../lib/server/job-ledger", () => ({
   listJobs: jest.fn(),
 }));
 
@@ -69,11 +69,10 @@ describe("/api/jobs/recent", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(403);
-    expect(mockRequireAccess).toHaveBeenCalledWith(
-      expect.objectContaining({ orgId: "org_456" }),
-      "job",
-      "read"
-    );
+    const [accessCtx, resource, action] = mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessCtx).toEqual(expect.objectContaining({ orgId: "org_456" }));
+    expect(resource).toBe("job");
+    expect(action).toBe("read");
   });
 
   it("uses default limit of 10 when not specified", async () => {

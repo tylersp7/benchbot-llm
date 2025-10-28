@@ -101,31 +101,39 @@ export async function fetchWikipediaSignals(options: WikipediaOptions): Promise<
 
   if (categoryTerms.length) {
     const primaryTerm = categoryTerms[0];
-    const series = await fetchPageviews(primaryTerm, weekEnd, fetchImpl);
-    const signal = buildSignal(
-      series,
-      "Wikipedia Pageviews (category)",
-      "category_interest",
-      categoryTerms,
-      weekEnd
-    );
-    if (signal) {
-      signals.push(signal);
+    if (!primaryTerm) {
+      // Skip if the term is undefined/empty even though array length > 0
+    } else {
+      const series = await fetchPageviews(primaryTerm, weekEnd, fetchImpl);
+      const signal = buildSignal(
+        series,
+        "Wikipedia Pageviews (category)",
+        "category_interest",
+        categoryTerms,
+        weekEnd
+      );
+      if (signal) {
+        signals.push(signal);
+      }
     }
   }
 
   if (brandTerms.length) {
     const primaryTerm = brandTerms[0];
-    const series = await fetchPageviews(primaryTerm, weekEnd, fetchImpl);
-    const signal = buildSignal(
-      series,
-      "Wikipedia Pageviews (brand)",
-      "brand_interest",
-      brandTerms,
-      weekEnd
-    );
-    if (signal) {
-      signals.push(signal);
+    if (!primaryTerm) {
+      // Skip undefined primary brand term
+    } else {
+      const series = await fetchPageviews(primaryTerm, weekEnd, fetchImpl);
+      const signal = buildSignal(
+        series,
+        "Wikipedia Pageviews (brand)",
+        "brand_interest",
+        brandTerms,
+        weekEnd
+      );
+      if (signal) {
+        signals.push(signal);
+      }
     }
   }
 

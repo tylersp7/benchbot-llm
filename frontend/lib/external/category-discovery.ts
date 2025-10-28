@@ -68,7 +68,12 @@ async function generateEmbedding(text: string): Promise<number[]> {
     input: text.trim(),
   });
 
-  return response.data[0].embedding;
+  const first = response.data[0];
+  if (!first?.embedding) {
+    throw new Error("Failed to generate embedding: missing response data");
+  }
+
+  return first.embedding;
 }
 
 /**
@@ -84,7 +89,11 @@ async function storeEmbedding(embedding: CategoryEmbedding): Promise<number> {
        RETURNING id`,
       [embedding.orgId, embedding.source, embedding.text, JSON.stringify(embedding.embedding)]
     );
-    return rows[0].id;
+    const inserted = rows[0];
+    if (!inserted) {
+      throw new Error("Failed to upsert category embedding");
+    }
+    return inserted.id;
   });
 }
 
@@ -156,7 +165,8 @@ Respond in JSON format:
     temperature: 0.3,
   });
 
-  const content = response.choices[0].message.content || "{}";
+  const choice = response.choices[0];
+  const content = choice?.message?.content ?? "{}";
   const parsed = JSON.parse(content) as {
     terms?: string[];
     label?: string;
@@ -184,7 +194,11 @@ async function storeProposal(proposal: CategoryProposal): Promise<number> {
        RETURNING id`,
       [proposal.orgId, proposal.terms, proposal.geo || "US", proposal.label, proposal.confidence]
     );
-    return rows[0].id;
+    const inserted = rows[0];
+    if (!inserted) {
+      throw new Error("Failed to upsert category proposal");
+    }
+    return inserted.id;
   });
 }
 
@@ -223,7 +237,8 @@ export async function discoverCategories(input: DiscoveryInput): Promise<Discove
 
       // 2. Check for similar existing embeddings
       const similarEmbeddings = await findSimilarEmbeddings(orgId, embedding, 5);
-      const maxSimilarity = similarEmbeddings.length > 0 ? similarEmbeddings[0].similarity : 0;
+      const topSimilar = similarEmbeddings[0];
+      const maxSimilarity = topSimilar?.similarity ?? 0;
 
       // 3. If similarity is low (novel text), generate proposal
       if (maxSimilarity < 0.7) {

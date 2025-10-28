@@ -306,11 +306,19 @@ export function winsorize(values: number[], lowerPercentile = 0.05, upperPercent
 
   // Sort values to find percentile thresholds
   const sorted = [...values].sort((a, b) => a - b);
-  const lowerIndex = Math.floor(values.length * lowerPercentile);
-  const upperIndex = Math.ceil(values.length * upperPercentile) - 1;
+  const safeIndex = (index: number) => {
+    if (Number.isNaN(index)) return 0;
+    return Math.min(Math.max(index, 0), sorted.length - 1);
+  };
+  const lowerIndex = safeIndex(Math.floor(values.length * lowerPercentile));
+  const upperIndex = safeIndex(Math.ceil(values.length * upperPercentile) - 1);
 
   const lowerBound = sorted[lowerIndex];
   const upperBound = sorted[upperIndex];
+
+  if (lowerBound === undefined || upperBound === undefined) {
+    return [...values];
+  }
 
   // Cap values at bounds
   return values.map(v => Math.max(lowerBound, Math.min(upperBound, v)));
@@ -327,11 +335,20 @@ export function median(values: number[]): number | null {
 
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
+  const center = sorted[mid];
+
+  if (center === undefined) {
+    return null;
+  }
 
   if (sorted.length % 2 === 0) {
-    return (sorted[mid - 1] + sorted[mid]) / 2;
+    const left = sorted[mid - 1];
+    if (left === undefined) {
+      return center;
+    }
+    return (left + center) / 2;
   } else {
-    return sorted[mid];
+    return center;
   }
 }
 
@@ -364,9 +381,15 @@ export function computeRollingStats(values: number[], windowSize = 8): RollingSt
 
   // Take last N samples
   const window = values.slice(-windowSize);
+  if (window.length === 0) {
+    return null;
+  }
 
   // Winsorize to prevent outliers
   const winsorized = winsorize(window, 0.1, 0.9);
+  if (winsorized.length === 0) {
+    return null;
+  }
 
   // Compute statistics
   const avg = winsorized.reduce((sum, v) => sum + v, 0) / winsorized.length;

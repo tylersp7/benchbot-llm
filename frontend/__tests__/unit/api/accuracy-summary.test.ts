@@ -77,7 +77,8 @@ describe("/api/accuracy/summary", () => {
     expect(mockRequireAccess).toHaveBeenCalledWith(
       expect.objectContaining({ orgId: "org_accuracy" }),
       "forecast",
-      "read"
+      "read",
+      { fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"] }
     );
   });
 

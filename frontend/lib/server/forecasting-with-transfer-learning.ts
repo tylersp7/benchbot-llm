@@ -12,7 +12,11 @@
  */
 
 import type { CSVRow } from "../type-guards";
-import type { TrendProjection, ForecastingResult } from "../forecasting";
+import type {
+  TrendProjection,
+  ForecastingResult,
+  ForecastingGenerateOptions,
+} from "../forecasting";
 import { ForecastingService } from "../forecasting";
 import {
   FineTuningEngine,
@@ -51,15 +55,11 @@ export class ForecastingServiceWithTransferLearning extends ForecastingService {
    * 4. Blend predictions for robustness (if both available)
    * 5. Return enhanced forecasting result
    */
-  async generateForecast(
+  override async generateForecast(
     csvData: CSVRow[],
     industry: string = "general",
     periods: string[] = ["7_day", "14_day", "30_day"],
-    options?: {
-      orgId?: string;
-      campaignId?: string;
-      channel?: string;
-    }
+    options: ForecastingGenerateOptions = {}
   ): Promise<ForecastingResult> {
     // Extract time series data
     const metricsData = this.extractMetricsTimeSeries(csvData);
@@ -149,13 +149,11 @@ export class ForecastingServiceWithTransferLearning extends ForecastingService {
     metricsData: Record<string, number[]>,
     periods: string[],
     industry: string,
-    options?: {
-      orgId?: string;
-      campaignId?: string;
-      channel?: string;
-    }
+    options: ForecastingGenerateOptions
   ): Promise<TrendProjection[]> {
-    if (!this.fineTuningEngine || !options?.orgId || !options?.campaignId) {
+    const { orgId, campaignId, channel } = options;
+
+    if (!this.fineTuningEngine || !orgId || !campaignId) {
       throw new Error(
         "Transfer learning requires orgId and campaignId in options"
       );
@@ -170,19 +168,28 @@ export class ForecastingServiceWithTransferLearning extends ForecastingService {
       }
 
       for (const period of periods) {
-        const horizon = parseInt(period.split("_")[0]);
+        const [periodToken] = period.split("_");
+        const parsedHorizon = Number.parseInt(periodToken ?? "", 10);
+        const horizon = Number.isFinite(parsedHorizon) && parsedHorizon > 0 ? parsedHorizon : data.length;
 
         // Create campaign time series
+        const metadataFields: CampaignTimeSeries["metadata"] = {};
+        if (industry !== "general") {
+          metadataFields.industry = industry;
+        }
+        if (channel) {
+          metadataFields.channel = channel;
+        }
+        const metadata =
+          Object.keys(metadataFields).length > 0 ? metadataFields : undefined;
+
         const campaignSeries: CampaignTimeSeries = {
-          orgId: options.orgId,
-          campaignId: options.campaignId,
+          orgId,
+          campaignId,
           metric: metricName,
           data,
           dates: this.generateDateSequence(data.length),
-          metadata: {
-            industry: industry !== "general" ? industry : undefined,
-            channel: options.channel,
-          },
+          ...(metadata ? { metadata } : {}),
         };
 
         try {

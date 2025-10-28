@@ -121,6 +121,21 @@ const isTrackedMetric = (value: string): value is TrackedMetric =>
 const isTrackedHorizon = (value: number): value is 7 | 14 | 28 =>
   value === 7 || value === 14 || value === 28;
 
+const parseTrackedHorizon = (period: string): 7 | 14 | 28 | null => {
+  const match = period.match(/(\d+)_day/);
+  if (!match) {
+    return null;
+  }
+
+  const rawValue = match[1];
+  if (rawValue === undefined) {
+    return null;
+  }
+
+  const parsed = Number.parseInt(rawValue, 10);
+  return isTrackedHorizon(parsed) ? parsed : null;
+};
+
 type TrendProjectionWithConfidence = TrendProjection & {
   confidenceCal?: ConfidenceCalibration;
 };
@@ -149,7 +164,7 @@ type ForecastingResultWithAccuracy = ForecastingResult & {
 export async function createPendingAccuracySamples(
   clientSlug: string,
   forecastingData: ForecastingResult,
-  issuedAt: string = new Date().toISOString().split('T')[0]
+  issuedAt: string = new Date().toISOString().slice(0, 10)
 ): Promise<AccuracySample[]> {
   try {
     // Validate and sanitize inputs
@@ -169,23 +184,16 @@ export async function createPendingAccuracySamples(
       const trackedMetric: TrackedMetric = metricName;
 
       // Determine horizon from period (e.g., "7_days" → 7)
-      const horizonMatch = projection.period.match(/(\d+)_day/);
-      if (!horizonMatch) {
+      const horizonDays = parseTrackedHorizon(projection.period);
+      if (!horizonDays) {
         continue;
       }
-
-      const parsedHorizon = parseInt(horizonMatch[1], 10);
-      if (!isTrackedHorizon(parsedHorizon)) {
-        continue;
-      }
-      const horizonDays = parsedHorizon;
 
       // Calculate target window
       const issuedDate = new Date(validatedIssuedAt);
       const targetStart = validatedIssuedAt;
-      const targetEnd = new Date(issuedDate.getTime() + horizonDays * 24 * 60 * 60 * 1000)
-        .toISOString()
-        .split('T')[0];
+      const targetEndDate = new Date(issuedDate.getTime() + horizonDays * 24 * 60 * 60 * 1000);
+      const targetEnd = targetEndDate.toISOString().slice(0, 10);
 
       // Create sample
       const sample: AccuracySample = {
@@ -196,12 +204,18 @@ export async function createPendingAccuracySamples(
         issuedAt: validatedIssuedAt,
         targetStart,
         targetEnd,
-        forecastP50: projection.quantiles?.p50 || projection.projected_values,
-        forecastP10: projection.quantiles?.p10,
-        forecastP90: projection.quantiles?.p90,
+        forecastP50: projection.quantiles?.p50 ?? projection.projected_values,
         actual: [], // Will be backfilled later
         status: 'pending',
       };
+
+      if (projection.quantiles?.p10) {
+        sample.forecastP10 = projection.quantiles.p10;
+      }
+
+      if (projection.quantiles?.p90) {
+        sample.forecastP90 = projection.quantiles.p90;
+      }
 
       await store.save(sample);
       samples.push(sample);
@@ -250,16 +264,10 @@ export async function getAccuracySummaries(
       }
 
       // Determine horizon
-      const horizonMatch = projection.period.match(/(\d+)_day/);
-      if (!horizonMatch) {
+      const horizonDays = parseTrackedHorizon(projection.period);
+      if (!horizonDays) {
         continue;
       }
-
-      const parsedHorizon = parseInt(horizonMatch[1], 10);
-      if (!isTrackedHorizon(parsedHorizon)) {
-        continue;
-      }
-      const horizonDays = parsedHorizon;
 
       // Fetch or compute summary
       const summary = await getOrComputeSummary(store, sanitizedSlug, metricName, horizonDays);
@@ -307,16 +315,10 @@ export function applyAccuracyAdjustments(
       const metricName = projection.metric_name.toLowerCase();
 
       // Determine horizon
-      const horizonMatch = projection.period.match(/(\d+)_day/);
-      if (!horizonMatch) {
+      const horizonDays = parseTrackedHorizon(projection.period);
+      if (!horizonDays) {
         continue;
       }
-
-      const parsedHorizon = parseInt(horizonMatch[1], 10);
-      if (!isTrackedHorizon(parsedHorizon)) {
-        continue;
-      }
-      const horizonDays = parsedHorizon;
 
       // Get accuracy summary
       const key = `${metricName}_${horizonDays}`;

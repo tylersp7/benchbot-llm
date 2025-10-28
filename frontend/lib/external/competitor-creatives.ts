@@ -138,7 +138,11 @@ async function storeCreative(creative: CompetitorCreative): Promise<number> {
         creative.errorMessage || null,
       ]
     );
-    return rows[0].id;
+    const inserted = rows[0];
+    if (!inserted) {
+      throw new Error("Failed to upsert competitor creative");
+    }
+    return inserted.id;
   });
 }
 
@@ -252,6 +256,19 @@ export async function scrapeCompetitorCreatives(
         try {
           const scraped = await scrapeLandingPage(url);
 
+          const meta: NonNullable<CompetitorCreative["meta"]> = {
+            images: scraped.images,
+          };
+          if (scraped.cta_text) {
+            meta.cta_text = scraped.cta_text;
+          }
+          if (scraped.cta_url) {
+            meta.cta_url = scraped.cta_url;
+          }
+          if (scraped.platform) {
+            meta.platform = scraped.platform;
+          }
+
           const creative: CompetitorCreative = {
             orgId,
             competitorId: competitor.id,
@@ -259,12 +276,7 @@ export async function scrapeCompetitorCreatives(
             url: scraped.url,
             title: scraped.title,
             description: scraped.description,
-            meta: {
-              images: scraped.images,
-              cta_text: scraped.cta_text,
-              cta_url: scraped.cta_url,
-              platform: scraped.platform,
-            },
+            meta,
             fetchedAt: new Date().toISOString(),
             status: "fetched",
           };

@@ -63,8 +63,11 @@ export async function invalidateCacheKey(keySeed: string): Promise<void> {
   await cache.delete(key);
 }
 
-const normalizeDateKey = (value: Date): string =>
-  value.toISOString().split("T")[0];
+const normalizeDateKey = (value: Date): string => {
+  const iso = value.toISOString();
+  const [datePart] = iso.split("T");
+  return datePart ?? iso;
+};
 
 export const buildSummaryCacheKey = (
   orgId: string,

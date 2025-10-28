@@ -28,7 +28,7 @@ jest.mock("../../lib/server/db", () => ({
 }));
 
 // Mock interval tuning
-jest.mock("../../lib/forecast-interval-tuning", () => ({
+jest.mock("../../lib/server/forecast-interval-tuning", () => ({
   upsertIntervalTuning: jest.fn(async (rows: any[]) => rows.length),
 }));
 

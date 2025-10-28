@@ -24,6 +24,8 @@ const normalizeTerms = (terms: string[]): string[] =>
     .filter(Boolean)
     .sort();
 
+const toISODateString = (date: Date): string => date.toISOString().slice(0, 10);
+
 const computeTermSetHash = (descriptor: TermSetDescriptor) => {
   const normalizedTerms = normalizeTerms(descriptor.terms);
   const hashPayload = JSON.stringify({
@@ -160,7 +162,7 @@ export const saveExternalSignals = async (
       }
 
       if (args.series?.length) {
-        const seriesValues = [];
+        const seriesValues: string[] = [];
         const params: Array<string | number> = [runId];
         args.series.forEach((point, index) => {
           seriesValues.push(
@@ -169,12 +171,14 @@ export const saveExternalSignals = async (
           params.push(point.ts, point.value);
         });
 
-        await client.query(
-          `INSERT INTO ext_series_points (run_id, ts, value)
-           VALUES ${seriesValues.join(",")}
-           ON CONFLICT (run_id, ts) DO UPDATE SET value = EXCLUDED.value`,
-          params
-        );
+        if (seriesValues.length > 0) {
+          await client.query(
+            `INSERT INTO ext_series_points (run_id, ts, value)
+             VALUES ${seriesValues.join(",")}
+             ON CONFLICT (run_id, ts) DO UPDATE SET value = EXCLUDED.value`,
+            params
+          );
+        }
       }
 
       for (const signal of args.signals) {
@@ -294,22 +298,26 @@ const mapSignalRowsToRuns = (rows: SignalRow[]): Map<string, StoredExternalRun> 
         row.change_yr !== null && row.change_yr !== undefined
           ? Number(row.change_yr)
           : null,
-      reliability: row.reliability ?? undefined,
-      raw: row.raw ?? undefined,
-      ts: row.ts.toISOString().split("T")[0],
+      ts: toISODateString(row.ts),
     };
+    if (row.reliability !== null) {
+      signal.reliability = row.reliability;
+    }
+    if (row.raw) {
+      signal.raw = row.raw;
+    }
 
     const existing = runs.get(row.run_id);
     if (existing) {
       existing.signals.push(signal);
       if (!existing.weekEnd) {
-        existing.weekEnd = row.week_end.toISOString().split("T")[0];
+        existing.weekEnd = toISODateString(row.week_end);
       }
     } else {
       runs.set(row.run_id, {
         runId: row.run_id,
         source: row.source,
-        weekEnd: row.week_end.toISOString().split("T")[0],
+        weekEnd: toISODateString(row.week_end),
         termSetId: row.term_set_id,
         termSetKind: row.term_set_kind,
         terms: row.term_set_terms ?? [],

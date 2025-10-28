@@ -71,14 +71,18 @@ export class ChronosProvider implements IFoundationModelProvider {
     const model = (process.env.CHRONOS_MODEL ||
       "amazon/chronos-t5-large") as ChronosModel;
 
+    const apiKey = process.env.CHRONOS_API_KEY || process.env.HUGGINGFACE_API_KEY;
+    const timeoutMs = Number.parseInt(process.env.CHRONOS_TIMEOUT_MS || "60000", 10);
+    const maxRetries = Number.parseInt(process.env.CHRONOS_MAX_RETRIES || "3", 10);
+
     this.config = {
       model,
       endpoint:
         process.env.CHRONOS_ENDPOINT ||
         `https://api-inference.huggingface.co/models/${model}`,
-      apiKey: process.env.CHRONOS_API_KEY || process.env.HUGGINGFACE_API_KEY,
-      timeoutMs: parseInt(process.env.CHRONOS_TIMEOUT_MS || "60000"), // Chronos can be slower
-      maxRetries: parseInt(process.env.CHRONOS_MAX_RETRIES || "3"),
+      timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : 60000,
+      maxRetries: Number.isFinite(maxRetries) ? maxRetries : 3,
+      ...(apiKey ? { apiKey } : {}),
     };
   }
 
@@ -327,7 +331,7 @@ export class ChronosProvider implements IFoundationModelProvider {
     for (let t = 0; t < horizon; t++) {
       const valuesAtT = samples
         .map(sample => sample[t])
-        .filter(v => v !== undefined);
+        .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
 
       if (valuesAtT.length === 0) {
         throw new FoundationModelError(
@@ -340,13 +344,19 @@ export class ChronosProvider implements IFoundationModelProvider {
 
       valuesAtT.sort((a, b) => a - b);
 
-      const p10Index = Math.floor(valuesAtT.length * 0.1);
-      const p50Index = Math.floor(valuesAtT.length * 0.5);
-      const p90Index = Math.floor(valuesAtT.length * 0.9);
+      const p10Index = Math.min(valuesAtT.length - 1, Math.floor(valuesAtT.length * 0.1));
+      const p50Index = Math.min(valuesAtT.length - 1, Math.floor(valuesAtT.length * 0.5));
+      const p90Index = Math.min(valuesAtT.length - 1, Math.floor(valuesAtT.length * 0.9));
 
-      p10.push(Math.max(0, valuesAtT[p10Index]));
-      predictions.push(Math.max(0, valuesAtT[p50Index]));
-      p90.push(Math.max(0, valuesAtT[p90Index]));
+      const fallbackValue = valuesAtT[0] ?? 0;
+      const fallbackUpper = valuesAtT[valuesAtT.length - 1] ?? fallbackValue;
+      const lower = valuesAtT[p10Index] ?? fallbackValue;
+      const median = valuesAtT[p50Index] ?? fallbackValue;
+      const upper = valuesAtT[p90Index] ?? fallbackUpper;
+
+      p10.push(Math.max(0, lower));
+      predictions.push(Math.max(0, median));
+      p90.push(Math.max(0, upper));
     }
 
     return {

@@ -274,9 +274,8 @@ export class TimeGPTProvider implements IFoundationModelProvider {
       level: interval.level,
     }));
 
-    return {
+    const output: ForecastOutput = {
       predictions,
-      confidenceIntervals,
       metadata: {
         provider: this.name,
         latencyMs,
@@ -285,6 +284,12 @@ export class TimeGPTProvider implements IFoundationModelProvider {
         cacheHit: false,
       },
     };
+
+    if (confidenceIntervals && confidenceIntervals.length > 0) {
+      output.confidenceIntervals = confidenceIntervals;
+    }
+
+    return output;
   }
 
   /**

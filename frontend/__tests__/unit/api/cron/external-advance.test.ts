@@ -24,7 +24,7 @@ jest.mock("../../../../lib/server/forecast-interval-tuning", () => ({
 const mockValidateCronRequest = validateCronRequest as jest.Mock;
 const mockCreateCronTimer = createCronTimer as jest.Mock;
 const mockValidateCronMethod = validateCronMethod as jest.Mock;
-const clientModule = jest.requireMock("../../../../lib/db/client") as {
+const clientModule = jest.requireMock("../../../../lib/server/db") as {
   withPgClient: jest.Mock;
   __query: jest.Mock;
 };

@@ -25,14 +25,14 @@ import type { DataReadiness } from "../lib/report-dto";
 import DisclaimerCallout from "./DisclaimerCallout";
 import { DISCLAIMERS } from "../lib/copy";
 
-type TrendProjectionWithConfidence = TrendProjection & {
+interface TrendProjectionWithConfidence extends TrendProjection {
   confidenceCal?: ConfidenceCalibration;
-};
+}
 
-type ForecastingResultEnhanced = ForecastingResult & {
+interface ForecastingResultEnhanced extends ForecastingResult {
   accuracy_summaries?: Record<string, ForecastAccuracySummary>;
   trend_projections: TrendProjectionWithConfidence[];
-};
+}
 
 interface ForecastingInsightsProps {
   forecastingData: ForecastingResultEnhanced;
@@ -91,6 +91,8 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
   const renderTrendProjections = () => {
     // Get accuracy summaries from forecasting data (if available)
     const accuracySummaries = forecastingData.accuracy_summaries ?? {};
+    const trendProjections = forecastingData
+      .trend_projections as TrendProjectionWithConfidence[];
 
     return (
       <div className="space-y-6">
@@ -157,7 +159,7 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {forecastingData.trend_projections.map((projection, index) => {
+          {trendProjections.map((projection, index) => {
             // Extract accuracy data for this projection
             const metricName = projection.metric_name.toLowerCase();
             const horizonMatch = projection.period.match(/(\d+)_day/);
@@ -213,7 +215,9 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
                     <span className="text-gray-500">Confidence:</span>
                     <ConfidenceBadge
                       confidence={projection.confidence ?? 0}
-                      confidenceCal={projection.confidenceCal}
+                      {...(projection.confidenceCal
+                        ? { confidenceCal: projection.confidenceCal }
+                        : {})}
                     />
                   </div>
 

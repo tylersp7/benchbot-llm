@@ -386,12 +386,20 @@ export function enhanceMetricWithReadiness(
 ): MetricEntry {
   const assessment = assessMetricReadiness(metric.label, data, config);
 
-  return {
+  const enhanced: MetricEntry = {
     ...metric,
     readiness: assessment.readiness,
-    suppressed: assessment.suppressed,
-    suppressedReason: assessment.suppressedReason,
   };
+
+  if (assessment.suppressed !== undefined) {
+    enhanced.suppressed = assessment.suppressed;
+  }
+
+  if (assessment.suppressedReason !== undefined) {
+    enhanced.suppressedReason = assessment.suppressedReason;
+  }
+
+  return enhanced;
 }
 
 /**

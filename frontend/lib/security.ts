@@ -45,7 +45,6 @@ export function sanitizeHTML(html: string): string {
     return (purifier as typeof DOMPurify).sanitize(html, {
       ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'p', 'br', 'ul', 'ol', 'li'],
       ALLOWED_ATTR: ['class'],
-      FORBID_SCRIPT: true,
       FORBID_TAGS: ['script', 'object', 'embed', 'link', 'style']
     });
   } else {

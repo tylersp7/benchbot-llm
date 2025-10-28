@@ -140,7 +140,7 @@ export async function requireAccess(
   let policy: PolicyRow | null = null;
 
   try {
-    policy = await withPgClient(async client => {
+    const fetchedPolicy = await withPgClient(async client => {
       const result = await client.query<PolicyRow>(
         `SELECT allowed, resource, action
          FROM auth_policies
@@ -151,6 +151,7 @@ export async function requireAccess(
 
       return (result.rowCount ?? 0) > 0 ? result.rows[0] : null;
     });
+    policy = fetchedPolicy ?? null;
   } catch (error) {
     // Graceful degradation if auth_policies table doesn't exist yet
     // This allows the app to function while migrations are pending

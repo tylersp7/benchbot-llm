@@ -58,6 +58,11 @@ type PerformanceMetricValue = Record<string, unknown> & {
   status?: "pass" | "fail";
 };
 
+type LayoutShiftEntry = PerformanceEntry & {
+  value: number;
+  hadRecentInput: boolean;
+};
+
 const logDevWarning = (message: string) => {
   if (process.env.NODE_ENV !== "production") {
     // eslint-disable-next-line no-console
@@ -150,7 +155,7 @@ export class PerformanceMonitor {
     // Cumulative Layout Shift (CLS)
     let clsValue = 0;
     const clsObserver = new PerformanceObserver(list => {
-      const entries = list.getEntries() as LayoutShift[];
+      const entries = list.getEntries() as LayoutShiftEntry[];
       entries.forEach(entry => {
         if (!entry.hadRecentInput) {
           clsValue += entry.value;
@@ -199,10 +204,10 @@ export class PerformanceMonitor {
       // Group by type
       const grouped = resources.reduce<Record<string, ResourceMetric[]>>(
         (acc, resource) => {
-          if (!acc[resource.type]) {
-            acc[resource.type] = [];
-          }
-          acc[resource.type].push(resource);
+          const typeKey = resource.type || "other";
+          const bucket = acc[typeKey] ?? [];
+          bucket.push(resource);
+          acc[typeKey] = bucket;
           return acc;
         },
         {}
@@ -268,29 +273,31 @@ export class PerformanceMonitor {
    * Monitor memory usage
    */
   private monitorMemory() {
-    if ("memory" in performance) {
-      setInterval(() => {
-        const perfWithMemory = performance as Performance & {
-          memory?: {
-            usedJSHeapSize: number;
-            totalJSHeapSize: number;
-            jsHeapSizeLimit: number;
-          };
-        };
-
-        const memory = perfWithMemory.memory;
-        if (!memory) {
-          return;
-        }
-
-        this.metrics.set("memory", {
-          usedJSHeapSize: memory.usedJSHeapSize,
-          totalJSHeapSize: memory.totalJSHeapSize,
-          jsHeapSizeLimit: memory.jsHeapSizeLimit,
-          percentUsed: (memory.usedJSHeapSize / memory.jsHeapSizeLimit) * 100,
-        });
-      }, 5000); // Check every 5 seconds
+    if (typeof performance === "undefined") {
+      return;
     }
+
+    setInterval(() => {
+      const perfWithMemory = performance as Performance & {
+        memory?: {
+          usedJSHeapSize: number;
+          totalJSHeapSize: number;
+          jsHeapSizeLimit: number;
+        };
+      };
+
+      const memory = perfWithMemory.memory;
+      if (!memory) {
+        return;
+      }
+
+      this.metrics.set("memory", {
+        usedJSHeapSize: memory.usedJSHeapSize,
+        totalJSHeapSize: memory.totalJSHeapSize,
+        jsHeapSizeLimit: memory.jsHeapSizeLimit,
+        percentUsed: (memory.usedJSHeapSize / memory.jsHeapSizeLimit) * 100,
+      });
+    }, 5000); // Check every 5 seconds
   }
 
   /**

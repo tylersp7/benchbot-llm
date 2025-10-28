@@ -2,7 +2,7 @@ jest.mock("../../../lib/xlsx-export", () => ({
   buildXlsxBuffer: jest.fn().mockResolvedValue(Buffer.from("sample-excel")),
 }));
 
-jest.mock("@/lib/auth", () => ({
+jest.mock("@/lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(() => ({
     orgId: "org_123",
     userId: "user_123",
@@ -11,7 +11,7 @@ jest.mock("@/lib/auth", () => ({
   validateOrgScopedRequest: jest.fn(),
 }));
 
-jest.mock("@/lib/authz", () => ({
+jest.mock("@/lib/server/authz", () => ({
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
 }));

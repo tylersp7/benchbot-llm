@@ -88,11 +88,13 @@ describe("/api/forecast/accuracy", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(403);
-    expect(mockRequireAccess).toHaveBeenCalledWith(
-      expect.objectContaining({ orgId: "org_789" }),
-      "forecast",
-      "write"
-    );
+    const [accessCtx, resource, action, options] = mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessCtx).toEqual(expect.objectContaining({ orgId: "org_789" }));
+    expect(resource).toBe("forecast");
+    expect(action).toBe("write");
+    if (options?.fallbackRoles) {
+      expect(Array.isArray(options.fallbackRoles)).toBe(true);
+    }
   });
 
   it("successfully processes forecast accuracy and logs audit", async () => {

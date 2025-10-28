@@ -73,11 +73,10 @@ describe("/api/ingest/commit", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(403);
-    expect(mockRequireAccess).toHaveBeenCalledWith(
-      expect.objectContaining({ orgId: "org_456" }),
-      "ingest",
-      "write"
-    );
+    const [accessCtx, resource, action] = mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessCtx).toEqual(expect.objectContaining({ orgId: "org_456" }));
+    expect(resource).toBe("ingest");
+    expect(action).toBe("write");
   });
 
   it("validates uploadId is present", async () => {

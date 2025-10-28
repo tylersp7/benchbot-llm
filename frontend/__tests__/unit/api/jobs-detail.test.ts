@@ -1,13 +1,15 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../../pages/api/jobs/[id]";
-import { resolveOrgContext, handleOrgContextError } from "../../../lib/server/tenancy";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { requireAccess } from "../../../lib/server/authz";
 import { getJobById } from "../../../lib/server/job-ledger";
 
-jest.mock("../../../lib/server/tenancy", () => ({
-  resolveOrgContext: jest.fn(),
-  handleOrgContextError: jest.fn((error: any, res: any) => {
-    res.status(error.status ?? 500).json({ error: error.message ?? "error" });
-  }),
+jest.mock("../../../lib/server/auth", () => ({
+  authenticateApiRequest: jest.fn(),
+}));
+
+jest.mock("../../../lib/server/authz", () => ({
+  requireAccess: jest.fn(),
 }));
 
 const mockQuery = jest.fn();
@@ -24,10 +26,10 @@ jest.mock("../../../lib/server/job-ledger", () => ({
   getJobById: jest.fn(),
 }));
 
-const mockResolveOrgContext = resolveOrgContext as jest.Mock;
-const mockHandleOrgContextError = handleOrgContextError as jest.Mock;
+const mockAuth = authenticateApiRequest as jest.Mock;
+const mockRequireAccess = requireAccess as jest.Mock;
 const mockGetJob = getJobById as jest.Mock;
-const clientModule = jest.requireMock("../../../lib/db/client") as {
+const clientModule = jest.requireMock("../../../lib/server/db") as {
   withPgClient: jest.Mock;
   __query: jest.Mock;
 };
@@ -45,7 +47,8 @@ const invoke = async (options: { method?: string; query?: Record<string, unknown
 describe("/api/jobs/[id]", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockResolveOrgContext.mockReturnValue({ orgId: "org_1", userId: "user_9" });
+    mockAuth.mockResolvedValue({ orgId: "org_1", userId: "user_9", role: "VIEWER" });
+    mockRequireAccess.mockResolvedValue(undefined);
     mockGetJob.mockResolvedValue({
       id: "job_1",
       orgId: "org_1",
@@ -71,14 +74,20 @@ describe("/api/jobs/[id]", () => {
     expect(res._getStatusCode()).toBe(400);
   });
 
-  it("propagates tenancy errors", async () => {
-    mockResolveOrgContext.mockImplementation(() => {
-      throw { status: 401, message: "Unauthorized" };
-    });
+  it("propagates authentication errors", async () => {
+    mockAuth.mockRejectedValueOnce({ status: 401, message: "Unauthorized" });
 
     const res = await invoke();
-    expect(mockHandleOrgContextError).toHaveBeenCalled();
     expect(res._getStatusCode()).toBe(401);
+    expect(JSON.parse(res._getData())).toEqual({ error: "Unauthorized" });
+  });
+
+  it("propagates authorization errors", async () => {
+    mockRequireAccess.mockRejectedValueOnce({ status: 403, message: "Forbidden" });
+
+    const res = await invoke();
+    expect(res._getStatusCode()).toBe(403);
+    expect(JSON.parse(res._getData())).toEqual({ error: "Forbidden" });
   });
 
   it("returns 404 when job is missing or cross-org", async () => {

@@ -13,7 +13,11 @@
  */
 
 import type { CSVRow } from "../type-guards";
-import type { TrendProjection, ForecastingResult } from "../forecasting";
+import type {
+  TrendProjection,
+  ForecastingResult,
+  ForecastingGenerateOptions,
+} from "../forecasting";
 import { ForecastingServiceWithTransferLearning } from "./forecasting-with-transfer-learning";
 import {
   foundationModelManager,
@@ -58,15 +62,11 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
    * 3. Blend and validate results
    * 4. Return comprehensive forecasting result
    */
-  async generateForecast(
+  override async generateForecast(
     csvData: CSVRow[],
     industry: string = "general",
     periods: string[] = ["7_day", "14_day", "30_day"],
-    options?: {
-      orgId?: string;
-      campaignId?: string;
-      channel?: string;
-    }
+    options: ForecastingGenerateOptions = {}
   ): Promise<ForecastingResult> {
     const metricsData = this.extractMetricsTimeSeries(csvData);
     const allProjections: TrendProjection[] = [];
@@ -133,34 +133,34 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     data: number[],
     periods: string[],
     industry: string,
-    options?: {
-      orgId?: string;
-      campaignId?: string;
-      channel?: string;
-    }
+    options: ForecastingGenerateOptions
   ): Promise<TrendProjection[]> {
     const projections: TrendProjection[] = [];
+    const { orgId, campaignId } = options;
 
     for (const period of periods) {
-      const horizon = parseInt(period.split("_")[0]);
+      const [periodToken] = period.split("_");
+      const parsedHorizon = Number.parseInt(periodToken ?? "", 10);
+      const horizon = Number.isFinite(parsedHorizon) && parsedHorizon > 0 ? parsedHorizon : data.length;
 
       // Try foundation models for ultra-short series
       if (
         this.foundationModelsEnabled &&
-        foundationMetric &&
+        foundationMetric !== null &&
         shouldUseFoundationModels(data.length) &&
-        options?.orgId &&
-        options?.campaignId
+        orgId &&
+        campaignId
       ) {
         try {
+          const fmMetric = foundationMetric as string;
           const fmProjection = await this.generateFoundationModelProjection(
             metricName,
-            foundationMetric,
+            fmMetric,
             data,
             period,
             horizon,
-            options.orgId,
-            options.campaignId
+            orgId,
+            campaignId
           );
 
           if (fmProjection) {
@@ -245,19 +245,27 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     period: string,
     _horizon: number,
     _industry: string,
-    _options?: {
-      orgId?: string;
-      campaignId?: string;
-      channel?: string;
-    }
+    options: ForecastingGenerateOptions = {}
   ): Promise<TrendProjection> {
+    const { orgId: _orgId, campaignId: _campaignId, channel: _channel } = options;
+    void _orgId;
+    void _campaignId;
+    void _channel;
+
     // Use parent class logic (transfer learning + traditional)
     const metricsData = { [metricName]: data };
     const traditionalProjections = this.generateTrendProjections(metricsData, [
       period,
     ]);
 
-    return traditionalProjections[0];
+    const [firstProjection] = traditionalProjections;
+    if (!firstProjection) {
+      throw new Error(
+        `Failed to generate traditional projection for metric ${metricName}`
+      );
+    }
+
+    return firstProjection;
   }
 
   /**
@@ -306,6 +314,34 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     // Extract confidence intervals (use 80% CI if available)
     const ciLevel80 = fmOutput.confidenceIntervals?.find(ci => ci.level === 80);
 
+    const foundationDiagnostics: NonNullable<
+      TrendProjection["diagnostics"]
+    >["foundationModel"] = {
+      provider: fmOutput.metadata.provider,
+      latencyMs: fmOutput.metadata.latencyMs,
+      cacheHit: fmOutput.metadata.cacheHit,
+    };
+
+    if (typeof fmOutput.metadata.costUsd === "number") {
+      foundationDiagnostics.costUsd = fmOutput.metadata.costUsd;
+    }
+
+    if (fmOutput.metadata.modelVersion) {
+      foundationDiagnostics.modelVersion = fmOutput.metadata.modelVersion;
+    }
+
+    if (typeof fmOutput.metadata.tokensUsed === "number") {
+      foundationDiagnostics.tokensUsed = fmOutput.metadata.tokensUsed;
+    }
+
+    const quantiles = ciLevel80
+      ? {
+          p10: ciLevel80.lower,
+          p50: ciLevel80.median,
+          p90: ciLevel80.upper,
+        }
+      : undefined;
+
     return {
       metric_name: metricName,
       period,
@@ -318,21 +354,9 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
       ),
       trend_direction: trendDirection,
       growth_rate: growthRate,
-      quantiles: ciLevel80
-        ? {
-            p10: ciLevel80.lower,
-            p50: ciLevel80.median,
-            p90: ciLevel80.upper,
-          }
-        : undefined,
+      ...(quantiles ? { quantiles } : {}),
       diagnostics: {
-        foundationModel: {
-          provider: fmOutput.metadata.provider,
-          modelVersion: fmOutput.metadata.modelVersion,
-          latencyMs: fmOutput.metadata.latencyMs,
-          costUsd: fmOutput.metadata.costUsd,
-          cacheHit: fmOutput.metadata.cacheHit,
-        },
+        foundationModel: foundationDiagnostics,
       },
     };
   }
@@ -348,10 +372,12 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     // Narrow intervals = higher confidence
     const avgWidth =
       predictions.reduce((sum, pred, idx) => {
-        const width = upper[idx] - lower[idx];
+        const lowerBound = lower[idx] ?? pred;
+        const upperBound = upper[idx] ?? pred;
+        const width = upperBound - lowerBound;
         const relativeWidth = pred > 0 ? width / pred : width;
         return sum + relativeWidth;
-      }, 0) / predictions.length;
+      }, 0) / Math.max(1, predictions.length);
 
     // Convert relative width to confidence score (0-1)
     // Width of 0.2 (20%) → 0.9 confidence

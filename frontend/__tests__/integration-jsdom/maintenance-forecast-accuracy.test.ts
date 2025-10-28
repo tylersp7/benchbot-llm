@@ -10,7 +10,7 @@ jest.mock(
 );
 
 jest.mock(
-  "@/lib/db/job-ledger",
+  "@/lib/server/job-ledger",
   () => ({
     __esModule: true,
     createJob: jest.fn(),
@@ -23,7 +23,7 @@ const { processForecastAccuracy } = jest.requireMock("../../lib/ingest/accuracy"
   processForecastAccuracy: jest.Mock;
 };
 
-const { createJob, updateJobStatus } = jest.requireMock("@/lib/db/job-ledger") as {
+const { createJob, updateJobStatus } = jest.requireMock("@/lib/server/job-ledger") as {
   createJob: jest.Mock;
   updateJobStatus: jest.Mock;
 };

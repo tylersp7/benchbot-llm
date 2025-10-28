@@ -209,15 +209,16 @@ export function validateForecastInput(input: ForecastInput): { valid: boolean; e
  */
 export function formatSeriesForAPI(
   series: number[],
-  frequency: TimeSeriesFrequency = 'D'
+  frequency: TimeSeriesFrequency | undefined = 'D'
 ): { ds: string[]; y: number[] } {
   const now = new Date();
   const dates: string[] = [];
+  const resolvedFrequency: TimeSeriesFrequency = frequency ?? 'D';
 
   for (let i = 0; i < series.length; i++) {
     const date = new Date(now);
 
-    switch (frequency) {
+    switch (resolvedFrequency) {
       case 'D':
         date.setDate(date.getDate() - (series.length - 1 - i));
         break;
@@ -235,7 +236,9 @@ export function formatSeriesForAPI(
         break;
     }
 
-    dates.push(date.toISOString().split('T')[0]); // YYYY-MM-DD
+    const isoParts = date.toISOString().split('T');
+    const isoDate = isoParts[0] ?? date.toISOString();
+    dates.push(isoDate); // YYYY-MM-DD fallback
   }
 
   return {

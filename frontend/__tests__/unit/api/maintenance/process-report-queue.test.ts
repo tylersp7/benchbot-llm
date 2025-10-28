@@ -10,7 +10,7 @@ jest.mock("../../../../lib/server/reports", () => ({
   saveReportSnapshot: jest.fn(),
 }));
 
-jest.mock("../../../../lib/server/external/signals-db", () => ({
+jest.mock("../../../../lib/external/signals-db", () => ({
   linkRunsToReport: jest.fn(),
 }));
 
@@ -37,7 +37,7 @@ jest.mock("../../../../lib/worker-lock", () => ({
 
 import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../../lib/server/job-ledger";
 import { saveReportSnapshot } from "../../../../lib/server/reports";
-import { linkRunsToReport } from "../../../../lib/server/external/signals-db";
+import { linkRunsToReport } from "../../../../lib/external/signals-db";
 import handler, { runReportQueueBatch } from "../../../../pages/api/maintenance/process-report-queue";
 import { trackServerEvent } from "../../../../lib/analytics";
 import { alertOps } from "../../../../lib/logger";

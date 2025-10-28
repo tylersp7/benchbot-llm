@@ -5,6 +5,8 @@
  * API services, and complex integrations used across test suites
  */
 
+import type { ForecastingResult } from "../../lib/forecasting";
+
 // OpenAI API Mock
 export class MockOpenAI {
   private static instance: MockOpenAI;
@@ -86,7 +88,7 @@ export class MockOpenAI {
 
 // Forecasting Service Mock
 export class MockForecastingService {
-  public generateForecast = jest.fn();
+  public generateForecast = jest.fn<Promise<ForecastingResult>, any[]>();
 
   mockSuccessfulForecast(
     options: {
@@ -103,7 +105,7 @@ export class MockForecastingService {
       overallTrend = "positive",
     } = options;
 
-    this.generateForecast.mockReturnValue({
+    this.generateForecast.mockResolvedValue({
       trend_projections: Array.from({ length: trendProjections }, (_, i) => ({
         metric_name: ["CTR", "CVR", "CPA"][i % 3],
         period: "7_day",
@@ -151,9 +153,7 @@ export class MockForecastingService {
   }
 
   mockForecastingError(error: string = "Forecasting service unavailable") {
-    this.generateForecast.mockImplementation(() => {
-      throw new Error(error);
-    });
+    this.generateForecast.mockRejectedValue(new Error(error));
   }
 
   reset() {

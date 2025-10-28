@@ -113,11 +113,13 @@ describe("API /uploads/csv", () => {
 
     expect(res._getStatusCode()).toBe(200);
     expect(mockAuth).toHaveBeenCalled();
-    expect(mockRequireAccess).toHaveBeenCalledWith(
-      expect.objectContaining({ orgId: "org_123" }),
-      "ingest.upload",
-      "write"
-    );
+    const [accessCtx, resource, action, options] = mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessCtx).toEqual(expect.objectContaining({ orgId: "org_123" }));
+    expect(resource).toBe("ingest.upload");
+    expect(action).toBe("write");
+    if (options?.fallbackRoles) {
+      expect(options.fallbackRoles).toEqual(expect.arrayContaining(["ANALYST"]));
+    }
     expect(mockLogAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         orgId: "org_123",

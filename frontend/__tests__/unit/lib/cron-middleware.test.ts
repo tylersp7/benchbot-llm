@@ -167,16 +167,16 @@ describe("cron-middleware", () => {
 
       expect(consoleLogSpy).toHaveBeenCalledTimes(1);
       const loggedData = JSON.parse(consoleLogSpy.mock.calls[0][0]);
-
-      expect(loggedData).toMatchObject({
+      expect(loggedData.message).toBe("Cron job completed");
+      expect(loggedData.tags).toEqual(["cron", "timer"]);
+      expect(loggedData.context).toMatchObject({
         evt: "cron_run",
         kind: "test-job",
         duration_ms: 2500,
         processed: 10,
         errors: 2,
       });
-
-      expect(loggedData.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      expect(loggedData.context.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     });
 
     it("logs completion without metadata", () => {
@@ -187,8 +187,8 @@ describe("cron-middleware", () => {
 
       expect(consoleLogSpy).toHaveBeenCalledTimes(1);
       const loggedData = JSON.parse(consoleLogSpy.mock.calls[0][0]);
-
-      expect(loggedData).toMatchObject({
+      expect(loggedData.message).toBe("Cron job completed");
+      expect(loggedData.context).toMatchObject({
         evt: "cron_run",
         kind: "simple-job",
         duration_ms: 500,
@@ -226,9 +226,9 @@ describe("cron-middleware", () => {
       expect(() => JSON.parse(loggedJson)).not.toThrow();
 
       const parsed = JSON.parse(loggedJson);
-      expect(parsed.nested.value).toBe(123);
-      expect(parsed.array).toEqual([1, 2, 3]);
-      expect(parsed.nullValue).toBeNull();
+      expect(parsed.context.nested.value).toBe(123);
+      expect(parsed.context.array).toEqual([1, 2, 3]);
+      expect(parsed.context.nullValue).toBeNull();
     });
   });
 

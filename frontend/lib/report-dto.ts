@@ -383,6 +383,20 @@ type RawReportInput = Partial<ClientReportV2> & {
 
 export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientReportV2 {
   const input: RawReportInput = raw ?? {};
+  const rawObject = input as Record<string, unknown>;
+
+  const getString = (key: string): string | undefined => {
+    const value = rawObject[key];
+    return typeof value === "string" && value.length > 0 ? value : undefined;
+  };
+
+  const getStringArray = (key: string): string[] | undefined => {
+    const value = rawObject[key];
+    if (!Array.isArray(value)) {
+      return undefined;
+    }
+    return value.every(item => typeof item === "string") ? (value as string[]) : undefined;
+  };
 
   const metricReliabilityMap: Record<string, MetricReliability> =
     input.metric_reliability ??
@@ -426,50 +440,125 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
 
   (highLevel || []).forEach(metric => {
     const label = metric.label || "Metric";
-    confidence[label] = {
-      score: confidenceSummary?.average_score ?? (metric.confidence_score ?? 60),
-      band: metric.confidence ?? deriveConfidenceBand(metric.confidence_score ?? confidenceSummary?.average_score),
+    const score = metric.confidence_score ?? confidenceSummary?.average_score ?? 60;
+    const band = metric.confidence ?? deriveConfidenceBand(score);
+    const explanation: ConfidenceExplanation = {
+      score,
+      band,
       factors: metric.confidence_factors ?? [],
-      notes: metric.methodology?.adjustments,
     };
+    const adjustments = metric.methodology?.adjustments;
+    if (adjustments) {
+      explanation.notes = adjustments;
+    }
+    confidence[label] = explanation;
   });
 
+  const periodDates = input.period_dates ?? input.periodDates ?? { current: "", previous: "" };
+
   const reportV2: ClientReportV2 = {
-    report_id: input.report_id ?? input.reportId,
-    client_slug:
-      input.client_slug ??
-      input.clientSlug ??
-      toClientSlug(input.client_name ?? input.clientName ?? "client"),
-    created_at: input.created_at ?? input.generated_at,
-    client_name: input.client_name ?? input.clientName ?? "Client",
-    period_label: input.period_label ?? input.periodLabel ?? "This Period vs Prior",
-    period_dates: input.period_dates ?? input.periodDates ?? { current: "", previous: "" },
-    timezone: input.timezone,
-    data_freshness: input.data_freshness,
+    client_name: input.client_name ?? getString("clientName") ?? "Client",
+    period_label: input.period_label ?? getString("periodLabel") ?? "This Period vs Prior",
+    period_dates: periodDates,
     high_level: highLevel,
-    interpretation: input.interpretation,
-    spend_change_analysis: input.spend_change_analysis || [],
-    data_warnings: input.data_warnings || [],
-    analyst_notes: input.analyst_notes,
-    insights: input.insights || (input.aiInsights?.executive_summary?.what_happened ?? []),
-    recommendations: input.recommendations || input.aiInsights?.recommendations,
-    methodology: input.methodology || [],
+    methodology: input.methodology ?? [],
     confidence,
-    forecasting_data: input.forecasting_data,
-    pdf_meta: input.pdf_meta || {},
-    ai: input.aiInsights
-      ? { executive_summary: input.aiInsights.executive_summary }
-      : undefined,
-    globalWarnings:
-      input.globalWarnings ??
-      input.global_warnings ??
-      input.reliability?.globalWarnings,
-    reliabilityConfig:
-      input.reliabilityConfig ??
-      input.reliability_config ??
-      input.reliability?.config,
-    zeroLeadGuidance: normalizedGuidance,
   };
+
+  const reportId = input.report_id ?? getString("reportId");
+  if (reportId) {
+    reportV2.report_id = reportId;
+  }
+
+  const clientSlug =
+    input.client_slug ??
+    getString("clientSlug") ??
+    toClientSlug(reportV2.client_name);
+  reportV2.client_slug = clientSlug;
+
+  const createdAt = input.created_at ?? getString("generated_at");
+  if (createdAt) {
+    reportV2.created_at = createdAt;
+  }
+
+  if (input.timezone) {
+    reportV2.timezone = input.timezone;
+  }
+
+  if (input.data_freshness) {
+    reportV2.data_freshness = input.data_freshness;
+  }
+
+  if (input.interpretation) {
+    reportV2.interpretation = input.interpretation;
+  }
+
+  if (input.spend_change_analysis?.length) {
+    reportV2.spend_change_analysis = input.spend_change_analysis;
+  }
+
+  reportV2.data_warnings = input.data_warnings ?? [];
+
+  if (input.analyst_notes) {
+    reportV2.analyst_notes = input.analyst_notes;
+  }
+
+  if (input.forecasting_data) {
+    reportV2.forecasting_data = input.forecasting_data;
+  }
+
+  if (input.pdf_meta) {
+    reportV2.pdf_meta = input.pdf_meta;
+  }
+
+  reportV2.zeroLeadGuidance = normalizedGuidance;
+
+  const globalWarnings =
+    input.globalWarnings ??
+    input.global_warnings ??
+    input.reliability?.globalWarnings;
+  if (globalWarnings && globalWarnings.length > 0) {
+    reportV2.globalWarnings = globalWarnings;
+  }
+
+  const reliabilityConfig =
+    input.reliabilityConfig ??
+    input.reliability_config ??
+    input.reliability?.config;
+  if (reliabilityConfig) {
+    reportV2.reliabilityConfig = reliabilityConfig;
+  }
+
+  const aiRecommendations = Array.isArray(input.aiInsights?.recommendations)
+    ? input.aiInsights!.recommendations!.filter((item): item is string => typeof item === "string")
+    : undefined;
+
+  const normalizedRecommendations = Array.isArray(input.recommendations)
+    ? input.recommendations
+    : aiRecommendations
+      ? aiRecommendations.map(text => ({ title: text }))
+      : undefined;
+
+  if (normalizedRecommendations && normalizedRecommendations.length > 0) {
+    reportV2.recommendations = normalizedRecommendations;
+  }
+
+  const directInsights = Array.isArray(input.insights)
+    ? input.insights.filter((item): item is string => typeof item === "string")
+    : undefined;
+  const aiInsightFallback = input.aiInsights?.executive_summary?.what_happened ?? getStringArray("insights");
+  const normalizedInsights = directInsights ?? (Array.isArray(aiInsightFallback) ? aiInsightFallback.filter((item): item is string => typeof item === "string") : undefined);
+  if (normalizedInsights && normalizedInsights.length > 0) {
+    reportV2.insights = normalizedInsights;
+  }
+
+  const executiveSummary = input.aiInsights?.executive_summary;
+  if (
+    executiveSummary &&
+    (executiveSummary.what_happened?.length || executiveSummary.efficiency || executiveSummary.interpretation)
+  ) {
+    reportV2.ai = { executive_summary: executiveSummary };
+  }
 
   if (input.forecasting_data) {
     const forecasting = input.forecasting_data;
@@ -483,19 +572,26 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
     });
 
     reportV2.forecasts = forecasting.trend_projections.map(projection => {
-      const horizon = parseInt(projection.period, 10) || projection.projected_values.length;
+      const horizonParsed = Number.parseInt(projection.period, 10);
+      const horizon = Number.isFinite(horizonParsed)
+        ? horizonParsed
+        : projection.projected_values.length;
       const dates = Array.from({ length: projection.projected_values.length }, (_, index) =>
         `Day ${index + 1}`
       );
       const blocks = mapTrendProjectionToBlocks(projection, insightMap[projection.metric_name] || [], dates);
       const label = projection.metric_name;
-      return {
+      const forecastDto: ForecastDTO = {
         metric: projection.metric_name,
         horizon_days: horizon,
         dates,
         blocks,
-        reliability: metricReliabilityMap[label] ?? undefined,
       };
+      const reliability = metricReliabilityMap[label];
+      if (reliability) {
+        forecastDto.reliability = reliability;
+      }
+      return forecastDto;
     });
   }
 

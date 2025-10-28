@@ -137,7 +137,7 @@ export class LRUCache<T> {
       size,
       hits: 0,
       lastAccessed: Date.now(),
-      metadata,
+      ...(metadata !== undefined ? { metadata } : {}),
     };
 
     this.cache.set(key, entry);
@@ -174,7 +174,7 @@ export class LRUCache<T> {
   /**
    * Check if entry is expired
    */
-  private isExpired(entry: CacheEntry): boolean {
+  private isExpired(entry: CacheEntry<T>): boolean {
     return Date.now() - entry.timestamp > entry.ttl;
   }
 
