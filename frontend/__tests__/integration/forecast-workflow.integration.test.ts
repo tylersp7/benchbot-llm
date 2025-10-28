@@ -90,7 +90,8 @@ describe("Forecast Accuracy Workflow E2E", () => {
           role: "ADMIN",
         }),
         "forecast",
-        "write"
+        "write",
+        expect.any(Object) // Options object with fallbackRoles
       );
 
       // Forecast accuracy processing executed

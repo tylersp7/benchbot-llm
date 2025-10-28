@@ -224,7 +224,9 @@ describe("Cron Routes Integration", () => {
       const logCall = consoleLogSpy.mock.calls[0][0];
       const parsed = JSON.parse(logCall);
 
-      expect(parsed.duration_ms).toBeGreaterThanOrEqual(0);
+      // Logger wraps data in context object
+      const durationMs = parsed.context?.duration_ms ?? parsed.duration_ms;
+      expect(durationMs).toBeGreaterThanOrEqual(0);
     });
 
     it("logs processed count", async () => {
@@ -235,8 +237,10 @@ describe("Cron Routes Integration", () => {
       const logCall = consoleLogSpy.mock.calls[0][0];
       const parsed = JSON.parse(logCall);
 
-      expect(parsed.processed).toBeDefined();
-      expect(typeof parsed.processed).toBe("number");
+      // Logger wraps data in context object
+      const processed = parsed.context?.processed ?? parsed.processed;
+      expect(processed).toBeDefined();
+      expect(typeof processed).toBe("number");
     });
   });
 

@@ -23,9 +23,10 @@ jest.mock("../../../lib/xlsx-export", () => ({
   buildXlsxBuffer: jest.fn(async () => Buffer.from("mock-xlsx")),
 }));
 
-const { buildXlsxBuffer } = jest.requireMock("../../../lib/xlsx-export") as {
+const xlsxModule = jest.requireMock("../../../lib/xlsx-export") as {
   buildXlsxBuffer: jest.Mock;
 };
+const { buildXlsxBuffer } = xlsxModule;
 
 describe("Excel export integration", () => {
   it("builds a workbook for arbitrary reports", async () => {

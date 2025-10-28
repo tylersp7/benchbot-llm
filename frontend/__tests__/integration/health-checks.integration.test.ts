@@ -21,8 +21,36 @@ jest.mock("../../lib/server/db", () => ({
 }));
 
 describe("Deployment Health Checks Integration", () => {
+  // Mock process functions to return healthy values
+  const originalMemoryUsage = process.memoryUsage;
+  const originalUptime = process.uptime;
+
+  beforeAll(() => {
+    process.memoryUsage = jest.fn(() => ({
+      rss: 100 * 1024 * 1024,
+      heapTotal: 100 * 1024 * 1024,
+      heapUsed: 50 * 1024 * 1024, // 50% usage (healthy)
+      external: 0,
+      arrayBuffers: 0,
+    }));
+
+    process.uptime = jest.fn(() => 12345); // Healthy uptime in seconds
+
+    // Set required environment variables
+    process.env.OPENAI_API_KEY = "test-key";
+    process.env.DATABASE_URL = "postgresql://test";
+  });
+
+  afterAll(() => {
+    process.memoryUsage = originalMemoryUsage;
+    process.uptime = originalUptime;
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.DATABASE_URL;
+  });
+
   beforeEach(() => {
-    jest.clearAllMocks();
+    // Don't clear mocks - this was clearing process.memoryUsage and process.uptime mocks
+    mockQuery.mockClear();
   });
 
   describe("/api/health - Basic Health Check", () => {
@@ -61,16 +89,15 @@ describe("Deployment Health Checks Integration", () => {
     });
 
     it("returns degraded status when memory usage is high", async () => {
-      // Mock high memory usage
-      const memoryUsageSpy = jest
-        .spyOn(process, "memoryUsage")
-        .mockReturnValue({
-          rss: 100_000_000,
-          heapTotal: 100_000_000,
-          heapUsed: 95_000_000, // 95% memory usage
-          external: 0,
-          arrayBuffers: 0,
-        } as NodeJS.MemoryUsage);
+      // Temporarily mock high memory usage (>90%)
+      const memoryUsageMock = process.memoryUsage as jest.Mock;
+      memoryUsageMock.mockReturnValueOnce({
+        rss: 100_000_000,
+        heapTotal: 100_000_000,
+        heapUsed: 95_000_000, // 95% memory usage
+        external: 0,
+        arrayBuffers: 0,
+      } as NodeJS.MemoryUsage);
 
       const { req, res } = createMocks({
         method: "GET",
@@ -85,8 +112,7 @@ describe("Deployment Health Checks Integration", () => {
       expect(response.status).toBe("degraded");
       expect(response.memory.percent).toBeGreaterThan(90);
 
-      // Restore original
-      memoryUsageSpy.mockRestore();
+      // Mock will automatically reset to beforeAll value for next test
     });
 
     it("returns degraded status when database connections are exhausted", async () => {

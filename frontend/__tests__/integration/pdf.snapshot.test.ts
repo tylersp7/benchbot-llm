@@ -6,6 +6,21 @@ import { assertPdfSnapshot } from "../../test/utils/pdfSnapshot";
 
 jest.mock("@clerk/nextjs/server");
 
+// Mock auth system
+jest.mock("../../lib/server/auth", () => ({
+  authenticateApiRequest: jest.fn(async () => ({
+    userId: "user_test_123",
+    orgId: "org_test_456",
+    role: "ADMIN",
+  })),
+  validateOrgScopedRequest: jest.fn(),
+}));
+
+jest.mock("../../lib/server/authz", () => ({
+  requireAccess: jest.fn(async () => undefined),
+  logAudit: jest.fn(async () => undefined),
+}));
+
 const FIXTURES_DIR = path.join(process.cwd(), "__tests__", "fixtures", "pdf");
 
 describe("PDF snapshot regression", () => {
@@ -183,7 +198,10 @@ describe("PDF snapshot regression", () => {
   });
 
   it("matches the stored PDF snapshot", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_123" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_123",
+      orgId: "org_test_456",
+    });
     const { req, res } = createMocks({
       method: "POST",
       body: { report: baseReport },
