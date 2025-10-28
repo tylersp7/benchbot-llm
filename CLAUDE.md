@@ -160,6 +160,52 @@ npm run build            # Build for production (REQUIRED before commits)
 npm test                 # Run test suite (skip if syntax errors exist)
 ```
 
+### Forecasting Benchmark & Evaluation Tools (NEW)
+**Added 2025-10-27**: CLI tools for systematic forecast evaluation
+
+```bash
+# Run forecast benchmark on campaign data
+npm run forecast:benchmark -- --file <csv> --org <org_id> --campaign <name> \
+  --industry <industry> --periods 7,14,30 --mode dev|foundation|traditional
+
+# Generate specification document from benchmark results
+npm run forecast:spec -- --input <benchmark.json> --output <spec.md>
+
+# Train global transfer learning model from all campaigns
+npm run forecast:train-global
+```
+
+**Use Cases**:
+- Evaluate forecasting accuracy on historical data
+- Compare foundation models vs traditional methods
+- Document model performance for review
+- Train cross-campaign transfer learning models
+
+**Example Workflow**:
+```bash
+# 1. Run benchmark on sample campaign
+npm run forecast:benchmark -- --file benchmarks/fixtures/sample_campaign.csv \
+  --org org_benchmark --campaign sample_dev --mode dev --periods 7,14,30
+
+# 2. Generate spec document
+npm run forecast:spec -- --input benchmarks/results/benchmark-sample_dev-*.json
+
+# 3. Review spec and compare against thresholds
+cat benchmarks/specs/_ForecastModel_*.md
+```
+
+**Benchmark Modes**:
+- `dev` - Fast synthetic forecasts (zero cost, instant results, testing/CI)
+- `foundation` - Real foundation models (TimeGPT, Chronos, API costs)
+- `traditional` - Classic statistical methods (moving average, linear regression)
+
+**Metrics Computed**:
+- MAE (Mean Absolute Error)
+- sMAPE (Symmetric Mean Absolute Percentage Error)
+- Bias (directional accuracy)
+- Runtime performance
+- Provider usage statistics
+
 ### Required Pre-Commit Commands
 ```bash
 npm run build            # Verify TypeScript compilation
@@ -205,6 +251,7 @@ git push                 # Triggers Vercel auto-deployment
 - `lib/cache-manager.ts` - **CRITICAL**: LRU + IndexedDB multi-layer caching (70% cost reduction)
 - `lib/forecasting.ts` - Forecasting algorithms and industry benchmarking
 - `lib/forecasting-tuning.ts` - **NEW**: CRPS-based interval width tuning
+- `lib/forecast-summary.ts` - **NEW**: Structured forecast metadata for UI/API (149 lines)
 - `lib/csv-export.ts`, `lib/xlsx-export.ts` - Export generation
 - `lib/report-dto.ts` - Data transfer objects and type definitions
 - `lib/type-guards.ts` - Comprehensive runtime type validation
@@ -214,10 +261,24 @@ git push                 # Triggers Vercel auto-deployment
 - `lib/external/mode.ts` - **NEW**: External signals mode resolution
 - `lib/external/buildContextPack.ts` - External signals aggregation
 - `lib/external/cheap/*` - **NEW**: Free data source adapters (Wikipedia, GDELT)
+- `lib/server/forecasting-with-foundation-models.ts` - **NEW**: Foundation model integration (TimeGPT, Chronos)
+- `lib/server/forecasting-with-transfer-learning.ts` - **NEW**: Transfer learning forecasting
+- `lib/server/forecast-retraining.ts` - **NEW**: Automatic model retraining pipeline
+- `lib/server/foundation-models/manager.ts` - **NEW**: Foundation model selection and orchestration
+- `lib/server/foundation-models/timegpt.ts` - **NEW**: TimeGPT API integration
+- `lib/server/foundation-models/chronos.ts` - **NEW**: Amazon Chronos model integration
+- `lib/server/foundation-models/dev.ts` - **NEW**: Dev mode synthetic forecasts (zero cost)
+- `lib/server/transfer-learning.ts` - **NEW**: Global model training and fine-tuning
+- `lib/server/transfer-learning-finetune.ts` - **NEW**: Campaign-specific model adaptation
 - `lib/trackjs.ts` - **NEW**: TrackJS error tracking integration with Clerk
 - `sentry.client.config.ts` - **NEW**: Sentry client-side configuration
 - `sentry.server.config.ts` - **NEW**: Sentry server-side configuration
 - `pages/_error.tsx` - **NEW**: Custom error page with Sentry capture
+
+#### CLI Scripts (NEW)
+- `scripts/forecast-benchmark.ts` - **NEW**: Forecast accuracy benchmark tool (303 lines)
+- `scripts/generate-forecast-spec.ts` - **NEW**: Benchmark spec document generator (216 lines)
+- `scripts/train-global-model.ts` - **NEW**: Global transfer learning model trainer (94 lines)
 
 ### Core Data Models (TypeScript Interfaces)
 Defined in `frontend/pages/api/generate-report.ts` and `frontend/lib/report-dto.ts`:
