@@ -29,7 +29,6 @@ interface AlertSettings {
   alertEmail?: string;
   alertWebhookUrl?: string;
   alertSlackWebhookUrl?: string;
-  alertZendutyWebhookUrl?: string;
   alertThresholdPercent?: number;
   alertEnabled?: boolean;
   notifyOnWarning?: boolean;
@@ -72,7 +71,6 @@ async function handleGet(
           alert_email,
           alert_webhook_url,
           alert_slack_webhook_url,
-          alert_zenduty_webhook_url,
           alert_threshold_percent,
           alert_enabled,
           notify_on_warning,
@@ -89,7 +87,6 @@ async function handleGet(
           alertEmail: undefined,
           alertWebhookUrl: undefined,
           alertSlackWebhookUrl: undefined,
-          alertZendutyWebhookUrl: undefined,
           alertThresholdPercent: 20,
           alertEnabled: true,
           notifyOnWarning: true,
@@ -102,7 +99,6 @@ async function handleGet(
         alertEmail: row.alert_email || undefined,
         alertWebhookUrl: maskWebhookUrl(row.alert_webhook_url),
         alertSlackWebhookUrl: maskWebhookUrl(row.alert_slack_webhook_url),
-        alertZendutyWebhookUrl: maskWebhookUrl(row.alert_zenduty_webhook_url),
         alertThresholdPercent: row.alert_threshold_percent,
         alertEnabled: row.alert_enabled,
         notifyOnWarning: row.notify_on_warning,
@@ -166,7 +162,7 @@ async function handlePost(
     }
 
     // Validate webhook URLs
-    for (const key of ["alertWebhookUrl", "alertSlackWebhookUrl", "alertZendutyWebhookUrl"] as const) {
+    for (const key of ["alertWebhookUrl", "alertSlackWebhookUrl"] as const) {
       if (updates[key] !== undefined && updates[key]!.length > 0) {
         try {
           new URL(updates[key]!);
@@ -188,21 +184,19 @@ async function handlePost(
           alert_email,
           alert_webhook_url,
           alert_slack_webhook_url,
-          alert_zenduty_webhook_url,
           alert_threshold_percent,
           alert_enabled,
           notify_on_warning,
           notify_on_critical
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (org_id) DO UPDATE SET
           alert_email = COALESCE($2, org_settings.alert_email),
           alert_webhook_url = COALESCE($3, org_settings.alert_webhook_url),
           alert_slack_webhook_url = COALESCE($4, org_settings.alert_slack_webhook_url),
-          alert_zenduty_webhook_url = COALESCE($5, org_settings.alert_zenduty_webhook_url),
-          alert_threshold_percent = COALESCE($6, org_settings.alert_threshold_percent),
-          alert_enabled = COALESCE($7, org_settings.alert_enabled),
-          notify_on_warning = COALESCE($8, org_settings.notify_on_warning),
-          notify_on_critical = COALESCE($9, org_settings.notify_on_critical),
+          alert_threshold_percent = COALESCE($5, org_settings.alert_threshold_percent),
+          alert_enabled = COALESCE($6, org_settings.alert_enabled),
+          notify_on_warning = COALESCE($7, org_settings.notify_on_warning),
+          notify_on_critical = COALESCE($8, org_settings.notify_on_critical),
           updated_at = NOW()
         `,
         [
@@ -210,7 +204,6 @@ async function handlePost(
           updates.alertEmail || null,
           updates.alertWebhookUrl || null,
           updates.alertSlackWebhookUrl || null,
-          updates.alertZendutyWebhookUrl || null,
           updates.alertThresholdPercent || null,
           updates.alertEnabled !== undefined ? updates.alertEnabled : null,
           updates.notifyOnWarning !== undefined ? updates.notifyOnWarning : null,
@@ -232,7 +225,6 @@ async function handlePost(
           // Mask sensitive data in audit log
           alertWebhookUrl: maskWebhookUrl(updates.alertWebhookUrl),
           alertSlackWebhookUrl: maskWebhookUrl(updates.alertSlackWebhookUrl),
-          alertZendutyWebhookUrl: maskWebhookUrl(updates.alertZendutyWebhookUrl),
         },
       },
     });

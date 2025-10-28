@@ -73,17 +73,16 @@ async function getOrgNotificationConfig(orgId: string): Promise<{
   email?: string;
   webhookUrl?: string;
   slackWebhookUrl?: string;
-  zendutyWebhookUrl?: string;
 }> {
   return withPgClient(async (client) => {
     // Query org settings table for notification configuration
+    // Note: Zenduty is now global (ZENDUTY_WEBHOOK_URL env var) for platform-level incident management
     const result = await client.query(
       `
       SELECT
         alert_email,
         alert_webhook_url,
-        alert_slack_webhook_url,
-        alert_zenduty_webhook_url
+        alert_slack_webhook_url
       FROM org_settings
       WHERE org_id = $1
       `,
@@ -99,7 +98,6 @@ async function getOrgNotificationConfig(orgId: string): Promise<{
       email: row.alert_email || undefined,
       webhookUrl: row.alert_webhook_url || undefined,
       slackWebhookUrl: row.alert_slack_webhook_url || undefined,
-      zendutyWebhookUrl: row.alert_zenduty_webhook_url || undefined,
     };
   });
 }

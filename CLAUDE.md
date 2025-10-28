@@ -393,6 +393,9 @@ NEXT_PUBLIC_TRACKJS_TOKEN=...                                 # TrackJS error tr
 NEXT_PUBLIC_TRACKJS_APPLICATION=benchbot-frontend             # TrackJS app name
 OBSERVABILITY_SELF_TEST_TOKEN=secure-random-token             # Self-test endpoint auth
 
+# Incident Management (OPTIONAL - platform-level alerting)
+ZENDUTY_WEBHOOK_URL=https://events.zenduty.com/integration/.../generic/...  # Platform-level incident management
+
 # Optional
 RESEND_API_KEY=re_...
 AGENCY_EMAIL=your-email@example.com

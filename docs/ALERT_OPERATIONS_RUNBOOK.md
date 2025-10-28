@@ -55,10 +55,10 @@ The BenchBot Alert Management System provides automated monitoring of forecast a
 
 ### Notification Channels
 
-- **Email** (via Resend): Professional HTML templates
-- **Slack**: Rich Block Kit messages with action buttons
-- **Zenduty**: Generic Integration API for incident creation
-- **Generic Webhook**: Custom JSON payloads for other integrations
+- **Email** (via Resend): Professional HTML templates (per-org configuration)
+- **Slack**: Rich Block Kit messages with action buttons (per-org configuration)
+- **Zenduty**: Platform-level incident management (global ZENDUTY_WEBHOOK_URL env var)
+- **Generic Webhook**: Custom JSON payloads for other integrations (per-org configuration)
 
 ---
 
@@ -131,10 +131,11 @@ The BenchBot Alert Management System provides automated monitoring of forecast a
    - **Master Enable/Disable**: Toggle all alerts for the org
    - **Alert Threshold**: % degradation before alerting (default: 20%)
    - **Notification Preferences**: Warning vs critical alerts
-   - **Email Address**: Primary notification email
-   - **Slack Webhook**: For Slack channel integration
-   - **Zenduty Webhook URL**: For incident management
-   - **Generic Webhook**: Custom integrations
+   - **Email Address**: Primary notification email (per-org)
+   - **Slack Webhook**: For Slack channel integration (per-org)
+   - **Generic Webhook**: Custom integrations (per-org)
+
+   **Note**: Zenduty is configured at the platform level via `ZENDUTY_WEBHOOK_URL` environment variable, not per-org.
 4. Click "Save Settings"
 5. Verify masked URLs displayed correctly
 
@@ -174,17 +175,26 @@ curl -X POST \
    - Save settings
    - Trigger test alert to verify delivery
 
-### Configure Zenduty Integration
+### Configure Zenduty Integration (Platform-Level)
+
+**IMPORTANT**: Zenduty is configured at the platform level for BenchBot operations team, not per-organization.
 
 1. **Get Webhook URL**:
    - Zenduty → Services → Your Service → Integrations
    - Add "Generic Integration"
    - Copy webhook URL (format: `https://events.zenduty.com/integration/{account_id}/generic/{integration-key}/`)
 
-2. **Add to BenchBot**:
-   - Paste webhook URL into "Zenduty Webhook URL" field
-   - Save settings
-   - Trigger test alert to verify incident creation
+2. **Add to Vercel Environment Variables**:
+   - Navigate to Vercel dashboard → Project → Settings → Environment Variables
+   - Add new variable:
+     - Name: `ZENDUTY_WEBHOOK_URL`
+     - Value: `https://events.zenduty.com/integration/.../generic/...`
+   - Deploy to apply changes
+
+3. **Verify**:
+   - Trigger a test alert from any organization
+   - Check Zenduty dashboard for incident creation
+   - All org alerts will now route to this centralized Zenduty service
 
 ---
 
@@ -522,10 +532,11 @@ GROUP BY severity;
 | `alert_threshold_percent` | integer | `20` | % degradation threshold (1-100) |
 | `notify_on_warning` | boolean | `true` | Send warning alerts (20-40%) |
 | `notify_on_critical` | boolean | `true` | Send critical alerts (>40%) |
-| `alert_email` | string | `null` | Email for notifications |
-| `alert_slack_webhook_url` | string | `null` | Slack incoming webhook |
-| `alert_zenduty_webhook_url` | string | `null` | Zenduty webhook URL |
-| `alert_webhook_url` | string | `null` | Generic webhook URL |
+| `alert_email` | string | `null` | Email for notifications (per-org) |
+| `alert_slack_webhook_url` | string | `null` | Slack incoming webhook (per-org) |
+| `alert_webhook_url` | string | `null` | Generic webhook URL (per-org) |
+
+**Note**: Zenduty is now platform-level via `ZENDUTY_WEBHOOK_URL` environment variable. The `alert_zenduty_webhook_url` database column exists for backward compatibility but is no longer used.
 
 ### Retention Policy
 
@@ -552,7 +563,7 @@ GROUP BY severity;
 | No alerts sending | Check `alert_enabled` in `org_settings` |
 | Email not received | Verify `alert_email` configured, check spam |
 | Slack not posting | Test webhook URL manually with `curl` |
-| Zenduty not creating incidents | Verify webhook URL format and permissions |
+| Zenduty not creating incidents | Verify `ZENDUTY_WEBHOOK_URL` env var set in Vercel |
 | Too many false positives | Increase `alert_threshold_percent` for org |
 | Cron job failing | Check `X_CRON_TOKEN` env var and authorization |
 | Alerts disappearing | Check cleanup job retention period |

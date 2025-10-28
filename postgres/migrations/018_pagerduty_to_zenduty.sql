@@ -1,7 +1,11 @@
 -- Migration: 018_pagerduty_to_zenduty
--- Description: Rename PagerDuty column to Zenduty for cost savings
+-- Description: Rename PagerDuty column to Zenduty (now platform-level, column deprecated)
 -- Created: 2025-10-28
 -- Related to: Enhanced Observability - Cost Optimization
+--
+-- NOTE: After this migration, Zenduty is configured via ZENDUTY_WEBHOOK_URL environment
+-- variable at the platform level, not per-org. This column is kept for backward compatibility
+-- but is no longer used by the application code.
 
 -- ============================================================================
 -- Rename PagerDuty column to Zenduty

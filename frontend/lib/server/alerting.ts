@@ -113,7 +113,6 @@ interface AlertNotificationOptions {
   email?: string;
   webhookUrl?: string;
   slackWebhookUrl?: string;
-  zendutyWebhookUrl?: string;
 }
 
 async function sendAlertNotification(
@@ -172,20 +171,21 @@ async function sendAlertNotification(
       });
     }
 
-    // Zenduty notification (if configured)
-    if (options.zendutyWebhookUrl) {
+    // Zenduty notification (global platform-level incident management)
+    const zendutyWebhookUrl = process.env.ZENDUTY_WEBHOOK_URL;
+    if (zendutyWebhookUrl) {
       const { formatZendutyAlert } = await import("./notification-integrations");
       const zendutyPayload = formatZendutyAlert(alert, orgId);
 
-      await fetch(options.zendutyWebhookUrl, {
+      await fetch(zendutyWebhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(zendutyPayload),
       });
 
-      logger.info("Alert notification sent via Zenduty", {
-        context: { alertId: alert.id },
-        tags: ["alerting", "zenduty"],
+      logger.info("Alert notification sent via Zenduty (platform)", {
+        context: { alertId: alert.id, orgId },
+        tags: ["alerting", "zenduty", "platform"],
       });
     }
 

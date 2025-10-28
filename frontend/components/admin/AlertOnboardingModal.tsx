@@ -161,7 +161,7 @@ export default function AlertOnboardingModal({
 
         {/* Footer Note */}
         <p className="mt-4 text-center text-xs text-gray-500">
-          You can configure Slack, Zenduty, and webhooks in the Admin Dashboard
+          You can configure Slack and webhooks in the Admin Dashboard. Zenduty is managed at the platform level.
         </p>
       </div>
     </div>
