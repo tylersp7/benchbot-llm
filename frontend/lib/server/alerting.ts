@@ -113,7 +113,7 @@ interface AlertNotificationOptions {
   email?: string;
   webhookUrl?: string;
   slackWebhookUrl?: string;
-  pagerdutyRoutingKey?: string;
+  zendutyWebhookUrl?: string;
 }
 
 async function sendAlertNotification(
@@ -172,20 +172,20 @@ async function sendAlertNotification(
       });
     }
 
-    // PagerDuty notification (if configured)
-    if (options.pagerdutyRoutingKey) {
-      const { formatPagerDutyAlert } = await import("./notification-integrations");
-      const pdPayload = formatPagerDutyAlert(alert, orgId, options.pagerdutyRoutingKey);
+    // Zenduty notification (if configured)
+    if (options.zendutyWebhookUrl) {
+      const { formatZendutyAlert } = await import("./notification-integrations");
+      const zendutyPayload = formatZendutyAlert(alert, orgId);
 
-      await fetch("https://events.pagerduty.com/v2/enqueue", {
+      await fetch(options.zendutyWebhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(pdPayload),
+        body: JSON.stringify(zendutyPayload),
       });
 
-      logger.info("Alert notification sent via PagerDuty", {
+      logger.info("Alert notification sent via Zenduty", {
         context: { alertId: alert.id },
-        tags: ["alerting", "pagerduty"],
+        tags: ["alerting", "zenduty"],
       });
     }
 

@@ -27,7 +27,7 @@ interface AlertSettings {
   alertEmail?: string;
   alertWebhookUrl?: string;
   alertSlackWebhookUrl?: string;
-  alertPagerdutyRoutingKey?: string;
+  alertZendutyWebhookUrl?: string;
   alertThresholdPercent?: number;
   alertEnabled?: boolean;
   notifyOnWarning?: boolean;
@@ -268,26 +268,26 @@ export default function AlertSettingsCard() {
           </p>
         </div>
 
-        {/* PagerDuty Routing Key */}
+        {/* Zenduty Webhook URL */}
         <div>
           <label className="block text-sm font-medium text-gray-700">
-            PagerDuty Routing Key
+            Zenduty Webhook URL
           </label>
           <input
-            type="text"
-            value={settings.alertPagerdutyRoutingKey || ""}
+            type="url"
+            value={settings.alertZendutyWebhookUrl || ""}
             onChange={(e) =>
               setSettings({
                 ...settings,
-                alertPagerdutyRoutingKey: e.target.value,
+                alertZendutyWebhookUrl: e.target.value,
               })
             }
             disabled={!settings.alertEnabled}
-            placeholder="R01234567890ABCDEFGHIJKLMNOPQR"
+            placeholder="https://events.zenduty.com/integration/.../generic/..."
             className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100"
           />
           <p className="mt-1 text-xs text-gray-600">
-            PagerDuty Events API v2 routing key for incident creation
+            Zenduty Generic Integration webhook URL for incident creation
           </p>
         </div>
 

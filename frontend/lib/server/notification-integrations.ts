@@ -2,11 +2,11 @@
  * Notification Integrations for External Services
  *
  * REASONING:
- * Provides formatted payloads for Slack, PagerDuty, and other notification services.
+ * Provides formatted payloads for Slack, Zenduty, and other notification services.
  * Enables rich, actionable alerts in external systems.
  *
  * DESIGN DECISIONS:
- * - Service-specific payload formatting (Slack Blocks, PagerDuty Events API)
+ * - Service-specific payload formatting (Slack Blocks, Zenduty Events API)
  * - Color coding by severity (warning: yellow, critical: red)
  * - Deep links back to BenchBot admin console
  * - Actionable buttons for quick response
@@ -133,89 +133,79 @@ export function formatSlackAlert(
 }
 
 // ============================================================================
-// PagerDuty Integration
+// Zenduty Integration
 // ============================================================================
 
-export interface PagerDutyEventPayload {
-  routing_key: string;
-  event_action: "trigger" | "acknowledge" | "resolve";
-  dedup_key?: string;
-  payload: {
-    summary: string;
-    severity: "critical" | "error" | "warning" | "info";
-    source: string;
-    timestamp: string;
-    custom_details?: Record<string, any>;
-  };
-  links?: Array<{
-    href: string;
-    text: string;
+export interface ZendutyEventPayload {
+  message: string; // Required: Becomes the incident title
+  alert_type: "critical" | "warning" | "info" | "error" | "acknowledged" | "resolved"; // Required
+  summary?: string;
+  entity_id?: string; // For deduplication/grouping
+  payload?: Record<string, any>; // Additional custom details
+  urls?: Array<{
+    link_url: string;
+    link_text: string;
   }>;
 }
 
 /**
- * Format alert for PagerDuty Events API v2
+ * Format alert for Zenduty Generic Integration
  *
  * REASONING:
- * Uses PagerDuty's Events API for incident creation and management.
- * Includes deduplication key for alert grouping.
+ * Uses Zenduty's Generic Integration API for incident creation and management.
+ * Includes entity_id for alert grouping and deduplication.
+ * Cost-effective alternative to PagerDuty with similar capabilities.
  */
-export function formatPagerDutyAlert(
+export function formatZendutyAlert(
   alert: AccuracyAlert,
   orgId: string,
-  routingKey: string,
   baseUrl: string = process.env.NEXT_PUBLIC_BASE_URL || "https://benchbot.ai"
-): PagerDutyEventPayload {
-  const pdSeverity = alert.severity === "critical" ? "critical" : "warning";
+): ZendutyEventPayload {
+  const alertType = alert.severity === "critical" ? "critical" : "warning";
 
   return {
-    routing_key: routingKey,
-    event_action: "trigger",
-    dedup_key: alert.id, // Use alert ID for deduplication
+    message: `Forecast Accuracy Alert: ${alert.metric} degraded by ${alert.degradationPercent.toFixed(1)}%`,
+    alert_type: alertType,
+    summary: alert.message,
+    entity_id: alert.id, // Use alert ID for deduplication/grouping
     payload: {
-      summary: `Forecast Accuracy Alert: ${alert.metric} degraded by ${alert.degradationPercent.toFixed(1)}%`,
-      severity: pdSeverity,
+      metric: alert.metric,
+      current_mae: alert.currentMae,
+      baseline_mae: alert.baselineMae,
+      degradation_percent: alert.degradationPercent,
+      severity: alert.severity,
+      org_id: orgId,
+      alert_id: alert.id,
+      detected_at: alert.detectedAt,
       source: `BenchBot (${orgId})`,
-      timestamp: alert.detectedAt,
-      custom_details: {
-        metric: alert.metric,
-        current_mae: alert.currentMae,
-        baseline_mae: alert.baselineMae,
-        degradation_percent: alert.degradationPercent,
-        alert_message: alert.message,
-        org_id: orgId,
-        alert_id: alert.id,
-      },
     },
-    links: [
+    urls: [
       {
-        href: `${baseUrl}/admin?tab=alerts`,
-        text: "View in BenchBot Admin Console",
+        link_url: `${baseUrl}/admin?tab=alerts`,
+        link_text: "View in BenchBot Admin Console",
       },
       {
-        href: `${baseUrl}/admin?tab=telemetry`,
-        text: "View Telemetry Dashboard",
+        link_url: `${baseUrl}/admin?tab=telemetry`,
+        link_text: "View Telemetry Dashboard",
       },
     ],
   };
 }
 
 /**
- * Format alert resolution for PagerDuty
+ * Format alert resolution for Zenduty
  */
-export function formatPagerDutyResolution(
-  alertId: string,
-  routingKey: string
-): PagerDutyEventPayload {
+export function formatZendutyResolution(
+  alertId: string
+): ZendutyEventPayload {
   return {
-    routing_key: routingKey,
-    event_action: "resolve",
-    dedup_key: alertId,
+    message: "Forecast accuracy alert resolved",
+    alert_type: "resolved",
+    summary: "The forecast accuracy has returned to normal levels",
+    entity_id: alertId,
     payload: {
-      summary: "Forecast accuracy alert resolved",
-      severity: "info",
+      resolved_at: new Date().toISOString(),
       source: "BenchBot",
-      timestamp: new Date().toISOString(),
     },
   };
 }
@@ -270,8 +260,8 @@ export function formatGenericWebhook(
 
 export interface WebhookConfig {
   url: string;
-  type: "slack" | "pagerduty" | "generic";
-  routingKey?: string; // For PagerDuty
+  type: "slack" | "zenduty" | "generic";
+  integrationKey?: string; // For Zenduty
 }
 
 /**
@@ -297,11 +287,8 @@ export async function dispatchAlertWebhooks(
         case "slack":
           payload = formatSlackAlert(alert, orgId);
           break;
-        case "pagerduty":
-          if (!webhook.routingKey) {
-            throw new Error("PagerDuty routing key required");
-          }
-          payload = formatPagerDutyAlert(alert, orgId, webhook.routingKey);
+        case "zenduty":
+          payload = formatZendutyAlert(alert, orgId);
           break;
         case "generic":
         default:

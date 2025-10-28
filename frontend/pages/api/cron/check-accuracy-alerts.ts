@@ -73,7 +73,7 @@ async function getOrgNotificationConfig(orgId: string): Promise<{
   email?: string;
   webhookUrl?: string;
   slackWebhookUrl?: string;
-  pagerdutyRoutingKey?: string;
+  zendutyWebhookUrl?: string;
 }> {
   return withPgClient(async (client) => {
     // Query org settings table for notification configuration
@@ -83,7 +83,7 @@ async function getOrgNotificationConfig(orgId: string): Promise<{
         alert_email,
         alert_webhook_url,
         alert_slack_webhook_url,
-        alert_pagerduty_routing_key
+        alert_zenduty_webhook_url
       FROM org_settings
       WHERE org_id = $1
       `,
@@ -99,7 +99,7 @@ async function getOrgNotificationConfig(orgId: string): Promise<{
       email: row.alert_email || undefined,
       webhookUrl: row.alert_webhook_url || undefined,
       slackWebhookUrl: row.alert_slack_webhook_url || undefined,
-      pagerdutyRoutingKey: row.alert_pagerduty_routing_key || undefined,
+      zendutyWebhookUrl: row.alert_zenduty_webhook_url || undefined,
     };
   });
 }

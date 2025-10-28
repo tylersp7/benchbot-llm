@@ -57,7 +57,7 @@ The BenchBot Alert Management System provides automated monitoring of forecast a
 
 - **Email** (via Resend): Professional HTML templates
 - **Slack**: Rich Block Kit messages with action buttons
-- **PagerDuty**: Events API v2 integration with incident creation
+- **Zenduty**: Generic Integration API for incident creation
 - **Generic Webhook**: Custom JSON payloads for other integrations
 
 ---
@@ -79,7 +79,7 @@ The BenchBot Alert Management System provides automated monitoring of forecast a
 3. **Review Notification Delivery**
    - Check email inbox for alert emails
    - Verify Slack channel received messages (if configured)
-   - Confirm PagerDuty incidents created (if configured)
+   - Confirm Zenduty incidents created (if configured)
 
 ### Weekly Tasks
 
@@ -133,7 +133,7 @@ The BenchBot Alert Management System provides automated monitoring of forecast a
    - **Notification Preferences**: Warning vs critical alerts
    - **Email Address**: Primary notification email
    - **Slack Webhook**: For Slack channel integration
-   - **PagerDuty Routing Key**: For incident management
+   - **Zenduty Webhook URL**: For incident management
    - **Generic Webhook**: Custom integrations
 4. Click "Save Settings"
 5. Verify masked URLs displayed correctly
@@ -174,15 +174,15 @@ curl -X POST \
    - Save settings
    - Trigger test alert to verify delivery
 
-### Configure PagerDuty Integration
+### Configure Zenduty Integration
 
-1. **Get Routing Key**:
-   - PagerDuty → Services → Your Service → Integrations
-   - Add "Events API V2" integration
-   - Copy routing key (format: `R01234567890ABCDEFGHIJKLMNOPQR`)
+1. **Get Webhook URL**:
+   - Zenduty → Services → Your Service → Integrations
+   - Add "Generic Integration"
+   - Copy webhook URL (format: `https://events.zenduty.com/integration/{account_id}/generic/{integration-key}/`)
 
 2. **Add to BenchBot**:
-   - Paste routing key into "PagerDuty Routing Key" field
+   - Paste webhook URL into "Zenduty Webhook URL" field
    - Save settings
    - Trigger test alert to verify incident creation
 
@@ -408,7 +408,7 @@ WHERE archived_at IS NOT NULL
 2. **Notification Delivery**
    - Email delivery rate
    - Slack message success rate
-   - PagerDuty incident creation rate
+   - Zenduty incident creation rate
 
 3. **System Performance**
    - Cron job execution time
@@ -472,7 +472,7 @@ GROUP BY severity;
 ### Severity Levels
 
 **Critical Alert (>40% degradation)**:
-1. **Immediate**: Notify on-call engineer via PagerDuty
+1. **Immediate**: Notify on-call engineer via Zenduty
 2. **Within 1 hour**: Investigate root cause
 3. **Within 4 hours**: Implement fix or mitigation
 4. **Within 24 hours**: Post-mortem and prevention plan
@@ -486,7 +486,7 @@ GROUP BY severity;
 
 - **L1 Support**: Operations team (Slack: `#benchbot-ops`)
 - **L2 Engineering**: Platform team (Slack: `#benchbot-eng`)
-- **L3 On-Call**: See PagerDuty rotation schedule
+- **L3 On-Call**: See Zenduty rotation schedule
 
 ### Communication Templates
 
@@ -524,7 +524,7 @@ GROUP BY severity;
 | `notify_on_critical` | boolean | `true` | Send critical alerts (>40%) |
 | `alert_email` | string | `null` | Email for notifications |
 | `alert_slack_webhook_url` | string | `null` | Slack incoming webhook |
-| `alert_pagerduty_routing_key` | string | `null` | PagerDuty Events API key |
+| `alert_zenduty_webhook_url` | string | `null` | Zenduty webhook URL |
 | `alert_webhook_url` | string | `null` | Generic webhook URL |
 
 ### Retention Policy
@@ -552,7 +552,7 @@ GROUP BY severity;
 | No alerts sending | Check `alert_enabled` in `org_settings` |
 | Email not received | Verify `alert_email` configured, check spam |
 | Slack not posting | Test webhook URL manually with `curl` |
-| PagerDuty not creating incidents | Verify routing key format and permissions |
+| Zenduty not creating incidents | Verify webhook URL format and permissions |
 | Too many false positives | Increase `alert_threshold_percent` for org |
 | Cron job failing | Check `X_CRON_TOKEN` env var and authorization |
 | Alerts disappearing | Check cleanup job retention period |
