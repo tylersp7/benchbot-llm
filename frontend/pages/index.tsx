@@ -453,18 +453,19 @@ export default function UnifiedHomepage() {
   const [showAlertOnboarding, setShowAlertOnboarding] = useState(false);
 
   // Check if user has completed alert onboarding
-  useEffect(() => {
-    if (typeof window !== "undefined" && organization) {
-      const completed = localStorage.getItem("benchbot_alert_onboarding_complete");
-      if (!completed && !showOrgModal) {
-        // Small delay to avoid showing immediately with org modal
-        const timer = setTimeout(() => {
-          setShowAlertOnboarding(true);
-        }, 500);
-        return () => clearTimeout(timer);
-      }
-    }
-  }, [organization, showOrgModal]);
+  // DISABLED: Alert onboarding modal temporarily disabled until forecast alerts are updated
+  // useEffect(() => {
+  //   if (typeof window !== "undefined" && organization) {
+  //     const completed = localStorage.getItem("benchbot_alert_onboarding_complete");
+  //     if (!completed && !showOrgModal) {
+  //       // Small delay to avoid showing immediately with org modal
+  //       const timer = setTimeout(() => {
+  //         setShowAlertOnboarding(true);
+  //       }, 500);
+  //       return () => clearTimeout(timer);
+  //     }
+  //   }
+  // }, [organization, showOrgModal]);
 
   // Switch to upload section when user signs in
   useEffect(() => {
@@ -801,10 +802,11 @@ export default function UnifiedHomepage() {
         onOrgCreated={() => {
           // Close org modal and trigger alert onboarding
           setShowOrgModal(false);
+          // DISABLED: Alert onboarding modal temporarily disabled until forecast alerts are updated
           // Delay to avoid modal overlap
-          setTimeout(() => {
-            setShowAlertOnboarding(true);
-          }, 300);
+          // setTimeout(() => {
+          //   setShowAlertOnboarding(true);
+          // }, 300);
         }}
       />
 
