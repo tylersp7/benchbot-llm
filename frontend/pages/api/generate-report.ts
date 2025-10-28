@@ -41,6 +41,7 @@ import { fetchIntervalTuning } from "@/lib/server/forecast-interval-tuning";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
 import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
+import { logForecastBatch } from "../../lib/server/forecast-instrumentation";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -2318,6 +2319,9 @@ export default async function handler(
           },
         });
 
+        // Start timing for observability
+        const forecastStartTime = Date.now();
+
         forecastingData = await forecastingService.generateForecast(
           processedDaily,
           industry,
@@ -2328,6 +2332,8 @@ export default async function handler(
           }
         );
 
+        const forecastRuntimeMs = Date.now() - forecastStartTime;
+
         logger.info("Forecasting completed successfully", {
           context: {
             trendProjections: forecastingData.trend_projections.length,
@@ -2336,7 +2342,19 @@ export default async function handler(
             dangerZones: forecastingData.danger_zones.length,
             growthOpportunities: forecastingData.growth_opportunities.length,
             overallTrend: forecastingData.overall_trend,
+            runtimeMs: forecastRuntimeMs,
           },
+        });
+
+        // Log forecast metrics for observability (non-blocking)
+        logForecastBatch(
+          forecastingData.trend_projections,
+          orgId,
+          forecastRuntimeMs
+        ).catch((error) => {
+          logger.warn("Failed to log forecast metrics (non-fatal)", {
+            context: { error: error instanceof Error ? error.message : String(error) },
+          });
         });
 
         // SPEC #2: Integrate forecast accuracy tracking

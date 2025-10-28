@@ -7,6 +7,11 @@ import { useUser, SignInButton, UserButton, useOrganization } from "@clerk/nextj
 import OrgRequiredModal from "../components/OrgRequiredModal";
 import OrgSwitcher from "../components/OrgSwitcher";
 
+const AlertOnboardingModal = dynamic(
+  () => import("../components/admin/AlertOnboardingModal"),
+  { ssr: false }
+);
+
 // Lazy load markdown renderer and components to reduce initial bundle size
 const ReactMarkdown = dynamic(() => import("react-markdown"), {
   loading: () => <div className="animate-pulse bg-gray-100 h-48 rounded"></div>
@@ -444,6 +449,23 @@ export default function UnifiedHomepage() {
   // Organization required modal state
   const [showOrgModal, setShowOrgModal] = useState(false);
 
+  // Alert onboarding modal state
+  const [showAlertOnboarding, setShowAlertOnboarding] = useState(false);
+
+  // Check if user has completed alert onboarding
+  useEffect(() => {
+    if (typeof window !== "undefined" && organization) {
+      const completed = localStorage.getItem("benchbot_alert_onboarding_complete");
+      if (!completed && !showOrgModal) {
+        // Small delay to avoid showing immediately with org modal
+        const timer = setTimeout(() => {
+          setShowAlertOnboarding(true);
+        }, 500);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [organization, showOrgModal]);
+
   // Switch to upload section when user signs in
   useEffect(() => {
     if (isSignedIn && isLoaded && currentSection === 'landing') {
@@ -777,8 +799,22 @@ export default function UnifiedHomepage() {
       <OrgRequiredModal
         isOpen={showOrgModal}
         onOrgCreated={() => {
-          // Simply close modal - user can now continue with upload
+          // Close org modal and trigger alert onboarding
           setShowOrgModal(false);
+          // Delay to avoid modal overlap
+          setTimeout(() => {
+            setShowAlertOnboarding(true);
+          }, 300);
+        }}
+      />
+
+      {/* Alert Onboarding Modal */}
+      <AlertOnboardingModal
+        isOpen={showAlertOnboarding}
+        onClose={() => setShowAlertOnboarding(false)}
+        onComplete={() => {
+          setShowAlertOnboarding(false);
+          track("alert_onboarding_completed");
         }}
       />
 
