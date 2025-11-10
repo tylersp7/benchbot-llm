@@ -79,7 +79,7 @@
     "isomorphic-unfetch": "^4.0.2",
     "jspdf": "^3.0.3",
     "jszip": "^3.10.1",
-    "next": "14.2.32",
+    "next": "16.0.0",
     "node-fetch": "^3.3.2",
     "openai": "^4.20.0",
     "papaparse": "^5.4.1",
