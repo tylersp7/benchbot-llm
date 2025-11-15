@@ -6,6 +6,6 @@
     "he": "^1.2.0"
   },
   "devDependencies": {
-    "supabase": "^2.51.0"
+    "supabase": "^2.58.5"
   }
 }
