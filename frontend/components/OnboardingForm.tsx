@@ -24,7 +24,13 @@ const GOAL_OPTIONS = [
   "Track performance more clearly",
 ];
 
-const DATA_SOURCE_OPTIONS = ["google_ads", "google_analytics", "meta_ads", "tiktok_ads", "csv"];
+const DATA_SOURCE_OPTIONS = [
+  "google_ads",
+  "google_analytics",
+  "meta_ads",
+  "tiktok_ads",
+  "csv",
+];
 
 const MODES: Mode[] = ["essentials", "pro", "simplified"];
 
@@ -37,7 +43,9 @@ export function OnboardingForm() {
     mode: "essentials",
     dataSources: [],
   });
-  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "submitting" | "success" | "error"
+  >("idle");
   const [message, setMessage] = useState<string>("");
 
   const goalsPayload = useMemo(() => form.goals, [form.goals]);
@@ -122,7 +130,12 @@ export function OnboardingForm() {
   const toggleGoal = (goal: string) => {
     setForm(prev => {
       const exists = prev.goals.includes(goal);
-      return { ...prev, goals: exists ? prev.goals.filter(g => g !== goal) : [...prev.goals, goal] };
+      return {
+        ...prev,
+        goals: exists
+          ? prev.goals.filter(g => g !== goal)
+          : [...prev.goals, goal],
+      };
     });
   };
 
@@ -139,24 +152,35 @@ export function OnboardingForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-xl rounded-lg border border-gray-200 p-6">
+    <form
+      onSubmit={handleSubmit}
+      className="max-w-xl space-y-6 rounded-lg border border-gray-200 p-6"
+    >
       <div>
-        <label className="block text-sm font-semibold text-gray-800">Industry</label>
+        <label className="block text-sm font-semibold text-gray-800">
+          Industry
+        </label>
         <input
           type="text"
           value={form.industry}
-          onChange={e => setForm(prev => ({ ...prev, industry: e.target.value }))}
+          onChange={e =>
+            setForm(prev => ({ ...prev, industry: e.target.value }))
+          }
           className="mt-1 w-full rounded border border-gray-300 p-2"
           placeholder="e.g. Home Services"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-gray-800">Geography</label>
+        <label className="block text-sm font-semibold text-gray-800">
+          Geography
+        </label>
         <input
           type="text"
           value={form.geography}
-          onChange={e => setForm(prev => ({ ...prev, geography: e.target.value }))}
+          onChange={e =>
+            setForm(prev => ({ ...prev, geography: e.target.value }))
+          }
           className="mt-1 w-full rounded border border-gray-300 p-2"
           placeholder="e.g. Local, AZ, National"
         />
@@ -166,7 +190,10 @@ export function OnboardingForm() {
         <span className="block text-sm font-semibold text-gray-800">Goals</span>
         <div className="mt-2 grid grid-cols-1 gap-2">
           {GOAL_OPTIONS.map(goal => (
-            <label key={goal} className="flex items-center gap-2 text-sm text-gray-800">
+            <label
+              key={goal}
+              className="flex items-center gap-2 text-sm text-gray-800"
+            >
               <input
                 type="checkbox"
                 checked={form.goals.includes(goal)}
@@ -180,10 +207,14 @@ export function OnboardingForm() {
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-semibold text-gray-800">Experience Level</label>
+          <label className="block text-sm font-semibold text-gray-800">
+            Experience Level
+          </label>
           <select
             value={form.experienceLevel}
-            onChange={e => setForm(prev => ({ ...prev, experienceLevel: e.target.value }))}
+            onChange={e =>
+              setForm(prev => ({ ...prev, experienceLevel: e.target.value }))
+            }
             className="mt-1 w-full rounded border border-gray-300 p-2"
           >
             <option>Beginner</option>
@@ -193,10 +224,14 @@ export function OnboardingForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-gray-800">Mode</label>
+          <label className="block text-sm font-semibold text-gray-800">
+            Mode
+          </label>
           <select
             value={form.mode}
-            onChange={e => setForm(prev => ({ ...prev, mode: e.target.value as Mode }))}
+            onChange={e =>
+              setForm(prev => ({ ...prev, mode: e.target.value as Mode }))
+            }
             className="mt-1 w-full rounded border border-gray-300 p-2"
           >
             {MODES.map(mode => (
@@ -209,10 +244,15 @@ export function OnboardingForm() {
       </div>
 
       <div>
-        <span className="block text-sm font-semibold text-gray-800">Connected Data Sources</span>
+        <span className="block text-sm font-semibold text-gray-800">
+          Connected Data Sources
+        </span>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {DATA_SOURCE_OPTIONS.map(source => (
-            <label key={source} className="flex items-center gap-2 text-sm text-gray-800">
+            <label
+              key={source}
+              className="flex items-center gap-2 text-sm text-gray-800"
+            >
               <input
                 type="checkbox"
                 checked={form.dataSources.includes(source)}
@@ -235,7 +275,9 @@ export function OnboardingForm() {
       {message && (
         <div
           className={`rounded border p-3 text-sm ${
-            status === "success" ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"
+            status === "success"
+              ? "border-green-200 bg-green-50 text-green-800"
+              : "border-red-200 bg-red-50 text-red-800"
           }`}
         >
           {message}

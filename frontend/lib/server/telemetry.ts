@@ -13,7 +13,7 @@
  */
 
 import { withPgClient } from "./db";
-import type { PoolClient } from "pg";
+// PoolClient intentionally unused; keep import for shared type signatures.
 
 // ============================================================================
 // Type Definitions

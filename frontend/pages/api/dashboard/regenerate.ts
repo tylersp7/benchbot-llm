@@ -16,7 +16,10 @@ const regenerateSchema = z.object({
   dataSources: z.array(z.string()).optional(),
 });
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -26,7 +29,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const auth = await requireAuthOrg(req);
     const parsed = regenerateSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
-      return res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+      return res
+        .status(400)
+        .json({ error: "Invalid request", details: parsed.error.flatten() });
     }
 
     const overrides = parsed.data;
@@ -35,7 +40,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const goals = overrides.goals ?? fallbackGoals;
 
     if (goals.length === 0) {
-      return res.status(400).json({ error: "Goals are required to regenerate a dashboard config" });
+      return res
+        .status(400)
+        .json({ error: "Goals are required to regenerate a dashboard config" });
     }
 
     const dataSources =
@@ -43,18 +50,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const mode =
       overrides.mode ??
-      (priorAnswers?.experienceLevel?.toLowerCase() === "beginner" ? "essentials" : "pro");
+      (priorAnswers?.experienceLevel?.toLowerCase() === "beginner"
+        ? "essentials"
+        : "pro");
 
     const dashboardConfig = buildDashboardConfig({
       industry: overrides.industry ?? priorAnswers?.industry,
-      geography: overrides.geography ?? (priorAnswers?.geography as string | undefined),
+      geography:
+        overrides.geography ?? (priorAnswers?.geography as string | undefined),
       goals,
       experienceLevel: priorAnswers?.experienceLevel,
       dataSources,
       mode,
     });
 
-    const dashboardConfigId = await saveDashboardConfig(auth.orgId, dashboardConfig);
+    const dashboardConfigId = await saveDashboardConfig(
+      auth.orgId,
+      dashboardConfig
+    );
 
     return res.status(200).json({
       ok: true,

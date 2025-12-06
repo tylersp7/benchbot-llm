@@ -18,7 +18,10 @@ const onboardingSchema = z.object({
   dataSources: z.array(z.string()).optional(),
 });
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -29,13 +32,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const parsed = onboardingSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+      return res
+        .status(400)
+        .json({ error: "Invalid request", details: parsed.error.flatten() });
     }
 
     const payload = parsed.data;
     const resolvedMode =
       payload.mode ??
-      (payload.experienceLevel?.toLowerCase() === "beginner" ? "essentials" : "pro");
+      (payload.experienceLevel?.toLowerCase() === "beginner"
+        ? "essentials"
+        : "pro");
 
     const dashboardConfig = buildDashboardConfig({
       industry: payload.industry,
@@ -46,13 +53,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       mode: resolvedMode,
     });
 
-    const dataSourceDescriptors: DataSourceDescriptor[] = (payload.dataSources ?? []).map(
-      source => ({
-        sourceType: source,
-        status: "connected",
-        metadata: { via: "onboarding" },
-      })
-    );
+    const dataSourceDescriptors: DataSourceDescriptor[] = (
+      payload.dataSources ?? []
+    ).map(source => ({
+      sourceType: source,
+      status: "connected",
+      metadata: { via: "onboarding" },
+    }));
 
     const [onboardingId, dashboardConfigId] = await Promise.all([
       saveOnboardingAnswers(auth.orgId, auth.userId, {

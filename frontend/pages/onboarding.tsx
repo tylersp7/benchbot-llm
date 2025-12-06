@@ -11,8 +11,8 @@ export default function OnboardingPage() {
         <header className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900">Onboarding</h1>
           <p className="text-sm text-gray-700">
-            Capture your business context, connect data sources, and auto-generate a dashboard
-            configuration.
+            Capture your business context, connect data sources, and
+            auto-generate a dashboard configuration.
           </p>
         </header>
         <OnboardingForm />

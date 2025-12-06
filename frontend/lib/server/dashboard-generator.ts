@@ -1,4 +1,7 @@
-import { dashboardConfigSchema, type DashboardConfig } from "@/lib/schemas/dashboard-config";
+import {
+  dashboardConfigSchema,
+  type DashboardConfig,
+} from "@/lib/schemas/dashboard-config";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -26,7 +29,11 @@ const GOAL_KPI_MAP: Record<string, string[]> = {
   "track performance more clearly": ["revenue", "cost", "conversion_rate"],
 };
 
-const DEFAULT_WIDGETS: string[] = ["w_revenue_trend", "w_top_channels", "w_forecast"];
+const DEFAULT_WIDGETS: string[] = [
+  "w_revenue_trend",
+  "w_top_channels",
+  "w_forecast",
+];
 
 const pickIndustryWidgets = (industry?: string): string[] => {
   if (!industry) return [];
@@ -65,12 +72,15 @@ export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
   const uniqueWidgetIds = Array.from(new Set(withForecastWidget(baseWidgets)));
 
   const cappedWidgetIds =
-    mode === "essentials" || mode === "simplified" ? uniqueWidgetIds.slice(0, 7) : uniqueWidgetIds;
+    mode === "essentials" || mode === "simplified"
+      ? uniqueWidgetIds.slice(0, 7)
+      : uniqueWidgetIds;
 
   const widgets = cappedWidgetIds.map((id, index) => ({
     id,
     position: index + 1,
-    fallbackMessage: id === "w_forecast" ? "Collecting data for forecast" : undefined,
+    fallbackMessage:
+      id === "w_forecast" ? "Collecting data for forecast" : undefined,
   }));
 
   const kpis = buildKpis(input.goals);

@@ -28,7 +28,9 @@ export async function saveOnboardingAnswers(
         userId,
         orgId,
         answers.industry ?? null,
-        typeof answers.geography === "string" ? { label: answers.geography } : answers.geography ?? null,
+        typeof answers.geography === "string"
+          ? { label: answers.geography }
+          : (answers.geography ?? null),
         answers.goals ?? [],
         answers.experienceLevel ?? null,
       ]
@@ -86,7 +88,9 @@ export async function saveDashboardConfig(
   });
 }
 
-export async function loadLatestOnboardingAnswers(orgId: string): Promise<OnboardingAnswers | null> {
+export async function loadLatestOnboardingAnswers(
+  orgId: string
+): Promise<OnboardingAnswers | null> {
   return withPgClient(async client => {
     const result = await client.query<{
       industry: string | null;

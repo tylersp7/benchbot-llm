@@ -29,7 +29,7 @@ export interface SlackBlockPayload {
   text: string;
   blocks: Array<{
     type: string;
-    [key: string]: any;
+    [key: string]: unknown;
   }>;
 }
 
@@ -141,7 +141,7 @@ export interface ZendutyEventPayload {
   alert_type: "critical" | "warning" | "info" | "error" | "acknowledged" | "resolved"; // Required
   summary?: string;
   entity_id?: string; // For deduplication/grouping
-  payload?: Record<string, any>; // Additional custom details
+  payload?: Record<string, unknown>; // Additional custom details
   urls?: Array<{
     link_url: string;
     link_text: string;
