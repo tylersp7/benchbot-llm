@@ -1,0 +1,246 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+type Mode = "essentials" | "pro" | "simplified";
+
+type FormState = {
+  industry: string;
+  geography: string;
+  goals: string[];
+  experienceLevel: string;
+  mode: Mode;
+  dataSources: string[];
+};
+
+type ApiResponse =
+  | { ok: true; dashboardConfigId: string; onboardingId: string }
+  | { ok: false; error: string };
+
+const GOAL_OPTIONS = [
+  "Increase leads",
+  "Increase revenue",
+  "Improve ROAS",
+  "Lower ad cost",
+  "Get better customer targeting",
+  "Track performance more clearly",
+];
+
+const DATA_SOURCE_OPTIONS = ["google_ads", "google_analytics", "meta_ads", "tiktok_ads", "csv"];
+
+const MODES: Mode[] = ["essentials", "pro", "simplified"];
+
+export function OnboardingForm() {
+  const [form, setForm] = useState<FormState>({
+    industry: "",
+    geography: "",
+    goals: [],
+    experienceLevel: "Beginner",
+    mode: "essentials",
+    dataSources: [],
+  });
+  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [message, setMessage] = useState<string>("");
+
+  const goalsPayload = useMemo(() => form.goals, [form.goals]);
+
+  const submit = useCallback(
+    async (payload: FormState): Promise<ApiResponse> => {
+      const res = await fetch("/api/onboarding/create-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          industry: payload.industry || undefined,
+          geography: payload.geography || undefined,
+          goals: payload.goals,
+          experienceLevel: payload.experienceLevel,
+          mode: payload.mode,
+          dataSources: payload.dataSources,
+        }),
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        return { ok: false, error: body.error ?? "Failed to create config" };
+      }
+
+      const body = await res.json();
+      return {
+        ok: true,
+        dashboardConfigId: body.dashboardConfigId,
+        onboardingId: body.onboardingId,
+      };
+    },
+    []
+  );
+
+  const regenerate = useCallback(
+    async (nextDataSources: string[]) => {
+      if (goalsPayload.length === 0) return; // require goals per API contract
+      await fetch("/api/dashboard/regenerate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dataSources: nextDataSources,
+          goals: goalsPayload,
+          mode: form.mode,
+          industry: form.industry || undefined,
+          geography: form.geography || undefined,
+        }),
+      }).catch(error => {
+        console.warn("[onboarding/regenerate] failed", error);
+      });
+    },
+    [form.geography, form.industry, form.mode, goalsPayload]
+  );
+
+  useEffect(() => {
+    if (status === "success") {
+      void regenerate(form.dataSources);
+    }
+  }, [form.dataSources, status, regenerate]);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setStatus("submitting");
+    setMessage("");
+
+    if (form.goals.length === 0) {
+      setStatus("error");
+      setMessage("Select at least one goal.");
+      return;
+    }
+
+    const result = await submit(form);
+    if (result.ok) {
+      setStatus("success");
+      setMessage("Onboarding saved and dashboard generated.");
+    } else {
+      setStatus("error");
+      setMessage(result.error);
+    }
+  };
+
+  const toggleGoal = (goal: string) => {
+    setForm(prev => {
+      const exists = prev.goals.includes(goal);
+      return { ...prev, goals: exists ? prev.goals.filter(g => g !== goal) : [...prev.goals, goal] };
+    });
+  };
+
+  const toggleDataSource = (source: string) => {
+    setForm(prev => {
+      const exists = prev.dataSources.includes(source);
+      return {
+        ...prev,
+        dataSources: exists
+          ? prev.dataSources.filter(s => s !== source)
+          : [...prev.dataSources, source],
+      };
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 max-w-xl rounded-lg border border-gray-200 p-6">
+      <div>
+        <label className="block text-sm font-semibold text-gray-800">Industry</label>
+        <input
+          type="text"
+          value={form.industry}
+          onChange={e => setForm(prev => ({ ...prev, industry: e.target.value }))}
+          className="mt-1 w-full rounded border border-gray-300 p-2"
+          placeholder="e.g. Home Services"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-semibold text-gray-800">Geography</label>
+        <input
+          type="text"
+          value={form.geography}
+          onChange={e => setForm(prev => ({ ...prev, geography: e.target.value }))}
+          className="mt-1 w-full rounded border border-gray-300 p-2"
+          placeholder="e.g. Local, AZ, National"
+        />
+      </div>
+
+      <div>
+        <span className="block text-sm font-semibold text-gray-800">Goals</span>
+        <div className="mt-2 grid grid-cols-1 gap-2">
+          {GOAL_OPTIONS.map(goal => (
+            <label key={goal} className="flex items-center gap-2 text-sm text-gray-800">
+              <input
+                type="checkbox"
+                checked={form.goals.includes(goal)}
+                onChange={() => toggleGoal(goal)}
+              />
+              {goal}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-semibold text-gray-800">Experience Level</label>
+          <select
+            value={form.experienceLevel}
+            onChange={e => setForm(prev => ({ ...prev, experienceLevel: e.target.value }))}
+            className="mt-1 w-full rounded border border-gray-300 p-2"
+          >
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-gray-800">Mode</label>
+          <select
+            value={form.mode}
+            onChange={e => setForm(prev => ({ ...prev, mode: e.target.value as Mode }))}
+            className="mt-1 w-full rounded border border-gray-300 p-2"
+          >
+            {MODES.map(mode => (
+              <option key={mode} value={mode}>
+                {mode}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <span className="block text-sm font-semibold text-gray-800">Connected Data Sources</span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {DATA_SOURCE_OPTIONS.map(source => (
+            <label key={source} className="flex items-center gap-2 text-sm text-gray-800">
+              <input
+                type="checkbox"
+                checked={form.dataSources.includes(source)}
+                onChange={() => toggleDataSource(source)}
+              />
+              {source}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        disabled={status === "submitting"}
+        className="inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-60"
+      >
+        {status === "submitting" ? "Saving..." : "Save & Generate Dashboard"}
+      </button>
+
+      {message && (
+        <div
+          className={`rounded border p-3 text-sm ${
+            status === "success" ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"
+          }`}
+        >
+          {message}
+        </div>
+      )}
+    </form>
+  );
+}
