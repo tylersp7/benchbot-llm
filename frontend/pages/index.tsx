@@ -1157,7 +1157,7 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                 />
                 {syncMessage && (
                   <div
-                    className={`rounded border px-2 py-1 text-xs ${
+                    className={`rounded border px-2 py-1 text-xs shadow ${
                       syncMessage.kind === "success"
                         ? "border-green-200 bg-green-50 text-green-700"
                         : "border-red-200 bg-red-50 text-red-700"
