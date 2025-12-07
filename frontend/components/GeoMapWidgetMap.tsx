@@ -25,11 +25,12 @@ type Props = {
   overlays: PublicOverlay[];
   mode: Mode;
   resolution?: "state" | "county" | "zip";
+  fitKey?: number;
 };
 
 const MAP_ID = "geo-map-widget-map";
 
-export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }: Props) {
+export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution, fitKey }: Props) {
   const [centroids, setCentroids] = useState<Record<string, { lat: number; lng: number }>>({});
 
   useEffect(() => {

@@ -45,6 +45,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(true);
+  const [fitKey, setFitKey] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -102,7 +103,13 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
 
       {metrics.length > 0 && (
         <div className="space-y-2">
-          <LeafletMap metrics={metrics} overlays={overlays} mode={mode} resolution={resolution} />
+          <LeafletMap
+            metrics={metrics}
+            overlays={overlays}
+            mode={mode}
+            resolution={resolution}
+            fitKey={fitKey}
+          />
           <div className="flex items-center justify-between text-xs text-gray-600">
             <button
               type="button"
@@ -112,6 +119,13 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
               {legendOpen ? "Hide legend" : "Show legend"}
             </button>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFitKey(prev => prev + 1)}
+                className="rounded border border-gray-200 px-2 py-1 hover:bg-gray-100"
+              >
+                Fit to data
+              </button>
               <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-gray-600">
                 {resolution ?? geoType ?? "state"}
               </span>
