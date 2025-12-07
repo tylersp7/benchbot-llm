@@ -114,7 +114,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
             <button
               type="button"
               onClick={() => setLegendOpen(prev => !prev)}
-              className="flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1 hover:bg-gray-100"
+              className="flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1 hover:bg-gray-100 transition-colors"
             >
               <span>🗺️</span>
               <span>{legendOpen ? "Hide legend" : "Show legend"}</span>

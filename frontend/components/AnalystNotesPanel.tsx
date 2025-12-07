@@ -152,7 +152,7 @@ export function AnalystNotesPanel() {
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       {contextError && <p className="mt-1 text-xs text-red-600">{contextError}</p>}
       {toast && (
-        <div className="mt-2">
+        <div className="mt-2 animate-fade-in">
           <Toast text={toast.text} kind={toast.kind} />
         </div>
       )}
