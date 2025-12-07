@@ -107,7 +107,7 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
       const circle = L.circle([lat, lng], {
         color: "#2563eb",
         fillColor: "#93c5fd",
-        fillOpacity: 0.5,
+        fillOpacity: 0.55,
         radius: Math.max(point.value, 1) * radiusScale,
       }).addTo(map);
       bounds.push([lat, lng]);
@@ -115,6 +115,10 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
         `<strong>${point.geoType.toUpperCase()} ${point.geoCode}</strong><br/>${point.metric}: ${point.value.toFixed(
           1
         )}<br/>${point.date}`
+      );
+      circle.bindTooltip(
+        `${point.geoType.toUpperCase()} ${point.geoCode}: ${point.metric} ${point.value.toFixed(1)}`,
+        { direction: "top", sticky: true, className: "bb-map-tooltip" }
       );
     });
 
@@ -140,6 +144,10 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
         bounds.push([lat, lng]);
         marker.bindPopup(
           `<strong>${overlay.category}</strong><br/>${overlay.geo}: ${overlay.value.toFixed(1)}`
+        );
+        marker.bindTooltip(
+          `${overlay.category}: ${overlay.geo} (${overlay.value.toFixed(1)})`,
+          { direction: "top", sticky: true, className: "bb-map-tooltip" }
         );
       });
 
