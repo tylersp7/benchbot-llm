@@ -159,6 +159,8 @@
 - `scripts/post-deploy-health.sh` runs post-release pings for `/api/health` + `/api/health/db` (export `DEPLOYMENT_URL`/`CRON_SECRET` before invoking).
 - Cron endpoints share validation via `frontend/lib/cron-middleware.ts` (`X-Cron-Token`, duration logging, structured JSON) and surface through `/api/cron/*` proxies (`health`, `refresh-metrics`, `forecast-accuracy`, `process-report-queue`, `external-advance`); covered by `frontend/__tests__/unit/cron-middleware.test.ts` and cron unit suites (see `frontend/__tests__/unit/api/cron/external-advance.test.ts`).
 - Runbook references: `docs/DB_MIGRATION_RUNBOOK.md` (applying migrations 006–008) and `docs/EXTERNAL_SIGNAL_RUNBOOK.md` (enabling live adapters & scheduling cron).
+- Geo widget defaults can be overridden via env: `NEXT_PUBLIC_COUNTY_GEOJSON_URL`, `NEXT_PUBLIC_ZIP_CENTROIDS_CSV_URL`.
+- Public data cron: schedule `/api/cron/pull-public-data` every 6h (skip logic built-in; `?force=1` bypasses). Live data requires `FRED_API_KEY`, `CENSUS_API_KEY`, `BLS_API_KEY`; otherwise seed fallbacks apply.
 - Combined CI gate lives in `.github/workflows/verify.yml` (lint → unit → integration → Playwright smoketest).
 
 ## Key Observations

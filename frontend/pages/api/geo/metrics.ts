@@ -8,6 +8,7 @@ const querySchema = z.object({
   category: z.string().optional(),
   geoPrefix: z.string().optional(),
   resolution: z.enum(["state", "county", "zip"]).optional(),
+  metric: z.string().optional(),
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -23,9 +24,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "Invalid query", details: parsed.error.flatten() });
     }
 
-  const { geoType, category, geoPrefix, resolution } = parsed.data;
+  const { geoType, category, geoPrefix, resolution, metric } = parsed.data;
     const [geoMetrics, overlays] = await Promise.all([
-      fetchGeoMetrics(auth.orgId, resolution ?? geoType),
+      fetchGeoMetrics(auth.orgId, resolution ?? geoType, 200, metric, geoPrefix),
       category ? fetchPublicOverlays(category, geoPrefix) : Promise.resolve([]),
     ]);
 

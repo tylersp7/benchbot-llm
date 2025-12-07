@@ -16,6 +16,8 @@ const onboardingSchema = z.object({
   experienceLevel: z.string().optional(),
   mode: z.enum(["essentials", "pro", "simplified"]).optional(),
   dataSources: z.array(z.string()).optional(),
+  qualityWarnings: z.array(z.string()).optional(),
+  hasForecastData: z.boolean().optional(),
 });
 
 export default async function handler(
@@ -51,6 +53,8 @@ export default async function handler(
       experienceLevel: payload.experienceLevel,
       dataSources: payload.dataSources ?? [],
       mode: resolvedMode,
+      qualityWarnings: payload.qualityWarnings,
+      hasForecastData: payload.hasForecastData,
     });
 
     const dataSourceDescriptors: DataSourceDescriptor[] = (
@@ -67,6 +71,9 @@ export default async function handler(
         geography: payload.geography,
         goals: payload.goals,
         experienceLevel: payload.experienceLevel,
+        mode: resolvedMode,
+        qualityWarnings: payload.qualityWarnings,
+        hasForecastData: payload.hasForecastData,
       }),
       (async () => {
         await upsertDataSources(auth.orgId, dataSourceDescriptors);

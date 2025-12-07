@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import type { AnalystNote } from "./analyst-notes";
-import { fetchLatestAnalystNotes } from "./analyst-notes";
+import { fetchLatestAnalystNotes, saveAnalystNote } from "./analyst-notes";
 import { fetchGeoMetrics } from "./geo";
 import { runForecastV2 } from "./forecasting-v2";
 import { getActiveDataSources, loadLatestOnboardingAnswers } from "./onboarding-config";
@@ -111,6 +111,28 @@ export async function generateAnalystResponse(
   } catch {
     return buildFallbackResponse(prompt, context, mode);
   }
+}
+
+export async function generateAndPersistAnalystNote(
+  orgId: string,
+  prompt: string,
+  mode: "essentials" | "pro" | "simplified"
+): Promise<AnalystNote> {
+  const context = await assembleAnalystContext(orgId);
+  const content = await generateAnalystResponse(prompt, context, mode);
+  const id = await saveAnalystNote(orgId, {
+    content,
+    mode,
+    aiModelVersion: process.env.OPENAI_API_KEY ? "gpt-4o-mini" : "fallback",
+  });
+
+  return {
+    id,
+    orgId,
+    content,
+    mode,
+    createdAt: new Date().toISOString(),
+  };
 }
 
 async function fetchLatestMetrics(orgId: string): Promise<AnalystContext["metricsSummary"]> {

@@ -12,6 +12,8 @@ type GeneratorInput = {
   experienceLevel?: string;
   dataSources?: string[];
   mode?: Mode;
+  qualityWarnings?: string[];
+  hasForecastData?: boolean;
 };
 
 const INDUSTRY_WIDGET_PRESETS: Record<string, string[]> = {
@@ -29,11 +31,10 @@ const GOAL_KPI_MAP: Record<string, string[]> = {
   "track performance more clearly": ["revenue", "cost", "conversion_rate"],
 };
 
-const DEFAULT_WIDGETS: string[] = [
-  "w_revenue_trend",
-  "w_top_channels",
-  "w_forecast",
-];
+const DEFAULT_WIDGETS: string[] = ["w_revenue_trend", "w_top_channels"];
+
+const QUALITY_BLOCKERS = new Set(["no_data", "missing_date"]);
+const QUALITY_WARNINGS = new Set(["short_window", "missing_spend", "no_conversions"]);
 
 const pickIndustryWidgets = (industry?: string): string[] => {
   if (!industry) return [];
@@ -53,8 +54,17 @@ const buildKpis = (goals: string[]): string[] => {
   return Array.from(kpis);
 };
 
-const withForecastWidget = (widgets: string[]): string[] => {
+const withForecastWidget = (
+  widgets: string[],
+  hasForecastData?: boolean,
+  qualityWarnings: string[] = []
+): string[] => {
   if (widgets.includes("w_forecast")) return widgets;
+
+  if (hasForecastData === false || qualityWarnings.some(w => QUALITY_BLOCKERS.has(w))) {
+    return widgets; // skip if forecast not viable
+  }
+
   return [...widgets, "w_forecast"];
 };
 
@@ -69,7 +79,15 @@ export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
 
   const presetWidgets = pickIndustryWidgets(input.industry);
   const baseWidgets = [...DEFAULT_WIDGETS, ...presetWidgets];
-  const uniqueWidgetIds = Array.from(new Set(withForecastWidget(baseWidgets)));
+  const uniqueWidgetIds = Array.from(
+    new Set(
+      withForecastWidget(
+        baseWidgets,
+        input.hasForecastData,
+        input.qualityWarnings ?? []
+      )
+    )
+  );
 
   const cappedWidgetIds =
     mode === "essentials" || mode === "simplified"

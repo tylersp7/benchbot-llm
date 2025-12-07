@@ -16,6 +16,7 @@ export type PublicOverlayRow = {
   category: string;
   value: number;
   date: string;
+  metadata?: Record<string, unknown>;
   lat?: number;
   lng?: number;
 };
@@ -23,9 +24,31 @@ export type PublicOverlayRow = {
 export async function fetchGeoMetrics(
   orgId: string,
   geoType?: string,
-  limit = 200
+  limit = 200,
+  metric?: string,
+  geoPrefix?: string
 ): Promise<GeoMetricRow[]> {
   return withPgClient(async client => {
+    const conditions: string[] = ["org_id = $1"];
+    const params: Array<string | number> = [orgId];
+
+    if (geoType) {
+      params.push(geoType);
+      conditions.push(`geo_type = $${params.length}`);
+    }
+
+    if (metric) {
+      params.push(metric);
+      conditions.push(`metric = $${params.length}`);
+    }
+
+    if (geoPrefix) {
+      params.push(`${geoPrefix}%`);
+      conditions.push(`geo_code LIKE $${params.length}`);
+    }
+
+    params.push(limit);
+
     const result = await client.query<{
       geo_type: string;
       geo_code: string;
@@ -36,12 +59,11 @@ export async function fetchGeoMetrics(
       `
         SELECT geo_type, geo_code, metric, value, date
           FROM geo_metrics
-         WHERE org_id = $1
-           ${geoType ? "AND geo_type = $2" : ""}
+         WHERE ${conditions.join(" AND ")}
          ORDER BY date DESC
-         LIMIT $3
+         LIMIT $${params.length}
       `,
-      geoType ? [orgId, geoType, limit] : [orgId, limit]
+      params
     );
 
     return result.rows.map(row => {
@@ -70,9 +92,10 @@ export async function fetchPublicOverlays(
       value: number;
       date: Date;
       category: string;
+      metadata: Record<string, unknown> | null;
     }>(
       `
-        SELECT p.geo, p.value, p.date, c.name as category
+        SELECT p.geo, p.value, p.date, p.metadata, c.name as category
           FROM public_data_points p
           JOIN public_data_categories c ON p.category_id = c.id
          WHERE c.name = $1
@@ -90,6 +113,7 @@ export async function fetchPublicOverlays(
         category: row.category,
         value: Number(row.value),
         date: row.date.toISOString().slice(0, 10),
+        metadata: row.metadata ?? undefined,
         lat,
         lng,
       };

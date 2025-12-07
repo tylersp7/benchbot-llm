@@ -57,6 +57,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
         if (category) params.append("category", category);
         if (resolution) params.append("resolution", resolution);
         if (geoPrefix) params.append("geoPrefix", geoPrefix);
+        params.append("metric", "spend");
         const res = await fetch(`/api/geo/metrics?${params.toString()}`);
         if (!res.ok) {
           setError("Failed to load geo metrics");
@@ -73,7 +74,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
       }
     };
     void fetchData();
-  }, [geoType, category]);
+  }, [geoType, category, resolution, geoPrefix]);
 
   const drilldownHint = useMemo(
     () =>
@@ -157,7 +158,10 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
             {overlays.slice(0, 6).map(item => (
               <div key={`${item.category}-${item.geo}-${item.date}`} className="flex justify-between">
                 <span>{item.geo}</span>
-                <span>{item.value.toFixed(1)}</span>
+                <span>
+                  {item.value.toFixed(1)}
+                  {item.metadata?.unit ? ` ${item.metadata.unit}` : ""}
+                </span>
               </div>
             ))}
           </div>

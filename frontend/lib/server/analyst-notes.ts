@@ -5,6 +5,7 @@ export type AnalystNote = {
   id: string;
   orgId: string;
   reportId?: string | null;
+  aiModelVersion?: string | null;
   content: string;
   mode: "essentials" | "pro" | "simplified";
   createdAt: string;
@@ -12,16 +13,26 @@ export type AnalystNote = {
 
 export async function saveAnalystNote(
   orgId: string,
-  content: string,
-  mode: "essentials" | "pro" | "simplified",
-  reportId?: string | null
+  params: {
+    content: string;
+    mode: "essentials" | "pro" | "simplified";
+    reportId?: string | null;
+    aiModelVersion?: string | null;
+  }
 ): Promise<string> {
   const id = randomUUID();
   await withPgClient(async client => {
     await client.query(
-      `INSERT INTO analyst_notes (id, org_id, report_id, content, mode)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [id, orgId, reportId ?? null, content, mode]
+      `INSERT INTO analyst_notes (id, org_id, report_id, content, mode, ai_model_version)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        id,
+        orgId,
+        params.reportId ?? null,
+        params.content,
+        params.mode,
+        params.aiModelVersion ?? null,
+      ]
     );
   });
   return id;
@@ -39,8 +50,9 @@ export async function fetchLatestAnalystNotes(
       content: string;
       mode: "essentials" | "pro" | "simplified";
       created_at: Date;
+      ai_model_version: string | null;
     }>(
-      `SELECT id, org_id, report_id, content, mode, created_at
+      `SELECT id, org_id, report_id, content, mode, created_at, ai_model_version
          FROM analyst_notes
         WHERE org_id = $1
         ORDER BY created_at DESC
@@ -55,6 +67,7 @@ export async function fetchLatestAnalystNotes(
       content: row.content,
       mode: row.mode,
       createdAt: row.created_at.toISOString(),
+      aiModelVersion: row.ai_model_version,
     }));
   });
 }

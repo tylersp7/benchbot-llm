@@ -7,6 +7,8 @@ export type OnboardingAnswers = {
   goals: string[];
   experienceLevel?: string;
   mode?: "essentials" | "pro" | "simplified";
+  qualityWarnings?: string[];
+  hasForecastData?: boolean;
 };
 
 export type DataSourceDescriptor = {
@@ -22,8 +24,8 @@ export async function saveOnboardingAnswers(
 ): Promise<string> {
   return withPgClient(async client => {
     const result = await client.query<{ id: string }>(
-      `INSERT INTO user_onboarding_answers (user_id, org_id, industry, geography, goals, experience_level)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO user_onboarding_answers (user_id, org_id, industry, geography, goals, experience_level, mode)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id`,
       [
         userId,
@@ -34,6 +36,7 @@ export async function saveOnboardingAnswers(
           : (answers.geography ?? null),
         answers.goals ?? [],
         answers.experienceLevel ?? null,
+        answers.mode ?? null,
       ]
     );
 
@@ -93,13 +96,14 @@ export async function loadLatestOnboardingAnswers(
   orgId: string
 ): Promise<OnboardingAnswers | null> {
   return withPgClient(async client => {
-    const result = await client.query<{
-      industry: string | null;
-      geography: Record<string, unknown> | null;
-      goals: string[] | null;
-      experience_level: string | null;
-    }>(
-      `SELECT industry, geography, goals, experience_level
+  const result = await client.query<{
+    industry: string | null;
+    geography: Record<string, unknown> | null;
+    goals: string[] | null;
+    experience_level: string | null;
+    mode: string | null;
+  }>(
+      `SELECT industry, geography, goals, experience_level, mode
          FROM user_onboarding_answers
         WHERE org_id = $1
         ORDER BY created_at DESC
@@ -115,6 +119,9 @@ export async function loadLatestOnboardingAnswers(
       geography: row.geography ?? undefined,
       goals: row.goals ?? [],
       experienceLevel: row.experience_level ?? undefined,
+      mode: (row.mode as OnboardingAnswers["mode"]) ?? undefined,
+      qualityWarnings: undefined,
+      hasForecastData: undefined,
     };
   });
 }

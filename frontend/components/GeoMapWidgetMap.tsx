@@ -16,6 +16,7 @@ type PublicOverlay = {
   category: string;
   value: number;
   date: string;
+  metadata?: Record<string, unknown>;
   lat?: number;
   lng?: number;
 };
@@ -36,10 +37,10 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution, f
   useEffect(() => {
     const countyUrl =
       process.env.NEXT_PUBLIC_COUNTY_GEOJSON_URL ??
-      "https://opendata.dc.gov/api/download/v1/items/5637d4bb43a34668b19fe630120d2b70/geojson?layers=4";
+      "https://raw.githubusercontent.com/plotly/datasets/master/geojson-counties-fips.json";
     const zipCsvUrl =
       process.env.NEXT_PUBLIC_ZIP_CENTROIDS_CSV_URL ??
-      "https://stg-arcgisazurecdataprod.az.arcgis.com/exportfiles-1890-12708/ZIP_Code_Population_Weighted_Centroids_-8037460774014549482.csv?sv=2025-05-05&st=2025-12-07T10%3A30%3A00Z&se=2025-12-07T11%3A35%3A00Z&sr=c&sp=r&sig=OEgWGrwitSKZDW87v7nnzf7xHuKURiFlDGBhkYtDuw4%3D";
+      "https://raw.githubusercontent.com/OpenDataDE/State-zip-code-GeoJSON/master/us_zips.csv";
 
     const loadCentroids = async () => {
       try {
@@ -103,18 +104,21 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution, f
 
     const bounds: L.LatLngExpression[] = [];
 
-    const radiusScale =
+    const maxValue = Math.max(...metrics.map(m => m.value || 0), 1);
+    const baseRadius =
       resolution === "state" ? 12000 : resolution === "county" ? 7000 : resolution === "zip" ? 3000 : 8000;
 
     metrics.slice(0, 50).forEach(point => {
       const centroid = centroids[point.geoCode];
       const lat = point.lat ?? centroid?.lat ?? 37 + Math.random() * 5;
       const lng = point.lng ?? centroid?.lng ?? -96 + Math.random() * 5;
+      const scale = Math.max(point.value, 0) / maxValue;
+      const radius = Math.max(baseRadius * (0.4 + 0.6 * scale), 500);
       const circle = L.circle([lat, lng], {
         color: "#2563eb",
         fillColor: "#93c5fd",
         fillOpacity: 0.55,
-        radius: Math.max(point.value, 1) * radiusScale,
+        radius,
       }).addTo(map);
       bounds.push([lat, lng]);
       circle.bindPopup(
@@ -148,11 +152,15 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution, f
           fillOpacity: 0.85,
         }).addTo(map);
         bounds.push([lat, lng]);
+        const unit = overlay.metadata?.unit ? ` ${overlay.metadata.unit}` : "";
+        const source = overlay.metadata?.source ? ` (${overlay.metadata.source})` : "";
         marker.bindPopup(
-          `<strong>${overlay.category}</strong><br/>${overlay.geo}: ${overlay.value.toFixed(1)}`
+          `<strong>${overlay.category}</strong><br/>${overlay.geo}: ${overlay.value.toFixed(
+            1
+          )}${unit}${source}`
         );
         marker.bindTooltip(
-          `${overlay.category}: ${overlay.geo} (${overlay.value.toFixed(1)})`,
+          `${overlay.category}: ${overlay.geo} (${overlay.value.toFixed(1)}${unit})`,
           { direction: "top", sticky: true, className: "bb-map-tooltip" }
         );
       });
