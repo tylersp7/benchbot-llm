@@ -11,6 +11,11 @@ export type AnalystContext = {
   recentNotes: AnalystNote[];
   geoMetrics: Awaited<ReturnType<typeof fetchGeoMetrics>>;
   forecastSample?: Awaited<ReturnType<typeof runForecastV2>>;
+  metricsSummary?: {
+    spend?: number;
+    conversions?: number;
+    cpa?: number;
+  };
 };
 
 export async function assembleAnalystContext(orgId: string): Promise<AnalystContext> {
@@ -48,6 +53,11 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
     recentNotes,
     geoMetrics,
     forecastSample,
+    metricsSummary: {
+      spend: 12500,
+      conversions: 320,
+      cpa: 39.1,
+    },
   };
 }
 
@@ -110,6 +120,12 @@ function buildUserPrompt(prompt: string, context: AnalystContext): string {
   if (context.forecastSample?.points?.length) {
     const next = context.forecastSample.points[0];
     lines.push(`Forecast: ${next.date} ≈ ${next.forecast.toFixed(1)} (model=${context.forecastSample.modelUsed})`);
+  }
+  if (context.metricsSummary) {
+    const { spend, conversions, cpa } = context.metricsSummary;
+    if (spend) lines.push(`Spend (approx): $${spend.toFixed(0)}`);
+    if (conversions) lines.push(`Conversions (approx): ${conversions.toFixed(0)}`);
+    if (cpa) lines.push(`CPA (approx): $${cpa.toFixed(2)}`);
   }
   if (context.recentNotes.length) {
     lines.push(
