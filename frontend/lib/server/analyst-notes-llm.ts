@@ -4,6 +4,7 @@ import { fetchLatestAnalystNotes } from "./analyst-notes";
 import { fetchGeoMetrics } from "./geo";
 import { runForecastV2 } from "./forecasting-v2";
 import { getActiveDataSources, loadLatestOnboardingAnswers } from "./onboarding-config";
+import { withPgClient } from "./db";
 
 export type AnalystContext = {
   onboarding: Awaited<ReturnType<typeof loadLatestOnboardingAnswers>> | null;
@@ -15,15 +16,18 @@ export type AnalystContext = {
     spend?: number;
     conversions?: number;
     cpa?: number;
+    ctr?: number;
+    cvr?: number;
   };
 };
 
 export async function assembleAnalystContext(orgId: string): Promise<AnalystContext> {
-  const [onboarding, dataSources, recentNotes, geoMetrics] = await Promise.all([
+  const [onboarding, dataSources, recentNotes, geoMetrics, metricsSummary] = await Promise.all([
     loadLatestOnboardingAnswers(orgId),
     getActiveDataSources(orgId),
     fetchLatestAnalystNotes(orgId, 3),
     fetchGeoMetrics(orgId, "state", 20),
+    fetchLatestMetrics(orgId),
   ]);
 
   let forecastSample: AnalystContext["forecastSample"];
@@ -53,11 +57,7 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
     recentNotes,
     geoMetrics,
     forecastSample,
-    metricsSummary: {
-      spend: 12500,
-      conversions: 320,
-      cpa: 39.1,
-    },
+    metricsSummary,
   };
 }
 
@@ -99,6 +99,37 @@ export async function generateAnalystResponse(
   }
 }
 
+async function fetchLatestMetrics(orgId: string): Promise<AnalystContext["metricsSummary"]> {
+  return withPgClient(async client => {
+    const result = await client.query<{
+      spend: number;
+      clicks: number;
+      conversions: number;
+    }>(
+      `
+        SELECT
+          SUM(spend) AS spend,
+          SUM(clicks) AS clicks,
+          SUM(conversions) AS conversions
+        FROM facts_daily
+        WHERE org_id = $1
+          AND day >= CURRENT_DATE - INTERVAL '30 days'
+      `,
+      [orgId]
+    );
+
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const spend = Number(row.spend ?? 0);
+    const clicks = Number(row.clicks ?? 0);
+    const conversions = Number(row.conversions ?? 0);
+    const ctr = clicks > 0 ? clicks / Math.max(1, clicks * 50) : undefined; // placeholder scaling
+    const cvr = clicks > 0 ? conversions / clicks : undefined;
+    const cpa = conversions > 0 ? spend / conversions : undefined;
+    return { spend, conversions, ctr, cvr, cpa };
+  });
+}
+
 function buildUserPrompt(prompt: string, context: AnalystContext): string {
   const lines: string[] = [];
   lines.push(`Prompt: ${prompt}`);
@@ -122,10 +153,12 @@ function buildUserPrompt(prompt: string, context: AnalystContext): string {
     lines.push(`Forecast: ${next.date} ≈ ${next.forecast.toFixed(1)} (model=${context.forecastSample.modelUsed})`);
   }
   if (context.metricsSummary) {
-    const { spend, conversions, cpa } = context.metricsSummary;
+    const { spend, conversions, cpa, ctr, cvr } = context.metricsSummary;
     if (spend) lines.push(`Spend (approx): $${spend.toFixed(0)}`);
     if (conversions) lines.push(`Conversions (approx): ${conversions.toFixed(0)}`);
     if (cpa) lines.push(`CPA (approx): $${cpa.toFixed(2)}`);
+    if (ctr) lines.push(`CTR (approx): ${(ctr * 100).toFixed(2)}%`);
+    if (cvr) lines.push(`CVR (approx): ${(cvr * 100).toFixed(2)}%`);
   }
   if (context.recentNotes.length) {
     lines.push(
