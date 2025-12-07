@@ -57,5 +57,75 @@ export function geoToLatLng(geoType: string, geoCode: string): { lat?: number; l
     const coords = STATE_CENTER[geoCode.toUpperCase()];
     if (coords) return coords;
   }
+  // Basic FIPS-based mapping: use state center and slight jitter for county/zip if code starts with state FIPS
+  if ((geoType === "county" || geoType === "zip") && /^[0-9]{5}$/.test(geoCode)) {
+    const fipsState = geoCode.slice(0, 2);
+    const state = FIPS_STATE[fipsState];
+    if (state) {
+      const base = STATE_CENTER[state];
+      if (base) {
+        const jitter = (seed: string) => {
+          const n = parseInt(seed, 10) % 100;
+          return (n / 1000) - 0.05; // -0.05..0.05 degrees
+        };
+        return { lat: base.lat + jitter(geoCode.slice(2)), lng: base.lng + jitter(geoCode.slice(3)) };
+      }
+    }
+  }
   return {};
 }
+
+// Minimal FIPS → state code mapping
+const FIPS_STATE: Record<string, keyof typeof STATE_CENTER> = {
+  "01": "AL",
+  "02": "AK",
+  "04": "AZ",
+  "05": "AR",
+  "06": "CA",
+  "08": "CO",
+  "09": "CT",
+  "10": "DE",
+  "11": "DC",
+  "12": "FL",
+  "13": "GA",
+  "15": "HI",
+  "16": "ID",
+  "17": "IL",
+  "18": "IN",
+  "19": "IA",
+  "20": "KS",
+  "21": "KY",
+  "22": "LA",
+  "23": "ME",
+  "24": "MD",
+  "25": "MA",
+  "26": "MI",
+  "27": "MN",
+  "28": "MS",
+  "29": "MO",
+  "30": "MT",
+  "31": "NE",
+  "32": "NV",
+  "33": "NH",
+  "34": "NJ",
+  "35": "NM",
+  "36": "NY",
+  "37": "NC",
+  "38": "ND",
+  "39": "OH",
+  "40": "OK",
+  "41": "OR",
+  "42": "PA",
+  "44": "RI",
+  "45": "SC",
+  "46": "SD",
+  "47": "TN",
+  "48": "TX",
+  "49": "UT",
+  "50": "VT",
+  "51": "VA",
+  "53": "WA",
+  "54": "WV",
+  "55": "WI",
+  "56": "WY",
+};
