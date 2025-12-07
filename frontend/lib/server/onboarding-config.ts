@@ -132,3 +132,21 @@ export async function getActiveDataSources(orgId: string): Promise<string[]> {
     return result.rows.map(row => row.source_type);
   });
 }
+
+export async function getDataSourceStatus(
+  orgId: string
+): Promise<Array<{ sourceType: string; status: string }>> {
+  return withPgClient(async client => {
+    const result = await client.query<{ source_type: string; status: string }>(
+      `SELECT source_type, status
+         FROM data_sources
+        WHERE org_id = $1
+        ORDER BY created_at DESC`,
+      [orgId]
+    );
+    return result.rows.map(row => ({
+      sourceType: row.source_type,
+      status: row.status,
+    }));
+  });
+}

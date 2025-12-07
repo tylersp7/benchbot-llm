@@ -441,8 +441,8 @@ export default function UnifiedHomepage() {
   const [file, setFile] = useState<File | null>(null);
   const [topChannels, setTopChannels] = useState<number>(3);
 const [rankBy, setRankBy] = useState<string>("spend");
-  const [analystNotes, setAnalystNotes] = useState<string>("");
-  const [syncSources, setSyncSources] = useState<string[]>([]);
+const [analystNotes, setAnalystNotes] = useState<string>("");
+const [syncSources, setSyncSources] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
@@ -460,8 +460,9 @@ const [rankBy, setRankBy] = useState<string>("spend");
   const { data: jobStatusData, done: jobPollingDone } = useJobPoll(activeJobId);
 
   // Forecasting options
-  const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
+const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
   const [industry, setIndustry] = useState<string>("b2b_saas");
+  const [syncSources, setSyncSources] = useState<string[]>([]);
 
   // UI State for progressive disclosure
   // Show landing page by default for unauthenticated users, upload for signed-in users
@@ -586,6 +587,29 @@ const [rankBy, setRankBy] = useState<string>("spend");
     fetchReportHistory();
     fetchJobActivity();
   }, [isLoaded, isSignedIn, fetchReportHistory, fetchJobActivity]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    setShowOrgModal(!organization);
+  }, [organization, isLoaded]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    const fetchSources = async () => {
+      try {
+        const res = await fetch("/api/data-sources/status");
+        if (!res.ok) return;
+        const body = await res.json();
+        const connected = (body.dataSources ?? [])
+          .filter((item: { status: string }) => item.status === "connected" || item.status === "pending")
+          .map((item: { sourceType: string }) => item.sourceType);
+        setSyncSources(connected);
+      } catch {
+        // ignore errors
+      }
+    };
+    void fetchSources();
+  }, [isLoaded]);
 
   useEffect(() => {
     if (activeJobId && jobPollingDone) {
