@@ -32,23 +32,48 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode }: Props) {
   const [centroids, setCentroids] = useState<Record<string, { lat: number; lng: number }>>({});
 
   useEffect(() => {
-    const url =
+    const countyUrl =
       process.env.NEXT_PUBLIC_COUNTY_GEOJSON_URL ??
       "https://opendata.dc.gov/api/download/v1/items/5637d4bb43a34668b19fe630120d2b70/geojson?layers=4";
+    const zipCsvUrl =
+      process.env.NEXT_PUBLIC_ZIP_CENTROIDS_CSV_URL ??
+      "https://stg-arcgisazurecdataprod.az.arcgis.com/exportfiles-1890-12708/ZIP_Code_Population_Weighted_Centroids_-8037460774014549482.csv?sv=2025-05-05&st=2025-12-07T10%3A30%3A00Z&se=2025-12-07T11%3A35%3A00Z&sr=c&sp=r&sig=OEgWGrwitSKZDW87v7nnzf7xHuKURiFlDGBhkYtDuw4%3D";
+
     const loadCentroids = async () => {
       try {
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const data = await res.json();
         const map: Record<string, { lat: number; lng: number }> = {};
-        (data.features ?? []).forEach((feat: any) => {
-          const code = feat?.properties?.GEOID ?? feat?.properties?.zip ?? feat?.id;
-          if (!code) return;
-          const centroid = computeCentroid(feat.geometry);
-          if (centroid) {
-            map[String(code)] = centroid;
-          }
-        });
+
+        // Counties
+        const countyRes = await fetch(countyUrl);
+        if (countyRes.ok) {
+          const data = await countyRes.json();
+          (data.features ?? []).forEach((feat: any) => {
+            const code = feat?.properties?.GEOID ?? feat?.properties?.zip ?? feat?.id;
+            if (!code) return;
+            const centroid = computeCentroid(feat.geometry);
+            if (centroid) {
+              map[String(code)] = centroid;
+            }
+          });
+        }
+
+        // ZIP centroids CSV: expect columns Zipcode,Latitude,Longitude
+        const zipRes = await fetch(zipCsvUrl);
+        if (zipRes.ok) {
+          const csv = await zipRes.text();
+          const rows = csv.split(/\r?\n/).slice(1);
+          rows.forEach(row => {
+            const cols = row.split(",");
+            if (cols.length < 3) return;
+            const zip = cols[0]?.trim();
+            const lat = Number(cols[1]);
+            const lng = Number(cols[2]);
+            if (zip && Number.isFinite(lat) && Number.isFinite(lng)) {
+              map[zip.padStart(5, "0")] = { lat, lng };
+            }
+          });
+        }
+
         setCentroids(map);
       } catch {
         // ignore
