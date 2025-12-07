@@ -447,6 +447,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [dirty, setDirty] = useState(false);
   const [mapResolution, setMapResolution] = useState<"state" | "county" | "zip">("state");
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
@@ -1117,12 +1118,16 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                     setDirty(!ok);
                     setSyncMessage(ok ? "Dashboard regenerated with latest data sources." : "Sync failed.");
                     if (ok) {
+                      setLastSyncedAt(new Date().toLocaleString());
                       void fetchConnectorStatus();
                     }
                   }}
                 />
                 {syncMessage && (
                   <p className="text-xs text-gray-600">{syncMessage}</p>
+                )}
+                {lastSyncedAt && (
+                  <p className="text-[11px] text-gray-500">Last synced: {lastSyncedAt}</p>
                 )}
               </div>
 
