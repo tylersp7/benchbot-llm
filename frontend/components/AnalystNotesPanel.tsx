@@ -152,13 +152,14 @@ export function AnalystNotesPanel() {
       {contextError && <p className="mt-1 text-xs text-red-600">{contextError}</p>}
       {toast && (
         <div
-          className={`mt-2 rounded border px-2 py-1 text-xs ${
+          className={`mt-2 flex items-center gap-2 rounded border px-2 py-1 text-xs ${
             toast.kind === "success"
               ? "border-green-200 bg-green-50 text-green-700"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
-          {toast.text}
+          <span>{toast.kind === "success" ? "✅" : "⚠️"}</span>
+          <span>{toast.text}</span>
         </div>
       )}
       {lastNote && (
