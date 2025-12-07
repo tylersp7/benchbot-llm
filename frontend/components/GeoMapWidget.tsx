@@ -129,6 +129,21 @@ export function GeoMapWidget({ mode, geoType, category, resolution }: Props) {
           </div>
         </div>
       )}
+
+      <style jsx global>{`
+        .bb-map-tooltip {
+          background: #0f172a;
+          color: #f8fafc;
+          border: none;
+          border-radius: 6px;
+          padding: 6px 8px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+          font-size: 11px;
+        }
+        .bb-map-tooltip:before {
+          border-top-color: #0f172a;
+        }
+      `}</style>
     </div>
   );
 }
