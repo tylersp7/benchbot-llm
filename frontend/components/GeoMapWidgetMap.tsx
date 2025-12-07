@@ -85,8 +85,13 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
 
   useEffect(() => {
     const map = L.map(MAP_ID, {
-      zoomControl: true,
-      scrollWheelZoom: false,
+      zoomControl: mode === "pro",
+      scrollWheelZoom: mode === "pro",
+      doubleClickZoom: mode === "pro",
+      dragging: mode === "pro",
+      touchZoom: mode === "pro",
+      boxZoom: mode === "pro",
+      keyboard: mode === "pro",
     }).setView([37.8, -96], 4);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -155,19 +160,10 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
       map.fitBounds(bounds as L.LatLngExpression[], { padding: [20, 20] });
     }
 
-    if (mode !== "pro") {
-      map.dragging.disable();
-      map.touchZoom.disable();
-      map.scrollWheelZoom.disable();
-      map.doubleClickZoom.disable();
-      map.boxZoom.disable();
-      map.keyboard.disable();
-    }
-
     return () => {
       map.remove();
     };
-  }, [metrics, overlays, mode, centroids]);
+  }, [metrics, overlays, mode, centroids, resolution]);
 
   return <div id={MAP_ID} className="h-64 w-full rounded border border-gray-200" />;
 }
