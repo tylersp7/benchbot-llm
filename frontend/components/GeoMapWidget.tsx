@@ -52,6 +52,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution }: Props) {
         const params = new URLSearchParams();
         if (geoType) params.append("geoType", geoType);
         if (category) params.append("category", category);
+        if (resolution) params.append("resolution", resolution);
         const res = await fetch(`/api/geo/metrics?${params.toString()}`);
         if (!res.ok) {
           setError("Failed to load geo metrics");
