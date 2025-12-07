@@ -44,6 +44,7 @@ import QualityFlags from "../components/QualityFlags";
 import JobActivity, { JobEntry } from "../components/JobActivity";
 import { useJobPoll } from "../hooks/useJobPoll";
 import { GeoMapWidget } from "../components/GeoMapWidget";
+import { DataSourceSyncButton } from "../components/DataSourceSyncButton";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -1010,6 +1011,11 @@ export default function UnifiedHomepage() {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-gray-700">Data sources</p>
+                <DataSourceSyncButton dataSources={["google_ads", "google_analytics"]} />
               </div>
 
               {/* Analyst Notes Section */}
