@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import L from "leaflet";
 
 type Mode = "essentials" | "pro" | "simplified";
@@ -29,6 +29,34 @@ type Props = {
 const MAP_ID = "geo-map-widget-map";
 
 export default function GeoMapWidgetMap({ metrics, overlays, mode }: Props) {
+  const [centroids, setCentroids] = useState<Record<string, { lat: number; lng: number }>>({});
+
+  useEffect(() => {
+    const url =
+      process.env.NEXT_PUBLIC_COUNTY_GEOJSON_URL ??
+      "https://opendata.dc.gov/api/download/v1/items/5637d4bb43a34668b19fe630120d2b70/geojson?layers=4";
+    const loadCentroids = async () => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const map: Record<string, { lat: number; lng: number }> = {};
+        (data.features ?? []).forEach((feat: any) => {
+          const code = feat?.properties?.GEOID ?? feat?.properties?.zip ?? feat?.id;
+          if (!code) return;
+          const centroid = computeCentroid(feat.geometry);
+          if (centroid) {
+            map[String(code)] = centroid;
+          }
+        });
+        setCentroids(map);
+      } catch {
+        // ignore
+      }
+    };
+    void loadCentroids();
+  }, []);
+
   useEffect(() => {
     const map = L.map(MAP_ID, {
       zoomControl: true,
@@ -44,8 +72,9 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode }: Props) {
     const bounds: L.LatLngExpression[] = [];
 
     metrics.slice(0, 50).forEach(point => {
-      const lat = point.lat ?? 37 + Math.random() * 5;
-      const lng = point.lng ?? -96 + Math.random() * 5;
+      const centroid = centroids[point.geoCode];
+      const lat = point.lat ?? centroid?.lat ?? 37 + Math.random() * 5;
+      const lng = point.lng ?? centroid?.lng ?? -96 + Math.random() * 5;
       const circle = L.circle([lat, lng], {
         color: "#2563eb",
         fillColor: "#93c5fd",
@@ -61,8 +90,9 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode }: Props) {
     });
 
     overlays.slice(0, 20).forEach(overlay => {
-      const lat = overlay.lat ?? 36 + Math.random() * 4;
-      const lng = overlay.lng ?? -94 + Math.random() * 4;
+      const centroid = centroids[overlay.geo];
+      const lat = overlay.lat ?? centroid?.lat ?? 36 + Math.random() * 4;
+      const lng = overlay.lng ?? centroid?.lng ?? -94 + Math.random() * 4;
       const marker = L.circleMarker([lat, lng], {
         radius: 5,
         color: "#f97316",
@@ -91,7 +121,22 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode }: Props) {
     return () => {
       map.remove();
     };
-  }, [metrics, overlays, mode]);
+  }, [metrics, overlays, mode, centroids]);
 
   return <div id={MAP_ID} className="h-64 w-full rounded border border-gray-200" />;
+}
+
+function computeCentroid(geometry: any): { lat: number; lng: number } | null {
+  const coords = geometry?.coordinates;
+  if (!coords) return null;
+  const flatten = (arr: any[]): number[][] =>
+    arr.length > 0 && typeof arr[0][0] === "number" ? (arr as number[][]) : arr.flatMap(flatten);
+
+  const points = flatten(coords).filter(pt => Array.isArray(pt) && pt.length >= 2) as number[][];
+  if (points.length === 0) return null;
+  const sum = points.reduce(
+    (acc, [lng, lat]) => ({ lat: acc.lat + lat, lng: acc.lng + lng }),
+    { lat: 0, lng: 0 }
+  );
+  return { lat: sum.lat / points.length, lng: sum.lng / points.length };
 }
