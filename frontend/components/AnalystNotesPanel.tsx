@@ -141,17 +141,20 @@ export function AnalystNotesPanel() {
 
       <div className="mt-4 space-y-2">
         {contextSummary && showContext && (
-          <div className="rounded border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 space-y-1">
+          <div className="space-y-2 rounded border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-gray-800">Context snapshot</span>
-              <button
-                type="button"
-                onClick={fetchContext}
-                className="rounded border border-gray-300 px-2 py-0.5 text-[11px] text-gray-700 hover:bg-gray-100"
-                disabled={contextLoading}
-              >
-                {contextLoading ? "Refreshing..." : "Refresh"}
-              </button>
+              <div className="flex items-center gap-2">
+                {contextLoading && <span className="text-[11px] text-gray-500">Refreshing…</span>}
+                <button
+                  type="button"
+                  onClick={fetchContext}
+                  className="rounded border border-gray-300 px-2 py-0.5 text-[11px] text-gray-700 hover:bg-gray-100"
+                  disabled={contextLoading}
+                >
+                  Refresh
+                </button>
+              </div>
             </div>
             {contextSummary.metrics && (
               <div className="flex flex-wrap gap-3">
@@ -173,10 +176,14 @@ export function AnalystNotesPanel() {
               </div>
             )}
             {contextSummary.forecast && (
-              <div>
-                Forecast: {contextSummary.forecast.metric} (horizon {contextSummary.forecast.horizonDays}d, model{" "}
-                {contextSummary.forecast.modelUsed}) → {contextSummary.forecast.nextDate}:{" "}
-                {contextSummary.forecast.nextValue.toFixed(1)}
+              <div className="flex flex-wrap gap-2">
+                <span>
+                  Forecast: {contextSummary.forecast.metric} ({contextSummary.forecast.horizonDays}d,{" "}
+                  {contextSummary.forecast.modelUsed})
+                </span>
+                <span>
+                  Next: {contextSummary.forecast.nextDate} → {contextSummary.forecast.nextValue.toFixed(1)}
+                </span>
               </div>
             )}
             {contextSummary.dataSources && contextSummary.dataSources.length > 0 && (
