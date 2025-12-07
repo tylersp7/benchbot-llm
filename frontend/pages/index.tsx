@@ -1105,6 +1105,10 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                     );
                   })}
                 </div>
+                <p className="text-xs text-gray-600">
+                  Connected: {Object.values(connectorStatuses).filter(s => s === "connected").length} | Pending:{" "}
+                  {Object.values(connectorStatuses).filter(s => s === "pending").length}
+                </p>
                 <DataSourceSyncButton
                   dataSources={syncSources}
                   disabled={!dirty || syncSources.length === 0}

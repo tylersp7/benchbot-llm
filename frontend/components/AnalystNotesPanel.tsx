@@ -40,6 +40,7 @@ export function AnalystNotesPanel() {
   const [contextSummary, setContextSummary] = useState<ContextSummary | null>(null);
   const [contextLoading, setContextLoading] = useState(false);
   const [contextError, setContextError] = useState<string | null>(null);
+  const [showContext, setShowContext] = useState(true);
 
   const fetchNotes = async () => {
     const res = await fetch("/api/analyst-notes/prompt");
@@ -136,7 +137,7 @@ export function AnalystNotesPanel() {
       {contextError && <p className="mt-1 text-xs text-red-600">{contextError}</p>}
 
       <div className="mt-4 space-y-2">
-        {contextSummary && (
+        {contextSummary && showContext && (
           <div className="rounded border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 space-y-1">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-gray-800">Context snapshot</span>
@@ -196,6 +197,22 @@ export function AnalystNotesPanel() {
             <div className="mt-1 text-gray-800 whitespace-pre-wrap">{note.content}</div>
           </div>
         ))}
+        <div className="flex items-center justify-between pt-2 text-[11px] text-gray-500">
+          <span>
+            {contextSummary
+              ? showContext
+                ? "Context visible"
+                : "Context hidden"
+              : "Context unavailable"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowContext(prev => !prev)}
+            className="rounded border border-gray-300 px-2 py-0.5 text-[11px] text-gray-700 hover:bg-gray-100"
+          >
+            {showContext ? "Hide context" : "Show context"}
+          </button>
+        </div>
       </div>
     </div>
   );
