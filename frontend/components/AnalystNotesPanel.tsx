@@ -41,6 +41,7 @@ export function AnalystNotesPanel() {
   const [contextLoading, setContextLoading] = useState(false);
   const [contextError, setContextError] = useState<string | null>(null);
   const [showContext, setShowContext] = useState(true);
+  const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const fetchNotes = async () => {
     const res = await fetch("/api/analyst-notes/prompt");
@@ -95,9 +96,13 @@ export function AnalystNotesPanel() {
       await Promise.all([fetchNotes(), fetchContext()]);
       setPrompt("");
       setStatus("idle");
+      setToast({ kind: "success", text: "Analyst note generated" });
+      setTimeout(() => setToast(null), 2500);
     } catch (_err) {
       setStatus("error");
       setError("Failed to generate analyst note");
+      setToast({ kind: "error", text: "Failed to generate note" });
+      setTimeout(() => setToast(null), 2500);
     }
   };
 
@@ -143,6 +148,17 @@ export function AnalystNotesPanel() {
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       {contextError && <p className="mt-1 text-xs text-red-600">{contextError}</p>}
+      {toast && (
+        <div
+          className={`mt-2 rounded border px-2 py-1 text-xs ${
+            toast.kind === "success"
+              ? "border-green-200 bg-green-50 text-green-700"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          {toast.text}
+        </div>
+      )}
 
       <div className="mt-4 space-y-2">
         {contextSummary && showContext && (
