@@ -19,15 +19,23 @@ export type AnalystContext = {
     ctr?: number;
     cvr?: number;
   };
+  latestForecast?: {
+    metric: string;
+    horizonDays: number;
+    modelUsed: string;
+    nextDate: string;
+    nextValue: number;
+  };
 };
 
 export async function assembleAnalystContext(orgId: string): Promise<AnalystContext> {
-  const [onboarding, dataSources, recentNotes, geoMetrics, metricsSummary] = await Promise.all([
+  const [onboarding, dataSources, recentNotes, geoMetrics, metricsSummary, latestForecast] = await Promise.all([
     loadLatestOnboardingAnswers(orgId),
     getActiveDataSources(orgId),
     fetchLatestAnalystNotes(orgId, 3),
     fetchGeoMetrics(orgId, "state", 20),
     fetchLatestMetrics(orgId),
+    fetchLatestForecast(orgId),
   ]);
 
   let forecastSample: AnalystContext["forecastSample"];
@@ -58,6 +66,7 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
     geoMetrics,
     forecastSample,
     metricsSummary,
+    latestForecast,
   };
 }
 
@@ -87,7 +96,10 @@ export async function generateAnalystResponse(
       model: "gpt-4o-mini",
       messages: [
         { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
+        {
+          role: "user",
+          content: `${userPrompt}\n\nRespond with 2-4 bullet points. Each bullet: short sentence + action. If numbers are not provided above, do not invent them.`,
+        },
       ],
       temperature: mode === "pro" ? 0.3 : 0.2,
       max_tokens: 220,
@@ -130,6 +142,38 @@ async function fetchLatestMetrics(orgId: string): Promise<AnalystContext["metric
   });
 }
 
+async function fetchLatestForecast(orgId: string): Promise<AnalystContext["latestForecast"]> {
+  return withPgClient(async client => {
+    const result = await client.query<{
+      metric: string;
+      model_used: string;
+      horizon_days: number;
+      day: string;
+      p50: number;
+    }>(
+      `
+        SELECT fr.metric, fr.model_version AS model_used, fr.horizon_days, fsp.day, fsp.p50
+          FROM forecast_runs fr
+          JOIN forecast_series_points fsp ON fsp.run_id = fr.id
+         WHERE fr.org_id = $1
+         ORDER BY fr.issued_at DESC, fsp.day ASC
+         LIMIT 1
+      `,
+      [orgId]
+    );
+
+    if (result.rowCount === 0) return undefined;
+    const row = result.rows[0];
+    return {
+      metric: row.metric,
+      modelUsed: row.model_used,
+      horizonDays: Number(row.horizon_days),
+      nextDate: row.day,
+      nextValue: Number(row.p50),
+    };
+  });
+}
+
 function buildUserPrompt(prompt: string, context: AnalystContext): string {
   const lines: string[] = [];
   lines.push(`Prompt: ${prompt}`);
@@ -151,6 +195,13 @@ function buildUserPrompt(prompt: string, context: AnalystContext): string {
   if (context.forecastSample?.points?.length) {
     const next = context.forecastSample.points[0];
     lines.push(`Forecast: ${next.date} ≈ ${next.forecast.toFixed(1)} (model=${context.forecastSample.modelUsed})`);
+  }
+  if (context.latestForecast) {
+    lines.push(
+      `Latest forecast: ${context.latestForecast.metric} horizon ${context.latestForecast.horizonDays} days using ${context.latestForecast.modelUsed} → ${context.latestForecast.nextDate} ≈ ${context.latestForecast.nextValue.toFixed(
+        1
+      )}`
+    );
   }
   if (context.metricsSummary) {
     const { spend, conversions, cpa, ctr, cvr } = context.metricsSummary;
