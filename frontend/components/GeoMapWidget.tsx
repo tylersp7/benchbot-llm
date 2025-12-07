@@ -28,6 +28,7 @@ type Props = {
   category?: string;
   resolution?: "state" | "county" | "zip";
   geoPrefix?: string;
+  defaultMetric?: string;
 };
 
 const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
@@ -39,13 +40,21 @@ const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
   ),
 });
 
-export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }: Props) {
+export function GeoMapWidget({
+  mode,
+  geoType,
+  category,
+  resolution,
+  geoPrefix,
+  defaultMetric = "spend",
+}: Props) {
   const [metrics, setMetrics] = useState<GeoMetric[]>([]);
   const [overlays, setOverlays] = useState<PublicOverlay[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(true);
   const [fitKey, setFitKey] = useState(0);
+  const [metric, setMetric] = useState(defaultMetric);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -57,7 +66,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
         if (category) params.append("category", category);
         if (resolution) params.append("resolution", resolution);
         if (geoPrefix) params.append("geoPrefix", geoPrefix);
-        params.append("metric", "spend");
+        if (metric) params.append("metric", metric);
         const res = await fetch(`/api/geo/metrics?${params.toString()}`);
         if (!res.ok) {
           setError("Failed to load geo metrics");
@@ -74,7 +83,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
       }
     };
     void fetchData();
-  }, [geoType, category, resolution, geoPrefix]);
+  }, [geoType, category, resolution, geoPrefix, metric]);
 
   const drilldownHint = useMemo(
     () =>
@@ -91,9 +100,21 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
           <h3 className="text-base font-semibold text-gray-900">Geo Performance</h3>
           <p className="text-xs text-gray-600">{drilldownHint}</p>
         </div>
-        {loading && (
-          <span className="text-xs text-gray-500">Loading...</span>
-        )}
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-gray-600">
+            Metric
+            <select
+              className="ml-2 rounded border border-gray-200 px-2 py-1 text-xs text-gray-800"
+              value={metric}
+              onChange={e => setMetric(e.target.value)}
+            >
+              <option value="spend">Spend</option>
+              <option value="conversions">Conversions</option>
+              <option value="clicks">Clicks</option>
+            </select>
+          </label>
+          {loading && <span className="text-xs text-gray-500">Loading...</span>}
+        </div>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
