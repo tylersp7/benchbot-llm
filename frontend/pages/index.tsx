@@ -446,6 +446,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [mapResolution, setMapResolution] = useState<"state" | "county" | "zip">("state");
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
@@ -1108,9 +1109,13 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   dataSources={syncSources}
                   disabled={!dirty || syncSources.length === 0}
                   onResult={ok => {
-                    if (ok) setDirty(false);
+                    setDirty(!ok);
+                    setSyncMessage(ok ? "Dashboard regenerated with latest data sources." : "Sync failed.");
                   }}
                 />
+                {syncMessage && (
+                  <p className="text-xs text-gray-600">{syncMessage}</p>
+                )}
               </div>
 
               {/* Analyst Notes Section */}
