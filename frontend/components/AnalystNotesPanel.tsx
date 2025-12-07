@@ -43,6 +43,8 @@ export function AnalystNotesPanel() {
   const [showContext, setShowContext] = useState(true);
   const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
+  const lastNote = notes[0];
+
   const fetchNotes = async () => {
     const res = await fetch("/api/analyst-notes/prompt");
     if (!res.ok) return;
@@ -157,6 +159,15 @@ export function AnalystNotesPanel() {
           }`}
         >
           {toast.text}
+        </div>
+      )}
+      {lastNote && (
+        <div className="mt-2 rounded border border-gray-200 bg-gray-50 p-2 text-xs text-gray-700">
+          <div className="flex justify-between text-[11px] text-gray-500">
+            <span>Latest note</span>
+            <span>{new Date(lastNote.createdAt).toLocaleString()}</span>
+          </div>
+          <div className="mt-1 line-clamp-2">{lastNote.content}</div>
         </div>
       )}
 

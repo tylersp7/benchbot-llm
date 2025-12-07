@@ -44,6 +44,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
   const [overlays, setOverlays] = useState<PublicOverlay[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [legendOpen, setLegendOpen] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -102,21 +103,34 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
       {metrics.length > 0 && (
         <div className="space-y-2">
           <LeafletMap metrics={metrics} overlays={overlays} mode={mode} resolution={resolution} />
-          <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600">
-            <div className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 shadow">
-              <span className="flex items-center gap-1">
-                <span className="inline-block h-3 w-3 rounded-full bg-blue-500"></span>
-                <span className="font-medium text-gray-800">Performance</span>
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="inline-block h-3 w-3 rounded-full bg-orange-500"></span>
-                <span className="font-medium text-gray-800">Baseline</span>
-              </span>
+          <div className="flex items-center justify-between text-xs text-gray-600">
+            <button
+              type="button"
+              onClick={() => setLegendOpen(prev => !prev)}
+              className="rounded border border-gray-200 px-2 py-1 hover:bg-gray-100"
+            >
+              {legendOpen ? "Hide legend" : "Show legend"}
+            </button>
+            <div className="flex items-center gap-2">
               <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-gray-600">
                 {resolution ?? geoType ?? "state"}
               </span>
             </div>
           </div>
+          {legendOpen && (
+            <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600">
+              <div className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 shadow">
+                <span className="flex items-center gap-1">
+                  <span className="inline-block h-3 w-3 rounded-full bg-blue-500"></span>
+                  <span className="font-medium text-gray-800">Performance</span>
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="inline-block h-3 w-3 rounded-full bg-orange-500"></span>
+                  <span className="font-medium text-gray-800">Baseline</span>
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
