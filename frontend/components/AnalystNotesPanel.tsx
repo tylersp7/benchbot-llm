@@ -1,0 +1,108 @@
+import { useEffect, useState } from "react";
+
+type Mode = "essentials" | "pro" | "simplified";
+
+type AnalystNote = {
+  id: string;
+  content: string;
+  createdAt: string;
+  mode: Mode;
+};
+
+export function AnalystNotesPanel() {
+  const [notes, setNotes] = useState<AnalystNote[]>([]);
+  const [prompt, setPrompt] = useState("");
+  const [mode, setMode] = useState<Mode>("pro");
+  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchNotes = async () => {
+    const res = await fetch("/api/analyst-notes/prompt");
+    if (!res.ok) return;
+    const body = await res.json();
+    setNotes(body.notes ?? []);
+  };
+
+  useEffect(() => {
+    void fetchNotes();
+  }, []);
+
+  const submitPrompt = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!prompt.trim()) return;
+    setStatus("loading");
+    setError(null);
+    try {
+      const res = await fetch("/api/analyst-notes/prompt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, mode }),
+      });
+      if (!res.ok) {
+        setStatus("error");
+        setError("Failed to generate analyst note");
+        return;
+      }
+      await fetchNotes();
+      setPrompt("");
+      setStatus("idle");
+    } catch (_err) {
+      setStatus("error");
+      setError("Failed to generate analyst note");
+    }
+  };
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-base font-semibold text-gray-900">Analyst Notes</h3>
+        {status === "loading" && <span className="text-xs text-gray-500">Generating...</span>}
+      </div>
+
+      <form onSubmit={submitPrompt} className="space-y-2">
+        <textarea
+          value={prompt}
+          onChange={e => setPrompt(e.target.value)}
+          className="w-full rounded border border-gray-300 p-2 text-sm"
+          rows={2}
+          placeholder="Ask the analyst: e.g., Explain yesterday's conversion dip"
+        />
+        <div className="flex items-center justify-between">
+          <select
+            value={mode}
+            onChange={e => setMode(e.target.value as Mode)}
+            className="rounded border border-gray-300 p-2 text-sm"
+          >
+            <option value="pro">Pro</option>
+            <option value="essentials">Essentials</option>
+            <option value="simplified">Simplified</option>
+          </select>
+          <button
+            type="submit"
+            disabled={status === "loading" || prompt.trim().length === 0}
+            className="rounded bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            Generate Note
+          </button>
+        </div>
+      </form>
+
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
+      <div className="mt-4 space-y-2">
+        {notes.length === 0 && <p className="text-sm text-gray-600">No notes yet.</p>}
+        {notes.map(note => (
+          <div key={note.id} className="rounded border border-gray-100 bg-gray-50 p-2 text-sm">
+            <div className="flex justify-between text-xs text-gray-600">
+              <span>{new Date(note.createdAt).toLocaleString()}</span>
+              <span className="rounded bg-gray-200 px-2 py-0.5 text-[10px] uppercase tracking-wide">
+                {note.mode}
+              </span>
+            </div>
+            <div className="mt-1 text-gray-800 whitespace-pre-wrap">{note.content}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
