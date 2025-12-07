@@ -442,7 +442,9 @@ export default function UnifiedHomepage() {
   const [topChannels, setTopChannels] = useState<number>(3);
 const [rankBy, setRankBy] = useState<string>("spend");
 const [analystNotes, setAnalystNotes] = useState<string>("");
-const [syncSources, setSyncSources] = useState<string[]>([]);
+  const [syncSources, setSyncSources] = useState<string[]>([]);
+  const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
+  const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
@@ -604,6 +606,12 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
           .filter((item: { status: string }) => item.status === "connected" || item.status === "pending")
           .map((item: { sourceType: string }) => item.sourceType);
         setSyncSources(connected);
+        const statusMap: Record<string, string> = {};
+        (body.dataSources ?? []).forEach((item: { sourceType: string; status: string }) => {
+          statusMap[item.sourceType] = item.status;
+        });
+        setConnectorStatuses(statusMap);
+        setDirty(false);
       } catch {
         // ignore errors
       }
@@ -1049,8 +1057,15 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                     "csv",
                   ].map(source => {
                     const checked = syncSources.includes(source);
+                    const status = connectorStatuses[source] ?? "disconnected";
+                    const badge =
+                      status === "connected"
+                        ? "bg-green-100 text-green-700"
+                        : status === "pending"
+                          ? "bg-yellow-100 text-yellow-700"
+                          : "bg-gray-100 text-gray-700";
                     return (
-                      <label key={source} className="flex items-center gap-1">
+                      <label key={source} className="flex items-center gap-2 rounded border border-gray-200 px-2 py-1">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -1058,14 +1073,24 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                             setSyncSources(prev =>
                               checked ? prev.filter(s => s !== source) : [...prev, source]
                             );
+                            setDirty(true);
                           }}
                         />
-                        {source}
+                        <span>{source}</span>
+                        <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${badge}`}>
+                          {status}
+                        </span>
                       </label>
                     );
                   })}
                 </div>
-                <DataSourceSyncButton dataSources={syncSources} />
+                <DataSourceSyncButton
+                  dataSources={syncSources}
+                  disabled={!dirty || syncSources.length === 0}
+                  onResult={ok => {
+                    if (ok) setDirty(false);
+                  }}
+                />
               </div>
 
               {/* Analyst Notes Section */}
