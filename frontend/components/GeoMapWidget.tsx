@@ -27,6 +27,7 @@ type Props = {
   geoType?: string;
   category?: string;
   resolution?: "state" | "county" | "zip";
+  geoPrefix?: string;
 };
 
 const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
@@ -38,7 +39,7 @@ const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
   ),
 });
 
-export function GeoMapWidget({ mode, geoType, category, resolution }: Props) {
+export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }: Props) {
   const [metrics, setMetrics] = useState<GeoMetric[]>([]);
   const [overlays, setOverlays] = useState<PublicOverlay[]>([]);
   const [loading, setLoading] = useState(false);
@@ -53,6 +54,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution }: Props) {
         if (geoType) params.append("geoType", geoType);
         if (category) params.append("category", category);
         if (resolution) params.append("resolution", resolution);
+        if (geoPrefix) params.append("geoPrefix", geoPrefix);
         const res = await fetch(`/api/geo/metrics?${params.toString()}`);
         if (!res.ok) {
           setError("Failed to load geo metrics");

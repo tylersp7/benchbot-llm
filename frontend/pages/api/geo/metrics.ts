@@ -23,7 +23,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "Invalid query", details: parsed.error.flatten() });
     }
 
-    const { geoType, category, geoPrefix, resolution } = parsed.data;
+  const { geoType, category, geoPrefix, resolution } = parsed.data;
     const [geoMetrics, overlays] = await Promise.all([
       fetchGeoMetrics(auth.orgId, resolution ?? geoType),
       category ? fetchPublicOverlays(category, geoPrefix) : Promise.resolve([]),
