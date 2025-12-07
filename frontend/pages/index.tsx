@@ -1164,7 +1164,7 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                 {lastSyncedAt && (
                   <p className="text-[11px] text-gray-500">Last synced: {lastSyncedAt}</p>
                 )}
-                {Object.keys(connectorStatuses).length > 0 && (
+                {Object.keys(connectorStatuses).length > 0 ? (
                   <div className="text-[11px] text-gray-600">
                     {Object.entries(connectorStatuses).map(([source, status]) => (
                       <span
@@ -1182,6 +1182,8 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                       </span>
                     ))}
                   </div>
+                ) : (
+                  <p className="text-[11px] text-gray-500">No connectors yet.</p>
                 )}
               </div>
 

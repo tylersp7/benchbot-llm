@@ -114,17 +114,19 @@ export function GeoMapWidget({ mode, geoType, category, resolution, geoPrefix }:
             <button
               type="button"
               onClick={() => setLegendOpen(prev => !prev)}
-              className="rounded border border-gray-200 px-2 py-1 hover:bg-gray-100"
+              className="flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1 hover:bg-gray-100"
             >
-              {legendOpen ? "Hide legend" : "Show legend"}
+              <span>🗺️</span>
+              <span>{legendOpen ? "Hide legend" : "Show legend"}</span>
             </button>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setFitKey(prev => prev + 1)}
-                className="rounded border border-gray-200 px-2 py-1 hover:bg-gray-100"
+                className="flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1 hover:bg-gray-100"
               >
-                Fit to data
+                <span>🔍</span>
+                <span>Fit to data</span>
               </button>
               <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-gray-600">
                 {resolution ?? geoType ?? "state"}
