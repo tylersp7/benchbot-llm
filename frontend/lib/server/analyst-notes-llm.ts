@@ -18,6 +18,8 @@ export type AnalystContext = {
     cpa?: number;
     ctr?: number;
     cvr?: number;
+    spendDeltaPct?: number;
+    conversionDeltaPct?: number;
   };
   latestForecast?: {
     metric: string;
@@ -117,15 +119,44 @@ async function fetchLatestMetrics(orgId: string): Promise<AnalystContext["metric
       spend: number;
       clicks: number;
       conversions: number;
+      impressions: number;
+      spend_prev: number;
+      clicks_prev: number;
+      conversions_prev: number;
+      impressions_prev: number;
     }>(
       `
+        WITH last_week AS (
+          SELECT
+            SUM(spend) AS spend,
+            SUM(clicks) AS clicks,
+            SUM(conversions) AS conversions,
+            SUM(impressions) AS impressions
+          FROM facts_daily
+          WHERE org_id = $1
+            AND day >= CURRENT_DATE - INTERVAL '7 days'
+        ),
+        prev_week AS (
+          SELECT
+            SUM(spend) AS spend,
+            SUM(clicks) AS clicks,
+            SUM(conversions) AS conversions,
+            SUM(impressions) AS impressions
+          FROM facts_daily
+          WHERE org_id = $1
+            AND day >= CURRENT_DATE - INTERVAL '14 days'
+            AND day < CURRENT_DATE - INTERVAL '7 days'
+        )
         SELECT
-          SUM(spend) AS spend,
-          SUM(clicks) AS clicks,
-          SUM(conversions) AS conversions
-        FROM facts_daily
-        WHERE org_id = $1
-          AND day >= CURRENT_DATE - INTERVAL '30 days'
+          lw.spend,
+          lw.clicks,
+          lw.conversions,
+          lw.impressions,
+          pw.spend AS spend_prev,
+          pw.clicks AS clicks_prev,
+          pw.conversions AS conversions_prev,
+          pw.impressions AS impressions_prev
+        FROM last_week lw CROSS JOIN prev_week pw
       `,
       [orgId]
     );
@@ -135,10 +166,23 @@ async function fetchLatestMetrics(orgId: string): Promise<AnalystContext["metric
     const spend = Number(row.spend ?? 0);
     const clicks = Number(row.clicks ?? 0);
     const conversions = Number(row.conversions ?? 0);
-    const ctr = clicks > 0 ? clicks / Math.max(1, clicks * 50) : undefined; // placeholder scaling
+    const impressions = Number(row.impressions ?? 0);
+    const spendPrev = Number(row.spend_prev ?? 0);
+    const conversionsPrev = Number(row.conversions_prev ?? 0);
+    const clicksPrev = Number(row.clicks_prev ?? 0);
+    const impressionsPrev = Number(row.impressions_prev ?? 0);
+
+    const ctr = impressions > 0 ? clicks / impressions : undefined;
     const cvr = clicks > 0 ? conversions / clicks : undefined;
     const cpa = conversions > 0 ? spend / conversions : undefined;
-    return { spend, conversions, ctr, cvr, cpa };
+
+    const delta = (cur: number, prev: number) =>
+      prev > 0 ? (cur - prev) / prev : cur > 0 ? 1 : 0;
+
+    const spendDeltaPct = delta(spend, spendPrev);
+    const conversionDeltaPct = delta(conversions, conversionsPrev);
+
+    return { spend, conversions, ctr, cvr, cpa, spendDeltaPct, conversionDeltaPct };
   });
 }
 
@@ -204,9 +248,16 @@ function buildUserPrompt(prompt: string, context: AnalystContext): string {
     );
   }
   if (context.metricsSummary) {
-    const { spend, conversions, cpa, ctr, cvr } = context.metricsSummary;
+    const { spend, conversions, cpa, ctr, cvr, spendDeltaPct, conversionDeltaPct } =
+      context.metricsSummary;
     if (spend) lines.push(`Spend (approx): $${spend.toFixed(0)}`);
+    if (spendDeltaPct !== undefined) {
+      lines.push(`Spend WoW: ${(spendDeltaPct * 100).toFixed(1)}%`);
+    }
     if (conversions) lines.push(`Conversions (approx): ${conversions.toFixed(0)}`);
+    if (conversionDeltaPct !== undefined) {
+      lines.push(`Conversions WoW: ${(conversionDeltaPct * 100).toFixed(1)}%`);
+    }
     if (cpa) lines.push(`CPA (approx): $${cpa.toFixed(2)}`);
     if (ctr) lines.push(`CTR (approx): ${(ctr * 100).toFixed(2)}%`);
     if (cvr) lines.push(`CVR (approx): ${(cvr * 100).toFixed(2)}%`);
