@@ -157,13 +157,13 @@ export function AnalystNotesPanel() {
         </div>
       )}
       {lastNote && (
-        <div className="mt-2 rounded border border-gray-200 bg-gray-50 p-2 text-xs text-gray-700">
-          <div className="flex justify-between text-[11px] text-gray-500">
-            <span>Latest note</span>
+        <details className="mt-2 rounded border border-gray-200 bg-gray-50 p-2 text-xs text-gray-700" open>
+          <summary className="flex justify-between cursor-pointer text-[11px] text-gray-600">
+            <span className="font-semibold text-gray-800">Latest note</span>
             <span>{new Date(lastNote.createdAt).toLocaleString()}</span>
-          </div>
-          <div className="mt-1 line-clamp-2">{lastNote.content}</div>
-        </div>
+          </summary>
+          <div className="mt-1 whitespace-pre-wrap">{lastNote.content}</div>
+        </details>
       )}
 
       <div className="mt-4 space-y-2">
