@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -22,6 +23,15 @@ type Props = {
   geoType?: string;
   category?: string;
 };
+
+const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-64 items-center justify-center rounded border border-gray-200 bg-gray-50 text-sm text-gray-500">
+      Loading map...
+    </div>
+  ),
+});
 
 export function GeoMapWidget({ mode, geoType, category }: Props) {
   const [metrics, setMetrics] = useState<GeoMetric[]>([]);
@@ -55,10 +65,13 @@ export function GeoMapWidget({ mode, geoType, category }: Props) {
     void fetchData();
   }, [geoType, category]);
 
-  const drilldownHint =
-    mode === "pro"
-      ? "Drill down: national → state → county → ZIP"
-      : "Essentials shows a single region view";
+  const drilldownHint = useMemo(
+    () =>
+      mode === "pro"
+        ? "Drill down: national → state → county → ZIP"
+        : "Essentials shows a single region view",
+    [mode]
+  );
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
@@ -80,20 +93,7 @@ export function GeoMapWidget({ mode, geoType, category }: Props) {
 
       {metrics.length > 0 && (
         <div className="space-y-2">
-          {metrics.slice(0, 8).map(item => (
-            <div
-              key={`${item.geoType}-${item.geoCode}-${item.metric}-${item.date}`}
-              className="rounded border border-gray-100 bg-gray-50 p-2 text-sm"
-            >
-              <div className="flex justify-between">
-                <span className="font-medium">
-                  {item.geoType.toUpperCase()} {item.geoCode}
-                </span>
-                <span className="text-gray-700">{item.metric}: {item.value.toFixed(1)}</span>
-              </div>
-              <div className="text-xs text-gray-600">As of {item.date}</div>
-            </div>
-          ))}
+          <LeafletMap metrics={metrics} overlays={overlays} mode={mode} />
         </div>
       )}
 
