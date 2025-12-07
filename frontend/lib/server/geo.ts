@@ -1,4 +1,5 @@
 import { withPgClient } from "@/lib/server/db";
+import { geoToLatLng } from "./geo-coordinates";
 
 export type GeoMetricRow = {
   geoType: string;
@@ -6,6 +7,8 @@ export type GeoMetricRow = {
   metric: string;
   value: number;
   date: string;
+  lat?: number;
+  lng?: number;
 };
 
 export type PublicOverlayRow = {
@@ -39,13 +42,18 @@ export async function fetchGeoMetrics(
       geoType ? [orgId, geoType, limit] : [orgId, limit]
     );
 
-    return result.rows.map(row => ({
-      geoType: row.geo_type,
-      geoCode: row.geo_code,
-      metric: row.metric,
-      value: Number(row.value),
-      date: row.date.toISOString().slice(0, 10),
-    }));
+    return result.rows.map(row => {
+      const { lat, lng } = geoToLatLng(row.geo_type, row.geo_code);
+      return {
+        geoType: row.geo_type,
+        geoCode: row.geo_code,
+        metric: row.metric,
+        value: Number(row.value),
+        date: row.date.toISOString().slice(0, 10),
+        lat,
+        lng,
+      };
+    });
   });
 }
 
