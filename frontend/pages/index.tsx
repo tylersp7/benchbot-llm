@@ -1139,9 +1139,10 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   disabled={!dirty || syncSources.length === 0}
                   onResult={ok => {
                     setDirty(!ok);
+                    const connectedCount = Object.values(connectorStatuses).filter(s => s === "connected").length;
                     setSyncMessage(
                       ok
-                        ? { text: "Dashboard regenerated with latest data sources.", kind: "success" }
+                        ? { text: `Dashboard regenerated. Connected: ${connectedCount}`, kind: "success" }
                         : { text: "Sync failed.", kind: "error" }
                     );
                     if (syncMessageTimer.current) {
