@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useUser, SignInButton, UserButton, useOrganization } from "@clerk/nextjs";
 import OrgRequiredModal from "../components/OrgRequiredModal";
 import OrgSwitcher from "../components/OrgSwitcher";
+import { AnalystNotesPanel } from "../components/AnalystNotesPanel";
 
 const AlertOnboardingModal = dynamic(
   () => import("../components/admin/AlertOnboardingModal"),
@@ -42,6 +43,7 @@ import ConfidenceInsights from "../components/ConfidenceInsights";
 import QualityFlags from "../components/QualityFlags";
 import JobActivity, { JobEntry } from "../components/JobActivity";
 import { useJobPoll } from "../hooks/useJobPoll";
+import { GeoMapWidget } from "../components/GeoMapWidget";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -981,6 +983,8 @@ export default function UnifiedHomepage() {
                 )}
               </div>
 
+              <GeoMapWidget mode="essentials" geoType="state" category="Census" />
+
               <div className="flex flex-wrap items-center gap-3">
                 <label className="text-sm text-gray-700">Top channels:</label>
                 <input
@@ -1022,6 +1026,7 @@ export default function UnifiedHomepage() {
                 <p className="text-xs text-gray-500">
                   These notes will be included in the report for additional context.
                 </p>
+                <AnalystNotesPanel />
               </div>
 
               {/* Forecasting Options Section */}
