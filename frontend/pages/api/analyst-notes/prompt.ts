@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { requireAuthOrg } from "@/lib/server/auth";
 import { saveAnalystNote, fetchLatestAnalystNotes } from "@/lib/server/analyst-notes";
+import { assembleAnalystContext, generateAnalystResponse } from "@/lib/server/analyst-notes-llm";
 
 const promptSchema = z.object({
   prompt: z.string().min(4),
@@ -26,8 +27,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const mode = parsed.data.mode ?? "pro";
-    // Placeholder content until LLM wiring is added
-    const content = `Analysis (${mode}): ${parsed.data.prompt}`;
+    const context = await assembleAnalystContext(auth.orgId);
+    const content = await generateAnalystResponse(parsed.data.prompt, context, mode);
     const noteId = await saveAnalystNote(auth.orgId, content, mode);
 
     return res.status(200).json({
