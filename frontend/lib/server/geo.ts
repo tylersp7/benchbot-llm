@@ -16,6 +16,8 @@ export type PublicOverlayRow = {
   category: string;
   value: number;
   date: string;
+  lat?: number;
+  lng?: number;
 };
 
 export async function fetchGeoMetrics(
@@ -81,11 +83,16 @@ export async function fetchPublicOverlays(
       geoPrefix ? [category, `${geoPrefix}%`, limit] : [category, limit]
     );
 
-    return result.rows.map(row => ({
-      geo: row.geo,
-      category: row.category,
-      value: Number(row.value),
-      date: row.date.toISOString().slice(0, 10),
-    }));
+    return result.rows.map(row => {
+      const { lat, lng } = geoToLatLng("state", row.geo);
+      return {
+        geo: row.geo,
+        category: row.category,
+        value: Number(row.value),
+        date: row.date.toISOString().slice(0, 10),
+        lat,
+        lng,
+      };
+    });
   });
 }
