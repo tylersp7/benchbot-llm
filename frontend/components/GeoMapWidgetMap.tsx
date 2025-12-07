@@ -97,6 +97,9 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
 
     const bounds: L.LatLngExpression[] = [];
 
+    const radiusScale =
+      resolution === "state" ? 12000 : resolution === "county" ? 7000 : resolution === "zip" ? 3000 : 8000;
+
     metrics.slice(0, 50).forEach(point => {
       const centroid = centroids[point.geoCode];
       const lat = point.lat ?? centroid?.lat ?? 37 + Math.random() * 5;
@@ -105,7 +108,7 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
         color: "#2563eb",
         fillColor: "#93c5fd",
         fillOpacity: 0.5,
-        radius: Math.max(point.value, 1) * 1000,
+        radius: Math.max(point.value, 1) * radiusScale,
       }).addTo(map);
       bounds.push([lat, lng]);
       circle.bindPopup(
@@ -129,10 +132,10 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
         const lat = overlay.lat ?? centroid?.lat ?? 36 + Math.random() * 4;
         const lng = overlay.lng ?? centroid?.lng ?? -94 + Math.random() * 4;
         const marker = L.circleMarker([lat, lng], {
-          radius: 5,
-          color: "#f97316",
+          radius: 6,
+          color: "#ea580c",
           fillColor: "#fdba74",
-          fillOpacity: 0.8,
+          fillOpacity: 0.85,
         }).addTo(map);
         bounds.push([lat, lng]);
         marker.bindPopup(
