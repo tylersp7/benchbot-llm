@@ -89,7 +89,7 @@ export function AnalystNotesPanel() {
         setError("Failed to generate analyst note");
         return;
       }
-      await fetchNotes();
+      await Promise.all([fetchNotes(), fetchContext()]);
       setPrompt("");
       setStatus("idle");
     } catch (_err) {

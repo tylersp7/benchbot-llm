@@ -597,29 +597,30 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
     setShowOrgModal(!organization);
   }, [organization, isLoaded]);
 
-  useEffect(() => {
+  const fetchConnectorStatus = useCallback(async () => {
     if (!isLoaded) return;
-    const fetchSources = async () => {
-      try {
-        const res = await fetch("/api/data-sources/status");
-        if (!res.ok) return;
-        const body = await res.json();
-        const connected = (body.dataSources ?? [])
-          .filter((item: { status: string }) => item.status === "connected" || item.status === "pending")
-          .map((item: { sourceType: string }) => item.sourceType);
-        setSyncSources(connected);
-        const statusMap: Record<string, string> = {};
-        (body.dataSources ?? []).forEach((item: { sourceType: string; status: string }) => {
-          statusMap[item.sourceType] = item.status;
-        });
-        setConnectorStatuses(statusMap);
-        setDirty(false);
-      } catch {
-        // ignore errors
-      }
-    };
-    void fetchSources();
+    try {
+      const res = await fetch("/api/data-sources/status");
+      if (!res.ok) return;
+      const body = await res.json();
+      const connected = (body.dataSources ?? [])
+        .filter((item: { status: string }) => item.status === "connected" || item.status === "pending")
+        .map((item: { sourceType: string }) => item.sourceType);
+      setSyncSources(connected);
+      const statusMap: Record<string, string> = {};
+      (body.dataSources ?? []).forEach((item: { sourceType: string; status: string }) => {
+        statusMap[item.sourceType] = item.status;
+      });
+      setConnectorStatuses(statusMap);
+      setDirty(false);
+    } catch {
+      // ignore errors
+    }
   }, [isLoaded]);
+
+  useEffect(() => {
+    void fetchConnectorStatus();
+  }, [fetchConnectorStatus]);
 
   useEffect(() => {
     if (activeJobId && jobPollingDone) {
@@ -1115,6 +1116,9 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   onResult={ok => {
                     setDirty(!ok);
                     setSyncMessage(ok ? "Dashboard regenerated with latest data sources." : "Sync failed.");
+                    if (ok) {
+                      void fetchConnectorStatus();
+                    }
                   }}
                 />
                 {syncMessage && (
