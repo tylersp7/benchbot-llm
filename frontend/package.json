@@ -67,7 +67,7 @@
     "@clerk/nextjs": "^6.33.4",
     "@fontsource/noto-sans": "^5.0.16",
     "@playwright/test": "^1.56.0",
-    "@sentry/nextjs": "^10.20.0",
+    "@sentry/nextjs": "^10.29.0",
     "@types/dompurify": "^3.0.5",
     "@types/formidable": "^3.4.5",
     "@types/papaparse": "^5.3.14",
@@ -96,7 +96,7 @@
     "recharts": "^2.8.0",
     "remark-gfm": "^4.0.0",
     "resend": "^6.3.0",
-    "swagger-ui-react": "^5.29.4",
+    "swagger-ui-react": "^5.30.3",
     "swr": "^2.3.6",
     "tailwindcss": "^3.4.0",
     "trackjs": "^3.10.4",
@@ -131,7 +131,7 @@
     "prettier-plugin-tailwindcss": "^0.6.14",
     "supertest": "^7.0.0",
     "ts-jest": "^29.4.1",
-    "tsx": "^4.19.1",
+    "tsx": "^4.19.3",
     "whatwg-fetch": "^3.6.20"
   },
   "overrides": {
@@ -144,7 +144,11 @@
     },
     "swagger-ui-react": {
       "dompurify": "^3.3.0"
-    }
+    },
+    "js-yaml": "^4.1.1",
+    "mdast-util-to-hast": "^13.2.1",
+    "glob": "^10.4.6",
+    "esbuild": "^0.27.1"
   },
   "engines": {
     "node": ">=18.0.0"
