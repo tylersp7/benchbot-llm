@@ -110,8 +110,8 @@ export function GeoMapWidget({ mode, geoType, category, resolution }: Props) {
                 <span className="inline-block h-3 w-3 rounded-full bg-orange-500"></span>
                 <span className="font-medium text-gray-800">Baseline</span>
               </span>
-              <span className="text-gray-500">
-                Resolution: {resolution ?? geoType ?? "state"}
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-gray-600">
+                {resolution ?? geoType ?? "state"}
               </span>
             </div>
           </div>

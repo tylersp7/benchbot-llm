@@ -105,7 +105,12 @@ export function AnalystNotesPanel() {
     <div className="rounded-lg border border-gray-200 bg-white p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-base font-semibold text-gray-900">Analyst Notes</h3>
-        {status === "loading" && <span className="text-xs text-gray-500">Generating...</span>}
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] uppercase text-gray-700">
+            {mode}
+          </span>
+          {status === "loading" && <span className="text-xs text-gray-500">Generating...</span>}
+        </div>
       </div>
 
       <form onSubmit={submitPrompt} className="space-y-2">

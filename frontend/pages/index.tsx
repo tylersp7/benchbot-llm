@@ -1145,13 +1145,15 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   }}
                 />
                 {syncMessage && (
-                  <p
-                    className={`text-xs ${
-                      syncMessage.kind === "success" ? "text-green-700" : "text-red-700"
+                  <div
+                    className={`rounded border px-2 py-1 text-xs ${
+                      syncMessage.kind === "success"
+                        ? "border-green-200 bg-green-50 text-green-700"
+                        : "border-red-200 bg-red-50 text-red-700"
                     }`}
                   >
                     {syncMessage.text}
-                  </p>
+                  </div>
                 )}
                 {lastSyncedAt && (
                   <p className="text-[11px] text-gray-500">Last synced: {lastSyncedAt}</p>
