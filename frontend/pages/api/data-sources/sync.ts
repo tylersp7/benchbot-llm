@@ -1,0 +1,66 @@
+import type { NextApiRequest, NextApiResponse } from "next";
+import { z } from "zod";
+import { requireAuthOrg } from "@/lib/server/auth";
+import {
+  getActiveDataSources,
+  loadLatestOnboardingAnswers,
+  saveDashboardConfig,
+  upsertDataSources,
+} from "@/lib/server/onboarding-config";
+import { buildDashboardConfig } from "@/lib/server/dashboard-generator";
+
+const syncSchema = z.object({
+  dataSources: z.array(z.string()).min(1),
+});
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  try {
+    const auth = await requireAuthOrg(req);
+    const parsed = syncSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+    }
+
+    const payload = parsed.data;
+    await upsertDataSources(auth.orgId, payload.dataSources.map(source => ({ sourceType: source })));
+
+    // Pull latest onboarding answers to preserve goals/industry/mode
+    const answers = await loadLatestOnboardingAnswers(auth.orgId);
+    if (!answers || !answers.goals || answers.goals.length === 0) {
+      return res
+        .status(400)
+        .json({ error: "Cannot regenerate dashboard: onboarding goals not found" });
+    }
+
+    const config = buildDashboardConfig({
+      industry: answers.industry,
+      geography: typeof answers.geography === "string" ? answers.geography : undefined,
+      goals: answers.goals,
+      experienceLevel: answers.experienceLevel,
+      dataSources: payload.dataSources,
+      mode:
+        answers.experienceLevel?.toLowerCase() === "beginner" ? "essentials" : answers.mode ?? "pro",
+    });
+
+    const dashboardConfigId = await saveDashboardConfig(auth.orgId, config);
+    const active = await getActiveDataSources(auth.orgId);
+
+    return res.status(200).json({
+      ok: true,
+      dashboardConfigId,
+      dataSources: active,
+      config,
+    });
+  } catch (error) {
+    console.error("[data-sources/sync] failed", error);
+    const status = (error as { status?: number }).status ?? 500;
+    const message = (error as Error).message ?? "Unexpected error";
+    return res.status(status).json({ error: message });
+  }
+}

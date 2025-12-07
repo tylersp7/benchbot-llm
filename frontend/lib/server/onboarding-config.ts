@@ -6,6 +6,7 @@ export type OnboardingAnswers = {
   geography?: Record<string, unknown> | string;
   goals: string[];
   experienceLevel?: string;
+  mode?: "essentials" | "pro" | "simplified";
 };
 
 export type DataSourceDescriptor = {
