@@ -100,6 +100,19 @@ export function GeoMapWidget({ mode, geoType, category, resolution }: Props) {
       {metrics.length > 0 && (
         <div className="space-y-2">
           <LeafletMap metrics={metrics} overlays={overlays} mode={mode} resolution={resolution} />
+          <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600">
+            <span className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 rounded-full bg-blue-500"></span>
+              Performance metric
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 rounded-full bg-orange-500"></span>
+              Public baseline
+            </span>
+            <span className="text-gray-500">
+              Resolution: {resolution ?? geoType ?? "state"}
+            </span>
+          </div>
         </div>
       )}
 
