@@ -115,21 +115,30 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
       );
     });
 
-    overlays.slice(0, 20).forEach(overlay => {
-      const centroid = centroids[overlay.geo];
-      const lat = overlay.lat ?? centroid?.lat ?? 36 + Math.random() * 4;
-      const lng = overlay.lng ?? centroid?.lng ?? -94 + Math.random() * 4;
-      const marker = L.circleMarker([lat, lng], {
-        radius: 5,
-        color: "#f97316",
-        fillColor: "#fdba74",
-        fillOpacity: 0.8,
-      }).addTo(map);
-      bounds.push([lat, lng]);
-      marker.bindPopup(
-        `<strong>${overlay.category}</strong><br/>${overlay.geo}: ${overlay.value.toFixed(1)}`
-      );
-    });
+    overlays
+      .filter(overlay => {
+        if (!resolution) return true;
+        if (resolution === "state") return (overlay.geo ?? "").length === 2;
+        if (resolution === "county") return /^\d{5}$/.test(overlay.geo ?? "");
+        if (resolution === "zip") return /^\d{5}$/.test(overlay.geo ?? "");
+        return true;
+      })
+      .slice(0, 20)
+      .forEach(overlay => {
+        const centroid = centroids[overlay.geo];
+        const lat = overlay.lat ?? centroid?.lat ?? 36 + Math.random() * 4;
+        const lng = overlay.lng ?? centroid?.lng ?? -94 + Math.random() * 4;
+        const marker = L.circleMarker([lat, lng], {
+          radius: 5,
+          color: "#f97316",
+          fillColor: "#fdba74",
+          fillOpacity: 0.8,
+        }).addTo(map);
+        bounds.push([lat, lng]);
+        marker.bindPopup(
+          `<strong>${overlay.category}</strong><br/>${overlay.geo}: ${overlay.value.toFixed(1)}`
+        );
+      });
 
     if (bounds.length > 0) {
       map.fitBounds(bounds as L.LatLngExpression[], { padding: [20, 20] });
