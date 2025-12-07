@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { regenerateDashboardConfig } from "@/lib/client/dashboard-regenerate";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -83,18 +84,12 @@ export function OnboardingForm() {
   const regenerate = useCallback(
     async (nextDataSources: string[]) => {
       if (goalsPayload.length === 0) return; // require goals per API contract
-      await fetch("/api/dashboard/regenerate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          dataSources: nextDataSources,
-          goals: goalsPayload,
-          mode: form.mode,
-          industry: form.industry || undefined,
-          geography: form.geography || undefined,
-        }),
-      }).catch(error => {
-        console.warn("[onboarding/regenerate] failed", error);
+      await regenerateDashboardConfig({
+        dataSources: nextDataSources,
+        goals: goalsPayload,
+        mode: form.mode,
+        industry: form.industry || undefined,
+        geography: form.geography || undefined,
       });
     },
     [form.geography, form.industry, form.mode, goalsPayload]

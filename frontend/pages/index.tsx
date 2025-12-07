@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import Head from "next/head";
-import Link from "next/link";
 import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useUser, SignInButton, UserButton, useOrganization } from "@clerk/nextjs";
 import OrgRequiredModal from "../components/OrgRequiredModal";
 import OrgSwitcher from "../components/OrgSwitcher";
@@ -10,6 +10,23 @@ import OrgSwitcher from "../components/OrgSwitcher";
 const AlertOnboardingModal = dynamic(
   () => import("../components/admin/AlertOnboardingModal"),
   { ssr: false }
+);
+
+const OnboardingCta = () => (
+  <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <p className="font-semibold">New to FunnelLift?</p>
+        <p>Run the onboarding to auto-generate your dashboard config.</p>
+      </div>
+      <Link
+        href="/onboarding"
+        className="rounded bg-blue-600 px-3 py-2 text-white shadow hover:bg-blue-700"
+      >
+        Start onboarding
+      </Link>
+    </div>
+  </div>
 );
 
 // Lazy load markdown renderer and components to reduce initial bundle size
@@ -867,6 +884,10 @@ export default function UnifiedHomepage() {
             </nav>
           </div>
         </header>
+
+        <div className="mx-auto max-w-4xl px-6">
+          <OnboardingCta />
+        </div>
 
         {/* Landing Section - Show when not signed in */}
         {!isSignedIn && isLoaded && currentSection === 'landing' && (
