@@ -143,7 +143,7 @@ export function AnalystNotesPanel() {
             disabled={status === "loading" || prompt.trim().length === 0}
             className="rounded bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
           >
-            Generate Note
+            {status === "loading" ? "Generating..." : "Generate Note"}
           </button>
         </div>
       </form>

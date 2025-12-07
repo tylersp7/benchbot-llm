@@ -1148,7 +1148,7 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                     }
                     syncMessageTimer.current = setTimeout(() => {
                       setSyncMessage(null);
-                    }, 3000);
+                    }, 2500);
                     if (ok) {
                       setLastSyncedAt(new Date().toLocaleString());
                       void fetchConnectorStatus();
