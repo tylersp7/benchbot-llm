@@ -26,6 +26,7 @@ type Props = {
   mode: Mode;
   geoType?: string;
   category?: string;
+  resolution?: "state" | "county" | "zip";
 };
 
 const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
@@ -37,7 +38,7 @@ const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
   ),
 });
 
-export function GeoMapWidget({ mode, geoType, category }: Props) {
+export function GeoMapWidget({ mode, geoType, category, resolution }: Props) {
   const [metrics, setMetrics] = useState<GeoMetric[]>([]);
   const [overlays, setOverlays] = useState<PublicOverlay[]>([]);
   const [loading, setLoading] = useState(false);
