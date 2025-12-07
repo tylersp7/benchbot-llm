@@ -9,6 +9,8 @@ type GeoMetric = {
   metric: string;
   value: number;
   date: string;
+  lat?: number;
+  lng?: number;
 };
 
 type PublicOverlay = {
@@ -16,6 +18,8 @@ type PublicOverlay = {
   category: string;
   value: number;
   date: string;
+  lat?: number;
+  lng?: number;
 };
 
 type Props = {

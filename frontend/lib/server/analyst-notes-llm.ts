@@ -65,10 +65,10 @@ export async function generateAnalystResponse(
 
   const systemPrompt =
     mode === "essentials"
-      ? "You are a friendly marketing analyst. Use plain language, no jargon, 2-3 sentences. Summarize the key change and give one action."
+      ? "You are a friendly marketing analyst. Use plain language, no jargon, max 3 sentences. Summarize the key change and give one action. Do not invent data. If unsure, say what to check."
       : mode === "simplified"
-        ? "You write concise, reassuring notes for small business owners. Max 3 sentences. Avoid statistics; give one clear action."
-        : "You are a detailed analyst for a marketing agency. Provide a concise paragraph with metric context and one recommended action.";
+        ? "You write concise, reassuring notes for small business owners. Max 3 sentences. Avoid statistics; give one clear action. Do not fabricate numbers."
+        : "You are a detailed analyst for a marketing agency. Provide a concise paragraph with metric context and one recommended action. Avoid fabrications; if data is missing, note the gap.";
 
   const userPrompt = buildUserPrompt(prompt, context);
 

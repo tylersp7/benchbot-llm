@@ -16,6 +16,8 @@ type PublicOverlay = {
   category: string;
   value: number;
   date: string;
+  lat?: number;
+  lng?: number;
 };
 
 type Props = {
@@ -39,15 +41,18 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode }: Props) {
       attribution: "© OpenStreetMap contributors",
     }).addTo(map);
 
+    const bounds: L.LatLngExpression[] = [];
+
     metrics.slice(0, 50).forEach(point => {
-      const lat = 37 + Math.random(); // Placeholder until we map geoCode → lat/lon
-      const lng = -96 + Math.random();
+      const lat = point.lat ?? 37 + Math.random() * 5;
+      const lng = point.lng ?? -96 + Math.random() * 5;
       const circle = L.circle([lat, lng], {
         color: "#2563eb",
         fillColor: "#93c5fd",
         fillOpacity: 0.5,
         radius: Math.max(point.value, 1) * 1000,
       }).addTo(map);
+      bounds.push([lat, lng]);
       circle.bindPopup(
         `<strong>${point.geoType.toUpperCase()} ${point.geoCode}</strong><br/>${point.metric}: ${point.value.toFixed(
           1
@@ -56,18 +61,23 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode }: Props) {
     });
 
     overlays.slice(0, 20).forEach(overlay => {
-      const lat = 36 + Math.random(); // Placeholder until real geo coords
-      const lng = -94 + Math.random();
+      const lat = overlay.lat ?? 36 + Math.random() * 4;
+      const lng = overlay.lng ?? -94 + Math.random() * 4;
       const marker = L.circleMarker([lat, lng], {
         radius: 5,
         color: "#f97316",
         fillColor: "#fdba74",
         fillOpacity: 0.8,
       }).addTo(map);
+      bounds.push([lat, lng]);
       marker.bindPopup(
         `<strong>${overlay.category}</strong><br/>${overlay.geo}: ${overlay.value.toFixed(1)}`
       );
     });
+
+    if (bounds.length > 0) {
+      map.fitBounds(bounds as L.LatLngExpression[], { padding: [20, 20] });
+    }
 
     if (mode !== "pro") {
       map.dragging.disable();
