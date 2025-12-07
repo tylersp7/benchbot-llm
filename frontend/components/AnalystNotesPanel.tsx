@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Toast } from "./Toast";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -151,15 +152,8 @@ export function AnalystNotesPanel() {
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       {contextError && <p className="mt-1 text-xs text-red-600">{contextError}</p>}
       {toast && (
-        <div
-          className={`mt-2 flex items-center gap-2 rounded border px-2 py-1 text-xs ${
-            toast.kind === "success"
-              ? "border-green-200 bg-green-50 text-green-700"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          <span>{toast.kind === "success" ? "✅" : "⚠️"}</span>
-          <span>{toast.text}</span>
+        <div className="mt-2">
+          <Toast text={toast.text} kind={toast.kind} />
         </div>
       )}
       {lastNote && (

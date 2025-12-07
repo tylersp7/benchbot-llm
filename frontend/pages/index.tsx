@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { Toast } from "../components/Toast";
 import Head from "next/head";
 import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
@@ -1156,15 +1157,8 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   }}
                 />
                 {syncMessage && (
-                  <div
-                    className={`flex items-center gap-2 rounded border px-2 py-1 text-xs shadow ${
-                      syncMessage.kind === "success"
-                        ? "border-green-200 bg-green-50 text-green-700"
-                        : "border-red-200 bg-red-50 text-red-700"
-                    }`}
-                  >
-                    <span>{syncMessage.kind === "success" ? "✅" : "⚠️"}</span>
-                    <span>{syncMessage.text}</span>
+                  <div className="mt-1">
+                    <Toast text={syncMessage.text} kind={syncMessage.kind} />
                   </div>
                 )}
                 {lastSyncedAt && (
