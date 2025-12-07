@@ -446,7 +446,9 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [mapResolution, setMapResolution] = useState<"state" | "county" | "zip">("state");
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [syncMessage, setSyncMessage] = useState<{ text: string; kind: "success" | "error" } | null>(
+    null
+  );
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
@@ -1116,7 +1118,11 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   disabled={!dirty || syncSources.length === 0}
                   onResult={ok => {
                     setDirty(!ok);
-                    setSyncMessage(ok ? "Dashboard regenerated with latest data sources." : "Sync failed.");
+                    setSyncMessage(
+                      ok
+                        ? { text: "Dashboard regenerated with latest data sources.", kind: "success" }
+                        : { text: "Sync failed.", kind: "error" }
+                    );
                     if (ok) {
                       setLastSyncedAt(new Date().toLocaleString());
                       void fetchConnectorStatus();
@@ -1124,7 +1130,13 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   }}
                 />
                 {syncMessage && (
-                  <p className="text-xs text-gray-600">{syncMessage}</p>
+                  <p
+                    className={`text-xs ${
+                      syncMessage.kind === "success" ? "text-green-700" : "text-red-700"
+                    }`}
+                  >
+                    {syncMessage.text}
+                  </p>
                 )}
                 {lastSyncedAt && (
                   <p className="text-[11px] text-gray-500">Last synced: {lastSyncedAt}</p>
