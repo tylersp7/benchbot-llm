@@ -99,7 +99,7 @@ export function GeoMapWidget({ mode, geoType, category, resolution }: Props) {
 
       {metrics.length > 0 && (
         <div className="space-y-2">
-          <LeafletMap metrics={metrics} overlays={overlays} mode={mode} />
+          <LeafletMap metrics={metrics} overlays={overlays} mode={mode} resolution={resolution} />
         </div>
       )}
 

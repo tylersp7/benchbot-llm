@@ -9,12 +9,35 @@ type AnalystNote = {
   mode: Mode;
 };
 
+type ContextSummary = {
+  metrics?: {
+    spend?: number;
+    conversions?: number;
+    cpa?: number;
+    ctr?: number;
+    cvr?: number;
+    spendDeltaPct?: number;
+    conversionDeltaPct?: number;
+  };
+  forecast?: {
+    metric: string;
+    horizonDays: number;
+    modelUsed: string;
+    nextDate: string;
+    nextValue: number;
+  };
+  dataSources?: string[];
+  industry?: string;
+  goals?: string[];
+};
+
 export function AnalystNotesPanel() {
   const [notes, setNotes] = useState<AnalystNote[]>([]);
   const [prompt, setPrompt] = useState("");
   const [mode, setMode] = useState<Mode>("pro");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [contextSummary, setContextSummary] = useState<ContextSummary | null>(null);
 
   const fetchNotes = async () => {
     const res = await fetch("/api/analyst-notes/prompt");
@@ -23,8 +46,20 @@ export function AnalystNotesPanel() {
     setNotes(body.notes ?? []);
   };
 
+  const fetchContext = async () => {
+    try {
+      const res = await fetch("/api/analyst-notes/context");
+      if (!res.ok) return;
+      const body = await res.json();
+      setContextSummary(body.summary ?? null);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     void fetchNotes();
+    void fetchContext();
   }, []);
 
   const submitPrompt = async (event: React.FormEvent) => {
@@ -90,6 +125,44 @@ export function AnalystNotesPanel() {
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
       <div className="mt-4 space-y-2">
+        {contextSummary && (
+          <div className="rounded border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 space-y-1">
+            <div className="font-semibold text-gray-800">Context snapshot</div>
+            {contextSummary.metrics && (
+              <div className="flex flex-wrap gap-3">
+                {contextSummary.metrics.spend !== undefined && (
+                  <span>Spend: ${contextSummary.metrics.spend.toFixed(0)}</span>
+                )}
+                {contextSummary.metrics.conversions !== undefined && (
+                  <span>Conversions: {contextSummary.metrics.conversions.toFixed(0)}</span>
+                )}
+                {contextSummary.metrics.cpa !== undefined && (
+                  <span>CPA: ${contextSummary.metrics.cpa.toFixed(2)}</span>
+                )}
+                {contextSummary.metrics.spendDeltaPct !== undefined && (
+                  <span>Spend WoW: {(contextSummary.metrics.spendDeltaPct * 100).toFixed(1)}%</span>
+                )}
+                {contextSummary.metrics.conversionDeltaPct !== undefined && (
+                  <span>Conv WoW: {(contextSummary.metrics.conversionDeltaPct * 100).toFixed(1)}%</span>
+                )}
+              </div>
+            )}
+            {contextSummary.forecast && (
+              <div>
+                Forecast: {contextSummary.forecast.metric} (horizon {contextSummary.forecast.horizonDays}d, model{" "}
+                {contextSummary.forecast.modelUsed}) → {contextSummary.forecast.nextDate}:{" "}
+                {contextSummary.forecast.nextValue.toFixed(1)}
+              </div>
+            )}
+            {contextSummary.dataSources && contextSummary.dataSources.length > 0 && (
+              <div>Sources: {contextSummary.dataSources.join(", ")}</div>
+            )}
+            {contextSummary.industry && <div>Industry: {contextSummary.industry}</div>}
+            {contextSummary.goals && contextSummary.goals.length > 0 && (
+              <div>Goals: {contextSummary.goals.join(", ")}</div>
+            )}
+          </div>
+        )}
         {notes.length === 0 && <p className="text-sm text-gray-600">No notes yet.</p>}
         {notes.map(note => (
           <div key={note.id} className="rounded border border-gray-100 bg-gray-50 p-2 text-sm">
