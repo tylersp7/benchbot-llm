@@ -451,6 +451,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   );
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const syncMessageTimer = useRef<NodeJS.Timeout | null>(null);
+  const [geoPrefix, setGeoPrefix] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
@@ -1049,8 +1050,18 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   mode="essentials"
                   geoType={mapResolution}
                   resolution={mapResolution}
+                  geoPrefix={geoPrefix || undefined}
                   category="Census"
                 />
+                <div className="flex items-center gap-2">
+                  <label className="text-xs text-gray-600">Geo prefix (optional, e.g., state FIPS or ZIP start):</label>
+                  <input
+                    value={geoPrefix}
+                    onChange={e => setGeoPrefix(e.target.value)}
+                    className="w-28 rounded border border-gray-300 p-1 text-xs"
+                    placeholder="e.g. 06"
+                  />
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
