@@ -61,6 +61,9 @@ export function AnalystNotesPanel() {
       }
       const body = await res.json();
       setContextSummary(body.summary ?? null);
+      if (body.summary?.metrics || body.summary?.forecast) {
+        setShowContext(true);
+      }
     } catch {
       setContextError("Failed to load context");
     } finally {
