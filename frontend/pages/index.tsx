@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import Head from "next/head";
 import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
@@ -450,6 +450,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
     null
   );
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const syncMessageTimer = useRef<NodeJS.Timeout | null>(null);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
@@ -624,6 +625,14 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
   useEffect(() => {
     void fetchConnectorStatus();
   }, [fetchConnectorStatus]);
+
+  useEffect(() => {
+    return () => {
+      if (syncMessageTimer.current) {
+        clearTimeout(syncMessageTimer.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (activeJobId && jobPollingDone) {
@@ -1123,6 +1132,12 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                         ? { text: "Dashboard regenerated with latest data sources.", kind: "success" }
                         : { text: "Sync failed.", kind: "error" }
                     );
+                    if (syncMessageTimer.current) {
+                      clearTimeout(syncMessageTimer.current);
+                    }
+                    syncMessageTimer.current = setTimeout(() => {
+                      setSyncMessage(null);
+                    }, 3000);
                     if (ok) {
                       setLastSyncedAt(new Date().toLocaleString());
                       void fetchConnectorStatus();
