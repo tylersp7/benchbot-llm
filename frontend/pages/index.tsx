@@ -440,8 +440,9 @@ export default function UnifiedHomepage() {
   // Upload functionality state (from upload.tsx)
   const [file, setFile] = useState<File | null>(null);
   const [topChannels, setTopChannels] = useState<number>(3);
-  const [rankBy, setRankBy] = useState<string>("spend");
+const [rankBy, setRankBy] = useState<string>("spend");
   const [analystNotes, setAnalystNotes] = useState<string>("");
+  const [syncSources, setSyncSources] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
@@ -1013,9 +1014,34 @@ export default function UnifiedHomepage() {
                 </select>
               </div>
 
-              <div className="flex items-center gap-3">
-                <p className="text-sm text-gray-700">Data sources</p>
-                <DataSourceSyncButton dataSources={["google_ads", "google_analytics"]} />
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-gray-700">Data sources</p>
+                <div className="flex flex-wrap items-center gap-3 text-sm text-gray-800">
+                  {[
+                    "google_ads",
+                    "google_analytics",
+                    "meta_ads",
+                    "tiktok_ads",
+                    "csv",
+                  ].map(source => {
+                    const checked = syncSources.includes(source);
+                    return (
+                      <label key={source} className="flex items-center gap-1">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            setSyncSources(prev =>
+                              checked ? prev.filter(s => s !== source) : [...prev, source]
+                            );
+                          }}
+                        />
+                        {source}
+                      </label>
+                    );
+                  })}
+                </div>
+                <DataSourceSyncButton dataSources={syncSources} />
               </div>
 
               {/* Analyst Notes Section */}
