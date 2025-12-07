@@ -445,6 +445,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [syncSources, setSyncSources] = useState<string[]>([]);
   const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
+  const [mapResolution, setMapResolution] = useState<"state" | "county" | "zip">("state");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
@@ -1017,7 +1018,26 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                 )}
               </div>
 
-              <GeoMapWidget mode="essentials" geoType="state" category="Census" />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-gray-700">Geo performance</p>
+                  <select
+                    value={mapResolution}
+                    onChange={e => setMapResolution(e.target.value as "state" | "county" | "zip")}
+                    className="rounded border border-gray-300 p-2 text-sm"
+                  >
+                    <option value="state">State</option>
+                    <option value="county">County</option>
+                    <option value="zip">ZIP</option>
+                  </select>
+                </div>
+                <GeoMapWidget
+                  mode="essentials"
+                  geoType={mapResolution}
+                  resolution={mapResolution}
+                  category="Census"
+                />
+              </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <label className="text-sm text-gray-700">Top channels:</label>
