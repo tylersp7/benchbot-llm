@@ -19,6 +19,7 @@ jest.mock("../../../components/Toast", () => ({
 }));
 
 jest.mock("../../../components/GeoMapWidget", () => ({ GeoMapWidget: () => null }));
+jest.mock("../../../components/DataSourceSyncButton", () => ({ DataSourceSyncButton: () => null }));
 
 (useUser as jest.Mock).mockReturnValue({ isSignedIn: true, user: { id: "u1" }, isLoaded: true });
 (useOrganization as jest.Mock).mockReturnValue({ organization: { id: "org_1" } });
@@ -33,5 +34,21 @@ describe("UnifiedHomepage connector toast", () => {
     render(<UnifiedHomepage />);
 
     expect(screen.getByTestId("toast")).toHaveTextContent("google_ads connected successfully");
+  });
+
+  it("shows connector badge from status API", async () => {
+    (useRouter as jest.Mock).mockReturnValue({
+      isReady: true,
+      query: {},
+    });
+    const fetchMock = jest.spyOn(global, "fetch" as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({ dataSources: [{ sourceType: "meta_ads", status: "connected" }] }),
+    } as any);
+
+    render(<UnifiedHomepage />);
+
+    expect(await screen.findByText(/meta_ads · connected/)).toBeInTheDocument();
+    fetchMock.mockRestore();
   });
 });
