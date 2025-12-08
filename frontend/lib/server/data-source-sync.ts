@@ -8,6 +8,7 @@ import {
 } from "./provider-fetchers";
 import { saveFactsDaily, type UnifiedFact } from "./etl";
 import { markDataSourceError, setDataSourceCredentials } from "./onboarding-config";
+import { refreshGoogleToken } from "./token-refresh";
 
 type SyncResult = { source: string; inserted: number; error?: string };
 
@@ -31,9 +32,17 @@ export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
     if (!fetcher) continue;
 
     try {
-      const facts = await fetcher(orgId, metadata_json?.credentials ?? {});
+      let creds = metadata_json?.credentials ?? {};
+      if (source_type === "google_ads" || source_type === "ga4") {
+        const expiresAt = creds?.expires_at as string | undefined;
+        if (expiresAt && new Date(expiresAt).getTime() < Date.now()) {
+          creds = await refreshGoogleToken(orgId, source_type, creds);
+        }
+      }
+
+      const facts = await fetcher(orgId, creds);
       const inserted = await saveFactsDaily(facts);
-      await setDataSourceCredentials(orgId, source_type, metadata_json ?? {}, "connected");
+      await setDataSourceCredentials(orgId, source_type, { ...(metadata_json ?? {}), credentials: creds }, "connected");
       results.push({ source: source_type, inserted });
     } catch (error) {
       const msg = (error as Error).message;
