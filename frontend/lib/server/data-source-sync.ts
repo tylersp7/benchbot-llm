@@ -6,7 +6,7 @@ import {
   fetchLinkedInAdsData,
   fetchTikTokAdsData,
 } from "./provider-fetchers";
-import { persistFactsDaily, type UnifiedFact } from "./etl";
+import { saveFactsDaily, type UnifiedFact } from "./etl";
 import { markDataSourceError, setDataSourceCredentials } from "./onboarding-config";
 
 type SyncResult = { source: string; inserted: number; error?: string };
@@ -32,7 +32,7 @@ export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
 
     try {
       const facts = await fetcher(orgId, metadata_json?.credentials ?? {});
-      const inserted = await persistFactsDaily(await withPgClient(async client => client), facts);
+      const inserted = await saveFactsDaily(facts);
       await setDataSourceCredentials(orgId, source_type, metadata_json ?? {}, "connected");
       results.push({ source: source_type, inserted });
     } catch (error) {
