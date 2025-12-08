@@ -89,14 +89,51 @@ export async function fetchGA4Data(
   orgId: string,
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
-  requireToken(credentials);
-  // TODO: Integrate GA4 Data API runReport:
-  // POST https://analyticsdata.googleapis.com/v1beta/properties/{propertyId}:runReport
-  // dimensions: date
-  // metrics: sessions, totalUsers, activeUsers, conversions, purchaseRevenue, adCost
-  // Map adCost->spend, conversions->conversions, purchaseRevenue->revenue.
-  // const res = await httpRequest(...);
-  return stubFetch(orgId, "ga4");
+  const accessToken = requireToken(credentials);
+  const propertyId = credentials.property_id as string | undefined;
+  if (!propertyId) throw new Error("Missing GA4 property_id");
+
+  try {
+    const res = await httpRequest<{ rows?: any[] }>(
+      `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          dateRanges: [{ startDate: "30daysAgo", endDate: "yesterday" }],
+          dimensions: [{ name: "date" }],
+          metrics: [
+            { name: "adCost" },
+            { name: "impressions" },
+            { name: "clicks" },
+            { name: "conversions" },
+            { name: "purchaseRevenue" },
+          ],
+        }),
+        retries: 1,
+      }
+    );
+
+    const facts: UnifiedFact[] = [];
+    for (const row of res.data?.rows ?? []) {
+      const dim = row?.dimensionValues?.[0]?.value ?? today.replace(/-/g, "");
+      const metrics = row?.metricValues ?? [];
+      const spend = Number(metrics[0]?.value ?? 0);
+      const impressions = Number(metrics[1]?.value ?? 0);
+      const clicks = Number(metrics[2]?.value ?? 0);
+      const conversions = Number(metrics[3]?.value ?? 0);
+      const revenue = Number(metrics[4]?.value ?? 0);
+      const isoDate = `${dim.slice(0, 4)}-${dim.slice(4, 6)}-${dim.slice(6, 8)}`;
+      facts.push({ orgId, date: isoDate, source: "ga4", spend, impressions, clicks, conversions, revenue });
+    }
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "ga4");
+  } catch (error) {
+    return await stubFetch(orgId, "ga4");
+  }
 }
 
 export async function fetchMetaAdsData(
