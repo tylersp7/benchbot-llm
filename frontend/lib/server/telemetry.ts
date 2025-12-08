@@ -83,6 +83,11 @@ export interface AccuracyAlert {
 // Telemetry Service
 // ============================================================================
 
+export function logError(event: string, payload: Record<string, unknown>) {
+  // Simple console-based logger; hook into real telemetry later
+  console.error(`[telemetry] ${event}`, payload);
+}
+
 export class ForecastTelemetryService {
   /**
    * Get comprehensive forecast performance statistics for an org

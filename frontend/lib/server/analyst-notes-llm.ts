@@ -5,6 +5,7 @@ import { fetchGeoMetrics } from "./geo";
 import { runForecastV2 } from "./forecasting-v2";
 import { getActiveDataSources, loadLatestOnboardingAnswers } from "./onboarding-config";
 import { withPgClient } from "./db";
+import { logError } from "./telemetry";
 
 export type AnalystContext = {
   onboarding: Awaited<ReturnType<typeof loadLatestOnboardingAnswers>> | null;
@@ -72,6 +73,20 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
   };
 }
 
+const contextCache = new Map<string, { value: AnalystContext; expiresAt: number }>();
+const CONTEXT_TTL_MS = Number(process.env.ANALYST_CONTEXT_TTL_MS ?? 60_000);
+
+function cacheGet(orgId: string): AnalystContext | null {
+  const hit = contextCache.get(orgId);
+  if (hit && hit.expiresAt > Date.now()) return hit.value;
+  if (hit) contextCache.delete(orgId);
+  return null;
+}
+
+function cacheSet(orgId: string, value: AnalystContext) {
+  contextCache.set(orgId, { value, expiresAt: Date.now() + CONTEXT_TTL_MS });
+}
+
 export async function generateAnalystResponse(
   prompt: string,
   context: AnalystContext,
@@ -108,7 +123,11 @@ export async function generateAnalystResponse(
     });
 
     return completion.choices[0]?.message?.content ?? buildFallbackResponse(prompt, context, mode);
-  } catch {
+  } catch (error) {
+    logError("analyst_notes.generate_failed", {
+      orgId: (context.onboarding as any)?.orgId,
+      message: (error as Error).message,
+    });
     return buildFallbackResponse(prompt, context, mode);
   }
 }
@@ -118,7 +137,10 @@ export async function generateAndPersistAnalystNote(
   prompt: string,
   mode: "essentials" | "pro" | "simplified"
 ): Promise<AnalystNote> {
-  const context = await assembleAnalystContext(orgId);
+  const cached = cacheGet(orgId);
+  const context = cached ?? (await assembleAnalystContext(orgId));
+  if (!cached) cacheSet(orgId, context);
+
   const content = await generateAnalystResponse(prompt, context, mode);
   const id = await saveAnalystNote(orgId, {
     content,
