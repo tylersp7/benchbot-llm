@@ -160,13 +160,16 @@ export function GeoMapWidget({
               <div className="flex items-center gap-3 rounded-full border border-gray-200 bg-white px-4 py-2 shadow-md">
                 <span className="flex items-center gap-1">
                   <span className="inline-block h-3 w-3 rounded-full bg-blue-500"></span>
-                  <span className="font-semibold text-gray-800">Performance</span>
+                  <span className="font-semibold text-gray-800">{metric} (performance)</span>
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="inline-block h-3 w-3 rounded-full bg-orange-500"></span>
-                  <span className="font-semibold text-gray-800">Baseline</span>
+                  <span className="font-semibold text-gray-800">Public baseline</span>
                 </span>
               </div>
+              {overlays.length === 0 && (
+                <span className="rounded-full bg-gray-100 px-3 py-1 text-gray-700">No baseline data</span>
+              )}
             </div>
           )}
         </div>

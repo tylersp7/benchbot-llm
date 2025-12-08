@@ -124,7 +124,7 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution, f
       circle.bindPopup(
         `<strong>${point.geoType.toUpperCase()} ${point.geoCode}</strong><br/>${point.metric}: ${point.value.toFixed(
           1
-        )}<br/>${point.date}`
+        )}<br/><em>${point.date}</em>`
       );
       circle.bindTooltip(
         `${point.geoType.toUpperCase()} ${point.geoCode}: ${point.metric} ${point.value.toFixed(1)}`,
