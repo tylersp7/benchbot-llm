@@ -38,6 +38,9 @@ import { guardReportDTO } from "../../lib/validation";
 import { emitTelemetry, emitMetricSuppressed } from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 import { fetchIntervalTuning } from "@/lib/server/forecast-interval-tuning";
+import { syncDataSources } from "@/lib/server/data-source-sync";
+import { loadLatestOnboardingAnswers } from "@/lib/server/onboarding-config";
+import { getIndustryBaselines } from "@/lib/server/industry-baselines";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
 import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
@@ -1821,6 +1824,13 @@ export default async function handler(
   const { userId, orgId } = authContext;
   logger.setContext("userId", userId);
   logger.setContext("orgId", orgId);
+
+  // Best-effort pre-sync to refresh data
+  try {
+    await syncDataSources(orgId);
+  } catch (error) {
+    logger.warn("Pre-sync failed", { context: { error: (error as Error).message } });
+  }
   logger.setContext("role", authContext.role ?? "unknown");
   logger.info("Authenticated request");
 
@@ -2476,15 +2486,17 @@ export default async function handler(
       externalEvents
     );
 
-    const baselineMap: Record<string, number> = {
-      ctr: 0.03,
-      cvr: 0.04,
-      roi: 0.2,
-      cpa: 50,
-    };
+    const onboarding = await loadLatestOnboardingAnswers(orgId);
+    const baselines = onboarding?.industry
+      ? await getIndustryBaselines(onboarding.industry, (onboarding.geography as any)?.label)
+      : [];
+    const baselineMap: Record<string, number> = {};
+    baselines.forEach(b => {
+      baselineMap[b.metric.toLowerCase()] = b.value;
+    });
     const highLevelWithBaselines = highLevel.map(metric => {
       const key = metric.label?.toLowerCase() ?? "";
-      return baselineMap[key]
+      return baselineMap[key] != null
         ? { ...metric, baseline: baselineMap[key] }
         : metric;
     });
