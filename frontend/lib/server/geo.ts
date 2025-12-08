@@ -21,6 +21,27 @@ export type PublicOverlayRow = {
   lng?: number;
 };
 
+type CacheKey = string;
+
+const cache = new Map<
+  CacheKey,
+  { value: GeoMetricRow[] | PublicOverlayRow[]; expiresAt: number }
+>();
+
+const now = () => Date.now();
+const DEFAULT_TTL_MS = 5 * 60 * 1000;
+
+const getCached = <T>(key: string): T | null => {
+  const hit = cache.get(key);
+  if (hit && hit.expiresAt > now()) return hit.value as T;
+  if (hit) cache.delete(key);
+  return null;
+};
+
+const setCached = (key: string, value: GeoMetricRow[] | PublicOverlayRow[], ttlMs = DEFAULT_TTL_MS) => {
+  cache.set(key, { value, expiresAt: now() + ttlMs });
+};
+
 export async function fetchGeoMetrics(
   orgId: string,
   geoType?: string,
@@ -28,6 +49,10 @@ export async function fetchGeoMetrics(
   metric?: string,
   geoPrefix?: string
 ): Promise<GeoMetricRow[]> {
+  const cacheKey = `geo:${orgId}:${geoType ?? "any"}:${metric ?? "any"}:${geoPrefix ?? "any"}:${limit}`;
+  const cached = getCached<GeoMetricRow[]>(cacheKey);
+  if (cached) return cached;
+
   return withPgClient(async client => {
     const conditions: string[] = ["org_id = $1"];
     const params: Array<string | number> = [orgId];
@@ -66,7 +91,7 @@ export async function fetchGeoMetrics(
       params
     );
 
-    return result.rows.map(row => {
+    const mapped = result.rows.map(row => {
       const { lat, lng } = geoToLatLng(row.geo_type, row.geo_code);
       return {
         geoType: row.geo_type,
@@ -78,6 +103,8 @@ export async function fetchGeoMetrics(
         lng,
       };
     });
+    setCached(cacheKey, mapped);
+    return mapped;
   });
 }
 
@@ -86,6 +113,10 @@ export async function fetchPublicOverlays(
   geoPrefix?: string,
   limit = 200
 ): Promise<PublicOverlayRow[]> {
+  const cacheKey = `overlay:${category}:${geoPrefix ?? "any"}:${limit}`;
+  const cached = getCached<PublicOverlayRow[]>(cacheKey);
+  if (cached) return cached;
+
   return withPgClient(async client => {
     const result = await client.query<{
       geo: string;
@@ -106,7 +137,7 @@ export async function fetchPublicOverlays(
       geoPrefix ? [category, `${geoPrefix}%`, limit] : [category, limit]
     );
 
-    return result.rows.map(row => {
+    const mapped = result.rows.map(row => {
       const { lat, lng } = geoToLatLng("state", row.geo);
       return {
         geo: row.geo,
@@ -118,5 +149,7 @@ export async function fetchPublicOverlays(
         lng,
       };
     });
+    setCached(cacheKey, mapped);
+    return mapped;
   });
 }
