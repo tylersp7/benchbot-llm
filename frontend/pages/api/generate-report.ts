@@ -1929,7 +1929,37 @@ export default async function handler(
         .json({ error: "Invalid CSV format", details: parseResult.errors });
     }
 
-    const data = parseResult.data;
+    let data = parseResult.data;
+
+    if (data.length === 0 && auth?.orgId) {
+      const dbRows = await withPgClient(async client => {
+        const result = await client.query<{
+          date: string;
+          spend: number;
+          impressions: number;
+          clicks: number;
+          conversions: number;
+          revenue: number;
+        }>(
+          `SELECT day as date, spend, impressions, clicks, conversions, revenue
+             FROM facts_daily
+            WHERE org_id = $1
+              AND day >= CURRENT_DATE - INTERVAL '30 days'
+            ORDER BY day ASC`,
+          [auth.orgId]
+        );
+        return result.rows;
+      });
+
+      data = dbRows.map(r => ({
+        Date: r.date,
+        Spend: r.spend,
+        Impressions: r.impressions,
+        Clicks: r.clicks,
+        Conversions: r.conversions,
+        Revenue: r.revenue,
+      })) as any[];
+    }
 
     // Enhanced week logic for period comparison
     const sortedData = data
