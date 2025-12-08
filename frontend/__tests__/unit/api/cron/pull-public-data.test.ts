@@ -47,6 +47,7 @@ describe("/api/cron/pull-public-data", () => {
       .mockResolvedValueOnce({ rows: [{ last_ts: null }] }) // freshness check
       .mockResolvedValueOnce({ rows: [{ id: 1 }] }) // ensureCategory for first point
       .mockResolvedValueOnce({}); // insert point
+    query.mockResolvedValueOnce({}); // fetch log insert
 
     const res = await invoke("force=1");
 

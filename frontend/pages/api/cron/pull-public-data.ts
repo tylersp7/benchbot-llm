@@ -185,7 +185,7 @@ export default async function handler(
     if (!force) {
       const recent = await withPgClient(async client => {
         const result = await client.query<{ last_ts: Date }>(
-          `SELECT MAX(created_at) as last_ts FROM public_data_points`
+          `SELECT MAX(fetched_at) as last_ts FROM public_data_fetch_log`
         );
         const last = result.rows[0]?.last_ts;
         if (!last) return false;
@@ -199,6 +199,15 @@ export default async function handler(
 
     const points = await fetcher();
     const inserted = await upsertPublicData(points);
+
+    await withPgClient(async client => {
+      await client.query(
+        `INSERT INTO public_data_fetch_log (category, status, metadata)
+         VALUES ($1, $2, $3)`,
+        ["bulk", "success", { inserted }]
+      );
+    });
+
     return res.status(200).json({ ok: true, inserted, skipped: false });
   } catch (error) {
     console.error("[cron/pull-public-data] failed", error);
