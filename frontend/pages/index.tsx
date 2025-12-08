@@ -451,6 +451,9 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [dataSourceStatus, setDataSourceStatus] = useState<{ sourceType: string; status: string }[]>(
     []
   );
+  const [syncLogs, setSyncLogs] = useState<
+    Array<{ org_provider_connection_id: string; event_type: string; details: any; timestamp: string }>
+  >([]);
   const [connectorToast, setConnectorToast] = useState<{ text: string; kind: "success" | "error" } | null>(
     null
   );
@@ -485,6 +488,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
         if (!res.ok) return;
         const json = await res.json();
         setDataSourceStatus(json.dataSources ?? []);
+        setSyncLogs(json.logs ?? []);
         const statuses: Record<string, string> = {};
         (json.dataSources ?? []).forEach((ds: { sourceType: string; status: string }) => {
           statuses[ds.sourceType] = ds.status;
@@ -1199,6 +1203,16 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   Connected: {Object.values(connectorStatuses).filter(s => s === "connected").length} | Pending:{" "}
                   {Object.values(connectorStatuses).filter(s => s === "pending").length}
                 </p>
+                {syncLogs.length > 0 && (
+                  <div className="mt-2 rounded border border-gray-200 bg-gray-50 p-2 text-[11px] text-gray-700 max-h-32 overflow-auto">
+                    {syncLogs.slice(0, 5).map(log => (
+                      <div key={log.timestamp + log.event_type} className="flex justify-between">
+                        <span>{log.event_type}</span>
+                        <span className="text-gray-500">{new Date(log.timestamp).toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2 text-[11px] text-gray-700 mt-1">
                   {dataSourceStatus.map(ds => (
                     <span
