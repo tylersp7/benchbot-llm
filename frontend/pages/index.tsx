@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Toast } from "../components/Toast";
 import Head from "next/head";
@@ -483,15 +484,15 @@ export default function UnifiedHomepage() {
   // Upload functionality state (from upload.tsx)
   const [file, setFile] = useState<File | null>(null);
   const [topChannels, setTopChannels] = useState<number>(3);
-const [rankBy, setRankBy] = useState<string>("spend");
-const [analystNotes, setAnalystNotes] = useState<string>("");
+  const [rankBy, setRankBy] = useState<string>("spend");
+  const [analystNotes, setAnalystNotes] = useState<string>("");
   const [syncSources, setSyncSources] = useState<string[]>([]);
   const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
   const [dataSourceStatus, setDataSourceStatus] = useState<{ sourceType: string; status: string }[]>(
     []
   );
   const [syncLogs, setSyncLogs] = useState<
-    Array<{ org_provider_connection_id: string; event_type: string; details: any; timestamp: string }>
+    Array<{ org_provider_connection_id: string; event_type: string; details: Record<string, unknown> | null; timestamp: string }>
   >([]);
   const [connectorToast, setConnectorToast] = useState<{ text: string; kind: "success" | "error" } | null>(
     null
@@ -515,7 +516,14 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
-  const [connectorSummaries, setConnectorSummaries] = useState<any[]>([]);
+  type ConnectorSummary = {
+    source: string;
+    lastEventAt?: string | null;
+    lastErrorMessage?: string | null;
+    retryHint?: string | null;
+    requiredFields?: string[];
+  };
+  const [connectorSummaries, setConnectorSummaries] = useState<ConnectorSummary[]>([]);
   const [jobActivity, setJobActivity] = useState<JobEntry[]>([]);
   const [jobError, setJobError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
@@ -536,7 +544,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
         });
         setConnectorStatuses(statuses);
         if (Array.isArray(json.summaries)) {
-          const anyError = json.summaries.find((s: any) => s.lastErrorAt);
+          const anyError = json.summaries.find((s: ConnectorSummary) => s.lastErrorAt);
           if (anyError) {
             setSyncMessage({
               text: `Some connectors need attention (e.g., ${anyError.source}).`,
@@ -544,7 +552,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
             });
           }
         }
-      } catch (_err) {
+      } catch {
         // ignore
       }
     };
@@ -569,30 +577,9 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
       return () => clearTimeout(timer);
     }
   }, [router.isReady, router.query.connector, router.query.status]);
-  useEffect(() => {
-    const fetchStatus = async () => {
-      try {
-        const res = await fetch("/api/data-sources/status");
-        if (!res.ok) return;
-        const json = await res.json();
-        setDataSourceStatus(json.dataSources ?? []);
-        setConnectorSummaries(json.summaries ?? []);
-        const statuses: Record<string, string> = {};
-        (json.dataSources ?? []).forEach((ds: { sourceType: string; status: string }) => {
-          statuses[ds.sourceType] = ds.status;
-        });
-        setConnectorStatuses(statuses);
-      } catch (_err) {
-        // ignore
-      }
-    };
-    fetchStatus();
-  }, []);
-
   // Forecasting options
-const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
+  const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
   const [industry, setIndustry] = useState<string>("b2b_saas");
-  const [syncSources, setSyncSources] = useState<string[]>([]);
 
   // UI State for progressive disclosure
   // Show landing page by default for unauthenticated users, upload for signed-in users
@@ -1546,14 +1533,14 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                         }
                       : null
                   }
-                  baselineDeltas={reportData?.high_level
-                    ?.filter(m => (m as any).baseline)
-                    ?.slice(0, 3)
-                    ?.map(m => ({
-                      metric: m.label ?? "Metric",
-                      value: m.current ?? 0,
-                      baseline: (m as any).baseline ?? 0,
-                    })) ?? []}
+                    baselineDeltas={reportData?.high_level
+                      ?.filter(m => m.baseline !== undefined && m.baseline !== null)
+                      ?.slice(0, 3)
+                      ?.map(m => ({
+                        metric: m.label ?? "Metric",
+                        value: m.current ?? 0,
+                        baseline: m.baseline ?? 0,
+                      })) ?? []}
                 />
               </div>
             )}

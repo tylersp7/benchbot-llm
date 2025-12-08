@@ -14,7 +14,7 @@ export async function httpRequest<T = unknown>(
     try {
       const res = await fetch(url, init);
       const text = await res.text();
-      let data: any;
+      let data: unknown;
       try {
         data = text ? JSON.parse(text) : null;
       } catch {

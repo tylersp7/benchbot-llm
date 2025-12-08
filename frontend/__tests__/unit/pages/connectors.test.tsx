@@ -1,3 +1,5 @@
+/** @jest-environment jsdom */
+import React from "react";
 import { render, screen } from "@testing-library/react";
 import ConnectorsPage from "../../../pages/connectors";
 
@@ -16,3 +18,4 @@ describe("Connectors page", () => {
     expect(screen.getByText(/TikTok Ads/i)).toBeInTheDocument();
   });
 });
+/** @jest-environment jsdom */

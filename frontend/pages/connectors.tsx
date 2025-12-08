@@ -1,6 +1,7 @@
+import React from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { PROVIDER_CATEGORIES, PROVIDERS } from "@/lib/server/providers-registry";
+import { PROVIDER_CATEGORIES, PROVIDERS } from "@/lib/providers-registry";
 
 type ButtonProps = { href: string; label: string; subtitle: string; disabled?: boolean; error?: string };
 

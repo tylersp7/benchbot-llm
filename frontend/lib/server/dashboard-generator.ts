@@ -34,7 +34,6 @@ const GOAL_KPI_MAP: Record<string, string[]> = {
 const DEFAULT_WIDGETS: string[] = ["w_revenue_trend", "w_top_channels"];
 
 const QUALITY_BLOCKERS = new Set(["no_data", "missing_date"]);
-const QUALITY_WARNINGS = new Set(["short_window", "missing_spend", "no_conversions"]);
 
 const pickIndustryWidgets = (industry?: string): string[] => {
   if (!industry) return [];

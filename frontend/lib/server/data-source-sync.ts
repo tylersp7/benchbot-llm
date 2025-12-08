@@ -36,7 +36,6 @@ import {
   refreshLinkedInToken,
   refreshTikTokToken,
 } from "./token-refresh";
-import { withPgClient } from "./db";
 
 type SyncResult = { source: string; inserted: number; error?: string };
 

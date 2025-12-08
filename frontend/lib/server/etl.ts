@@ -45,7 +45,7 @@ export const computeDataQualityIssues = (rows: UnifiedFact[]): DataQualityIssue[
   const issues: DataQualityIssue[] = [];
   const uniqueDays = new Set(rows.map(r => r.date));
   const missingDate = rows.some(r => !r.date);
-  const missingSpend = rows.some(r => r.spend == null);
+  const missingSpend = rows.some(r => r.spend === null || r.spend === undefined);
   const zeroConversions = rows.every(r => (r.conversions ?? 0) === 0);
 
   if (missingDate) {

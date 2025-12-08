@@ -63,7 +63,7 @@ export default function AlertSettingsCard() {
       } else {
         setError(data.error || "Failed to load settings");
       }
-    } catch (_err) {
+    } catch {
       setError("Failed to load settings");
     } finally {
       setLoading(false);
@@ -92,7 +92,7 @@ export default function AlertSettingsCard() {
       } else {
         setError(data.error || "Failed to save settings");
       }
-    } catch (_err) {
+    } catch {
       setError("Failed to save settings");
     } finally {
       setSaving(false);

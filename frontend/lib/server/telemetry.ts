@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 /**
  * BenchBot Forecast Telemetry Service
  *

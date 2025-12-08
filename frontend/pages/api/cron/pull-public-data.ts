@@ -37,7 +37,8 @@ const fetchFredCpi = async (): Promise<PublicPoint[]> => {
     const res = await withRetry(() => fetch(url));
     if (!res.ok) return [];
     const data = await res.json();
-    return (data.observations ?? []).map((obs: any) => ({
+    const observations = (data.observations ?? []) as Array<{ date?: string; value?: string }>;
+    return observations.map(obs => ({
       category: "fred_cpi",
       geo: "US",
       date: obs.date,
@@ -62,8 +63,8 @@ const fetchCensusIncome = async (): Promise<PublicPoint[]> => {
   try {
     const res = await withRetry(() => fetch(url));
     if (!res.ok) return [];
-    const data = await res.json();
-    const rows = (data as any[]).slice(1); // drop header
+    const data = (await res.json()) as unknown[][];
+    const rows = data.slice(1); // drop header
     return rows.map(row => ({
       category: "census_income",
       geo: row[2], // state FIPS
@@ -104,8 +105,14 @@ const fetchBlsEmployment = async (): Promise<PublicPoint[]> => {
     );
     if (!res.ok) return [];
     const data = await res.json();
-    const series = data.Results?.series?.[0]?.data ?? [];
-    return series.slice(0, 6).map((row: any) => ({
+    const series = (data.Results?.series?.[0]?.data ?? []) as Array<{
+      year?: string;
+      periodName?: string;
+      period?: string;
+      value?: string;
+      footnotes?: unknown;
+    }>;
+    return series.slice(0, 6).map(row => ({
       category: "bls_employment",
       geo: "US",
       date: `${row.year}-${row.periodName?.slice(0,3) ?? "Jan"}-01`,
@@ -127,7 +134,11 @@ const fetcher = async (): Promise<PublicPoint[]> => {
   return [...cpi, ...census, ...bls].filter(Boolean);
 };
 
-const ensureCategory = async (client: any, name: string, source: string) => {
+const ensureCategory = async (
+  client: { query: <T>(query: string, params?: unknown[]) => Promise<{ rows: T[] }> },
+  name: string,
+  source: string
+) => {
   const result = await client.query<{ id: number }>(
     `INSERT INTO public_data_categories (name, source)
        VALUES ($1, $2)

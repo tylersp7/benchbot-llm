@@ -115,7 +115,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Example FRED pull for CPI as macro baseline, if key provided
     if (process.env.FRED_API_KEY) {
       try {
-        const fred = await httpRequest<any>(
+        const fred = await httpRequest<{ observations?: Array<{ value?: string }> }>(
           `https://api.stlouisfed.org/fred/series/observations?series_id=CPIAUCSL&api_key=${process.env.FRED_API_KEY}&file_type=json&limit=1`
         );
         const obs = fred.data?.observations?.[0];
@@ -179,12 +179,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { responseType: "text" }
         );
         const payload = external.data;
-        let externalRows: any[] = [];
+        type ExternalBaselineRow = {
+          metric?: string;
+          Metric?: string;
+          industry?: string;
+          Industry?: string;
+          geo?: string;
+          country?: string;
+          Geo?: string;
+          value?: number | string;
+          Value?: number | string;
+          baseline?: number | string;
+          source?: string;
+        };
+
+        let externalRows: ExternalBaselineRow[] = [];
         if (typeof payload === "string") {
-          const parsed = Papa.parse(payload, { header: true });
-          externalRows = parsed.data as any[];
+          const parsed = Papa.parse<ExternalBaselineRow>(payload, { header: true });
+          externalRows = parsed.data;
         } else if (Array.isArray(payload)) {
-          externalRows = payload;
+          externalRows = payload as ExternalBaselineRow[];
         }
 
         externalRows.forEach(item => {
@@ -212,7 +226,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Optional: pull Census retail sales YoY as a macro signal (requires CENSUS_API_KEY)
     if (process.env.CENSUS_API_KEY) {
       try {
-        const census = await httpRequest<{ BEARER_TOKEN?: string; data?: any[] }>(
+        const census = await httpRequest<{ BEARER_TOKEN?: string; data?: Array<Array<string | number>> }>(
           `https://api.census.gov/data/timeseries/eits/mrtssales?get=cell_value,time,category_code&time=from+2023&seasonally_adj=yes&data_type_code=SM&key=${process.env.CENSUS_API_KEY}`
         );
         const rowsData = Array.isArray(census.data) ? census.data : [];

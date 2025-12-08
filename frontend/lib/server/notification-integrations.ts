@@ -45,7 +45,6 @@ export function formatSlackAlert(
   orgId: string,
   baseUrl: string = process.env.NEXT_PUBLIC_BASE_URL || "https://benchbot.ai"
 ): SlackBlockPayload {
-  const severityColor = alert.severity === "critical" ? "#dc2626" : "#f59e0b";
   const severityEmoji = alert.severity === "critical" ? "🚨" : "⚠️";
 
   return {
@@ -281,7 +280,7 @@ export async function dispatchAlertWebhooks(
 
   for (const webhook of webhooks) {
     try {
-      let payload: any;
+      let payload: ReturnType<typeof formatSlackAlert> | ReturnType<typeof formatZendutyAlert> | ReturnType<typeof formatGenericWebhook>;
 
       switch (webhook.type) {
         case "slack":

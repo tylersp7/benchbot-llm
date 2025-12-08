@@ -25,7 +25,7 @@ export function DataSourceSyncButton({ dataSources, disabled, onResult }: Props)
       setStatus("success");
       onResult?.(true);
       setTimeout(() => setStatus("idle"), 2000);
-    } catch (_err) {
+    } catch {
       setStatus("error");
       onResult?.(false);
     }

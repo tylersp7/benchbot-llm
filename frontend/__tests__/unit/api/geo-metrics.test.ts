@@ -1,16 +1,15 @@
 import { createMocks } from "node-mocks-http";
-import handler from "../../pages/api/geo/metrics";
+import handler from "@/pages/api/geo/metrics";
 
-jest.mock("../../lib/server/auth", () => ({
+jest.mock("@/lib/server/auth", () => ({
   requireAuthOrg: jest.fn(async () => ({ orgId: "org_1" })),
 }));
 
-jest.mock("../../lib/server/geo", () => ({
+jest.mock("@/lib/server/geo", () => ({
   fetchGeoMetrics: jest.fn(async () => [{ geoType: "state", geoCode: "06", metric: "spend", value: 100, date: "2025-01-01" }]),
   fetchPublicOverlays: jest.fn(async () => [{ geo: "06", category: "census_income", value: 75000, date: "2024-12-31" }]),
 }));
-
-const { fetchGeoMetrics, fetchPublicOverlays } = jest.requireMock("../../lib/server/geo");
+const { fetchGeoMetrics, fetchPublicOverlays } = jest.requireMock("@/lib/server/geo");
 
 const invoke = async (query: Record<string, string> = {}) => {
   const { req, res } = createMocks({ method: "GET", query });

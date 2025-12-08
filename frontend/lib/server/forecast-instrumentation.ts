@@ -17,6 +17,7 @@ import { createLogger } from "../logger";
 import type { TrendProjection } from "../forecasting";
 
 const logger = createLogger();
+export const forecastLogger = logger;
 
 // ============================================================================
 // Types

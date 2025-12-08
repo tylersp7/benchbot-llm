@@ -6,7 +6,7 @@ import { fetchGeoMetrics } from "./geo";
 import { runForecastV2 } from "./forecasting-v2";
 import { getActiveDataSources, loadLatestOnboardingAnswers } from "./onboarding-config";
 import { withPgClient } from "./db";
-import { logError, logInfo, logWarn } from "./telemetry";
+import { logInfo, logWarn } from "./telemetry";
 import { getIndustryBaselines } from "./industry-baselines";
 
 export type AnalystContext = {
@@ -44,7 +44,12 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
     fetchLatestForecast(orgId),
   ]);
   const baselines = onboarding?.industry
-    ? await getIndustryBaselines(onboarding.industry, (onboarding.geography as any)?.label)
+    ? await getIndustryBaselines(
+        onboarding.industry,
+        onboarding.geography && typeof onboarding.geography === "object"
+          ? (onboarding.geography as { label?: string }).label
+          : undefined
+      )
     : [];
 
   let forecastSample: AnalystContext["forecastSample"];
@@ -147,7 +152,7 @@ export async function generateAnalystResponse(
     return completion.choices[0]?.message?.content ?? buildFallbackResponse(safePrompt, context, mode);
   } catch (error) {
     logWarn("analyst_notes.generate_failed", {
-      orgId: (context.onboarding as any)?.orgId,
+      orgId: context.onboarding?.orgId ?? orgId,
       message: (error as Error).message,
     });
     return buildFallbackResponse(prompt, context, mode);
@@ -246,9 +251,6 @@ async function fetchLatestMetrics(orgId: string): Promise<AnalystContext["metric
     const impressions = Number(row.impressions ?? 0);
     const spendPrev = Number(row.spend_prev ?? 0);
     const conversionsPrev = Number(row.conversions_prev ?? 0);
-    const clicksPrev = Number(row.clicks_prev ?? 0);
-    const impressionsPrev = Number(row.impressions_prev ?? 0);
-
     const ctr = impressions > 0 ? clicks / impressions : undefined;
     const cvr = clicks > 0 ? conversions / clicks : undefined;
     const cpa = conversions > 0 ? spend / conversions : undefined;
@@ -301,8 +303,9 @@ function buildUserPrompt(prompt: string, context: AnalystContext): string {
   if (context.onboarding) {
     if (context.onboarding.industry) lines.push(`Industry: ${context.onboarding.industry}`);
     if (context.onboarding.goals?.length) lines.push(`Goals: ${context.onboarding.goals.join(", ")}`);
-    if (context.onboarding.experienceLevel)
+    if (context.onboarding.experienceLevel) {
       lines.push(`Experience: ${context.onboarding.experienceLevel}`);
+    }
   }
   if (context.dataSources.length) {
     lines.push(`Data sources: ${context.dataSources.join(", ")}`);

@@ -30,7 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const logRes = await client.query<{
         org_provider_connection_id: string;
         event_type: string;
-        details: any;
+        details: Record<string, unknown> | null;
         timestamp: Date;
       }>(
         `SELECT org_provider_connection_id, event_type, details, timestamp

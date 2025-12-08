@@ -68,7 +68,7 @@ export default function AlertOnboardingModal({
       } else {
         setError(data.error || "Failed to save settings");
       }
-    } catch (_err) {
+    } catch {
       setError("Failed to save settings");
     } finally {
       setSaving(false);

@@ -1,3 +1,4 @@
+import React from "react";
 import { useEffect, useState } from "react";
 import { Toast } from "./Toast";
 
@@ -101,7 +102,7 @@ export function AnalystNotesPanel() {
       setStatus("idle");
       setToast({ kind: "success", text: "Analyst note generated" });
       setTimeout(() => setToast(null), 2500);
-    } catch (_err) {
+    } catch {
       setStatus("error");
       setError("Failed to generate analyst note");
       setToast({ kind: "error", text: "Failed to generate note" });

@@ -26,7 +26,7 @@ const deriveMetrics = (report?: ClientReportV2 | null) => {
 };
 
 const trendIcon = (pct?: number | null) => {
-  if (pct == null) return null;
+  if (pct === null || pct === undefined) return null;
   if (pct > 0) return { icon: "↑", color: "text-green-600" };
   if (pct < 0) return { icon: "↓", color: "text-red-600" };
   return { icon: "→", color: "text-gray-500" };

@@ -9,6 +9,7 @@ import {
   logModelHistory,
   extractInstrumentationFromProjection,
   logForecastBatch,
+  forecastLogger,
 } from "../../../../lib/server/forecast-instrumentation";
 import type { TrendProjection } from "../../../../lib/forecasting";
 
@@ -77,8 +78,7 @@ describe("Forecast Instrumentation", () => {
 
     it("handles database errors gracefully", async () => {
       const { withPgClient } = require("../../../../lib/server/db");
-      const { createLogger } = require("../../../../lib/logger");
-      const mockLogger = createLogger();
+      const mockLogger = forecastLogger;
 
       withPgClient.mockImplementationOnce(() => {
         throw new Error("Database connection failed");

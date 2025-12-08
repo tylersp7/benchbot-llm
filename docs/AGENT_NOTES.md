@@ -6,6 +6,7 @@
 - `PROJECT_STATE.md` — Current capability matrix, performance metrics, known issues (pydantic settings, chart memory leak, PDF emoji gaps), and future roadmap.
 - `SESSION_SUMMARY.md` — Latest UX consolidation work (landing + upload), updated tests, and redirect safeguards.
 - `QUICK_REFERENCE.md`, `TROUBLESHOOTING.md` — Handy command lookups and fix-first checklists for common issues.
+- `docs/Funnellift_Data_Sources_Spec_FLA.md` — Provider sync/token refresh baseline, status API, and dashboard wiring.
 
 ## Operational Guides & Reports
 - `AUTOMATION_WORKFLOW.md` + `CI_CD_SETUP_GUIDE.md` — GitHub Actions topology (quality gates, full test matrix, production health checks) and secrets/branch protections.

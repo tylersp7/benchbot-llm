@@ -3,6 +3,10 @@ import "whatwg-fetch";
 import "./mocks/vendors";
 import { resetPrismaMock } from "./mocks/prisma";
 
+jest.mock("react-chartjs-2", () => ({
+  Bar: () => null,
+}));
+
 jest.mock("@clerk/nextjs/server", () => ({
   getAuth: jest.fn(() => ({
     userId: null,

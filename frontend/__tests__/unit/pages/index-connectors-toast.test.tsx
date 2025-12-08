@@ -1,3 +1,4 @@
+import React from "react";
 import { render, screen } from "@testing-library/react";
 import UnifiedHomepage from "../../../pages/index";
 import { useUser, useOrganization } from "@clerk/nextjs";
@@ -8,6 +9,7 @@ jest.mock("@clerk/nextjs", () => ({
   useOrganization: jest.fn(),
   SignInButton: () => null,
   UserButton: () => null,
+  OrganizationSwitcher: () => <div data-testid="org-switcher" />,
 }));
 
 jest.mock("next/router", () => ({
@@ -21,7 +23,11 @@ jest.mock("../../../components/Toast", () => ({
 jest.mock("../../../components/GeoMapWidget", () => ({ GeoMapWidget: () => null }));
 jest.mock("../../../components/DataSourceSyncButton", () => ({ DataSourceSyncButton: () => null }));
 
-(useUser as jest.Mock).mockReturnValue({ isSignedIn: true, user: { id: "u1" }, isLoaded: true });
+(useUser as jest.Mock).mockReturnValue({
+  isSignedIn: true,
+  isLoaded: true,
+  user: { id: "u1", firstName: "Test", emailAddresses: [{ emailAddress: "test@example.com" }] },
+});
 (useOrganization as jest.Mock).mockReturnValue({ organization: { id: "org_1" } });
 
 describe("UnifiedHomepage connector toast", () => {

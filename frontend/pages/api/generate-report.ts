@@ -638,7 +638,7 @@ function aggregateDailyTotals(rows: RawCSVRow[]): DailyAggregatedRow[] {
     entry.Clicks += toNumber(row.Clicks);
     entry.Leads += toNumber(row.Leads);
     entry.Conversions += toNumber(row.Conversions);
-    entry.Revenue += toNumber((row as any).Revenue);
+    entry.Revenue += toNumber((row as Record<string, unknown>).Revenue);
   });
 
   const aggregated = Array.from(dayMap.values()).sort(
@@ -1968,7 +1968,7 @@ export default async function handler(
         .json({ error: "Invalid CSV format", details: parseResult.errors });
     }
 
-    let data = parseResult.data;
+    let data = parseResult.data as Array<Record<string, unknown>>;
 
     if (data.length === 0 && auth?.orgId) {
       const dbRows = await withPgClient(async client => {
@@ -1997,7 +1997,7 @@ export default async function handler(
         Clicks: r.clicks,
         Conversions: r.conversions,
         Revenue: r.revenue,
-      })) as any[];
+      }));
     }
 
     // Enhanced week logic for period comparison
@@ -2516,8 +2516,12 @@ export default async function handler(
     );
 
     const onboarding = await loadLatestOnboardingAnswers(orgId);
+    const geoLabel =
+      onboarding?.geography && typeof onboarding.geography === "object"
+        ? (onboarding.geography as { label?: string }).label
+        : undefined;
     const primaryBaselines = onboarding?.industry
-      ? await getIndustryBaselines(onboarding.industry, (onboarding.geography as any)?.label)
+      ? await getIndustryBaselines(onboarding.industry, geoLabel)
       : [];
     const fallbackBaselines =
       primaryBaselines.length === 0 ? await getIndustryBaselines("aggregate", "US") : [];
@@ -2539,7 +2543,7 @@ export default async function handler(
     const highLevelWithBaselines = highLevel.map(metric => {
       const key = metric.label?.toLowerCase() ?? "";
       const metricKey = labelToMetric[key] ?? key;
-      return baselineMap[metricKey] != null
+      return baselineMap[metricKey] !== undefined
         ? { ...metric, baseline: baselineMap[metricKey] }
         : metric;
     });

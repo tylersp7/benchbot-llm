@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import { httpRequest } from "./http-client";
 import { setDataSourceCredentials, markDataSourceError } from "./onboarding-config";
 

@@ -17,6 +17,7 @@
  * - Session cookies updated automatically on org switch
  */
 
+import React from "react";
 import { OrganizationSwitcher } from "@clerk/nextjs";
 
 interface OrgSwitcherProps {

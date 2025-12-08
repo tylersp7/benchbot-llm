@@ -44,10 +44,13 @@ describe("/api/cron/pull-public-data", () => {
 
   it("forces run when force flag provided", async () => {
     query
-      .mockResolvedValueOnce({ rows: [{ last_ts: null }] }) // freshness check
-      .mockResolvedValueOnce({ rows: [{ id: 1 }] }) // ensureCategory for first point
-      .mockResolvedValueOnce({}); // insert point
-    query.mockResolvedValueOnce({}); // fetch log insert
+      .mockResolvedValueOnce({}) // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 1 }] }) // ensureCategory first point
+      .mockResolvedValueOnce({}) // insert point 1
+      .mockResolvedValueOnce({ rows: [{ id: 1 }] }) // ensureCategory second point
+      .mockResolvedValueOnce({}) // insert point 2
+      .mockResolvedValueOnce({}) // COMMIT
+      .mockResolvedValueOnce({}); // fetch log insert
 
     const res = await invoke("force=1");
 

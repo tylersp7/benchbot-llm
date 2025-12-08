@@ -1,5 +1,5 @@
+import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -76,7 +76,7 @@ export function GeoMapWidget({
         const data = await res.json();
         setMetrics(data.geoMetrics ?? []);
         setOverlays(data.overlays ?? []);
-      } catch (_err) {
+      } catch {
         setError("Failed to load geo metrics");
       } finally {
         setLoading(false);

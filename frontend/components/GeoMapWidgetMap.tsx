@@ -26,12 +26,11 @@ type Props = {
   overlays: PublicOverlay[];
   mode: Mode;
   resolution?: "state" | "county" | "zip";
-  fitKey?: number;
 };
 
 const MAP_ID = "geo-map-widget-map";
 
-export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution, fitKey }: Props) {
+export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }: Props) {
   const [centroids, setCentroids] = useState<Record<string, { lat: number; lng: number }>>({});
 
   useEffect(() => {
@@ -50,10 +49,10 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution, f
         const countyRes = await fetch(countyUrl);
         if (countyRes.ok) {
           const data = await countyRes.json();
-          (data.features ?? []).forEach((feat: any) => {
+          (data.features ?? []).forEach((feat: { properties?: Record<string, unknown>; id?: string; geometry?: unknown }) => {
             const code = feat?.properties?.GEOID ?? feat?.properties?.zip ?? feat?.id;
             if (!code) return;
-            const centroid = computeCentroid(feat.geometry);
+            const centroid = computeCentroid(feat.geometry as { coordinates?: unknown });
             if (centroid) {
               map[String(code)] = centroid;
             }
@@ -177,11 +176,13 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution, f
   return <div id={MAP_ID} className="h-64 w-full rounded border border-gray-200" />;
 }
 
-function computeCentroid(geometry: any): { lat: number; lng: number } | null {
+function computeCentroid(geometry: { coordinates?: unknown } | null | undefined): { lat: number; lng: number } | null {
   const coords = geometry?.coordinates;
   if (!coords) return null;
-  const flatten = (arr: any[]): number[][] =>
-    arr.length > 0 && typeof arr[0][0] === "number" ? (arr as number[][]) : arr.flatMap(flatten);
+  const flatten = (arr: unknown[]): number[][] =>
+    arr.length > 0 && Array.isArray(arr[0]) && typeof (arr[0] as unknown[])[0] === "number"
+      ? (arr as number[][])
+      : arr.flatMap(child => (Array.isArray(child) ? flatten(child) : []));
 
   const points = flatten(coords).filter(pt => Array.isArray(pt) && pt.length >= 2) as number[][];
   if (points.length === 0) return null;

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { UnifiedFact } from "./etl";
 import { httpRequest } from "./http-client";
 
@@ -81,7 +82,7 @@ export async function fetchGoogleAdsData(
     }
 
     return facts.length > 0 ? facts : await stubFetch(orgId, "google_ads");
-  } catch (error) {
+  } catch {
     // Fall back to stub to keep pipeline alive; mark error upstream in syncDataSources
     return await stubFetch(orgId, "google_ads");
   }
@@ -133,7 +134,7 @@ export async function fetchGA4Data(
     }
 
     return facts.length > 0 ? facts : await stubFetch(orgId, "ga4");
-  } catch (error) {
+  } catch {
     return await stubFetch(orgId, "ga4");
   }
 }
@@ -169,7 +170,7 @@ export async function fetchMetaAdsData(
       facts.push({ orgId, date, source: "meta_ads", spend, impressions, clicks, conversions, revenue });
     }
     return facts.length > 0 ? facts : await stubFetch(orgId, "meta_ads");
-  } catch (error) {
+  } catch {
     return await stubFetch(orgId, "meta_ads");
   }
 }
@@ -221,7 +222,7 @@ export async function fetchLinkedInAdsData(
       });
     }
     return facts.length > 0 ? facts : await stubFetch(orgId, "linkedin_ads");
-  } catch (error) {
+  } catch {
     return await stubFetch(orgId, "linkedin_ads");
   }
 }
@@ -266,7 +267,7 @@ export async function fetchTikTokAdsData(
       facts.push({ orgId, date, source: "tiktok_ads", spend, impressions, clicks, conversions, revenue });
     }
     return facts.length > 0 ? facts : await stubFetch(orgId, "tiktok_ads");
-  } catch (error) {
+  } catch {
     return await stubFetch(orgId, "tiktok_ads");
   }
 }
