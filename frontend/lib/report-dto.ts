@@ -130,6 +130,7 @@ export interface MetricEntry {
   current: number;
   previous: number;
   pct_change?: number | null;
+  baseline?: number | null;
   confidence?: NumericBand;
   trend_direction?: "up" | "down" | "flat";
   definition?: string;

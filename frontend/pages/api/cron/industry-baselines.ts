@@ -8,24 +8,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    // TODO: Replace with real industry baseline fetch (public datasets or anonymized aggregates)
+    // TODO: Replace with real fetch from BLS/Census/industry APIs.
     const rows = [
-      {
-        industry: "ecommerce",
-        geo: "US",
-        metric: "ctr",
-        value: 0.025,
-        source: "baseline_stub",
-      },
-      {
-        industry: "ecommerce",
-        geo: "US",
-        metric: "cvr",
-        value: 0.03,
-        source: "baseline_stub",
-      },
+      { industry: "ecommerce", geo: "US", metric: "ctr", value: 0.025, source: "public_stub" },
+      { industry: "ecommerce", geo: "US", metric: "cvr", value: 0.03, source: "public_stub" },
+      { industry: "services", geo: "US", metric: "ctr", value: 0.018, source: "public_stub" },
+      { industry: "services", geo: "US", metric: "cvr", value: 0.02, source: "public_stub" },
     ];
-
     const inserted = await upsertIndustryBaselines(rows);
     return res.status(200).json({ ok: true, inserted });
   } catch (error) {
