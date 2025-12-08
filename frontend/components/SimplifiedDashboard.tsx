@@ -1,4 +1,15 @@
 import type { ClientReportV2 } from "../lib/report-dto";
+import { Bar } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Tooltip as ChartTooltip,
+  Legend,
+} from "chart.js";
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, ChartTooltip, Legend);
 
 const formatNumber = (value?: number | null) =>
   typeof value === "number" && isFinite(value) ? value.toLocaleString(undefined, { maximumFractionDigits: 1 }) : "--";
@@ -104,13 +115,25 @@ export function SimplifiedDashboard({
       {channelCompare && channelCompare.length > 0 && (
         <div className="mt-4 rounded-lg border border-gray-100 bg-white p-3 text-sm text-gray-800 shadow-sm">
           <p className="font-semibold text-gray-900">Channel comparison</p>
-          <div className="mt-2 space-y-2">
-            {channelCompare.slice(0, 3).map(item => (
-              <div key={item.label} className="flex items-center justify-between">
-                <span className="text-gray-700">{item.label}</span>
-                <span className="text-gray-900 font-semibold">{formatNumber(item.value)}</span>
-              </div>
-            ))}
+          <div className="mt-2">
+            <Bar
+              data={{
+                labels: channelCompare.slice(0, 5).map(c => c.label),
+                datasets: [
+                  {
+                    label: "Value",
+                    data: channelCompare.slice(0, 5).map(c => c.value),
+                    backgroundColor: "rgba(59, 130, 246, 0.6)",
+                  },
+                ],
+              }}
+              options={{
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { ticks: { display: false } } },
+              }}
+              height={120}
+            />
           </div>
         </div>
       )}
