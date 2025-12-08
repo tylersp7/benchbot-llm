@@ -38,6 +38,7 @@ type Props = {
   channelCompare?: Array<{ label: string; value: number }>;
   benchmarkNote?: string | null;
   benchmarkBadge?: { label: string; status: "above" | "below" | "at" } | null;
+  baselineDelta?: { metric: string; value: number; baseline: number } | null;
   loading?: boolean;
 };
 
@@ -46,6 +47,7 @@ export function SimplifiedDashboard({
   forecastNote,
   benchmarkNote,
   benchmarkBadge,
+  baselineDelta,
   channelCompare,
   loading,
 }: Props) {
@@ -101,6 +103,13 @@ export function SimplifiedDashboard({
                 : "At industry"}
           </span>
           <span className="text-gray-600">{benchmarkBadge.label}</span>
+        </div>
+      )}
+
+      {baselineDelta && (
+        <div className="mt-2 rounded-lg border border-emerald-100 bg-emerald-50 p-2 text-xs text-emerald-900">
+          {baselineDelta.metric} vs industry: {baselineDelta.value.toFixed(2)} vs {baselineDelta.baseline.toFixed(2)} (
+          {baselineDelta.value >= baselineDelta.baseline ? "above" : "below"} baseline)
         </div>
       )}
 
