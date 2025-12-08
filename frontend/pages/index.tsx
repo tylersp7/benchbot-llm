@@ -1425,6 +1425,19 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                     reportData?.confidence_summary?.note ??
                     (dataSourceStatus.length ? "Benchmarks apply once more data is synced." : undefined)
                   }
+                  benchmarkBadge={
+                    reportData?.confidence_summary?.adjusted_score
+                      ? {
+                          label: "Confidence",
+                          status:
+                            (reportData.confidence_summary.adjusted_score ?? 0) > 65
+                              ? "above"
+                              : (reportData.confidence_summary.adjusted_score ?? 0) < 45
+                                ? "below"
+                                : "at",
+                        }
+                      : null
+                  }
                 />
               </div>
             )}

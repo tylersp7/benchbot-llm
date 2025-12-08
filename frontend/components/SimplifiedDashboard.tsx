@@ -17,10 +17,18 @@ type Props = {
   forecastNote?: string | null;
   channelCompare?: Array<{ label: string; value: number }>;
   benchmarkNote?: string | null;
+  benchmarkBadge?: { label: string; status: "above" | "below" | "at" } | null;
   loading?: boolean;
 };
 
-export function SimplifiedDashboard({ report, forecastNote, benchmarkNote, channelCompare, loading }: Props) {
+export function SimplifiedDashboard({
+  report,
+  forecastNote,
+  benchmarkNote,
+  benchmarkBadge,
+  channelCompare,
+  loading,
+}: Props) {
   const { spend, conversions, cpa, roi } = deriveMetrics(report);
 
   const cards = [
@@ -46,11 +54,34 @@ export function SimplifiedDashboard({ report, forecastNote, benchmarkNote, chann
             key={card.label}
             className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-sm text-gray-800"
           >
-            <p className="text-xs uppercase tracking-wide text-gray-500">{card.label}</p>
+            <p className="flex items-center justify-between text-xs uppercase tracking-wide text-gray-500">
+              <span>{card.label}</span>
+            </p>
             <p className="text-lg font-semibold text-gray-900">{card.value}</p>
           </div>
         ))}
       </div>
+
+      {benchmarkBadge && (
+        <div className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold">
+          <span
+            className={
+              benchmarkBadge.status === "above"
+                ? "text-green-700"
+                : benchmarkBadge.status === "below"
+                  ? "text-red-700"
+                  : "text-gray-700"
+            }
+          >
+            {benchmarkBadge.status === "above"
+              ? "Above industry"
+              : benchmarkBadge.status === "below"
+                ? "Below industry"
+                : "At industry"}
+          </span>
+          <span className="text-gray-600">{benchmarkBadge.label}</span>
+        </div>
+      )}
 
       <div className="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-3 text-sm text-gray-800">
         <p className="font-semibold text-gray-900">Trend & Forecast</p>
