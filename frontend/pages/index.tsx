@@ -1438,17 +1438,14 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                         }
                       : null
                   }
-                  baselineDelta={
-                    reportData?.high_level?.find(m => (m as any).baseline) &&
-                    reportData.high_level.find(m => (m.label ?? "").toLowerCase() === "ctr")
-                      ? {
-                          metric: "CTR",
-                          value: reportData.high_level.find(m => (m.label ?? "").toLowerCase() === "ctr")?.current ?? 0,
-                          baseline: (reportData.high_level.find(m => (m.label ?? "").toLowerCase() === "ctr") as any)
-                            ?.baseline ?? 0,
-                        }
-                      : null
-                  }
+                  baselineDeltas={reportData?.high_level
+                    ?.filter(m => (m as any).baseline)
+                    ?.slice(0, 3)
+                    ?.map(m => ({
+                      metric: m.label ?? "Metric",
+                      value: m.current ?? 0,
+                      baseline: (m as any).baseline ?? 0,
+                    })) ?? []}
                 />
               </div>
             )}
