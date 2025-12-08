@@ -47,6 +47,7 @@ import JobActivity, { JobEntry } from "../components/JobActivity";
 import { useJobPoll } from "../hooks/useJobPoll";
 import { GeoMapWidget } from "../components/GeoMapWidget";
 import { DataSourceSyncButton } from "../components/DataSourceSyncButton";
+import { SimplifiedDashboard } from "../components/SimplifiedDashboard";
 
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
@@ -476,6 +477,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [jobError, setJobError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const { data: jobStatusData, done: jobPollingDone } = useJobPoll(activeJobId);
+  const simplifiedMode = process.env.NEXT_PUBLIC_SMB_DASHBOARD === "1";
   useEffect(() => {
     const fetchStatus = async () => {
       try {
@@ -1411,6 +1413,12 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                 ← New Report
               </button>
             </div>
+
+            {simplifiedMode && (
+              <div className="mt-2" data-pdf-exclude>
+                <SimplifiedDashboard report={reportData} forecastNote={summary} loading={loading} />
+              </div>
+            )}
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
               <div className="space-y-6">

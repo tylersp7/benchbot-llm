@@ -1,0 +1,62 @@
+import type { ClientReportV2 } from "../lib/report-dto";
+
+const formatNumber = (value?: number | null) =>
+  typeof value === "number" && isFinite(value) ? value.toLocaleString(undefined, { maximumFractionDigits: 1 }) : "--";
+
+const deriveMetrics = (report?: ClientReportV2 | null) => {
+  const spend = report?.high_level?.find(m => m.label?.toLowerCase() === "spend")?.current ?? null;
+  const conversions = report?.high_level?.find(m => m.label?.toLowerCase() === "conversions")?.current ?? null;
+  const revenue = report?.high_level?.find(m => m.label?.toLowerCase() === "revenue")?.current ?? null;
+  const cpa = spend && conversions ? spend / conversions : null;
+  const roi = revenue && spend ? (revenue - spend) / spend : null;
+  return { spend, conversions, cpa, roi };
+};
+
+type Props = {
+  report?: ClientReportV2 | null;
+  forecastNote?: string | null;
+  loading?: boolean;
+};
+
+export function SimplifiedDashboard({ report, forecastNote, loading }: Props) {
+  const { spend, conversions, cpa, roi } = deriveMetrics(report);
+
+  const cards = [
+    { label: "Spend", value: formatNumber(spend), suffix: "" },
+    { label: "Conversions", value: formatNumber(conversions), suffix: "" },
+    { label: "CPA", value: cpa ? `$${cpa.toFixed(2)}` : "--", suffix: "" },
+    { label: "ROI", value: roi ? `${(roi * 100).toFixed(1)}%` : "--", suffix: "" },
+  ];
+
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between mb-3">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900">Quick Overview</h2>
+          <p className="text-xs text-gray-600">Essential KPIs with plain language</p>
+        </div>
+        {loading && <span className="text-xs text-gray-500">Loading…</span>}
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map(card => (
+          <div
+            key={card.label}
+            className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-sm text-gray-800"
+          >
+            <p className="text-xs uppercase tracking-wide text-gray-500">{card.label}</p>
+            <p className="text-lg font-semibold text-gray-900">{card.value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-3 text-sm text-gray-800">
+        <p className="font-semibold text-gray-900">Trend & Forecast</p>
+        <p className="text-gray-700">
+          {forecastNote ??
+            "We’ll show a short-term forecast once you sync data. Expect a simple next-period outlook with an uncertainty note."}
+        </p>
+      </div>
+    </div>
+  );
+}
