@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { addDays } from "date-fns";
+import { getIndustryBaselines } from "./industry-baselines";
 import { withPgClient } from "@/lib/server/db";
 
 export type HistoricalPoint = { date: string; value: number };
@@ -108,7 +109,9 @@ export async function runForecastV2(
   metric: string,
   series: HistoricalPoint[],
   mode: "essentials" | "pro" = "pro",
-  horizonDays = 7
+  horizonDays = 7,
+  industry?: string,
+  geo?: string
 ): Promise<ForecastV2Result> {
   const sorted = [...series].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
@@ -135,6 +138,9 @@ export async function runForecastV2(
   const targetEnd = points[points.length - 1]?.date ?? lookbackEnd;
   const modelUsed = usingFallback ? modelChoice : modelChoice;
 
+  const baselines = industry ? await getIndustryBaselines(industry, geo, [metric]) : [];
+  const baselineValue = baselines.find(b => b.metric === metric)?.value;
+
   const historyScore = clamp(values.length / 60, 0, 1);
   const volatilityPenalty = clamp(volatility, 0, 1);
   const residualRmse =
@@ -144,8 +150,9 @@ export async function runForecastV2(
         )
       : 0;
   const rmseScore = clamp(1 - residualRmse / Math.max(Math.abs(values[values.length - 1] ?? 1), 1), 0, 1);
+  const baselineBoost = baselineValue ? 0.05 : 0; // small bump if baseline available
   const confidence =
-    0.45 * historyScore + 0.35 * (1 - volatilityPenalty) + 0.2 * rmseScore;
+    0.45 * historyScore + 0.35 * (1 - volatilityPenalty) + 0.2 * rmseScore + baselineBoost;
 
   const runId = randomUUID();
 
@@ -201,6 +208,7 @@ export async function runForecastV2(
       mode,
       volatility: Number(volatility.toFixed(3)),
       historyDays: sorted.length,
+      baseline: baselineValue,
     },
   };
 }
