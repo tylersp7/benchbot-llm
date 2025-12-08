@@ -18,7 +18,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "Missing Meta OAuth env (META_APP_ID/META_OAUTH_REDIRECT_URI)" });
     }
 
-    const state = encodeURIComponent(JSON.stringify({ source: "meta_ads" }));
+    const nonce = crypto.randomUUID();
+    const state = encodeURIComponent(JSON.stringify({ source: "meta_ads", nonce }));
+    res.setHeader("Set-Cookie", `meta_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
     const url = `https://www.facebook.com/v18.0/dialog/oauth?client_id=${encodeURIComponent(
       clientId
     )}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}&scope=${encodeURIComponent(META_SCOPE)}`;

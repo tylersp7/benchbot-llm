@@ -17,7 +17,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: "Missing LinkedIn OAuth env" });
   }
 
-  const state = encodeURIComponent(JSON.stringify({ source: "linkedin_ads" }));
+  const nonce = crypto.randomUUID();
+  const state = encodeURIComponent(JSON.stringify({ source: "linkedin_ads", nonce }));
+  res.setHeader("Set-Cookie", `linkedin_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
   const url = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${encodeURIComponent(
     clientId
   )}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(LINKEDIN_SCOPE)}&state=${state}`;

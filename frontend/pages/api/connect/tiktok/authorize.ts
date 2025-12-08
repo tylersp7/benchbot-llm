@@ -17,7 +17,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: "Missing TikTok OAuth env" });
   }
 
-  const state = encodeURIComponent(JSON.stringify({ source: "tiktok_ads" }));
+  const nonce = crypto.randomUUID();
+  const state = encodeURIComponent(JSON.stringify({ source: "tiktok_ads", nonce }));
+  res.setHeader("Set-Cookie", `tiktok_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
   const url = `https://ads.tiktok.com/marketing_api/auth?app_id=${encodeURIComponent(
     clientId
   )}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}&scope=${encodeURIComponent(TIKTOK_SCOPE)}`;

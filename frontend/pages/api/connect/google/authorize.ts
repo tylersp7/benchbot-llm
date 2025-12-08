@@ -26,7 +26,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "Missing Google OAuth env (GOOGLE_OAUTH_CLIENT_ID/GOOGLE_OAUTH_REDIRECT_URI)" });
     }
 
-    const state = encodeURIComponent(JSON.stringify({ source }));
+    const nonce = crypto.randomUUID();
+    const state = encodeURIComponent(JSON.stringify({ source, nonce }));
+    res.setHeader("Set-Cookie", `google_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
     const scope = encodeURIComponent(GOOGLE_SCOPES[source].join(" "));
 
     const url = `https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=${encodeURIComponent(

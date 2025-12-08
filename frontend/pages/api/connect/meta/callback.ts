@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
 import { markDataSourceError, setDataSourceCredentials } from "@/lib/server/onboarding-config";
+import { parse } from "cookie";
 
 const META_TOKEN_URL = "https://graph.facebook.com/v18.0/oauth/access_token";
 
@@ -19,6 +20,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const redirectUri = process.env.META_OAUTH_REDIRECT_URI;
   if (!clientId || !clientSecret || !redirectUri) {
     return res.status(400).json({ error: "Missing Meta OAuth env" });
+  }
+
+  const cookies = req.headers.cookie ? parse(req.headers.cookie) : {};
+  const stateParam = Array.isArray(req.query.state) ? req.query.state[0] : req.query.state;
+  if (!stateParam) return res.status(400).json({ error: "Missing state" });
+  try {
+    const parsed = JSON.parse(decodeURIComponent(stateParam));
+    if (!parsed?.nonce || cookies.meta_oauth_state !== parsed.nonce) {
+      return res.status(400).json({ error: "Invalid OAuth state" });
+    }
+  } catch {
+    return res.status(400).json({ error: "Invalid OAuth state" });
   }
 
   try {

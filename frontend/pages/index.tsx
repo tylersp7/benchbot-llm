@@ -1226,25 +1226,7 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                 {lastSyncedAt && (
                   <p className="text-[11px] text-gray-500">Last synced: {lastSyncedAt}</p>
                 )}
-                {Object.keys(connectorStatuses).length > 0 ? (
-                  <div className="text-[11px] text-gray-600">
-                    {Object.entries(connectorStatuses).map(([source, status]) => (
-                      <span
-                        key={source}
-                        className={`mr-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${
-                          status === "connected"
-                            ? "border-green-200 bg-green-50 text-green-700"
-                            : status === "pending"
-                              ? "border-yellow-200 bg-yellow-50 text-yellow-700"
-                              : "border-gray-200 bg-gray-50 text-gray-600"
-                        }`}
-                      >
-                        <span className="font-semibold">{source}</span>
-                        <span className="capitalize">{status}</span>
-                      </span>
-                    ))}
-                  </div>
-                ) : (
+                {Object.keys(connectorStatuses).length === 0 && (
                   <p className="text-[11px] text-gray-500">No connectors yet.</p>
                 )}
               </div>

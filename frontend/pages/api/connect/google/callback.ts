@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
 import { markDataSourceError, setDataSourceCredentials } from "@/lib/server/onboarding-config";
+import { parse } from "cookie";
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 
@@ -16,13 +17,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!code) return res.status(400).json({ error: "Missing code" });
 
   let sourceType = "ga4";
+  let expectedNonce: string | undefined;
   try {
     if (stateParam) {
       const parsed = JSON.parse(decodeURIComponent(stateParam));
       if (parsed?.source) sourceType = parsed.source;
+      expectedNonce = parsed?.nonce;
     }
   } catch {
     // ignore
+  }
+
+  const cookies = req.headers.cookie ? parse(req.headers.cookie) : {};
+  if (!expectedNonce || cookies.google_oauth_state !== expectedNonce) {
+    return res.status(400).json({ error: "Invalid OAuth state" });
   }
 
   const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
