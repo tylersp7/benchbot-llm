@@ -43,7 +43,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!tokenRes.ok) {
       const text = await tokenRes.text();
       await markDataSourceError(auth.orgId, "meta_ads", `token_exchange_failed: ${text}`);
-      return res.status(400).json({ error: "Token exchange failed" });
+      res.writeHead(307, { Location: `/?connector=meta_ads&status=error` });
+      return res.end();
     }
     const tokenJson = (await tokenRes.json()) as Record<string, unknown>;
     await setDataSourceCredentials(auth.orgId, "meta_ads", { credentials: tokenJson }, "connected");
@@ -52,6 +53,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     await markDataSourceError(auth.orgId, "meta_ads", (error as Error).message);
     console.error("[connect/meta/callback] failed", error);
-    return res.status(500).json({ error: "Unexpected error" });
+    res.writeHead(307, { Location: `/?connector=meta_ads&status=error` });
+    res.end();
   }
 }

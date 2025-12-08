@@ -5,6 +5,7 @@ import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useUser, SignInButton, UserButton, useOrganization } from "@clerk/nextjs";
+import { useRouter } from "next/router";
 import OrgRequiredModal from "../components/OrgRequiredModal";
 import OrgSwitcher from "../components/OrgSwitcher";
 import { AnalystNotesPanel } from "../components/AnalystNotesPanel";
@@ -434,6 +435,7 @@ export default function UnifiedHomepage() {
   // Clerk authentication
   const { isSignedIn, user, isLoaded } = useUser();
   const { organization } = useOrganization();
+  const router = useRouter();
 
   // Landing page state
   const [showDemo, setShowDemo] = useState(false);
@@ -445,9 +447,11 @@ const [rankBy, setRankBy] = useState<string>("spend");
 const [analystNotes, setAnalystNotes] = useState<string>("");
   const [syncSources, setSyncSources] = useState<string[]>([]);
   const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
-  const [dataSourceStatus, setDataSourceStatus] = useState<{ sourceType: string; status: string }[]>([]);
   const [dataSourceStatus, setDataSourceStatus] = useState<{ sourceType: string; status: string }[]>(
     []
+  );
+  const [connectorToast, setConnectorToast] = useState<{ text: string; kind: "success" | "error" } | null>(
+    null
   );
   const [dirty, setDirty] = useState(false);
   const [mapResolution, setMapResolution] = useState<"state" | "county" | "zip">("state");
@@ -490,6 +494,25 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
     };
     fetchStatus();
   }, []);
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    const connector = Array.isArray(router.query.connector)
+      ? router.query.connector[0]
+      : router.query.connector;
+    const status = Array.isArray(router.query.status) ? router.query.status[0] : router.query.status;
+    if (connector && status) {
+      setConnectorToast({
+        text:
+          status === "connected"
+            ? `${connector} connected successfully`
+            : `Failed to connect ${connector}`,
+        kind: status === "connected" ? "success" : "error",
+      });
+      const timer = setTimeout(() => setConnectorToast(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [router.isReady, router.query.connector, router.query.status]);
   useEffect(() => {
     const fetchStatus = async () => {
       try {
@@ -1221,6 +1244,11 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                 {syncMessage && (
                   <div className="mt-1">
                     <Toast text={syncMessage.text} kind={syncMessage.kind} />
+                  </div>
+                )}
+                {connectorToast && (
+                  <div className="mt-1">
+                    <Toast text={connectorToast.text} kind={connectorToast.kind} />
                   </div>
                 )}
                 {lastSyncedAt && (
