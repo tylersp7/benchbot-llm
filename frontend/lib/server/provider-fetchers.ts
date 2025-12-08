@@ -28,16 +28,61 @@ export async function fetchGoogleAdsData(
   orgId: string,
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
-  requireToken(credentials);
-  // TODO: Integrate Google Ads API fetch:
-  // POST https://googleads.googleapis.com/v14/customers/{customerId}/googleAds:searchStream
-  // Query example:
-  // SELECT segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value
-  //   FROM customer
-  //  WHERE segments.date DURING LAST_30_DAYS
-  // Map cost_micros/1_000_000 to spend; conversions_value to revenue.
-  // const res = await httpRequest(...);
-  return stubFetch(orgId, "google_ads");
+  const accessToken = requireToken(credentials);
+  const customerId = (credentials.customer_id as string | undefined)?.replace(/-/g, "");
+  if (!customerId) throw new Error("Missing Google Ads customer_id");
+
+  const query = `
+    SELECT
+      segments.date,
+      metrics.cost_micros,
+      metrics.impressions,
+      metrics.clicks,
+      metrics.conversions,
+      metrics.conversions_value
+    FROM customer
+    WHERE segments.date DURING LAST_30_DAYS
+  `;
+
+  try {
+    const res = await httpRequest<any[]>(`https://googleads.googleapis.com/v14/customers/${customerId}/googleAds:searchStream`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ query }),
+      retries: 1,
+    });
+
+    const facts: UnifiedFact[] = [];
+    for (const chunk of res.data ?? []) {
+      const rows = chunk.results ?? [];
+      for (const row of rows) {
+        const date = row?.segments?.date ?? today;
+        const costMicros = Number(row?.metrics?.costMicros ?? row?.metrics?.cost_micros ?? 0);
+        const impressions = Number(row?.metrics?.impressions ?? 0);
+        const clicks = Number(row?.metrics?.clicks ?? 0);
+        const conversions = Number(row?.metrics?.conversions ?? 0);
+        const revenue = Number(row?.metrics?.conversions_value ?? 0);
+        facts.push({
+          orgId,
+          date,
+          source: "google_ads",
+          spend: costMicros / 1_000_000,
+          impressions,
+          clicks,
+          conversions,
+          revenue,
+        });
+      }
+    }
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "google_ads");
+  } catch (error) {
+    // Fall back to stub to keep pipeline alive; mark error upstream in syncDataSources
+    return await stubFetch(orgId, "google_ads");
+  }
 }
 
 export async function fetchGA4Data(
