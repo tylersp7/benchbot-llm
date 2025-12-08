@@ -1416,7 +1416,16 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
 
             {simplifiedMode && (
               <div className="mt-2" data-pdf-exclude>
-                <SimplifiedDashboard report={reportData} forecastNote={summary} loading={loading} />
+                <SimplifiedDashboard
+                  report={reportData}
+                  forecastNote={summary}
+                  loading={loading}
+                  channelCompare={reportData?.high_level?.map(m => ({ label: m.label, value: m.current }))}
+                  benchmarkNote={
+                    reportData?.confidence_summary?.note ??
+                    (dataSourceStatus.length ? "Benchmarks apply once more data is synced." : undefined)
+                  }
+                />
               </div>
             )}
 

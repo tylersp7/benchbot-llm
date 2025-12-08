@@ -15,10 +15,12 @@ const deriveMetrics = (report?: ClientReportV2 | null) => {
 type Props = {
   report?: ClientReportV2 | null;
   forecastNote?: string | null;
+  channelCompare?: Array<{ label: string; value: number }>;
+  benchmarkNote?: string | null;
   loading?: boolean;
 };
 
-export function SimplifiedDashboard({ report, forecastNote, loading }: Props) {
+export function SimplifiedDashboard({ report, forecastNote, benchmarkNote, channelCompare, loading }: Props) {
   const { spend, conversions, cpa, roi } = deriveMetrics(report);
 
   const cards = [
@@ -57,6 +59,26 @@ export function SimplifiedDashboard({ report, forecastNote, loading }: Props) {
             "We’ll show a short-term forecast once you sync data. Expect a simple next-period outlook with an uncertainty note."}
         </p>
       </div>
+
+      {channelCompare && channelCompare.length > 0 && (
+        <div className="mt-4 rounded-lg border border-gray-100 bg-white p-3 text-sm text-gray-800 shadow-sm">
+          <p className="font-semibold text-gray-900">Channel comparison</p>
+          <div className="mt-2 space-y-2">
+            {channelCompare.slice(0, 3).map(item => (
+              <div key={item.label} className="flex items-center justify-between">
+                <span className="text-gray-700">{item.label}</span>
+                <span className="text-gray-900 font-semibold">{formatNumber(item.value)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {benchmarkNote && (
+        <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
+          {benchmarkNote}
+        </div>
+      )}
     </div>
   );
 }
