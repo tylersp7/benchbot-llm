@@ -157,3 +157,20 @@ export async function getDataSourceStatus(
     }));
   });
 }
+
+export async function setDataSourceCredentials(
+  orgId: string,
+  sourceType: string,
+  credentials: Record<string, unknown>,
+  status: "connected" | "error" = "connected"
+): Promise<void> {
+  return withPgClient(async client => {
+    await client.query(
+      `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (org_id, source_type)
+         DO UPDATE SET status = EXCLUDED.status, metadata_json = COALESCE(data_sources.metadata_json, '{}'::jsonb) || EXCLUDED.metadata_json, updated_at = now()`,
+      [orgId, sourceType, status, credentials]
+    );
+  });
+}

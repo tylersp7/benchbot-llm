@@ -1,0 +1,63 @@
+import Head from "next/head";
+import Link from "next/link";
+
+const ConnectorButton = ({ href, label, subtitle }: { href: string; label: string; subtitle: string }) => (
+  <a
+    href={href}
+    className="flex flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+  >
+    <div className="flex items-center justify-between">
+      <span className="text-sm font-semibold text-gray-900">{label}</span>
+      <span className="text-xs text-blue-600">Connect →</span>
+    </div>
+    <p className="mt-1 text-xs text-gray-600">{subtitle}</p>
+  </a>
+);
+
+export default function ConnectorsPage() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Head>
+        <title>Connect Data Sources</title>
+      </Head>
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">Connect Data Sources</h1>
+            <p className="text-sm text-gray-700">
+              Link your ad and analytics accounts. You will be redirected to the provider to approve access.
+            </p>
+          </div>
+          <Link
+            href="/"
+            className="rounded-full border border-gray-200 px-3 py-1 text-xs text-gray-700 hover:bg-gray-100"
+          >
+            ← Back to dashboard
+          </Link>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ConnectorButton
+            href="/api/connect/google/authorize?source=ga4"
+            label="Google Analytics (GA4)"
+            subtitle="Read-only analytics access"
+          />
+          <ConnectorButton
+            href="/api/connect/google/authorize?source=google_ads"
+            label="Google Ads"
+            subtitle="Manage and read ad performance"
+          />
+          <ConnectorButton
+            href="/api/connect/meta/authorize"
+            label="Meta Ads"
+            subtitle="Access ad accounts and insights"
+          />
+        </div>
+
+        <div className="rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          Ensure env vars are set: GOOGLE_OAUTH_CLIENT_ID/REDIRECT_URI, META_APP_ID/META_OAUTH_REDIRECT_URI. Callbacks currently stub token exchange; replace with real provider exchanges in production.
+        </div>
+      </div>
+    </div>
+  );
+}
