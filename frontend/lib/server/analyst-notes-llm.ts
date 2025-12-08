@@ -6,7 +6,8 @@ import { fetchGeoMetrics } from "./geo";
 import { runForecastV2 } from "./forecasting-v2";
 import { getActiveDataSources, loadLatestOnboardingAnswers } from "./onboarding-config";
 import { withPgClient } from "./db";
-import { logError, logInfo } from "./telemetry";
+import { logError, logInfo, logWarn } from "./telemetry";
+import { getIndustryBaselines } from "./industry-baselines";
 
 export type AnalystContext = {
   onboarding: Awaited<ReturnType<typeof loadLatestOnboardingAnswers>> | null;
@@ -41,6 +42,9 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
     fetchLatestMetrics(orgId),
     fetchLatestForecast(orgId),
   ]);
+  const baselines = onboarding?.industry
+    ? await getIndustryBaselines(onboarding.industry, (onboarding.geography as any)?.label)
+    : [];
 
   let forecastSample: AnalystContext["forecastSample"];
   try {
@@ -71,6 +75,7 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
     forecastSample,
     metricsSummary,
     latestForecast,
+    baselines,
   };
 }
 
