@@ -2,6 +2,13 @@
 
 This document summarizes the most important recent changes to the BenchBot project.
 
+## Data Sources & Baselines (SMB)
+
+- Provider framework expanded: `providers`, `org_provider_connections`, `provider_sync_logs`, and `raw_imported_metrics` tables added (see migration 023) plus logging and status summaries surfaced in `/api/data-sources/status` and the homepage UI.
+- OAuth + sync now live for Google Ads, GA4, Meta Ads, LinkedIn Ads, TikTok Ads with token refresh, credential validation, and pre-report sync toasts. Stub fetchers added for ecommerce/CRM/email/payments/public providers to keep flows stable until real credentials are provided.
+- Baseline cron seeds quarterly industry benchmarks, derives 90-day aggregates from `facts_daily`, and optionally ingests FRED/BLS/Census/external CSV via env keys (`FRED_API_KEY`, `BLS_API_KEY`, `CENSUS_API_KEY`, `INDUSTRY_BASELINE_URL`). Reports fall back to aggregate baselines and now include Revenue/ROAS in high-level metrics.
+- Sync telemetry: sync_start/success/error recorded with last_sync_at/status updates and required-field hints to aid connector troubleshooting.
+
 ## Post-Deployment Health Checks
 
 A new post-deployment health check system has been implemented to ensure the stability of the application after each deployment. This system is managed by the `.github/workflows/post-deploy-health-checks.yml` GitHub Actions workflow and includes the following features:

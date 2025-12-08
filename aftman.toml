@@ -1,2 +1,3 @@
 [tools]
 rg = "BurntSushi/ripgrep@15.1.0"
+ripgrep = "BurntSushi/ripgrep@15.1.0"

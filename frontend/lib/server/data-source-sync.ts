@@ -5,10 +5,38 @@ import {
   fetchMetaAdsData,
   fetchLinkedInAdsData,
   fetchTikTokAdsData,
+  fetchShopifyData,
+  fetchWooCommerceData,
+  fetchBigCommerceData,
+  fetchAmazonSellerData,
+  fetchSquarePosData,
+  fetchCloverPosData,
+  fetchHubSpotData,
+  fetchSalesforceData,
+  fetchZohoCrmData,
+  fetchPipedriveData,
+  fetchActiveCampaignData,
+  fetchMailchimpData,
+  fetchConstantContactData,
+  fetchSendinblueData,
+  fetchQuickBooksData,
+  fetchXeroData,
+  fetchStripeData,
+  fetchPaypalData,
+  fetchGoogleTrendsData,
+  fetchBlsPublicData,
+  fetchCensusPublicData,
+  fetchFredPublicData,
 } from "./provider-fetchers";
 import { saveFactsDaily, type UnifiedFact } from "./etl";
 import { markDataSourceError, setDataSourceCredentials } from "./onboarding-config";
-import { refreshGoogleToken } from "./token-refresh";
+import {
+  refreshGoogleToken,
+  refreshMetaToken,
+  refreshLinkedInToken,
+  refreshTikTokToken,
+} from "./token-refresh";
+import { withPgClient } from "./db";
 
 type SyncResult = { source: string; inserted: number; error?: string };
 
@@ -21,7 +49,120 @@ const SOURCE_FETCHERS: Record<
   meta_ads: fetchMetaAdsData,
   linkedin_ads: fetchLinkedInAdsData,
   tiktok_ads: fetchTikTokAdsData,
+  // Ecommerce / POS
+  shopify: fetchShopifyData,
+  woocommerce: fetchWooCommerceData,
+  bigcommerce: fetchBigCommerceData,
+  amazon_seller: fetchAmazonSellerData,
+  square_pos: fetchSquarePosData,
+  clover_pos: fetchCloverPosData,
+  // CRM
+  hubspot: fetchHubSpotData,
+  salesforce: fetchSalesforceData,
+  zoho_crm: fetchZohoCrmData,
+  pipedrive: fetchPipedriveData,
+  activecampaign: fetchActiveCampaignData,
+  // Email
+  mailchimp: fetchMailchimpData,
+  constant_contact: fetchConstantContactData,
+  sendinblue: fetchSendinblueData,
+  // Payments / accounting
+  quickbooks: fetchQuickBooksData,
+  xero: fetchXeroData,
+  stripe: fetchStripeData,
+  paypal: fetchPaypalData,
+  // Public signals
+  google_trends: fetchGoogleTrendsData,
+  bls_public: fetchBlsPublicData,
+  census_public: fetchCensusPublicData,
+  fred_public: fetchFredPublicData,
 };
+
+const TOKEN_REFRESHERS: Record<
+  string,
+  | ((orgId: string, sourceType: string, credentials: Record<string, unknown>) => Promise<Record<string, unknown>>)
+  | undefined
+> = {
+  google_ads: refreshGoogleToken,
+  ga4: refreshGoogleToken,
+  meta_ads: refreshMetaToken,
+  linkedin_ads: refreshLinkedInToken,
+  tiktok_ads: refreshTikTokToken,
+};
+
+const isExpired = (credentials: Record<string, unknown>): boolean => {
+  const expiresAt = credentials?.expires_at as string | undefined;
+  if (!expiresAt) return false;
+  return new Date(expiresAt).getTime() <= Date.now();
+};
+
+const REQUIRED_FIELDS: Record<string, string[]> = {
+  google_ads: ["customer_id", "access_token"],
+  ga4: ["property_id", "access_token"],
+  meta_ads: ["ad_account_id", "access_token"],
+  linkedin_ads: ["account_id", "access_token"],
+  tiktok_ads: ["advertiser_id", "access_token"],
+};
+
+export const getRequiredFields = (sourceType: string): string[] =>
+  REQUIRED_FIELDS[sourceType] ?? [];
+
+function ensureRequiredCreds(sourceType: string, creds: Record<string, unknown>) {
+  const required = getRequiredFields(sourceType);
+  if (!required) return;
+  const missing = required.filter(key => !creds?.[key]);
+  if (missing.length) {
+    throw new Error(`Missing credentials for ${sourceType}: ${missing.join(", ")}`);
+  }
+}
+
+async function getProviderConnectionId(orgId: string, sourceType: string): Promise<string | null> {
+  return withPgClient(async client => {
+    const result = await client.query<{ id: string }>(
+      `SELECT opc.id
+         FROM org_provider_connections opc
+         JOIN providers p ON p.id = opc.provider_id
+        WHERE opc.org_id = $1
+          AND p.code = $2
+        LIMIT 1`,
+      [orgId, sourceType]
+    );
+    return result.rows[0]?.id ?? null;
+  });
+}
+
+async function logProviderSync(
+  orgId: string,
+  sourceType: string,
+  event: "sync_start" | "sync_success" | "sync_error",
+  details: Record<string, unknown> = {}
+): Promise<void> {
+  const connId = await getProviderConnectionId(orgId, sourceType);
+  if (!connId) return;
+  await withPgClient(client =>
+    client.query(
+      `INSERT INTO provider_sync_logs (org_provider_connection_id, event_type, details)
+       VALUES ($1, $2, $3)`,
+      [connId, event, details]
+    )
+  );
+  if (event === "sync_success") {
+    await withPgClient(client =>
+      client.query(
+        `UPDATE org_provider_connections SET last_sync_at = now(), status = 'active', updated_at = now() WHERE id = $1`,
+        [connId]
+      )
+    );
+  }
+  if (event === "sync_error") {
+    await withPgClient(client =>
+      client.query(
+        `UPDATE org_provider_connections SET status = 'error', updated_at = now() WHERE id = $1`,
+        [connId]
+      )
+    );
+  }
+}
 
 export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
   const sources = await loadCredentials(orgId);
@@ -32,20 +173,25 @@ export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
     if (!fetcher) continue;
 
     try {
-      let creds = metadata_json?.credentials ?? {};
-      if (source_type === "google_ads" || source_type === "ga4") {
-        const expiresAt = creds?.expires_at as string | undefined;
-        if (expiresAt && new Date(expiresAt).getTime() < Date.now()) {
-          creds = await refreshGoogleToken(orgId, source_type, creds);
-        }
+      const baseCreds = metadata_json?.credentials ?? {};
+      let creds = baseCreds;
+
+      const refreshFn = TOKEN_REFRESHERS[source_type];
+      if (refreshFn && isExpired(baseCreds)) {
+        const refreshed = await refreshFn(orgId, source_type, baseCreds);
+        creds = { ...baseCreds, ...refreshed };
       }
 
+      ensureRequiredCreds(source_type, creds);
+      await logProviderSync(orgId, source_type, "sync_start", { source: source_type });
       const facts = await fetcher(orgId, creds);
       const inserted = await saveFactsDaily(facts);
       await setDataSourceCredentials(orgId, source_type, { ...(metadata_json ?? {}), credentials: creds }, "connected");
+      await logProviderSync(orgId, source_type, "sync_success", { source: source_type, inserted });
       results.push({ source: source_type, inserted });
     } catch (error) {
       const msg = (error as Error).message;
+      await logProviderSync(orgId, source_type, "sync_error", { source: source_type, error: msg });
       await markDataSourceError(orgId, source_type, msg);
       results.push({ source: source_type, inserted: 0, error: msg });
     }

@@ -119,10 +119,23 @@ interface ErrorDetail {
   suggestions?: string[];
 }
 
+interface SyncResultPayload {
+  source: string;
+  inserted: number;
+  error?: string;
+}
+
+interface SyncStatusPayload {
+  attempted: boolean;
+  results?: SyncResultPayload[];
+  error?: string;
+}
+
 interface ReportApiResponse {
   report?: ClientReportV2;
   rawData?: CSVRow[];
   detail?: ErrorDetail;
+  sync_status?: SyncStatusPayload;
   [key: string]: unknown;
 }
 
@@ -192,6 +205,27 @@ const isErrorDetail = (value: unknown): value is ErrorDetail => {
   );
 };
 
+const isSyncResultPayload = (value: unknown): value is SyncResultPayload => {
+  if (!isObject(value)) return false;
+  const result = value as Record<string, unknown>;
+  return (
+    typeof result.source === "string" &&
+    typeof result.inserted === "number" &&
+    (result.error === undefined || typeof result.error === "string")
+  );
+};
+
+const isSyncStatusPayload = (value: unknown): value is SyncStatusPayload => {
+  if (!isObject(value)) return false;
+  const status = value as Record<string, unknown>;
+  return (
+    typeof status.attempted === "boolean" &&
+    (status.error === undefined || typeof status.error === "string") &&
+    (status.results === undefined ||
+      (Array.isArray(status.results) && status.results.every(isSyncResultPayload)))
+  );
+};
+
 const isReportApiResponse = (value: unknown): value is ReportApiResponse => {
   if (!isObject(value)) return false;
   const candidate = value as Record<string, unknown>;
@@ -208,6 +242,11 @@ const isReportApiResponse = (value: unknown): value is ReportApiResponse => {
     return false;
   }
 
+  if (candidate.sync_status !== undefined && !isSyncStatusPayload(candidate.sync_status)) {
+    return false;
+  }
+
+  // allow summaries/logs passthrough without strict validation
   return true;
 };
 
@@ -476,6 +515,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
+  const [connectorSummaries, setConnectorSummaries] = useState<any[]>([]);
   const [jobActivity, setJobActivity] = useState<JobEntry[]>([]);
   const [jobError, setJobError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
@@ -489,11 +529,21 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
         const json = await res.json();
         setDataSourceStatus(json.dataSources ?? []);
         setSyncLogs(json.logs ?? []);
+        setConnectorSummaries(json.summaries ?? []);
         const statuses: Record<string, string> = {};
         (json.dataSources ?? []).forEach((ds: { sourceType: string; status: string }) => {
           statuses[ds.sourceType] = ds.status;
         });
         setConnectorStatuses(statuses);
+        if (Array.isArray(json.summaries)) {
+          const anyError = json.summaries.find((s: any) => s.lastErrorAt);
+          if (anyError) {
+            setSyncMessage({
+              text: `Some connectors need attention (e.g., ${anyError.source}).`,
+              kind: "error",
+            });
+          }
+        }
       } catch (_err) {
         // ignore
       }
@@ -526,6 +576,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
         if (!res.ok) return;
         const json = await res.json();
         setDataSourceStatus(json.dataSources ?? []);
+        setConnectorSummaries(json.summaries ?? []);
         const statuses: Record<string, string> = {};
         (json.dataSources ?? []).forEach((ds: { sourceType: string; status: string }) => {
           statuses[ds.sourceType] = ds.status;
@@ -804,6 +855,21 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
       if (!data) {
         setErrors(["Invalid response format from server"]);
         return;
+      }
+
+      // Show sync status from pre-report sync
+      if (data?.sync_status?.attempted) {
+        const failures = data.sync_status.results?.filter(r => r.error) ?? [];
+        const totalInserted =
+          data.sync_status.results?.reduce((sum, r) => sum + (r.inserted || 0), 0) ?? 0;
+        const text = failures.length
+          ? `Data sync finished with issues (${failures.map(f => f.source).join(", ")}).`
+          : `Data sync refreshed ${totalInserted} rows.`;
+        setSyncMessage({ text, kind: failures.length ? "error" : "success" });
+        if (syncMessageTimer.current) {
+          clearTimeout(syncMessageTimer.current);
+        }
+        syncMessageTimer.current = setTimeout(() => setSyncMessage(null), 3000);
       }
 
       // Handle response data from simplified API with validation
@@ -1209,6 +1275,34 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                       <div key={log.timestamp + log.event_type} className="flex justify-between">
                         <span>{log.event_type}</span>
                         <span className="text-gray-500">{new Date(log.timestamp).toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {connectorSummaries.length > 0 && (
+                  <div className="mt-2 rounded border border-amber-100 bg-amber-50 p-2 text-[11px] text-amber-900">
+                    <p className="font-semibold">Sync health</p>
+                    {connectorSummaries.slice(0, 4).map(summary => (
+                      <div key={summary.source} className="flex flex-col border-b border-amber-100 py-1 last:border-b-0">
+                        <div className="flex justify-between">
+                          <span>{summary.source}</span>
+                          {summary.lastEventAt && (
+                            <span className="text-amber-700">
+                              {new Date(summary.lastEventAt).toLocaleString()}
+                            </span>
+                          )}
+                        </div>
+                        {summary.lastErrorMessage && (
+                          <span className="text-red-700">Error: {summary.lastErrorMessage}</span>
+                        )}
+                        {summary.retryHint && (
+                          <span className="text-amber-800">{summary.retryHint}</span>
+                        )}
+                        {summary.requiredFields && summary.requiredFields.length > 0 && (
+                          <span className="text-amber-800">
+                            Required: {summary.requiredFields.join(", ")}
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>

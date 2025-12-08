@@ -321,6 +321,11 @@ interface GenerateReportResponse {
   rawData: RawCSVRow[];
   aiInsights: AIInsightsPayload;
   confidenceNarrative?: string;
+  sync_status?: {
+    attempted: boolean;
+    results?: SyncResult[];
+    error?: string;
+  };
   message: string;
   jobId?: string | null;
 }
@@ -546,12 +551,14 @@ type DailyAggregatedRow = {
   Clicks: number;
   Leads: number;
   Conversions: number;
+  Revenue: number;
   CTR: number;
   CVR: number;
   CPL: number;
   CPA: number;
   CPC: number;
   CPM: number;
+  ROAS?: number;
 };
 
 interface PreprocessDiagnostics {
@@ -582,6 +589,7 @@ const DAILY_NUMERIC_KEYS: Array<keyof DailyAggregatedRow> = [
   "Clicks",
   "Leads",
   "Conversions",
+  "Revenue",
 ];
 
 function toNumber(value: RawCSVCell): number {
@@ -613,12 +621,14 @@ function aggregateDailyTotals(rows: RawCSVRow[]): DailyAggregatedRow[] {
         Clicks: 0,
         Leads: 0,
         Conversions: 0,
+        Revenue: 0,
         CTR: 0,
         CVR: 0,
         CPL: 0,
         CPA: 0,
         CPC: 0,
         CPM: 0,
+        ROAS: 0,
       });
     }
 
@@ -628,6 +638,7 @@ function aggregateDailyTotals(rows: RawCSVRow[]): DailyAggregatedRow[] {
     entry.Clicks += toNumber(row.Clicks);
     entry.Leads += toNumber(row.Leads);
     entry.Conversions += toNumber(row.Conversions);
+    entry.Revenue += toNumber((row as any).Revenue);
   });
 
   const aggregated = Array.from(dayMap.values()).sort(
@@ -641,6 +652,7 @@ function aggregateDailyTotals(rows: RawCSVRow[]): DailyAggregatedRow[] {
     entry.CPA = safeRatio(entry.Spend, entry.Conversions);
     entry.CPC = safeRatio(entry.Spend, entry.Clicks);
     entry.CPM = entry.Impressions > 0 ? safeRatio(entry.Spend, entry.Impressions / 1000) : 0;
+    entry.ROAS = safeRatio(entry.Revenue, entry.Spend);
   });
 
   return aggregated;
@@ -1315,6 +1327,7 @@ function calculateKPIs(
         acc.Clicks = (acc.Clicks ?? 0) + row.Clicks;
         acc.Leads = (acc.Leads ?? 0) + row.Leads;
         acc.Conversions = (acc.Conversions ?? 0) + row.Conversions;
+        acc.Revenue = (acc.Revenue ?? 0) + row.Revenue;
         return acc;
       },
       {}
@@ -1331,6 +1344,7 @@ function calculateKPIs(
     k.CPA = safeRatio(k.Spend, k.Conversions);
     k.CPC = safeRatio(k.Spend, k.Clicks); // NEW from marketing feedback
     k.CPM = k.Impressions > 0 ? safeRatio(k.Spend, k.Impressions / 1000) : 0; // NEW from marketing feedback
+    k.ROAS = safeRatio(k.Revenue, k.Spend);
   }
 
   return [kCur, kPrev];
@@ -1359,12 +1373,14 @@ function buildHighLevelMetrics(
     "Clicks",
     "Leads",
     "Conversions",
+    "Revenue",
     "CPL",
     "CVR",
     "CPA",
     "CPC",
     "CPM",
     "CTR",
+    "ROAS",
   ];
 
   return metrics.map(label => {
@@ -1826,9 +1842,22 @@ export default async function handler(
   logger.setContext("orgId", orgId);
 
   // Best-effort pre-sync to refresh data
+  const syncStatus: {
+    attempted: boolean;
+    results?: Awaited<ReturnType<typeof syncDataSources>>;
+    error?: string;
+  } = { attempted: false };
   try {
-    await syncDataSources(orgId);
+    syncStatus.attempted = true;
+    const results = await syncDataSources(orgId);
+    syncStatus.results = results;
+    const errored = results.filter(r => r.error);
+    if (errored.length > 0) {
+      syncStatus.error = `Some sources failed: ${errored.map(e => e.source).join(", ")}`;
+    }
   } catch (error) {
+    syncStatus.attempted = true;
+    syncStatus.error = (error as Error).message;
     logger.warn("Pre-sync failed", { context: { error: (error as Error).message } });
   }
   logger.setContext("role", authContext.role ?? "unknown");
@@ -2487,17 +2516,31 @@ export default async function handler(
     );
 
     const onboarding = await loadLatestOnboardingAnswers(orgId);
-    const baselines = onboarding?.industry
+    const primaryBaselines = onboarding?.industry
       ? await getIndustryBaselines(onboarding.industry, (onboarding.geography as any)?.label)
       : [];
+    const fallbackBaselines =
+      primaryBaselines.length === 0 ? await getIndustryBaselines("aggregate", "US") : [];
+
     const baselineMap: Record<string, number> = {};
-    baselines.forEach(b => {
+    const baselineSource = [...primaryBaselines, ...fallbackBaselines];
+    baselineSource.forEach(b => {
       baselineMap[b.metric.toLowerCase()] = b.value;
     });
+
+    const labelToMetric: Record<string, string> = {
+      ctr: "ctr",
+      cvr: "cvr",
+      cpa: "cpa",
+      cpc: "cpc",
+      roas: "roas",
+    };
+
     const highLevelWithBaselines = highLevel.map(metric => {
       const key = metric.label?.toLowerCase() ?? "";
-      return baselineMap[key] != null
-        ? { ...metric, baseline: baselineMap[key] }
+      const metricKey = labelToMetric[key] ?? key;
+      return baselineMap[metricKey] != null
+        ? { ...metric, baseline: baselineMap[metricKey] }
         : metric;
     });
 
@@ -2536,6 +2579,7 @@ export default async function handler(
       rawData: sortedData, // For frontend chart generation
       aiInsights, // For additional frontend processing
       confidenceNarrative,
+      sync_status: syncStatus,
       message: "Enhanced report generated successfully",
     };
 

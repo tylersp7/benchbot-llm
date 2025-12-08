@@ -270,3 +270,32 @@ export async function fetchTikTokAdsData(
     return await stubFetch(orgId, "tiktok_ads");
   }
 }
+
+// Placeholder fetchers for upcoming ecommerce/CRM/email/payments providers.
+// These return stub data to keep sync flows alive until real integrations are enabled.
+export const fetchShopifyData = async (orgId: string) => stubFetch(orgId, "shopify");
+export const fetchWooCommerceData = async (orgId: string) => stubFetch(orgId, "woocommerce");
+export const fetchBigCommerceData = async (orgId: string) => stubFetch(orgId, "bigcommerce");
+export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "amazon_seller");
+export const fetchSquarePosData = async (orgId: string) => stubFetch(orgId, "square_pos");
+export const fetchCloverPosData = async (orgId: string) => stubFetch(orgId, "clover_pos");
+
+export const fetchHubSpotData = async (orgId: string) => stubFetch(orgId, "hubspot");
+export const fetchSalesforceData = async (orgId: string) => stubFetch(orgId, "salesforce");
+export const fetchZohoCrmData = async (orgId: string) => stubFetch(orgId, "zoho_crm");
+export const fetchPipedriveData = async (orgId: string) => stubFetch(orgId, "pipedrive");
+export const fetchActiveCampaignData = async (orgId: string) => stubFetch(orgId, "activecampaign");
+
+export const fetchMailchimpData = async (orgId: string) => stubFetch(orgId, "mailchimp");
+export const fetchConstantContactData = async (orgId: string) => stubFetch(orgId, "constant_contact");
+export const fetchSendinblueData = async (orgId: string) => stubFetch(orgId, "sendinblue");
+
+export const fetchQuickBooksData = async (orgId: string) => stubFetch(orgId, "quickbooks");
+export const fetchXeroData = async (orgId: string) => stubFetch(orgId, "xero");
+export const fetchStripeData = async (orgId: string) => stubFetch(orgId, "stripe");
+export const fetchPaypalData = async (orgId: string) => stubFetch(orgId, "paypal");
+
+export const fetchGoogleTrendsData = async (orgId: string) => stubFetch(orgId, "google_trends");
+export const fetchBlsPublicData = async (orgId: string) => stubFetch(orgId, "bls_public");
+export const fetchCensusPublicData = async (orgId: string) => stubFetch(orgId, "census_public");
+export const fetchFredPublicData = async (orgId: string) => stubFetch(orgId, "fred_public");

@@ -46,8 +46,10 @@ export async function refreshGoogleToken(
       expires_at,
     });
 
+    console.info("[token-refresh] google success", { orgId, sourceType, expires_at });
     return { access_token, refresh_token: refreshToken, expires_at };
   } catch (error) {
+    console.error("[token-refresh] google failed", { orgId, sourceType, error: (error as Error).message });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -86,8 +88,10 @@ export async function refreshMetaToken(
       expires_at,
     });
 
+    console.info("[token-refresh] meta success", { orgId, sourceType, expires_at });
     return { access_token, refresh_token: refreshToken, expires_at };
   } catch (error) {
+    console.error("[token-refresh] meta failed", { orgId, sourceType, error: (error as Error).message });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -134,8 +138,10 @@ export async function refreshLinkedInToken(
       expires_at,
     });
 
+    console.info("[token-refresh] linkedin success", { orgId, sourceType, expires_at });
     return { access_token, refresh_token: refreshToken, expires_at };
   } catch (error) {
+    console.error("[token-refresh] linkedin failed", { orgId, sourceType, error: (error as Error).message });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -183,8 +189,10 @@ export async function refreshTikTokToken(
       expires_at,
     });
 
+    console.info("[token-refresh] tiktok success", { orgId, sourceType, expires_at });
     return { access_token: access_token as string, refresh_token: refresh_token as string, expires_at };
   } catch (error) {
+    console.error("[token-refresh] tiktok failed", { orgId, sourceType, error: (error as Error).message });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
