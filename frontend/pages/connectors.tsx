@@ -1,5 +1,6 @@
 import Head from "next/head";
 import Link from "next/link";
+import { PROVIDER_CATEGORIES, PROVIDERS } from "@/lib/server/providers-registry";
 
 type ButtonProps = { href: string; label: string; subtitle: string; disabled?: boolean; error?: string };
 
@@ -25,14 +26,6 @@ const ConnectorButton = ({ href, label, subtitle, disabled, error }: ButtonProps
 );
 
 export default function ConnectorsPage() {
-  const missingGoogle =
-    !process.env.GOOGLE_OAUTH_CLIENT_ID || !process.env.GOOGLE_OAUTH_CLIENT_SECRET || !process.env.GOOGLE_OAUTH_REDIRECT_URI;
-  const missingMeta = !process.env.META_APP_ID || !process.env.META_APP_SECRET || !process.env.META_OAUTH_REDIRECT_URI;
-  const missingLinkedIn =
-    !process.env.LINKEDIN_CLIENT_ID || !process.env.LINKEDIN_CLIENT_SECRET || !process.env.LINKEDIN_REDIRECT_URI;
-  const missingTikTok =
-    !process.env.TIKTOK_CLIENT_ID || !process.env.TIKTOK_CLIENT_SECRET || !process.env.TIKTOK_REDIRECT_URI;
-
   return (
     <div className="min-h-screen bg-gray-50">
       <Head>
@@ -54,46 +47,38 @@ export default function ConnectorsPage() {
           </Link>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <ConnectorButton
-            href="/api/connect/google/authorize?source=ga4"
-            label="Google Analytics (GA4)"
-            subtitle="Read-only analytics access"
-            disabled={missingGoogle}
-            error={missingGoogle ? "Set GOOGLE_OAUTH_CLIENT_ID/SECRET/REDIRECT_URI" : undefined}
-          />
-          <ConnectorButton
-            href="/api/connect/google/authorize?source=google_ads"
-            label="Google Ads"
-            subtitle="Manage and read ad performance"
-            disabled={missingGoogle}
-            error={missingGoogle ? "Set GOOGLE_OAUTH_CLIENT_ID/SECRET/REDIRECT_URI" : undefined}
-          />
-          <ConnectorButton
-            href="/api/connect/meta/authorize"
-            label="Meta Ads"
-            subtitle="Access ad accounts and insights"
-            disabled={missingMeta}
-            error={missingMeta ? "Set META_APP_ID/APP_SECRET/META_OAUTH_REDIRECT_URI" : undefined}
-          />
-          <ConnectorButton
-            href="/api/connect/linkedin/authorize"
-            label="LinkedIn Ads"
-            subtitle="Access campaign reporting"
-            disabled={missingLinkedIn}
-            error={missingLinkedIn ? "Set LINKEDIN_CLIENT_ID/SECRET/REDIRECT_URI" : undefined}
-          />
-          <ConnectorButton
-            href="/api/connect/tiktok/authorize"
-            label="TikTok Ads"
-            subtitle="Access ad accounts and reporting"
-            disabled={missingTikTok}
-            error={missingTikTok ? "Set TIKTOK_CLIENT_ID/SECRET/REDIRECT_URI" : undefined}
-          />
-        </div>
-
-        <div className="rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-          Ensure env vars are set: GOOGLE_OAUTH_CLIENT_ID/REDIRECT_URI, META_APP_ID/META_OAUTH_REDIRECT_URI. Callbacks currently stub token exchange; replace with real provider exchanges in production.
+        <div className="space-y-6">
+          {PROVIDER_CATEGORIES.map(category => (
+            <div key={category.key} className="space-y-2">
+              <h2 className="text-base font-semibold text-gray-900">{category.label}</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {PROVIDERS.filter(p => p.category === category.key).map(provider => (
+                  <ConnectorButton
+                    key={provider.code}
+                    href={provider.href ?? "#"}
+                    label={provider.name}
+                    subtitle={
+                      provider.category === "ads"
+                        ? "Ad performance and spend"
+                        : provider.category === "analytics"
+                          ? "Web/SEO/traffic signals"
+                          : provider.category === "ecommerce"
+                            ? "Sales and product performance"
+                            : provider.category === "crm"
+                              ? "Leads and pipeline data"
+                              : provider.category === "email"
+                                ? "Email engagement"
+                                : provider.category === "payments"
+                                  ? "Revenue/transactions"
+                                  : "Public signals"
+                    }
+                    disabled={provider.comingSoon}
+                    error={provider.comingSoon ? "Coming soon" : undefined}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
