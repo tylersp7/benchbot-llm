@@ -9,7 +9,16 @@ const deriveMetrics = (report?: ClientReportV2 | null) => {
   const revenue = report?.high_level?.find(m => m.label?.toLowerCase() === "revenue")?.current ?? null;
   const cpa = spend && conversions ? spend / conversions : null;
   const roi = revenue && spend ? (revenue - spend) / spend : null;
-  return { spend, conversions, cpa, roi };
+  const spendTrend = report?.high_level?.find(m => m.label?.toLowerCase() === "spend")?.pct_change ?? null;
+  const convTrend = report?.high_level?.find(m => m.label?.toLowerCase() === "conversions")?.pct_change ?? null;
+  return { spend, conversions, cpa, roi, spendTrend, convTrend };
+};
+
+const trendIcon = (pct?: number | null) => {
+  if (pct == null) return null;
+  if (pct > 0) return { icon: "↑", color: "text-green-600" };
+  if (pct < 0) return { icon: "↓", color: "text-red-600" };
+  return { icon: "→", color: "text-gray-500" };
 };
 
 type Props = {
@@ -29,11 +38,11 @@ export function SimplifiedDashboard({
   channelCompare,
   loading,
 }: Props) {
-  const { spend, conversions, cpa, roi } = deriveMetrics(report);
+  const { spend, conversions, cpa, roi, spendTrend, convTrend } = deriveMetrics(report);
 
   const cards = [
-    { label: "Spend", value: formatNumber(spend), suffix: "" },
-    { label: "Conversions", value: formatNumber(conversions), suffix: "" },
+    { label: "Spend", value: formatNumber(spend), trend: trendIcon(spendTrend) },
+    { label: "Conversions", value: formatNumber(conversions), trend: trendIcon(convTrend) },
     { label: "CPA", value: cpa ? `$${cpa.toFixed(2)}` : "--", suffix: "" },
     { label: "ROI", value: roi ? `${(roi * 100).toFixed(1)}%` : "--", suffix: "" },
   ];
@@ -56,6 +65,7 @@ export function SimplifiedDashboard({
           >
             <p className="flex items-center justify-between text-xs uppercase tracking-wide text-gray-500">
               <span>{card.label}</span>
+              {card.trend && <span className={card.trend.color}>{card.trend.icon}</span>}
             </p>
             <p className="text-lg font-semibold text-gray-900">{card.value}</p>
           </div>
