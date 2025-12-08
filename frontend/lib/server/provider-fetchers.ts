@@ -15,17 +15,20 @@ const stubFetch = async (orgId: string, source: string): Promise<UnifiedFact[]> 
   },
 ];
 
+const requireToken = (credentials: Record<string, unknown>): string => {
+  const token = credentials?.access_token as string | undefined;
+  if (!token) {
+    throw new Error("Missing access_token; complete OAuth flow first");
+  }
+  return token;
+};
+
 export async function fetchGoogleAdsData(
   orgId: string,
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
-  const accessToken = credentials?.access_token as string | undefined;
-  const refreshToken = credentials?.refresh_token as string | undefined;
-  if (!accessToken && !refreshToken) {
-    throw new Error("Missing Google Ads credentials");
-  }
-
-  // TODO: Integrate Google Ads API fetch here. For now, return deterministic sample data.
+  requireToken(credentials);
+  // TODO: Integrate Google Ads API fetch here using REST search API (fields: cost_micros, clicks, impressions, conversions, revenue) mapped to UnifiedFact.
   return stubFetch(orgId, "google_ads");
 }
 
@@ -33,9 +36,8 @@ export async function fetchGA4Data(
   orgId: string,
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
-  if (!credentials?.access_token && !credentials?.refresh_token) {
-    throw new Error("Missing GA4 credentials");
-  }
+  requireToken(credentials);
+  // TODO: Integrate GA4 Data API (runReport) with dimensions date, source, metrics spend/clicks/impressions/conversions.
   return stubFetch(orgId, "ga4");
 }
 
@@ -43,9 +45,8 @@ export async function fetchMetaAdsData(
   orgId: string,
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
-  if (!credentials?.access_token && !credentials?.refresh_token) {
-    throw new Error("Missing Meta credentials");
-  }
+  requireToken(credentials);
+  // TODO: Call Meta Marketing API insights endpoint (level=account/adset, time_range) and map spend, impressions, clicks, actions.
   return stubFetch(orgId, "meta_ads");
 }
 
@@ -53,9 +54,8 @@ export async function fetchLinkedInAdsData(
   orgId: string,
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
-  if (!credentials?.access_token && !credentials?.refresh_token) {
-    throw new Error("Missing LinkedIn credentials");
-  }
+  requireToken(credentials);
+  // TODO: Call LinkedIn Ads Reporting API (adAnalyticsV2) and map spend/impressions/clicks/conversions.
   return stubFetch(orgId, "linkedin_ads");
 }
 
@@ -63,8 +63,7 @@ export async function fetchTikTokAdsData(
   orgId: string,
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
-  if (!credentials?.access_token && !credentials?.refresh_token) {
-    throw new Error("Missing TikTok credentials");
-  }
+  requireToken(credentials);
+  // TODO: Call TikTok Marketing API reporting endpoint and map spend/impressions/clicks/conversions/revenue.
   return stubFetch(orgId, "tiktok_ads");
 }
