@@ -29,7 +29,7 @@ const cache = new Map<
 >();
 
 const now = () => Date.now();
-const DEFAULT_TTL_MS = 5 * 60 * 1000;
+const DEFAULT_TTL_MS = Number(process.env.GEO_CACHE_TTL_MS ?? 5 * 60 * 1000);
 
 const getCached = <T>(key: string): T | null => {
   const hit = cache.get(key);
