@@ -506,7 +506,7 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
         text:
           status === "connected"
             ? `${connector} connected successfully`
-            : `Failed to connect ${connector}`,
+            : `Failed to connect ${connector}. Please retry from the Connectors page.`,
         kind: status === "connected" ? "success" : "error",
       });
       const timer = setTimeout(() => setConnectorToast(null), 3000);
