@@ -1,11 +1,12 @@
 import OpenAI from "openai";
 import type { AnalystNote } from "./analyst-notes";
+import { randomUUID } from "crypto";
 import { fetchLatestAnalystNotes, saveAnalystNote } from "./analyst-notes";
 import { fetchGeoMetrics } from "./geo";
 import { runForecastV2 } from "./forecasting-v2";
 import { getActiveDataSources, loadLatestOnboardingAnswers } from "./onboarding-config";
 import { withPgClient } from "./db";
-import { logError } from "./telemetry";
+import { logError, logInfo } from "./telemetry";
 
 export type AnalystContext = {
   onboarding: Awaited<ReturnType<typeof loadLatestOnboardingAnswers>> | null;
@@ -142,11 +143,14 @@ export async function generateAndPersistAnalystNote(
   if (!cached) cacheSet(orgId, context);
 
   const content = await generateAnalystResponse(prompt, context, mode);
+  const traceId = randomUUID();
   const id = await saveAnalystNote(orgId, {
     content,
     mode,
     aiModelVersion: process.env.OPENAI_API_KEY ? "gpt-4o-mini" : "fallback",
   });
+
+  logInfo("analyst_notes.generated", { orgId, noteId: id, traceId, mode });
 
   return {
     id,

@@ -104,7 +104,7 @@ export function GeoMapWidget({
           <label className="text-xs text-gray-600">
             Metric
             <select
-              className="ml-2 rounded border border-gray-200 px-2 py-1 text-xs text-gray-800"
+              className="ml-2 rounded-full border border-gray-200 bg-white px-2 py-1 text-xs text-gray-800 shadow-sm hover:border-gray-300 focus:border-blue-500 focus:outline-none"
               value={metric}
               onChange={e => setMetric(e.target.value)}
             >
@@ -120,7 +120,9 @@ export function GeoMapWidget({
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {!loading && metrics.length === 0 && (
-        <p className="text-sm text-gray-600">No geo metrics available yet.</p>
+        <div className="rounded border border-dashed border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
+          No geo metrics available yet{geoPrefix ? ` for ${geoPrefix}` : ""}. Try another metric or resolution, or upload more data.
+        </div>
       )}
 
       {metrics.length > 0 && (

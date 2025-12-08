@@ -88,6 +88,14 @@ export function logError(event: string, payload: Record<string, unknown>) {
   console.error(`[telemetry] ${event}`, payload);
 }
 
+export function logInfo(event: string, payload: Record<string, unknown>) {
+  console.info(`[telemetry] ${event}`, payload);
+}
+
+export function logWarn(event: string, payload: Record<string, unknown>) {
+  console.warn(`[telemetry] ${event}`, payload);
+}
+
 export class ForecastTelemetryService {
   /**
    * Get comprehensive forecast performance statistics for an org
