@@ -1,4 +1,5 @@
 import type { UnifiedFact } from "./etl";
+import { httpRequest } from "./http-client";
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -28,7 +29,14 @@ export async function fetchGoogleAdsData(
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
   requireToken(credentials);
-  // TODO: Integrate Google Ads API fetch here using REST search API (fields: cost_micros, clicks, impressions, conversions, revenue) mapped to UnifiedFact.
+  // TODO: Integrate Google Ads API fetch:
+  // POST https://googleads.googleapis.com/v14/customers/{customerId}/googleAds:searchStream
+  // Query example:
+  // SELECT segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value
+  //   FROM customer
+  //  WHERE segments.date DURING LAST_30_DAYS
+  // Map cost_micros/1_000_000 to spend; conversions_value to revenue.
+  // const res = await httpRequest(...);
   return stubFetch(orgId, "google_ads");
 }
 
@@ -37,7 +45,12 @@ export async function fetchGA4Data(
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
   requireToken(credentials);
-  // TODO: Integrate GA4 Data API (runReport) with dimensions date, source, metrics spend/clicks/impressions/conversions.
+  // TODO: Integrate GA4 Data API runReport:
+  // POST https://analyticsdata.googleapis.com/v1beta/properties/{propertyId}:runReport
+  // dimensions: date
+  // metrics: sessions, totalUsers, activeUsers, conversions, purchaseRevenue, adCost
+  // Map adCost->spend, conversions->conversions, purchaseRevenue->revenue.
+  // const res = await httpRequest(...);
   return stubFetch(orgId, "ga4");
 }
 
@@ -46,7 +59,10 @@ export async function fetchMetaAdsData(
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
   requireToken(credentials);
-  // TODO: Call Meta Marketing API insights endpoint (level=account/adset, time_range) and map spend, impressions, clicks, actions.
+  // TODO: Call Meta Marketing API insights:
+  // GET https://graph.facebook.com/v18.0/act_{ad_account_id}/insights?fields=spend,impressions,clicks,actions,action_values,date_start,date_stop
+  // Map spend, impressions, clicks, conversions from actions[...purchase|lead], revenue from action_values.
+  // const res = await httpRequest(...);
   return stubFetch(orgId, "meta_ads");
 }
 
@@ -55,7 +71,11 @@ export async function fetchLinkedInAdsData(
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
   requireToken(credentials);
-  // TODO: Call LinkedIn Ads Reporting API (adAnalyticsV2) and map spend/impressions/clicks/conversions.
+  // TODO: Call LinkedIn Ads Reporting API (adAnalyticsV2):
+  // POST https://api.linkedin.com/rest/adAnalyticsV2
+  // body includes timeRange, fields: costInLocalCurrency, impressions, clicks, leads, conversions.
+  // Map cost -> spend, conversions -> conversions.
+  // const res = await httpRequest(...);
   return stubFetch(orgId, "linkedin_ads");
 }
 
@@ -64,6 +84,9 @@ export async function fetchTikTokAdsData(
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> {
   requireToken(credentials);
-  // TODO: Call TikTok Marketing API reporting endpoint and map spend/impressions/clicks/conversions/revenue.
+  // TODO: Call TikTok Marketing API reporting endpoint:
+  // POST https://business-api.tiktok.com/open_api/v1.3/report/integrated/get/
+  // metrics: spend, impressions, clicks, conversions, purchase_roas/revenue if available.
+  // const res = await httpRequest(...);
   return stubFetch(orgId, "tiktok_ads");
 }
