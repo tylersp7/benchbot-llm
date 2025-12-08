@@ -2446,6 +2446,19 @@ export default async function handler(
       externalEvents
     );
 
+    const baselineMap: Record<string, number> = {
+      ctr: 0.03,
+      cvr: 0.04,
+      roi: 0.2,
+      cpa: 50,
+    };
+    const highLevelWithBaselines = highLevel.map(metric => {
+      const key = metric.label?.toLowerCase() ?? "";
+      return baselineMap[key]
+        ? { ...metric, baseline: baselineMap[key] }
+        : metric;
+    });
+
     // Build comprehensive client report (marketing partner enhanced)
     const result: ClientReport = {
       report_id: reportId,
@@ -2456,7 +2469,7 @@ export default async function handler(
       period_dates: periodDates,
       timezone: "UTC",
       data_freshness: `Data processed on ${new Date().toUTCString()}`,
-      high_level: highLevel,
+      high_level: highLevelWithBaselines,
       interpretation: formatInterpretation(aiInsights.executive_summary),
       spend_change_analysis: spendChangeAnalysis,
       data_warnings: dataWarnings,
