@@ -445,6 +445,10 @@ const [rankBy, setRankBy] = useState<string>("spend");
 const [analystNotes, setAnalystNotes] = useState<string>("");
   const [syncSources, setSyncSources] = useState<string[]>([]);
   const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
+  const [dataSourceStatus, setDataSourceStatus] = useState<{ sourceType: string; status: string }[]>([]);
+  const [dataSourceStatus, setDataSourceStatus] = useState<{ sourceType: string; status: string }[]>(
+    []
+  );
   const [dirty, setDirty] = useState(false);
   const [mapResolution, setMapResolution] = useState<"state" | "county" | "zip">("state");
   const [syncMessage, setSyncMessage] = useState<{ text: string; kind: "success" | "error" } | null>(
@@ -468,6 +472,42 @@ const [analystNotes, setAnalystNotes] = useState<string>("");
   const [jobError, setJobError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const { data: jobStatusData, done: jobPollingDone } = useJobPoll(activeJobId);
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const res = await fetch("/api/data-sources/status");
+        if (!res.ok) return;
+        const json = await res.json();
+        setDataSourceStatus(json.dataSources ?? []);
+        const statuses: Record<string, string> = {};
+        (json.dataSources ?? []).forEach((ds: { sourceType: string; status: string }) => {
+          statuses[ds.sourceType] = ds.status;
+        });
+        setConnectorStatuses(statuses);
+      } catch (_err) {
+        // ignore
+      }
+    };
+    fetchStatus();
+  }, []);
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const res = await fetch("/api/data-sources/status");
+        if (!res.ok) return;
+        const json = await res.json();
+        setDataSourceStatus(json.dataSources ?? []);
+        const statuses: Record<string, string> = {};
+        (json.dataSources ?? []).forEach((ds: { sourceType: string; status: string }) => {
+          statuses[ds.sourceType] = ds.status;
+        });
+        setConnectorStatuses(statuses);
+      } catch (_err) {
+        // ignore
+      }
+    };
+    fetchStatus();
+  }, []);
 
   // Forecasting options
 const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
@@ -1134,6 +1174,27 @@ const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
                   Connected: {Object.values(connectorStatuses).filter(s => s === "connected").length} | Pending:{" "}
                   {Object.values(connectorStatuses).filter(s => s === "pending").length}
                 </p>
+                <div className="flex flex-wrap gap-2 text-[11px] text-gray-700 mt-1">
+                  {dataSourceStatus.map(ds => (
+                    <span
+                      key={ds.sourceType}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${
+                        ds.status === "connected"
+                          ? "border-green-200 bg-green-50 text-green-800"
+                          : ds.status === "pending"
+                            ? "border-amber-200 bg-amber-50 text-amber-800"
+                            : "border-red-200 bg-red-50 text-red-800"
+                      }`}
+                    >
+                      {ds.sourceType} · {ds.status}
+                    </span>
+                  ))}
+                  {dataSourceStatus.length === 0 && (
+                    <span className="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-gray-700">
+                      No connectors linked yet
+                    </span>
+                  )}
+                </div>
                 <DataSourceSyncButton
                   dataSources={syncSources}
                   disabled={!dirty || syncSources.length === 0}

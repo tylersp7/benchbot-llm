@@ -174,3 +174,19 @@ export async function setDataSourceCredentials(
     );
   });
 }
+
+export async function markDataSourceError(
+  orgId: string,
+  sourceType: string,
+  message: string
+): Promise<void> {
+  return withPgClient(async client => {
+    await client.query(
+      `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
+         VALUES ($1, $2, 'error', jsonb_build_object('message', $3))
+         ON CONFLICT (org_id, source_type)
+         DO UPDATE SET status = 'error', metadata_json = jsonb_build_object('message', $3), updated_at = now()`,
+      [orgId, sourceType, message]
+    );
+  });
+}

@@ -52,6 +52,16 @@ export default function ConnectorsPage() {
             label="Meta Ads"
             subtitle="Access ad accounts and insights"
           />
+          <ConnectorButton
+            href="/api/connect/linkedin/authorize"
+            label="LinkedIn Ads"
+            subtitle="Access campaign reporting"
+          />
+          <ConnectorButton
+            href="/api/connect/tiktok/authorize"
+            label="TikTok Ads"
+            subtitle="Access ad accounts and reporting"
+          />
         </div>
 
         <div className="rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
