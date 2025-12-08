@@ -1,2 +1,2 @@
 [tools]
-ripgrep = "BurntSushi/ripgrep@15.1.0"
+rg = "BurntSushi/ripgrep@15.1.0"
