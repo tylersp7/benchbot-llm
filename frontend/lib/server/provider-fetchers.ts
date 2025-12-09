@@ -367,6 +367,77 @@ export const fetchWooCommerceData = async (
 const bigCommerceBaseUrl = (storeHash: string) =>
   `https://api.bigcommerce.com/stores/${encodeURIComponent(storeHash)}/v3/orders`;
 
+const mailchimpAuthHeader = (apiKey: string) =>
+  `Basic ${Buffer.from(`any:${apiKey}`).toString("base64")}`;
+
+export const fetchMailchimpData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const apiKey = credentials?.api_key as string | undefined;
+  const serverPrefix = credentials?.server_prefix as string | undefined;
+  if (!apiKey) throw new Error("Missing Mailchimp api_key");
+  if (!serverPrefix) throw new Error("Missing Mailchimp server_prefix");
+
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const baseUrl = `https://${serverPrefix}.api.mailchimp.com/3.0/reports`;
+  const headers = {
+    Authorization: mailchimpAuthHeader(apiKey),
+    Accept: "application/json",
+  };
+  let offset = 0;
+  const perPage = 100;
+  const aggregate: Record<string, { impressions: number; clicks: number; conversions: number }> = {};
+
+  while (true) {
+    const params = new URLSearchParams({
+      since_send_time: since,
+      count: perPage.toString(),
+      offset: offset.toString(),
+    });
+    try {
+      const res = await httpRequest<{ reports?: any[]; total_items?: number }>(`${baseUrl}?${params.toString()}`, {
+        headers,
+        retries: 1,
+      });
+
+      const reports = res.data?.reports ?? [];
+      if (!reports.length) break;
+
+      reports.forEach(report => {
+        const date = dateOnly(report.send_time ?? today);
+        const emailsSent = Number(report.emails_sent ?? 0);
+        const uniqueClicks = Number(report.clicks?.unique_clicks ?? 0);
+        const uniqueOpens = Number(report.opens?.unique_opens ?? 0);
+        if (!aggregate[date]) {
+          aggregate[date] = { impressions: 0, clicks: 0, conversions: 0 };
+        }
+        aggregate[date].impressions += emailsSent;
+        aggregate[date].clicks += uniqueClicks;
+        aggregate[date].conversions += uniqueOpens;
+      });
+
+      if ((res.data?.reports ?? []).length < perPage) break;
+      offset += perPage;
+    } catch (error) {
+      console.error("[fetchMailchimpData]", (error as Error).message);
+      return stubFetch(orgId, "mailchimp");
+    }
+  }
+
+  const facts: UnifiedFact[] = Object.entries(aggregate).map(([date, values]) => ({
+    orgId,
+    date,
+    source: "mailchimp",
+    spend: 0,
+    impressions: values.impressions,
+    clicks: values.clicks,
+    conversions: values.conversions,
+  }));
+
+  return facts.length > 0 ? facts : stubFetch(orgId, "mailchimp");
+};
+
 export const fetchBigCommerceData = async (
   orgId: string,
   credentials: Record<string, unknown>
@@ -432,8 +503,6 @@ export const fetchBigCommerceData = async (
   return facts.length > 0 ? facts : stubFetch(orgId, "bigcommerce");
 };
 
-// Placeholder fetchers for the remaining ecommerce/CRM/email/payments providers.
-// These return stub data until a real implementation is added.
 export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "amazon_seller");
 export const fetchSquarePosData = async (orgId: string) => stubFetch(orgId, "square_pos");
 export const fetchCloverPosData = async (orgId: string) => stubFetch(orgId, "clover_pos");
@@ -444,7 +513,6 @@ export const fetchZohoCrmData = async (orgId: string) => stubFetch(orgId, "zoho_
 export const fetchPipedriveData = async (orgId: string) => stubFetch(orgId, "pipedrive");
 export const fetchActiveCampaignData = async (orgId: string) => stubFetch(orgId, "activecampaign");
 
-export const fetchMailchimpData = async (orgId: string) => stubFetch(orgId, "mailchimp");
 export const fetchConstantContactData = async (orgId: string) => stubFetch(orgId, "constant_contact");
 export const fetchSendinblueData = async (orgId: string) => stubFetch(orgId, "sendinblue");
 

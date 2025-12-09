@@ -45,7 +45,7 @@ export const PROVIDERS: ProviderDescriptor[] = [
   { code: "pipedrive", name: "Pipedrive", category: "crm", auth: "oauth", comingSoon: true },
   { code: "activecampaign", name: "ActiveCampaign", category: "crm", auth: "oauth", comingSoon: true },
   // Email
-  { code: "mailchimp", name: "Mailchimp", category: "email", auth: "oauth", comingSoon: true },
+  { code: "mailchimp", name: "Mailchimp", category: "email", auth: "oauth" },
   { code: "constant_contact", name: "Constant Contact", category: "email", auth: "oauth", comingSoon: true },
   { code: "sendinblue", name: "SendinBlue", category: "email", auth: "oauth", comingSoon: true },
   // Payments / accounting
