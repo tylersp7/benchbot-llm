@@ -38,7 +38,7 @@ import { guardReportDTO } from "../../lib/validation";
 import { emitTelemetry, emitMetricSuppressed } from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 import { fetchIntervalTuning } from "@/lib/server/forecast-interval-tuning";
-import { syncDataSources } from "@/lib/server/data-source-sync";
+import { syncDataSources, type SyncResult } from "@/lib/server/data-source-sync";
 import { loadLatestOnboardingAnswers } from "@/lib/server/onboarding-config";
 import { getIndustryBaselines } from "@/lib/server/industry-baselines";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
@@ -1844,13 +1844,15 @@ export default async function handler(
   // Best-effort pre-sync to refresh data
   const syncStatus: {
     attempted: boolean;
-    results?: Awaited<ReturnType<typeof syncDataSources>>;
+    results?: SyncResult[];
+    qualityWarnings?: string[];
     error?: string;
   } = { attempted: false };
   try {
     syncStatus.attempted = true;
-    const results = await syncDataSources(orgId);
+    const { results, qualityWarnings } = await syncDataSources(orgId);
     syncStatus.results = results;
+    if (qualityWarnings.length) syncStatus.qualityWarnings = qualityWarnings;
     const errored = results.filter(r => r.error);
     if (errored.length > 0) {
       syncStatus.error = `Some sources failed: ${errored.map(e => e.source).join(", ")}`;

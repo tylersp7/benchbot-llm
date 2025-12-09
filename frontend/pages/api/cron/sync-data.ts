@@ -10,8 +10,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const auth = await requireAuthOrg(req);
-    const results = await syncDataSources(auth.orgId);
-    return res.status(200).json({ ok: true, results });
+    const { results, qualityWarnings } = await syncDataSources(auth.orgId);
+    return res.status(200).json({ ok: true, results, qualityWarnings });
   } catch (error) {
     console.error("[cron/sync-data] failed", error);
     const status = (error as { status?: number }).status ?? 500;

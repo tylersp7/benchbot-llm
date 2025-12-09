@@ -34,7 +34,7 @@ import {
   fetchGscData,
   fetchGbpData,
 } from "./provider-fetchers";
-import { saveFactsDaily, type UnifiedFact } from "./etl";
+import { computeDataQualityIssues, saveFactsDaily, type UnifiedFact } from "./etl";
 import { saveRawAndNormalizedMetrics } from "./normalization";
 import { markDataSourceError, setDataSourceCredentials } from "./onboarding-config";
 import {
@@ -44,12 +44,18 @@ import {
   refreshTikTokToken,
 } from "./token-refresh";
 
-type SyncResult = {
+export type SyncResult = {
   source: string;
   inserted: number;
   rawInserted?: number;
   normalizedInserted?: number;
+  warnings?: string[];
   error?: string;
+};
+
+export type SyncSummary = {
+  results: SyncResult[];
+  qualityWarnings: string[];
 };
 
 const SOURCE_FETCHERS: Record<
@@ -204,9 +210,10 @@ async function logProviderSync(
   }
 }
 
-export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
+export async function syncDataSources(orgId: string): Promise<SyncSummary> {
   const sources = await loadCredentials(orgId);
   const results: SyncResult[] = [];
+  const qualityWarnings = new Set<string>();
 
   for (const { source_type, metadata_json } of sources) {
     const fetcher = SOURCE_FETCHERS[source_type];
@@ -225,6 +232,9 @@ export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
       ensureRequiredCreds(source_type, creds);
       await logProviderSync(orgId, source_type, "sync_start", { source: source_type });
       const facts = await fetcher(orgId, creds);
+      const issues = computeDataQualityIssues(facts);
+      const issueReasons = issues.map(issue => issue.reason).filter(Boolean);
+      issueReasons.forEach(reason => qualityWarnings.add(reason));
       const { rawInserted, normalizedInserted } = await saveRawAndNormalizedMetrics(source_type, facts);
       const inserted = await saveFactsDaily(facts);
       await setDataSourceCredentials(orgId, source_type, { ...(metadata_json ?? {}), credentials: creds }, "connected");
@@ -234,7 +244,7 @@ export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
         rawInserted,
         normalizedInserted,
       });
-      results.push({ source: source_type, inserted, rawInserted, normalizedInserted });
+      results.push({ source: source_type, inserted, rawInserted, normalizedInserted, warnings: issueReasons });
     } catch (error) {
       const msg = (error as Error).message;
       await logProviderSync(orgId, source_type, "sync_error", { source: source_type, error: msg });
@@ -243,7 +253,7 @@ export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
     }
   }
 
-  return results;
+  return { results, qualityWarnings: Array.from(qualityWarnings) };
 }
 
 async function loadCredentials(orgId: string) {

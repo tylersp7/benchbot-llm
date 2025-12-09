@@ -9,6 +9,7 @@ import {
 } from "@/lib/server/onboarding-config";
 import { buildDashboardConfig } from "@/lib/server/dashboard-generator";
 import { getNormalizedCoverage } from "@/lib/server/coverage";
+import { syncDataSources } from "@/lib/server/data-source-sync";
 
 const syncSchema = z.object({
   dataSources: z.array(z.string()).min(1),
@@ -40,6 +41,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .json({ error: "Cannot regenerate dashboard: onboarding goals not found" });
     }
 
+    const { results, qualityWarnings } = await syncDataSources(auth.orgId);
+    const combinedWarnings = Array.from(new Set([...(answers?.qualityWarnings ?? []), ...qualityWarnings]));
+    const hasSyncData = results.some(result => result.inserted > 0);
+
     const config = buildDashboardConfig({
       industry: answers.industry,
       geography: typeof answers.geography === "string" ? answers.geography : undefined,
@@ -49,6 +54,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       mode:
         answers.experienceLevel?.toLowerCase() === "beginner" ? "essentials" : answers.mode ?? "pro",
       normalizedCoverage,
+      qualityWarnings: combinedWarnings,
+      hasForecastData: hasSyncData,
     });
 
     const dashboardConfigId = await saveDashboardConfig(auth.orgId, config);
@@ -59,6 +66,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       dashboardConfigId,
       dataSources: active,
       config,
+      qualityWarnings: combinedWarnings,
+      syncResults: results,
     });
   } catch (error) {
     console.error("[data-sources/sync] failed", error);

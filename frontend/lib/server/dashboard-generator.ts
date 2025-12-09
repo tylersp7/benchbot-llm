@@ -4,6 +4,7 @@ import {
 } from "@/lib/schemas/dashboard-config";
 import { PROVIDERS, type ProviderCategory } from "../providers-registry";
 import type { NormalizedCoverage } from "./coverage";
+import { inferKPIs } from "./kpi-inference";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -23,15 +24,6 @@ const INDUSTRY_WIDGET_PRESETS: Record<string, string[]> = {
   home_services: ["w_calls", "w_leads", "w_geo_map"],
   ecommerce: ["w_roas", "w_revenue_trend", "w_cart_funnel"],
   professional_services: ["w_leads_forecast", "w_cost_curve", "w_top_channels"],
-};
-
-const GOAL_KPI_MAP: Record<string, string[]> = {
-  leads: ["leads", "cpl", "conversion_rate"],
-  revenue: ["revenue", "roas", "conversion_rate"],
-  roas: ["roas", "revenue", "cost"],
-  "lower ad cost": ["cpc", "cpm", "roas"],
-  "get better customer targeting": ["conversion_rate", "cpa", "ctr"],
-  "track performance more clearly": ["revenue", "cost", "conversion_rate"],
 };
 
 const DEFAULT_WIDGETS: string[] = ["w_revenue_trend", "w_top_channels"];
@@ -80,16 +72,11 @@ const pickIndustryWidgets = (industry?: string): string[] => {
   return INDUSTRY_WIDGET_PRESETS[key] ?? [];
 };
 
-const buildKpis = (goals: string[]): string[] => {
-  const kpis = new Set<string>();
-  goals.forEach(goal => {
-    const mapped = GOAL_KPI_MAP[goal.toLowerCase()] ?? [];
-    mapped.forEach(kpi => kpis.add(kpi));
-  });
-  if (kpis.size === 0) {
-    ["revenue", "cost", "conversion_rate"].forEach(kpi => kpis.add(kpi));
-  }
-  return Array.from(kpis);
+const buildKpis = (goals: string[], industry?: string, dataSources?: string[]): string[] => {
+  const inferred = inferKPIs({ goals, industry, dataSources });
+  return inferred.kpis.length > 0
+    ? inferred.kpis
+    : ["revenue", "cost", "conversion_rate"];
 };
 
 const withForecastWidget = (
@@ -192,7 +179,7 @@ export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
       id === "w_forecast" ? "Collecting data for forecast" : undefined,
   }));
 
-  const kpis = buildKpis(input.goals);
+  const kpis = buildKpis(input.goals, input.industry, input.dataSources);
 
   const config: DashboardConfig = {
     mode,

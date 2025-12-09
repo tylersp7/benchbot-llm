@@ -50,4 +50,16 @@ describe("dashboard-generator", () => {
     expect(widgetIds).not.toContain("w_web_traffic");
     expect(widgetIds).not.toContain("w_revenue_trend");
   });
+
+  it("skips the forecast widget when quality warnings block it", () => {
+    const config = buildDashboardConfig({
+      goals: ["revenue"],
+      dataSources: ["google_ads"],
+      hasForecastData: true,
+      qualityWarnings: ["missing_date"],
+    });
+
+    const widgetIds = config.widgets.map(w => w.id);
+    expect(widgetIds).not.toContain("w_forecast");
+  });
 });
