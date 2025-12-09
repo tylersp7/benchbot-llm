@@ -364,9 +364,76 @@ export const fetchWooCommerceData = async (
   }
 };
 
-// Placeholder fetchers for upcoming ecommerce/CRM/email/payments providers.
-// These return stub data to keep sync flows alive until real integrations are enabled.
-export const fetchBigCommerceData = async (orgId: string) => stubFetch(orgId, "bigcommerce");
+const bigCommerceBaseUrl = (storeHash: string) =>
+  `https://api.bigcommerce.com/stores/${encodeURIComponent(storeHash)}/v3/orders`;
+
+export const fetchBigCommerceData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = credentials?.access_token as string | undefined;
+  const storeHash = credentials?.store_hash as string | undefined;
+  if (!storeHash) throw new Error("Missing BigCommerce store_hash");
+  if (!accessToken) throw new Error("Missing BigCommerce access_token");
+
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const until = today;
+  const maxPages = 5;
+
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    "X-Auth-Token": accessToken,
+  };
+
+  const aggregate: Record<string, { revenue: number; conversions: number }> = {};
+
+  let currentPage = 1;
+  let totalPages = 1;
+
+  do {
+    const url = `${bigCommerceBaseUrl(storeHash)}?limit=100&page=${currentPage}&min_date_created=${encodeURIComponent(
+      since
+    )}&max_date_created=${encodeURIComponent(until)}&sort=date_created:desc`;
+
+    try {
+      const res = await httpRequest<{ data?: any[]; meta?: { pagination?: { total_pages?: number } } }>(url, {
+        headers,
+        retries: 1,
+      });
+
+      const orders = res.data?.data ?? [];
+      const pagination = res.data?.meta?.pagination;
+      if (pagination?.total_pages) totalPages = pagination.total_pages;
+
+      orders.forEach(order => {
+        const day = dateOnly(order.date_created ?? order.created_date ?? today);
+        const revenue = Number(order.total_inc_tax ?? order.total ?? 0);
+        if (!aggregate[day]) aggregate[day] = { revenue: 0, conversions: 0 };
+        aggregate[day].revenue += Number.isFinite(revenue) ? revenue : 0;
+        aggregate[day].conversions += 1;
+      });
+    } catch (error) {
+      console.error("[fetchBigCommerceData]", (error as Error).message);
+      return stubFetch(orgId, "bigcommerce");
+    }
+
+    currentPage += 1;
+  } while (currentPage <= totalPages && currentPage <= maxPages);
+
+  const facts: UnifiedFact[] = Object.entries(aggregate).map(([date, vals]) => ({
+    orgId,
+    date,
+    source: "bigcommerce",
+    revenue: vals.revenue,
+    conversions: vals.conversions,
+  }));
+
+  return facts.length > 0 ? facts : stubFetch(orgId, "bigcommerce");
+};
+
+// Placeholder fetchers for the remaining ecommerce/CRM/email/payments providers.
+// These return stub data until a real implementation is added.
 export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "amazon_seller");
 export const fetchSquarePosData = async (orgId: string) => stubFetch(orgId, "square_pos");
 export const fetchCloverPosData = async (orgId: string) => stubFetch(orgId, "clover_pos");

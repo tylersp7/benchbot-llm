@@ -114,6 +114,7 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   tiktok_ads: ["advertiser_id", "access_token"],
   shopify: ["shop_domain", "access_token"],
   woocommerce: ["store_url", "consumer_key", "consumer_secret"],
+  bigcommerce: ["store_hash", "access_token"],
   gsc: ["site_url", "access_token"],
   gbp_insights: ["location_group_id", "access_token"],
 };

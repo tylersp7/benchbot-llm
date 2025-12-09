@@ -34,7 +34,7 @@ export const PROVIDERS: ProviderDescriptor[] = [
   // Ecommerce
   { code: "shopify", name: "Shopify", category: "ecommerce", auth: "oauth" },
   { code: "woocommerce", name: "WooCommerce", category: "ecommerce", auth: "api_key" },
-  { code: "bigcommerce", name: "BigCommerce", category: "ecommerce", auth: "oauth", comingSoon: true },
+  { code: "bigcommerce", name: "BigCommerce", category: "ecommerce", auth: "oauth" },
   { code: "amazon_seller", name: "Amazon Seller", category: "ecommerce", auth: "oauth", comingSoon: true },
   { code: "square_pos", name: "Square POS", category: "ecommerce", auth: "oauth", comingSoon: true },
   { code: "clover_pos", name: "Clover POS", category: "ecommerce", auth: "oauth", comingSoon: true },

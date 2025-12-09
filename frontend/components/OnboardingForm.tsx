@@ -36,6 +36,7 @@ const DATA_SOURCE_OPTIONS = [
   "gbp_insights",
   "shopify",
   "woocommerce",
+  "bigcommerce",
   "hubspot",
   "mailchimp",
 ];
