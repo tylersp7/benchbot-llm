@@ -29,6 +29,7 @@ import {
   fetchFredPublicData,
 } from "./provider-fetchers";
 import { saveFactsDaily, type UnifiedFact } from "./etl";
+import { saveRawAndNormalizedMetrics } from "./normalization";
 import { markDataSourceError, setDataSourceCredentials } from "./onboarding-config";
 import {
   refreshGoogleToken,
@@ -37,7 +38,13 @@ import {
   refreshTikTokToken,
 } from "./token-refresh";
 
-type SyncResult = { source: string; inserted: number; error?: string };
+type SyncResult = {
+  source: string;
+  inserted: number;
+  rawInserted?: number;
+  normalizedInserted?: number;
+  error?: string;
+};
 
 const SOURCE_FETCHERS: Record<
   string,
@@ -184,10 +191,16 @@ export async function syncDataSources(orgId: string): Promise<SyncResult[]> {
       ensureRequiredCreds(source_type, creds);
       await logProviderSync(orgId, source_type, "sync_start", { source: source_type });
       const facts = await fetcher(orgId, creds);
+      const { rawInserted, normalizedInserted } = await saveRawAndNormalizedMetrics(source_type, facts);
       const inserted = await saveFactsDaily(facts);
       await setDataSourceCredentials(orgId, source_type, { ...(metadata_json ?? {}), credentials: creds }, "connected");
-      await logProviderSync(orgId, source_type, "sync_success", { source: source_type, inserted });
-      results.push({ source: source_type, inserted });
+      await logProviderSync(orgId, source_type, "sync_success", {
+        source: source_type,
+        inserted,
+        rawInserted,
+        normalizedInserted,
+      });
+      results.push({ source: source_type, inserted, rawInserted, normalizedInserted });
     } catch (error) {
       const msg = (error as Error).message;
       await logProviderSync(orgId, source_type, "sync_error", { source: source_type, error: msg });
