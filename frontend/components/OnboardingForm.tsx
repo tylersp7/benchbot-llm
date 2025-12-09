@@ -39,6 +39,7 @@ const DATA_SOURCE_OPTIONS = [
   "bigcommerce",
   "hubspot",
   "mailchimp",
+  "salesforce",
 ];
 
 const MODES: Mode[] = ["essentials", "pro", "simplified"];

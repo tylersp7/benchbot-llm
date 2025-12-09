@@ -384,6 +384,8 @@ const buildHubspotSearchBody = (since: string, after?: string) => ({
   after,
 });
 
+const SALESFORCE_API_VERSION = "v60.0";
+
 export const fetchHubSpotData = async (
   orgId: string,
   credentials: Record<string, unknown>
@@ -444,6 +446,59 @@ export const fetchHubSpotData = async (
   }));
 
   return facts.length > 0 ? facts : stubFetch(orgId, "hubspot");
+};
+
+const fetchSalesforceRecords = async (url: string, headers: Record<string, string>) =>
+  httpRequest<{ records?: any[]; nextRecordsUrl?: string }>(url, { headers, retries: 1 });
+
+export const fetchSalesforceData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = credentials?.access_token as string | undefined;
+  const instanceUrl = credentials?.instance_url as string | undefined;
+  if (!accessToken) throw new Error("Missing Salesforce access_token");
+  if (!instanceUrl) throw new Error("Missing Salesforce instance_url");
+
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const query = encodeURIComponent(
+    `SELECT CloseDate, Amount, IsWon FROM Opportunity WHERE CloseDate >= ${since} AND IsWon = TRUE ORDER BY CloseDate DESC`
+  );
+  let url = `${instanceUrl}/services/data/${SALESFORCE_API_VERSION}/query?q=${query}`;
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    Accept: "application/json",
+  };
+
+  const aggregate: Record<string, { revenue: number; conversions: number }> = {};
+
+  do {
+    try {
+      const res = await fetchSalesforceRecords(url, headers);
+      const records = res.data?.records ?? [];
+      records.forEach(record => {
+        const day = record.CloseDate ?? today;
+        const revenue = Number(record.Amount ?? 0);
+        aggregate[day] = aggregate[day] ?? { revenue: 0, conversions: 0 };
+        aggregate[day].revenue += Number.isFinite(revenue) ? revenue : 0;
+        aggregate[day].conversions += 1;
+      });
+      url = res.data?.nextRecordsUrl ? `${instanceUrl}${res.data.nextRecordsUrl}` : "";
+    } catch (error) {
+      console.error("[fetchSalesforceData]", (error as Error).message);
+      return stubFetch(orgId, "salesforce");
+    }
+  } while (url);
+
+  const facts: UnifiedFact[] = Object.entries(aggregate).map(([date, vals]) => ({
+    orgId,
+    date,
+    source: "salesforce",
+    revenue: vals.revenue,
+    conversions: vals.conversions,
+  }));
+
+  return facts.length > 0 ? facts : stubFetch(orgId, "salesforce");
 };
 
 const bigCommerceBaseUrl = (storeHash: string) =>
@@ -589,7 +644,6 @@ export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "
 export const fetchSquarePosData = async (orgId: string) => stubFetch(orgId, "square_pos");
 export const fetchCloverPosData = async (orgId: string) => stubFetch(orgId, "clover_pos");
 
-export const fetchSalesforceData = async (orgId: string) => stubFetch(orgId, "salesforce");
 export const fetchZohoCrmData = async (orgId: string) => stubFetch(orgId, "zoho_crm");
 export const fetchPipedriveData = async (orgId: string) => stubFetch(orgId, "pipedrive");
 export const fetchActiveCampaignData = async (orgId: string) => stubFetch(orgId, "activecampaign");

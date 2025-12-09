@@ -117,6 +117,7 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   bigcommerce: ["store_hash", "access_token"],
   hubspot: ["access_token"],
   mailchimp: ["server_prefix", "api_key"],
+  salesforce: ["instance_url", "access_token"],
   gsc: ["site_url", "access_token"],
   gbp_insights: ["location_group_id", "access_token"],
 };
