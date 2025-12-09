@@ -364,6 +364,88 @@ export const fetchWooCommerceData = async (
   }
 };
 
+const HUBSPOT_DEALS_ENDPOINT = "https://api.hubapi.com/crm/v3/objects/deals/search";
+
+const buildHubspotSearchBody = (since: string, after?: string) => ({
+  filterGroups: [
+    {
+      filters: [
+        {
+          propertyName: "closedate",
+          operator: "GTE",
+          value: since,
+        },
+      ],
+    },
+  ],
+  sorts: ["closedate"],
+  properties: ["closedate", "amount", "createdate"],
+  limit: 100,
+  after,
+});
+
+export const fetchHubSpotData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = credentials?.access_token as string | undefined;
+  if (!accessToken) throw new Error("Missing HubSpot access_token");
+
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+
+  const aggregate: Record<string, { revenue: number; conversions: number }> = {};
+  let after: string | undefined = undefined;
+
+  do {
+    try {
+      const res = await httpRequest<{
+        results?: Array<{ properties?: Record<string, string> }>;
+        paging?: { next?: { after?: string } };
+      }>(HUBSPOT_DEALS_ENDPOINT, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(buildHubspotSearchBody(since, after)),
+        retries: 1,
+      });
+
+      const deals = res.data?.results ?? [];
+      if (!deals.length) break;
+
+      deals.forEach(deal => {
+        const props = deal.properties ?? {};
+        const dateValue = new Date(props.closedate ?? props.createdate ?? Date.now()).toISOString();
+        const day = dateOnly(dateValue);
+        const amount = Number(props.amount ?? 0);
+        if (!aggregate[day]) {
+          aggregate[day] = { revenue: 0, conversions: 0 };
+        }
+        aggregate[day].revenue += Number.isFinite(amount) ? amount : 0;
+        aggregate[day].conversions += 1;
+      });
+
+      after = res.data?.paging?.next?.after;
+    } catch (error) {
+      console.error("[fetchHubSpotData]", (error as Error).message);
+      return stubFetch(orgId, "hubspot");
+    }
+  } while (after);
+
+  const facts: UnifiedFact[] = Object.entries(aggregate).map(([date, vals]) => ({
+    orgId,
+    date,
+    source: "hubspot",
+    revenue: vals.revenue,
+    conversions: vals.conversions,
+  }));
+
+  return facts.length > 0 ? facts : stubFetch(orgId, "hubspot");
+};
+
 const bigCommerceBaseUrl = (storeHash: string) =>
   `https://api.bigcommerce.com/stores/${encodeURIComponent(storeHash)}/v3/orders`;
 
@@ -507,7 +589,6 @@ export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "
 export const fetchSquarePosData = async (orgId: string) => stubFetch(orgId, "square_pos");
 export const fetchCloverPosData = async (orgId: string) => stubFetch(orgId, "clover_pos");
 
-export const fetchHubSpotData = async (orgId: string) => stubFetch(orgId, "hubspot");
 export const fetchSalesforceData = async (orgId: string) => stubFetch(orgId, "salesforce");
 export const fetchZohoCrmData = async (orgId: string) => stubFetch(orgId, "zoho_crm");
 export const fetchPipedriveData = async (orgId: string) => stubFetch(orgId, "pipedrive");

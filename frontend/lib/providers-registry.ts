@@ -39,7 +39,7 @@ export const PROVIDERS: ProviderDescriptor[] = [
   { code: "square_pos", name: "Square POS", category: "ecommerce", auth: "oauth", comingSoon: true },
   { code: "clover_pos", name: "Clover POS", category: "ecommerce", auth: "oauth", comingSoon: true },
   // CRM
-  { code: "hubspot", name: "HubSpot", category: "crm", auth: "oauth", comingSoon: true },
+  { code: "hubspot", name: "HubSpot", category: "crm", auth: "oauth" },
   { code: "salesforce", name: "Salesforce", category: "crm", auth: "oauth", comingSoon: true },
   { code: "zoho_crm", name: "Zoho CRM", category: "crm", auth: "oauth", comingSoon: true },
   { code: "pipedrive", name: "Pipedrive", category: "crm", auth: "oauth", comingSoon: true },
