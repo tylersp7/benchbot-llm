@@ -32,7 +32,7 @@ export const PROVIDERS: ProviderDescriptor[] = [
   { code: "gsc", name: "Google Search Console", category: "analytics", auth: "oauth", comingSoon: true },
   { code: "gbp_insights", name: "Google Business Profile", category: "analytics", auth: "oauth", comingSoon: true },
   // Ecommerce
-  { code: "shopify", name: "Shopify", category: "ecommerce", auth: "oauth", comingSoon: true },
+  { code: "shopify", name: "Shopify", category: "ecommerce", auth: "oauth" },
   { code: "woocommerce", name: "WooCommerce", category: "ecommerce", auth: "api_key", comingSoon: true },
   { code: "bigcommerce", name: "BigCommerce", category: "ecommerce", auth: "oauth", comingSoon: true },
   { code: "amazon_seller", name: "Amazon Seller", category: "ecommerce", auth: "oauth", comingSoon: true },

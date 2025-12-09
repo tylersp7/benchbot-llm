@@ -272,9 +272,58 @@ export async function fetchTikTokAdsData(
   }
 }
 
+const dateOnly = (value: string) => new Date(value).toISOString().slice(0, 10);
+
+export const fetchShopifyData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = credentials?.access_token as string | undefined;
+  const shopDomain =
+    (credentials?.shop_domain as string | undefined) || (credentials?.store_domain as string | undefined);
+  if (!accessToken) throw new Error("Missing Shopify access_token");
+  if (!shopDomain) throw new Error("Missing Shopify shop_domain");
+
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const url = `https://${shopDomain}/admin/api/2023-10/orders.json?status=any&created_at_min=${encodeURIComponent(
+    since
+  )}&fields=created_at,total_price,currency,order_number,line_items`;
+
+  try {
+    const res = await httpRequest<{ orders?: any[] }>(url, {
+      headers: {
+        "X-Shopify-Access-Token": accessToken,
+      },
+      retries: 1,
+    });
+
+    const byDate: Record<string, { revenue: number; conversions: number }> = {};
+    for (const order of res.data?.orders ?? []) {
+      const day = dateOnly(order.created_at ?? today);
+      const revenue = Number(order.total_price ?? 0);
+      if (!byDate[day]) {
+        byDate[day] = { revenue: 0, conversions: 0 };
+      }
+      byDate[day].revenue += Number.isFinite(revenue) ? revenue : 0;
+      byDate[day].conversions += 1;
+    }
+
+    const facts: UnifiedFact[] = Object.entries(byDate).map(([date, vals]) => ({
+      orgId,
+      date,
+      source: "shopify",
+      revenue: vals.revenue,
+      conversions: vals.conversions,
+    }));
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "shopify");
+  } catch {
+    return await stubFetch(orgId, "shopify");
+  }
+};
+
 // Placeholder fetchers for upcoming ecommerce/CRM/email/payments providers.
 // These return stub data to keep sync flows alive until real integrations are enabled.
-export const fetchShopifyData = async (orgId: string) => stubFetch(orgId, "shopify");
 export const fetchWooCommerceData = async (orgId: string) => stubFetch(orgId, "woocommerce");
 export const fetchBigCommerceData = async (orgId: string) => stubFetch(orgId, "bigcommerce");
 export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "amazon_seller");

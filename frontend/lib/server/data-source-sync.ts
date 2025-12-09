@@ -108,6 +108,7 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   meta_ads: ["ad_account_id", "access_token"],
   linkedin_ads: ["account_id", "access_token"],
   tiktok_ads: ["advertiser_id", "access_token"],
+  shopify: ["shop_domain", "access_token"],
 };
 
 export const getRequiredFields = (sourceType: string): string[] =>
