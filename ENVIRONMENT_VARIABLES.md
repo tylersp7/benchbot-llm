@@ -326,6 +326,37 @@ Complete reference for all environment variables used in BenchBot. Variables are
   - `pages/api/generate-report.ts:2312` - Advanced feature gate
   - `pages/api/cron/external-advance.ts:75` - Cron job enablement
 
+### `SHOPIFY_API_KEY`
+- **Type**: String (API Key)
+- **Required**: ❌ No (only needed when enabling the Shopify connector)
+- **Default**: None
+- **Security**: 🔒 **Server-side only** (do not expose via `NEXT_PUBLIC_`)
+- **Description**: Shopify app client ID used to request store authorization
+- **Used In**:
+  - `pages/api/connect/shopify/authorize.ts:20` - Builds the OAuth redirect
+  - `pages/api/connect/shopify/callback.ts:45` - Exchanges the code for tokens
+- **Setup**: Create a private Shopify app, note the API key, and configure the redirect URL in the Shopify dashboard
+
+### `SHOPIFY_API_SECRET`
+- **Type**: String (Secret)
+- **Required**: ❌ No (paired with `SHOPIFY_API_KEY`)
+- **Default**: None
+- **Security**: 🔒 **Server-side only**
+- **Description**: Shopify app shared secret used to sign the token exchange
+- **Used In**:
+  - `pages/api/connect/shopify/callback.ts:45` - Sends the client secret during the token exchange
+- **Setup**: Copy the shared secret from the same Shopify app that issued the API key
+
+### `SHOPIFY_OAUTH_REDIRECT_URI`
+- **Type**: URL
+- **Required**: ❌ No (required once the Shopify connector is enabled)
+- **Default**: None
+- **Security**: ✅ Safe
+- **Description**: Publicly reachable callback URL that Shopify will redirect to after authorization (e.g. `https://your-app.vercel.app/api/connect/shopify/callback`)
+- **Used In**:
+  - `pages/api/connect/shopify/authorize.ts:31` - Builds the OAuth request
+  - Shopify app settings **must** list this URL under the app's redirect URIs
+
 ### `EXTERNAL_RETRY_ATTEMPTS`
 - **Type**: Integer
 - **Required**: ❌ No
