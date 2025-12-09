@@ -54,6 +54,10 @@ export function SimplifiedDashboard({
   loading,
 }: Props) {
   const { spend, conversions, cpa, roi, spendTrend, convTrend } = deriveMetrics(report);
+  const hasEcom = normalizedCoverage?.channels?.some(c => c.includes("shopify") || c.includes("woocommerce"));
+  const hasAds = normalizedCoverage?.channels?.some(c => c.includes("ads"));
+  const hasAnalytics = normalizedCoverage?.channels?.some(c => c.includes("ga4") || c.includes("gsc"));
+  const hasEmail = normalizedCoverage?.channels?.some(c => c.includes("mailchimp") || c.includes("email"));
 
   const cards = [
     { label: "Spend", value: formatNumber(spend), trend: trendIcon(spendTrend) },
@@ -135,7 +139,7 @@ export function SimplifiedDashboard({
         </p>
       </div>
 
-      {channelCompare && channelCompare.length > 0 && (
+      {channelCompare && channelCompare.length > 0 && hasAds && hasAnalytics ? (
         <div className="mt-4 rounded-lg border border-gray-100 bg-white p-3 text-sm text-gray-800 shadow-sm">
           <p className="font-semibold text-gray-900">Channel comparison</p>
           <div className="mt-2">
@@ -158,6 +162,34 @@ export function SimplifiedDashboard({
               height={120}
             />
           </div>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
+          Connect both ads and analytics/SEO sources to see channel comparisons and cross-channel trends.
+        </div>
+      )}
+
+      {hasEcom && (
+        <div className="mt-3 rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs text-amber-900">
+          Ecommerce signals detected; add products/orders to enrich funnel widgets.
+        </div>
+      )}
+
+      {hasAnalytics && !hasAds && (
+        <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
+          Web/SEO data present. Connect ads to unlock spend/ROAS insights.
+        </div>
+      )}
+
+      {hasAds && !hasAnalytics && (
+        <div className="mt-3 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-indigo-900">
+          Ads connected. Add GA4/GSC to map paid vs organic traffic.
+        </div>
+      )}
+
+      {hasEmail && (
+        <div className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-xs text-emerald-900">
+          Email engagement detected; include lifecycle/retention widgets in the next sync.
         </div>
       )}
 
