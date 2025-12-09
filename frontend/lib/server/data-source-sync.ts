@@ -23,6 +23,10 @@ import {
   fetchXeroData,
   fetchStripeData,
   fetchPaypalData,
+  fetchBingAdsData,
+  fetchSnapchatAdsData,
+  fetchPinterestAdsData,
+  fetchRedditAdsData,
   fetchGoogleTrendsData,
   fetchBlsPublicData,
   fetchCensusPublicData,
@@ -86,6 +90,11 @@ const SOURCE_FETCHERS: Record<
   bls_public: fetchBlsPublicData,
   census_public: fetchCensusPublicData,
   fred_public: fetchFredPublicData,
+  // Additional ads
+  bing_ads: fetchBingAdsData,
+  snapchat_ads: fetchSnapchatAdsData,
+  pinterest_ads: fetchPinterestAdsData,
+  reddit_ads: fetchRedditAdsData,
 };
 
 const TOKEN_REFRESHERS: Record<
@@ -120,6 +129,19 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   salesforce: ["instance_url", "access_token"],
   gsc: ["site_url", "access_token"],
   gbp_insights: ["location_group_id", "access_token"],
+  sendinblue: ["api_key"],
+  zoho_crm: ["access_token"],
+  pipedrive: ["access_token"],
+  activecampaign: ["api_url", "access_token"],
+  constant_contact: ["access_token"],
+  quickbooks: ["realm_id", "access_token"],
+  xero: ["tenant_id", "access_token"],
+  stripe: ["api_key"],
+  paypal: ["access_token"],
+  bing_ads: ["customer_id", "access_token"],
+  snapchat_ads: ["advertiser_id", "access_token"],
+  pinterest_ads: ["advertiser_id", "access_token"],
+  reddit_ads: ["ad_account_id", "access_token"],
 };
 
 export const getRequiredFields = (sourceType: string): string[] =>

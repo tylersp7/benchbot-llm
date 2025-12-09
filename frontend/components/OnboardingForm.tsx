@@ -31,6 +31,10 @@ const DATA_SOURCE_OPTIONS = [
   "meta_ads",
   "linkedin_ads",
   "tiktok_ads",
+  "bing_ads",
+  "snapchat_ads",
+  "pinterest_ads",
+  "reddit_ads",
   "ga4",
   "gsc",
   "gbp_insights",
@@ -38,8 +42,17 @@ const DATA_SOURCE_OPTIONS = [
   "woocommerce",
   "bigcommerce",
   "hubspot",
-  "mailchimp",
   "salesforce",
+  "zoho_crm",
+  "pipedrive",
+  "activecampaign",
+  "mailchimp",
+  "constant_contact",
+  "sendinblue",
+  "quickbooks",
+  "xero",
+  "stripe",
+  "paypal",
 ];
 
 const MODES: Mode[] = ["essentials", "pro", "simplified"];
@@ -172,13 +185,16 @@ export function OnboardingForm() {
       ["google_ads", "meta_ads", "linkedin_ads", "hubspot", "gsc"].forEach(s => set.add(s));
     }
     if (goals.some(g => g.includes("revenue") || g.includes("roas"))) {
-      ["google_ads", "meta_ads", "ga4", "shopify"].forEach(s => set.add(s));
+      ["google_ads", "meta_ads", "ga4", "shopify", "quickbooks", "stripe", "paypal"].forEach(s => set.add(s));
     }
     if (goals.some(g => g.includes("cost"))) {
       ["google_ads", "meta_ads", "tiktok_ads"].forEach(s => set.add(s));
     }
     if (goals.some(g => g.includes("email"))) {
-      ["mailchimp"].forEach(s => set.add(s));
+      ["mailchimp", "activecampaign", "constant_contact"].forEach(s => set.add(s));
+    }
+    if (industry.includes("finance") || industry.includes("pay")) {
+      ["quickbooks", "xero", "stripe", "paypal"].forEach(s => set.add(s));
     }
 
     return Array.from(set);

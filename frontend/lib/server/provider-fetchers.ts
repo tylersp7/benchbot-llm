@@ -27,6 +27,114 @@ const requireToken = (credentials: Record<string, unknown>): string => {
   return token;
 };
 
+const DATE_CANDIDATES = [
+  "closing_date",
+  "Closing_Date",
+  "deal_closedate",
+  "date",
+  "Date",
+  "created_at",
+  "Created_At",
+  "send_time",
+  "transaction_date",
+  "transaction_initiation_date",
+  "start_date",
+  "end_date",
+];
+
+const VALUE_CANDIDATES = [
+  "amount",
+  "Amount",
+  "total",
+  "Total",
+  "revenue",
+  "Revenue",
+  "value",
+  "Value",
+  "deal_value",
+  "Deal_Value",
+  "total_price",
+  "Total_Price",
+  "gross_amount",
+  "transaction_amount",
+];
+
+const normalizeDateValue = (value: unknown): string | null => {
+  if (!value) return null;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10);
+    }
+  }
+  if (typeof value === "number") {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10);
+    }
+  }
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+  if (typeof value === "object" && value !== null && "value" in value) {
+    return normalizeDateValue((value as { value?: unknown }).value);
+  }
+  return null;
+};
+
+const guessDateFromRecord = (record: Record<string, unknown>): string | null => {
+  for (const candidate of DATE_CANDIDATES) {
+    const raw = record[candidate];
+    const normalized = normalizeDateValue(raw);
+    if (normalized) return normalized;
+  }
+  return null;
+};
+
+const guessValueFromRecord = (record: Record<string, unknown>): number | null => {
+  for (const candidate of VALUE_CANDIDATES) {
+    const raw = record[candidate];
+    const numeric = typeof raw === "object" && raw !== null && "value" in raw
+      ? Number((raw as { value?: unknown }).value)
+      : Number(raw);
+    if (Number.isFinite(numeric)) {
+      return numeric;
+    }
+  }
+  return null;
+};
+
+const buildRevenueFacts = (
+  orgId: string,
+  source: string,
+  records: Array<Record<string, unknown>>
+): UnifiedFact[] => {
+  const buckets: Record<string, { revenue: number; conversions: number }> = {};
+
+  records.forEach(record => {
+    if (!record || typeof record !== "object") return;
+    const date = guessDateFromRecord(record) ?? today;
+    const value = guessValueFromRecord(record);
+    buckets[date] = buckets[date] ?? { revenue: 0, conversions: 0 };
+    if (value !== null) {
+      buckets[date].revenue += value;
+      buckets[date].conversions += 1;
+    }
+  });
+
+  const facts = Object.entries(buckets).map(([date, { revenue, conversions }]) => ({
+    orgId,
+    date,
+    source,
+    revenue: Number.isFinite(revenue) ? revenue : undefined,
+    conversions: conversions || undefined,
+  }));
+
+  return facts.length > 0 ? facts : stubFetch(orgId, source);
+};
+
 export async function fetchGoogleAdsData(
   orgId: string,
   credentials: Record<string, unknown>
@@ -644,17 +752,222 @@ export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "
 export const fetchSquarePosData = async (orgId: string) => stubFetch(orgId, "square_pos");
 export const fetchCloverPosData = async (orgId: string) => stubFetch(orgId, "clover_pos");
 
-export const fetchZohoCrmData = async (orgId: string) => stubFetch(orgId, "zoho_crm");
-export const fetchPipedriveData = async (orgId: string) => stubFetch(orgId, "pipedrive");
-export const fetchActiveCampaignData = async (orgId: string) => stubFetch(orgId, "activecampaign");
+export const fetchZohoCrmData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = requireToken(credentials);
+  const domain = (credentials?.domain as string | undefined) ?? "www.zohoapis.com";
+  const url = `https://${domain.replace(/\/$/, "")}/crm/v3/Deals?fields=Closing_Date,Amount&per_page=200`;
 
-export const fetchConstantContactData = async (orgId: string) => stubFetch(orgId, "constant_contact");
-export const fetchSendinblueData = async (orgId: string) => stubFetch(orgId, "sendinblue");
+  try {
+    const res = await httpRequest<{ data?: any[] }>(url, {
+      headers: {
+        Authorization: `Zoho-oauthtoken ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      retries: 1,
+    });
+    return buildRevenueFacts(orgId, "zoho_crm", res.data?.data ?? []);
+  } catch (error) {
+    console.error("[fetchZohoCrmData]", (error as Error).message);
+    return await stubFetch(orgId, "zoho_crm");
+  }
+};
 
-export const fetchQuickBooksData = async (orgId: string) => stubFetch(orgId, "quickbooks");
-export const fetchXeroData = async (orgId: string) => stubFetch(orgId, "xero");
-export const fetchStripeData = async (orgId: string) => stubFetch(orgId, "stripe");
-export const fetchPaypalData = async (orgId: string) => stubFetch(orgId, "paypal");
+export const fetchPipedriveData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const apiToken = requireToken(credentials);
+  const url = `https://api.pipedrive.com/v1/deals?status=won&limit=200&api_token=${encodeURIComponent(apiToken)}`;
+
+  try {
+    const res = await httpRequest<{ data?: any[] }>(url, { retries: 1 });
+    return buildRevenueFacts(orgId, "pipedrive", res.data?.data ?? []);
+  } catch (error) {
+    console.error("[fetchPipedriveData]", (error as Error).message);
+    return await stubFetch(orgId, "pipedrive");
+  }
+};
+
+export const fetchActiveCampaignData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = requireToken(credentials);
+  const apiUrl = (credentials?.api_url as string | undefined)?.replace(/\/$/, "");
+  if (!apiUrl) throw new Error("Missing ActiveCampaign api_url");
+  const url = `${apiUrl}/api/3/deals?limit=200`;
+
+  try {
+    const res = await httpRequest<{ deals?: any[] }>(url, {
+      headers: { "Api-Token": accessToken, "Content-Type": "application/json" },
+      retries: 1,
+    });
+    return buildRevenueFacts(orgId, "activecampaign", res.data?.deals ?? []);
+  } catch (error) {
+    console.error("[fetchActiveCampaignData]", (error as Error).message);
+    return await stubFetch(orgId, "activecampaign");
+  }
+};
+
+export const fetchConstantContactData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = requireToken(credentials);
+  const url = "https://api.cc.email/v3/email_marketing/campaigns?limit=50";
+
+  try {
+    const res = await httpRequest<{ campaigns?: any[] }>(url, {
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      retries: 1,
+    });
+    return buildRevenueFacts(orgId, "constant_contact", res.data?.campaigns ?? []);
+  } catch (error) {
+    console.error("[fetchConstantContactData]", (error as Error).message);
+    return await stubFetch(orgId, "constant_contact");
+  }
+};
+
+export const fetchQuickBooksData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = requireToken(credentials);
+  const realmId = credentials?.realm_id as string | undefined;
+  if (!realmId) throw new Error("Missing QuickBooks realm_id");
+  const url = `https://quickbooks.api.intuit.com/v3/company/${encodeURIComponent(realmId)}/reports/ProfitAndLoss?minorversion=65&date_macro=Last30Days`;
+
+  try {
+    const res = await httpRequest<{ Rows?: Array<Record<string, unknown>> }>(url, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+      },
+      retries: 1,
+    });
+    const records = res.data?.Rows ?? [];
+    return buildRevenueFacts(orgId, "quickbooks", records);
+  } catch (error) {
+    console.error("[fetchQuickBooksData]", (error as Error).message);
+    return await stubFetch(orgId, "quickbooks");
+  }
+};
+
+export const fetchXeroData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = requireToken(credentials);
+  const tenantId = credentials?.tenant_id as string | undefined;
+  if (!tenantId) throw new Error("Missing Xero tenant_id");
+  const url = "https://api.xero.com/api.xro/2.0/Reports/ProfitAndLoss?period=30Days";
+
+  try {
+    const res = await httpRequest<{ Reports?: Array<{ Rows?: Array<Record<string, unknown>> }> }>(url, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Xero-tenant-id": tenantId,
+        Accept: "application/json",
+      },
+      retries: 1,
+    });
+    const records = res.data?.Reports?.[0]?.Rows ?? [];
+    return buildRevenueFacts(orgId, "xero", records);
+  } catch (error) {
+    console.error("[fetchXeroData]", (error as Error).message);
+    return await stubFetch(orgId, "xero");
+  }
+};
+
+export const fetchStripeData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const apiKey = credentials?.api_key as string | undefined;
+  if (!apiKey) throw new Error("Missing Stripe api_key");
+  const url = "https://api.stripe.com/v1/balance/history?limit=5";
+
+  try {
+    const res = await httpRequest<{ data?: any[] }>(url, {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      retries: 1,
+    });
+    return buildRevenueFacts(orgId, "stripe", res.data?.data ?? []);
+  } catch (error) {
+    console.error("[fetchStripeData]", (error as Error).message);
+    return await stubFetch(orgId, "stripe");
+  }
+};
+
+export const fetchPaypalData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = requireToken(credentials);
+  const baseUrl = (credentials?.api_url as string | undefined)?.replace(/\/$/, "") ?? "https://api-m.paypal.com";
+  const startDate = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const endDate = new Date().toISOString();
+  const url = `${baseUrl}/v1/reporting/transactions?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}&fields=transaction_info`;
+
+  try {
+    const res = await httpRequest<{ transaction_details?: any[] }>(url, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      retries: 1,
+    });
+    const records = (res.data?.transaction_details ?? []).map(item => ({
+      transaction_date: item?.transaction_info?.transaction_initiation_date,
+      amount: item?.transaction_info?.transaction_amount?.value,
+    }));
+    return buildRevenueFacts(orgId, "paypal", records);
+  } catch (error) {
+    console.error("[fetchPaypalData]", (error as Error).message);
+    return await stubFetch(orgId, "paypal");
+  }
+};
+
+export const fetchBingAdsData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  requireToken(credentials);
+  if (!credentials?.customer_id) throw new Error("Missing Bing Ads customer_id");
+  return stubFetch(orgId, "bing_ads");
+};
+
+export const fetchSnapchatAdsData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  requireToken(credentials);
+  if (!credentials?.advertiser_id) throw new Error("Missing Snapchat advertiser_id");
+  return stubFetch(orgId, "snapchat_ads");
+};
+
+export const fetchPinterestAdsData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  requireToken(credentials);
+  if (!credentials?.advertiser_id) throw new Error("Missing Pinterest advertiser_id");
+  return stubFetch(orgId, "pinterest_ads");
+};
+
+export const fetchRedditAdsData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  requireToken(credentials);
+  if (!credentials?.ad_account_id) throw new Error("Missing Reddit ad_account_id");
+  return stubFetch(orgId, "reddit_ads");
+};
 
 export const fetchGoogleTrendsData = async (orgId: string) => stubFetch(orgId, "google_trends");
 export const fetchBlsPublicData = async (orgId: string) => stubFetch(orgId, "bls_public");
