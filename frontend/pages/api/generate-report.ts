@@ -2370,16 +2370,16 @@ export default async function handler(
       });
     }
 
-    const onboarding = await loadLatestOnboardingAnswers(orgId);
-    const geoLabel =
-      onboarding?.geography && typeof onboarding.geography === "object"
-        ? (onboarding.geography as { label?: string }).label
-        : undefined;
-
     // NEW: Generate forecasting data if enabled
     let forecastingData: ForecastingResult | undefined;
     let forecastSummary: ForecastSummaryEntry[] | undefined;
     if (enableForecasting) {
+      const onboarding = await loadLatestOnboardingAnswers(orgId);
+      const geoLabel =
+        onboarding?.geography && typeof onboarding.geography === "object"
+          ? (onboarding.geography as { label?: string }).label
+          : undefined;
+
       logger.info("Forecasting analysis starting", {
         context: { industry, geoLabel },
       });
@@ -2528,7 +2528,6 @@ export default async function handler(
       externalEvents
     );
 
-    const onboarding = await loadLatestOnboardingAnswers(orgId);
     const geoLabel =
       onboarding?.geography && typeof onboarding.geography === "object"
         ? (onboarding.geography as { label?: string }).label

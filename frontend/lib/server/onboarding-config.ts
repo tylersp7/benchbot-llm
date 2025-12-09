@@ -3,6 +3,7 @@ import { type DashboardConfig } from "@/lib/schemas/dashboard-config";
 import { encryptCredentials } from "./crypto-utils";
 import { getProviderIdByCode } from "./normalization";
 import type { PoolClient } from "pg";
+import { isObject } from "../../lib/type-guards";
 
 export type OnboardingAnswers = {
   industry?: string;
@@ -173,7 +174,9 @@ export async function updateDataSourceCredentials(
   status: "connected" | "error" = "connected"
 ): Promise<void> {
   const payload = { ...credentials };
-  payload.credentials = encryptCredentials(payload.credentials ?? {});
+  if (isObject(payload.credentials)) {
+    payload.credentials = encryptCredentials(payload.credentials);
+  }
   await client.query(
     `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
        VALUES ($1, $2, $3, $4)

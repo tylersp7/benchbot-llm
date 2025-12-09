@@ -302,7 +302,7 @@ const persistNormalizedMetrics = async (
     values
   );
 
-  return result.rowCount;
+  return result.rowCount ?? 0;
 };
 
 export const persistRawAndNormalizedMetrics = async (
