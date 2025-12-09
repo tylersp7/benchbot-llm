@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
+import { requireAccess } from "@/lib/server/authz";
 import { syncDataSources } from "@/lib/server/data-source-sync";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -10,6 +11,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const auth = await requireAuthOrg(req);
+    await requireAccess(auth, "connector", "sync", { fallbackRoles: ["OWNER", "ADMIN"] });
     const results = await syncDataSources(auth.orgId);
     return res.status(200).json({ ok: true, results });
   } catch (error) {
