@@ -13,7 +13,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const auth = await requireAuthOrg(req);
     const dataSources = await getDataSourceStatus(auth.orgId);
-    const { connections, logs } = await withPgClient(async client => {
+    const { connections, logs, normalized } = await withPgClient(async client => {
       const connRes = await client.query<{
         id: string;
         status: string;
@@ -44,7 +44,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         [auth.orgId]
       );
 
-      return { connections: connRes.rows, logs: logRes.rows };
+      const normalizedRes = await client.query<{
+        channel: string;
+        metric_type: string;
+        rows: number;
+      }>(
+        `SELECT channel, metric_type, COUNT(*) as rows
+           FROM normalized_metrics_unified
+          WHERE org_id = $1
+            AND date >= (current_date - interval '90 days')
+          GROUP BY channel, metric_type`,
+        [auth.orgId]
+      );
+
+      return { connections: connRes.rows, logs: logRes.rows, normalized: normalizedRes.rows };
     });
 
     // Build summaries for UI retry guidance
@@ -75,7 +88,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       };
     });
 
-    return res.status(200).json({ ok: true, dataSources, logs, summaries });
+    const normalizedChannels = Array.from(new Set(normalized.map(n => n.channel)));
+    const normalizedMetrics = Array.from(new Set(normalized.map(n => n.metric_type)));
+
+    return res
+      .status(200)
+      .json({ ok: true, dataSources, logs, summaries, normalizedCoverage: { channels: normalizedChannels, metrics: normalizedMetrics } });
   } catch (error) {
     console.error("[data-sources/status] failed", error);
     const status = (error as { status?: number }).status ?? 500;
