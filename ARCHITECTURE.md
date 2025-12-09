@@ -1,26 +1,37 @@
-# BenchBot Architecture Guide
+# FunnelLift AI Architecture Guide
 
-This document provides a comprehensive overview of BenchBot's system architecture, including the forecasting system, monitoring infrastructure, and overall design decisions.
+This document provides a comprehensive overview of FunnelLift AI's system architecture, including the data integration pipeline, forecasting system, monitoring infrastructure, and overall design decisions.
 
 ## System Overview
 
-BenchBot is a business intelligence platform that transforms CSV marketing data into strategic insights with predictive analytics. The system has evolved from a simple "what happened" reporting tool into a sophisticated "what to do next" strategic advisory platform.
+FunnelLift AI is a business intelligence platform that connects to multiple data sources to provide unified reporting, forecasting, and recommendations. The system is designed to help SMBs and marketing agencies make data-driven decisions by consolidating data from various platforms like Google Ads, Meta Ads, Shopify, and more.
 
 ### High-Level Architecture
 
 ```
-┌─────────────────────────────────┐      ┌─────────────────┐      ┌────────────────────┐
-│      Next.js Application        │      │  External APIs  │      │  Postgres Platform  │
-│(Frontend + API Routes)          │─────▶│   (OpenAI)      │◀────▶│  (BenchBot Specs)   │
-│                                 │      │                 │      │ • Clerk-scoped orgs │
-│ • UI (React, Tailwind)          │      └─────────────────┘      │ • CSV staging/ETL   │
-│ • API Routes (Serverless)       │                               │ • Facts & forecasts │
-│ • Data Processing (PapaParse)   │                               │ • Report snapshots  │
-│ • Forecasting (TypeScript)      │                               │ • Job telemetry     │
-│ • External Signals (SEMrush, etc.)│                             └────────────────────┘
-│ • PDF/Excel/CSV Export (jsPDF)  │
-│ • Caching (In-memory, IndexedDB)│
-└─────────────────────────────────┘
+                                          ┌───────────────────────┐
+                                          │                       │
+                                          │                       │
+                                          │      FunnelLift AI      │
+                                          │ (Next.js Application) │
+                                          │                       │
+                                          │                       │
+┌────────────────┐      ┌───────────────┐ └───────────┬───────────┘      ┌───────────────────┐
+│                │      │               │             │             ┌────▶│   External APIs   │
+│   Providers    │◀─────┤ Sync Workers  ├─────────────┘             │     │ (Google, OpenAI)  │
+│ (Google, etc.) │      │(OAuth, API Key)│                           │     └───────────────────┘
+│                │      │               │                           │
+└────────────────┘      └───────────────┘                           │
+                                                                    │
+                                                                    │     ┌───────────────────┐
+                                          ┌───────────────────────┐ │     │                   │
+                                          │                       │ │     │     Supabase      │
+                                          │                       ├─┼────▶│    (Postgres)     │
+                                          │    Normalization      │ │     │                   │
+                                          │       Pipeline        │ │     └───────────────────┘
+                                          │                       ├─┘
+                                          │                       │
+                                          └───────────────────────┘
 ```
 
 ## Core Components
@@ -31,206 +42,103 @@ BenchBot is a business intelligence platform that transforms CSV marketing data 
 - **Framework**: Next.js 14+ with Pages Router
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
+- **Database**: Supabase (PostgreSQL)
 - **AI Integration**: OpenAI GPT-4o-mini
-- **File Processing**: PapaParse for CSV handling
-- **Exports**: jsPDF (PDF), ExcelJS (Excel), PapaParse (CSV)
-- **State Management**: React Hooks and Context
-- **Caching**: Multi-layer (in-memory LRU + IndexedDB)
+- **Deployment**: Vercel
 
 #### Key Components
+- **Onboarding**: A multi-step flow for business identification and data source connection.
+- **Dashboard**: A dynamically generated dashboard based on connected data sources.
+- **Sync Workers**: Serverless functions responsible for fetching data from external providers.
+- **Normalization Pipeline**: A series of transformations to unify data from different sources.
+- **Forecasting Engine**: A set of algorithms that use the normalized data to generate forecasts.
 
-```typescript
-// Component hierarchy
-frontend/
-├── pages/
-│   ├── index.tsx              # Unified landing, upload, and results page
-│   └── api/
-│       ├── generate-report.ts   # Core logic for report generation
-│       ├── generate-pdf-report.ts # PDF export
-│       ├── generate-report-xlsx.ts # Excel export
-│       └── generate-report-csv.ts  # CSV export
-├── components/
-│   ├── MetricTable.tsx        # Displays key performance indicators
-│   ├── ForecastingInsights.tsx  # Shows forecast data and charts
-│   ├── ClientCharts.tsx       # Interactive charts with Recharts
-│   ├── PDFGenerator.tsx       # Client-side PDF generation
-│   └── ExcelExporter.tsx      # Client-side Excel generation
-└── lib/
-    ├── forecasting.ts         # Forecasting algorithms
-    ├── external/              # External signals integration
-    │   ├── buildContextPack.ts  # Main pack builder
-    │   ├── toLLMExternalContext.ts # LLM context builder
-    │   └── ...                # Fetcher stubs for each source
-    ├── cache-manager.ts       # Caching logic
-    ├── report-dto.ts          # Data transfer objects
-    └── security.ts            # Security utilities
-```
-
-### Data Persistence (Postgres Platform)
-- **Specs & Guidance**: `BenchBot_Postgres_Spec.md` (core schema + ingest pipeline), `BenchBot_DB_Run_Spec.md` (merge orchestration, job ledger), `BenchBot_DBTables_Spec.md` (quality flags, attribution, FX, experiments), `BenchBot_ExternalDB_Spec.md` (industry cache).
-- **Multitenancy**: every table carries Clerk `org_id`; provenance tracked with `user_id` on uploads and reports. Dimensions (`dim_accounts`, `dim_campaigns`) enforce uniqueness per org/platform.
-- **Ingestion Flow**: CSV metadata persists to `csv_uploads`, rows to `csv_rows_staging`; the `merge_upload(org_id, upload_id)` PL/pgSQL function upserts dimensions and append-only `facts_daily`, returning insert/update counts and affected date range.
-- **Forecasting & Accuracy**: `forecast_runs` + `forecast_series_points` store horizon projections; scheduled jobs populate `forecast_accuracy_samples` once actuals arrive to adjust confidence scoring.
-- **Reporting**: immutable DTO snapshots saved in `reports` (with PDF/XLSX paths) enable history/browse/download features and align with the frontend export modules.
-- **Telemetry**: optional `job_ledger` plus events (`ingest.completed`, `forecast.run`, `accuracy.completed`) power monitoring dashboards and alerting when ingestion updates drop to zero.
-- **Implementation Highlights**: `postgres/migrations/` seeds the schema/function; `frontend/lib/db` exposes pooled connections, Clerk tenancy helpers, and `saveReportSnapshot`; `/pages/api/uploads/csv` stages uploads, `/pages/api/ingest/commit.ts` drives merge → forecast → snapshot orchestration, `/pages/api/forecast/accuracy.ts` finalizes runs, and `/pages/api/generate-report.ts` now requires org context, links external runs, and persists snapshots.
-- **External Signals Cache**: `postgres/migrations/003_external_signals.sql` introduces term sets, fetch runs, normalized metrics, series, annotations, and report linking. `frontend/lib/external/signals-db.ts` handles upserts/reads, while `buildExternalContextPack` prefers cached runs and stores fresh fetches for reuse.
-- **Supporting Tables**: `postgres/migrations/004_additional_tables.sql` covers data quality flags, attribution rules, FX rates, cost adjustments, experiments, cohorts, report templates, LLM prompt/runs, and the job ledger. Lightweight helpers live in `frontend/lib/db/org-settings.ts` and `frontend/lib/db/job-ledger.ts` for inserts and status tracking.
+### Data Persistence (Supabase)
+- **Providers**: A registry of all supported data sources (`providers` table).
+- **Connections**: Secure storage for OAuth tokens and API keys (`org_provider_connections` table).
+- **Sync Logs**: A log of all sync operations for observability (`provider_sync_logs` table).
+- **Raw Metrics**: A staging area for raw data fetched from providers (`raw_imported_metrics` table).
+- **Normalized Metrics**: A unified data model for all metrics, used for forecasting and reporting (`normalized_metrics_unified` table).
 
 ## Data Flow Architecture
 
-### Request Processing Pipeline
-
-```
-CSV Upload → Data Validation → Processing → External Signals → AI Analysis → Multi-Format Export → Response
-     │              │              │            │                 │             │                 │
-     ▼              ▼              ▼            ▼                 ▼             ▼                 ▼
-┌─────────┐  ┌─────────────┐  ┌─────────┐  ┌───────────┐     ┌─────────┐  ┌───────────┐       ┌─────────┐
-│PapaParse│  │ Type Guards │  │  JS Ops │  │SEMrush, etc.│     │ OpenAI  │  │jsPDF/ExcelJS│       │  JSON   │
-│CSV Parse│  │ Validation  │  │Analysis │  │ API Fetch │     │   GPT   │  │PDF/XLSX/CSV │       │Response │
-└─────────┘  └─────────────┘  └─────────┘  └───────────┘     └─────────┘  └───────────┘       └─────────┘
-```
+### Sync & Normalization Pipeline
+1.  **Fetch**: Sync workers fetch raw data from connected sources using OAuth or API keys.
+2.  **Store Raw**: The raw data is stored in the `raw_imported_metrics` table.
+3.  **Normalize**: A normalization process transforms the raw data into a unified schema and stores it in the `normalized_metrics_unified` table.
+4.  **Derive Metrics**: Secondary metrics like CPA, ROAS, and CVR are derived from the normalized data.
+5.  **Aggregate**: Data is aggregated by day, channel, product, and region.
+6.  **Forecast**: The aggregated data is fed into the forecasting engine.
+7.  **Report**: The results are pushed to the dashboard and reports.
 
 ## Data Models and Schema
 
 ### Core TypeScript Interfaces
-
 ```typescript
-// Primary data structures from lib/report-dto.ts
-export interface ClientReportV2 {
-  report_id: string;
-  client_name: string;
-  // ... other report fields
-  high_level: MetricDelta[];
-  forecasting_data?: ForecastingResult;
-  external?: ExternalContextPack;
-  // ... and more
+// From types/db.ts (or equivalent)
+export interface Provider {
+  id: string;
+  name: string;
+  type: 'ads' | 'analytics' | 'ecommerce' | 'crm' | 'email' | 'payments' | 'public';
+  auth_type: 'oauth' | 'api_key' | 'public';
 }
 
-export interface ExternalContextPack {
-  weekEnd: string;
-  signals: ExternalSignal[];
-  annotations: string[];
-  // ... and more
+export interface OrgProviderConnection {
+  id: string;
+  org_id: string;
+  provider_id: string;
+  auth_payload: any; // Encrypted
+  status: 'active' | 'error' | 'disconnected';
+  last_sync_at: string;
 }
 
-export interface ExternalSignal {
-  source: 'semrush' | 'gtrends' | 'moz' | 'ahrefs' | 'similarweb' | 'calendar' | 'curated';
-  metric: 'demand_index' | 'category_interest' | 'brand_interest' | 'competitiveness' | 'visibility' | 'traffic_share' | 'seasonality';
-  label: string;
-  value: number | null;
-  // ... and more
+export interface NormalizedMetric {
+  org_id: string;
+  date: string;
+  metric_type: 'spend' | 'clicks' | 'conversions' | 'revenue' | 'cpc' | 'cpm';
+  channel: 'meta' | 'google_ads' | 'shopify' | 'crm' | 'email';
+  value: number;
 }
 ```
 
 ## Forecasting System Architecture
 
-The forecasting system is implemented in TypeScript in `lib/forecasting.ts` and runs on the client-side or in the Next.js API route.
+The forecasting system is implemented in TypeScript and runs as a serverless function on Vercel.
 
 ### Algorithm Architecture
+The forecasting engine takes the `normalized_metrics_unified` data as input and uses a combination of models to generate forecasts. The choice of model is based on the volume and characteristics of the available data for each metric.
 
-```typescript
-// Forecasting algorithm hierarchy
-export class ForecastingService {
-  private movingAveragePredictor: MovingAveragePredictor;
-  private linearRegressionPredictor: LinearRegressionPredictor;
+## Data Source Integration
 
-  constructor() {
-    this.movingAveragePredictor = new MovingAveragePredictor();
-    this.linearRegressionPredictor = new LinearRegressionPredictor();
-  }
+### Onboarding Workflow
+1.  **Business Identification**: The user provides information about their business, including name, website, industry, and goals.
+2.  **Connect Data Sources**: The user is presented with a list of available data sources and can connect them using OAuth or API keys.
+3.  **Dashboard Auto-Generation**: Based on the connected data sources, a custom dashboard is automatically generated with relevant widgets.
 
-  generateForecast(
-    csvData: CSVRow[],
-    industry: string = "general",
-    periods: string[] = ["7_day", "14_day", "30_day"]
-  ): ForecastingResult {
-    // ... implementation
-  }
+### Authentication
+- **OAuth**: The preferred method for connecting data sources. The platform handles the OAuth 2.0 flow and securely stores the tokens.
+- **API Key**: For sources that don't support OAuth, the user can provide an API key, which is encrypted and stored securely.
 
-  private selectBestPredictor(
-    data: number[]
-  ): MovingAveragePredictor | LinearRegressionPredictor {
-    // ... logic to select the best predictor
-  }
-}
-```
-
-## External Signals Architecture
-
-The external signals system is implemented in TypeScript in `lib/external/` and runs in the Next.js API route.
-
-### Data Sources
-
-- **SEMrush**: Organic Visibility Score, Keyword Difficulty, Volume trend index.
-- **Google Trends**: Interest over time for category & brand terms.
-- **Moz/Ahrefs/Similarweb**: Domain authority, keyword difficulty, and other SEO metrics.
-- **Calendars & Events**: Holidays and seasonal events.
-
-### Pipeline
-
-1.  **Ingestion**: Fetch data from external APIs.
-2.  **Transform**: Smooth, normalize, and compute deltas.
-3.  **Build `ExternalContextPack`**: Bundle all external signals for a given client/week.
-4.  **Integration**: The `ExternalContextPack` is used by the Reliability Engine, Confidence Adjuster, and LLM Prompt Builder.
+### Sync Workers
+- **Asynchronous**: Sync operations run asynchronously in the background as serverless functions.
+- **Scheduled**: Syncs are scheduled to run periodically to keep the data up-to-date.
+- **On-Demand**: Users can also trigger a manual sync.
 
 ## Testing Architecture
 
-### Test Structure
-
-```
-Testing Pyramid:
-    ┌─────────────────────┐
-    │    E2E Tests        │  ← High-level user workflows (Playwright)
-    │   (React Testing    │
-    │    Library)         │
-    ├─────────────────────┤
-    │ Integration Tests   │  ← Component interactions (Jest)
-    │ (API Routes)        │
-    ├─────────────────────┤
-    │    Unit Tests       │  ← Individual functions (Jest)
-    │ (Pure Functions)    │
-    └─────────────────────┘
-```
+The testing strategy follows the testing pyramid, with a focus on unit and integration tests.
+- **Unit Tests**: Test individual functions, such as the normalization logic and forecasting algorithms.
+- **Integration Tests**: Test the interaction between different components, such as the sync workers and the database.
+- **E2E Tests**: High-level tests that simulate user workflows, such as the onboarding process and dashboard interaction.
 
 ## Deployment Architecture
 
-### Vercel Deployment
-
-The entire application is deployed to Vercel, which handles both the frontend and the serverless API routes.
-
-```yaml
-# Vercel deployment configuration is handled automatically by the Next.js framework.
-# Environment variables are set in the Vercel dashboard.
-```
+The entire application is deployed to Vercel, which handles both the frontend and the serverless API routes. The database is hosted on Supabase.
 
 ## Security Architecture
 
-### Authentication Flow
+- **Authentication**: User authentication is handled by a third-party service like Clerk or Supabase Auth.
+- **Data Encryption**: Sensitive data, such as API keys and OAuth tokens, is encrypted at rest.
+- **Row-Level Security (RLS)**: RLS is used in Supabase to ensure that users can only access data for their own organization.
 
-Authentication is handled by [Clerk](https://clerk.com/). The application uses a combination of middleware-based protection and per-endpoint verification.
-
-- **Public Routes**: The homepage (`/`), user guide (`/user-guide`), and API documentation are publicly accessible.
-- **Authentication**: Users sign in using Clerk's hosted UI.
-- **API Security**: API routes like `/api/generate-report` verify the user's session using `getAuth()` from `@clerk/nextjs/server`. Requests without a valid session are rejected with a 401 Unauthorized error.
-
-This approach ensures that while the main application is accessible to everyone, the core data processing and report generation functionalities are secured and require user authentication.
-
-```
-User → Next.js App → API Route → Clerk Session Check → Logic
-```
-
-### Data Protection
-
-- **Input Sanitization**: All user inputs are sanitized to prevent XSS and other injection attacks.
-- **No Persistent Storage**: The application is stateless, and no user data is stored persistently.
-- **Clerk Security**: Clerk provides secure session management, including protection against CSRF and XSS attacks.
-
-## Performance Optimization
-
-- **Code Splitting**: Dynamic imports are used for heavy components like charts and PDF/Excel exporters.
-- **Image Optimization**: Next.js Image component is used for optimized image delivery.
-- **Caching**: A multi-layer caching system (in-memory LRU + IndexedDB) is used to cache API responses and reduce costs.
-- **Bundle Size Reduction**: Unused dependencies have been removed, and the bundle size is continuously monitored.
-
-This architecture provides a solid foundation for BenchBot's current capabilities while enabling future enhancements and scale. The modular design, comprehensive monitoring, and robust testing infrastructure ensure maintainability and reliability as the system grows.
+This architecture provides a scalable and maintainable foundation for FunnelLift AI, enabling the platform to support a wide range of data sources and provide valuable insights to users.
