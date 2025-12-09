@@ -2,6 +2,7 @@ import {
   dashboardConfigSchema,
   type DashboardConfig,
 } from "@/lib/schemas/dashboard-config";
+import { PROVIDERS, type ProviderCategory } from "../providers-registry";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -35,6 +36,20 @@ const DEFAULT_WIDGETS: string[] = ["w_revenue_trend", "w_top_channels"];
 
 const QUALITY_BLOCKERS = new Set(["no_data", "missing_date"]);
 
+const CATEGORY_WIDGETS: Record<ProviderCategory, string[]> = {
+  ads: ["w_roas", "w_cost_curve", "w_conversions", "w_top_channels"],
+  analytics: ["w_web_traffic", "w_engagement"],
+  ecommerce: ["w_revenue_trend", "w_cart_funnel", "w_aov"],
+  crm: ["w_pipeline", "w_leads"],
+  email: ["w_email_engagement", "w_deliverability"],
+  payments: ["w_cashflow"],
+  public: ["w_market_trends"],
+  social: ["w_social_reach"],
+};
+
+const providerCategory = (code: string): ProviderCategory | null =>
+  PROVIDERS.find(p => p.code === code)?.category ?? null;
+
 const pickIndustryWidgets = (industry?: string): string[] => {
   if (!industry) return [];
   const key = industry.toLowerCase().replace(/\s+/g, "_");
@@ -67,6 +82,16 @@ const withForecastWidget = (
   return [...widgets, "w_forecast"];
 };
 
+const pickSourceWidgets = (dataSources: string[] = []): string[] => {
+  const widgets = new Set<string>();
+  dataSources.forEach(code => {
+    const category = providerCategory(code);
+    if (!category) return;
+    CATEGORY_WIDGETS[category]?.forEach(w => widgets.add(w));
+  });
+  return Array.from(widgets);
+};
+
 const normalizeMode = (inputMode?: Mode, experienceLevel?: string): Mode => {
   if (inputMode) return inputMode;
   if (experienceLevel?.toLowerCase() === "beginner") return "essentials";
@@ -77,7 +102,8 @@ export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
   const mode = normalizeMode(input.mode, input.experienceLevel);
 
   const presetWidgets = pickIndustryWidgets(input.industry);
-  const baseWidgets = [...DEFAULT_WIDGETS, ...presetWidgets];
+  const sourceWidgets = pickSourceWidgets(input.dataSources);
+  const baseWidgets = [...DEFAULT_WIDGETS, ...presetWidgets, ...sourceWidgets];
   const uniqueWidgetIds = Array.from(
     new Set(
       withForecastWidget(
