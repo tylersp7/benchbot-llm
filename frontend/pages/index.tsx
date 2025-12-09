@@ -524,6 +524,10 @@ export default function UnifiedHomepage() {
     requiredFields?: string[];
   };
   const [connectorSummaries, setConnectorSummaries] = useState<ConnectorSummary[]>([]);
+  const [normalizedCoverage, setNormalizedCoverage] = useState<{ channels: string[]; metrics: string[] }>({
+    channels: [],
+    metrics: [],
+  });
   const [jobActivity, setJobActivity] = useState<JobEntry[]>([]);
   const [jobError, setJobError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
@@ -543,6 +547,12 @@ export default function UnifiedHomepage() {
           statuses[ds.sourceType] = ds.status;
         });
         setConnectorStatuses(statuses);
+        if (json.normalizedCoverage) {
+          setNormalizedCoverage({
+            channels: json.normalizedCoverage.channels ?? [],
+            metrics: json.normalizedCoverage.metrics ?? [],
+          });
+        }
         if (Array.isArray(json.summaries)) {
           const anyError = json.summaries.find((s: ConnectorSummary) => s.lastErrorAt);
           if (anyError) {
@@ -1515,6 +1525,7 @@ export default function UnifiedHomepage() {
                   report={reportData}
                   forecastNote={summary}
                   loading={loading}
+                  normalizedCoverage={normalizedCoverage}
                   channelCompare={reportData?.high_level?.map(m => ({ label: m.label, value: m.current }))}
                   benchmarkNote={
                     reportData?.confidence_summary?.note ??

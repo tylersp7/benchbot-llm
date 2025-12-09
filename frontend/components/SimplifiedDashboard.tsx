@@ -39,6 +39,7 @@ type Props = {
   benchmarkNote?: string | null;
   benchmarkBadge?: { label: string; status: "above" | "below" | "at" } | null;
   baselineDeltas?: Array<{ metric: string; value: number; baseline: number }>;
+  normalizedCoverage?: { channels: string[]; metrics: string[] };
   loading?: boolean;
 };
 
@@ -49,6 +50,7 @@ export function SimplifiedDashboard({
   benchmarkBadge,
   baselineDeltas,
   channelCompare,
+  normalizedCoverage,
   loading,
 }: Props) {
   const { spend, conversions, cpa, roi, spendTrend, convTrend } = deriveMetrics(report);
@@ -66,6 +68,14 @@ export function SimplifiedDashboard({
         <div>
           <h2 className="text-lg font-semibold text-gray-900">Quick Overview</h2>
           <p className="text-xs text-gray-600">Essential KPIs with plain language</p>
+          {normalizedCoverage && (
+            <p className="mt-1 text-[11px] text-gray-600">
+              Normalized coverage:{" "}
+              {normalizedCoverage.channels.length > 0
+                ? `${normalizedCoverage.channels.slice(0, 4).join(", ")}${normalizedCoverage.channels.length > 4 ? " +" : ""}`
+                : "Awaiting first sync"}
+            </p>
+          )}
         </div>
         {loading && <span className="text-xs text-gray-500">Loading…</span>}
       </div>
