@@ -7,6 +7,11 @@ jest.mock("next/head", () => ({
   __esModule: true,
   default: ({ children }: any) => <>{children}</>,
 }));
+jest.mock("next/router", () => ({
+  useRouter: () => ({
+    query: { industry: "ecommerce", goals: "revenue,leads" },
+  }),
+}));
 
 describe("Connectors page", () => {
   it("renders provider links", () => {
