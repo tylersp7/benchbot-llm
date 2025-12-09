@@ -67,6 +67,25 @@ const queryMetricSeries = async (
   start: Date,
   end: Date
 ): Promise<number[]> => {
+  // Prefer normalized metrics so forecasts become channel-aware and work beyond ads-only pipelines.
+  const normalized = await client.query<{ value: string | null }>(
+    `
+      SELECT SUM(metric_value)::numeric AS value
+        FROM normalized_metrics_unified
+       WHERE org_id = $1
+         AND metric_type = $2
+         AND date BETWEEN $3 AND $4
+       GROUP BY date
+       ORDER BY date ASC
+    `,
+    [orgId, metric.key, start, end]
+  );
+
+  if (normalized.rowCount && normalized.rowCount > 0) {
+    return normalized.rows.map(row => Number(row.value ?? 0));
+  }
+
+  // Fallback to legacy facts_daily for backwards compatibility
   const result = await client.query<{
     value: string | null;
   }>(
