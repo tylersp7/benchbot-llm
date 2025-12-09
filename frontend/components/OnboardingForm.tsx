@@ -71,6 +71,9 @@ export function OnboardingForm() {
   >("idle");
   const [message, setMessage] = useState<string>("");
   const [userTouchedSources, setUserTouchedSources] = useState(false);
+  const [kpiHints, setKpiHints] = useState<{ kpis: string[]; widgetHints: string[] } | null>(null);
+  const [kpiLoading, setKpiLoading] = useState(false);
+  const [kpiError, setKpiError] = useState<string | null>(null);
 
   const goalsPayload = useMemo(() => form.goals, [form.goals]);
 
@@ -201,6 +204,50 @@ export function OnboardingForm() {
   }, [form.industry, form.goals]);
 
   useEffect(() => {
+    if (!form.goals.length) {
+      setKpiHints(null);
+      setKpiError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setKpiLoading(true);
+    setKpiError(null);
+
+    fetch("/api/onboarding/kpi-hints", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        goals: form.goals,
+        industry: form.industry || undefined,
+        dataSources: form.dataSources,
+      }),
+      signal: controller.signal,
+    })
+      .then(async response => {
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error ?? "Unable to load KPI hints");
+        }
+        return response.json();
+      })
+      .then(data => {
+        setKpiHints(data.result);
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return;
+        setKpiError((error as Error).message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setKpiLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [form.goals, form.industry, form.dataSources]);
+
+  useEffect(() => {
     if (!userTouchedSources && form.dataSources.length === 0 && recommendedSources.length) {
       setForm(prev => ({ ...prev, dataSources: recommendedSources }));
     }
@@ -258,9 +305,21 @@ export function OnboardingForm() {
                 onChange={() => toggleGoal(goal)}
               />
               {goal}
-            </label>
+              </label>
           ))}
         </div>
+        {kpiHints && (
+          <div className="mt-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 text-xs text-gray-700">
+            <p className="text-sm font-semibold text-gray-800">Suggested KPIs</p>
+            <p className="text-sm text-gray-700">
+              {kpiHints.kpis.join(", ")} {kpiLoading && <span className="text-gray-500">(refreshing…)</span>}
+            </p>
+            {kpiHints.widgetHints.length > 0 && (
+              <p className="mt-1 text-gray-600">Widget hints: {kpiHints.widgetHints.join(" • ")}</p>
+            )}
+          </div>
+        )}
+        {kpiError && <p className="mt-1 text-xs text-red-600">{kpiError}</p>}
       </div>
 
       <div className="grid grid-cols-2 gap-4">

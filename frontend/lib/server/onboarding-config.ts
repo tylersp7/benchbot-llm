@@ -1,5 +1,7 @@
 import { withPgClient } from "@/lib/server/db";
 import { type DashboardConfig } from "@/lib/schemas/dashboard-config";
+import { encryptCredentials } from "./crypto-utils";
+import { getProviderIdByCode } from "./normalization";
 
 export type OnboardingAnswers = {
   industry?: string;
@@ -24,8 +26,8 @@ export async function saveOnboardingAnswers(
 ): Promise<string> {
   return withPgClient(async client => {
     const result = await client.query<{ id: string }>(
-      `INSERT INTO user_onboarding_answers (user_id, org_id, industry, geography, goals, experience_level, mode)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO user_onboarding_answers (user_id, org_id, industry, geography, goals, experience_level, mode, quality_warnings, has_forecast_data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id`,
       [
         userId,
@@ -37,6 +39,8 @@ export async function saveOnboardingAnswers(
         answers.goals ?? [],
         answers.experienceLevel ?? null,
         answers.mode ?? null,
+        answers.qualityWarnings ?? [],
+        answers.hasForecastData ?? false,
       ]
     );
 
@@ -102,8 +106,10 @@ export async function loadLatestOnboardingAnswers(
     goals: string[] | null;
     experience_level: string | null;
     mode: string | null;
+    quality_warnings: string[] | null;
+    has_forecast_data: boolean | null;
   }>(
-      `SELECT industry, geography, goals, experience_level, mode
+      `SELECT industry, geography, goals, experience_level, mode, quality_warnings, has_forecast_data
          FROM user_onboarding_answers
         WHERE org_id = $1
         ORDER BY created_at DESC
@@ -120,8 +126,8 @@ export async function loadLatestOnboardingAnswers(
       goals: row.goals ?? [],
       experienceLevel: row.experience_level ?? undefined,
       mode: (row.mode as OnboardingAnswers["mode"]) ?? undefined,
-      qualityWarnings: undefined,
-      hasForecastData: undefined,
+      qualityWarnings: row.quality_warnings ?? undefined,
+      hasForecastData: row.has_forecast_data ?? undefined,
     };
   });
 }
@@ -165,13 +171,16 @@ export async function setDataSourceCredentials(
   status: "connected" | "error" = "connected"
 ): Promise<void> {
   return withPgClient(async client => {
+    const payload = { ...credentials };
+    payload.credentials = encryptCredentials(payload.credentials ?? {});
     await client.query(
       `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
          VALUES ($1, $2, $3, $4)
          ON CONFLICT (org_id, source_type)
          DO UPDATE SET status = EXCLUDED.status, metadata_json = COALESCE(data_sources.metadata_json, '{}'::jsonb) || EXCLUDED.metadata_json, updated_at = now()`,
-      [orgId, sourceType, status, credentials]
+      [orgId, sourceType, status, payload]
     );
+    await upsertProviderConnection(orgId, sourceType, payload, dataSourceStatusToConnectionStatus(status));
   });
 }
 
@@ -188,5 +197,77 @@ export async function markDataSourceError(
          DO UPDATE SET status = 'error', metadata_json = jsonb_build_object('message', $3), updated_at = now()`,
       [orgId, sourceType, message]
     );
+    await setProviderConnectionStatus(orgId, sourceType, "error");
   });
+}
+
+const dataSourceStatusToConnectionStatus = (
+  status: "connected" | "error"
+): "active" | "error" => (status === "connected" ? "active" : "error");
+
+const upsertProviderConnection = async (
+  orgId: string,
+  sourceType: string,
+  authPayload: Record<string, unknown>,
+  status: "active" | "error"
+): Promise<void> => {
+  const providerId = await getProviderIdByCode(sourceType);
+  await withPgClient(client =>
+    client.query(
+      `INSERT INTO org_provider_connections (org_id, provider_id, auth_payload, status)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (org_id, provider_id)
+         DO UPDATE SET auth_payload = EXCLUDED.auth_payload, status = EXCLUDED.status, updated_at = now()`,
+      [orgId, providerId, authPayload, status]
+    )
+  );
+};
+
+const setProviderConnectionStatus = async (
+  orgId: string,
+  sourceType: string,
+  status: "active" | "error" | "pending" | "disconnected"
+): Promise<void> => {
+  const providerId = await getProviderIdByCode(sourceType);
+  await withPgClient(client =>
+    client.query(
+      `UPDATE org_provider_connections
+         SET status = $1, updated_at = now()
+       WHERE org_id = $2 AND provider_id = $3`,
+      [status, orgId, providerId]
+    )
+  );
+};
+
+export async function updateOnboardingQualityMetadata(
+  orgId: string,
+  params: { qualityWarnings?: string[]; hasForecastData?: boolean }
+): Promise<void> {
+  const updates: string[] = [];
+  const values: unknown[] = [];
+
+  if (params.qualityWarnings !== undefined) {
+    values.push(params.qualityWarnings);
+    updates.push(`quality_warnings = $${values.length}`);
+  }
+  if (params.hasForecastData !== undefined) {
+    values.push(params.hasForecastData);
+    updates.push(`has_forecast_data = $${values.length}`);
+  }
+
+  if (!updates.length) return;
+
+  await withPgClient(client =>
+    client.query(
+      `UPDATE user_onboarding_answers
+         SET ${updates.join(", ")}
+       WHERE id = (
+         SELECT id FROM user_onboarding_answers
+          WHERE org_id = $${values.length + 1}
+          ORDER BY created_at DESC
+          LIMIT 1
+       )`,
+      [...values, orgId]
+    )
+  );
 }

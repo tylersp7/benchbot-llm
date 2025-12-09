@@ -6,6 +6,7 @@ import {
   loadLatestOnboardingAnswers,
   saveDashboardConfig,
   upsertDataSources,
+  updateOnboardingQualityMetadata,
 } from "@/lib/server/onboarding-config";
 import { buildDashboardConfig } from "@/lib/server/dashboard-generator";
 import { getNormalizedCoverage } from "@/lib/server/coverage";
@@ -54,6 +55,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       mode:
         answers.experienceLevel?.toLowerCase() === "beginner" ? "essentials" : answers.mode ?? "pro",
       normalizedCoverage,
+      qualityWarnings: combinedWarnings,
+      hasForecastData: hasSyncData,
+    });
+
+    await updateOnboardingQualityMetadata(auth.orgId, {
       qualityWarnings: combinedWarnings,
       hasForecastData: hasSyncData,
     });
