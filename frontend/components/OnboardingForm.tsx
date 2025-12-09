@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { regenerateDashboardConfig } from "@/lib/client/dashboard-regenerate";
+import { PROVIDERS } from "@/lib/providers-registry";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -27,10 +28,16 @@ const GOAL_OPTIONS = [
 
 const DATA_SOURCE_OPTIONS = [
   "google_ads",
-  "google_analytics",
   "meta_ads",
+  "linkedin_ads",
   "tiktok_ads",
-  "csv",
+  "ga4",
+  "gsc",
+  "gbp_insights",
+  "shopify",
+  "woocommerce",
+  "hubspot",
+  "mailchimp",
 ];
 
 const MODES: Mode[] = ["essentials", "pro", "simplified"];
@@ -48,6 +55,7 @@ export function OnboardingForm() {
     "idle" | "submitting" | "success" | "error"
   >("idle");
   const [message, setMessage] = useState<string>("");
+  const [userTouchedSources, setUserTouchedSources] = useState(false);
 
   const goalsPayload = useMemo(() => form.goals, [form.goals]);
 
@@ -135,6 +143,7 @@ export function OnboardingForm() {
   };
 
   const toggleDataSource = (source: string) => {
+    setUserTouchedSources(true);
     setForm(prev => {
       const exists = prev.dataSources.includes(source);
       return {
@@ -145,6 +154,42 @@ export function OnboardingForm() {
       };
     });
   };
+
+  const recommendedSources = useMemo(() => {
+    const set = new Set<string>();
+    const industry = form.industry.toLowerCase();
+    const goals = form.goals.map(g => g.toLowerCase());
+
+    if (industry.includes("ecom") || industry.includes("retail")) {
+      ["shopify", "woocommerce", "google_ads", "meta_ads", "ga4", "gsc"].forEach(s => set.add(s));
+    }
+    if (industry.includes("service") || industry.includes("home")) {
+      ["google_ads", "meta_ads", "linkedin_ads", "gsc", "gbp_insights", "hubspot"].forEach(s => set.add(s));
+    }
+    if (goals.some(g => g.includes("lead"))) {
+      ["google_ads", "meta_ads", "linkedin_ads", "hubspot", "gsc"].forEach(s => set.add(s));
+    }
+    if (goals.some(g => g.includes("revenue") || g.includes("roas"))) {
+      ["google_ads", "meta_ads", "ga4", "shopify"].forEach(s => set.add(s));
+    }
+    if (goals.some(g => g.includes("cost"))) {
+      ["google_ads", "meta_ads", "tiktok_ads"].forEach(s => set.add(s));
+    }
+    if (goals.some(g => g.includes("email"))) {
+      ["mailchimp"].forEach(s => set.add(s));
+    }
+
+    return Array.from(set);
+  }, [form.industry, form.goals]);
+
+  useEffect(() => {
+    if (!userTouchedSources && form.dataSources.length === 0 && recommendedSources.length) {
+      setForm(prev => ({ ...prev, dataSources: recommendedSources }));
+    }
+  }, [form.dataSources.length, recommendedSources, userTouchedSources]);
+
+  const labelForSource = (code: string) =>
+    PROVIDERS.find(p => p.code === code)?.name ?? code.replace(/_/g, " ");
 
   return (
     <form
@@ -242,6 +287,11 @@ export function OnboardingForm() {
         <span className="block text-sm font-semibold text-gray-800">
           Connected Data Sources
         </span>
+        {!userTouchedSources && recommendedSources.length > 0 && (
+          <p className="mt-1 text-xs text-emerald-700">
+            Recommended for you: {recommendedSources.slice(0, 5).join(", ")}
+          </p>
+        )}
         <div className="mt-2 grid grid-cols-2 gap-2">
           {DATA_SOURCE_OPTIONS.map(source => (
             <label
@@ -253,7 +303,9 @@ export function OnboardingForm() {
                 checked={form.dataSources.includes(source)}
                 onChange={() => toggleDataSource(source)}
               />
-              {source}
+              <span className={recommendedSources.includes(source) ? "font-semibold text-emerald-800" : ""}>
+                {labelForSource(source)}
+              </span>
             </label>
           ))}
         </div>
