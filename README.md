@@ -40,6 +40,7 @@ BenchBot is an AI-powered business intelligence tool that transforms CSV marketi
 - **Data Quality Automation**: Automatic quality rule application post-ingestion with severity tracking
 - **Materialized Views**: Pre-aggregated KPIs for fast dashboard rendering (org-level and campaign-level)
 - **Maintenance Automation**: Scheduled jobs for metrics refresh, accuracy reconciliation, and queue processing
+- **Normalized Coverage Awareness**: Normalized metrics now flow into `normalized_metrics_unified`, with a coverage helper (`frontend/lib/server/coverage.ts`) that feeds the connectors status API and onboarding/dashboard generators so dashboards only surface widgets backed by synced channels/metrics.
 
 ### Monitoring & Reliability
 - **Full-Stack Error Tracking**: Sentry integration for client and server-side error monitoring with session replay
