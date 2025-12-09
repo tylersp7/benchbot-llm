@@ -2,6 +2,7 @@ import { withPgClient } from "@/lib/server/db";
 import { type DashboardConfig } from "@/lib/schemas/dashboard-config";
 import { encryptCredentials } from "./crypto-utils";
 import { getProviderIdByCode } from "./normalization";
+import type { PoolClient } from "pg";
 
 export type OnboardingAnswers = {
   industry?: string;
@@ -164,41 +165,58 @@ export async function getDataSourceStatus(
   });
 }
 
+export async function updateDataSourceCredentials(
+  client: PoolClient,
+  orgId: string,
+  sourceType: string,
+  credentials: Record<string, unknown>,
+  status: "connected" | "error" = "connected"
+): Promise<void> {
+  const payload = { ...credentials };
+  payload.credentials = encryptCredentials(payload.credentials ?? {});
+  await client.query(
+    `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (org_id, source_type)
+       DO UPDATE SET status = EXCLUDED.status, metadata_json = COALESCE(data_sources.metadata_json, '{}'::jsonb) || EXCLUDED.metadata_json, updated_at = now()`,
+    [orgId, sourceType, status, payload]
+  );
+  await upsertProviderConnection(orgId, sourceType, payload, dataSourceStatusToConnectionStatus(status), client);
+}
+
 export async function setDataSourceCredentials(
   orgId: string,
   sourceType: string,
   credentials: Record<string, unknown>,
   status: "connected" | "error" = "connected"
 ): Promise<void> {
-  return withPgClient(async client => {
-    const payload = { ...credentials };
-    payload.credentials = encryptCredentials(payload.credentials ?? {});
-    await client.query(
-      `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (org_id, source_type)
-         DO UPDATE SET status = EXCLUDED.status, metadata_json = COALESCE(data_sources.metadata_json, '{}'::jsonb) || EXCLUDED.metadata_json, updated_at = now()`,
-      [orgId, sourceType, status, payload]
-    );
-    await upsertProviderConnection(orgId, sourceType, payload, dataSourceStatusToConnectionStatus(status));
-  });
+  return withPgClient(async client =>
+    updateDataSourceCredentials(client, orgId, sourceType, credentials, status)
+  );
 }
 
 export async function markDataSourceError(
   orgId: string,
   sourceType: string,
-  message: string
+  message: string,
+  client?: PoolClient
 ): Promise<void> {
-  return withPgClient(async client => {
-    await client.query(
+  const query = async (pgClient: PoolClient) => {
+    await pgClient.query(
       `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
          VALUES ($1, $2, 'error', jsonb_build_object('message', $3))
          ON CONFLICT (org_id, source_type)
          DO UPDATE SET status = 'error', metadata_json = jsonb_build_object('message', $3), updated_at = now()`,
       [orgId, sourceType, message]
     );
-    await setProviderConnectionStatus(orgId, sourceType, "error");
-  });
+    await setProviderConnectionStatus(orgId, sourceType, "error", pgClient);
+  };
+
+  if (client) {
+    await query(client);
+  } else {
+    await withPgClient(query);
+  }
 }
 
 const dataSourceStatusToConnectionStatus = (
@@ -209,34 +227,46 @@ const upsertProviderConnection = async (
   orgId: string,
   sourceType: string,
   authPayload: Record<string, unknown>,
-  status: "active" | "error"
+  status: "active" | "error",
+  client?: PoolClient
 ): Promise<void> => {
-  const providerId = await getProviderIdByCode(sourceType);
-  await withPgClient(client =>
-    client.query(
+  const providerId = await getProviderIdByCode(sourceType, client);
+  const query = async (pgClient: PoolClient) =>
+    pgClient.query(
       `INSERT INTO org_provider_connections (org_id, provider_id, auth_payload, status)
          VALUES ($1, $2, $3, $4)
          ON CONFLICT (org_id, provider_id)
          DO UPDATE SET auth_payload = EXCLUDED.auth_payload, status = EXCLUDED.status, updated_at = now()`,
       [orgId, providerId, authPayload, status]
-    )
-  );
+    );
+
+  if (client) {
+    await query(client);
+  } else {
+    await withPgClient(query);
+  }
 };
 
 const setProviderConnectionStatus = async (
   orgId: string,
   sourceType: string,
-  status: "active" | "error" | "pending" | "disconnected"
+  status: "active" | "error" | "pending" | "disconnected",
+  client?: PoolClient
 ): Promise<void> => {
-  const providerId = await getProviderIdByCode(sourceType);
-  await withPgClient(client =>
-    client.query(
+  const providerId = await getProviderIdByCode(sourceType, client);
+  const query = async (pgClient: PoolClient) =>
+    pgClient.query(
       `UPDATE org_provider_connections
          SET status = $1, updated_at = now()
        WHERE org_id = $2 AND provider_id = $3`,
       [status, orgId, providerId]
-    )
-  );
+    );
+
+  if (client) {
+    await query(client);
+  } else {
+    await withPgClient(query);
+  }
 };
 
 export async function updateOnboardingQualityMetadata(

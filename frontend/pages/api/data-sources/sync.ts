@@ -42,7 +42,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .json({ error: "Cannot regenerate dashboard: onboarding goals not found" });
     }
 
-    const { results, qualityWarnings } = await syncDataSources(auth.orgId);
+    const { results, qualityWarnings } = await syncDataSources(auth.orgId, undefined);
     const combinedWarnings = Array.from(new Set([...(answers?.qualityWarnings ?? []), ...qualityWarnings]));
     const hasSyncData = results.some(result => result.inserted > 0);
 

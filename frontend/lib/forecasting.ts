@@ -300,18 +300,18 @@ export class ForecastingService {
    * - Industry benchmarking for performance context
    */
   async generateForecast(
-    csvData: CSVRow[],
+    orgId: string,
     industry: string = "general",
+    geo: string = "global",
     periods: string[] = ["7_day", "14_day", "30_day"],
     options: ForecastingGenerateOptions = {}
   ): Promise<ForecastingResult> {
-    const { orgId, campaignId, channel } = options;
-    void orgId;
+    const { campaignId, channel } = options;
     void campaignId;
     void channel;
 
-    // Extract time series data for key metrics
-    const metricsData = this.extractMetricsTimeSeries(csvData);
+    // Fetch time series data for key metrics from the database
+    const metricsData = await this.fetchNormalizedMetrics(orgId, options);
 
     // Generate trend projections
     const trendProjections = this.generateTrendProjections(
@@ -320,9 +320,10 @@ export class ForecastingService {
     );
 
     // Generate industry benchmarks
-    const industryBenchmarks = this.generateIndustryBenchmarks(
+    const industryBenchmarks = await this.generateIndustryBenchmarks(
       metricsData,
-      industry
+      industry,
+      geo
     );
 
     // Generate insights and recommendations
@@ -349,6 +350,45 @@ export class ForecastingService {
       growth_opportunities: growthOpportunities,
       overall_trend: overallTrend,
     };
+  }
+
+  protected async fetchNormalizedMetrics(
+    orgId: string,
+    options: ForecastingGenerateOptions = {}
+  ): Promise<Record<string, number[]>> {
+    const { campaignId, channel } = options;
+    return withPgClient(async client => {
+      const queryParts: string[] = [];
+      const queryValues: (string | number)[] = [orgId];
+
+      if (campaignId) {
+        queryValues.push(campaignId);
+        queryParts.push(`campaign = $${queryValues.length}`);
+      }
+      if (channel) {
+        queryValues.push(channel);
+        queryParts.push(`channel = $${queryValues.length}`);
+      }
+
+      const whereClause = queryParts.length ? `AND ${queryParts.join(" AND ")}` : "";
+
+      const result = await client.query<{ metric_type: string; metric_value: number }>(
+        `SELECT metric_type, metric_value
+           FROM normalized_metrics_unified
+          WHERE org_id = $1 ${whereClause}
+          ORDER BY date ASC`,
+        queryValues
+      );
+
+      const metricsData: Record<string, number[]> = {};
+      for (const row of result.rows) {
+        if (!metricsData[row.metric_type]) {
+          metricsData[row.metric_type] = [];
+        }
+        metricsData[row.metric_type]!.push(row.metric_value);
+      }
+      return metricsData;
+    });
   }
 
   protected extractMetricsTimeSeries(
@@ -730,12 +770,13 @@ export class ForecastingService {
     return ((projectedAvg - recentAvg) / Math.abs(recentAvg)) * 100;
   }
 
-  protected generateIndustryBenchmarks(
+  protected async generateIndustryBenchmarks(
     metricsData: Record<string, number[]>,
-    industry: string
-  ): IndustryBenchmark[] {
+    industry: string,
+    geo: string = "global"
+  ): Promise<IndustryBenchmark[]> {
     const benchmarks: IndustryBenchmark[] = [];
-    const industryData = this.getIndustryBenchmarkData(industry);
+    const industryData = await this.getIndustryBenchmarkData(industry, geo);
 
     for (const [metricName, data] of Object.entries(metricsData)) {
       if (data.length === 0) continue;
@@ -947,10 +988,52 @@ export class ForecastingService {
     return "stable";
   }
 
-  private getIndustryBenchmarkData(
-    industry: string
-  ): Record<string, { p25: number; p50: number; p75: number; p90: number }> {
-    // Industry benchmark data (static JSON equivalent to Python backend)
+  private async fetchIndustryBenchmarks(
+    industry: string,
+    geo: string
+  ): Promise<Record<string, { p25: number; p50: number; p75: number; p90: number }>> {
+    return withPgClient(async client => {
+      const result = await client.query<{
+        metric_type: string;
+        p25: number;
+        p50: number;
+        p75: number;
+        p90: number;
+        average: number;
+      }>(
+        `SELECT metric_type, p25, p50, p75, p90, average
+           FROM industry_benchmarks
+          WHERE industry = $1 AND geo = $2`,
+        [industry, geo]
+      );
+
+      const benchmarks: Record<string, { p25: number; p50: number; p75: number; p90: number }> = {};
+      for (const row of result.rows) {
+        benchmarks[row.metric_type] = {
+          p25: row.p25,
+          p50: row.p50,
+          p75: row.p75,
+          p90: row.p90,
+        };
+      }
+      return benchmarks;
+    });
+  }
+
+  private async getIndustryBenchmarkData(
+    industry: string,
+    geo: string
+  ): Promise<Record<string, { p25: number; p50: number; p75: number; p90: number }>> {
+    try {
+      const dbBenchmarks = await this.fetchIndustryBenchmarks(industry, geo);
+      if (Object.keys(dbBenchmarks).length > 0) {
+        return dbBenchmarks;
+      }
+    } catch (error) {
+      console.error("Failed to fetch dynamic industry benchmarks, falling back to static data:", error);
+    }
+
+    // Fallback to static data if database fetch fails or returns no data
     const benchmarkData: Record<
       string,
       Record<string, { p25: number; p50: number; p75: number; p90: number }>

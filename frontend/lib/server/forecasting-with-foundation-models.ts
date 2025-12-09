@@ -63,12 +63,13 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
    * 4. Return comprehensive forecasting result
    */
   override async generateForecast(
-    csvData: CSVRow[],
+    orgId: string,
     industry: string = "general",
+    geo: string = "global",
     periods: string[] = ["7_day", "14_day", "30_day"],
     options: ForecastingGenerateOptions = {}
   ): Promise<ForecastingResult> {
-    const metricsData = this.extractMetricsTimeSeries(csvData);
+    const metricsData = await this.fetchNormalizedMetrics(orgId, options);
     const allProjections: TrendProjection[] = [];
 
     // Process each metric
@@ -88,9 +89,10 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     }
 
     // Generate industry benchmarks
-    const industryBenchmarks = this.generateIndustryBenchmarks(
+    const industryBenchmarks = await this.generateIndustryBenchmarks(
       metricsData,
-      industry
+      industry,
+      geo
     );
 
     // Generate insights

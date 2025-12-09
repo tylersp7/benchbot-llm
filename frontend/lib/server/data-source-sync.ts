@@ -1,4 +1,5 @@
 import { withPgClient } from "@/lib/server/db";
+import type { PoolClient } from "pg";
 import {
   fetchGoogleAdsData,
   fetchGA4Data,
@@ -34,9 +35,13 @@ import {
   fetchGscData,
   fetchGbpData,
 } from "./provider-fetchers";
-import { computeDataQualityIssues, saveFactsDaily, type UnifiedFact } from "./etl";
-import { saveRawAndNormalizedMetrics } from "./normalization";
-import { markDataSourceError, setDataSourceCredentials } from "./onboarding-config";
+import { computeDataQualityIssues, saveFactsDaily, type UnifiedFact, persistFactsDaily } from "./etl";
+import { saveRawAndNormalizedMetrics, persistRawAndNormalizedMetrics } from "./normalization";
+import {
+  markDataSourceError,
+  setDataSourceCredentials,
+  updateDataSourceCredentials,
+} from "./onboarding-config";
 import {
   refreshGoogleToken,
   refreshMetaToken,
@@ -162,63 +167,65 @@ function ensureRequiredCreds(sourceType: string, creds: Record<string, unknown>)
   }
 }
 
-async function getProviderConnectionId(orgId: string, sourceType: string): Promise<string | null> {
-  return withPgClient(async client => {
-    const result = await client.query<{ id: string }>(
-      `SELECT opc.id
-         FROM org_provider_connections opc
-         JOIN providers p ON p.id = opc.provider_id
-        WHERE opc.org_id = $1
-          AND p.code = $2
-        LIMIT 1`,
-      [orgId, sourceType]
-    );
-    return result.rows[0]?.id ?? null;
-  });
+async function getProviderConnectionId(
+  client: PoolClient,
+  orgId: string,
+  sourceType: string
+): Promise<string | null> {
+  const result = await client.query<{ id: string }>(
+    `SELECT opc.id
+       FROM org_provider_connections opc
+       JOIN providers p ON p.id = opc.provider_id
+      WHERE opc.org_id = $1
+        AND p.code = $2
+      LIMIT 1`,
+    [orgId, sourceType]
+  );
+  return result.rows[0]?.id ?? null;
 }
 
 async function logProviderSync(
+  client: PoolClient,
   orgId: string,
   sourceType: string,
   event: "sync_start" | "sync_success" | "sync_error",
   details: Record<string, unknown> = {}
 ): Promise<void> {
-  const connId = await getProviderConnectionId(orgId, sourceType);
+  const connId = await getProviderConnectionId(client, orgId, sourceType);
   if (!connId) return;
-  await withPgClient(client =>
-    client.query(
-      `INSERT INTO provider_sync_logs (org_provider_connection_id, event_type, details)
-       VALUES ($1, $2, $3)`,
-      [connId, event, details]
-    )
+
+  await client.query(
+    `INSERT INTO provider_sync_logs (org_provider_connection_id, event_type, details)
+     VALUES ($1, $2, $3)`,
+    [connId, event, details]
   );
+
   if (event === "sync_success") {
-    await withPgClient(client =>
-      client.query(
-        `UPDATE org_provider_connections SET last_sync_at = now(), status = 'active', updated_at = now() WHERE id = $1`,
-        [connId]
-      )
+    await client.query(
+      `UPDATE org_provider_connections SET last_sync_at = now(), status = 'active', updated_at = now() WHERE id = $1`,
+      [connId]
     );
-  }
-  if (event === "sync_error") {
-    await withPgClient(client =>
-      client.query(
-        `UPDATE org_provider_connections SET status = 'error', updated_at = now() WHERE id = $1`,
-        [connId]
-      )
+  } else if (event === "sync_error") {
+    await client.query(
+      `UPDATE org_provider_connections SET status = 'error', updated_at = now() WHERE id = $1`,
+      [connId]
     );
   }
 }
 
-export async function syncDataSources(orgId: string): Promise<SyncSummary> {
-  const sources = await loadCredentials(orgId);
-  const results: SyncResult[] = [];
-  const qualityWarnings = new Set<string>();
+async function syncAndSave(
+  orgId: string,
+  source: { source_type: string; metadata_json: Record<string, unknown> },
+  qualityWarnings: Set<string>,
+  mappingId?: number | null,
+): Promise<SyncResult | null> {
+  const { source_type, metadata_json } = source;
+  const fetcher = SOURCE_FETCHERS[source_type];
+  if (!fetcher) {
+    return null;
+  }
 
-  for (const { source_type, metadata_json } of sources) {
-    const fetcher = SOURCE_FETCHERS[source_type];
-    if (!fetcher) continue;
-
+  return withPgClient(async client => {
     try {
       const baseCreds = metadata_json?.credentials ?? {};
       let creds = baseCreds;
@@ -227,31 +234,40 @@ export async function syncDataSources(orgId: string): Promise<SyncSummary> {
       if (refreshFn && isExpired(baseCreds)) {
         const refreshed = await refreshFn(orgId, source_type, baseCreds);
         creds = { ...baseCreds, ...refreshed };
+        await updateDataSourceCredentials(client, orgId, source_type, { ...(metadata_json ?? {}), credentials: creds });
       }
 
       ensureRequiredCreds(source_type, creds);
-      await logProviderSync(orgId, source_type, "sync_start", { source: source_type });
+      await logProviderSync(client, orgId, source_type, "sync_start", { source: source_type });
       const facts = await fetcher(orgId, creds);
       const issues = computeDataQualityIssues(facts);
       const issueReasons = issues.map(issue => issue.reason).filter(Boolean);
       issueReasons.forEach(reason => qualityWarnings.add(reason));
-      const { rawInserted, normalizedInserted } = await saveRawAndNormalizedMetrics(source_type, facts);
-      const inserted = await saveFactsDaily(facts);
-      await setDataSourceCredentials(orgId, source_type, { ...(metadata_json ?? {}), credentials: creds }, "connected");
-      await logProviderSync(orgId, source_type, "sync_success", {
+
+      const { rawInserted, normalizedInserted } = await persistRawAndNormalizedMetrics(client, source_type, facts, orgId, mappingId);
+
+      await logProviderSync(client, orgId, source_type, "sync_success", {
         source: source_type,
-        inserted,
         rawInserted,
         normalizedInserted,
       });
-      results.push({ source: source_type, inserted, rawInserted, normalizedInserted, warnings: issueReasons });
+
+      return { source: source_type, inserted: normalizedInserted, rawInserted, normalizedInserted, warnings: issueReasons };
     } catch (error) {
       const msg = (error as Error).message;
-      await logProviderSync(orgId, source_type, "sync_error", { source: source_type, error: msg });
+      await logProviderSync(client, orgId, source_type, "sync_error", { source: source_type, error: msg });
       await markDataSourceError(orgId, source_type, msg);
-      results.push({ source: source_type, inserted: 0, error: msg });
+      return { source: source_type, inserted: 0, error: msg };
     }
-  }
+  });
+}
+
+export async function syncDataSources(orgId: string, mappingId?: number | null): Promise<SyncSummary> {
+  const sources = await loadCredentials(orgId);
+  const qualityWarnings = new Set<string>();
+
+  const syncPromises = sources.map(source => syncAndSave(orgId, source, qualityWarnings, mappingId));
+  const results = (await Promise.all(syncPromises)).filter((r): r is SyncResult => r !== null);
 
   return { results, qualityWarnings: Array.from(qualityWarnings) };
 }

@@ -1,5 +1,6 @@
 {
   "defaultIndustry": "b2b_saas",
+  "defaultGeo": "global",
   "defaultPeriods": ["7_day", "14_day", "30_day"],
   "thresholds": {
     "mae": 0.15,

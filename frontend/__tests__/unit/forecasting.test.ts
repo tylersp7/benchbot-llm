@@ -7,22 +7,24 @@ import { ForecastingService } from "../../lib/forecasting";
 
 const service = new ForecastingService();
 
-const buildSeries = (length = 14, overrides?: Partial<Record<string, number>>) =>
-  Array.from({ length }, (_, i) => ({
-    Date: `2024-01-${String(i + 1).padStart(2, "0")}`,
-    CTR: (0.02 + i * 0.0005).toFixed(4),
-    CVR: (0.04 + i * 0.0003).toFixed(4),
-    CPA: (200 - i * 2).toFixed(2),
-    Spend: (900 + i * 50).toFixed(2),
-    Conversions: String(50 + i),
-    Clicks: String(200 + i * 5),
-    Impressions: String(5000 + i * 100),
-    ...(overrides ?? {}),
-  }));
+// Mock the protected fetchNormalizedMetrics method
+const mockMetrics = {
+  CTR: Array.from({ length: 14 }, (_, i) => 0.02 + i * 0.0005),
+  CVR: Array.from({ length: 14 }, (_, i) => 0.04 + i * 0.0003),
+  CPA: Array.from({ length: 14 }, (_, i) => 200 - i * 2),
+  Spend: Array.from({ length: 14 }, (_, i) => 900 + i * 50),
+  Conversions: Array.from({ length: 14 }, (_, i) => 50 + i),
+  Clicks: Array.from({ length: 14 }, (_, i) => 200 + i * 5),
+  Impressions: Array.from({ length: 14 }, (_, i) => 5000 + i * 100),
+};
+
+jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementation(async () => {
+  return Promise.resolve(mockMetrics);
+});
 
 describe("ForecastingService", () => {
   it("returns structured forecast data for populated series", async () => {
-    const result = await service.generateForecast(buildSeries(), "b2b_saas", [
+    const result = await service.generateForecast("test-org", "b2b_saas", [
       "7_day",
       "14_day",
     ]);
@@ -35,7 +37,8 @@ describe("ForecastingService", () => {
   });
 
   it("handles empty datasets gracefully", async () => {
-    const result = await service.generateForecast([], "b2b_saas", ["7_day"]);
+    jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementationOnce(async () => Promise.resolve({}));
+    const result = await service.generateForecast("test-org-empty", "b2b_saas", ["7_day"]);
 
     expect(result.trend_projections.length).toBeGreaterThanOrEqual(0);
     expect(result.forecast_insights.length).toBeGreaterThanOrEqual(0);
@@ -44,7 +47,7 @@ describe("ForecastingService", () => {
 
   it("falls back to default benchmarks for unknown industries", async () => {
     const result = await service.generateForecast(
-      buildSeries(),
+      "test-org-unknown",
       "unknown_industry",
       [
         "7_day",
@@ -56,7 +59,7 @@ describe("ForecastingService", () => {
   });
 
   it("produces non-negative projections for metrics that should not be negative", async () => {
-    const result = await service.generateForecast(buildSeries(), "b2b_saas", [
+    const result = await service.generateForecast("test-org", "b2b_saas", [
       "7_day",
     ]);
 
@@ -68,7 +71,7 @@ describe("ForecastingService", () => {
   });
 
   it("calculates quantiles and backtest metrics for each projection", async () => {
-    const result = await service.generateForecast(buildSeries(), "b2b_saas", [
+    const result = await service.generateForecast("test-org", "b2b_saas", [
       "7_day",
     ]);
     const projection = result.trend_projections[0];

@@ -56,13 +56,13 @@ export class ForecastingServiceWithTransferLearning extends ForecastingService {
    * 5. Return enhanced forecasting result
    */
   override async generateForecast(
-    csvData: CSVRow[],
+    orgId: string,
     industry: string = "general",
     periods: string[] = ["7_day", "14_day", "30_day"],
     options: ForecastingGenerateOptions = {}
   ): Promise<ForecastingResult> {
-    // Extract time series data
-    const metricsData = this.extractMetricsTimeSeries(csvData);
+    // Fetch time series data from the database
+    const metricsData = await this.fetchNormalizedMetrics(orgId, options);
 
     // Generate traditional forecasts (always as fallback)
     const traditionalProjections = this.generateTrendProjections(

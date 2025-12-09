@@ -14,93 +14,19 @@ import { createLogger } from "./logger";
 const logger = createLogger("test-forecasting");
 logger.setContext("module", "lib/test-forecasting");
 
-// Sample marketing data for testing
-const sampleData = [
-  {
-    Date: "2024-01-01",
-    Spend: 1000,
-    Impressions: 50000,
-    Clicks: 1000,
-    Conversions: 50,
-    CTR: 0.02,
-    CVR: 0.05,
-    CPA: 20,
-  },
-  {
-    Date: "2024-01-02",
-    Spend: 1100,
-    Impressions: 52000,
-    Clicks: 1040,
-    Conversions: 52,
-    CTR: 0.02,
-    CVR: 0.05,
-    CPA: 21.15,
-  },
-  {
-    Date: "2024-01-03",
-    Spend: 1050,
-    Impressions: 51000,
-    Clicks: 1020,
-    Conversions: 51,
-    CTR: 0.02,
-    CVR: 0.05,
-    CPA: 20.59,
-  },
-  {
-    Date: "2024-01-04",
-    Spend: 1200,
-    Impressions: 54000,
-    Clicks: 1080,
-    Conversions: 54,
-    CTR: 0.02,
-    CVR: 0.05,
-    CPA: 22.22,
-  },
-  {
-    Date: "2024-01-05",
-    Spend: 1150,
-    Impressions: 53000,
-    Clicks: 1060,
-    Conversions: 53,
-    CTR: 0.02,
-    CVR: 0.05,
-    CPA: 21.7,
-  },
-  {
-    Date: "2024-01-06",
-    Spend: 1300,
-    Impressions: 56000,
-    Clicks: 1120,
-    Conversions: 56,
-    CTR: 0.02,
-    CVR: 0.05,
-    CPA: 23.21,
-  },
-  {
-    Date: "2024-01-07",
-    Spend: 1250,
-    Impressions: 55000,
-    Clicks: 1100,
-    Conversions: 55,
-    CTR: 0.02,
-    CVR: 0.05,
-    CPA: 22.73,
-  },
-];
-
 export async function testForecasting(): Promise<ForecastingResult | void> {
   logger.info("🔮 Testing BenchBot Forecasting System...");
 
   try {
     const forecastingService = createForecastingService();
+    const orgId = "org_test";
 
     logger.info("1. Testing forecast generation...");
     const forecast = await forecastingService.generateForecast(
-      sampleData,
+      orgId,
       "b2b_saas",
       undefined,
       {
-        orgId: "org_test",
         campaignId: "sample_campaign",
       }
     );

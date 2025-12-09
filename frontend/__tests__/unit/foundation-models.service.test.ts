@@ -1,19 +1,16 @@
 import { ForecastingServiceWithFoundationModels } from "../../lib/server/forecasting-with-foundation-models";
 import { foundationModelManager } from "../../lib/server/foundation-models/manager";
-import type { CSVRow } from "../../lib/type-guards";
 import type { IFoundationModelProvider, ForecastOutput } from "../../lib/server/foundation-models/base";
 
-const buildRows = (length: number, metricKey: keyof CSVRow = "Spend"): CSVRow[] =>
-  Array.from({ length }, (_, idx) => ({
-    Date: `2024-01-${String(idx + 1).padStart(2, "0")}`,
-    Spend: metricKey === "Spend" ? String(100 + idx * 5) : "",
-    Impressions: metricKey === "Impressions" ? String(1000 + idx * 10) : "",
-    Clicks: metricKey === "Clicks" ? String(200 + idx * 2) : "",
-    Conversions: metricKey === "Conversions" ? String(20 + idx) : "",
-    CTR: metricKey === "CTR" ? (0.02 + idx * 0.0005).toFixed(4) : "",
-    CVR: metricKey === "CVR" ? (0.04 + idx * 0.0003).toFixed(4) : "",
-    CPA: metricKey === "CPA" ? (200 - idx * 2).toFixed(2) : "",
-  })) as CSVRow[];
+const mockMetrics = {
+  Spend: Array.from({ length: 6 }, (_, idx) => 100 + idx * 5),
+  Impressions: Array.from({ length: 6 }, (_, idx) => 1000 + idx * 10),
+  Clicks: Array.from({ length: 6 }, (_, idx) => 200 + idx * 2),
+  Conversions: Array.from({ length: 6 }, (_, idx) => 20 + idx),
+  CTR: Array.from({ length: 6 }, (_, idx) => 0.02 + idx * 0.0005),
+  CVR: Array.from({ length: 6 }, (_, idx) => 0.04 + idx * 0.0003),
+  CPA: Array.from({ length: 6 }, (_, idx) => 200 - idx * 2),
+};
 
 describe("ForecastingServiceWithFoundationModels", () => {
   const selectProviderSpy = jest.spyOn(foundationModelManager, "selectProvider");
@@ -60,12 +57,13 @@ describe("ForecastingServiceWithFoundationModels", () => {
     selectProviderSpy.mockResolvedValue(provider);
 
     const service = new ForecastingServiceWithFoundationModels();
+    jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementation(async () => Promise.resolve({ Spend: mockMetrics.Spend }));
+
     const result = await service.generateForecast(
-      buildRows(6, "Spend"),
+      "org_test",
       "b2b_saas",
       ["7_day"],
       {
-        orgId: "org_test",
         campaignId: "campaign_1",
       }
     );
@@ -90,13 +88,13 @@ describe("ForecastingServiceWithFoundationModels", () => {
 
   it("skips foundation providers for unsupported metrics", async () => {
     const service = new ForecastingServiceWithFoundationModels();
+    jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementation(async () => Promise.resolve({ CTR: mockMetrics.CTR }));
 
     await service.generateForecast(
-      buildRows(6, "CTR"),
+      "org_test",
       "b2b_saas",
       ["7_day"],
       {
-        orgId: "org_test",
         campaignId: "campaign_1",
       }
     );
@@ -138,13 +136,13 @@ describe("ForecastingServiceWithFoundationModels", () => {
     selectProviderSpy.mockResolvedValue(devProvider);
 
     const service = new ForecastingServiceWithFoundationModels();
+    jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementation(async () => Promise.resolve({ Spend: mockMetrics.Spend }));
 
     const result = await service.generateForecast(
-      buildRows(6, "Spend"),
+      "org_dev",
       "b2b_saas",
       ["7_day"],
       {
-        orgId: "org_dev",
         campaignId: "campaign_dev",
       }
     );

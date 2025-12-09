@@ -1,6 +1,35 @@
 import { PROVIDERS, type ProviderCategory } from "@/lib/providers-registry";
 import { withPgClient } from "./db";
 import type { UnifiedFact } from "./etl";
+import type { PoolClient } from "pg";
+
+export interface ColumnMappingDB {
+  id: number;
+  org_id: string;
+  provider_connection_id?: string;
+  mapping_name: string;
+  column_mapping: Record<string, string>;
+  created_at: string;
+  updated_at: string;
+}
+
+export const getMappingById = async (
+  orgId: string,
+  mappingId: number,
+  client?: PoolClient
+): Promise<ColumnMappingDB | null> => {
+  const query = async (pgClient: PoolClient) => {
+    const result = await pgClient.query<ColumnMappingDB>(
+      `SELECT id, org_id, provider_connection_id, mapping_name, column_mapping, created_at, updated_at
+       FROM user_column_mappings
+       WHERE org_id = $1 AND id = $2`,
+      [orgId, mappingId]
+    );
+    return result.rows[0] || null;
+  };
+
+  return client ? await query(client) : await withPgClient(query);
+};
 
 type RawMetricInsert = {
   orgId: string;
@@ -65,13 +94,16 @@ const getProviderMeta = (code: string) =>
     auth: "public" as const,
   };
 
-export const getProviderIdByCode = async (providerCode: string): Promise<string> => {
+export const getProviderIdByCode = async (
+  providerCode: string,
+  client?: PoolClient
+): Promise<string> => {
   const cached = providerIdCache.get(providerCode);
   if (cached) return cached;
 
   const descriptor = getProviderMeta(providerCode);
-  const result = await withPgClient(client =>
-    client.query<{ id: string }>(
+  const query = async (pgClient: PoolClient) => {
+    const result = await pgClient.query<{ id: string }>(
       `INSERT INTO providers (code, name, category, auth_type)
        VALUES ($1, $2, $3, $4)
        ON CONFLICT (code) DO UPDATE
@@ -80,9 +112,13 @@ export const getProviderIdByCode = async (providerCode: string): Promise<string>
            auth_type = EXCLUDED.auth_type
        RETURNING id`,
       [descriptor.code, descriptor.name, descriptor.category, descriptor.auth]
-    )
-  );
+    );
+    return result;
+  };
+
+  const result = client ? await query(client) : await withPgClient(query);
   const id = result.rows[0]?.id;
+
   if (!id) {
     throw new Error(`Provider ${providerCode} missing id after upsert`);
   }
@@ -160,7 +196,10 @@ export const buildNormalizedMetricsFromFacts = (
   return normalized;
 };
 
-const insertRawMetrics = async (rows: RawMetricInsert[]): Promise<number[]> => {
+const persistRawMetrics = async (
+  client: PoolClient,
+  rows: RawMetricInsert[]
+): Promise<number[]> => {
   if (!rows.length) return [];
 
   const values: Array<string | number | null | Record<string, unknown>> = [];
@@ -182,35 +221,36 @@ const insertRawMetrics = async (rows: RawMetricInsert[]): Promise<number[]> => {
     })
     .join(", ");
 
-  const result = await withPgClient(client =>
-    client.query<{ id: number }>(
-      `
-      INSERT INTO raw_imported_metrics (
-        org_id,
-        provider_id,
-        source_object_type,
-        source_object_id,
-        metric_name,
-        metric_value,
-        metric_text,
-        metric_date,
-        extra
-      )
-      VALUES ${placeholders}
-      ON CONFLICT (org_id, provider_id, metric_date, metric_name, source_object_type, source_object_id, metric_text) DO UPDATE
-      SET metric_value = COALESCE(EXCLUDED.metric_value, raw_imported_metrics.metric_value),
-          metric_text = COALESCE(EXCLUDED.metric_text, raw_imported_metrics.metric_text),
-          extra = COALESCE(EXCLUDED.extra, raw_imported_metrics.extra)
-      RETURNING id
-    `,
-      values
+  const result = await client.query<{ id: number }>(
+    `
+    INSERT INTO raw_imported_metrics (
+      org_id,
+      provider_id,
+      source_object_type,
+      source_object_id,
+      metric_name,
+      metric_value,
+      metric_text,
+      metric_date,
+      extra
     )
+    VALUES ${placeholders}
+    ON CONFLICT (org_id, provider_id, metric_date, metric_name, source_object_type, source_object_id, metric_text) DO UPDATE
+    SET metric_value = COALESCE(EXCLUDED.metric_value, raw_imported_metrics.metric_value),
+        metric_text = COALESCE(EXCLUDED.metric_text, raw_imported_metrics.metric_text),
+        extra = COALESCE(EXCLUDED.extra, raw_imported_metrics.extra)
+    RETURNING id
+  `,
+    values
   );
 
   return result.rows.map(row => row.id);
 };
 
-const insertNormalizedMetrics = async (rows: NormalizedMetricInsert[]): Promise<number> => {
+const persistNormalizedMetrics = async (
+  client: PoolClient,
+  rows: NormalizedMetricInsert[]
+): Promise<number> => {
   if (!rows.length) return 0;
 
   const values: Array<string | number | null | number[]> = [];
@@ -235,49 +275,48 @@ const insertNormalizedMetrics = async (rows: NormalizedMetricInsert[]): Promise<
     })
     .join(", ");
 
-  const result = await withPgClient(client =>
-    client.query(
-      `
-      INSERT INTO normalized_metrics_unified (
-        org_id,
-        date,
-        channel,
-        metric_type,
-        metric_value,
-        campaign,
-        ad_group,
-        geo_code,
-        device,
-        platform,
-        source_provider_id,
-        raw_metric_ids
-      )
-      VALUES ${placeholders}
-      ON CONFLICT (org_id, date, channel, metric_type, campaign, ad_group, geo_code, device, platform, source_provider_id)
-      DO UPDATE SET
-        metric_value = EXCLUDED.metric_value,
-        raw_metric_ids = EXCLUDED.raw_metric_ids,
-        source_provider_id = COALESCE(EXCLUDED.source_provider_id, normalized_metrics_unified.source_provider_id)
-      RETURNING id
-    `,
-      values
+  const result = await client.query(
+    `
+    INSERT INTO normalized_metrics_unified (
+      org_id,
+      date,
+      channel,
+      metric_type,
+      metric_value,
+      campaign,
+      ad_group,
+      geo_code,
+      device,
+      platform,
+      source_provider_id,
+      raw_metric_ids
     )
+    VALUES ${placeholders}
+    ON CONFLICT (org_id, date, channel, metric_type, campaign, ad_group, geo_code, device, platform, source_provider_id)
+    DO UPDATE SET
+      metric_value = EXCLUDED.metric_value,
+      raw_metric_ids = EXCLUDED.raw_metric_ids,
+      source_provider_id = COALESCE(EXCLUDED.source_provider_id, normalized_metrics_unified.source_provider_id)
+    RETURNING id
+  `,
+    values
   );
 
   return result.rowCount;
 };
 
-export const saveRawAndNormalizedMetrics = async (
+export const persistRawAndNormalizedMetrics = async (
+  client: PoolClient,
   sourceType: string,
   facts: UnifiedFact[]
 ): Promise<{ rawInserted: number; normalizedInserted: number }> => {
   if (!facts.length) return { rawInserted: 0, normalizedInserted: 0 };
 
-  const providerId = await getProviderIdByCode(sourceType);
+  const providerId = await getProviderIdByCode(sourceType, client);
   const descriptor = getProviderMeta(sourceType);
 
   const preparedRaw = buildRawMetricsFromFacts(facts, providerId);
-  const rawIds = await insertRawMetrics(preparedRaw);
+  const rawIds = await persistRawMetrics(client, preparedRaw);
 
   const rawMetricIdsByFact = preparedRaw.reduce<Record<number, Record<string, number>>>((acc, row, index) => {
     const rawId = rawIds[index];
@@ -287,8 +326,43 @@ export const saveRawAndNormalizedMetrics = async (
     return acc;
   }, {});
 
-  const normalizedRows = buildNormalizedMetricsFromFacts(facts, providerId, descriptor.category, rawMetricIdsByFact);
-  const normalizedInserted = await insertNormalizedMetrics(normalizedRows);
+  const normalizedRows = buildNormalizedMetricsFromFacts(
+    facts,
+    providerId,
+    descriptor.category,
+    rawMetricIdsByFact
+  );
+  const normalizedInserted = await persistNormalizedMetrics(client, normalizedRows);
 
   return { rawInserted: rawIds.length, normalizedInserted };
+};
+
+export const saveRawAndNormalizedMetrics = async (
+  sourceType: string,
+  facts: UnifiedFact[],
+  orgId: string,
+  mappingId?: number | null,
+  client?: PoolClient
+): Promise<{ rawInserted: number; normalizedInserted: number }> => {
+  let processedFacts = [...facts];
+  if (mappingId) {
+    const mapping = await getMappingById(orgId, mappingId, client);
+    if (mapping) {
+      processedFacts = facts.map(fact => {
+        const newFact = { ...fact };
+        for (const [csvHeader, metricName] of Object.entries(mapping.column_mapping)) {
+          if (newFact[csvHeader as keyof UnifiedFact] !== undefined) {
+            (newFact as any)[metricName] = newFact[csvHeader as keyof UnifiedFact];
+            delete newFact[csvHeader as keyof UnifiedFact];
+          }
+        }
+        return newFact;
+      });
+    }
+  }
+
+  if (client) {
+    return persistRawAndNormalizedMetrics(client, sourceType, processedFacts);
+  }
+  return withPgClient(pgClient => persistRawAndNormalizedMetrics(pgClient, sourceType, processedFacts));
 };

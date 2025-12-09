@@ -1850,7 +1850,7 @@ export default async function handler(
   } = { attempted: false };
   try {
     syncStatus.attempted = true;
-    const { results, qualityWarnings } = await syncDataSources(orgId);
+    const { results, qualityWarnings } = await syncDataSources(orgId, undefined);
     syncStatus.results = results;
     if (qualityWarnings.length) syncStatus.qualityWarnings = qualityWarnings;
     const errored = results.filter(r => r.error);
@@ -2370,12 +2370,18 @@ export default async function handler(
       });
     }
 
+    const onboarding = await loadLatestOnboardingAnswers(orgId);
+    const geoLabel =
+      onboarding?.geography && typeof onboarding.geography === "object"
+        ? (onboarding.geography as { label?: string }).label
+        : undefined;
+
     // NEW: Generate forecasting data if enabled
     let forecastingData: ForecastingResult | undefined;
     let forecastSummary: ForecastSummaryEntry[] | undefined;
     if (enableForecasting) {
       logger.info("Forecasting analysis starting", {
-        context: { industry },
+        context: { industry, geoLabel },
       });
       try {
         logger.debug("Initializing ForecastingService");
@@ -2385,6 +2391,7 @@ export default async function handler(
           context: {
             dataLength: processedDaily.length,
             industry,
+            geo: geoLabel,
             samplePreview: processedDaily.slice(0, 2),
             dataColumns: processedDaily.length > 0 ? Object.keys(processedDaily[0]) : [],
           },
@@ -2393,12 +2400,16 @@ export default async function handler(
         // Start timing for observability
         const forecastStartTime = Date.now();
 
+        logger.info("Generating forecast from database", {
+          context: { orgId, industry, geo: geoLabel, clientSlug },
+        });
+
         forecastingData = await forecastingService.generateForecast(
-          processedDaily,
+          orgId,
           industry,
+          geoLabel,
           undefined,
           {
-            orgId,
             campaignId: clientSlug,
           }
         );
