@@ -8,6 +8,7 @@ import {
   upsertDataSources,
 } from "@/lib/server/onboarding-config";
 import { buildDashboardConfig } from "@/lib/server/dashboard-generator";
+import { getNormalizedCoverage } from "@/lib/server/coverage";
 
 const syncSchema = z.object({
   dataSources: z.array(z.string()).min(1),
@@ -28,6 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const payload = parsed.data;
+    const normalizedCoverage = await getNormalizedCoverage(auth.orgId);
     await upsertDataSources(auth.orgId, payload.dataSources.map(source => ({ sourceType: source })));
 
     // Pull latest onboarding answers to preserve goals/industry/mode
@@ -46,6 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       dataSources: payload.dataSources,
       mode:
         answers.experienceLevel?.toLowerCase() === "beginner" ? "essentials" : answers.mode ?? "pro",
+      normalizedCoverage,
     });
 
     const dashboardConfigId = await saveDashboardConfig(auth.orgId, config);

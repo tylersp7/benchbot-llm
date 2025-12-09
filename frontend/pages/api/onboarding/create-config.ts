@@ -8,6 +8,7 @@ import {
   upsertDataSources,
   type DataSourceDescriptor,
 } from "@/lib/server/onboarding-config";
+import { getNormalizedCoverage } from "@/lib/server/coverage";
 
 const onboardingSchema = z.object({
   industry: z.string().optional(),
@@ -46,6 +47,8 @@ export default async function handler(
         ? "essentials"
         : "pro");
 
+    const normalizedCoverage = await getNormalizedCoverage(auth.orgId);
+
     const dashboardConfig = buildDashboardConfig({
       industry: payload.industry,
       geography: payload.geography,
@@ -55,6 +58,7 @@ export default async function handler(
       mode: resolvedMode,
       qualityWarnings: payload.qualityWarnings,
       hasForecastData: payload.hasForecastData,
+      normalizedCoverage,
     });
 
     const dataSourceDescriptors: DataSourceDescriptor[] = (

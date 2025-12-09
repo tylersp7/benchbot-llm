@@ -3,6 +3,7 @@ import {
   type DashboardConfig,
 } from "@/lib/schemas/dashboard-config";
 import { PROVIDERS, type ProviderCategory } from "../providers-registry";
+import type { NormalizedCoverage } from "./coverage";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -15,6 +16,7 @@ type GeneratorInput = {
   mode?: Mode;
   qualityWarnings?: string[];
   hasForecastData?: boolean;
+  normalizedCoverage?: NormalizedCoverage;
 };
 
 const INDUSTRY_WIDGET_PRESETS: Record<string, string[]> = {
@@ -49,6 +51,28 @@ const CATEGORY_WIDGETS: Record<ProviderCategory, string[]> = {
 
 const providerCategory = (code: string): ProviderCategory | null =>
   PROVIDERS.find(p => p.code === code)?.category ?? null;
+
+const WIDGET_REQUIREMENTS: Record<
+  string,
+  { categories?: ProviderCategory[]; metrics?: string[] }
+> = {
+  w_roas: { categories: ["ads"], metrics: ["spend", "revenue", "conversions"] },
+  w_cost_curve: { categories: ["ads"], metrics: ["spend", "clicks"] },
+  w_conversions: { categories: ["ads"], metrics: ["conversions"] },
+  w_top_channels: { categories: ["ads", "analytics", "social"] },
+  w_web_traffic: { categories: ["analytics"], metrics: ["clicks", "impressions"] },
+  w_engagement: { categories: ["analytics"], metrics: ["clicks", "impressions"] },
+  w_revenue_trend: { categories: ["ecommerce"], metrics: ["revenue"] },
+  w_cart_funnel: { categories: ["ecommerce"], metrics: ["conversions", "revenue"] },
+  w_aov: { categories: ["ecommerce"], metrics: ["revenue"] },
+  w_pipeline: { categories: ["crm"], metrics: ["leads", "conversions"] },
+  w_leads: { categories: ["crm"], metrics: ["leads"] },
+  w_email_engagement: { categories: ["email"], metrics: ["conversions", "clicks"] },
+  w_deliverability: { categories: ["email"] },
+  w_cashflow: { categories: ["payments"], metrics: ["revenue"] },
+  w_market_trends: { categories: ["public"] },
+  w_social_reach: { categories: ["social"], metrics: ["impressions", "clicks"] },
+};
 
 const pickIndustryWidgets = (industry?: string): string[] => {
   if (!industry) return [];
@@ -92,6 +116,46 @@ const pickSourceWidgets = (dataSources: string[] = []): string[] => {
   return Array.from(widgets);
 };
 
+const toCoverageCategories = (channels: string[]): ProviderCategory[] => {
+  const categories = new Set<ProviderCategory>();
+  channels.forEach(code => {
+    const category = providerCategory(code);
+    if (category) categories.add(category);
+  });
+  return Array.from(categories);
+};
+
+const filterWidgetsByCoverage = (
+  widgetIds: string[],
+  coverage?: NormalizedCoverage
+): string[] => {
+  if (!coverage) return widgetIds;
+
+  const coverageCategories = new Set(toCoverageCategories(coverage.channels ?? []));
+  const coverageMetrics = new Set(coverage.metrics ?? []);
+
+  // If we have no coverage yet, return original widgets to avoid empty configs.
+  if (coverageCategories.size === 0 && coverageMetrics.size === 0) {
+    return widgetIds;
+  }
+
+  const filtered = widgetIds.filter(id => {
+    const requirement = WIDGET_REQUIREMENTS[id];
+    if (!requirement) return true;
+
+    const categoryOk =
+      !requirement.categories ||
+      requirement.categories.some(category => coverageCategories.has(category));
+    const metricsOk =
+      !requirement.metrics ||
+      requirement.metrics.some(metric => coverageMetrics.has(metric));
+
+    return categoryOk && metricsOk;
+  });
+
+  return filtered.length > 0 ? filtered : widgetIds;
+};
+
 const normalizeMode = (inputMode?: Mode, experienceLevel?: string): Mode => {
   if (inputMode) return inputMode;
   if (experienceLevel?.toLowerCase() === "beginner") return "essentials";
@@ -114,10 +178,12 @@ export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
     )
   );
 
+  const coverageAwareIds = filterWidgetsByCoverage(uniqueWidgetIds, input.normalizedCoverage);
+
   const cappedWidgetIds =
     mode === "essentials" || mode === "simplified"
-      ? uniqueWidgetIds.slice(0, 7)
-      : uniqueWidgetIds;
+      ? coverageAwareIds.slice(0, 7)
+      : coverageAwareIds;
 
   const widgets = cappedWidgetIds.map((id, index) => ({
     id,

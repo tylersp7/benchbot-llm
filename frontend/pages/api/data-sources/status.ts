@@ -3,6 +3,7 @@ import { requireAuthOrg } from "@/lib/server/auth";
 import { getDataSourceStatus } from "@/lib/server/onboarding-config";
 import { withPgClient } from "@/lib/server/db";
 import { getRequiredFields } from "@/lib/server/data-source-sync";
+import { getNormalizedCoverage } from "@/lib/server/coverage";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
@@ -13,7 +14,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const auth = await requireAuthOrg(req);
     const dataSources = await getDataSourceStatus(auth.orgId);
-    const { connections, logs, normalized } = await withPgClient(async client => {
+    const { connections, logs } = await withPgClient(async client => {
       const connRes = await client.query<{
         id: string;
         status: string;
@@ -44,21 +45,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         [auth.orgId]
       );
 
-      const normalizedRes = await client.query<{
-        channel: string;
-        metric_type: string;
-        rows: number;
-      }>(
-        `SELECT channel, metric_type, COUNT(*) as rows
-           FROM normalized_metrics_unified
-          WHERE org_id = $1
-            AND date >= (current_date - interval '90 days')
-          GROUP BY channel, metric_type`,
-        [auth.orgId]
-      );
-
-      return { connections: connRes.rows, logs: logRes.rows, normalized: normalizedRes.rows };
+      return { connections: connRes.rows, logs: logRes.rows };
     });
+    const normalized = await getNormalizedCoverage(auth.orgId);
 
     // Build summaries for UI retry guidance
     const summaries = connections.map(conn => {
@@ -88,12 +77,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       };
     });
 
-    const normalizedChannels = Array.from(new Set(normalized.map(n => n.channel)));
-    const normalizedMetrics = Array.from(new Set(normalized.map(n => n.metric_type)));
-
     return res
       .status(200)
-      .json({ ok: true, dataSources, logs, summaries, normalizedCoverage: { channels: normalizedChannels, metrics: normalizedMetrics } });
+      .json({ ok: true, dataSources, logs, summaries, normalizedCoverage: normalized });
   } catch (error) {
     console.error("[data-sources/status] failed", error);
     const status = (error as { status?: number }).status ?? 500;

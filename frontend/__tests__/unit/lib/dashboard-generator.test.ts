@@ -34,4 +34,20 @@ describe("dashboard-generator", () => {
     const widgetIds = config.widgets.map(w => w.id);
     expect(widgetIds).toEqual(expect.arrayContaining(["w_revenue_trend", "w_top_channels"]));
   });
+
+  it("hides widgets without coverage when normalized metrics are missing", () => {
+    const config = buildDashboardConfig({
+      goals: ["revenue"],
+      dataSources: ["google_ads", "ga4", "shopify"],
+      normalizedCoverage: {
+        channels: ["google_ads"],
+        metrics: ["spend", "impressions", "clicks"],
+      },
+    });
+
+    const widgetIds = config.widgets.map(w => w.id);
+    expect(widgetIds).toContain("w_roas");
+    expect(widgetIds).not.toContain("w_web_traffic");
+    expect(widgetIds).not.toContain("w_revenue_trend");
+  });
 });

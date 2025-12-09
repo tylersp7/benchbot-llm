@@ -6,6 +6,7 @@ import {
   loadLatestOnboardingAnswers,
   saveDashboardConfig,
 } from "@/lib/server/onboarding-config";
+import { getNormalizedCoverage } from "@/lib/server/coverage";
 
 export default async function handler(
   req: NextApiRequest,
@@ -19,9 +20,10 @@ export default async function handler(
   try {
     const auth = await requireAuthOrg(req);
 
-    const [answers, activeSources] = await Promise.all([
+    const [answers, activeSources, normalizedCoverage] = await Promise.all([
       loadLatestOnboardingAnswers(auth.orgId),
       getActiveDataSources(auth.orgId),
+      getNormalizedCoverage(auth.orgId),
     ]);
 
     if (!answers) {
@@ -40,6 +42,7 @@ export default async function handler(
       mode: answers.mode,
       qualityWarnings: answers.qualityWarnings,
       hasForecastData: answers.hasForecastData,
+      normalizedCoverage,
     });
 
     const dashboardConfigId = await saveDashboardConfig(auth.orgId, config);
