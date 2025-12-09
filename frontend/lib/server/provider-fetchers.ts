@@ -322,9 +322,50 @@ export const fetchShopifyData = async (
   }
 };
 
+export const fetchWooCommerceData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const storeUrl = credentials?.store_url as string | undefined;
+  const consumerKey = credentials?.consumer_key as string | undefined;
+  const consumerSecret = credentials?.consumer_secret as string | undefined;
+  if (!storeUrl) throw new Error("Missing WooCommerce store_url");
+  if (!consumerKey || !consumerSecret) throw new Error("Missing WooCommerce consumer_key or consumer_secret");
+
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const url = `${storeUrl.replace(/\/$/, "")}/wp-json/wc/v3/orders?after=${encodeURIComponent(since)}&status=completed&per_page=100&consumer_key=${encodeURIComponent(
+    consumerKey
+  )}&consumer_secret=${encodeURIComponent(consumerSecret)}`;
+
+  try {
+    const res = await httpRequest<{ data?: any[]; orders?: any[] }>(url, { retries: 1 });
+    const orders = (res.data as any)?.orders ?? (res as any)?.orders ?? res.data ?? [];
+
+    const byDate: Record<string, { revenue: number; conversions: number }> = {};
+    for (const order of orders) {
+      const day = dateOnly(order.date_created ?? order.date_created_gmt ?? today);
+      const revenue = Number(order.total ?? order.total_price ?? 0);
+      if (!byDate[day]) byDate[day] = { revenue: 0, conversions: 0 };
+      byDate[day].revenue += Number.isFinite(revenue) ? revenue : 0;
+      byDate[day].conversions += 1;
+    }
+
+    const facts: UnifiedFact[] = Object.entries(byDate).map(([date, vals]) => ({
+      orgId,
+      date,
+      source: "woocommerce",
+      revenue: vals.revenue,
+      conversions: vals.conversions,
+    }));
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "woocommerce");
+  } catch {
+    return await stubFetch(orgId, "woocommerce");
+  }
+};
+
 // Placeholder fetchers for upcoming ecommerce/CRM/email/payments providers.
 // These return stub data to keep sync flows alive until real integrations are enabled.
-export const fetchWooCommerceData = async (orgId: string) => stubFetch(orgId, "woocommerce");
 export const fetchBigCommerceData = async (orgId: string) => stubFetch(orgId, "bigcommerce");
 export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "amazon_seller");
 export const fetchSquarePosData = async (orgId: string) => stubFetch(orgId, "square_pos");

@@ -109,6 +109,7 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   linkedin_ads: ["account_id", "access_token"],
   tiktok_ads: ["advertiser_id", "access_token"],
   shopify: ["shop_domain", "access_token"],
+  woocommerce: ["store_url", "consumer_key", "consumer_secret"],
 };
 
 export const getRequiredFields = (sourceType: string): string[] =>
