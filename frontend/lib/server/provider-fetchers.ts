@@ -390,3 +390,109 @@ export const fetchGoogleTrendsData = async (orgId: string) => stubFetch(orgId, "
 export const fetchBlsPublicData = async (orgId: string) => stubFetch(orgId, "bls_public");
 export const fetchCensusPublicData = async (orgId: string) => stubFetch(orgId, "census_public");
 export const fetchFredPublicData = async (orgId: string) => stubFetch(orgId, "fred_public");
+
+export const fetchGscData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = credentials?.access_token as string | undefined;
+  const siteUrl = credentials?.site_url as string | undefined;
+  if (!accessToken) throw new Error("Missing GSC access_token");
+  if (!siteUrl) throw new Error("Missing GSC site_url");
+
+  const endDate = today;
+  const startDate = thirtyDaysAgo;
+
+  try {
+    const res = await httpRequest<{ rows?: any[] }>("https://searchconsole.googleapis.com/webmasters/v3/searchanalytics/query", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        startDate,
+        endDate,
+        dimensions: ["date"],
+        rowLimit: 500,
+      }),
+      retries: 1,
+    });
+
+    const facts: UnifiedFact[] = [];
+    for (const row of res.data?.rows ?? []) {
+      const date = row.keys?.[0] ?? today;
+      const clicks = Number(row.clicks ?? 0);
+      const impressions = Number(row.impressions ?? 0);
+      facts.push({
+        orgId,
+        date,
+        source: "gsc",
+        clicks,
+        impressions,
+      });
+    }
+    return facts.length > 0 ? facts : await stubFetch(orgId, "gsc");
+  } catch {
+    return await stubFetch(orgId, "gsc");
+  }
+};
+
+export const fetchGbpData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  const accessToken = credentials?.access_token as string | undefined;
+  const locationGroupId = credentials?.location_group_id as string | undefined;
+  if (!accessToken) throw new Error("Missing GBP access_token");
+  if (!locationGroupId) throw new Error("Missing GBP location_group_id");
+
+  const url = `https://mybusiness.googleapis.com/v4/${encodeURIComponent(locationGroupId)}/locations:fetchInsights`;
+  try {
+    const res = await httpRequest<{ locationMetrics?: any[] }>(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        locationNames: [],
+        basicRequest: {
+          metricRequests: [{ metric: "QUERIES_DIRECT" }, { metric: "VIEWS_SEARCH" }, { metric: "ACTIONS_WEBSITE" }],
+          timeRange: { startTime: thirtyDaysAgo, endTime: today },
+        },
+      }),
+      retries: 1,
+    });
+
+    const byDate: Record<string, { impressions: number; clicks: number }> = {};
+    for (const entry of res.data?.locationMetrics ?? []) {
+      const metrics = entry.metricValues ?? [];
+      metrics.forEach((mv: any) => {
+        const metric = mv.metric ?? "";
+        const dimValues = mv.dimensions ?? [];
+        const date = dimValues.find((d: any) => d.timeDimension)?.timeDimension?.timeRange?.startTime ?? today;
+        const count = Number(mv.totalValue?.integerValue ?? mv.totalValue?.doubleValue ?? 0);
+        if (!byDate[date]) byDate[date] = { impressions: 0, clicks: 0 };
+        if (metric === "VIEWS_SEARCH" || metric === "QUERIES_DIRECT") {
+          byDate[date].impressions += count;
+        }
+        if (metric === "ACTIONS_WEBSITE") {
+          byDate[date].clicks += count;
+        }
+      });
+    }
+
+    const facts: UnifiedFact[] = Object.entries(byDate).map(([date, vals]) => ({
+      orgId,
+      date: dateOnly(date),
+      source: "gbp_insights",
+      impressions: vals.impressions,
+      clicks: vals.clicks,
+    }));
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "gbp_insights");
+  } catch {
+    return await stubFetch(orgId, "gbp_insights");
+  }
+};

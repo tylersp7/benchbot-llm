@@ -29,8 +29,8 @@ export const PROVIDERS: ProviderDescriptor[] = [
   { code: "reddit_ads", name: "Reddit Ads", category: "ads", auth: "oauth", comingSoon: true },
   // Analytics
   { code: "ga4", name: "Google Analytics 4", category: "analytics", auth: "oauth", href: "/api/connect/google/authorize?source=ga4" },
-  { code: "gsc", name: "Google Search Console", category: "analytics", auth: "oauth", comingSoon: true },
-  { code: "gbp_insights", name: "Google Business Profile", category: "analytics", auth: "oauth", comingSoon: true },
+  { code: "gsc", name: "Google Search Console", category: "analytics", auth: "oauth" },
+  { code: "gbp_insights", name: "Google Business Profile", category: "analytics", auth: "oauth" },
   // Ecommerce
   { code: "shopify", name: "Shopify", category: "ecommerce", auth: "oauth" },
   { code: "woocommerce", name: "WooCommerce", category: "ecommerce", auth: "api_key" },

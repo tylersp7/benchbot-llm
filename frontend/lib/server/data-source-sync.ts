@@ -27,6 +27,8 @@ import {
   fetchBlsPublicData,
   fetchCensusPublicData,
   fetchFredPublicData,
+  fetchGscData,
+  fetchGbpData,
 } from "./provider-fetchers";
 import { saveFactsDaily, type UnifiedFact } from "./etl";
 import { saveRawAndNormalizedMetrics } from "./normalization";
@@ -55,6 +57,8 @@ const SOURCE_FETCHERS: Record<
   meta_ads: fetchMetaAdsData,
   linkedin_ads: fetchLinkedInAdsData,
   tiktok_ads: fetchTikTokAdsData,
+  gsc: fetchGscData,
+  gbp_insights: fetchGbpData,
   // Ecommerce / POS
   shopify: fetchShopifyData,
   woocommerce: fetchWooCommerceData,
@@ -110,6 +114,8 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
   tiktok_ads: ["advertiser_id", "access_token"],
   shopify: ["shop_domain", "access_token"],
   woocommerce: ["store_url", "consumer_key", "consumer_secret"],
+  gsc: ["site_url", "access_token"],
+  gbp_insights: ["location_group_id", "access_token"],
 };
 
 export const getRequiredFields = (sourceType: string): string[] =>
