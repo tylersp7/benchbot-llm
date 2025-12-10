@@ -71,6 +71,14 @@ const ExcelExporter = dynamic(() => import("../components/ExcelExporter"), {
   loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
 });
 
+const PowerPointExporter = dynamic(() => import("../components/PowerPointExporter"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+});
+
+const ScheduleReportModal = dynamic(() => import("../components/ScheduleReportModal"), {
+  ssr: false
+});
+
 const ForecastingInsights = dynamic(() => import("../components/ForecastingInsights").then(mod => ({ default: mod.ForecastingInsights })), {
   loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
 });
@@ -600,6 +608,7 @@ export default function UnifiedHomepage() {
 
   // Alert onboarding modal state
   const [showAlertOnboarding, setShowAlertOnboarding] = useState(false);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
 
   // Check if user has completed alert onboarding
   // DISABLED: Alert onboarding modal temporarily disabled until forecast alerts are updated
@@ -1058,7 +1067,12 @@ export default function UnifiedHomepage() {
                 </button>
               )}
               {isSignedIn ? (
-                <UserButton afterSignOutUrl="/" />
+                <>
+                  <Link href="/batch" className="text-sm font-medium text-gray-700 hover:text-indigo-600">
+                    Batch Mode
+                  </Link>
+                  <UserButton afterSignOutUrl="/" />
+                </>
               ) : (
                 <SignInButton mode="modal">
                   <button className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">
@@ -1578,6 +1592,14 @@ export default function UnifiedHomepage() {
                   <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
                   <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
                   <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
+                  <PowerPointExporter report={reportData} className="flex-1 sm:flex-none" />
+                  <button
+                    onClick={() => setShowScheduleModal(true)}
+                    className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:flex-none"
+                  >
+                    📅 Schedule
+                  </button>
+                  <ScheduleReportModal isOpen={showScheduleModal} onClose={() => setShowScheduleModal(false)} />
                 </div>
 
                 {summary && (
