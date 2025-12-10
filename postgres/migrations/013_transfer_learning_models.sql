@@ -143,6 +143,7 @@ COMMENT ON COLUMN global_model_statistics.statistics IS 'Precomputed stats: tren
 -- ============================================================================
 CREATE OR REPLACE FUNCTION get_active_global_model(p_model_type TEXT)
 RETURNS UUID AS $$
+  SET search_path TO "$user", public;
   SELECT id
   FROM global_models
   WHERE model_type = p_model_type
@@ -160,6 +161,7 @@ RETURNS VOID AS $$
 DECLARE
   v_model_type TEXT;
 BEGIN
+  SET search_path TO "$user", public;
   -- Get model type
   SELECT model_type INTO v_model_type
   FROM global_models

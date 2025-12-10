@@ -119,6 +119,7 @@ RETURNS TABLE(
   is_exceeded BOOLEAN
 ) AS $$
 BEGIN
+  SET search_path TO "$user", public;
   RETURN QUERY
   SELECT
     b.monthly_budget_usd,
@@ -142,6 +143,7 @@ CREATE OR REPLACE FUNCTION track_foundation_model_usage(
 )
 RETURNS VOID AS $$
 BEGIN
+  SET search_path TO "$user", public;
   -- Update current spend
   UPDATE foundation_model_budgets
   SET
@@ -173,6 +175,7 @@ RETURNS TABLE(
   budget_usd NUMERIC
 ) AS $$
 BEGIN
+  SET search_path TO "$user", public;
   RETURN QUERY
   UPDATE foundation_model_budgets
   SET
@@ -196,6 +199,7 @@ RETURNS INT AS $$
 DECLARE
   deleted_count INT;
 BEGIN
+  SET search_path TO "$user", public;
   DELETE FROM foundation_model_cache
   WHERE expires_at < now();
 

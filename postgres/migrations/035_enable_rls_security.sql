@@ -89,13 +89,78 @@ BEGIN
         EXECUTE format('DROP POLICY IF EXISTS "%I_service_role_only" ON public.%I;', t, t);
         
         IF auth_schema_exists THEN
-          EXECUTE format('CREATE POLICY "%I_service_role_only" ON public.%I USING (auth.role() = ''service_role'') WITH CHECK (auth.role() = ''service_role'');', t, t);
+          -- Drop existing policies to avoid duplicates and performance issues
+          EXECUTE format('DROP POLICY IF EXISTS "%I_ro" ON public.%I;', t, t);
+          EXECUTE format('DROP POLICY IF EXISTS "%I_rw" ON public.%I;', t, t);
+          EXECUTE format('DROP POLICY IF EXISTS "%I_all_access" ON public.%I;', t, t);
+
+          -- Create a single policy granting all access for service_role
+          EXECUTE format('CREATE POLICY "%I_all_access" ON public.%I USING ((SELECT auth.role()) = ''service_role'') WITH CHECK ((SELECT auth.role()) = ''service_role'');', t, t);
         ELSE
           -- Fallback policy if auth schema doesn't exist, allow access only for the postgres.loqfnxpdokgvencbggvm user
-          -- This user typically represents the service role for Supabase connections
-          EXECUTE format('CREATE POLICY "%I_service_role_only" ON public.%I USING (current_user = ''postgres.loqfnxpdokgvencbggvm'') WITH CHECK (current_user = ''postgres.loqfnxpdokgvencbggvm'');', t, t);
+          -- Drop existing policies
+          EXECUTE format('DROP POLICY IF EXISTS "%I_service_role_only" ON public.%I;', t, t);
+          EXECUTE format('DROP POLICY IF EXISTS "%I_all_access" ON public.%I;', t, t);
+
+          EXECUTE format('CREATE POLICY "%I_all_access" ON public.%I USING (current_user = ''postgres.loqfnxpdokgvencbggvm'') WITH CHECK (current_user = ''postgres.loqfnxpdokgvencbggvm'');', t, t);
         END IF;
       END IF;
     END;
   END LOOP;
+
+  -- Add specific RLS policies for tables identified as having RLS enabled but no policies
+  IF auth_schema_exists THEN
+    -- Policy for public.data_sources
+    EXECUTE 'DROP POLICY IF EXISTS "data_sources_service_role_only" ON public.data_sources;';
+    EXECUTE 'CREATE POLICY "data_sources_access" ON public.data_sources
+      FOR ALL USING (
+        (SELECT auth.role()) = ''service_role''
+        OR EXISTS (
+          SELECT 1 FROM public.memberships m
+          WHERE m.org_id = data_sources.org_id AND m.user_id = (SELECT auth.uid())
+        )
+      ) WITH CHECK (
+        (SELECT auth.role()) = ''service_role''
+        OR EXISTS (
+          SELECT 1 FROM public.memberships m
+          WHERE m.org_id = data_sources.org_id AND m.user_id = (SELECT auth.uid())
+        )
+      );';
+
+    -- Policy for public.metric_mapping
+    EXECUTE 'DROP POLICY IF EXISTS "metric_mapping_service_role_only" ON public.metric_mapping;';
+    EXECUTE 'CREATE POLICY "metric_mapping_access" ON public.metric_mapping
+      FOR ALL USING (
+        (SELECT auth.role()) = ''service_role''
+        OR EXISTS (
+          SELECT 1 FROM public.memberships m
+          WHERE m.org_id = metric_mapping.org_id AND m.user_id = (SELECT auth.uid())
+        )
+      ) WITH CHECK (
+        (SELECT auth.role()) = ''service_role''
+        OR EXISTS (
+          SELECT 1 FROM public.memberships m
+          WHERE m.org_id = metric_mapping.org_id AND m.user_id = (SELECT auth.uid())
+        )
+      );';
+
+    -- Policy for public.user_onboarding_answers
+    EXECUTE 'DROP POLICY IF EXISTS "user_onboarding_answers_service_role_only" ON public.user_onboarding_answers;';
+    EXECUTE 'CREATE POLICY "user_onboarding_answers_access" ON public.user_onboarding_answers
+      FOR ALL USING (
+        (SELECT auth.role()) = ''service_role''
+        OR ((SELECT auth.uid()) = user_onboarding_answers.user_id)::boolean
+        OR EXISTS (
+          SELECT 1 FROM public.memberships m
+          WHERE m.org_id = user_onboarding_answers.org_id AND m.user_id = (SELECT auth.uid())
+        )
+      ) WITH CHECK (
+        (SELECT auth.role()) = ''service_role''
+        OR ((SELECT auth.uid()) = user_onboarding_answers.user_id)::boolean
+        OR EXISTS (
+          SELECT 1 FROM public.memberships m
+          WHERE m.org_id = user_onboarding_answers.org_id AND m.user_id = (SELECT auth.uid())
+        )
+      );';
+  END IF;
 END $$;

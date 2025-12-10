@@ -40,9 +40,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS mv_campaign_kpis_daily_pk
 
 -- Refresh helper function
 CREATE OR REPLACE FUNCTION refresh_kpi_matviews_concurrently() RETURNS void
-LANGUAGE plpgsql
-AS $$
+LANGUAGE plpgsql AS $$
 BEGIN
+  SET search_path TO "$user", public;
   REFRESH MATERIALIZED VIEW CONCURRENTLY mv_org_kpis_daily;
   REFRESH MATERIALIZED VIEW CONCURRENTLY mv_campaign_kpis_daily;
 END;
@@ -55,6 +55,7 @@ DECLARE
   clicks_sum numeric;
   leads_sum numeric;
 BEGIN
+  SET search_path TO "$user", public;
   SELECT SUM(clicks) INTO clicks_sum
   FROM mv_org_kpis_daily
   WHERE org_id = _org_id AND day BETWEEN _start AND _end;

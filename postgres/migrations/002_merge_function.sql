@@ -10,6 +10,7 @@ DECLARE
   inserted_rows INT := 0;
   updated_rows INT := 0;
 BEGIN
+  SET search_path TO "$user", public;
   -- Upsert unique accounts referenced by this upload
   WITH acct_src AS (
     SELECT DISTINCT
