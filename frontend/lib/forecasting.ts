@@ -16,6 +16,7 @@
 import type { CSVRow } from "./type-guards";
 import { withPgClient } from "@/lib/server/db";
 import { STATIC_INDUSTRY_BENCHMARKS, DEFAULT_INDUSTRY_FALLBACK } from "./constants/benchmarks";
+import { ARIMAPredictor } from "./forecasting/arima-predictor";
 
 export interface TrendProjection {
   metric_name: string;
@@ -286,10 +287,12 @@ class LinearRegressionPredictor {
 export class ForecastingService {
   private movingAveragePredictor: MovingAveragePredictor;
   private linearRegressionPredictor: LinearRegressionPredictor;
+  private arimaPredictor: ARIMAPredictor;
 
   constructor() {
     this.movingAveragePredictor = new MovingAveragePredictor();
     this.linearRegressionPredictor = new LinearRegressionPredictor();
+    this.arimaPredictor = new ARIMAPredictor();
   }
 
   /**
@@ -474,9 +477,11 @@ export class ForecastingService {
           metric_name: metricName,
           period,
           method:
-            predictor instanceof MovingAveragePredictor
-              ? "moving_average"
-              : "linear_regression",
+            predictor instanceof ARIMAPredictor
+              ? "arima"
+              : predictor instanceof MovingAveragePredictor
+                ? "moving_average"
+                : "linear_regression",
           projected_values: values,
           confidence: Number.isFinite(prediction.confidence)
             ? Math.max(0, Math.min(1, prediction.confidence))
@@ -517,7 +522,7 @@ export class ForecastingService {
 
   private computeBacktestStats(
     data: number[],
-    predictor: MovingAveragePredictor | LinearRegressionPredictor,
+    predictor: MovingAveragePredictor | LinearRegressionPredictor | ARIMAPredictor,
     horizon: number
   ): BacktestStats | null {
     if (data.length < 6) {
@@ -707,7 +712,12 @@ export class ForecastingService {
 
   private selectBestPredictor(
     data: number[]
-  ): MovingAveragePredictor | LinearRegressionPredictor {
+  ): MovingAveragePredictor | LinearRegressionPredictor | ARIMAPredictor {
+    // Prefer ARIMA for longer time series with potential seasonality/autocorrelation
+    if (data.length > 20) {
+      return this.arimaPredictor;
+    }
+
     if (data.length < 7) {
       return this.movingAveragePredictor;
     }

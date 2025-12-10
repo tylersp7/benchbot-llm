@@ -17,6 +17,8 @@
  * Croston/SBA are specifically designed for this pattern.
  */
 
+import { ARIMAPredictor } from "./forecasting/arima-predictor";
+
 export interface DataQualityMetrics {
   score: number; // 0-1 composite score
   missingness: number; // proportion of missing/null values
@@ -287,6 +289,24 @@ export class SBAForecaster {
       p50: crostonCI.p50.map(val => val * adjustmentFactor),
       p90: crostonCI.p90.map(val => val * adjustmentFactor),
     };
+  }
+}
+
+/**
+ * ARIMA Forecaster Wrapper
+ *
+ * Adapts ARIMAPredictor to the interface expected by advanced forecasting ensemble.
+ */
+export class ARIMAForecaster {
+  private predictor: ARIMAPredictor;
+
+  constructor(p: number = 1, d: number = 0, q: number = 1) {
+    this.predictor = new ARIMAPredictor(p, d, q);
+  }
+
+  forecast(series: number[], horizon: number = 7): number[] {
+    const result = this.predictor.predict(series, horizon);
+    return result.values;
   }
 }
 

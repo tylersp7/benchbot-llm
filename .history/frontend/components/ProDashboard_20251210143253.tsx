@@ -1,0 +1,462 @@
+"use client";
+
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { CustomWidgetRenderer } from "@/components/CustomWidgetRenderer";
+import { WidgetLibrary } from "@/components/WidgetLibrary";
+import { WidgetEditor } from "@/components/WidgetEditor";
+import { GeographicMap } from "@/components/widgets/GeographicMap";
+import type { WidgetType } from "@/components/WidgetTypeSelector";
+import type { WidgetConfig } from "@/components/WidgetConfigurator";
+import { AskAnalyst } from "@/components/ai/AskAnalyst";
+import type { DashboardConfig } from '../pages/api/dashboard/auto-generate'; // Use the shared type
+
+// Import Phase 1 components for consistency
+import { PlatformComparisonGrid } from '@/components/simplified/PlatformComparisonCard';
+import { EnhancedGeoMap } from '@/components/EnhancedGeoMap';
+import { ProgressiveDisclosure } from '@/components/ProgressiveDisclosure';
+import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from '@/components/simplified/WidgetGallery';
+
+interface DashboardWidget {
+  id: number;
+  org_id: string;
+  widget_name: string;
+  widget_type: WidgetType;
+  config: WidgetConfig;
+  created_at: string;
+  updated_at: string;
+}
+
+interface WidgetPosition {
+  widgetId: number;
+  row: number;
+  col: number;
+  width: number;
+  height: number;
+}
+
+export const ProDashboard = () => {
+  const [dashboardConfig, setDashboardConfig] = useState<DashboardConfig | null>(null);
+  const [widgets, setWidgets] = useState<DashboardWidget[]>([]); // Existing custom widgets
+  const [widgetPositions, setWidgetPositions] = useState<Record<number, WidgetPosition>>({});
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
+  const [editingWidget, setEditingWidget] = useState<DashboardWidget | null>(null);
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [showGallery, setShowGallery] = useState<boolean>(false);
+  const [selectedWidgets, setSelectedWidgets] = useState<number[]>([]);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [resizingWidget, setResizingWidget] = useState<number | null>(null);
+  const dragDataRef = useRef<{ widgetId: number; startX: number; startY: number } | null>(null);
+
+  // This should be replaced with the actual org ID from the user's session
+  const orgId = "org_placeholder";
+
+  const fetchDashboardConfig = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/dashboard/config");
+      if (!response.ok) {
+        throw new Error("Failed to fetch dashboard configuration");
+      }
+      const data = await response.json();
+      setDashboardConfig(data.config);
+      
+      // Fetch widget positions from localStorage or server
+      const savedPositions = localStorage.getItem(`dashboard_positions_${orgId}`);
+      if (savedPositions) {
+        setWidgetPositions(JSON.parse(savedPositions));
+      }
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [orgId]);
+
+  const saveWidgetPositions = useCallback(async (positions: Record<number, WidgetPosition>) => {
+    setIsSaving(true);
+    try {
+      // Save to localStorage for quick persistence
+      localStorage.setItem(`dashboard_positions_${orgId}`, JSON.stringify(positions));
+      
+      // Also save to server for persistence across devices
+      const response = await fetch("/api/dashboard/widgets/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          org_id: orgId,
+          positions: Object.entries(positions).map(([widgetId, pos]) => ({
+            widget_id: parseInt(widgetId),
+            ...pos,
+          })),
+        }),
+      });
+      
+      if (!response.ok) {
+        console.warn("Failed to save widget positions to server");
+      }
+      
+      setWidgetPositions(positions);
+    } catch (err: any) {
+      console.error("Error saving widget positions:", err);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [orgId]);
+
+  const handleWidgetDragStart = useCallback((widgetId: number, e: React.MouseEvent) => {
+    if (!editMode) return;
+    dragDataRef.current = {
+      widgetId,
+      startX: e.clientX,
+      startY: e.clientY,
+    };
+  }, [editMode]);
+
+  const handleWidgetDragEnd = useCallback(() => {
+    dragDataRef.current = null;
+  }, []);
+
+  const handleWidgetResize = useCallback((widgetId: number, newWidth: number, newHeight: number) => {
+    if (!editMode) return;
+    
+    const newPositions = {
+      ...widgetPositions,
+      [widgetId]: {
+        ...(widgetPositions[widgetId] || { row: 0, col: 0 }),
+        width: newWidth,
+        height: newHeight,
+      },
+    };
+    
+    saveWidgetPositions(newPositions);
+  }, [editMode, widgetPositions, saveWidgetPositions]);
+
+  const handleAddWidget = useCallback((widgetId: string) => {
+    const numId = parseInt(widgetId);
+    if (!selectedWidgets.includes(numId)) {
+      setSelectedWidgets([...selectedWidgets, numId]);
+    }
+  }, [selectedWidgets]);
+
+  const handleRemoveWidget = useCallback((widgetId: number) => {
+    setSelectedWidgets(selectedWidgets.filter(id => id !== widgetId));
+    const newPositions = { ...widgetPositions };
+    delete newPositions[widgetId];
+    saveWidgetPositions(newPositions);
+  }, [selectedWidgets, widgetPositions, saveWidgetPositions]);
+
+  const handleExportDashboard = useCallback(() => {
+    const dashboardData = {
+      config: dashboardConfig,
+      positions: widgetPositions,
+      widgets: widgets,
+      timestamp: new Date().toISOString(),
+    };
+    
+    const element = document.createElement("a");
+    element.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(dashboardData, null, 2))}`);
+    element.setAttribute("download", `dashboard_${orgId}_${Date.now()}.json`);
+    element.style.display = "none";
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+  }, [dashboardConfig, widgetPositions, widgets, orgId]);
+
+  const handleShareDashboard = useCallback(() => {
+    const shareUrl = `${window.location.origin}/dashboard?config=${btoa(JSON.stringify(widgetPositions))}`;
+    
+    if (navigator.share) {
+      navigator.share({
+        title: "Pro Dashboard Configuration",
+        text: "Check out my dashboard setup!",
+        url: shareUrl,
+      }).catch(err => console.error("Share failed:", err));
+    } else {
+      // Fallback: copy to clipboard
+      navigator.clipboard.writeText(shareUrl);
+      alert("Dashboard URL copied to clipboard!");
+    }
+  }, [widgetPositions]);
+
+  useEffect(() => {
+    fetchDashboardConfig();
+  }, [fetchDashboardConfig]);
+
+  const handleWidgetSaved = () => {
+    setIsEditorOpen(false);
+    setEditingWidget(null);
+    fetchDashboardConfig(); // Refresh the dashboard config
+  };
+
+  const handleEditWidget = (widget: DashboardWidget) => {
+    setEditingWidget(widget);
+    setIsEditorOpen(true);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-8 bg-gray-50 min-h-screen flex items-center justify-center">
+        <p>Loading Pro Dashboard...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 bg-gray-50 min-h-screen flex items-center justify-center">
+        <p className="text-red-500">Error: {error}</p>
+      </div>
+    );
+  }
+
+  if (!dashboardConfig) {
+    return (
+      <div className="p-8 bg-gray-50 min-h-screen flex items-center justify-center">
+        <p>No dashboard configuration found. Please complete onboarding.</p>
+      </div>
+    );
+  }
+
+  // Render widgets based on dashboardConfig
+  return (
+    <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
+      <div className="max-w-7xl mx-auto">
+        {/* Header with Controls */}
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">📊 Pro Dashboard</h1>
+            <p className="text-sm sm:text-base text-gray-600 mt-2">
+              {editMode ? "🖱️ Drag, resize, and customize your widgets" : "Advanced analytics and customization"}
+            </p>
+          </div>
+          
+          {/* Toolbar */}
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              onClick={() => setEditMode(!editMode)}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                editMode
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
+              }`}
+            >
+              {editMode ? "✅ Done Editing" : "✏️ Edit Dashboard"}
+            </button>
+            
+            <button
+              onClick={() => setShowGallery(true)}
+              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition-colors"
+            >
+              + Add Widget
+            </button>
+            
+            <button
+              onClick={handleExportDashboard}
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-medium transition-colors"
+            >
+              📥 Export
+            </button>
+            
+            <button
+              onClick={handleShareDashboard}
+              className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium transition-colors"
+            >
+              🔗 Share
+            </button>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        {isEditorOpen ? (
+          <div className="mb-8 bg-white p-6 rounded-lg shadow">
+            <WidgetEditor
+              orgId={orgId}
+              onWidgetSaved={() => {
+                setIsEditorOpen(false);
+                setEditingWidget(null);
+                fetchDashboardConfig();
+              }}
+              onCancel={() => setIsEditorOpen(false)}
+            />
+          </div>
+        ) : (
+          <>
+            {/* Edit Mode: Show resizable widget cards */}
+            {editMode && (
+              <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <p className="text-sm text-blue-900">
+                  💡 <span className="font-medium">Edit Mode Active:</span> Drag widgets to reposition, drag the bottom-right corner to resize. Click "Done Editing" when finished.
+                </p>
+              </div>
+            )}
+
+            {/* Widget Grid */}
+            <div className={`grid gap-6 ${editMode ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
+              {dashboardConfig?.widgets.map((widgetDef) => {
+                const pos = widgetPositions[widgetDef.id as any] || {
+                  row: 0,
+                  col: 0,
+                  width: editMode ? 400 : 100,
+                  height: editMode ? 300 : 100,
+                };
+
+                return (
+                  <div
+                    key={widgetDef.id}
+                    className={`relative bg-white rounded-lg shadow transition-shadow ${
+                      editMode ? "border-2 border-dashed border-blue-300 hover:shadow-lg" : ""
+                    }`}
+                    style={
+                      editMode
+                        ? {
+                            width: `${pos.width}px`,
+                            height: `${pos.height}px`,
+                            cursor: "grab",
+                          }
+                        : {}
+                    }
+                    onMouseDown={(e) => handleWidgetDragStart(widgetDef.id as any, e)}
+                    onMouseUp={handleWidgetDragEnd}
+                  >
+                    {/* Close Button in Edit Mode */}
+                    {editMode && (
+                      <button
+                        onClick={() => handleRemoveWidget(widgetDef.id as any)}
+                        className="absolute top-2 right-2 z-10 w-8 h-8 bg-red-500 text-white rounded-full hover:bg-red-600 flex items-center justify-center"
+                      >
+                        ×
+                      </button>
+                    )}
+
+                    {/* Widget Content */}
+                    <div className="p-4 sm:p-6 h-full overflow-auto">
+                      {widgetDef.id === "geo_map" ? (
+                        <EnhancedGeoMap mode="pro" />
+                      ) : widgetDef.id === "platform_comparison" ? (
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900 mb-4">Platform Comparison</h3>
+                          <p className="text-sm text-gray-600">Platform performance metrics</p>
+                        </div>
+                      ) : (
+                        <div>
+                          <h3 className="font-semibold text-gray-800">
+                            {widgetDef.id.replace(/_/g, " ").toUpperCase()}
+                          </h3>
+                          <p className="text-sm text-gray-600 mt-2">Widget content for {widgetDef.id}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Resize Handle in Edit Mode */}
+                    {editMode && (
+                      <div
+                        className="absolute bottom-0 right-0 w-4 h-4 bg-blue-600 cursor-se-resize rounded-tl"
+                        onMouseDown={() => setResizingWidget(widgetDef.id as any)}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Widget Gallery Modal */}
+            {showGallery && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-96 overflow-y-auto">
+                  <div className="sticky top-0 bg-white border-b border-gray-200 p-4 flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-gray-900">Add Widget to Dashboard</h3>
+                    <button
+                      onClick={() => setShowGallery(false)}
+                      className="text-gray-500 hover:text-gray-700 text-2xl leading-none"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div className="p-4">
+                    <WidgetGallery
+                      availableWidgets={DEFAULT_ESSENTIALS_WIDGETS}
+                      addedWidgets={selectedWidgets}
+                      onAddWidget={(widgetId) => {
+                        handleAddWidget(widgetId);
+                        setShowGallery(false);
+                      }}
+                      variant="inline"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Advanced Features Section */}
+            <div className="mt-12 space-y-8">
+              {/* Widget Library */}
+              <div className="bg-white p-6 rounded-lg shadow">
+                <h2 className="text-2xl font-bold text-gray-900 mb-6">📚 Widget Library</h2>
+                <WidgetLibrary
+                  orgId={orgId}
+                  onEditWidget={(widget) => {
+                    setEditingWidget(widget);
+                    setIsEditorOpen(true);
+                  }}
+                />
+              </div>
+
+              {/* Custom Widget Builder */}
+              <ProgressiveDisclosure
+                basicContent={
+                  <div className="bg-white p-6 rounded-lg shadow">
+                    <h2 className="text-lg font-semibold text-gray-800 mb-4">🛠️ Quick Widget Builder</h2>
+                    <p className="text-gray-600 mb-4">Choose from pre-built widget templates or create a custom one.</p>
+                    <button
+                      onClick={() => {
+                        setEditingWidget(null);
+                        setIsEditorOpen(true);
+                      }}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
+                    >
+                      Create New Widget
+                    </button>
+                  </div>
+                }
+                advancedContent={
+                  <div className="bg-white p-6 rounded-lg shadow">
+                    <h2 className="text-lg font-semibold text-gray-800 mb-4">🎨 Advanced Widget Builder</h2>
+                    <p className="text-gray-600 mb-4">Fine-tune widget configuration with advanced options:</p>
+                    <ul className="list-disc list-inside space-y-2 text-sm text-gray-700 mb-4">
+                      <li>Custom data source mapping</li>
+                      <li>Advanced color schemes and themes</li>
+                      <li>Conditional visibility rules</li>
+                      <li>Custom refresh intervals</li>
+                      <li>Cache and performance tuning</li>
+                    </ul>
+                    <button
+                      onClick={() => {
+                        setEditingWidget(null);
+                        setIsEditorOpen(true);
+                      }}
+                      className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-medium"
+                    >
+                      Advanced Widget Builder
+                    </button>
+                  </div>
+                }
+                toggleLabel="Show advanced options"
+                persistKey="pro.showAdvancedBuilder"
+              />
+
+              {/* AI Assistant */}
+              <div className="bg-white p-6 rounded-lg shadow">
+                <h2 className="text-lg font-semibold text-gray-800 mb-4">💬 AI Analyst</h2>
+                <p className="text-gray-600 mb-4">Ask questions about your dashboard and data.</p>
+                <AskAnalyst />
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
