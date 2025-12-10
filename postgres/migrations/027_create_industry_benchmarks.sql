@@ -16,16 +16,9 @@ CREATE TABLE IF NOT EXISTS industry_benchmarks (
   UNIQUE (industry, geo, metric_type)
 );
 
--- Create a function to automatically update the updated_at timestamp
-CREATE OR REPLACE FUNCTION trigger_set_timestamp()
-RETURNS TRIGGER AS $$
-BEGIN
-  NEW.updated_at = NOW();
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
 
 -- Create a trigger to call the function before any update on the industry_benchmarks table
+DROP TRIGGER IF EXISTS set_timestamp ON industry_benchmarks;
 CREATE TRIGGER set_timestamp
 BEFORE UPDATE ON industry_benchmarks
 FOR EACH ROW

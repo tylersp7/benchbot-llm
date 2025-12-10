@@ -3,6 +3,9 @@
 -- Created: 2025-10-27
 -- Related to: Enhanced Observability - Automated Alert Checks
 
+-- Drop table to ensure clean slate with all columns, in case of prior partial migration
+DROP TABLE IF EXISTS org_settings CASCADE;
+
 -- ============================================================================
 -- org_settings: Organization-level configuration for alerts and notifications
 -- ============================================================================
@@ -33,19 +36,12 @@ CREATE INDEX IF NOT EXISTS idx_org_settings_alert_enabled
   ON org_settings (org_id, alert_enabled)
   WHERE alert_enabled = true;
 
--- Trigger to update updated_at timestamp
-CREATE OR REPLACE FUNCTION update_org_settings_updated_at()
-RETURNS TRIGGER AS $$
-BEGIN
-  NEW.updated_at = now();
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
+-- Create a trigger to call the function before any update on the org_settings table
+DROP TRIGGER IF EXISTS org_settings_updated_at ON org_settings;
 CREATE TRIGGER org_settings_updated_at
-  BEFORE UPDATE ON org_settings
-  FOR EACH ROW
-  EXECUTE FUNCTION update_org_settings_updated_at();
+BEFORE UPDATE ON org_settings
+FOR EACH ROW
+EXECUTE PROCEDURE trigger_set_timestamp();
 
 COMMENT ON TABLE org_settings IS 'Organization-level configuration for alert notifications and thresholds';
 COMMENT ON COLUMN org_settings.alert_email IS 'Email address to receive alert notifications (via Resend)';

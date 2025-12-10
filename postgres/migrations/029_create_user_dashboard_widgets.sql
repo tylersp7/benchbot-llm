@@ -14,18 +14,9 @@ CREATE TABLE IF NOT EXISTS user_dashboard_widgets (
 -- Add an index for efficient lookups by org_id
 CREATE INDEX IF NOT EXISTS idx_user_dashboard_widgets_org_id ON user_dashboard_widgets(org_id);
 
--- Create a function to automatically update the updated_at timestamp
--- This reuses the function created in previous migrations.
--- If the function doesn't exist, this will create it.
-CREATE OR REPLACE FUNCTION trigger_set_timestamp()
-RETURNS TRIGGER AS $$
-BEGIN
-  NEW.updated_at = NOW();
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
 
 -- Create a trigger to call the function before any update on the user_dashboard_widgets table
+DROP TRIGGER IF EXISTS set_timestamp ON user_dashboard_widgets;
 CREATE TRIGGER set_timestamp
 BEFORE UPDATE ON user_dashboard_widgets
 FOR EACH ROW

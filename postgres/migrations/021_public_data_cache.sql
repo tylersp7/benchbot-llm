@@ -13,5 +13,4 @@ CREATE INDEX IF NOT EXISTS public_data_fetch_log_recent
 
 -- RLS: service_role only
 ALTER TABLE public_data_fetch_log ENABLE ROW LEVEL SECURITY;
-CREATE POLICY public_data_fetch_log_rw ON public_data_fetch_log
-  FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');
+

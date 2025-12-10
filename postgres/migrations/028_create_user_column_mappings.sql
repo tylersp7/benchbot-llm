@@ -15,16 +15,9 @@ CREATE TABLE IF NOT EXISTS user_column_mappings (
 CREATE INDEX IF NOT EXISTS idx_user_column_mappings_org_id ON user_column_mappings(org_id);
 CREATE INDEX IF NOT EXISTS idx_user_column_mappings_provider_connection_id ON user_column_mappings(provider_connection_id);
 
--- Create a function to automatically update the updated_at timestamp
-CREATE OR REPLACE FUNCTION trigger_set_timestamp()
-RETURNS TRIGGER AS $$
-BEGIN
-  NEW.updated_at = NOW();
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
 
 -- Create a trigger to call the function before any update on the user_column_mappings table
+DROP TRIGGER IF EXISTS set_timestamp ON user_column_mappings;
 CREATE TRIGGER set_timestamp
 BEFORE UPDATE ON user_column_mappings
 FOR EACH ROW

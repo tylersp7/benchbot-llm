@@ -65,10 +65,7 @@ CREATE INDEX IF NOT EXISTS normalized_org_channel_idx ON normalized_metrics_unif
 CREATE INDEX IF NOT EXISTS normalized_metric_type_idx ON normalized_metrics_unified(metric_type);
 
 ALTER TABLE normalized_metrics_unified ENABLE ROW LEVEL SECURITY;
-CREATE POLICY normalized_metrics_unified_ro ON normalized_metrics_unified
-  FOR SELECT USING (auth.role() = 'service_role');
-CREATE POLICY normalized_metrics_unified_rw ON normalized_metrics_unified
-  FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');
+
 
 -- Seed provider registry to ensure provider_id lookups succeed
 INSERT INTO providers (code, name, category, auth_type)

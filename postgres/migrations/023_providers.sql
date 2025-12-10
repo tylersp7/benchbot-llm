@@ -1,5 +1,7 @@
 -- Providers registry, connections, sync logs, and raw imports (SMB data sources expansion)
 
+DROP TABLE IF EXISTS raw_imported_metrics CASCADE;
+
 CREATE TABLE IF NOT EXISTS providers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
@@ -47,23 +49,4 @@ CREATE INDEX IF NOT EXISTS raw_imported_metrics_org_date ON raw_imported_metrics
 
 -- RLS service_role only
 ALTER TABLE providers ENABLE ROW LEVEL SECURITY;
-CREATE POLICY providers_ro ON providers FOR SELECT USING (true);
-CREATE POLICY providers_rw ON providers FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');
 
-ALTER TABLE org_provider_connections ENABLE ROW LEVEL SECURITY;
-CREATE POLICY org_provider_connections_ro ON org_provider_connections
-  FOR SELECT USING (auth.role() = 'service_role');
-CREATE POLICY org_provider_connections_rw ON org_provider_connections
-  FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');
-
-ALTER TABLE provider_sync_logs ENABLE ROW LEVEL SECURITY;
-CREATE POLICY provider_sync_logs_ro ON provider_sync_logs
-  FOR SELECT USING (auth.role() = 'service_role');
-CREATE POLICY provider_sync_logs_rw ON provider_sync_logs
-  FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');
-
-ALTER TABLE raw_imported_metrics ENABLE ROW LEVEL SECURITY;
-CREATE POLICY raw_imported_metrics_ro ON raw_imported_metrics
-  FOR SELECT USING (auth.role() = 'service_role');
-CREATE POLICY raw_imported_metrics_rw ON raw_imported_metrics
-  FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');

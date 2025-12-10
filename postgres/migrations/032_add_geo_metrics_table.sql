@@ -22,22 +22,4 @@ CREATE INDEX IF NOT EXISTS idx_geo_metrics_org_geo_date ON public.geo_metrics (o
 -- Add RLS for geo_metrics table
 ALTER TABLE public.geo_metrics ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Organizations can view their own geo_metrics" ON public.geo_metrics
-  FOR SELECT USING (auth.uid()::text IN (
-    SELECT user_id FROM public.memberships WHERE org_id = geo_metrics.org_id
-  ));
 
-CREATE POLICY "Organizations can insert their own geo_metrics" ON public.geo_metrics
-  FOR INSERT WITH CHECK (auth.uid()::text IN (
-    SELECT user_id FROM public.memberships WHERE org_id = geo_metrics.org_id
-  ));
-
-CREATE POLICY "Organizations can update their own geo_metrics" ON public.geo_metrics
-  FOR UPDATE USING (auth.uid()::text IN (
-    SELECT user_id FROM public.memberships WHERE org_id = geo_metrics.org_id
-  ));
-
-CREATE POLICY "Organizations can delete their own geo_metrics" ON public.geo_metrics
-  FOR DELETE USING (auth.uid()::text IN (
-    SELECT user_id FROM public.memberships WHERE org_id = geo_metrics.org_id
-  ));

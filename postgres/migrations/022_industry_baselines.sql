@@ -17,5 +17,4 @@ CREATE INDEX IF NOT EXISTS industry_baselines_idx
 
 -- RLS: service_role only
 ALTER TABLE industry_baselines ENABLE ROW LEVEL SECURITY;
-CREATE POLICY industry_baselines_rw ON industry_baselines
-  FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');
+

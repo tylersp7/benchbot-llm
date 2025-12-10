@@ -4,6 +4,8 @@
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+DROP TABLE IF EXISTS geo_metrics CASCADE;
+
 CREATE TABLE IF NOT EXISTS data_sources (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
