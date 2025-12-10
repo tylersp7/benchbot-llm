@@ -364,3 +364,4 @@ frontend/coverage/
 
 # Sentry Config File
 .env.sentry-build-plugin
+frontend/test-results/junit.xml
