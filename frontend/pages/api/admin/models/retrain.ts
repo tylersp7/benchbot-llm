@@ -77,26 +77,26 @@ export default async function handler(
     }
 
     // Create retraining job
-    const jobId = await createJob({
+    const jobRecord = await createJob({
       orgId: auth.orgId!,
-      jobType: "model_retraining",
-      status: "queued",
-      params: {
+      kind: "model_retraining", // Corrected from jobType
+      payload: { // Corrected from params
         metric,
         campaignId: campaignId || null,
         triggeredBy: "alert_action",
         triggeredAt: new Date().toISOString(),
       },
     });
+    const jobId = jobRecord.id;
 
     // Audit log
     await logAudit({
       userId: auth.userId,
       orgId: auth.orgId!,
       action: "model.retrain_queued",
-      resource: "forecast_model",
-      resourceId: metric,
-      metadata: {
+      resource: "forecast_model", // Corrected from resourceId
+      refId: metric,
+      meta: { // Corrected from metadata
         jobId,
         metric,
         campaignId: campaignId || null,

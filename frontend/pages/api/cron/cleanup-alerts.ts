@@ -140,9 +140,9 @@ export default async function handler(
   // Create job ledger entry
   const job = await createJob({
     orgId: "system", // System-level job
-    jobType: "alert_cleanup",
-    status: "running",
-    params: {
+    kind: "alert_cleanup", // Corrected from type
+
+    payload: {
       triggeredAt: new Date().toISOString(),
       retentionDays,
     },

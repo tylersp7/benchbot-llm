@@ -314,10 +314,10 @@ const generatePdfReport = async (
 
     const addTitle = (title: string) => {
       doc.setFontSize(14);
-      doc.setFont(undefined, "bold");
+      doc.setFont("helvetica", "bold");
       doc.text(title, 20, cursorY);
       cursorY += 8;
-      doc.setFont(undefined, "normal");
+      doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
     };
 
@@ -537,7 +537,7 @@ export default async function handler(
       userId: authContext.userId,
       action: "report.email",
       resource: "report",
-      refId: report.report_id ?? null,
+      refId: (report.report_id as string) ?? undefined,
       meta: {
         to,
         sendCopy: Boolean(sendCopy && process.env.AGENCY_EMAIL),

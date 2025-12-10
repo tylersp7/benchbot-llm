@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { regenerateDashboardConfig } from "@/lib/client/dashboard-regenerate";
+import { useCallback, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PROVIDERS } from "@/lib/providers-registry";
 
-type Mode = "essentials" | "pro" | "simplified";
+type ExperienceLevel = 'Beginner' | 'Intermediate' | 'Advanced';
 
 type FormState = {
+  currentStep: number;
   industry: string;
   geography: string;
   goals: string[];
-  experienceLevel: string;
-  mode: Mode;
-  dataSources: string[];
+  experienceLevel: ExperienceLevel;
+  connectedSources: string[];
 };
 
 type ApiResponse =
-  | { ok: true; dashboardConfigId: string; onboardingId: string }
+  | { ok: true; message: string }
   | { ok: false; error: string };
 
 const GOAL_OPTIONS = [
@@ -55,31 +55,24 @@ const DATA_SOURCE_OPTIONS = [
   "paypal",
 ];
 
-const MODES: Mode[] = ["essentials", "pro", "simplified"];
-
 export function OnboardingForm() {
   const [form, setForm] = useState<FormState>({
+    currentStep: 1,
     industry: "",
     geography: "",
     goals: [],
     experienceLevel: "Beginner",
-    mode: "essentials",
-    dataSources: [],
+    connectedSources: [],
   });
   const [status, setStatus] = useState<
     "idle" | "submitting" | "success" | "error"
   >("idle");
   const [message, setMessage] = useState<string>("");
-  const [userTouchedSources, setUserTouchedSources] = useState(false);
-  const [kpiHints, setKpiHints] = useState<{ kpis: string[]; widgetHints: string[] } | null>(null);
-  const [kpiLoading, setKpiLoading] = useState(false);
-  const [kpiError, setKpiError] = useState<string | null>(null);
+  const router = useRouter();
 
-  const goalsPayload = useMemo(() => form.goals, [form.goals]);
-
-  const submit = useCallback(
-    async (payload: FormState): Promise<ApiResponse> => {
-      const res = await fetch("/api/onboarding/create-config", {
+  const submitOnboardingProfile = useCallback(
+    async (payload: Omit<FormState, 'currentStep' | 'connectedSources'>): Promise<ApiResponse> => {
+      const res = await fetch("/api/onboarding-profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -87,326 +80,289 @@ export function OnboardingForm() {
           geography: payload.geography || undefined,
           goals: payload.goals,
           experienceLevel: payload.experienceLevel,
-          mode: payload.mode,
-          dataSources: payload.dataSources,
         }),
       });
 
+      const body = await res.json();
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        return { ok: false, error: body.error ?? "Failed to create config" };
+        return { ok: false, error: body.error ?? "Failed to save profile" };
       }
 
-      const body = await res.json();
-      return {
-        ok: true,
-        dashboardConfigId: body.dashboardConfigId,
-        onboardingId: body.onboardingId,
-      };
+      return { ok: true, message: body.message };
     },
     []
   );
 
-  const regenerate = useCallback(
-    async (nextDataSources: string[]) => {
-      if (goalsPayload.length === 0) return; // require goals per API contract
-      await regenerateDashboardConfig({
-        dataSources: nextDataSources,
-        goals: goalsPayload,
-        mode: form.mode,
-        industry: form.industry || undefined,
-        geography: form.geography || undefined,
+  const handleGenerateDashboard = async () => {
+    setStatus("submitting");
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/dashboard/auto-generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}), // No body needed for now, as it fetches from DB
       });
-    },
-    [form.geography, form.industry, form.mode, goalsPayload]
-  );
 
-  useEffect(() => {
-    if (status === "success") {
-      void regenerate(form.dataSources);
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({}));
+        throw new Error(errorBody.error || "Failed to auto-generate dashboard");
+      }
+
+      setStatus("success");
+      setMessage("Dashboard generated successfully!");
+      router.push("/dashboard");
+
+    } catch (err: any) {
+      setStatus("error");
+      setMessage(err.message);
     }
-  }, [form.dataSources, status, regenerate]);
+  };
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleNextStep = async (event: React.FormEvent) => {
     event.preventDefault();
     setStatus("submitting");
     setMessage("");
 
-    if (form.goals.length === 0) {
-      setStatus("error");
-      setMessage("Select at least one goal.");
-      return;
+    if (form.currentStep === 1) {
+      if (form.goals.length === 0) {
+        setStatus("error");
+        setMessage("Please select at least one goal.");
+        return;
+      }
+      const result = await submitOnboardingProfile(form);
+      if (result.ok) {
+        setForm(prev => ({ ...prev, currentStep: 2 }));
+        setStatus("idle");
+        setMessage("");
+      } else {
+        setStatus("error");
+        setMessage(result.error);
+      }
     }
-
-    const result = await submit(form);
-    if (result.ok) {
-      setStatus("success");
-      setMessage("Onboarding saved and dashboard generated.");
-    } else {
-      setStatus("error");
-      setMessage(result.error);
-    }
+    // Add logic for other steps here
   };
 
-  const toggleGoal = (goal: string) => {
-    setForm(prev => {
-      const exists = prev.goals.includes(goal);
-      return {
-        ...prev,
-        goals: exists
-          ? prev.goals.filter(g => g !== goal)
-          : [...prev.goals, goal],
-      };
-    });
+  const handlePrevStep = () => {
+    setForm(prev => ({ ...prev, currentStep: prev.currentStep - 1 }));
   };
-
-  const toggleDataSource = (source: string) => {
-    setUserTouchedSources(true);
-    setForm(prev => {
-      const exists = prev.dataSources.includes(source);
-      return {
-        ...prev,
-        dataSources: exists
-          ? prev.dataSources.filter(s => s !== source)
-          : [...prev.dataSources, source],
-      };
-    });
-  };
-
-  const recommendedSources = useMemo(() => {
-    const set = new Set<string>();
-    const industry = form.industry.toLowerCase();
-    const goals = form.goals.map(g => g.toLowerCase());
-
-    if (industry.includes("ecom") || industry.includes("retail")) {
-      ["shopify", "woocommerce", "google_ads", "meta_ads", "ga4", "gsc"].forEach(s => set.add(s));
-    }
-    if (industry.includes("service") || industry.includes("home")) {
-      ["google_ads", "meta_ads", "linkedin_ads", "gsc", "gbp_insights", "hubspot"].forEach(s => set.add(s));
-    }
-    if (goals.some(g => g.includes("lead"))) {
-      ["google_ads", "meta_ads", "linkedin_ads", "hubspot", "gsc"].forEach(s => set.add(s));
-    }
-    if (goals.some(g => g.includes("revenue") || g.includes("roas"))) {
-      ["google_ads", "meta_ads", "ga4", "shopify", "quickbooks", "stripe", "paypal"].forEach(s => set.add(s));
-    }
-    if (goals.some(g => g.includes("cost"))) {
-      ["google_ads", "meta_ads", "tiktok_ads"].forEach(s => set.add(s));
-    }
-    if (goals.some(g => g.includes("email"))) {
-      ["mailchimp", "activecampaign", "constant_contact"].forEach(s => set.add(s));
-    }
-    if (industry.includes("finance") || industry.includes("pay")) {
-      ["quickbooks", "xero", "stripe", "paypal"].forEach(s => set.add(s));
-    }
-
-    return Array.from(set);
-  }, [form.industry, form.goals]);
-
-  useEffect(() => {
-    if (!form.goals.length) {
-      setKpiHints(null);
-      setKpiError(null);
-      return;
-    }
-
-    const controller = new AbortController();
-    setKpiLoading(true);
-    setKpiError(null);
-
-    fetch("/api/onboarding/kpi-hints", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        goals: form.goals,
-        industry: form.industry || undefined,
-        dataSources: form.dataSources,
-      }),
-      signal: controller.signal,
-    })
-      .then(async response => {
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          throw new Error(body.error ?? "Unable to load KPI hints");
-        }
-        return response.json();
-      })
-      .then(data => {
-        setKpiHints(data.result);
-      })
-      .catch(error => {
-        if (controller.signal.aborted) return;
-        setKpiError((error as Error).message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setKpiLoading(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [form.goals, form.industry, form.dataSources]);
-
-  useEffect(() => {
-    if (!userTouchedSources && form.dataSources.length === 0 && recommendedSources.length) {
-      setForm(prev => ({ ...prev, dataSources: recommendedSources }));
-    }
-  }, [form.dataSources.length, recommendedSources, userTouchedSources]);
 
   const labelForSource = (code: string) =>
     PROVIDERS.find(p => p.code === code)?.name ?? code.replace(/_/g, " ");
 
+  const steps = [
+    { id: 1, name: 'Business Basics' },
+    { id: 2, name: 'Connect Data' },
+  ];
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="max-w-xl space-y-6 rounded-lg border border-gray-200 p-6"
-    >
-      <div>
-        <label className="block text-sm font-semibold text-gray-800">
-          Industry
-        </label>
-        <input
-          type="text"
-          value={form.industry}
-          onChange={e =>
-            setForm(prev => ({ ...prev, industry: e.target.value }))
-          }
-          className="mt-1 w-full rounded border border-gray-300 p-2"
-          placeholder="e.g. Home Services"
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-semibold text-gray-800">
-          Geography
-        </label>
-        <input
-          type="text"
-          value={form.geography}
-          onChange={e =>
-            setForm(prev => ({ ...prev, geography: e.target.value }))
-          }
-          className="mt-1 w-full rounded border border-gray-300 p-2"
-          placeholder="e.g. Local, AZ, National"
-        />
-      </div>
-
-      <div>
-        <span className="block text-sm font-semibold text-gray-800">Goals</span>
-        <div className="mt-2 grid grid-cols-1 gap-2">
-          {GOAL_OPTIONS.map(goal => (
-            <label
-              key={goal}
-              className="flex items-center gap-2 text-sm text-gray-800"
-            >
-              <input
-                type="checkbox"
-                checked={form.goals.includes(goal)}
-                onChange={() => toggleGoal(goal)}
-              />
-              {goal}
-              </label>
+    <div className="max-w-xl mx-auto">
+      {/* Progress Indicator */}
+      <nav aria-label="Progress" className="mb-8">
+        <ol role="list" className="flex items-center">
+          {steps.map((step, stepIdx) => (
+            <li key={step.name} className={`${stepIdx !== steps.length - 1 ? 'pr-8 sm:pr-20' : ''} relative`}>
+              {step.id < form.currentStep ? (
+                <>
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div className="h-0.5 w-full bg-blue-600" />
+                  </div>
+                  <div className="relative flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 hover:bg-blue-900">
+                    <svg className="h-5 w-5 text-white" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" />
+                    </svg>
+                    <span className="sr-only">{step.name}</span>
+                  </div>
+                </>
+              ) : step.id === form.currentStep ? (
+                <>
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div className="h-0.5 w-full bg-gray-200" />
+                  </div>
+                  <div className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-blue-600 bg-white" aria-current="step">
+                    <span className="h-2.5 w-2.5 rounded-full bg-blue-600" aria-hidden="true" />
+                    <span className="sr-only">{step.name}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div className="h-0.5 w-full bg-gray-200" />
+                  </div>
+                  <div className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-gray-300 bg-white hover:border-gray-400">
+                    <span className="h-2.5 w-2.5 rounded-full bg-transparent group-hover:bg-gray-300" aria-hidden="true" />
+                    <span className="sr-only">{step.name}</span>
+                  </div>
+                </>
+              )}
+            </li>
           ))}
-        </div>
-        {kpiHints && (
-          <div className="mt-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 text-xs text-gray-700">
-            <p className="text-sm font-semibold text-gray-800">Suggested KPIs</p>
-            <p className="text-sm text-gray-700">
-              {kpiHints.kpis.join(", ")} {kpiLoading && <span className="text-gray-500">(refreshing…)</span>}
-            </p>
-            {kpiHints.widgetHints.length > 0 && (
-              <p className="mt-1 text-gray-600">Widget hints: {kpiHints.widgetHints.join(" • ")}</p>
-            )}
-          </div>
-        )}
-        {kpiError && <p className="mt-1 text-xs text-red-600">{kpiError}</p>}
-      </div>
+        </ol>
+      </nav>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-semibold text-gray-800">
-            Experience Level
-          </label>
-          <select
-            value={form.experienceLevel}
-            onChange={e =>
-              setForm(prev => ({ ...prev, experienceLevel: e.target.value }))
-            }
-            className="mt-1 w-full rounded border border-gray-300 p-2"
-          >
-            <option>Beginner</option>
-            <option>Intermediate</option>
-            <option>Advanced</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-gray-800">
-            Mode
-          </label>
-          <select
-            value={form.mode}
-            onChange={e =>
-              setForm(prev => ({ ...prev, mode: e.target.value as Mode }))
-            }
-            className="mt-1 w-full rounded border border-gray-300 p-2"
-          >
-            {MODES.map(mode => (
-              <option key={mode} value={mode}>
-                {mode}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <span className="block text-sm font-semibold text-gray-800">
-          Connected Data Sources
-        </span>
-        {!userTouchedSources && recommendedSources.length > 0 && (
-          <p className="mt-1 text-xs text-emerald-700">
-            Recommended for you: {recommendedSources.slice(0, 5).join(", ")}
-          </p>
-        )}
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          {DATA_SOURCE_OPTIONS.map(source => (
-            <label
-              key={source}
-              className="flex items-center gap-2 text-sm text-gray-800"
-            >
-              <input
-                type="checkbox"
-                checked={form.dataSources.includes(source)}
-                onChange={() => toggleDataSource(source)}
-              />
-              <span className={recommendedSources.includes(source) ? "font-semibold text-emerald-800" : ""}>
-                {labelForSource(source)}
-              </span>
+    <form onSubmit={handleNextStep} className="space-y-6 rounded-lg border border-gray-200 p-6 bg-white shadow-sm">
+      {form.currentStep === 1 && (
+        <>
+          <div>
+            <label className="block text-sm font-semibold text-gray-800">
+              Industry
             </label>
-          ))}
-        </div>
-      </div>
+            <input
+              type="text"
+              value={form.industry}
+              onChange={e =>
+                setForm(prev => ({ ...prev, industry: e.target.value }))
+              }
+              className="mt-1 w-full rounded border border-gray-300 p-2"
+              placeholder="e.g. Home Services, Ecommerce"
+            />
+          </div>
 
-      <button
-        type="submit"
-        disabled={status === "submitting"}
-        className="inline-flex items-center justify-center rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-60"
-      >
-        {status === "submitting" ? "Saving..." : "Save & Generate Dashboard"}
-      </button>
+          <div>
+            <label className="block text-sm font-semibold text-gray-800">
+              Primary Geography
+            </label>
+            <input
+              type="text"
+              value={form.geography}
+              onChange={e =>
+                setForm(prev => ({ ...prev, geography: e.target.value }))
+              }
+              className="mt-1 w-full rounded border border-gray-300 p-2"
+              placeholder="e.g. Local (AZ), National (US)"
+            />
+          </div>
 
-      {message && (
-        <div
-          className={`rounded border p-3 text-sm ${
-            status === "success"
-              ? "border-green-200 bg-green-50 text-green-800"
-              : "border-red-200 bg-red-50 text-red-800"
-          }`}
-        >
-          {message}
+          <div>
+            <span className="block text-sm font-semibold text-gray-800">What are your main goals?</span>
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {GOAL_OPTIONS.map(goal => (
+                <label
+                  key={goal}
+                  className="flex items-center gap-2 rounded-md p-2 hover:bg-gray-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={form.goals.includes(goal)}
+                    onChange={() => toggleGoal(goal)}
+                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="text-sm text-gray-800">{goal}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-800">
+              Your Experience Level
+            </label>
+            <select
+              value={form.experienceLevel}
+              onChange={e =>
+                setForm(prev => ({ ...prev, experienceLevel: e.target.value as FormState['experienceLevel'] }))
+              }
+              className="mt-1 w-full rounded border border-gray-300 p-2"
+            >
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+            <p className="mt-1 text-xs text-gray-500">
+              'Beginner' will get you the simplified experience, while 'Advanced' provides more in-depth tools.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            disabled={status === "submitting"}
+            className="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
+          >
+            {status === "submitting" ? "Saving Profile..." : "Save Profile & Continue"}
+          </button>
+
+          {message && (
+            <div
+              className={`rounded-md border p-3 text-sm ${
+                status === "success"
+                  ? "border-green-200 bg-green-50 text-green-800"
+                  : "border-red-200 bg-red-50 text-red-800"
+              }`}
+            >
+              {message}
+            </div>
+          )}
+        </>
+      )}
+
+      {form.currentStep === 2 && (
+        <div className="space-y-6">
+          <div className="text-center">
+            <h2 className="text-xl font-bold text-gray-900">Connect Your Data Sources</h2>
+            <p className="text-sm text-gray-600 mt-2">
+              Connect the platforms you use to run ads and manage your website. We'll pull your data to generate insights.
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {DATA_SOURCE_OPTIONS.map(source => {
+              const isRecommended = 
+                (form.industry.toLowerCase().includes('ecom') && ['shopify', 'woocommerce', 'google_ads', 'meta_ads'].includes(source)) ||
+                (form.industry.toLowerCase().includes('service') && ['google_ads', 'meta_ads', 'linkedin_ads'].includes(source)) ||
+                (form.goals.some(g => g.toLowerCase().includes('lead')) && ['google_ads', 'meta_ads', 'linkedin_ads'].includes(source));
+
+              return (
+                <div key={source} className={`relative border rounded-lg p-4 transition-all ${form.connectedSources.includes(source) ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-blue-400'}`}>
+                  {isRecommended && (
+                    <span className="absolute top-2 right-2 inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
+                      Recommended
+                    </span>
+                  )}
+                  <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
+                  <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
+                  
+                  <div className="mt-4 flex items-center justify-between">
+                    {form.connectedSources.includes(source) ? (
+                      <span className="inline-flex items-center text-sm font-medium text-green-700">
+                        <svg className="mr-1.5 h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                        </svg>
+                        Connected
+                      </span>
+                    ) : (
+                      <button 
+                        type="button"
+                        onClick={() => console.log(`Connect ${source}`)} 
+                        className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+                      >
+                        Connect
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex justify-between pt-4 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={handlePrevStep}
+              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+            >
+              Back
+            </button>
+            <button
+              type="button" 
+              onClick={handleGenerateDashboard}
+              disabled={status === "submitting"}
+              className="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
+            >
+              {status === "submitting" ? "Building Dashboard..." : "Finish & View Dashboard"}
+            </button>
+          </div>
         </div>
       )}
     </form>
+    </div>
   );
 }

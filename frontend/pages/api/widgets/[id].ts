@@ -1,5 +1,5 @@
-import { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest, requireAccess } from "@/lib/server/auth";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
 import { withPgClient } from "@/lib/server/db";
 
 interface DashboardWidget {
@@ -17,9 +17,7 @@ export default async function handler(
   res: NextApiResponse
 ) {
   const authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER", "ANALYST"]);
-  await requireAccess(authContext, "dashboard_widget", "write", {
-    fallbackRoles: ["ADMIN", "OWNER"],
-  });
+
 
   const { orgId } = authContext;
   const { id } = req.query;

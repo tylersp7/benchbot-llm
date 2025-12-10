@@ -2,7 +2,7 @@
 
 CREATE TABLE IF NOT EXISTS user_dashboard_widgets (
   id SERIAL PRIMARY KEY,
-  org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
   widget_name TEXT NOT NULL,
   widget_type TEXT NOT NULL,
   config JSONB NOT NULL,

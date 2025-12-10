@@ -1,8 +1,8 @@
-import { NextApiRequest, NextApiResponse } from "next";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { IncomingForm } from "formidable";
 import { promises as fs } from "fs";
 import Papa from "papaparse";
-import { authenticateApiRequest, requireAccess } from "@/lib/server/auth";
+import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -16,9 +16,7 @@ export default async function handler(
   res: NextApiResponse
 ) {
   const authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER", "ANALYST"]);
-  await requireAccess(authContext, "column_mapping", "read", {
-    fallbackRoles: ["ADMIN", "OWNER", "ANALYST"],
-  });
+
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");

@@ -22,6 +22,7 @@ import {
   augmentSeries,
   type AugmentationPolicy,
 } from "@/lib/forecasting-advanced";
+export type { AugmentationPolicy };
 import { createLogger } from "@/lib/logger";
 
 const createRetrainLogger = () => {

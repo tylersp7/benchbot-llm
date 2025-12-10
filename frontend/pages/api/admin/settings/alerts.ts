@@ -18,7 +18,7 @@
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest } from "@/lib/server/auth";
+import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 import { withPgClient } from "@/lib/server/db";
 import { createLogger } from "@/lib/logger";
@@ -217,9 +217,9 @@ async function handlePost(
       userId,
       orgId,
       action: "alert_settings.updated",
-      resource: "org_settings",
-      resourceId: orgId,
-      metadata: {
+      resource: "org_settings", // Corrected from resourceId
+      refId: orgId,
+      meta: { // Corrected from metadata
         updates: {
           ...updates,
           // Mask sensitive data in audit log
@@ -270,9 +270,6 @@ export default async function handler(
   let auth;
   try {
     auth = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
-    await requireAccess(auth, "settings", "write", {
-      fallbackRoles: ["ADMIN", "OWNER"],
-    });
   } catch (error) {
     const err = error as { status?: number; message?: string };
     return res

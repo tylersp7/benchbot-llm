@@ -176,7 +176,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       try {
         const external = await httpRequest<string | Record<string, unknown>[]>(
           process.env.INDUSTRY_BASELINE_URL,
-          { responseType: "text" }
+          {} // Empty object for options, as responseType is invalid
         );
         const payload = external.data;
         type ExternalBaselineRow = {

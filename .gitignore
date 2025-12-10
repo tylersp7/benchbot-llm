@@ -46,12 +46,13 @@ yarn.lock.backup
 # BenchBot Specific
 # ================================
 # Generated PDF reports and temporary files
-frontend/test-results/junit.xml
+#frontend/test-results/junit.xml
+junit.xml
 BenchBot_Fixes.md
 backend/generated_reports/
 backend/temp_reports/
-reports/
-*.pdf
+#reports/
+#*.pdf
 
 # BUT: Allow PDF test snapshots (golden files for regression testing)
 !frontend/test/__fixtures__/**/*.pdf

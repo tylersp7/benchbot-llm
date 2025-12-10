@@ -199,9 +199,9 @@ export default async function handler(
   // Create job ledger entry
   const job = await createJob({
     orgId: "system", // System-level job
-    jobType: "accuracy_alert_check",
-    status: "running",
-    params: {
+    kind: "accuracy_alert_check", // Corrected from type
+
+    payload: {
       triggeredAt: new Date().toISOString(),
       thresholdPercent: 20,
     },

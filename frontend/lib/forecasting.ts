@@ -14,6 +14,7 @@
  */
 
 import type { CSVRow } from "./type-guards";
+import { withPgClient } from "@/lib/server/db";
 
 export interface TrendProjection {
   metric_name: string;

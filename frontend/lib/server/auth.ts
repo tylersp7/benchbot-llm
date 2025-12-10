@@ -13,6 +13,8 @@ import {
   AuditLogInput,
 } from "../shared/types"; // Import from shared types
 
+export type { Role };
+
 const createAuthLogger = () => {
   const logger = createLogger();
   logger.setContext("module", "server/auth");

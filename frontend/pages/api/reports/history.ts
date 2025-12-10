@@ -155,7 +155,7 @@ export default async function handler(
       userId: authContext.userId,
       action: "report.history",
       resource: "report",
-      refId: null,
+      refId: undefined,
       meta: {
         limit,
         returned: history.length,

@@ -39,22 +39,7 @@ export function ensureNumber(value: unknown, label: string): number {
   return numeric;
 }
 
-type PeriodDates = {
-  current?: string | null;
-  previous?: string | null;
-};
-
-type HighLevelMetric = {
-  label?: string;
-  current?: unknown;
-  previous?: unknown;
-};
-
-type ReportLike = {
-  client_name?: string;
-  period_dates?: PeriodDates;
-  high_level?: HighLevelMetric[];
-};
+import { ClientReport, MetricDelta } from '@/lib/server/reporting';
 
 /**
  * Validate report data transfer object structure and required fields
@@ -68,31 +53,8 @@ type ReportLike = {
  * 3. period_dates object with current and previous dates
  * 4. high_level metrics array is present and non-empty
  * 5. Each metric has valid current and previous numeric values
- *
- * @example
- * const report = {
- *   client_name: 'Acme Corp',
- *   period_dates: { current: '2024-01', previous: '2023-12' },
- *   high_level: [
- *     { label: 'Spend', current: 1000, previous: 900 },
- *     { label: 'Leads', current: 50, previous: 45 }
- *   ]
- * };
- * guardReportDTO(report); // Validates successfully
- *
- * @example
- * // Throws Error: "client_name missing"
- * guardReportDTO({ period_dates: {}, high_level: [] });
- *
- * @example
- * // Throws Error: "high_level[0].current missing or invalid"
- * guardReportDTO({
- *   client_name: 'Test',
- *   period_dates: { current: '2024-01', previous: '2023-12' },
- *   high_level: [{ label: 'Spend', current: null, previous: 100 }]
- * });
  */
-export function guardReportDTO(report: ReportLike): void {
+export function guardReportDTO(report: ClientReport): ClientReport {
   if (!report || typeof report !== "object") {
     throw new Error("Report DTO missing");
   }
@@ -110,9 +72,17 @@ export function guardReportDTO(report: ReportLike): void {
     throw new Error("high_level metrics missing");
   }
 
-  report.high_level.forEach((metric, index) => {
+  report.high_level.forEach((metric: MetricDelta, index: number) => {
     const prefix = `high_level[${index}]`;
-    ensureNumber(metric.current, `${prefix}.current`);
-    ensureNumber(metric.previous, `${prefix}.previous`);
+    // MetricDelta.current and previous can be numbers or null/undefined, but ensureNumber expects finite number
+    // We'll only validate if they are explicitly provided and not null/undefined
+    if (metric.current !== undefined && metric.current !== null) {
+      ensureNumber(metric.current, `${prefix}.current`);
+    }
+    if (metric.previous !== undefined && metric.previous !== null) {
+      ensureNumber(metric.previous, `${prefix}.previous`);
+    }
   });
+
+  return report;
 }

@@ -576,3 +576,27 @@ export async function buildExternalContextPack(
     ...(category ? { category } : {}),
   };
 }
+
+/**
+ * Converts an ExternalContextPack to a simpler format for LLM consumption.
+ * @param pack The ExternalContextPack to convert.
+ * @returns A simplified object with external context for the LLM.
+ */
+export function toLLMExternalContext(pack: ExternalContextPack): {
+  external_signals: Array<Pick<ExternalSignal, 'metric' | 'label' | 'value' | 'changeWk' | 'changeYr' | 'reliability'>>;
+  events: string[];
+  sources_queried: string[];
+} {
+  return {
+    external_signals: pack.signals.map(s => ({
+      metric: s.metric,
+      label: s.label,
+      value: s.value,
+      changeWk: s.changeWk,
+      changeYr: s.changeYr,
+      reliability: s.reliability,
+    })).slice(0, 10), // Limit to top 10 relevant signals
+    events: pack.annotations.slice(0, 5), // Limit to top 5 annotations
+    sources_queried: Array.from(new Set(pack.runs.map(r => r.source))).slice(0, 3), // Limit to top 3 sources
+  };
+}

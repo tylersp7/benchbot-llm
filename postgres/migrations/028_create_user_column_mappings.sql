@@ -2,8 +2,8 @@
 
 CREATE TABLE IF NOT EXISTS user_column_mappings (
   id SERIAL PRIMARY KEY,
-  org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  provider_connection_id UUID REFERENCES provider_connections(id) ON DELETE SET NULL,
+  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
+  provider_connection_id UUID REFERENCES org_provider_connections(id) ON DELETE SET NULL,
   mapping_name TEXT NOT NULL,
   column_mapping JSONB NOT NULL,
   created_at TIMESTAMPTZ DEFAULT now(),

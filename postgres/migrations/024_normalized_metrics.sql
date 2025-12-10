@@ -44,8 +44,20 @@ CREATE TABLE IF NOT EXISTS normalized_metrics_unified (
   platform TEXT NOT NULL DEFAULT '',
   source_provider_id UUID REFERENCES providers(id),
   raw_metric_ids BIGINT[],
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT normalized_metrics_unified_dedupe UNIQUE (org_id, date, channel, metric_type, COALESCE(campaign, ''), COALESCE(ad_group, ''), COALESCE(geo_code, ''), COALESCE(device, ''), COALESCE(platform, ''), source_provider_id)
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS normalized_metrics_unified_dedupe ON normalized_metrics_unified (
+  org_id, 
+  date, 
+  channel, 
+  metric_type, 
+  COALESCE(campaign, ''), 
+  COALESCE(ad_group, ''), 
+  COALESCE(geo_code, ''), 
+  COALESCE(device, ''), 
+  COALESCE(platform, ''), 
+  COALESCE(source_provider_id, '00000000-0000-0000-0000-000000000000'::uuid)
 );
 
 CREATE INDEX IF NOT EXISTS normalized_org_date_idx ON normalized_metrics_unified(org_id, date);

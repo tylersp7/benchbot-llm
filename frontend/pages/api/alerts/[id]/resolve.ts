@@ -78,9 +78,9 @@ export default async function handler(
       userId: auth.userId,
       orgId: auth.orgId!,
       action: "alert.resolved",
-      resource: "forecast_accuracy_alert",
-      resourceId: id,
-      metadata: {
+      resource: id, // Use alert ID as resource for specificity
+      refId: id,
+      meta: { // Corrected from metadata
         resolvedAt: new Date().toISOString(),
       },
     });

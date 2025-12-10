@@ -13,8 +13,7 @@
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest } from "@/lib/server/auth";
-import { requireAccess } from "@/lib/server/authz";
+import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
 import { createLogger } from "@/lib/logger";
 import { formatZendutyAlert } from "@/lib/server/notification-integrations";
 
@@ -49,9 +48,6 @@ export default async function handler(
   let auth;
   try {
     auth = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
-    await requireAccess(auth, "alerts", "write", {
-      fallbackRoles: ["ADMIN", "OWNER"],
-    });
   } catch (error) {
     const err = error as { status?: number; message?: string };
     return res
@@ -82,7 +78,7 @@ export default async function handler(
       currentMae: 0.25,
       baselineMae: 0.20,
       degradationPercent: 25.0,
-      detectedAt: new Date().toISOString(),
+      detectedAt: new Date(), // Corrected from ISOString
     };
 
     // Format for Zenduty

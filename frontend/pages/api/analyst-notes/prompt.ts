@@ -29,7 +29,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const mode = parsed.data.mode ?? "pro";
     const context = await assembleAnalystContext(auth.orgId);
     const content = await generateAnalystResponse(parsed.data.prompt, context, mode);
-    const noteId = await saveAnalystNote(auth.orgId, content, mode);
+    const noteId = await saveAnalystNote(auth.orgId, {
+      content,
+      mode,
+      aiModelVersion: process.env.OPENAI_API_KEY ? "gpt-4o-mini" : "fallback",
+    });
 
     return res.status(200).json({
       ok: true,

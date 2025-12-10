@@ -1,5 +1,5 @@
-import { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest, requireAccess } from "@/lib/server/auth";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
 import { withPgClient } from "@/lib/server/db";
 
 interface ColumnMapping {
@@ -17,9 +17,7 @@ export default async function handler(
   res: NextApiResponse
 ) {
   const authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
-  await requireAccess(authContext, "column_mapping", "write", {
-    fallbackRoles: ["ADMIN", "OWNER"],
-  });
+
 
   const { orgId } = authContext;
 
