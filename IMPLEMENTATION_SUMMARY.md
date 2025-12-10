@@ -296,3 +296,8 @@ All components include:
 
 **Implementation completed by: GitHub Copilot**  
 **Status**: ✅ All planned components implemented and tested
+
+### Forecasting parity status
+- ARIMA path implemented (`frontend/lib/forecasting/arima-predictor.ts`) and leveraged via advanced selector
+- Current stack: ARIMA + SES + Holt-Winters with foundation-model fallback and confidence scoring
+- Prophet not yet implemented; defer until required—documented here to clarify current model coverage

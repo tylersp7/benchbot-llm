@@ -9,6 +9,7 @@ export type Source =
   | "curated"
   | "wikipedia"
   | "gdelt"
+  | "fred"
   | "internal";
 
 export type SignalMetric =  
