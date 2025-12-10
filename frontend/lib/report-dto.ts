@@ -160,6 +160,18 @@ export interface MetricEntry {
   suppressedReason?: string;         // Tooltip/callout copy
 }
 
+export interface ExcelConfig {
+  themeColor?: string;
+  showLogo?: boolean;
+  sections?: {
+    meta?: boolean;
+    kpis?: boolean;
+    forecasts?: boolean;
+    recommendations?: boolean;
+    quality?: boolean;
+  };
+}
+
 export interface ClientReportV2 {
   report_id?: string;
   client_slug?: string;
@@ -173,6 +185,7 @@ export interface ClientReportV2 {
   timezone?: string;
   data_freshness?: string;
   high_level: MetricEntry[];
+  excelConfig?: ExcelConfig;
   interpretation?: string;
   spend_change_analysis?: Array<{
     reason: string;
@@ -380,6 +393,7 @@ type RawReportInput = Partial<ClientReportV2> & {
   global_warnings?: ReliabilityWarning[];
   forecasting_data?: ForecastingResult;
   zero_lead_guidance?: ZeroLeadGuidance | null;
+  excelConfig?: ExcelConfig;
 };
 
 export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientReportV2 {
@@ -464,6 +478,7 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
     high_level: highLevel,
     methodology: input.methodology ?? [],
     confidence,
+    excelConfig: input.excelConfig,
   };
 
   const reportId = input.report_id ?? getString("reportId");

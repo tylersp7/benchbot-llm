@@ -79,6 +79,23 @@ const ScheduleReportModal = dynamic(() => import("../components/ScheduleReportMo
   ssr: false
 });
 
+const ExcelSettingsModal = dynamic(() => import("../components/ExcelSettingsModal"), {
+  ssr: false
+});
+
+const ReportComparison = dynamic(() => import("../components/ReportComparison"), {
+  loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
+});
+
+const IntegrationsModal = dynamic(() => import("../components/IntegrationsModal"), {
+  ssr: false
+});
+
+const GeoMapWidget = dynamic(() => import("../components/GeoMapWidget"), {
+  ssr: false,
+  loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
+});
+
 const ForecastingInsights = dynamic(() => import("../components/ForecastingInsights").then(mod => ({ default: mod.ForecastingInsights })), {
   loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
 });
@@ -512,6 +529,7 @@ export default function UnifiedHomepage() {
   );
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const syncMessageTimer = useRef<NodeJS.Timeout | null>(null);
+  const [mapResolution, setMapResolution] = useState<'regions' | 'states'>('states');
   const [geoPrefix, setGeoPrefix] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
@@ -524,6 +542,8 @@ export default function UnifiedHomepage() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
+  const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>([]);
+  const [showComparison, setShowComparison] = useState(false);
   type ConnectorSummary = {
     source: string;
     lastEventAt?: string | null;
@@ -609,8 +629,10 @@ export default function UnifiedHomepage() {
   // Alert onboarding modal state
   const [showAlertOnboarding, setShowAlertOnboarding] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [showExcelSettings, setShowExcelSettings] = useState(false);
+  const [showIntegrations, setShowIntegrations] = useState(false);
 
-  // Check if user has completed alert onboarding
+  // Switch to upload section when user signs in
   // DISABLED: Alert onboarding modal temporarily disabled until forecast alerts are updated
   // useEffect(() => {
   //   if (typeof window !== "undefined" && organization) {
@@ -1005,6 +1027,15 @@ export default function UnifiedHomepage() {
     return Number.isNaN(parsed.getTime()) ? iso : parsed.toLocaleDateString();
   };
 
+  const renderComparison = () => {
+    if (!showComparison || selectedCompareIds.length !== 2) return null;
+    const rA = reportHistory.find(r => r.id === selectedCompareIds[0])?.dto;
+    const rB = reportHistory.find(r => r.id === selectedCompareIds[1])?.dto;
+    if (!rA || !rB) return null;
+    const [older, newer] = [rA, rB].sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
+    return <ReportComparison reportA={older} reportB={newer} onClose={() => setShowComparison(false)} />;
+  };
+
   return (
     <>
       {/* Organization Required Modal */}
@@ -1156,62 +1187,15 @@ export default function UnifiedHomepage() {
                     </p>
                   )}
                 </div>
+                <button
+                  onClick={() => setShowIntegrations(true)}
+                  className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
+                >
+                  🔌 Data Sources
+                </button>
               </div>
 
-              {/* Organization Name Display */}
-              <div className="w-full rounded border border-gray-300 bg-gray-50 p-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                      Organization
-                    </label>
-                    <div className="text-base font-semibold text-gray-900 mt-1">
-                      {organization?.name || "No organization selected"}
-                    </div>
-                  </div>
-                  <div className="ml-4">
-                    <OrgSwitcher className="inline-block" />
-                  </div>
-                </div>
-                {!organization && (
-                  <p className="text-sm text-amber-600 mt-2">
-                    ⚠️ Please create or select an organization to continue
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-gray-700">Geo performance</p>
-                  <select
-                    value={mapResolution}
-                    onChange={e => setMapResolution(e.target.value as "state" | "county" | "zip")}
-                    className="rounded border border-gray-300 p-2 text-sm"
-                  >
-                    <option value="state">State</option>
-                    <option value="county">County</option>
-                    <option value="zip">ZIP</option>
-                  </select>
-                </div>
-                <GeoMapWidget
-                  mode="essentials"
-                  geoType={mapResolution}
-                  resolution={mapResolution}
-                  geoPrefix={geoPrefix || undefined}
-                  category="Census"
-                />
-                <div className="flex items-center gap-2">
-                  <label className="text-xs text-gray-600">Geo prefix (optional, e.g., state FIPS or ZIP start):</label>
-                  <input
-                    value={geoPrefix}
-                    onChange={e => setGeoPrefix(e.target.value)}
-                    className="w-28 rounded border border-gray-300 p-1 text-xs"
-                    placeholder="e.g. 06"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
+              <input
                 <label className="text-sm text-gray-700">Top channels:</label>
                 <input
                   type="number"
@@ -1439,13 +1423,56 @@ export default function UnifiedHomepage() {
                   )}
                 </div>
 
-                {enableForecasting && (
-                  <p className="rounded bg-white bg-opacity-80 p-2 text-xs text-gray-600">
-                    ⚡ Includes 7/14/30-day trend projections, industry benchmarking,
-                    danger zone detection, and strategic recommendations
-                  </p>
-                )}
+              {enableForecasting && (
+                <p className="rounded bg-white bg-opacity-80 p-2 text-xs text-gray-600">
+                  ⚡ Includes 7/14/30-day trend projections, industry benchmarking,
+                  danger zone detection, and strategic recommendations
+                </p>
+              )}
+            </div>
+
+            {/* Geo-Targeting & Mapping Section */}
+            <div className="space-y-3 rounded-lg border border-teal-200 bg-gradient-to-r from-teal-50 to-blue-50 p-4">
+              <div className="flex items-center space-x-2">
+                <span className="text-2xl">🗺️</span>
+                <h3 className="text-sm font-medium text-gray-900">
+                  Geo-Targeting & Mapping (Beta)
+                </h3>
               </div>
+
+              <div className="flex items-center space-x-3">
+                <label className="text-sm text-gray-600">Map Resolution:</label>
+                <select
+                  value={mapResolution}
+                  onChange={e => setMapResolution(e.target.value as 'regions' | 'states')}
+                  className="rounded border px-2 py-1 text-sm"
+                >
+                  <option value="states">States</option>
+                  <option value="regions">Regions</option>
+                </select>
+
+                <label className="ml-2 text-sm text-gray-600">Geo Prefix (optional):</label>
+                <input
+                  type="text"
+                  value={geoPrefix}
+                  onChange={e => setGeoPrefix(e.target.value)}
+                  className="w-28 rounded border p-2 text-xs"
+                  placeholder="e.g. 06 (CA FIPS)"
+                />
+              </div>
+              <div className="h-64">
+                <GeoMapWidget
+                  mode="essentials"
+                  geoType={mapResolution}
+                  resolution={mapResolution}
+                  geoPrefix={geoPrefix || undefined}
+                  category="Census"
+                />
+              </div>
+              <p className="rounded bg-white bg-opacity-80 p-2 text-xs text-gray-600">
+                Visually explore geographical performance data. Map resolution can be set to states or regions.
+              </p>
+            </div>
 
               {/* Enhanced File Upload with Drag & Drop */}
               <div
@@ -1522,18 +1549,20 @@ export default function UnifiedHomepage() {
         {/* Results Section - Show when report generated */}
         {currentSection === 'results' && reportData && (
           <div className="mx-auto max-w-7xl space-y-6 p-6" data-pdf-root>
-            <div className="flex items-center justify-between">
-              <h1 className="text-2xl font-bold">📊 Report Results</h1>
-              <button
-                onClick={() => setCurrentSection('upload')}
-                data-pdf-exclude
-                className="text-sm text-gray-600 hover:text-gray-900"
-              >
-                ← New Report
-              </button>
-            </div>
+            {!showComparison && (
+              <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-bold">📊 Report Results</h1>
+                <button
+                  onClick={() => setCurrentSection('upload')}
+                  data-pdf-exclude
+                  className="text-sm text-gray-600 hover:text-gray-900"
+                >
+                  ← New Report
+                </button>
+              </div>
+            )}
 
-            {simplifiedMode && (
+            {simplifiedMode && !showComparison && (
               <div className="mt-2" data-pdf-exclude>
                 <SimplifiedDashboard
                   report={reportData}
@@ -1570,6 +1599,7 @@ export default function UnifiedHomepage() {
               </div>
             )}
 
+            {showComparison ? renderComparison() : (
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
               <div className="space-y-6">
                 {reportData.globalReadiness && (
@@ -1591,7 +1621,16 @@ export default function UnifiedHomepage() {
                 <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4" data-pdf-exclude>
                   <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
                   <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
-                  <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
+                  <div className="flex items-center gap-1">
+                    <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
+                    <button
+                      onClick={() => setShowExcelSettings(true)}
+                      className="rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                      title="Configure Excel Template"
+                    >
+                      ⚙️
+                    </button>
+                  </div>
                   <PowerPointExporter report={reportData} className="flex-1 sm:flex-none" />
                   <button
                     onClick={() => setShowScheduleModal(true)}
@@ -1600,6 +1639,8 @@ export default function UnifiedHomepage() {
                     📅 Schedule
                   </button>
                   <ScheduleReportModal isOpen={showScheduleModal} onClose={() => setShowScheduleModal(false)} />
+                  <ExcelSettingsModal isOpen={showExcelSettings} onClose={() => setShowExcelSettings(false)} />
+                  <IntegrationsModal isOpen={showIntegrations} onClose={() => setShowIntegrations(false)} />
                 </div>
 
                 {summary && (
@@ -1749,13 +1790,23 @@ export default function UnifiedHomepage() {
                 <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-gray-900">Report History</h3>
-                    <button
-                      onClick={fetchReportHistory}
-                      disabled={historyLoading}
-                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      Refresh
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {selectedCompareIds.length === 2 && (
+                        <button
+                          onClick={() => setShowComparison(true)}
+                          className="rounded bg-green-50 px-2 py-1 text-xs font-bold text-green-700 hover:bg-green-100"
+                        >
+                          Compare (2)
+                        </button>
+                      )}
+                      <button
+                        onClick={fetchReportHistory}
+                        disabled={historyLoading}
+                        className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Refresh
+                      </button>
+                    </div>
                   </div>
                   {historyError && (
                     <p className="mt-2 text-xs text-red-600">{historyError}</p>
@@ -1785,6 +1836,7 @@ export default function UnifiedHomepage() {
                           )
                           .slice(0, 2);
                         const isActive = selectedHistoryId === entry.id;
+                        const isSelected = selectedCompareIds.includes(entry.id);
                         return (
                           <li
                             key={entry.id}
@@ -1794,34 +1846,52 @@ export default function UnifiedHomepage() {
                                 : "border-gray-200 bg-gray-50 hover:border-indigo-200"
                             }`}
                           >
-                            <div className="flex items-center justify-between text-sm font-semibold text-gray-900">
-                              <span>{entry.clientSlug ?? "Snapshot"}</span>
-                              <span className="text-xs font-normal text-gray-500">
-                                {new Date(entry.createdAt).toLocaleString()}
-                              </span>
-                            </div>
-                            <div className="mt-1 text-xs text-gray-600">
-                              Period: {formatIsoDate(entry.periodStart)} → {formatIsoDate(entry.periodEnd)}
-                            </div>
-                            <div className="mt-1 text-xs text-gray-600">
-                              Confidence: {formatConfidence(entry.adjustedConfidence ?? entry.baseConfidence)}
-                            </div>
-                            {highlights.length > 0 && (
-                              <ul className="mt-2 space-y-1 text-xs text-gray-600">
-                                {highlights.map((highlight, index) => (
-                                  <li key={`${entry.id}-highlight-${index}`}>
-                                    {highlight.source.toUpperCase()} — {highlight.label} {highlight.value}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                            <div className="mt-3 flex items-center gap-2">
-                              <button
-                                onClick={() => handleLoadSnapshot(entry)}
-                                className="flex-1 rounded bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-                              >
-                                Load Snapshot
-                              </button>
+                            <div className="flex gap-2">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    if (selectedCompareIds.length < 2) {
+                                      setSelectedCompareIds(prev => [...prev, entry.id]);
+                                    }
+                                  } else {
+                                    setSelectedCompareIds(prev => prev.filter(id => id !== entry.id));
+                                  }
+                                }}
+                                className="mt-1 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                              />
+                              <div className="flex-1">
+                                <div className="flex items-center justify-between text-sm font-semibold text-gray-900">
+                                  <span>{entry.clientSlug ?? "Snapshot"}</span>
+                                  <span className="text-xs font-normal text-gray-500">
+                                    {new Date(entry.createdAt).toLocaleString()}
+                                  </span>
+                                </div>
+                                <div className="mt-1 text-xs text-gray-600">
+                                  Period: {formatIsoDate(entry.periodStart)} → {formatIsoDate(entry.periodEnd)}
+                                </div>
+                                <div className="mt-1 text-xs text-gray-600">
+                                  Confidence: {formatConfidence(entry.adjustedConfidence ?? entry.baseConfidence)}
+                                </div>
+                                {highlights.length > 0 && (
+                                  <ul className="mt-2 space-y-1 text-xs text-gray-600">
+                                    {highlights.map((highlight, index) => (
+                                      <li key={`${entry.id}-highlight-${index}`}>
+                                        {highlight.source.toUpperCase()} — {highlight.label} {highlight.value}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                                <div className="mt-3 flex items-center gap-2">
+                                  <button
+                                    onClick={() => handleLoadSnapshot(entry)}
+                                    className="flex-1 rounded bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                                  >
+                                    Load Snapshot
+                                  </button>
+                                </div>
+                              </div>
                             </div>
                           </li>
                         );
@@ -1867,6 +1937,7 @@ export default function UnifiedHomepage() {
                 </div>
               </aside>
             </div>
+            )}
           </div>
         )}
 

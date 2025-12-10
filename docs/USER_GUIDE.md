@@ -46,6 +46,40 @@ Your dashboard is designed to give you a quick overview of your business perform
 -   **Forecasts**: Trend projections for your key metrics to help you plan for the future.
 -   **Cross-Channel Comparison**: A comparison of your performance across different marketing channels.
 
+## Advanced Features
+
+### Report Exporting
+FunnelLift AI allows you to share your insights in multiple formats:
+- **PDF**: Professional, print-ready reports.
+- **PowerPoint (PPTX)**: Editable slides with charts and bullet points, ready for client presentations.
+- **Excel (XLSX)**: Raw data and formatted tables for deeper analysis.
+- **CSV**: Lightweight data export.
+
+### Customizing Excel Exports
+You can tailor the Excel export to match your brand or analysis needs:
+1. Click the **Settings (⚙️)** icon next to the Excel button.
+2. Choose a **Theme Color** for headers.
+3. Toggle sections on/off (e.g., hide Recommendations or Methodology).
+
+### Report Comparison
+Analyze performance over time by comparing two historical reports side-by-side:
+1. Go to the **Report History** sidebar.
+2. Select two reports using the checkboxes.
+3. Click the **Compare** button to view a delta table highlighting changes in KPIs.
+
+### Scheduled Reports
+Automate your reporting workflow by scheduling email deliveries:
+1. Click the **Schedule** button on the dashboard.
+2. Set the frequency (Weekly/Monthly) and day of the week.
+3. Enter recipient email addresses.
+4. FunnelLift will automatically generate and send the report PDF.
+
+### Batch Processing
+For agencies managing multiple clients via CSV:
+1. Navigate to the **Batch Upload** page.
+2. Drag and drop multiple CSV files at once.
+3. The system processes them in a queue and provides a **Download ZIP** button with all generated reports.
+
 ## Frequently Asked Questions (FAQ)
 
 -   **Is my data secure?**
