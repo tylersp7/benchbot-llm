@@ -7,6 +7,39 @@ export const PAGE = {
   marginY: 20,
 };
 
+// Helper to convert hex color to RGB array
+function hexToRgb(hex: string): [number, number, number] {
+  const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+  hex = hex.replace(shorthandRegex, function(m, r, g, b) {
+    return r + r + g + g + b + b;
+  });
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return result
+    ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
+    : [0, 0, 0]; // Default to black if invalid
+}
+
+// Helper to load an image from a URL and return it as a base64 data URL
+async function loadImageAsBase64(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      console.error(`Failed to load image from ${url}: ${response.statusText}`);
+      return null;
+    }
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  } catch (error) {
+    console.error(`Error loading image ${url}:`, error);
+    return null;
+  }
+}
+
 export const COLORS = {
   primary: [79, 70, 229] as [number, number, number],
   text: [31, 41, 55] as [number, number, number],
@@ -449,28 +482,53 @@ export function renderKpiTable(
   return y + 2;
 }
 
-export function drawHeaderBand(
+export async function drawHeaderBand(
   doc: jsPDF,
   report: { client_name: string; period_label?: string; period_dates?: { current: string; previous: string } },
-  brandColor: [number, number, number]
+  brandPrimaryColor?: string | null, // Accept hex string
+  logoUrl?: string | null // Accept logo URL
 ) {
-  doc.setFillColor(...brandColor);
-  doc.rect(0, 0, PAGE.width, 38, "F");
+  const actualBrandColor = brandPrimaryColor ? hexToRgb(brandPrimaryColor) : COLORS.primary;
+
+  doc.setFillColor(...actualBrandColor);
+  doc.rect(0, 0, PAGE.width, 38, "F"); // Header background band
+
+  let startX = PAGE.marginX;
+  const startY = 16;
+  let logoHeight = 0;
+
+  if (logoUrl) {
+    try {
+      const logoData = await loadImageAsBase64(logoUrl);
+      if (logoData) {
+        // Adjust logo size as needed
+        const imgWidth = 30; // Max width for logo
+        const imgHeight = 15; // Max height for logo
+        const imgX = PAGE.marginX;
+        const imgY = 10;
+        doc.addImage(logoData, 'PNG', imgX, imgY, imgWidth, imgHeight);
+        startX = imgX + imgWidth + 5; // Adjust text start X after logo
+        logoHeight = imgHeight;
+      }
+    } catch (error) {
+      console.error("Error drawing logo on PDF:", error);
+    }
+  }
 
   doc.setTextColor(255, 255, 255);
   setFont(doc, FONTS.h1, "bold");
-  doc.text("BenchBot Performance Report", PAGE.width / 2, 16, { align: "center" });
+  doc.text("BenchBot Performance Report", startX + (PAGE.width - startX - PAGE.marginX) / 2, startY, { align: "center" });
 
   setFont(doc, FONTS.body);
   const subtitle = `${report.client_name} • ${report.period_label ?? ""}`;
-  doc.text(subtitle, PAGE.width / 2, 26, { align: "center" });
+  doc.text(subtitle, startX + (PAGE.width - startX - PAGE.marginX) / 2, startY + 10, { align: "center" });
 
   if (report.period_dates?.current) {
     setFont(doc, FONTS.small);
     doc.text(
       `Current: ${report.period_dates.current} | Previous: ${report.period_dates.previous ?? "n/a"}`,
-      PAGE.width / 2,
-      32,
+      startX + (PAGE.width - startX - PAGE.marginX) / 2,
+      startY + 16,
       { align: "center" }
     );
   }

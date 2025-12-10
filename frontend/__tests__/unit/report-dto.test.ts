@@ -238,6 +238,26 @@ describe('adaptReportToV2', () => {
         minWindowDays: 14,
       });
     });
+
+    it('should map branding settings', () => {
+      const rawReport = {
+        client_name: 'Test Client',
+        period_label: 'Week 1',
+        period_dates: { current: '', previous: '' },
+        high_level: [],
+        branding: {
+          logo_url: 'https://example.com/logo.png',
+          brand_primary_color: '#FF0000',
+        },
+      };
+
+      const result = adaptReportToV2(rawReport);
+
+      expect(result.branding).toEqual({
+        logo_url: 'https://example.com/logo.png',
+        brand_primary_color: '#FF0000',
+      });
+    });
   });
 
   describe('Comprehensive reliability integration', () => {

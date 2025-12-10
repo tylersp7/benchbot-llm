@@ -34,6 +34,7 @@ BenchBot is an AI-powered business intelligence tool that transforms CSV marketi
 - **Job Ledger System**: Background job tracking for ingestion, forecast accuracy, and maintenance operations
 - **Audit Logging**: Enterprise-grade audit trail with structured JSON fallback for 100% reliability
 - **Policy Caching**: 5-minute TTL cache preventing N+1 queries (80-90% performance improvement)
+- **Custom Branding**: White-label reports with organization logos and color themes. [Learn more](docs/CUSTOM_BRANDING.md)
 
 ### Data Operations
 - **PostgreSQL Integration**: Production-ready database with connection pooling and retry logic
@@ -346,7 +347,13 @@ npm run test:e2e
 ## 🚀 Deployment
 The application is deployed on **Vercel**. Pushing to the `main` branch will automatically trigger a new deployment.
 
-## 📊 Latest Updates (October 21, 2025)
+## 📊 Latest Updates (December 10, 2025)
+
+### Session 17: Branding, Mobile & Persistence ✅
+- **Custom Branding**: Added organization-level branding (logo, primary color) for UI, PDF, and Excel reports
+- **Mobile Responsiveness**: Improved mobile layout for tables and header navigation
+- **Auth/Audit Persistence**: Hardened audit logging with robust database persistence and failover
+- **Database Migrations**: Added migrations for branding settings and audit logs
 
 ### Session 16: Observability & Error Monitoring Integration ✅
 - **Sentry Full-Stack Integration**: Client and server-side error tracking with session replay, performance monitoring, and source map support

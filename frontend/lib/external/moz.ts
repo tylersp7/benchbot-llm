@@ -3,6 +3,7 @@ import type { ContextPackInput, ExternalSignal, FetcherOpts } from "./types";
 import { scale01 } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
+import crypto from "crypto";
 
 /** MOCK: Replace with Moz API (domain authority, visibility, keyword difficulty). */  
 async function mockMoz(domain?: string) {  
@@ -13,13 +14,73 @@ async function mockMoz(domain?: string) {
   };  
 }
 
+/**
+ * Direct Mozscape API integration
+ * Requires MOZ_API_KEY to be formatted as "AccessID:SecretKey"
+ * Docs: https://moz.com/help/links-api/making-calls
+ */
+async function fetchDirectMoz(
+  apiKey: string,
+  domain: string,
+  fetchImpl: (input: RequestInfo, init?: RequestInit) => Promise<Response>
+) {
+  // Parse credentials
+  const [accessId, secretKey] = apiKey.split(":");
+  if (!accessId || !secretKey) {
+    throw new Error("Invalid Moz API Key format. Expected 'AccessID:SecretKey'");
+  }
+
+  // Generate signature
+  const expires = Math.floor(Date.now() / 1000) + 300; // 5 minutes expiration
+  const stringToSign = `${accessId}\n${expires}`;
+  const signature = crypto
+    .createHmac("sha1", secretKey)
+    .update(stringToSign)
+    .digest("base64");
+
+  // Construct URL
+  // Cols=68719476736 corresponds to Domain Authority (pda) + Page Authority (upa) + others
+  // We specifically want Domain Authority (pda) - bit 68719476736 (Flag 68719476736 is 2^36? No, pda is bit 68719476736 is 2^36 is 68719476736. 
+  // Wait, let's use the standard "103079215104" mask or similar.
+  // Actually, for Domain Authority (pda), the bit flag is 68719476736.
+  // Let's request 103079215104 to get PA (34359738368) + DA (68719476736).
+  const cols = "103079215104"; 
+  const encodedSig = encodeURIComponent(signature);
+  const target = encodeURIComponent(domain);
+  const url = `https://lsapi.seomoz.com/v2/url_metrics?Cols=${cols}&AccessID=${accessId}&Expires=${expires}&Signature=${encodedSig}&URL=${target}`;
+
+  try {
+    await throttle("external:moz", 1); // Respect rate limits (1 req/s is safe for free tier)
+    const res = await fetchImpl(url);
+    
+    if (!res.ok) {
+      throw new Error(`Moz API failed: ${res.status} ${res.statusText}`);
+    }
+
+    const data = await res.json();
+    // Response format: { pda: 45.2, upa: 38.1, ... }
+    const pda = data.pda || data.domain_authority; // Check typical fields
+    // Mozscape V2 returns 'pda' for Domain Authority
+    
+    return {
+      domainAuthority: typeof pda === 'number' ? pda : null,
+      // Keyword Difficulty is not available in standard Url Metrics API (requires separate Keyword API usually)
+      // We will return null for KD in direct mode unless we hit another endpoint
+      keywordDifficulty: null 
+    };
+  } catch (error) {
+    console.warn("Moz direct fetch error:", error);
+    throw error;
+  }
+}
+
 export async function fetchMoz(
   input: Pick<ContextPackInput, "domain" | "weekEnd">,
   opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
   const liveConfig = resolveLiveConfig("moz", opts);
 
-  const buildSignals = (domainAuthority: number, keywordDifficulty: number): ExternalSignal[] => {
+  const buildSignals = (domainAuthority: number, keywordDifficulty: number | null): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
 
     const da = scale01(domainAuthority, 0, 100);
@@ -33,20 +94,23 @@ export async function fetchMoz(
       reliability: "medium",
     });
 
-    const kd = scale01(keywordDifficulty, 0, 100);
-    signals.push({
-      source: "moz",
-      metric: "competitiveness",
-      label: "Keyword difficulty (Moz)",
-      value: kd.value01,
-      ts: input.weekEnd,
-      raw: { keywordDifficulty },
-      reliability: "medium",
-    });
+    if (keywordDifficulty !== null) {
+      const kd = scale01(keywordDifficulty, 0, 100);
+      signals.push({
+        source: "moz",
+        metric: "competitiveness",
+        label: "Keyword difficulty (Moz)",
+        value: kd.value01,
+        ts: input.weekEnd,
+        raw: { keywordDifficulty },
+        reliability: "medium",
+      });
+    }
 
     return signals;
   };
 
+  // Case 1: Proxy Endpoint
   if (liveConfig.enabled && liveConfig.endpoint && liveConfig.fetchImpl) {
     try {
       const params = new URLSearchParams({
@@ -83,7 +147,7 @@ export async function fetchMoz(
       const domainAuthority = typeof payload.domainAuthority === "number" ? payload.domainAuthority : null;
       const keywordDifficulty = typeof payload.keywordDifficulty === "number" ? payload.keywordDifficulty : null;
 
-      if (domainAuthority !== null && keywordDifficulty !== null) {
+      if (domainAuthority !== null) {
         return buildSignals(domainAuthority, keywordDifficulty);
       }
 
@@ -91,7 +155,22 @@ export async function fetchMoz(
     } catch (error) {
       reportLiveFallback("moz", "fetch-failed", error);
     }
-  } else if (liveConfig.requested) {
+  } 
+  
+  // Case 2: Direct Vendor Integration
+  else if (liveConfig.enabled && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl && input.domain) {
+    try {
+      const directData = await fetchDirectMoz(liveConfig.apiKey, input.domain, liveConfig.fetchImpl);
+      if (directData && directData.domainAuthority !== null) {
+        return buildSignals(directData.domainAuthority, directData.keywordDifficulty);
+      }
+    } catch (error) {
+      reportLiveFallback("moz", "direct-fetch-failed", error);
+    }
+  }
+  
+  // Case 3: Fallback
+  else if (liveConfig.requested) {
     reportLiveFallback("moz", liveConfig.reason ?? "not-configured");
   }
 

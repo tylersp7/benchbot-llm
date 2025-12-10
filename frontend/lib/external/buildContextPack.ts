@@ -11,6 +11,8 @@ import { fetchGTrends } from "./gtrends";
 import { fetchMoz } from "./moz";
 import { fetchAhrefs } from "./ahrefs";
 import { fetchSimilarweb } from "./similarweb";
+import { fetchWikipedia } from "./wikipedia"; // Import new Wikipedia fetcher
+import { fetchFred } from "./fred"; // Import new FRED fetcher
 import { computeCalendarFlags } from "./calendar";
 import { fetchWikipediaSignals } from "./cheap/wikipedia";
 import { fetchGdeltSignals } from "./cheap/gdelt";
@@ -496,14 +498,20 @@ export async function buildExternalContextPack(
     if (mode === "cheap") {
       if (cheapSources.includes("wikipedia")) {
         await processSimpleSource("wikipedia", () =>
-          fetchWikipediaSignals({
-            brandTerms: safeBrandTerms,
+          fetchWikipedia({
             categoryTerms: safeCategoryTerms,
             weekEnd,
           })
         );
       }
 
+      if (cheapSources.includes("fred")) {
+        await processSimpleSource("fred", () =>
+          fetchFred({
+            weekEnd,
+          })
+        );
+      }
       if (cheapSources.includes("gdelt")) {
         await processSimpleSource("gdelt", () =>
           fetchGdeltSignals({

@@ -413,9 +413,7 @@ export function canConfigure(role: Role): boolean {
  *
  * REASONING:
  * Track sensitive actions for security and compliance.
- * In MVP, logs to console. In production, write to DB.
- *
- * TODO: Implement database persistence
+ * Logs to database via logAudit, with console fallback for development.
  *
  * @param entry Audit log entry
  */

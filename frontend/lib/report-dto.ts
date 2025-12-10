@@ -160,6 +160,11 @@ export interface MetricEntry {
   suppressedReason?: string;         // Tooltip/callout copy
 }
 
+export interface BrandingSettings {
+  logo_url: string | null;
+  brand_primary_color: string | null;
+}
+
 export interface ExcelConfig {
   themeColor?: string;
   showLogo?: boolean;
@@ -243,6 +248,9 @@ export interface ClientReportV2 {
     minWindowDays: number;
   };
   accuracySummaries?: Record<string, ForecastAccuracySummary>;
+
+  // Custom Branding
+  branding?: BrandingSettings;
 
   // Spec #3: Zero-Lead Handling
   globalReadiness?: DataReadiness;   // Overall banner state
@@ -479,6 +487,7 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
     methodology: input.methodology ?? [],
     confidence,
     excelConfig: input.excelConfig,
+    branding: input.branding, // Populate branding settings
   };
 
   const reportId = input.report_id ?? getString("reportId");

@@ -910,14 +910,17 @@ function renderForecasting(
   return y;
 }
 
-export async function buildPdfBuffer(report: ClientReportV2): Promise<Buffer> {
+export async function buildPdfBuffer(
+  report: ClientReportV2,
+  brandingSettings?: { logo_url: string | null; brand_primary_color: string | null }
+): Promise<Buffer> {
   const doc = new jsPDF();
   registerNotoSans(doc);
   setFont(doc, FONTS.body);
   doc.setTextColor(...COLORS.text);
 
-  const brandColor = report.pdf_meta?.brandColor ?? DEFAULT_BRAND;
-  drawHeaderBand(doc, report, brandColor);
+  const brandColor = brandingSettings?.brand_primary_color ?? report.pdf_meta?.brandColor ?? DEFAULT_BRAND;
+  await drawHeaderBand(doc, report, brandColor, brandingSettings?.logo_url);
 
   let y = 48;
   // SPEC #3: Show global readiness banner first if data is not ready
@@ -966,8 +969,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     validateOrgScopedRequest(report, auth);
 
+    // Fetch branding settings for the organization
+    let brandingSettings: { logo_url: string | null; brand_primary_color: string | null } = {
+      logo_url: null,
+      brand_primary_color: null,
+    };
+    try {
+      const orgSettings = await withPgClient(async client => {
+        const result = await client.query(
+          `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
+          [auth.orgId]
+        );
+        return result.rows[0];
+      });
+      if (orgSettings) {
+        brandingSettings = {
+          logo_url: orgSettings.logo_url,
+          brand_primary_color: orgSettings.brand_primary_color,
+        };
+      }
+    } catch (dbError) {
+      console.error("Failed to fetch org branding settings for PDF:", dbError);
+      // Continue without custom branding if fetching fails
+    }
+
     const reportV2 = adaptReportToV2(report);
-    const buffer = await buildPdfBuffer(reportV2);
+    const buffer = await buildPdfBuffer(reportV2, brandingSettings);
     const filename = `${(reportV2.client_name ?? "BenchBot")
       .replace(/\s+/g, "_")
       .replace(/[^A-Za-z0-9_]/g, "")}_Report_${new Date()

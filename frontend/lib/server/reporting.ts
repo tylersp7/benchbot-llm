@@ -43,7 +43,7 @@ import { loadLatestOnboardingAnswers } from "@/lib/server/onboarding-config";
 import { getIndustryBaselines } from "@/lib/server/industry-baselines";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
 import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
-import { requireAccess, logAudit } from "@/lib/server/authz";
+import { requireAccess, logAudit } => "@/lib/server/authz";
 import { logForecastBatch } from "../../lib/server/forecast-instrumentation";
 
 // Disable body parsing for file uploads
@@ -313,6 +313,7 @@ interface ClientReport {
   salesFAQ?: SalesFAQ[];
   external?: ExternalContextPack;
   data_quality_flags?: DataQualityFlagSummary[];
+  branding?: BrandingSettings;
 }
 
 export interface GenerateReportResponse {
@@ -1998,6 +1999,96 @@ export async function runReportGeneration(
     kPrev,
     {},
     reliability.metrics,
+    readinessConfig
+  );
+
+  const globalReadiness = calculateGlobalReadiness(highLevelMetricsUnsuppressed, readinessConfig);
+
+  // Fetch branding settings for the organization
+  let brandingSettings: BrandingSettings | undefined = undefined;
+  try {
+    const orgSettings = await withPgClient(async client => {
+      const result = await client.query(
+        `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
+        [orgId]
+      );
+      return result.rows[0];
+    });
+    if (orgSettings) {
+      brandingSettings = {
+        logo_url: orgSettings.logo_url,
+        brand_primary_color: orgSettings.brand_primary_color,
+      };
+    }
+  } catch (dbError) {
+    logger.error("Failed to fetch org branding settings for report generation:", dbError);
+    // Continue without custom branding if fetching fails
+  }
+
+  const DEFAULT_EXCEL_CONFIG: ExcelConfig = {
+    themeColor: brandingSettings?.brand_primary_color?.replace("#", "") || undefined,
+    showLogo: brandingSettings?.logo_url ? true : false,
+    sections: {
+      meta: true,
+      kpis: true,
+      forecasts: true,
+      recommendations: true,
+      quality: true,
+    },
+  };
+
+  const highLevel = highLevelMetricsUnsuppressed.map(metric => {
+    // If global readiness is 'gathering' or 'limited', ensure individual metrics
+    // also reflect this if they are not specifically 'ready'.
+    if (globalReadiness !== "ready" && metric.readiness === "ready") {
+      return { ...metric, readiness: globalReadiness };
+    }
+    return metric;
+  });
+
+  const rawReport: ClientReport = {
+    report_id: reportId,
+    client_slug: clientSlug,
+    created_at: createdAt,
+    client_name: clientName,
+    period_label: "Last 7 Days vs Prior 7 Days",
+    period_dates: {
+      current: dataCur[0]?.Date || "",
+      previous: dataPrev[0]?.Date || "",
+    },
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    data_freshness: "Data updated real-time",
+    high_level: highLevel,
+    interpretation: formatInterpretation(aiInsights.executive_summary),
+    spend_change_analysis: spendChangeAnalysis,
+    data_warnings: anomalies,
+    metric_reliability: reliability.metrics,
+    global_warnings: reliability.globalWarnings,
+    reliability_config: DEFAULT_RELIABILITY_CONFIG,
+    analyst_notes: analystNotes,
+    forecasting_data: forecastData,
+    forecast_summary: forecastSummaryEntries,
+    confidence_summary: summarizeConfidence(highLevel),
+    global_readiness: globalReadiness,
+    zero_lead_guidance: buildZeroLeadGuidance(globalReadiness),
+    disclaimers: buildDisclaimers(globalReadiness, enableForecasting, accuracyResults.length > 0, external.events),
+    salesFAQ: SALES_FAQ,
+    external: external,
+    data_quality_flags: qualityFlags,
+    excelConfig: DEFAULT_EXCEL_CONFIG, // Use the new default Excel config
+    branding: brandingSettings, // Include branding settings
+  };
+
+  if (aiInsights.recommendations?.length) {
+    rawReport.recommendations = aiInsights.recommendations;
+  }
+
+  if (aiInsights.executive_summary) {
+    rawReport.ai = { executive_summary: aiInsights.executive_summary };
+  }
+
+  // Final validation before returning
+  const validatedReport = guardReportDTO(rawReport);
     readinessConfig
   );
 

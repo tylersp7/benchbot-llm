@@ -51,12 +51,19 @@ const SOURCE_ENV_MAP: Record<Source, SourceEnvConfig> = {
     rateLimitPerMinEnv: "SIMILARWEB_RATE_LIMIT_PER_MIN",
     rateLimitQpsEnv: "SIMILARWEB_QPS",
   },
+  wikipedia: {
+    // Wikipedia API usually doesn't require an API key, but might have rate limits
+    // We'll add endpointEnv just in case a proxy is used.
+    endpointEnv: "WIKIPEDIA_LIVE_ENDPOINT",
+    rateLimitPerMinEnv: "WIKIPEDIA_RATE_LIMIT_PER_MIN",
+    rateLimitQpsEnv: "WIKIPEDIA_QPS",
+  },
+  fred: {
+    apiKeyEnv: "FRED_API_KEY", // FRED requires an API key for direct access
+    endpointEnv: "FRED_LIVE_ENDPOINT",
+    rateLimitQpsEnv: "FRED_QPS",
+  },
   calendar: {},
-  wikipedia: {},
-  gdelt: {},
-  internal: {},
-  curated: {},
-};
 
 const toPositiveNumber = (value: unknown): number | undefined => {
   if (value === undefined || value === null) {

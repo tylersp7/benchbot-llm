@@ -163,7 +163,7 @@ function renderReliability(reliability?: MetricReliability): JSX.Element | null 
 export default function MetricTable({ metrics }: MetricTableProps) {
   return (
     <div
-      className="w-full"
+      className="w-full overflow-x-auto"
       role="region"
       aria-label="Key Performance Indicators Table"
     >

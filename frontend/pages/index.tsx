@@ -1,4 +1,3 @@
-import React from "react";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Toast } from "../components/Toast";
 import Head from "next/head";
@@ -25,7 +24,7 @@ const OnboardingCta = () => (
       </div>
       <Link
         href="/onboarding"
-        className="rounded bg-blue-600 px-3 py-2 text-white shadow hover:bg-blue-700"
+        className="rounded px-3 py-2 text-white shadow bg-primary-brand hover:bg-primary-brand-dark"
       >
         Start onboarding
       </Link>
@@ -561,6 +560,31 @@ export default function UnifiedHomepage() {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const { data: jobStatusData, done: jobPollingDone } = useJobPoll(activeJobId);
   const simplifiedMode = process.env.NEXT_PUBLIC_SMB_DASHBOARD === "1";
+
+  const [brandingSettings, setBrandingSettings] = useState<BrandingSettings>({
+    logo_url: null,
+    brand_primary_color: null,
+  });
+
+  // Fetch branding settings
+  useEffect(() => {
+    if (!organization?.id || !isLoaded) return;
+
+    const fetchBrandingSettings = async () => {
+      try {
+        const response = await fetch(`/api/org/${organization.id}/settings/branding`);
+        if (response.ok) {
+          const data = await response.json();
+          setBrandingSettings(data);
+        } else {
+          console.error("Failed to fetch branding settings:", response.statusText);
+        }
+      } catch (error) {
+        console.error("Error fetching branding settings:", error);
+      }
+    };
+    fetchBrandingSettings();
+  }, [organization?.id, isLoaded]);
   useEffect(() => {
     const fetchStatus = async () => {
       try {
@@ -1027,6 +1051,45 @@ export default function UnifiedHomepage() {
     return Number.isNaN(parsed.getTime()) ? iso : parsed.toLocaleDateString();
   };
 
+  const hexToRgb = (hex: string) => {
+    const bigint = parseInt(hex.slice(1), 16);
+    const r = (bigint >> 16) & 255;
+    const g = (bigint >> 8) & 255;
+    const b = bigint & 255;
+    return [r, g, b];
+  };
+
+  const rgbToHex = (r: number, g: number, b: number) => {
+    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  };
+
+  const darkenColor = (hexColor: string, percent: number) => {
+    const [r, g, b] = hexToRgb(hexColor);
+    const darkenedR = Math.max(0, r - (r * percent) / 100);
+    const darkenedG = Math.max(0, g - (g * percent) / 100);
+    const darkenedB = Math.max(0, b - (b * percent) / 100);
+    return rgbToHex(darkenedR, darkenedG, darkenedB);
+  };
+
+  const getGradientColors = (primaryColor: string | null) => {
+    if (primaryColor) {
+      // For custom brand color, use a gradient from the primary color to a slightly desaturated/lighter version
+      // Or a complementary color, depending on design preference.
+      // For simplicity, let's mix with white for the 'via' and a slightly darker version for 'to'.
+      return {
+        from: primaryColor,
+        via: `color-mix(in srgb, ${primaryColor}, white 50%)`,
+        to: `color-mix(in srgb, ${primaryColor}, black 20%)`,
+      };
+    }
+    // Default gradient colors
+    return {
+      from: '#EEF2FF', // indigo-50
+      via: '#FFFFFF', // white
+      to: '#F5F3FF', // purple-50
+    };
+  };
+
   const renderComparison = () => {
     if (!showComparison || selectedCompareIds.length !== 2) return null;
     const rA = reportHistory.find(r => r.id === selectedCompareIds[0])?.dto;
@@ -1069,14 +1132,31 @@ export default function UnifiedHomepage() {
           content="Stop spending hours on client reports. Upload your CSV, get professional AI-powered insights instantly."
         />
         <link rel="icon" href="/favicon.ico" />
+        {brandingSettings.brand_primary_color && (
+          <style>{`
+            :root {
+              --color-brand-primary: ${brandingSettings.brand_primary_color};
+              --color-brand-primary-dark: ${darkenColor(brandingSettings.brand_primary_color, 10)};
+            }
+          `}</style>
+        )}
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      <div
+        className="min-h-screen"
+        style={{
+          backgroundImage: `linear-gradient(to bottom right, ${getGradientColors(brandingSettings.brand_primary_color).from}, ${getGradientColors(brandingSettings.brand_primary_color).via}, ${getGradientColors(brandingSettings.brand_primary_color).to})`,
+        }}
+      >
         {/* Header */}
-        <header className="mx-auto max-w-7xl px-6 py-8">
+        <header className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
+              {brandingSettings.logo_url ? (
+                <img src={brandingSettings.logo_url} alt={`${organization?.name || "BenchBot"} Logo`} className="h-10 w-auto object-contain" />
+              ) : (
+                <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
+              )}
               <span className="text-2xl font-bold text-gray-900">BenchBot</span>
             </div>
             <nav className="flex items-center space-x-6">
@@ -1092,7 +1172,7 @@ export default function UnifiedHomepage() {
                       });
                     }, 100);
                   }}
-                  className="text-gray-600 hover:text-gray-900"
+                  className="text-primary-brand hover:text-primary-brand-dark"
                 >
                   View Sample Report
                 </button>
@@ -1106,7 +1186,10 @@ export default function UnifiedHomepage() {
                 </>
               ) : (
                 <SignInButton mode="modal">
-                  <button className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">
+                  <button
+                    className="rounded-lg px-5 py-2 text-white transition-all hover:scale-[1.02]"
+                    style={{ backgroundColor: brandingSettings.brand_primary_color || 'var(--color-brand-primary, #6366F1)' }}
+                  >
                     Sign In
                   </button>
                 </SignInButton>
@@ -1125,7 +1208,7 @@ export default function UnifiedHomepage() {
           <h1 className="mb-6 text-5xl font-bold text-gray-900">
             From CSV to Client Report
             <br />
-            <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[var(--color-brand-primary)] to-[color-mix(in srgb, var(--color-brand-primary), black 20%)] bg-clip-text text-transparent">
               in 60 Seconds
             </span>
           </h1>
@@ -1164,10 +1247,11 @@ export default function UnifiedHomepage() {
                 Sign in to start generating AI-powered client reports
               </p>
               <SignInButton mode="modal">
-                <button className="w-full rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 py-3 font-semibold text-white transition-all hover:scale-[1.02] hover:from-indigo-700 hover:to-purple-700">
-                  Sign In to Continue
-                </button>
-              </SignInButton>
+                                  <button
+                                    className="w-full rounded-lg py-3 font-semibold text-white transition-all hover:scale-[1.02] bg-primary-brand hover:bg-primary-brand-dark"
+                                  >
+                                    Sign In to Continue
+                                  </button>              </SignInButton>
             </div>
           </div>
           </section>
@@ -1189,7 +1273,7 @@ export default function UnifiedHomepage() {
                 </div>
                 <button
                   onClick={() => setShowIntegrations(true)}
-                  className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
+                  className="text-sm font-medium text-primary-brand hover:text-primary-brand-dark"
                 >
                   🔌 Data Sources
                 </button>
@@ -1506,7 +1590,7 @@ export default function UnifiedHomepage() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleUpload}
-                  className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-lg px-6 py-3 text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 bg-primary-brand hover:bg-primary-brand-dark"
                   disabled={loading || !file || !organization}
                 >
                   {loading ? (
@@ -1548,7 +1632,7 @@ export default function UnifiedHomepage() {
 
         {/* Results Section - Show when report generated */}
         {currentSection === 'results' && reportData && (
-          <div className="mx-auto max-w-7xl space-y-6 p-6" data-pdf-root>
+          <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6" data-pdf-root>
             {!showComparison && (
               <div className="flex items-center justify-between">
                 <h1 className="text-2xl font-bold">📊 Report Results</h1>
@@ -2159,16 +2243,16 @@ export default function UnifiedHomepage() {
             <p className="mb-4">
               Questions? Email us at{" "}
               <a
-                href="mailto:support@benchbotreporting.ai"
-                className="text-indigo-600 hover:text-indigo-500"
+                href="mailto:support@benchbot.ai"
+                className="text-primary-brand hover:text-primary-brand-dark"
               >
-                support@benchbotreporting.ai
+                support@benchbot.ai
               </a>
             </p>
             <p className="mb-4">
               <Link
                 href="/user-guide"
-                className="text-indigo-600 hover:text-indigo-500"
+                className="text-primary-brand hover:text-primary-brand-dark"
               >
                 User Guide
               </Link>
