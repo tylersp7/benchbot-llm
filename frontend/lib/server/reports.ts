@@ -1,3 +1,5 @@
+import { withPgClient } from "@/lib/server/db";
+
 interface SaveReportSnapshotArgs {
   orgId: string;
   userId?: string;
@@ -13,17 +15,41 @@ interface SaveReportSnapshotResult {
 }
 
 /**
- * Temporary snapshot persistence stub.
- *
- * NOTE: The production implementation should persist snapshots to the
- * database. Until that wiring exists in the TypeScript port we return a
- * synthetic identifier so downstream flows (and tests) can proceed.
+ * Persist report snapshot to reports table
+ * Replaces previous stub implementation with full database persistence
  */
 export async function saveReportSnapshot(
-  _args: SaveReportSnapshotArgs
+  args: SaveReportSnapshotArgs
 ): Promise<SaveReportSnapshotResult> {
-  return {
-    id: `snapshot_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    createdAt: new Date(),
-  };
+  return withPgClient(async (client) => {
+    const result = await client.query<{ id: string; created_at: Date }>(
+      `INSERT INTO reports (
+        org_id,
+        created_by,
+        client_slug,
+        period_start,
+        period_end,
+        dto,
+        created_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, NOW())
+      RETURNING id, created_at`,
+      [
+        args.orgId,
+        args.userId ?? null,
+        args.clientSlug,
+        args.periodStart,
+        args.periodEnd,
+        args.dto,
+      ]
+    );
+
+    if (!result.rows[0]) {
+      throw new Error("Failed to insert report snapshot");
+    }
+
+    return {
+      id: result.rows[0].id,
+      createdAt: result.rows[0].created_at,
+    };
+  });
 }
