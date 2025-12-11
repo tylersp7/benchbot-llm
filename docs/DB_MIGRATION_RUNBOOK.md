@@ -143,3 +143,16 @@ Document any rollback in the deployment log / Jira ticket.
   ```bash
   curl -H "X-Cron-Token: $CRON_SECRET" https://<deploy>/api/cron/external-advance
   ```
+
+---
+
+## 8. Supabase Local Smoke + Webhook Guardrails
+- **Local reset & apply**: `supabase db reset` (uses `supabase/config.toml` → `schema_paths = ["../postgres/migrations"]`, seeds disabled by default).
+- **CLI start**: `supabase start --debug` (ensure Docker running).
+- **Webhook hook-ups** (recommended):
+  - Add a GitHub Actions step to hit a Slack/webhook on migration failure (`verify.yml` or a dedicated migration job).
+  - Add a small “db reset smoke” job that runs `supabase db reset` inside a container with a clean volume to catch migration drift early.
+- **Fast lane tests before deploy**:
+  - `npm run test:unit -- --runTestsByPath __tests__/unit/ingest-orchestrator.test.ts __tests__/unit/api/alerts-dismiss.test.ts __tests__/unit/migrations-rls-casts.test.ts`
+  - `npm run test:integration -- --runTestsByPath __tests__/integration/ingest-workflow.integration.test.ts` (or your subset)
+  - Optional: `npm run quality:check` for lint/type-check on large changes.

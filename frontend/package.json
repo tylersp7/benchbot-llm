@@ -22,6 +22,7 @@
     "test:e2e": "jest __tests__/e2e --testTimeout=60000",
     "test:production": "jest __tests__/production --testTimeout=60000",
     "test:all": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "test:fast": "npm run test:unit -- --runTestsByPath __tests__/unit/ingest-orchestrator.test.ts __tests__/unit/api/alerts-dismiss.test.ts __tests__/unit/migrations-rls-casts.test.ts",
     "test:performance": "jest __tests__/performance --testTimeout=60000",
     "test:smoke": "jest __tests__/production/smoke --testTimeout=30000",
     "test:health": "jest __tests__/production/health --testTimeout=15000",
