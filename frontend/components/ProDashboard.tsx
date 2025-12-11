@@ -52,6 +52,7 @@ export const ProDashboard = () => {
   const [selectedWidgets, setSelectedWidgets] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isPersistingLayout, setIsPersistingLayout] = useState<boolean>(false);
+  const [hasUnsavedLayout, setHasUnsavedLayout] = useState<boolean>(false);
   const [resizingWidget, setResizingWidget] = useState<number | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
   const dragDataRef = useRef<{ widgetId: number; startX: number; startY: number } | null>(null);
@@ -130,11 +131,15 @@ export const ProDashboard = () => {
       
       if (!response.ok) {
         console.warn("Failed to save widget positions to server");
+        return false;
       }
       
       setWidgetPositions(positions);
+      setHasUnsavedLayout(false);
+      return true;
     } catch (err: any) {
       console.error("Error saving widget positions:", err);
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -150,7 +155,7 @@ export const ProDashboard = () => {
           return { id: wid, row: pos.row ?? Math.floor(idx / 3), col: pos.col ?? idx % 3, width: pos.width ?? 400, height: pos.height ?? 300 };
         }
       );
-      await fetch("/api/dashboard/config/save", {
+      const resp = await fetch("/api/dashboard/config/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -158,6 +163,9 @@ export const ProDashboard = () => {
           widgets: payloadWidgets,
         }),
       });
+      if (resp.ok) {
+        setHasUnsavedLayout(false);
+      }
     } catch (err) {
       console.error("Error persisting layout:", err);
     } finally {
@@ -196,10 +204,13 @@ export const ProDashboard = () => {
         const deltaY = e.clientY - startY;
         const nextRow = Math.max(0, Math.round(original.row + deltaY / GRID_STEP));
         const nextCol = Math.max(0, Math.round(original.col + deltaX / GRID_STEP));
-        setWidgetPositions((prev) => ({
-          ...prev,
-          [widgetId]: { ...original, row: nextRow, col: nextCol },
-        }));
+        setWidgetPositions((prev) => {
+          setHasUnsavedLayout(true);
+          return {
+            ...prev,
+            [widgetId]: { ...original, row: nextRow, col: nextCol },
+          };
+        });
       }
 
       // Resizing: adjust width/height
@@ -209,10 +220,13 @@ export const ProDashboard = () => {
         const deltaY = e.clientY - startY;
         const nextWidth = clamp(original.width + deltaX, MIN_SIZE, MAX_SIZE);
         const nextHeight = clamp(original.height + deltaY, MIN_SIZE, MAX_SIZE);
-        setWidgetPositions((prev) => ({
-          ...prev,
-          [widgetId]: { ...original, width: nextWidth, height: nextHeight },
-        }));
+        setWidgetPositions((prev) => {
+          setHasUnsavedLayout(true);
+          return {
+            ...prev,
+            [widgetId]: { ...original, width: nextWidth, height: nextHeight },
+          };
+        });
       }
     };
 
@@ -364,14 +378,14 @@ export const ProDashboard = () => {
             
             <button
               onClick={persistLayout}
-              disabled={!orgReady || isPersistingLayout}
+              disabled={!orgReady || isPersistingLayout || !hasUnsavedLayout}
               className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                isPersistingLayout
+                isPersistingLayout || !hasUnsavedLayout
                   ? "bg-gray-300 text-gray-700 cursor-not-allowed"
                   : "bg-indigo-600 text-white hover:bg-indigo-700"
               }`}
             >
-              {isPersistingLayout ? "Saving..." : "Save Layout"}
+              {isPersistingLayout ? "Saving..." : hasUnsavedLayout ? "Save Layout" : "Layout Saved"}
             </button>
 
             <button
@@ -413,10 +427,15 @@ export const ProDashboard = () => {
           <>
             {/* Edit Mode: Show resizable widget cards */}
             {editMode && (
-              <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-blue-900">
-                  💡 <span className="font-medium">Edit Mode Active:</span> Drag widgets to reposition, drag the bottom-right corner to resize. Click "Done Editing" when finished.
+                  💡 <span className="font-medium">Edit Mode Active:</span> Drag widgets to reposition, drag the bottom-right corner to resize.
                 </p>
+                {hasUnsavedLayout && (
+                  <span className="text-xs font-medium text-blue-900 bg-blue-100 px-3 py-1 rounded-full">
+                    Unsaved layout changes
+                  </span>
+                )}
               </div>
             )}
 
