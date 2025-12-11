@@ -105,28 +105,49 @@ ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS user_tier TEXT CHECK (user_ti
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS report_mode TEXT CHECK (report_mode IN ('simplified','advanced'));
 
 -- Unified metrics view over facts_daily for simplified querying
-CREATE OR REPLACE VIEW metrics_unified AS
-SELECT fd.org_id,
-       fd.day AS date,
-       'spend'::TEXT AS metric_name,
-       fd.spend::NUMERIC AS metric_value,
-       fd.source AS source,
-       fd.account_id,
-       fd.campaign_id,
-       fd.upload_id
-  FROM facts_daily fd
-UNION ALL
-SELECT fd.org_id, fd.day, 'impressions', fd.impressions::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
-  FROM facts_daily fd
-UNION ALL
-SELECT fd.org_id, fd.day, 'clicks', fd.clicks::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
-  FROM facts_daily fd
-UNION ALL
-SELECT fd.org_id, fd.day, 'leads', fd.leads::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
-  FROM facts_daily fd
-UNION ALL
-SELECT fd.org_id, fd.day, 'conversions', fd.conversions::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
-  FROM facts_daily fd
-UNION ALL
-SELECT fd.org_id, fd.day, 'revenue', COALESCE(fd.revenue, 0)::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
-  FROM facts_daily fd;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'facts_daily'
+  ) THEN
+    CREATE OR REPLACE VIEW metrics_unified AS
+    SELECT fd.org_id,
+           fd.day AS date,
+           'spend'::TEXT AS metric_name,
+           fd.spend::NUMERIC AS metric_value,
+           fd.source AS source,
+           fd.account_id,
+           fd.campaign_id,
+           fd.upload_id
+      FROM facts_daily fd
+    UNION ALL
+    SELECT fd.org_id, fd.day, 'impressions', fd.impressions::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
+      FROM facts_daily fd
+    UNION ALL
+    SELECT fd.org_id, fd.day, 'clicks', fd.clicks::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
+      FROM facts_daily fd
+    UNION ALL
+    SELECT fd.org_id, fd.day, 'leads', fd.leads::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
+      FROM facts_daily fd
+    UNION ALL
+    SELECT fd.org_id, fd.day, 'conversions', fd.conversions::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
+      FROM facts_daily fd
+    UNION ALL
+    SELECT fd.org_id, fd.day, 'revenue', COALESCE(fd.revenue, 0)::NUMERIC, fd.source, fd.account_id, fd.campaign_id, fd.upload_id
+      FROM facts_daily fd;
+  ELSE
+    -- facts_daily was removed by later migrations; provide an empty-compatible view
+    CREATE OR REPLACE VIEW metrics_unified AS
+    SELECT NULL::text AS org_id,
+           NULL::date AS date,
+           NULL::text AS metric_name,
+           NULL::numeric AS metric_value,
+           NULL::text AS source,
+           NULL::bigint AS account_id,
+           NULL::bigint AS campaign_id,
+           NULL::uuid AS upload_id
+    WHERE FALSE;
+  END IF;
+END
+$$;
