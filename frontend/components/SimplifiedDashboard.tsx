@@ -7,8 +7,6 @@ import { ForecastBlock } from './simplified/ForecastBlock';
 import { Recommendations } from './simplified/Recommendations';
 import { TrendArrow } from './simplified/TrendArrow';
 import { SimpleNarrative } from './simplified/SimpleNarrative';
-import { PlatformComparisonGrid } from './simplified/PlatformComparisonCard';
-import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from './simplified/WidgetGallery';
 import { GlossaryTooltip } from './simplified/GlossaryTooltip';
 import { ProgressiveDisclosure } from './ProgressiveDisclosure';
 import { AskAnalyst } from '@/components/ai/AskAnalyst';
@@ -23,12 +21,11 @@ export const SimplifiedDashboard = () => {
   const [simplifiedData, setSimplifiedData] = useState<SimplifiedDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [addedWidgets, setAddedWidgets] = useState<string[]>([
+  const [addedWidgets] = useState<string[]>([
     'ad_performance_overview',
     'simplified_forecast',
     'simplified_recommendations',
   ]);
-  const [showWidgetGallery, setShowWidgetGallery] = useState(false);
 
   const fetchDashboardData = useCallback(async () => {
     setIsLoading(true);
@@ -62,13 +59,23 @@ export const SimplifiedDashboard = () => {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
-  const handleAddWidget = (widgetId: string) => {
-    if (addedWidgets.includes(widgetId)) {
-      setAddedWidgets(addedWidgets.filter(w => w !== widgetId));
-    } else if (addedWidgets.length < 6) {
-      setAddedWidgets([...addedWidgets, widgetId]);
-    }
-  };
+  const glossary = {
+    traffic: {
+      term: "Traffic",
+      simpleDefinition: "How many people are visiting or seeing your ads/content.",
+      technicalDefinition: "Total reach/impressions depending on channel; here derived from impressions and clicks.",
+    },
+    roi: {
+      term: "ROI",
+      simpleDefinition: "Return on what you spend.",
+      technicalDefinition: "Forecasted return relative to spend over the period.",
+    },
+    costEfficiency: {
+      term: "Cost efficiency",
+      simpleDefinition: "How efficiently your budget is turning into results.",
+      technicalDefinition: "Blended view of spend per outcome across channels.",
+    },
+  } as const;
 
   // Loading state with skeleton
   if (isLoading) {
@@ -143,24 +150,80 @@ export const SimplifiedDashboard = () => {
 
 
 
-        {/* Header with Add Widgets Button */}
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <button
-            onClick={() => setShowWidgetGallery(!showWidgetGallery)}
-            className="self-start px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
-          >
-            + Add More Insights ({addedWidgets.length}/6)
-          </button>
-        </div>
-
         <div className="space-y-6">
 
           {/* Performance Summary - Hero Section */}
 
           {addedWidgets.includes('ad_performance_overview') && simplifiedData.performanceSummary && (
+            <div className="bg-white rounded-lg shadow p-6 space-y-4">
+              <div className="flex flex-col gap-2">
+                <h2 className="text-lg font-semibold text-gray-900">Performance at a glance</h2>
+                <SimpleNarrative
+                  icon="🧭"
+                  tone="neutral"
+                  text={simplifiedData.performanceSummary.focusToday}
+                  detail="Plain-language guidance based on your last 30 days."
+                  variant="card"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                      Traffic
+                      <GlossaryTooltip term="Traffic" definition={glossary.traffic} />
+                    </div>
+                    <TrendArrow
+                      value={parseFloat(simplifiedData.performanceSummary.traffic.change)}
+                      direction={
+                        simplifiedData.performanceSummary.traffic.changeType === 'increase'
+                          ? 'up'
+                          : simplifiedData.performanceSummary.traffic.changeType === 'decrease'
+                            ? 'down'
+                            : 'neutral'
+                      }
+                    />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900 mt-2">
+                    {simplifiedData.performanceSummary.traffic.value}
+                  </p>
+                  <p className="text-xs text-gray-600 mt-1">
+                    Change: {simplifiedData.performanceSummary.traffic.change}
+                  </p>
+                </div>
 
-            <PerformanceSummary data={simplifiedData.performanceSummary} />
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                      ROI forecast
+                      <GlossaryTooltip term="ROI" definition={glossary.roi} />
+                    </div>
+                    <TrendArrow direction="neutral" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900 mt-2">
+                    {simplifiedData.performanceSummary.roiForecast.value}
+                  </p>
+                  <p className="text-xs text-gray-600 mt-1">
+                    Period: {simplifiedData.performanceSummary.roiForecast.period}
+                  </p>
+                </div>
 
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                      Cost efficiency
+                      <GlossaryTooltip term="Cost efficiency" definition={glossary.costEfficiency} />
+                    </div>
+                  </div>
+                  <p className="text-lg font-semibold text-gray-900 mt-2">
+                    {simplifiedData.performanceSummary.costEfficiency.status}
+                  </p>
+                  <p className="text-sm text-gray-600 mt-1">
+                    {simplifiedData.performanceSummary.costEfficiency.details}
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
 
 
@@ -168,28 +231,33 @@ export const SimplifiedDashboard = () => {
           {/* Forecast Block */}
 
           {addedWidgets.includes('simplified_forecast') && simplifiedData.forecastBlock && (
-
-            <ForecastBlock data={simplifiedData.forecastBlock} colorCoded={true} />
-
+            <div className="bg-white rounded-lg shadow p-6 space-y-4">
+              <h2 className="text-lg font-semibold text-gray-900">Forecast</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[["7-day outlook", simplifiedData.forecastBlock.sevenDay], ["30-day outlook", simplifiedData.forecastBlock.thirtyDay]].map(
+                  ([label, block], idx) => (
+                    <div key={idx} className="border border-gray-200 rounded-lg p-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-gray-700">{label}</p>
+                        <TrendArrow
+                          direction={block.trend}
+                          label={block.metric}
+                          percentage={undefined}
+                          inline
+                        />
+                      </div>
+                      <p className="text-2xl font-bold text-gray-900">{block.projection}</p>
+                      <p className="text-sm text-gray-600">{simplifiedData.forecastBlock.explanation}</p>
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
           )}
 
 
 
           {/* Platform Comparison */}
-
-          {addedWidgets.includes('platform_comparison') && simplifiedData.platforms && (
-
-            <PlatformComparisonGrid
-
-              platforms={simplifiedData.platforms}
-
-              compact={false}
-
-            />
-
-          )}
-
-
 
           {/* Recommendations */}
 
