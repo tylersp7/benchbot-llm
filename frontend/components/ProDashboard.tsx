@@ -525,6 +525,21 @@ export const ProDashboard = () => {
                           <h3 className="text-lg font-semibold text-gray-900 mb-4">Platform Comparison</h3>
                           <p className="text-sm text-gray-600">Platform performance metrics</p>
                         </div>
+                      ) : widgetDef.widget_type === "performance_overview" ? (
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900 mb-2">Performance Overview</h3>
+                          <p className="text-sm text-gray-600">High-level pulse on spend, CTR, CPL.</p>
+                        </div>
+                      ) : widgetDef.widget_type === "forecast_glance" ? (
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900 mb-2">Forecast Glance</h3>
+                          <p className="text-sm text-gray-600">7d/30d outlook and trend direction.</p>
+                        </div>
+                      ) : widgetDef.widget_type === "recommendations_card" ? (
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900 mb-2">Recommendations</h3>
+                          <p className="text-sm text-gray-600">Priority actions based on latest performance.</p>
+                        </div>
                       ) : (
                         <div>
                           <h3 className="font-semibold text-gray-800">
