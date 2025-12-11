@@ -47,12 +47,21 @@ export const ProDashboard = () => {
   const [selectedWidgets, setSelectedWidgets] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [resizingWidget, setResizingWidget] = useState<number | null>(null);
+  const [orgId, setOrgId] = useState<string | null>(null);
   const dragDataRef = useRef<{ widgetId: number; startX: number; startY: number } | null>(null);
+  const orgReady = Boolean(orgId);
 
   const fetchDashboardConfig = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
+      // org context
+      const orgRes = await fetch("/api/org/profile");
+      if (orgRes.ok) {
+        const orgData = await orgRes.json();
+        setOrgId(orgData.orgId || null);
+      }
+
       const response = await fetch("/api/dashboard/config");
       if (!response.ok) {
         throw new Error("Failed to fetch dashboard configuration");
@@ -65,6 +74,9 @@ export const ProDashboard = () => {
       if (widgetsRes.ok) {
         const widgetList = await widgetsRes.json();
         setWidgets(widgetList);
+        if (widgetList.length && selectedWidgets.length === 0) {
+          setSelectedWidgets(widgetList.map((w: DashboardWidget) => Number(w.id)).filter((id) => !Number.isNaN(id)));
+        }
       }
 
       // Fetch widget positions from server
@@ -91,7 +103,7 @@ export const ProDashboard = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [selectedWidgets.length]);
 
   const saveWidgetPositions = useCallback(async (positions: Record<number, WidgetPosition>) => {
     setIsSaving(true);
@@ -152,6 +164,10 @@ export const ProDashboard = () => {
     const numId = parseInt(widgetId);
     if (!selectedWidgets.includes(numId)) {
       setSelectedWidgets([...selectedWidgets, numId]);
+      setWidgetPositions((prev) => ({
+        ...prev,
+        [numId]: prev[numId] || { widgetId: numId, row: 0, col: 0, width: 400, height: 300 },
+      }));
     }
   }, [selectedWidgets]);
 
@@ -235,6 +251,11 @@ export const ProDashboard = () => {
   }
 
   // Render widgets based on dashboardConfig
+  const activeWidgets =
+    selectedWidgets.length > 0
+      ? widgets.filter((w) => selectedWidgets.includes(Number(w.id)))
+      : widgets;
+
   return (
     <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
@@ -263,6 +284,7 @@ export const ProDashboard = () => {
             <button
               onClick={() => setShowGallery(true)}
               className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition-colors"
+              disabled={!orgId}
             >
               + Add Widget
             </button>
@@ -286,15 +308,21 @@ export const ProDashboard = () => {
         {/* Main Content */}
         {isEditorOpen ? (
           <div className="mb-8 bg-white p-6 rounded-lg shadow">
-            <WidgetEditor
-              orgId={orgId}
-              onWidgetSaved={() => {
-                setIsEditorOpen(false);
-                setEditingWidget(null);
-                fetchDashboardConfig();
-              }}
-              onCancel={() => setIsEditorOpen(false)}
-            />
+            {orgReady ? (
+              <WidgetEditor
+                orgId={orgId as string}
+                onWidgetSaved={() => {
+                  setIsEditorOpen(false);
+                  setEditingWidget(null);
+                  fetchDashboardConfig();
+                }}
+                onCancel={() => setIsEditorOpen(false)}
+              />
+            ) : (
+              <p className="text-sm text-gray-700">
+                Select an organization to create or edit widgets.
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -309,8 +337,14 @@ export const ProDashboard = () => {
 
             {/* Widget Grid */}
             <div className={`grid gap-6 ${editMode ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
-              {dashboardConfig?.widgets.map((widgetDef) => {
-                const pos = widgetPositions[widgetDef.id as any] || {
+              {activeWidgets.length === 0 && (
+                <div className="col-span-full bg-white border border-dashed border-gray-300 rounded-lg p-6 text-center text-gray-600">
+                  No widgets yet. Click “Add Widget” to start customizing.
+                </div>
+              )}
+              {activeWidgets.map((widgetDef) => {
+                const widgetId = Number(widgetDef.id);
+                const pos = widgetPositions[widgetId] || {
                   row: 0,
                   col: 0,
                   width: editMode ? 400 : 100,
@@ -319,7 +353,7 @@ export const ProDashboard = () => {
 
                 return (
                   <div
-                    key={widgetDef.id}
+                    key={widgetId}
                     className={`relative bg-white rounded-lg shadow transition-shadow ${
                       editMode ? "border-2 border-dashed border-blue-300 hover:shadow-lg" : ""
                     }`}
@@ -332,13 +366,13 @@ export const ProDashboard = () => {
                           }
                         : {}
                     }
-                    onMouseDown={(e) => handleWidgetDragStart(widgetDef.id as any, e)}
+                    onMouseDown={(e) => handleWidgetDragStart(widgetId, e)}
                     onMouseUp={handleWidgetDragEnd}
                   >
                     {/* Close Button in Edit Mode */}
                     {editMode && (
                       <button
-                        onClick={() => handleRemoveWidget(widgetDef.id as any)}
+                        onClick={() => handleRemoveWidget(widgetId)}
                         className="absolute top-2 right-2 z-10 w-8 h-8 bg-red-500 text-white rounded-full hover:bg-red-600 flex items-center justify-center"
                       >
                         ×
@@ -347,9 +381,9 @@ export const ProDashboard = () => {
 
                     {/* Widget Content */}
                     <div className="p-4 sm:p-6 h-full overflow-auto">
-                      {widgetDef.id === "geo_map" ? (
+                      {widgetDef.widget_type === "geo_map" ? (
                         <EnhancedGeoMap mode="pro" />
-                      ) : widgetDef.id === "platform_comparison" ? (
+                      ) : widgetDef.widget_type === "platform_comparison" ? (
                         <div>
                           <h3 className="text-lg font-semibold text-gray-900 mb-4">Platform Comparison</h3>
                           <p className="text-sm text-gray-600">Platform performance metrics</p>
@@ -357,9 +391,11 @@ export const ProDashboard = () => {
                       ) : (
                         <div>
                           <h3 className="font-semibold text-gray-800">
-                            {widgetDef.id.replace(/_/g, " ").toUpperCase()}
+                            {(widgetDef.widget_name || `Widget ${widgetId}`).toString()}
                           </h3>
-                          <p className="text-sm text-gray-600 mt-2">Widget content for {widgetDef.id}</p>
+                          <p className="text-sm text-gray-600 mt-2">
+                            Widget type: {widgetDef.widget_type}
+                          </p>
                         </div>
                       )}
                     </div>
@@ -368,7 +404,7 @@ export const ProDashboard = () => {
                     {editMode && (
                       <div
                         className="absolute bottom-0 right-0 w-4 h-4 bg-blue-600 cursor-se-resize rounded-tl"
-                        onMouseDown={() => setResizingWidget(widgetDef.id as any)}
+                        onMouseDown={() => setResizingWidget(widgetId)}
                       />
                     )}
                   </div>
@@ -409,13 +445,17 @@ export const ProDashboard = () => {
               {/* Widget Library */}
               <div className="bg-white p-6 rounded-lg shadow">
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">📚 Widget Library</h2>
-                <WidgetLibrary
-                  orgId={orgId}
-                  onEditWidget={(widget) => {
-                    setEditingWidget(widget);
-                    setIsEditorOpen(true);
-                  }}
-                />
+                {orgReady ? (
+                  <WidgetLibrary
+                    orgId={orgId as string}
+                    onEditWidget={(widget) => {
+                      setEditingWidget(widget);
+                      setIsEditorOpen(true);
+                    }}
+                  />
+                ) : (
+                  <p className="text-gray-600 text-sm">Org context missing; cannot load widgets.</p>
+                )}
               </div>
 
               {/* Custom Widget Builder */}
