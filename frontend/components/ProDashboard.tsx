@@ -14,7 +14,7 @@ import type { DashboardConfig } from '../pages/api/dashboard/auto-generate'; // 
 import { PlatformComparisonGrid } from '@/components/simplified/PlatformComparisonCard';
 import { EnhancedGeoMap } from '@/components/EnhancedGeoMap';
 import { ProgressiveDisclosure } from '@/components/ProgressiveDisclosure';
-import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from '@/components/simplified/WidgetGallery';
+import { WidgetGallery } from '@/components/simplified/WidgetGallery';
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const GRID_STEP = 220;
@@ -38,6 +38,13 @@ interface WidgetPosition {
   width: number;
   height: number;
 }
+
+const PRO_WIDGETS = [
+  { id: "performance_overview", title: "Performance Overview", description: "Blended performance summary", variant: "inline" },
+  { id: "geo_map", title: "Geo Map", description: "Geographic performance heatmap", variant: "inline" },
+  { id: "platform_comparison", title: "Platform Comparison", description: "Compare channels side by side", variant: "inline" },
+  { id: "custom_widget", title: "Custom Widget", description: "Start from a blank widget configuration", variant: "inline" },
+] as const;
 
 export const ProDashboard = () => {
   const [dashboardConfig, setDashboardConfig] = useState<DashboardConfig | null>(null);
@@ -531,7 +538,7 @@ export const ProDashboard = () => {
                   </div>
                   <div className="p-4">
                     <WidgetGallery
-                      availableWidgets={DEFAULT_ESSENTIALS_WIDGETS}
+                      availableWidgets={PRO_WIDGETS as any}
                       addedWidgets={selectedWidgets}
                       onAddWidget={(widgetId) => {
                         handleAddWidget(widgetId);
