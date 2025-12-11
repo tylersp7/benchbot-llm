@@ -40,10 +40,12 @@ interface WidgetPosition {
 }
 
 const PRO_WIDGETS = [
-  { id: "performance_overview", title: "Performance Overview", description: "Blended performance summary", variant: "inline" },
-  { id: "geo_map", title: "Geo Map", description: "Geographic performance heatmap", variant: "inline" },
-  { id: "platform_comparison", title: "Platform Comparison", description: "Compare channels side by side", variant: "inline" },
-  { id: "custom_widget", title: "Custom Widget", description: "Start from a blank widget configuration", variant: "inline" },
+  { id: "performance_overview", title: "Performance Overview", description: "Blended performance summary", variant: "inline", icon: "📊" },
+  { id: "geo_map", title: "Geo Map", description: "Geographic performance heatmap", variant: "inline", icon: "🗺️" },
+  { id: "platform_comparison", title: "Platform Comparison", description: "Compare channels side by side", variant: "inline", icon: "⚖️" },
+  { id: "custom_widget", title: "Custom Widget", description: "Start from a blank widget configuration", variant: "inline", icon: "🛠️" },
+  { id: "forecast_glance", title: "Forecast Glance", description: "7d/30d quick outlook", variant: "inline", icon: "🔮" },
+  { id: "recommendations_card", title: "Recommendations", description: "Priority actions to improve performance", variant: "inline", icon: "✅" },
 ] as const;
 
 export const ProDashboard = () => {
@@ -62,7 +64,6 @@ export const ProDashboard = () => {
   const [hasUnsavedLayout, setHasUnsavedLayout] = useState<boolean>(false);
   const [resizingWidget, setResizingWidget] = useState<number | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
-  const dragDataRef = useRef<{ widgetId: number; startX: number; startY: number } | null>(null);
   const dragPositionRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
   const resizeDataRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
   const orgReady = Boolean(orgId);
@@ -452,6 +453,18 @@ export const ProDashboard = () => {
                 <div className="col-span-full bg-white border border-dashed border-gray-300 rounded-lg p-6 text-center text-gray-600">
                   No widgets yet. Click “Add Widget” to start customizing.
                 </div>
+              )}
+              {editMode && dragPositionRef.current && (
+                <div
+                  className="absolute pointer-events-none border-2 border-indigo-300 bg-indigo-50/60 rounded-lg"
+                  style={{
+                    inset: "unset",
+                    position: "absolute",
+                    transform: `translate(${dragPositionRef.current.original.col * GRID_STEP}px, ${dragPositionRef.current.original.row * GRID_STEP}px)`,
+                    width: `${(widgetPositions[dragPositionRef.current.widgetId]?.width ?? 400)}px`,
+                    height: `${(widgetPositions[dragPositionRef.current.widgetId]?.height ?? 300)}px`,
+                  }}
+                />
               )}
               {activeWidgets.map((widgetDef) => {
                 const widgetId = Number(widgetDef.id);
