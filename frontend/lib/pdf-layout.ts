@@ -9,6 +9,7 @@ export const PAGE = {
 
 // Helper to convert hex color to RGB array
 function hexToRgb(hex: string): [number, number, number] {
+  if (!hex || typeof hex !== 'string') return [0, 0, 0];
   const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
   hex = hex.replace(shorthandRegex, function(m, r, g, b) {
     return r + r + g + g + b + b;

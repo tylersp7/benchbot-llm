@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Toast } from "../components/Toast";
 import Head from "next/head";
 import { useDropzone, FileRejection } from "react-dropzone";
@@ -45,7 +45,6 @@ import ConfidenceInsights from "../components/ConfidenceInsights";
 import QualityFlags from "../components/QualityFlags";
 import JobActivity, { JobEntry } from "../components/JobActivity";
 import { useJobPoll } from "../hooks/useJobPoll";
-import { GeoMapWidget } from "../components/GeoMapWidget";
 import { DataSourceSyncButton } from "../components/DataSourceSyncButton";
 import { SimplifiedDashboard } from "../components/SimplifiedDashboard";
 
@@ -522,7 +521,6 @@ export default function UnifiedHomepage() {
     null
   );
   const [dirty, setDirty] = useState(false);
-  const [mapResolution, setMapResolution] = useState<"state" | "county" | "zip">("state");
   const [syncMessage, setSyncMessage] = useState<{ text: string; kind: "success" | "error" } | null>(
     null
   );
@@ -1279,7 +1277,7 @@ export default function UnifiedHomepage() {
                 </button>
               </div>
 
-              <input
+              <div className="flex items-center gap-4">
                 <label className="text-sm text-gray-700">Top channels:</label>
                 <input
                   type="number"

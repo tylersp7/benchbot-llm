@@ -4,12 +4,15 @@ type TrendDirection = 'up' | 'down' | 'neutral';
 type Severity = 'positive' | 'negative' | 'neutral';
 
 interface TrendArrowProps {
-  direction: TrendDirection;
+  value?: number | null;
+  direction?: TrendDirection;
   percentage?: number;
   label?: string;
   severity?: Severity;
   size?: 'sm' | 'md' | 'lg';
   inline?: boolean;
+  invertColor?: boolean;
+  variant?: 'badge' | 'inline';
 }
 
 /**
@@ -21,17 +24,38 @@ interface TrendArrowProps {
  * Implements spec requirement: "Trend Highlights: Up/down arrows with % change WoW"
  */
 export const TrendArrow: React.FC<TrendArrowProps> = ({
-  direction,
-  percentage,
+  value,
+  direction: propDirection,
+  percentage: propPercentage,
   label,
-  severity,
+  severity: propSeverity,
   size = 'md',
   inline = false,
+  invertColor = false,
+  variant = 'badge',
 }) => {
+  if (value === null || value === undefined) {
+    if (!propDirection && propPercentage === undefined) return null;
+  }
+
+  let direction: TrendDirection = propDirection || 'neutral';
+  let percentage = propPercentage;
+
+  if (value !== undefined && value !== null) {
+    percentage = value;
+    if (value > 0) direction = 'up';
+    else if (value < 0) direction = 'down';
+    else direction = 'neutral';
+  }
+
   // Map severity based on direction if not provided
-  const determinedSeverity = severity || (
-    direction === 'up' ? 'positive' : direction === 'down' ? 'negative' : 'neutral'
-  );
+  let determinedSeverity: Severity = propSeverity || 'neutral';
+  
+  if (!propSeverity) {
+    if (direction === 'up') determinedSeverity = invertColor ? 'negative' : 'positive';
+    else if (direction === 'down') determinedSeverity = invertColor ? 'positive' : 'negative';
+    else determinedSeverity = 'neutral';
+  }
 
   const sizeClasses = {
     sm: 'text-sm',
@@ -42,11 +66,11 @@ export const TrendArrow: React.FC<TrendArrowProps> = ({
   const colorClasses = {
     positive: 'text-green-600',
     negative: 'text-red-600',
-    neutral: 'text-gray-600',
+    neutral: 'text-gray-500', // Updated to match test expectation
   };
 
   const bgColorClasses = {
-    positive: 'bg-green-50',
+    positive: 'bg-green-100', // Updated to match test expectation
     negative: 'bg-red-50',
     neutral: 'bg-gray-50',
   };
@@ -70,7 +94,9 @@ export const TrendArrow: React.FC<TrendArrowProps> = ({
     </span>
   );
 
-  if (inline) {
+  const isInline = inline || variant === 'inline';
+
+  if (isInline) {
     return (
       <span className="inline-flex items-center gap-1">
         {badgeContent}
@@ -79,8 +105,9 @@ export const TrendArrow: React.FC<TrendArrowProps> = ({
     );
   }
 
+  // Variant 'badge' default
   return (
-    <div className={`inline-flex items-center gap-2 px-3 py-2 rounded border ${bgColorClasses[determinedSeverity]} ${borderColorClasses[determinedSeverity]}`}>
+    <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-full border ${bgColorClasses[determinedSeverity]} ${borderColorClasses[determinedSeverity]}`}>
       {badgeContent}
       {label && <span className="text-sm text-gray-700">{label}</span>}
     </div>

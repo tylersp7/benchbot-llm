@@ -6,7 +6,7 @@ ALTER TABLE orgs ADD COLUMN IF NOT EXISTS subscription_tier TEXT DEFAULT 'essent
 
 -- Create email_send_log table
 CREATE TABLE IF NOT EXISTS email_send_log (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   email_type TEXT NOT NULL,
   recipient TEXT NOT NULL,

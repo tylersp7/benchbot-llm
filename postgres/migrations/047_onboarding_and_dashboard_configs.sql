@@ -39,21 +39,39 @@ CREATE INDEX IF NOT EXISTS idx_dashboard_configs_org ON dashboard_configs(org_id
 ALTER TABLE user_onboarding_answers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dashboard_configs ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY onboarding_answers_select ON user_onboarding_answers
-  FOR SELECT USING (org_id = current_setting('app.current_org_id', true));
-CREATE POLICY onboarding_answers_upsert ON user_onboarding_answers
-  FOR INSERT WITH CHECK (org_id = current_setting('app.current_org_id', true));
-CREATE POLICY onboarding_answers_update ON user_onboarding_answers
-  FOR UPDATE USING (org_id = current_setting('app.current_org_id', true))
-  WITH CHECK (org_id = current_setting('app.current_org_id', true));
+DO $DO_BLOCK_POLICY_ONBOARDING$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'onboarding_answers_select' AND tablename = 'user_onboarding_answers') THEN
+    CREATE POLICY onboarding_answers_select ON user_onboarding_answers
+      FOR SELECT USING (org_id = current_setting('app.current_org_id', true));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'onboarding_answers_upsert' AND tablename = 'user_onboarding_answers') THEN
+    CREATE POLICY onboarding_answers_upsert ON user_onboarding_answers
+      FOR INSERT WITH CHECK (org_id = current_setting('app.current_org_id', true));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'onboarding_answers_update' AND tablename = 'user_onboarding_answers') THEN
+    CREATE POLICY onboarding_answers_update ON user_onboarding_answers
+      FOR UPDATE USING (org_id = current_setting('app.current_org_id', true))
+      WITH CHECK (org_id = current_setting('app.current_org_id', true));
+  END IF;
+END $DO_BLOCK_POLICY_ONBOARDING$;
 
-CREATE POLICY dashboard_configs_select ON dashboard_configs
-  FOR SELECT USING (org_id = current_setting('app.current_org_id', true));
-CREATE POLICY dashboard_configs_upsert ON dashboard_configs
-  FOR INSERT WITH CHECK (org_id = current_setting('app.current_org_id', true));
-CREATE POLICY dashboard_configs_update ON dashboard_configs
-  FOR UPDATE USING (org_id = current_setting('app.current_org_id', true))
-  WITH CHECK (org_id = current_setting('app.current_org_id', true));
+DO $DO_BLOCK_POLICY_DASHBOARD$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'dashboard_configs_select' AND tablename = 'dashboard_configs') THEN
+    CREATE POLICY dashboard_configs_select ON dashboard_configs
+      FOR SELECT USING (org_id = current_setting('app.current_org_id', true));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'dashboard_configs_upsert' AND tablename = 'dashboard_configs') THEN
+    CREATE POLICY dashboard_configs_upsert ON dashboard_configs
+      FOR INSERT WITH CHECK (org_id = current_setting('app.current_org_id', true));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'dashboard_configs_update' AND tablename = 'dashboard_configs') THEN
+    CREATE POLICY dashboard_configs_update ON dashboard_configs
+      FOR UPDATE USING (org_id = current_setting('app.current_org_id', true))
+      WITH CHECK (org_id = current_setting('app.current_org_id', true));
+  END IF;
+END $DO_BLOCK_POLICY_DASHBOARD$;
 
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$

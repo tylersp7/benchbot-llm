@@ -17,15 +17,24 @@ CREATE INDEX IF NOT EXISTS idx_analyst_notes_org_report ON analyst_notes(org_id,
 
 ALTER TABLE analyst_notes ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY analyst_notes_select_policy ON analyst_notes
-  FOR SELECT USING (org_id = current_setting('app.current_org_id', true));
+DO $DO_BLOCK_POLICY_ANALYST_NOTES$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'analyst_notes_select_policy' AND tablename = 'analyst_notes') THEN
+    CREATE POLICY analyst_notes_select_policy ON analyst_notes
+      FOR SELECT USING (org_id = current_setting('app.current_org_id', true));
+  END IF;
 
-CREATE POLICY analyst_notes_insert_policy ON analyst_notes
-  FOR INSERT WITH CHECK (org_id = current_setting('app.current_org_id', true));
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'analyst_notes_insert_policy' AND tablename = 'analyst_notes') THEN
+    CREATE POLICY analyst_notes_insert_policy ON analyst_notes
+      FOR INSERT WITH CHECK (org_id = current_setting('app.current_org_id', true));
+  END IF;
 
-CREATE POLICY analyst_notes_update_policy ON analyst_notes
-  FOR UPDATE USING (org_id = current_setting('app.current_org_id', true))
-  WITH CHECK (org_id = current_setting('app.current_org_id', true));
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'analyst_notes_update_policy' AND tablename = 'analyst_notes') THEN
+    CREATE POLICY analyst_notes_update_policy ON analyst_notes
+      FOR UPDATE USING (org_id = current_setting('app.current_org_id', true))
+      WITH CHECK (org_id = current_setting('app.current_org_id', true));
+  END IF;
+END $DO_BLOCK_POLICY_ANALYST_NOTES$;
 
 CREATE OR REPLACE FUNCTION set_analyst_notes_updated_at()
 RETURNS TRIGGER AS $$

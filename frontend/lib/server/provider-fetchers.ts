@@ -831,6 +831,15 @@ export const fetchConstantContactData = async (
   }
 };
 
+export const fetchSendinblueData = async (
+  orgId: string,
+  credentials: Record<string, unknown>
+): Promise<UnifiedFact[]> => {
+  // Stub implementation for Sendinblue
+  // In a real implementation, this would call the Brevo (Sendinblue) API
+  return await stubFetch(orgId, "sendinblue");
+};
+
 export const fetchQuickBooksData = async (
   orgId: string,
   credentials: Record<string, unknown>

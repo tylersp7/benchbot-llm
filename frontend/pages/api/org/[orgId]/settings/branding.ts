@@ -1,7 +1,7 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { resolveOrgContext, handleOrgContextError } from "../../../../../lib/db/tenancy";
-import { withPgClient } from "../../../../../lib/db/client";
-import { requireRole } from "../../../../lib/server/auth";
+import { resolveOrgContext, handleOrgContextError } from "@/lib/server/tenancy";
+import { withPgClient } from "@/lib/server/db";
+import { requireRole } from "@/lib/server/auth";
 
 // Disable body parsing for file uploads if needed, but for now we expect JSON
 export const config = {

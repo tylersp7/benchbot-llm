@@ -64,6 +64,7 @@ const SOURCE_ENV_MAP: Record<Source, SourceEnvConfig> = {
     rateLimitQpsEnv: "FRED_QPS",
   },
   calendar: {},
+};
 
 const toPositiveNumber = (value: unknown): number | undefined => {
   if (value === undefined || value === null) {
