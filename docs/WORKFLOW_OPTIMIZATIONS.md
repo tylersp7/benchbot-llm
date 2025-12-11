@@ -25,3 +25,9 @@
 - Add webhook step to `.github/workflows/verify.yml` with secret `SLACK_WEBHOOK_URL`.
 - Add `test:fast` script to `frontend/package.json`; consider a git hook or CI job that runs it.
 - (Optional) Add a small worker to forward `data_quality_flags`/`alerts` to Slack for faster ingest regression signals.
+- (Optional) Local git hook: add to `.githooks/pre-commit` and set `git config core.hooksPath .githooks`:
+  ```bash
+  #!/usr/bin/env bash
+  set -e
+  npm run test:fast
+  ```

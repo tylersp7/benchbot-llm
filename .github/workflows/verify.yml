@@ -10,6 +10,18 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    services:
+      supabase-db:
+        image: public.ecr.aws/supabase/postgres:17.6.1.021
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout
@@ -77,6 +89,57 @@ jobs:
           if [ -n "$WEBHOOK_URL" ]; then
             payload=$(jq -n \
               --arg status "verify failed" \
+              --arg repo "${{ github.repository }}" \
+              --arg sha "${{ github.sha }}" \
+              --arg run "${{ github.run_id }}" \
+              '{text: "\($status): \($repo) @ \($sha)\nRun: https://github.com/\($repo)/actions/runs/\($run)"}')
+            curl -X POST -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"
+          else
+            echo "WEBHOOK_URL not set; skipping notification"
+          fi
+
+  supabase-reset-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      supabase-db:
+        image: public.ecr.aws/supabase/postgres:17.6.1.021
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        run: |
+          curl -L https://github.com/supabase/cli/releases/download/v2.65.5/supabase_2.65.5_linux_amd64.tar.gz -o /tmp/supabase.tar.gz
+          tar -xzf /tmp/supabase.tar.gz -C /tmp
+          sudo mv /tmp/supabase /usr/local/bin/supabase
+          supabase --version
+
+      - name: Supabase db reset smoke
+        env:
+          SUPABASE_DB_PASSWORD: postgres
+        run: |
+          # use local supabase/config.toml (schema_paths -> postgres/migrations)
+          supabase db reset --no-backup --project-ref local --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Notify on failure (Slack/webhook)
+        if: failure()
+        env:
+          WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -n "$WEBHOOK_URL" ]; then
+            payload=$(jq -n \
+              --arg status "supabase reset failed" \
               --arg repo "${{ github.repository }}" \
               --arg sha "${{ github.sha }}" \
               --arg run "${{ github.run_id }}" \
