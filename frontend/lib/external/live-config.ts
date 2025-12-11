@@ -190,9 +190,8 @@ export function reportLiveFallback(source: Source, reason: string, error?: unkno
   console.warn("[ExternalSignals][live-fallback]", JSON.stringify(context));
 
   // Emit telemetry for external fetch failures (BenchBot_Fixes.md: Telemetry #1)
-  // Note: orgId not available in this context, will be null
   emitExternalFetch({
-    orgId: 'unknown', // External fetch happens at system level
+    orgId: null, // External fetch happens at system level; no org context
     source,
     status: 'error',
     durationMs: 0, // Duration not tracked at this level

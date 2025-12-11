@@ -140,3 +140,61 @@ describe("ingestForecastReport", () => {
     );
   });
 });
+
+describe("ingestForecastReport merge signature", () => {
+  it("calls merge_upload with org_id and upload_id parameters", async () => {
+    const mockQuery = jest.fn();
+
+    (withPgClient as jest.Mock).mockImplementation(async (callback: any) => {
+      const client = { query: mockQuery };
+      return callback(client);
+    });
+
+    mockQuery.mockImplementation((sql, params) => {
+      if (typeof sql === "string" && sql.includes("SELECT * FROM merge_upload")) {
+        return Promise.resolve({
+          rows: [
+            {
+              inserted_count: 1,
+              updated_count: 0,
+              period_start: "2025-01-01",
+              period_end: "2025-01-01",
+            },
+          ],
+        });
+      }
+      // Minimal stubs for downstream queries
+      if (typeof sql === "string" && sql.includes("apply_dq_rules")) return Promise.resolve({ rows: [] });
+      if (typeof sql === "string" && sql.includes("FROM data_quality_flags")) return Promise.resolve({ rows: [] });
+      if (typeof sql === "string" && sql.includes("refresh_kpi_matviews_concurrently")) return Promise.resolve({ rows: [] });
+      if (typeof sql === "string" && sql.includes("WITH base AS")) {
+        return Promise.resolve({
+          rows: [
+            {
+              kpis: { spend: "0", impressions: "0", clicks: "0", leads: "0", conversions: "0" },
+              top_drivers: [],
+              rates: { cvr: "0", cpl: "0" },
+            },
+          ],
+        });
+      }
+      return Promise.resolve({ rows: [] });
+    });
+
+    (ensureOrgAndUser as jest.Mock).mockResolvedValue(undefined);
+    (buildForecastRunsForWindow as jest.Mock).mockResolvedValue([]);
+    (saveReportSnapshot as jest.Mock).mockResolvedValue({ id: "r1", createdAt: new Date() });
+    (createJob as jest.Mock).mockResolvedValue({ id: "job" });
+
+    await ingestForecastReport({
+      orgId: "org_1",
+      uploadId: "upload_1",
+      userId: "user_1",
+      clientSlug: "client-1",
+    });
+
+    const mergeCall = mockQuery.mock.calls.find(call => typeof call[0] === "string" && call[0].includes("merge_upload"));
+    expect(mergeCall).toBeDefined();
+    expect(mergeCall?.[1]).toEqual(["org_1", "upload_1"]);
+  });
+});
