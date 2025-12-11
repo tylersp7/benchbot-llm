@@ -15,6 +15,10 @@ import { PlatformComparisonGrid } from '@/components/simplified/PlatformComparis
 import { EnhancedGeoMap } from '@/components/EnhancedGeoMap';
 import { ProgressiveDisclosure } from '@/components/ProgressiveDisclosure';
 import { WidgetGallery } from '@/components/simplified/WidgetGallery';
+import { PerformanceSummary } from '@/components/simplified/PerformanceSummary';
+import { ForecastBlock } from '@/components/simplified/ForecastBlock';
+import { Recommendations } from '@/components/simplified/Recommendations';
+import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const GRID_STEP = 220;
@@ -66,6 +70,8 @@ export const ProDashboard = () => {
   const [orgId, setOrgId] = useState<string | null>(null);
   const dragPositionRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
   const resizeDataRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
+  const [simplifiedData, setSimplifiedData] = useState<SimplifiedDashboardData | null>(null);
+  const [isSimplifiedLoading, setIsSimplifiedLoading] = useState<boolean>(false);
   const orgReady = Boolean(orgId);
 
   const fetchDashboardConfig = useCallback(async () => {
@@ -95,6 +101,15 @@ export const ProDashboard = () => {
           setSelectedWidgets(widgetList.map((w: DashboardWidget) => Number(w.id)).filter((id) => !Number.isNaN(id)));
         }
       }
+
+      // Simplified data (reuse for pro widgets: overview, forecast, recommendations)
+      setIsSimplifiedLoading(true);
+      const simplifiedRes = await fetch("/api/dashboard/simplified-data");
+      if (simplifiedRes.ok) {
+        const simplifiedJson = await simplifiedRes.json();
+        setSimplifiedData(simplifiedJson.data);
+      }
+      setIsSimplifiedLoading(false);
 
       // Fetch widget positions from server
       const positionsRes = await fetch("/api/dashboard/widgets/reorder");
@@ -526,20 +541,35 @@ export const ProDashboard = () => {
                           <p className="text-sm text-gray-600">Platform performance metrics</p>
                         </div>
                       ) : widgetDef.widget_type === "performance_overview" ? (
-                        <div>
-                          <h3 className="text-lg font-semibold text-gray-900 mb-2">Performance Overview</h3>
-                          <p className="text-sm text-gray-600">High-level pulse on spend, CTR, CPL.</p>
-                        </div>
+                        simplifiedData?.performanceSummary ? (
+                          <PerformanceSummary data={simplifiedData.performanceSummary} />
+                        ) : (
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900 mb-2">Performance Overview</h3>
+                            <p className="text-sm text-gray-600">High-level pulse on spend, CTR, CPL.</p>
+                            {isSimplifiedLoading && <p className="text-xs text-gray-500 mt-2">Loading...</p>}
+                          </div>
+                        )
                       ) : widgetDef.widget_type === "forecast_glance" ? (
-                        <div>
-                          <h3 className="text-lg font-semibold text-gray-900 mb-2">Forecast Glance</h3>
-                          <p className="text-sm text-gray-600">7d/30d outlook and trend direction.</p>
-                        </div>
+                        simplifiedData?.forecastBlock ? (
+                          <ForecastBlock data={simplifiedData.forecastBlock} />
+                        ) : (
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900 mb-2">Forecast Glance</h3>
+                            <p className="text-sm text-gray-600">7d/30d outlook and trend direction.</p>
+                            {isSimplifiedLoading && <p className="text-xs text-gray-500 mt-2">Loading...</p>}
+                          </div>
+                        )
                       ) : widgetDef.widget_type === "recommendations_card" ? (
-                        <div>
-                          <h3 className="text-lg font-semibold text-gray-900 mb-2">Recommendations</h3>
-                          <p className="text-sm text-gray-600">Priority actions based on latest performance.</p>
-                        </div>
+                        simplifiedData?.recommendations ? (
+                          <Recommendations data={simplifiedData.recommendations} layout="cards" />
+                        ) : (
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900 mb-2">Recommendations</h3>
+                            <p className="text-sm text-gray-600">Priority actions based on latest performance.</p>
+                            {isSimplifiedLoading && <p className="text-xs text-gray-500 mt-2">Loading...</p>}
+                          </div>
+                        )
                       ) : (
                         <div>
                           <h3 className="font-semibold text-gray-800">
