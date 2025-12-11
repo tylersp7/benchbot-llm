@@ -1,8 +1,27 @@
 # Outstanding Features & Tasks - BenchBot/FunnelLift
 
-**Last Updated**: December 10, 2025  
-**Phase**: Phase 1 Complete - Core Components Done  
+**Last Updated**: December 11, 2025 (Updated post-compilation fixes)
+**Phase**: Phase 1 Complete - Core Components Done & Verified
 **Next Phase**: Phase 2 - Integration & Wiring
+
+---
+
+## ✅ Recently Completed (Ready for Integration)
+
+### Core Simplified Components (Phase 1)
+- **SimplifiedDashboard**: Component Implemented (`components/SimplifiedDashboard.tsx`) - *Integration pending*
+- **TrendArrow**: Implemented (`components/simplified/TrendArrow.tsx`) - *Unit Tests ✅*
+- **SimpleNarrative**: Implemented (`components/simplified/SimpleNarrative.tsx`)
+- **ForecastBlock**: Implemented (`components/simplified/ForecastBlock.tsx`)
+- **PerformanceSummary**: Implemented (`components/simplified/PerformanceSummary.tsx`)
+- **Recommendations**: Implemented (`components/simplified/Recommendations.tsx`)
+- **ProgressiveDisclosure**: Implemented (`components/ProgressiveDisclosure.tsx`)
+- **PlatformComparisonCard**: Implemented (`components/simplified/PlatformComparisonCard.tsx`)
+- **WidgetGallery**: Implemented (`components/simplified/WidgetGallery.tsx`)
+- **GlossaryTooltip**: Implemented (`components/simplified/GlossaryTooltip.tsx`)
+- **EssentialsOnboarding**: Implemented (`components/simplified/EssentialsOnboarding.tsx`)
+- **EnhancedGeoMap**: Implemented (`components/EnhancedGeoMap.tsx`)
+- **SimplifyReportContent Service**: Implemented (`lib/server/simplify-content.ts`)
 
 ---
 
@@ -220,13 +239,13 @@
 
 #### 19. **Advanced ML Models**
 - **What's Missing**:
-  - [ ] ARIMA implementation
+  - [x] ARIMA implementation
   - [ ] LSTM neural networks
   - [ ] Facebook Prophet integration
   - [ ] Ensemble model selection
   - [ ] Model accuracy tracking
-- **Est. Effort**: 8-10 hours
-- **Status**: Currently using simpler SES/Holt-Winters
+- **Est. Effort**: 6-8 hours
+- **Status**: ARIMA implemented (Node.js); others pending
 
 #### 20. **Accessibility Enhancements**
 - **What's Missing**:
@@ -244,8 +263,10 @@
 ## 🧪 Testing & Quality Tasks
 
 #### 21. **Unit Tests for New Components**
-- Missing tests for all 12 new components
-- Est. Effort: 6-8 hours
+- **Status**: Partial
+- **Done**: `TrendArrow` component, `reliability` logic
+- **Missing**: Tests for remaining new components (SimpleNarrative, ForecastBlock, etc.)
+- Est. Effort: 5-6 hours
 - Target: >90% coverage
 
 #### 22. **Integration Tests**
