@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 
 import { PerformanceSummary } from './simplified/PerformanceSummary';
 import { ForecastBlock } from './simplified/ForecastBlock';
@@ -10,6 +10,7 @@ import { SimpleNarrative } from './simplified/SimpleNarrative';
 import { GlossaryTooltip } from './simplified/GlossaryTooltip';
 import { ProgressiveDisclosure } from './ProgressiveDisclosure';
 import { AskAnalyst } from '@/components/ai/AskAnalyst';
+import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from './simplified/WidgetGallery';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '../pages/api/dashboard/auto-generate';
@@ -21,11 +22,55 @@ export const SimplifiedDashboard = () => {
   const [simplifiedData, setSimplifiedData] = useState<SimplifiedDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [addedWidgets] = useState<string[]>([
+  const STORAGE_KEY = "benchbot.simplified.widgets";
+  const DEFAULT_WIDGETS = [
     'ad_performance_overview',
     'simplified_forecast',
     'simplified_recommendations',
-  ]);
+  ];
+  const [addedWidgets, setAddedWidgets] = useState<string[]>(DEFAULT_WIDGETS);
+  const [showWidgetGallery, setShowWidgetGallery] = useState(false);
+
+  // hydrate widget selection from localStorage
+  useEffect(() => {
+    try {
+      const stored = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.every(w => typeof w === "string")) {
+          setAddedWidgets(parsed.slice(0, 6));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // persist widget selection
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(addedWidgets));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [addedWidgets]);
+
+  const toggleWidget = (widgetId: string) => {
+    setAddedWidgets(prev => {
+      if (prev.includes(widgetId)) {
+        return prev.filter(w => w !== widgetId);
+      }
+      if (prev.length >= 6) return prev;
+      return [...prev, widgetId];
+    });
+  };
+
+  const availableWidgets = useMemo(
+    () => DEFAULT_ESSENTIALS_WIDGETS.filter(w => w.variant === "inline"),
+    []
+  );
 
   const fetchDashboardData = useCallback(async () => {
     setIsLoading(true);
@@ -151,6 +196,15 @@ export const SimplifiedDashboard = () => {
 
 
         <div className="space-y-6">
+
+          <div className="flex justify-end">
+            <button
+              onClick={() => setShowWidgetGallery(true)}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
+            >
+              Customize ({addedWidgets.length}/6)
+            </button>
+          </div>
 
           {/* Performance Summary - Hero Section */}
 
@@ -392,53 +446,29 @@ export const SimplifiedDashboard = () => {
 
 
           {/* Widget Gallery Modal */}
-
           {showWidgetGallery && (
-
             <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-
-              <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-96 overflow-y-auto">
-
+              <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto">
                 <div className="sticky top-0 bg-white border-b border-gray-200 p-4 flex items-center justify-between">
-
-                  <h3 className="text-base sm:text-lg font-semibold text-gray-900">Add More Insights</h3>
-
+                  <h3 className="text-base sm:text-lg font-semibold text-gray-900">Add or remove insights</h3>
                   <button
-
                     onClick={() => setShowWidgetGallery(false)}
-
                     className="text-gray-500 hover:text-gray-700 text-2xl leading-none"
-
                   >
-
                     ×
-
                   </button>
-
                 </div>
-
                 <div className="p-4">
-
                   <WidgetGallery
-
-                    availableWidgets={DEFAULT_ESSENTIALS_WIDGETS}
-
+                    availableWidgets={availableWidgets}
                     addedWidgets={addedWidgets}
-
-                    onAddWidget={handleAddWidget}
-
+                    onAddWidget={toggleWidget}
                     maxWidgets={6}
-
                     variant="inline"
-
                   />
-
                 </div>
-
               </div>
-
             </div>
-
           )}
 
         </div>
