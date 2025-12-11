@@ -33,6 +33,19 @@ for f in postgres/migrations/*.sql; do
 done
 ```
 
+### Local Supabase (CLI) for Development
+
+```bash
+# Ensure Supabase CLI is installed and Docker is running
+supabase start --debug
+
+# The CLI uses supabase/config.toml; we point migrations at postgres/migrations
+# (schema_paths = ["../postgres/migrations"]). Seeds are disabled by default.
+
+# To reset and re-apply migrations locally
+supabase db reset
+```
+
 ---
 
 ## Database Provider Options

@@ -18,8 +18,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { alertId } = req.query;
-    if (!alertId || typeof alertId !== 'string') {
+    const { id } = req.query;
+    if (!id || typeof id !== 'string') {
       return res.status(400).json({ error: 'Invalid alert ID' });
     }
 
@@ -32,7 +32,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       WHERE alert_id = $1 AND org_id = $2
       RETURNING alert_id
       `,
-      [alertId, orgId]
+      [id, orgId]
     );
 
     if (result.rows.length === 0) {
