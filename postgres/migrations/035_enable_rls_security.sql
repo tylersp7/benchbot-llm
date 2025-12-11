@@ -117,13 +117,13 @@ BEGIN
         (SELECT auth.role()) = ''service_role''
         OR EXISTS (
           SELECT 1 FROM public.memberships m
-          WHERE m.org_id = data_sources.org_id AND m.user_id = (SELECT auth.uid())
+          WHERE m.org_id = data_sources.org_id AND m.user_id = (SELECT auth.uid())::text
         )
       ) WITH CHECK (
         (SELECT auth.role()) = ''service_role''
         OR EXISTS (
           SELECT 1 FROM public.memberships m
-          WHERE m.org_id = data_sources.org_id AND m.user_id = (SELECT auth.uid())
+          WHERE m.org_id = data_sources.org_id AND m.user_id = (SELECT auth.uid())::text
         )
       );';
 
@@ -134,13 +134,13 @@ BEGIN
         (SELECT auth.role()) = ''service_role''
         OR EXISTS (
           SELECT 1 FROM public.memberships m
-          WHERE m.org_id = metric_mapping.org_id AND m.user_id = (SELECT auth.uid())
+          WHERE m.org_id = metric_mapping.org_id AND m.user_id = (SELECT auth.uid())::text
         )
       ) WITH CHECK (
         (SELECT auth.role()) = ''service_role''
         OR EXISTS (
           SELECT 1 FROM public.memberships m
-          WHERE m.org_id = metric_mapping.org_id AND m.user_id = (SELECT auth.uid())
+          WHERE m.org_id = metric_mapping.org_id AND m.user_id = (SELECT auth.uid())::text
         )
       );';
 
@@ -149,17 +149,17 @@ BEGIN
     EXECUTE 'CREATE POLICY "user_onboarding_answers_access" ON public.user_onboarding_answers
       FOR ALL USING (
         (SELECT auth.role()) = ''service_role''
-        OR ((SELECT auth.uid()) = user_onboarding_answers.user_id)::boolean
+        OR (user_onboarding_answers.user_id = (SELECT auth.uid())::text)
         OR EXISTS (
           SELECT 1 FROM public.memberships m
-          WHERE m.org_id = user_onboarding_answers.org_id AND m.user_id = (SELECT auth.uid())
+          WHERE m.org_id = user_onboarding_answers.org_id AND m.user_id = (SELECT auth.uid())::text
         )
       ) WITH CHECK (
         (SELECT auth.role()) = ''service_role''
-        OR ((SELECT auth.uid()) = user_onboarding_answers.user_id)::boolean
+        OR (user_onboarding_answers.user_id = (SELECT auth.uid())::text)
         OR EXISTS (
           SELECT 1 FROM public.memberships m
-          WHERE m.org_id = user_onboarding_answers.org_id AND m.user_id = (SELECT auth.uid())
+          WHERE m.org_id = user_onboarding_answers.org_id AND m.user_id = (SELECT auth.uid())::text
         )
       );';
   END IF;

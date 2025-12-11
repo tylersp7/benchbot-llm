@@ -3,7 +3,7 @@
 
 -- Create user_alert_preferences table
 CREATE TABLE IF NOT EXISTS user_alert_preferences (
-  preference_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  preference_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
   anomaly_alerts BOOLEAN DEFAULT true,
@@ -50,8 +50,17 @@ CREATE TRIGGER alert_preferences_update_timestamp
   FOR EACH ROW
   EXECUTE FUNCTION update_alert_preferences_timestamp();
 
--- Add dismissed_at column to alerts table if not exists
-ALTER TABLE alerts ADD COLUMN IF NOT EXISTS dismissed_at TIMESTAMP;
-
--- Add index for dismissed alerts
-CREATE INDEX IF NOT EXISTS idx_alerts_dismissed ON alerts(org_id, dismissed, created_at DESC);
+-- Add dismissed_at column to alerts table if it exists
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'alerts'
+  ) THEN
+    ALTER TABLE alerts ADD COLUMN IF NOT EXISTS dismissed_at TIMESTAMP;
+    CREATE INDEX IF NOT EXISTS idx_alerts_dismissed ON alerts(org_id, dismissed, created_at DESC);
+  ELSE
+    RAISE NOTICE 'alerts table not found; skipping dismissed_at column and index';
+  END IF;
+END
+$$;

@@ -5,12 +5,20 @@
 -- Drop existing merge_upload if present (legacy version)
 DROP FUNCTION IF EXISTS merge_upload(uuid);
 
--- Create merge_upload function that routes CSV data through ETL pipeline
-CREATE OR REPLACE FUNCTION merge_upload(upload_id_param uuid)
-RETURNS TABLE (
-  rows_inserted bigint,
-  rows_normalized bigint
-) AS $$
+DO $DO_BLOCK$
+BEGIN
+  CREATE ROLE authenticated;
+EXCEPTION
+  WHEN duplicate_object THEN
+    NULL;
+END
+$DO_BLOCK$;
+
+CREATE OR REPLACE FUNCTION merge_upload(upload_id_param UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $FUNCTION_BLOCK$
 DECLARE
   v_org_id text;
   v_raw_payload text;
@@ -154,45 +162,51 @@ BEGIN
   SET processed_at = now()
   WHERE id = upload_id_param;
 
-  RETURN QUERY SELECT v_rows_inserted, v_rows_normalized;
+  RETURN;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$FUNCTION_BLOCK$;
 
 -- Grant execute permission
 GRANT EXECUTE ON FUNCTION merge_upload(uuid) TO authenticated;
 
 -- Add RLS policy for providers table (if not already present)
-DO $$
+DO $DO_BLOCK_RLS$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies 
-    WHERE schemaname = 'public' 
-      AND tablename = 'providers' 
-      AND policyname = 'Users can view their org providers'
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'providers' AND column_name = 'org_id'
   ) THEN
-    CREATE POLICY "Users can view their org providers" ON providers
-      FOR SELECT USING (org_id = current_setting('app.current_org_id', TRUE));
-  END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_policies
+      WHERE schemaname = 'public'
+        AND tablename = 'providers'
+        AND policyname = 'Users can view their org providers'
+    ) THEN
+      CREATE POLICY "Users can view their org providers" ON providers
+        FOR SELECT USING (org_id = current_setting('app.current_org_id', TRUE));
+    END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies 
-    WHERE schemaname = 'public' 
-      AND tablename = 'providers' 
-      AND policyname = 'Users can insert their org providers'
-  ) THEN
-    CREATE POLICY "Users can insert their org providers" ON providers
-      FOR INSERT WITH CHECK (org_id = current_setting('app.current_org_id', TRUE));
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_policies
+      WHERE schemaname = 'public'
+        AND tablename = 'providers'
+        AND policyname = 'Users can insert their org providers'
+    ) THEN
+      CREATE POLICY "Users can insert their org providers" ON providers
+        FOR INSERT WITH CHECK (org_id = current_setting('app.current_org_id', TRUE));
+    END IF;
+  ELSE
+    RAISE NOTICE 'providers.org_id column not found; skipping provider RLS policies';
   END IF;
-END $$;
-
+END $DO_BLOCK_RLS$;
 -- Add processed_at column to csv_uploads if not present
-DO $$
+DO $DO_BLOCK_COLUMN$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns 
-    WHERE table_name = 'csv_uploads' 
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'csv_uploads'
       AND column_name = 'processed_at'
   ) THEN
     ALTER TABLE csv_uploads ADD COLUMN processed_at timestamptz;
   END IF;
-END $$;
+END $DO_BLOCK_COLUMN$;
