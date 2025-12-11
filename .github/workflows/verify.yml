@@ -37,6 +37,13 @@ jobs:
           CI: "1"
         run: npm run lint
 
+      - name: Fast lane (ingest/alerts/migrations)
+        if: always()
+        working-directory: frontend
+        env:
+          CI: "1"
+        run: npm run test:fast
+
       - name: Unit tests
         working-directory: frontend
         env:
@@ -61,3 +68,20 @@ jobs:
         with:
           name: playwright-report
           path: frontend/playwright-report
+
+      - name: Notify on failure (Slack/webhook)
+        if: failure()
+        env:
+          WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -n "$WEBHOOK_URL" ]; then
+            payload=$(jq -n \
+              --arg status "verify failed" \
+              --arg repo "${{ github.repository }}" \
+              --arg sha "${{ github.sha }}" \
+              --arg run "${{ github.run_id }}" \
+              '{text: "\($status): \($repo) @ \($sha)\nRun: https://github.com/\($repo)/actions/runs/\($run)"}')
+            curl -X POST -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"
+          else
+            echo "WEBHOOK_URL not set; skipping notification"
+          fi
