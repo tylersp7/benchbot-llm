@@ -46,6 +46,7 @@ export const ProDashboard = () => {
   const [showGallery, setShowGallery] = useState<boolean>(false);
   const [selectedWidgets, setSelectedWidgets] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [isPersistingLayout, setIsPersistingLayout] = useState<boolean>(false);
   const [resizingWidget, setResizingWidget] = useState<number | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
   const dragDataRef = useRef<{ widgetId: number; startX: number; startY: number } | null>(null);
@@ -131,6 +132,31 @@ export const ProDashboard = () => {
       setIsSaving(false);
     }
   }, [orgId]);
+
+  const persistLayout = useCallback(async () => {
+    if (!orgReady || !dashboardConfig) return;
+    setIsPersistingLayout(true);
+    try {
+      const payloadWidgets = (selectedWidgets.length ? selectedWidgets : widgets.map(w => Number(w.id))).map(
+        (wid, idx) => {
+          const pos = widgetPositions[wid] || { row: Math.floor(idx / 3), col: idx % 3, width: 400, height: 300 };
+          return { id: wid, row: pos.row ?? Math.floor(idx / 3), col: pos.col ?? idx % 3, width: pos.width ?? 400, height: pos.height ?? 300 };
+        }
+      );
+      await fetch("/api/dashboard/config/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config: dashboardConfig,
+          widgets: payloadWidgets,
+        }),
+      });
+    } catch (err) {
+      console.error("Error persisting layout:", err);
+    } finally {
+      setIsPersistingLayout(false);
+    }
+  }, [orgReady, dashboardConfig, selectedWidgets, widgets, widgetPositions]);
 
   const handleWidgetDragStart = useCallback((widgetId: number, e: React.MouseEvent) => {
     if (!editMode) return;
@@ -289,6 +315,18 @@ export const ProDashboard = () => {
               + Add Widget
             </button>
             
+            <button
+              onClick={persistLayout}
+              disabled={!orgReady || isPersistingLayout}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                isPersistingLayout
+                  ? "bg-gray-300 text-gray-700 cursor-not-allowed"
+                  : "bg-indigo-600 text-white hover:bg-indigo-700"
+              }`}
+            >
+              {isPersistingLayout ? "Saving..." : "Save Layout"}
+            </button>
+
             <button
               onClick={handleExportDashboard}
               className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-medium transition-colors"
