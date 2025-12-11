@@ -455,16 +455,29 @@ export const ProDashboard = () => {
                 </div>
               )}
               {editMode && dragPositionRef.current && (
-                <div
-                  className="absolute pointer-events-none border-2 border-indigo-300 bg-indigo-50/60 rounded-lg"
-                  style={{
-                    inset: "unset",
-                    position: "absolute",
-                    transform: `translate(${dragPositionRef.current.original.col * GRID_STEP}px, ${dragPositionRef.current.original.row * GRID_STEP}px)`,
-                    width: `${(widgetPositions[dragPositionRef.current.widgetId]?.width ?? 400)}px`,
-                    height: `${(widgetPositions[dragPositionRef.current.widgetId]?.height ?? 300)}px`,
-                  }}
-                />
+                (() => {
+                  const ghostPos = widgetPositions[dragPositionRef.current.widgetId] || dragPositionRef.current.original;
+                  const left = ghostPos.col * GRID_STEP;
+                  const top = ghostPos.row * GRID_STEP;
+                  const width = ghostPos.width ?? 400;
+                  const height = ghostPos.height ?? 300;
+                  return (
+                    <div
+                      className="absolute pointer-events-none border-2 border-indigo-300 bg-indigo-50/60 rounded-lg"
+                      style={{
+                        inset: "unset",
+                        position: "absolute",
+                        transform: `translate(${left}px, ${top}px)`,
+                        width: `${width}px`,
+                        height: `${height}px`,
+                      }}
+                    >
+                      <div className="absolute -top-3 -left-3 bg-indigo-600 text-white text-xs font-semibold px-2 py-1 rounded">
+                        Row {ghostPos.row}, Col {ghostPos.col}
+                      </div>
+                    </div>
+                  );
+                })()
               )}
               {activeWidgets.map((widgetDef) => {
                 const widgetId = Number(widgetDef.id);
