@@ -16,6 +16,11 @@ import { EnhancedGeoMap } from '@/components/EnhancedGeoMap';
 import { ProgressiveDisclosure } from '@/components/ProgressiveDisclosure';
 import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from '@/components/simplified/WidgetGallery';
 
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+const GRID_STEP = 220;
+const MIN_SIZE = 220;
+const MAX_SIZE = 900;
+
 interface DashboardWidget {
   id: number;
   org_id: string;
@@ -50,6 +55,8 @@ export const ProDashboard = () => {
   const [resizingWidget, setResizingWidget] = useState<number | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
   const dragDataRef = useRef<{ widgetId: number; startX: number; startY: number } | null>(null);
+  const dragPositionRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
+  const resizeDataRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
   const orgReady = Boolean(orgId);
 
   const fetchDashboardConfig = useCallback(async () => {
@@ -160,31 +167,71 @@ export const ProDashboard = () => {
 
   const handleWidgetDragStart = useCallback((widgetId: number, e: React.MouseEvent) => {
     if (!editMode) return;
-    dragDataRef.current = {
-      widgetId,
-      startX: e.clientX,
-      startY: e.clientY,
-    };
-  }, [editMode]);
+    const original = widgetPositions[widgetId] || { row: 0, col: 0, width: 400, height: 300 };
+    dragPositionRef.current = { widgetId, startX: e.clientX, startY: e.clientY, original };
+  }, [editMode, widgetPositions]);
 
   const handleWidgetDragEnd = useCallback(() => {
-    dragDataRef.current = null;
-  }, []);
+    if (dragPositionRef.current) {
+      saveWidgetPositions(widgetPositions);
+      dragPositionRef.current = null;
+    }
+  }, [saveWidgetPositions, widgetPositions]);
 
-  const handleWidgetResize = useCallback((widgetId: number, newWidth: number, newHeight: number) => {
+  const handleResizeStart = useCallback((widgetId: number, e: React.MouseEvent) => {
     if (!editMode) return;
-    
-    const newPositions = {
-      ...widgetPositions,
-      [widgetId]: {
-        ...(widgetPositions[widgetId] || { row: 0, col: 0 }),
-        width: newWidth,
-        height: newHeight,
-      },
+    const original = widgetPositions[widgetId] || { row: 0, col: 0, width: 400, height: 300 };
+    resizeDataRef.current = { widgetId, startX: e.clientX, startY: e.clientY, original };
+    setResizingWidget(widgetId);
+  }, [editMode, widgetPositions]);
+
+  useEffect(() => {
+    if (!editMode) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      // Dragging: adjust row/col based on movement
+      if (dragPositionRef.current) {
+        const { widgetId, startX, startY, original } = dragPositionRef.current;
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        const nextRow = Math.max(0, Math.round(original.row + deltaY / GRID_STEP));
+        const nextCol = Math.max(0, Math.round(original.col + deltaX / GRID_STEP));
+        setWidgetPositions((prev) => ({
+          ...prev,
+          [widgetId]: { ...original, row: nextRow, col: nextCol },
+        }));
+      }
+
+      // Resizing: adjust width/height
+      if (resizeDataRef.current) {
+        const { widgetId, startX, startY, original } = resizeDataRef.current;
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        const nextWidth = clamp(original.width + deltaX, MIN_SIZE, MAX_SIZE);
+        const nextHeight = clamp(original.height + deltaY, MIN_SIZE, MAX_SIZE);
+        setWidgetPositions((prev) => ({
+          ...prev,
+          [widgetId]: { ...original, width: nextWidth, height: nextHeight },
+        }));
+      }
     };
-    
-    saveWidgetPositions(newPositions);
-  }, [editMode, widgetPositions, saveWidgetPositions]);
+
+    const handleMouseUp = () => {
+      if (dragPositionRef.current || resizeDataRef.current) {
+        saveWidgetPositions(widgetPositions);
+      }
+      dragPositionRef.current = null;
+      resizeDataRef.current = null;
+      setResizingWidget(null);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [editMode, saveWidgetPositions, widgetPositions]);
 
   const handleAddWidget = useCallback((widgetId: string) => {
     const numId = parseInt(widgetId);
@@ -442,7 +489,7 @@ export const ProDashboard = () => {
                     {editMode && (
                       <div
                         className="absolute bottom-0 right-0 w-4 h-4 bg-blue-600 cursor-se-resize rounded-tl"
-                        onMouseDown={() => setResizingWidget(widgetId)}
+                        onMouseDown={(e) => handleResizeStart(widgetId, e)}
                       />
                     )}
                   </div>
