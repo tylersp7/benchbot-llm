@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
 import { getPool } from '@/lib/server/db';
+import { resolveOrgContext, handleOrgContextError } from '@/lib/server/tenancy';
 
 /**
  * API Route: /api/dashboard/widgets/reorder
@@ -36,14 +36,26 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ApiResponse>
 ) {
+  let orgId: string;
   try {
-    const { userId, orgId } = getAuth(req);
+    ({ orgId } = resolveOrgContext(req));
+  } catch (err) {
+    return handleOrgContextError(err, res);
+  }
 
-    // Verify authentication
-    if (!userId || !orgId) {
-      return res.status(401).json({
-        success: false,
-        error: 'Unauthorized: Missing authentication',
+  try {
+    if (req.method === 'GET') {
+      const pool = getPool();
+      const result = await pool.query(
+        `SELECT widget_id, row, col, width, height
+         FROM user_widget_positions
+         WHERE org_id = $1
+         ORDER BY updated_at DESC`,
+        [orgId]
+      );
+      return res.status(200).json({
+        success: true,
+        data: { positions: result.rows },
       });
     }
 
@@ -68,6 +80,16 @@ export default async function handler(
     // Update positions for each widget
     const updates = await Promise.all(
       positions.map(async (pos) => {
+        if (
+          typeof pos.widget_id !== 'number' ||
+          typeof pos.row !== 'number' ||
+          typeof pos.col !== 'number' ||
+          typeof pos.width !== 'number' ||
+          typeof pos.height !== 'number'
+        ) {
+          throw new Error(`Invalid position payload for widget ${pos.widget_id}`);
+        }
+
         try {
           const result = await pool.query(
             `INSERT INTO user_widget_positions (org_id, widget_id, row, col, width, height, updated_at)

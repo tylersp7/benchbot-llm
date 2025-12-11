@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
 import { getPool } from '@/lib/server/db';
+import { resolveOrgContext, handleOrgContextError } from '@/lib/server/tenancy';
 
 /**
  * API Route: /api/dashboard/widgets
@@ -30,16 +30,13 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ApiResponse>
 ) {
+  let orgId: string;
   try {
-    const { userId, orgId } = getAuth(req);
-
-    // Verify authentication
-    if (!userId || !orgId) {
-      return res.status(401).json({
-        success: false,
-        error: 'Unauthorized: Missing authentication',
-      });
-    }
+    ({ orgId } = resolveOrgContext(req));
+  } catch (err) {
+    return handleOrgContextError(err, res);
+  }
+  try {
 
     const pool = getPool();
 
@@ -72,7 +69,7 @@ export default async function handler(
       const { widget_name, widget_type, config } = req.body as WidgetData;
 
       // Validate input
-      if (!widget_name || !widget_type || !config) {
+      if (!widget_name || !widget_type || config === undefined) {
         return res.status(400).json({
           success: false,
           error: 'Missing required fields: widget_name, widget_type, config',
@@ -92,6 +89,12 @@ export default async function handler(
           data: result.rows[0],
         });
       } catch (dbError: any) {
+        if (dbError.code === '23505') {
+          return res.status(409).json({
+            success: false,
+            error: 'A widget with that name already exists.',
+          });
+        }
         console.error('Database error creating widget:', dbError);
         return res.status(500).json({
           success: false,
@@ -110,6 +113,13 @@ export default async function handler(
           error: 'Missing widget ID',
         });
       }
+      const widgetId = Number(id);
+      if (Number.isNaN(widgetId)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid widget ID',
+        });
+      }
 
       try {
         const result = await pool.query(
@@ -124,7 +134,7 @@ export default async function handler(
             widget_name || null,
             widget_type || null,
             config ? JSON.stringify(config) : null,
-            id,
+            widgetId,
             orgId,
           ]
         );
@@ -159,13 +169,20 @@ export default async function handler(
           error: 'Missing widget ID',
         });
       }
+      const widgetId = Number(id);
+      if (Number.isNaN(widgetId)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid widget ID',
+        });
+      }
 
       try {
         const result = await pool.query(
           `DELETE FROM dashboard_widgets 
            WHERE id = $1 AND org_id = $2
            RETURNING id`,
-          [parseInt(id as string), orgId]
+          [widgetId, orgId]
         );
 
         if (result.rows.length === 0) {

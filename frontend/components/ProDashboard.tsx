@@ -49,9 +49,6 @@ export const ProDashboard = () => {
   const [resizingWidget, setResizingWidget] = useState<number | null>(null);
   const dragDataRef = useRef<{ widgetId: number; startX: number; startY: number } | null>(null);
 
-  // This should be replaced with the actual org ID from the user's session
-  const orgId = "org_placeholder";
-
   const fetchDashboardConfig = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -62,31 +59,48 @@ export const ProDashboard = () => {
       }
       const data = await response.json();
       setDashboardConfig(data.config);
-      
-      // Fetch widget positions from localStorage or server
-      const savedPositions = localStorage.getItem(`dashboard_positions_${orgId}`);
-      if (savedPositions) {
-        setWidgetPositions(JSON.parse(savedPositions));
+
+      // Fetch widgets
+      const widgetsRes = await fetch("/api/widgets");
+      if (widgetsRes.ok) {
+        const widgetList = await widgetsRes.json();
+        setWidgets(widgetList);
+      }
+
+      // Fetch widget positions from server
+      const positionsRes = await fetch("/api/dashboard/widgets/reorder");
+      if (positionsRes.ok) {
+        const posData = await positionsRes.json();
+        if (posData?.data?.positions) {
+          const normalized = (posData.data.positions as any[]).reduce((acc, pos) => {
+            acc[pos.widget_id] = {
+              widgetId: pos.widget_id,
+              row: pos.row,
+              col: pos.col,
+              width: pos.width,
+              height: pos.height,
+            };
+            return acc;
+          }, {} as Record<number, WidgetPosition>);
+          setWidgetPositions(normalized);
+          setSelectedWidgets(Object.keys(normalized).map(id => Number(id)));
+        }
       }
     } catch (err: any) {
       setError(err.message);
     } finally {
       setIsLoading(false);
     }
-  }, [orgId]);
+  }, []);
 
   const saveWidgetPositions = useCallback(async (positions: Record<number, WidgetPosition>) => {
     setIsSaving(true);
     try {
-      // Save to localStorage for quick persistence
-      localStorage.setItem(`dashboard_positions_${orgId}`, JSON.stringify(positions));
-      
       // Also save to server for persistence across devices
       const response = await fetch("/api/dashboard/widgets/reorder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          org_id: orgId,
           positions: Object.entries(positions).map(([widgetId, pos]) => ({
             widget_id: parseInt(widgetId),
             ...pos,
@@ -158,12 +172,12 @@ export const ProDashboard = () => {
     
     const element = document.createElement("a");
     element.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(dashboardData, null, 2))}`);
-    element.setAttribute("download", `dashboard_${orgId}_${Date.now()}.json`);
+    element.setAttribute("download", `dashboard_${Date.now()}.json`);
     element.style.display = "none";
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
-  }, [dashboardConfig, widgetPositions, widgets, orgId]);
+  }, [dashboardConfig, widgetPositions, widgets]);
 
   const handleShareDashboard = useCallback(() => {
     const shareUrl = `${window.location.origin}/dashboard?config=${btoa(JSON.stringify(widgetPositions))}`;

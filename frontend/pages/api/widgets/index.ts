@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
 import { withPgClient } from "@/lib/server/db";
+import { resolveOrgContext, handleOrgContextError } from "@/lib/server/tenancy";
 
 interface DashboardWidget {
   id: number;
@@ -16,16 +16,18 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  const authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER", "ANALYST"]);
-
-
-  const { orgId } = authContext;
+  let orgId: string;
+  try {
+    ({ orgId } = resolveOrgContext(req));
+  } catch (err) {
+    return handleOrgContextError(err, res);
+  }
 
   if (req.method === "GET") {
     return withPgClient(async client => {
       const result = await client.query<DashboardWidget>(
         `SELECT id, org_id, widget_name, widget_type, config, created_at, updated_at
-         FROM user_dashboard_widgets
+         FROM dashboard_widgets
          WHERE org_id = $1
          ORDER BY updated_at DESC`,
         [orgId]
@@ -42,7 +44,7 @@ export default async function handler(
     return withPgClient(async client => {
       try {
         const result = await client.query<DashboardWidget>(
-          `INSERT INTO user_dashboard_widgets (org_id, widget_name, widget_type, config)
+          `INSERT INTO dashboard_widgets (org_id, widget_name, widget_type, config)
            VALUES ($1, $2, $3, $4)
            RETURNING id, org_id, widget_name, widget_type, config, created_at, updated_at`,
           [orgId, widget_name, widget_type, config]

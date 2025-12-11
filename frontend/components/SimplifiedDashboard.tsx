@@ -122,6 +122,13 @@ export const SimplifiedDashboard = () => {
     },
   } as const;
 
+  const WidgetFallback = ({ title, message }: { title: string; message: string }) => (
+    <div className="bg-white rounded-lg shadow p-6">
+      <p className="text-sm font-semibold text-gray-900">{title}</p>
+      <p className="text-sm text-gray-600 mt-2">{message}</p>
+    </div>
+  );
+
   // Loading state with skeleton
   if (isLoading) {
     return (
@@ -208,7 +215,8 @@ export const SimplifiedDashboard = () => {
 
           {/* Performance Summary - Hero Section */}
 
-          {addedWidgets.includes('ad_performance_overview') && simplifiedData.performanceSummary && (
+          {addedWidgets.includes('ad_performance_overview') && (
+            simplifiedData.performanceSummary ? (
             <div className="bg-white rounded-lg shadow p-6 space-y-4">
               <div className="flex flex-col gap-2">
                 <h2 className="text-lg font-semibold text-gray-900">Performance at a glance</h2>
@@ -278,13 +286,20 @@ export const SimplifiedDashboard = () => {
                 </div>
               </div>
             </div>
+            ) : (
+              <WidgetFallback
+                title="Performance at a glance"
+                message="We’re still gathering enough data to summarize your performance. Check back soon."
+              />
+            )
           )}
 
 
 
           {/* Forecast Block */}
 
-          {addedWidgets.includes('simplified_forecast') && simplifiedData.forecastBlock && (
+          {addedWidgets.includes('simplified_forecast') && (
+            simplifiedData.forecastBlock ? (
             <div className="bg-white rounded-lg shadow p-6 space-y-4">
               <h2 className="text-lg font-semibold text-gray-900">Forecast</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -307,6 +322,12 @@ export const SimplifiedDashboard = () => {
                 )}
               </div>
             </div>
+            ) : (
+              <WidgetFallback
+                title="Forecast"
+                message="Once we see a bit more history we’ll generate a short-term outlook."
+              />
+            )
           )}
 
 
@@ -315,16 +336,18 @@ export const SimplifiedDashboard = () => {
 
           {/* Recommendations */}
 
-          {addedWidgets.includes('simplified_recommendations') && simplifiedData.recommendations && (
-
-            <Recommendations
-
-              data={simplifiedData.recommendations}
-
-              layout="cards"
-
-            />
-
+          {addedWidgets.includes('simplified_recommendations') && (
+            simplifiedData.recommendations ? (
+              <Recommendations
+                data={simplifiedData.recommendations}
+                layout="cards"
+              />
+            ) : (
+              <WidgetFallback
+                title="Recommendations"
+                message="We don’t have tailored actions yet. Connect a data source to unlock recommendations."
+              />
+            )
           )}
 
 
@@ -332,97 +355,58 @@ export const SimplifiedDashboard = () => {
           {/* Progressive Disclosure for Advanced Metrics */}
 
           {addedWidgets.includes('advanced_metrics') && (
-
-            <ProgressiveDisclosure
-
-              basicContent={
-
-                <div className="bg-white p-6 rounded-lg shadow">
-
-                  <h2 className="text-lg font-semibold text-gray-800 mb-4">📈 Key Metrics</h2>
-
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-
-                    {simplifiedData.keyMetrics?.map((metric, idx) => (
-
-                      <div key={idx} className="bg-gray-50 p-4 rounded-lg">
-
-                        <p className="text-xs sm:text-sm text-gray-600 font-medium">{metric.label}</p>
-
-                        <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-2">{metric.value}</p>
-
-                        {metric.trend && (
-
-                          <div className="mt-2">
-
-                            <TrendArrow
-
-                              direction={metric.trend}
-
-                              percentage={metric.percentageChange}
-
-                              inline
-
-                            />
-
-                          </div>
-
-                        )}
-
-                      </div>
-
-                    ))}
-
-                  </div>
-
-                </div>
-
-              }
-
-              advancedContent={
-
-                <div className="bg-white p-6 rounded-lg shadow">
-
-                  <h2 className="text-lg font-semibold text-gray-800 mb-4">📊 Detailed Analysis</h2>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-                    {simplifiedData.detailedMetrics?.map((metric, idx) => (
-
-                      <div key={idx} className="border border-gray-200 p-4 rounded-lg">
-
-                        <div className="flex items-center justify-between mb-2">
-
-                          <p className="font-medium text-gray-900">{metric.label}</p>
-
-                          <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-
-                            Advanced
-
-                          </span>
-
+            simplifiedData.keyMetrics && simplifiedData.detailedMetrics ? (
+              <ProgressiveDisclosure
+                basicContent={
+                  <div className="bg-white p-6 rounded-lg shadow">
+                    <h2 className="text-lg font-semibold text-gray-800 mb-4">📈 Key Metrics</h2>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      {simplifiedData.keyMetrics?.map((metric, idx) => (
+                        <div key={idx} className="bg-gray-50 p-4 rounded-lg">
+                          <p className="text-xs sm:text-sm text-gray-600 font-medium">{metric.label}</p>
+                          <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-2">{metric.value}</p>
+                          {metric.trend && (
+                            <div className="mt-2">
+                              <TrendArrow
+                                direction={metric.trend}
+                                percentage={metric.percentageChange}
+                                inline
+                              />
+                            </div>
+                          )}
                         </div>
-
-                        <p className="text-lg sm:text-2xl font-bold text-gray-900">{metric.value}</p>
-
-                        <p className="text-xs text-gray-600 mt-2">{metric.description}</p>
-
-                      </div>
-
-                    ))}
-
+                      ))}
+                    </div>
                   </div>
-
-                </div>
-
-              }
-
-              toggleLabel="See detailed analysis"
-
-              persistKey="essentials.showAdvancedMetrics"
-
-            />
-
+                }
+                advancedContent={
+                  <div className="bg-white p-6 rounded-lg shadow">
+                    <h2 className="text-lg font-semibold text-gray-800 mb-4">📊 Detailed Analysis</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {simplifiedData.detailedMetrics?.map((metric, idx) => (
+                        <div key={idx} className="border border-gray-200 p-4 rounded-lg">
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="font-medium text-gray-900">{metric.label}</p>
+                            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                              Advanced
+                            </span>
+                          </div>
+                          <p className="text-lg sm:text-2xl font-bold text-gray-900">{metric.value}</p>
+                          <p className="text-xs text-gray-600 mt-2">{metric.description}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                }
+                toggleLabel="See detailed analysis"
+                persistKey="essentials.showAdvancedMetrics"
+              />
+            ) : (
+              <WidgetFallback
+                title="Advanced metrics"
+                message="Advanced metrics will appear after you’ve connected more channels."
+              />
+            )
           )}
 
 
