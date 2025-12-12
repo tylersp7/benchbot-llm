@@ -190,6 +190,8 @@ export const SimplifiedDashboard = () => {
             mode: "essentials",
             widgets: layoutOrder.map(id => ({ id, name: id })),
             layout: "stack",
+            selection: addedWidgets,
+            order: layoutOrder,
           },
           theme: "default",
           layout: "stack",
