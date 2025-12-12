@@ -23,12 +23,14 @@ export const SimplifiedDashboard = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const STORAGE_KEY = "benchbot.simplified.widgets";
+  const ORDER_STORAGE_KEY = "benchbot.simplified.layout";
   const DEFAULT_WIDGETS = [
     'ad_performance_overview',
     'simplified_forecast',
     'simplified_recommendations',
   ];
   const [addedWidgets, setAddedWidgets] = useState<string[]>(DEFAULT_WIDGETS);
+  const [layoutOrder, setLayoutOrder] = useState<string[]>(DEFAULT_WIDGETS);
   const [showWidgetGallery, setShowWidgetGallery] = useState(false);
 
   // hydrate widget selection from localStorage
@@ -39,6 +41,15 @@ export const SimplifiedDashboard = () => {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.every(w => typeof w === "string")) {
           setAddedWidgets(parsed.slice(0, 6));
+          setLayoutOrder(parsed.slice(0, 6));
+        }
+      }
+
+      const storedOrder = typeof window !== "undefined" ? window.localStorage.getItem(ORDER_STORAGE_KEY) : null;
+      if (storedOrder) {
+        const parsedOrder = JSON.parse(storedOrder);
+        if (Array.isArray(parsedOrder) && parsedOrder.every(w => typeof w === "string")) {
+          setLayoutOrder(parsedOrder.slice(0, 6));
         }
       }
     } catch {
@@ -51,19 +62,35 @@ export const SimplifiedDashboard = () => {
     try {
       if (typeof window !== "undefined") {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(addedWidgets));
+        window.localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(layoutOrder));
       }
     } catch {
       // ignore storage errors
     }
-  }, [addedWidgets]);
+  }, [addedWidgets, layoutOrder]);
 
   const toggleWidget = (widgetId: string) => {
     setAddedWidgets(prev => {
       if (prev.includes(widgetId)) {
-        return prev.filter(w => w !== widgetId);
+        const next = prev.filter(w => w !== widgetId);
+        setLayoutOrder(order => order.filter(id => id !== widgetId));
+        return next;
       }
       if (prev.length >= 6) return prev;
+      setLayoutOrder(order => [...order.filter(id => id !== widgetId), widgetId]);
       return [...prev, widgetId];
+    });
+  };
+
+  const moveWidget = (widgetId: string, direction: 'up' | 'down') => {
+    setLayoutOrder(prev => {
+      const idx = prev.indexOf(widgetId);
+      if (idx === -1) return prev;
+      const swapWith = direction === 'up' ? idx - 1 : idx + 1;
+      if (swapWith < 0 || swapWith >= prev.length) return prev;
+      const next = [...prev];
+      [next[idx], next[swapWith]] = [next[swapWith], next[idx]];
+      return next;
     });
   };
 
@@ -128,6 +155,190 @@ export const SimplifiedDashboard = () => {
       <p className="text-sm text-gray-600 mt-2">{message}</p>
     </div>
   );
+
+  const renderWidget = (widgetId: string) => {
+    if (widgetId === 'ad_performance_overview') {
+      return simplifiedData.performanceSummary ? (
+        <div className="bg-white rounded-lg shadow p-6 space-y-4">
+          <div className="flex flex-col gap-2">
+            <h2 className="text-lg font-semibold text-gray-900">Performance at a glance</h2>
+            <SimpleNarrative
+              icon="🧭"
+              tone="neutral"
+              text={simplifiedData.performanceSummary.focusToday}
+              detail="Plain-language guidance based on your last 30 days."
+              variant="card"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="border border-gray-200 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  Traffic
+                  <GlossaryTooltip term="Traffic" definition={glossary.traffic} />
+                </div>
+                <TrendArrow
+                  value={parseFloat(simplifiedData.performanceSummary.traffic.change)}
+                  direction={
+                    simplifiedData.performanceSummary.traffic.changeType === 'increase'
+                      ? 'up'
+                      : simplifiedData.performanceSummary.traffic.changeType === 'decrease'
+                        ? 'down'
+                        : 'neutral'
+                  }
+                />
+              </div>
+              <p className="text-2xl font-bold text-gray-900 mt-2">
+                {simplifiedData.performanceSummary.traffic.value}
+              </p>
+              <p className="text-xs text-gray-600 mt-1">
+                Change: {simplifiedData.performanceSummary.traffic.change}
+              </p>
+            </div>
+
+            <div className="border border-gray-200 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  ROI forecast
+                  <GlossaryTooltip term="ROI" definition={glossary.roi} />
+                </div>
+                <TrendArrow direction="neutral" />
+              </div>
+              <p className="text-2xl font-bold text-gray-900 mt-2">
+                {simplifiedData.performanceSummary.roiForecast.value}
+              </p>
+              <p className="text-xs text-gray-600 mt-1">
+                Period: {simplifiedData.performanceSummary.roiForecast.period}
+              </p>
+            </div>
+
+            <div className="border border-gray-200 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  Cost efficiency
+                  <GlossaryTooltip term="Cost efficiency" definition={glossary.costEfficiency} />
+                </div>
+              </div>
+              <p className="text-lg font-semibold text-gray-900 mt-2">
+                {simplifiedData.performanceSummary.costEfficiency.status}
+              </p>
+              <p className="text-sm text-gray-600 mt-1">
+                {simplifiedData.performanceSummary.costEfficiency.details}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <WidgetFallback
+          title="Performance at a glance"
+          message="We’re still gathering enough data to summarize your performance. Check back soon."
+        />
+      );
+    }
+
+    if (widgetId === 'simplified_forecast') {
+      return simplifiedData.forecastBlock ? (
+        <div className="bg-white rounded-lg shadow p-6 space-y-4">
+          <h2 className="text-lg font-semibold text-gray-900">Forecast</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[["7-day outlook", simplifiedData.forecastBlock.sevenDay], ["30-day outlook", simplifiedData.forecastBlock.thirtyDay]].map(
+              ([label, block], idx) => (
+                <div key={idx} className="border border-gray-200 rounded-lg p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium text-gray-700">{label}</p>
+                    <TrendArrow
+                      direction={block.trend}
+                      label={block.metric}
+                      percentage={undefined}
+                      inline
+                    />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900">{block.projection}</p>
+                  <p className="text-sm text-gray-600">{simplifiedData.forecastBlock.explanation}</p>
+                </div>
+              )
+            )}
+          </div>
+        </div>
+      ) : (
+        <WidgetFallback
+          title="Forecast"
+          message="Once we see a bit more history we’ll generate a short-term outlook."
+        />
+      );
+    }
+
+    if (widgetId === 'simplified_recommendations') {
+      return simplifiedData.recommendations ? (
+        <Recommendations
+          data={simplifiedData.recommendations}
+          layout="cards"
+        />
+      ) : (
+        <WidgetFallback
+          title="Recommendations"
+          message="We don’t have tailored actions yet. Connect a data source to unlock recommendations."
+        />
+      );
+    }
+
+    if (widgetId === 'advanced_metrics') {
+      return simplifiedData.keyMetrics && simplifiedData.detailedMetrics ? (
+        <ProgressiveDisclosure
+          basicContent={
+            <div className="bg-white p-6 rounded-lg shadow">
+              <h2 className="text-lg font-semibold text-gray-800 mb-4">📈 Key Metrics</h2>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {simplifiedData.keyMetrics?.map((metric, idx) => (
+                  <div key={idx} className="bg-gray-50 p-4 rounded-lg">
+                    <p className="text-xs sm:text-sm text-gray-600 font-medium">{metric.label}</p>
+                    <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-2">{metric.value}</p>
+                    {metric.trend && (
+                      <div className="mt-2">
+                        <TrendArrow
+                          direction={metric.trend}
+                          percentage={metric.percentageChange}
+                          inline
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          }
+          advancedContent={
+            <div className="bg-white p-6 rounded-lg shadow">
+              <h2 className="text-lg font-semibold text-gray-800 mb-4">📊 Detailed Analysis</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {simplifiedData.detailedMetrics?.map((metric, idx) => (
+                  <div key={idx} className="border border-gray-200 p-4 rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="font-medium text-gray-900">{metric.label}</p>
+                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                        Advanced
+                      </span>
+                    </div>
+                    <p className="text-lg sm:text-2xl font-bold text-gray-900">{metric.value}</p>
+                    <p className="text-xs text-gray-600 mt-2">{metric.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          }
+          toggleLabel="See detailed analysis"
+          persistKey="essentials.showAdvancedMetrics"
+        />
+      ) : (
+        <WidgetFallback
+          title="Advanced metrics"
+          message="Advanced metrics will appear after you’ve connected more channels."
+        />
+      );
+    }
+
+    return null;
+  };
 
   // Loading state with skeleton
   if (isLoading) {
@@ -207,207 +418,24 @@ export const SimplifiedDashboard = () => {
           <div className="flex justify-end">
             <button
               onClick={() => setShowWidgetGallery(true)}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow"
             >
               Customize ({addedWidgets.length}/6)
             </button>
           </div>
 
-          {/* Performance Summary - Hero Section */}
-
-          {addedWidgets.includes('ad_performance_overview') && (
-            simplifiedData.performanceSummary ? (
-            <div className="bg-white rounded-lg shadow p-6 space-y-4">
-              <div className="flex flex-col gap-2">
-                <h2 className="text-lg font-semibold text-gray-900">Performance at a glance</h2>
-                <SimpleNarrative
-                  icon="🧭"
-                  tone="neutral"
-                  text={simplifiedData.performanceSummary.focusToday}
-                  detail="Plain-language guidance based on your last 30 days."
-                  variant="card"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="border border-gray-200 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      Traffic
-                      <GlossaryTooltip term="Traffic" definition={glossary.traffic} />
-                    </div>
-                    <TrendArrow
-                      value={parseFloat(simplifiedData.performanceSummary.traffic.change)}
-                      direction={
-                        simplifiedData.performanceSummary.traffic.changeType === 'increase'
-                          ? 'up'
-                          : simplifiedData.performanceSummary.traffic.changeType === 'decrease'
-                            ? 'down'
-                            : 'neutral'
-                      }
-                    />
-                  </div>
-                  <p className="text-2xl font-bold text-gray-900 mt-2">
-                    {simplifiedData.performanceSummary.traffic.value}
-                  </p>
-                  <p className="text-xs text-gray-600 mt-1">
-                    Change: {simplifiedData.performanceSummary.traffic.change}
-                  </p>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {layoutOrder
+              .filter(id => addedWidgets.includes(id))
+              .map(widgetId => (
+                <div
+                  key={widgetId}
+                  className={widgetId === 'ad_performance_overview' || widgetId === 'advanced_metrics' ? 'lg:col-span-2' : ''}
+                >
+                  {renderWidget(widgetId)}
                 </div>
-
-                <div className="border border-gray-200 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      ROI forecast
-                      <GlossaryTooltip term="ROI" definition={glossary.roi} />
-                    </div>
-                    <TrendArrow direction="neutral" />
-                  </div>
-                  <p className="text-2xl font-bold text-gray-900 mt-2">
-                    {simplifiedData.performanceSummary.roiForecast.value}
-                  </p>
-                  <p className="text-xs text-gray-600 mt-1">
-                    Period: {simplifiedData.performanceSummary.roiForecast.period}
-                  </p>
-                </div>
-
-                <div className="border border-gray-200 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      Cost efficiency
-                      <GlossaryTooltip term="Cost efficiency" definition={glossary.costEfficiency} />
-                    </div>
-                  </div>
-                  <p className="text-lg font-semibold text-gray-900 mt-2">
-                    {simplifiedData.performanceSummary.costEfficiency.status}
-                  </p>
-                  <p className="text-sm text-gray-600 mt-1">
-                    {simplifiedData.performanceSummary.costEfficiency.details}
-                  </p>
-                </div>
-              </div>
-            </div>
-            ) : (
-              <WidgetFallback
-                title="Performance at a glance"
-                message="We’re still gathering enough data to summarize your performance. Check back soon."
-              />
-            )
-          )}
-
-
-
-          {/* Forecast Block */}
-
-          {addedWidgets.includes('simplified_forecast') && (
-            simplifiedData.forecastBlock ? (
-            <div className="bg-white rounded-lg shadow p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-gray-900">Forecast</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[["7-day outlook", simplifiedData.forecastBlock.sevenDay], ["30-day outlook", simplifiedData.forecastBlock.thirtyDay]].map(
-                  ([label, block], idx) => (
-                    <div key={idx} className="border border-gray-200 rounded-lg p-4 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-medium text-gray-700">{label}</p>
-                        <TrendArrow
-                          direction={block.trend}
-                          label={block.metric}
-                          percentage={undefined}
-                          inline
-                        />
-                      </div>
-                      <p className="text-2xl font-bold text-gray-900">{block.projection}</p>
-                      <p className="text-sm text-gray-600">{simplifiedData.forecastBlock.explanation}</p>
-                    </div>
-                  )
-                )}
-              </div>
-            </div>
-            ) : (
-              <WidgetFallback
-                title="Forecast"
-                message="Once we see a bit more history we’ll generate a short-term outlook."
-              />
-            )
-          )}
-
-
-
-          {/* Platform Comparison */}
-
-          {/* Recommendations */}
-
-          {addedWidgets.includes('simplified_recommendations') && (
-            simplifiedData.recommendations ? (
-              <Recommendations
-                data={simplifiedData.recommendations}
-                layout="cards"
-              />
-            ) : (
-              <WidgetFallback
-                title="Recommendations"
-                message="We don’t have tailored actions yet. Connect a data source to unlock recommendations."
-              />
-            )
-          )}
-
-
-
-          {/* Progressive Disclosure for Advanced Metrics */}
-
-          {addedWidgets.includes('advanced_metrics') && (
-            simplifiedData.keyMetrics && simplifiedData.detailedMetrics ? (
-              <ProgressiveDisclosure
-                basicContent={
-                  <div className="bg-white p-6 rounded-lg shadow">
-                    <h2 className="text-lg font-semibold text-gray-800 mb-4">📈 Key Metrics</h2>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      {simplifiedData.keyMetrics?.map((metric, idx) => (
-                        <div key={idx} className="bg-gray-50 p-4 rounded-lg">
-                          <p className="text-xs sm:text-sm text-gray-600 font-medium">{metric.label}</p>
-                          <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-2">{metric.value}</p>
-                          {metric.trend && (
-                            <div className="mt-2">
-                              <TrendArrow
-                                direction={metric.trend}
-                                percentage={metric.percentageChange}
-                                inline
-                              />
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                }
-                advancedContent={
-                  <div className="bg-white p-6 rounded-lg shadow">
-                    <h2 className="text-lg font-semibold text-gray-800 mb-4">📊 Detailed Analysis</h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {simplifiedData.detailedMetrics?.map((metric, idx) => (
-                        <div key={idx} className="border border-gray-200 p-4 rounded-lg">
-                          <div className="flex items-center justify-between mb-2">
-                            <p className="font-medium text-gray-900">{metric.label}</p>
-                            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                              Advanced
-                            </span>
-                          </div>
-                          <p className="text-lg sm:text-2xl font-bold text-gray-900">{metric.value}</p>
-                          <p className="text-xs text-gray-600 mt-2">{metric.description}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                }
-                toggleLabel="See detailed analysis"
-                persistKey="essentials.showAdvancedMetrics"
-              />
-            ) : (
-              <WidgetFallback
-                title="Advanced metrics"
-                message="Advanced metrics will appear after you’ve connected more channels."
-              />
-            )
-          )}
+              ))}
+          </div>
 
 
 
@@ -431,9 +459,9 @@ export const SimplifiedDashboard = () => {
 
           {/* Widget Gallery Modal */}
           {showWidgetGallery && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto">
-                <div className="sticky top-0 bg-white border-b border-gray-200 p-4 flex items-center justify-between">
+            <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-start justify-end md:justify-end p-0 md:p-4">
+              <div className="bg-white rounded-none md:rounded-lg shadow-lg w-full sm:w-11/12 md:w-[420px] h-full md:h-auto md:max-h-[85vh] overflow-y-auto md:my-6">
+                <div className="sticky top-0 bg-white border-b border-gray-200 p-4 flex items-center justify-between shadow-sm">
                   <h3 className="text-base sm:text-lg font-semibold text-gray-900">Add or remove insights</h3>
                   <button
                     onClick={() => setShowWidgetGallery(false)}

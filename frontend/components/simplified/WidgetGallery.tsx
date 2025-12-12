@@ -24,6 +24,12 @@ interface WidgetGalleryProps {
    * Callback when widget is added
    */
   onAddWidget: (widgetId: string) => void;
+
+  /**
+   * Optional reorder handler for moving a widget up/down in the stack
+   */
+  onReorder?: (widgetId: string, direction: 'up' | 'down') => void;
+  layoutOrder?: string[];
   
   /**
    * Max widgets allowed (default: 6 per spec)
@@ -52,6 +58,8 @@ export const WidgetGallery: React.FC<WidgetGalleryProps> = ({
   availableWidgets,
   addedWidgets,
   onAddWidget,
+  onReorder,
+  layoutOrder,
   maxWidgets = 6,
   variant = 'inline',
 }) => {
@@ -110,6 +118,7 @@ export const WidgetGallery: React.FC<WidgetGalleryProps> = ({
         {filteredWidgets.map(widget => {
           const isAdded = addedWidgets.includes(widget.id);
           const canAdd = canAddMore || isAdded;
+          const index = layoutOrder?.indexOf(widget.id) ?? addedWidgets.indexOf(widget.id);
 
           return (
             <div
@@ -148,6 +157,24 @@ export const WidgetGallery: React.FC<WidgetGalleryProps> = ({
                   {isAdded ? '✓ Added' : '+ Add'}
                 </button>
               </div>
+              {isAdded && onReorder && (
+                <div className="mt-2 flex items-center gap-2 text-[11px] text-gray-600">
+                  <button
+                    onClick={() => onReorder(widget.id, 'up')}
+                    className="px-2 py-1 rounded border border-gray-200 hover:border-blue-300 hover:text-blue-700 transition-colors disabled:opacity-50"
+                    disabled={index <= 0}
+                  >
+                    ↑ Move up
+                  </button>
+                  <button
+                    onClick={() => onReorder(widget.id, 'down')}
+                    className="px-2 py-1 rounded border border-gray-200 hover:border-blue-300 hover:text-blue-700 transition-colors disabled:opacity-50"
+                    disabled={index === -1 || index >= (layoutOrder?.length ?? addedWidgets.length) - 1}
+                  >
+                    ↓ Move down
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}
