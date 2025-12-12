@@ -19,6 +19,7 @@ import { PerformanceSummary } from '@/components/simplified/PerformanceSummary';
 import { ForecastBlock } from '@/components/simplified/ForecastBlock';
 import { Recommendations } from '@/components/simplified/Recommendations';
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
+import { createDataUrl, createExportJson, createShareUrl } from '@/lib/dashboard/share';
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const GRID_STEP = 220;
@@ -289,15 +290,9 @@ export const ProDashboard = () => {
   }, [selectedWidgets, widgetPositions, saveWidgetPositions]);
 
   const handleExportDashboard = useCallback(() => {
-    const dashboardData = {
-      config: dashboardConfig,
-      positions: widgetPositions,
-      widgets: widgets,
-      timestamp: new Date().toISOString(),
-    };
-    
+    const dashboardData = createExportJson(dashboardConfig, widgetPositions, widgets);
     const element = document.createElement("a");
-    element.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(dashboardData, null, 2))}`);
+    element.setAttribute("href", createDataUrl(dashboardData));
     element.setAttribute("download", `dashboard_${Date.now()}.json`);
     element.style.display = "none";
     document.body.appendChild(element);
@@ -306,7 +301,7 @@ export const ProDashboard = () => {
   }, [dashboardConfig, widgetPositions, widgets]);
 
   const handleShareDashboard = useCallback(() => {
-    const shareUrl = `${window.location.origin}/dashboard?config=${btoa(JSON.stringify(widgetPositions))}`;
+    const shareUrl = createShareUrl(window.location.origin, widgetPositions);
     
     if (navigator.share) {
       navigator.share({
