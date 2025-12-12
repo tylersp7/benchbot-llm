@@ -1004,61 +1004,8 @@ export default function UnifiedHomepage() {
       ]);
     } finally {
       setLoading(false);
-      setUploadProgress(0);
     }
   };
-
-  // Dropzone handlers from upload.tsx
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    if (acceptedFiles.length > 0) {
-      const file = acceptedFiles[0];
-      
-      // Validate file with type guards
-      if (!isValidFile(file)) {
-        setErrors(["Invalid file object"]);
-        return;
-      }
-      
-      if (!isValidCSVFile(file)) {
-        setErrors(["Please upload a CSV file"]);
-        return;
-      }
-      
-      if (!isFileSizeValid(file)) {
-        setErrors(["File is too large. Maximum size is 10MB"]);
-        return;
-      }
-      
-      setFile(file);
-      setErrors([]);
-    }
-  }, []);
-
-  const onDropRejected = useCallback((rejectedFiles: FileRejection[]) => {
-    const messages: string[] = [];
-    rejectedFiles.forEach(rejection => {
-      rejection.errors.forEach(({ code, message }) => {
-        if (code === "file-too-large") {
-          messages.push("File is too large. Maximum size is 10MB.");
-        } else if (code === "file-invalid-type") {
-          messages.push("Invalid file type. Only CSV files are allowed.");
-        } else {
-          messages.push(`File error: ${message}`);
-        }
-      });
-    });
-    setErrors(messages);
-  }, []);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    onDropRejected,
-    accept: {
-      "text/csv": [".csv"],
-    },
-    multiple: false,
-    maxSize: 10 * 1024 * 1024, // 10MB
-  });
 
   const currentExternalGroups = useMemo(() => {
     if (!reportData?.external?.signals) {

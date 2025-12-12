@@ -54,7 +54,7 @@ describe('OrgRequiredModal', () => {
 
     it('should display explanatory text', () => {
       expect(
-        screen.getByText(/BenchBot requires an organization to manage your reports and data/i)
+        screen.getByText(/FunnelLift AI requires an organization to manage your reports and data/i)
       ).toBeInTheDocument();
     });
 

@@ -54,7 +54,7 @@ Sentry.init({
         }),
       ]
     : [],
-  tunnel: "/monitoring",
+  tunnel: "/api/monitoring",
 });
 
 if (typeof window !== "undefined") {
