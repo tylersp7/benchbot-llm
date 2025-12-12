@@ -17,7 +17,7 @@ describe("/api/dashboard/config/save (simplified payload)", () => {
     jest.clearAllMocks();
   });
 
-  it("stores simplified selection/order in config JSON", async () => {
+  it("stores simplified selection/order in config JSON and skips positions when ids are non-numeric", async () => {
     (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
     const mockQuery = jest.fn().mockImplementation((sql: string) => {
       if (sql.startsWith("INSERT INTO user_dashboard_config")) {
@@ -37,9 +37,10 @@ describe("/api/dashboard/config/save (simplified payload)", () => {
           widgets: [{ id: "a", name: "a" }],
           selection: ["a", "b"],
           order: ["b", "a"],
+          positions: [{ id: "a", row: 0, col: 0, numericId: 1 }],
         },
         layout: "stack",
-        widgets: [],
+        widgets: [{ id: "a" }],
       },
     });
 
@@ -56,6 +57,11 @@ describe("/api/dashboard/config/save (simplified payload)", () => {
     expect(mockQuery).not.toHaveBeenCalledWith(
       expect.stringContaining("DELETE FROM user_widget_positions"),
       ["org_1"]
+    );
+    // positions array contains non-numeric id so no insert attempted
+    expect(mockQuery).not.toHaveBeenCalledWith(
+      expect.stringContaining("INSERT INTO user_widget_positions"),
+      expect.anything()
     );
     expect(res._getStatusCode()).toBe(200);
   });

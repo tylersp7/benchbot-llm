@@ -38,6 +38,13 @@ export const SimplifiedDashboard = () => {
   const [isSyncing, setIsSyncing] = useState(false);
   const persistTimer = useRef<NodeJS.Timeout | null>(null);
 
+  const widgetIdToNumeric = useMemo(() => {
+    return layoutOrder.reduce<Record<string, number>>((acc, id, idx) => {
+      acc[id] = idx + 1; // stable ordering-based numeric id for server persistence
+      return acc;
+    }, {});
+  }, [layoutOrder]);
+
   // hydrate widget selection from localStorage
   useEffect(() => {
     try {
@@ -194,6 +201,7 @@ export const SimplifiedDashboard = () => {
       col: idx % 2,
       width: 400,
       height: 280,
+      numericId: widgetIdToNumeric[id] ?? idx + 1,
     }));
     try {
       await fetch("/api/dashboard/config/save", {
@@ -210,7 +218,13 @@ export const SimplifiedDashboard = () => {
           },
           theme: "default",
           layout: "stack",
-          widgets: [], // simplified widgets are client-defined; keep server positions untouched
+          widgets: layoutPositions.map(pos => ({
+            id: pos.numericId,
+            row: pos.row,
+            col: pos.col,
+            width: pos.width,
+            height: pos.height,
+          })),
         }),
       });
     } catch (err) {
