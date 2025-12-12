@@ -37,6 +37,7 @@ import {
 } from "../../lib/report-dto";
 import { authenticateApiRequest, validateOrgScopedRequest } from "../../lib/server/auth";
 import { requireAccess, logAudit } from "../../lib/server/authz";
+import { withPgClient } from "../../lib/server/db";
 
 const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
 const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
