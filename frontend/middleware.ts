@@ -45,6 +45,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/reports/history",
   "/api/jobs/recent",
   "/api/test-minimal",
+  "/api/monitoring",
   // Sentry tunneling
   "/monitoring(.*)",
   // Static assets
@@ -71,7 +72,16 @@ export default clerkMiddleware((auth, req) => {
     return NextResponse.next();
   }
 
-  // 3. If user is not signed in and accessing protected route, redirect to sign-in
+  // 3. Handle unauthenticated access
+  // For API routes, return 401 Unauthorized instead of redirecting
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json(
+      { error: "Unauthorized", message: "Authentication required" },
+      { status: 401 }
+    );
+  }
+
+  // For page routes, redirect to sign-in
   const signInUrl = new URL("/sign-in", req.url);
   signInUrl.searchParams.set("redirect_url", pathname);
   return NextResponse.redirect(signInUrl);
