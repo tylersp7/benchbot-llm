@@ -10,8 +10,17 @@ interface ApiResponse {
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ApiResponse>) {
   const { orgId, userId } = getAuth(req);
-  if (!orgId || !userId) {
-    return res.status(401).json({ success: false, error: 'Unauthorized' });
+
+  if (!userId) {
+    return res.status(401).json({ success: false, error: 'Please sign in to continue' });
+  }
+
+  if (!orgId) {
+    return res.status(403).json({
+      success: false,
+      error: 'Please create or select an organization to continue. Click your profile icon and select "Create Organization".',
+      code: 'NO_ORGANIZATION'
+    });
   }
 
   const pool = getPool();

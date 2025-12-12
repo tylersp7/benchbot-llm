@@ -75,7 +75,18 @@ const GOAL_OPTIONS = [
   { value: "track_performance", label: "Track performance more clearly" },
 ];
 
-const DATA_SOURCE_OPTIONS = [
+// Default connectors to show when none are connected (most popular)
+const DEFAULT_DATA_SOURCES = [
+  "google_ads",
+  "meta_ads",
+  "ga4",
+  "shopify",
+  "hubspot",
+  "mailchimp",
+];
+
+// All available data sources (excluding CSV - it's handled separately)
+const ALL_DATA_SOURCES = [
   "google_ads",
   "meta_ads",
   "linkedin_ads",
@@ -118,6 +129,7 @@ export function OnboardingForm() {
     "idle" | "submitting" | "success" | "error"
   >("idle");
   const [message, setMessage] = useState<string>("");
+  const [showAllSources, setShowAllSources] = useState(false);
   const router = useRouter();
 
   // Toggle goal selection
@@ -154,31 +166,44 @@ export function OnboardingForm() {
       // Determine mode based on experience level
       const mode = payload.experienceLevel === 'Advanced' ? 'pro' : 'simple';
 
-      const res = await fetch("/api/onboarding/answers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          industry: payload.industry || null,
-          geography: geographyString || null,
-          goals: payload.goals,
-          experienceLevel: payload.experienceLevel,
-          mode,
-          answers: {
-            industry: payload.industry,
-            geographyScope: payload.geographyScope,
-            geographyLocations: payload.geographyLocations,
+      try {
+        const res = await fetch("/api/onboarding/answers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            industry: payload.industry || null,
+            geography: geographyString || null,
             goals: payload.goals,
             experienceLevel: payload.experienceLevel,
-          },
-        }),
-      });
+            mode,
+            answers: {
+              industry: payload.industry,
+              geographyScope: payload.geographyScope,
+              geographyLocations: payload.geographyLocations,
+              goals: payload.goals,
+              experienceLevel: payload.experienceLevel,
+            },
+          }),
+        });
 
-      const body = await res.json();
-      if (!res.ok) {
-        return { ok: false, error: body.error ?? "Failed to save profile" };
+        const body = await res.json();
+
+        if (!res.ok) {
+          // Check for organization-related errors
+          if (body.code === 'NO_ORGANIZATION' || res.status === 403) {
+            return {
+              ok: false,
+              error: body.error || 'Please create or select an organization first. Click your profile icon in the top right.',
+            };
+          }
+          return { ok: false, error: body.error ?? "Failed to save profile" };
+        }
+
+        return { ok: true, message: "Profile saved successfully" };
+      } catch (err) {
+        console.error('Onboarding submit error:', err);
+        return { ok: false, error: "Network error - please try again" };
       }
-
-      return { ok: true, message: "Profile saved successfully" };
     },
     []
   );
@@ -494,46 +519,94 @@ export function OnboardingForm() {
               Connect the platforms you use to run ads and manage your website. We'll pull your data to generate insights.
             </p>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {DATA_SOURCE_OPTIONS.map(source => {
-              const isRecommended = 
-                (form.industry.toLowerCase().includes('ecom') && ['shopify', 'woocommerce', 'google_ads', 'meta_ads'].includes(source)) ||
-                (form.industry.toLowerCase().includes('service') && ['google_ads', 'meta_ads', 'linkedin_ads'].includes(source)) ||
-                (form.goals.some(g => g.toLowerCase().includes('lead')) && ['google_ads', 'meta_ads', 'linkedin_ads'].includes(source));
 
-              return (
-                <div key={source} className={`relative border rounded-lg p-4 transition-all ${form.connectedSources.includes(source) ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-blue-400'}`}>
-                  {isRecommended && (
-                    <span className="absolute top-2 right-2 inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
-                      Recommended
-                    </span>
-                  )}
-                  <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
-                  <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
-                  
-                  <div className="mt-4 flex items-center justify-between">
-                    {form.connectedSources.includes(source) ? (
-                      <span className="inline-flex items-center text-sm font-medium text-green-700">
-                        <svg className="mr-1.5 h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                        </svg>
-                        Connected
-                      </span>
-                    ) : (
-                      <button 
-                        type="button"
-                        onClick={() => console.log(`Connect ${source}`)} 
-                        className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
-                      >
-                        Connect
-                      </button>
-                    )}
-                  </div>
+          {/* Show all connected sources + defaults, or just defaults if nothing connected */}
+          {(() => {
+            const hasConnections = form.connectedSources.length > 0;
+            const sourcesToShow = hasConnections
+              ? [...new Set([...form.connectedSources, ...DEFAULT_DATA_SOURCES])]
+              : DEFAULT_DATA_SOURCES;
+
+            return (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {sourcesToShow.map(source => {
+                    const isRecommended =
+                      (form.industry === 'ecommerce' && ['shopify', 'woocommerce', 'google_ads', 'meta_ads'].includes(source)) ||
+                      (form.industry === 'home_services' && ['google_ads', 'meta_ads', 'ga4'].includes(source)) ||
+                      (form.goals.includes('increase_leads') && ['google_ads', 'meta_ads', 'linkedin_ads'].includes(source)) ||
+                      (form.goals.includes('increase_revenue') && ['shopify', 'stripe', 'google_ads'].includes(source));
+
+                    return (
+                      <div key={source} className={`relative border rounded-lg p-4 transition-all ${form.connectedSources.includes(source) ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-blue-400'}`}>
+                        {isRecommended && !form.connectedSources.includes(source) && (
+                          <span className="absolute top-2 right-2 inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
+                            Recommended
+                          </span>
+                        )}
+                        <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
+                        <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
+
+                        <div className="mt-4 flex items-center justify-between">
+                          {form.connectedSources.includes(source) ? (
+                            <span className="inline-flex items-center text-sm font-medium text-green-700">
+                              <svg className="mr-1.5 h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              Connected
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => console.log(`Connect ${source}`)}
+                              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+                            >
+                              Connect
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
+
+                {/* Show More button if not all sources are displayed */}
+                {!hasConnections && (
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllSources(prev => !prev)}
+                      className="text-sm text-blue-600 hover:text-blue-800"
+                    >
+                      {showAllSources ? 'Show fewer options' : `Show all ${ALL_DATA_SOURCES.length} integrations`}
+                    </button>
+                  </div>
+                )}
+
+                {/* Show all sources when expanded */}
+                {showAllSources && !hasConnections && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
+                    {ALL_DATA_SOURCES.filter(s => !DEFAULT_DATA_SOURCES.includes(s)).map(source => (
+                      <div key={source} className="relative border rounded-lg p-4 transition-all border-gray-200 hover:border-blue-400">
+                        <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
+                        <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
+                        <div className="mt-4">
+                          <button
+                            type="button"
+                            onClick={() => console.log(`Connect ${source}`)}
+                            className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+                          >
+                            Connect
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            );
+          })()}
+
           <div className="flex justify-between pt-4 border-t border-gray-100">
             <button
               type="button"
@@ -543,12 +616,12 @@ export function OnboardingForm() {
               Back
             </button>
             <button
-              type="button" 
+              type="button"
               onClick={handleGenerateDashboard}
               disabled={status === "submitting"}
               className="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
             >
-              {status === "submitting" ? "Building Dashboard..." : "Finish & View Dashboard"}
+              {status === "submitting" ? "Building Dashboard..." : "Sync & View Dashboard"}
             </button>
           </div>
         </div>
