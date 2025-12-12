@@ -18,8 +18,10 @@ declare global {
  * - 08003: Connection does not exist
  * - 08006: Connection failure
  * - 57P03: Cannot connect now (server starting/stopping)
+ * - XX000: Internal error (includes Supabase db_termination)
+ * - 57P01: Admin shutdown
  */
-const TRANSIENT_ERROR_CODES = ['40001', '40P01', '08003', '08006', '57P03'];
+const TRANSIENT_ERROR_CODES = ['40001', '40P01', '08003', '08006', '57P03', 'XX000', '57P01'];
 
 const resolveConnectionString = (): string => {
   const connectionString =
@@ -56,15 +58,18 @@ const resolveConnectionString = (): string => {
 /**
  * Create PostgreSQL connection pool optimized for Vercel serverless
  *
- * PERFORMANCE OPTIMIZATION (2025-10-17):
- * - Reduced default max connections from 10 to 5 for serverless
+ * PERFORMANCE OPTIMIZATION (2025-10-17, updated 2025-12-12):
+ * - Reduced default max connections from 10 to 2 for serverless
  * - Added connection and statement timeouts to prevent resource exhaustion
  * - Configured for Vercel's auto-scaling environment
+ * - Added error handlers to prevent uncaught exceptions from crashing process
  *
  * REASONING:
  * With Vercel auto-scaling, each function instance creates its own pool.
- * 10 concurrent functions × 10 connections = 100 DB connections, which can
- * exhaust database connection limits. Lower pool sizes prevent this issue.
+ * Many concurrent functions × connections = exhausted DB connection limits.
+ * Lower pool sizes (max 2) prevent hitting Supabase connection limits.
+ * The {:shutdown, :db_termination} error from Supabase indicates connection
+ * limits being hit or connections being forcibly terminated.
  */
 const createPool = (): Pool => {
   const connectionString = resolveConnectionString();
@@ -91,17 +96,25 @@ const createPool = (): Pool => {
     );
   }
 
-  return new Pool({
+  const pool = new Pool({
     connectionString,
-    max: Number(process.env.BENCHBOT_PG_POOL_MAX ?? 5), // OPTIMIZED: Reduced from 10 to 5 for serverless
-    idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 30000),
-    connectionTimeoutMillis: Number(process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 3000),
+    max: Number(process.env.BENCHBOT_PG_POOL_MAX ?? 2), // OPTIMIZED: Reduced to 2 for serverless to avoid Supabase limits
+    idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 10000), // Reduced from 30s to 10s
+    connectionTimeoutMillis: Number(process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 5000), // Increased from 3s to 5s
     // Note: statement_timeout is set per-query in critical sections
     ssl:
       caPem
         ? { ca: caPem, rejectUnauthorized: true }
         : { rejectUnauthorized: !allowSelfSigned },
   });
+
+  // Handle pool errors to prevent uncaught exceptions from crashing the process
+  pool.on("error", (err) => {
+    console.error("[BenchBot] Unexpected pool error:", err.message);
+    // Don't throw - let the pool handle reconnection
+  });
+
+  return pool;
 };
 
 export const getPool = (): Pool => {
