@@ -1,12 +1,32 @@
+import { useState, useEffect } from "react";
 import Head from "next/head";
-import { useUser, SignInButton } from "@clerk/nextjs";
+import { useUser, useOrganization, useOrganizationList, SignInButton } from "@clerk/nextjs";
 import { OnboardingForm } from "@/components/OnboardingForm";
+import OrgRequiredModal from "@/components/OrgRequiredModal";
 
 export default function OnboardingPage() {
-  const { isSignedIn, isLoaded } = useUser();
+  const { isSignedIn, isLoaded: userLoaded } = useUser();
+  const { organization, isLoaded: orgLoaded } = useOrganization();
+  const { userInvitations, isLoaded: invitationsLoaded } = useOrganizationList({
+    userInvitations: { status: "pending" },
+  });
+
+  const [showOrgModal, setShowOrgModal] = useState(false);
+
+  // Check if user needs to create/select an organization
+  useEffect(() => {
+    if (!userLoaded || !orgLoaded || !invitationsLoaded) return;
+
+    // If signed in but no org selected, show the modal
+    if (isSignedIn && !organization) {
+      setShowOrgModal(true);
+    } else {
+      setShowOrgModal(false);
+    }
+  }, [userLoaded, orgLoaded, invitationsLoaded, isSignedIn, organization]);
 
   // Show loading state while Clerk loads
-  if (!isLoaded) {
+  if (!userLoaded || !orgLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
@@ -38,11 +58,40 @@ export default function OnboardingPage() {
     );
   }
 
+  // Show pending invitations if user has them
+  const hasPendingInvitations = userInvitations && userInvitations.count > 0;
+
   return (
     <>
       <Head>
         <title>Onboarding | FunnelLift</title>
       </Head>
+
+      {/* Organization Required Modal */}
+      <OrgRequiredModal
+        isOpen={showOrgModal}
+        onOrgCreated={() => setShowOrgModal(false)}
+      />
+
+      {/* Show pending invitations banner */}
+      {hasPendingInvitations && !organization && (
+        <div className="bg-blue-50 border-b border-blue-200 px-4 py-3">
+          <div className="mx-auto max-w-5xl flex items-center justify-between">
+            <div>
+              <p className="text-sm text-blue-800">
+                <strong>You have pending invitations!</strong> Accept an invitation to join an existing organization.
+              </p>
+            </div>
+            <a
+              href="/user"
+              className="text-sm font-medium text-blue-600 hover:text-blue-800"
+            >
+              View Invitations →
+            </a>
+          </div>
+        </div>
+      )}
+
       <main className="mx-auto max-w-5xl px-4 py-10">
         <header className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900">Onboarding</h1>
@@ -50,6 +99,11 @@ export default function OnboardingPage() {
             Capture your business context, connect data sources, and
             auto-generate a dashboard configuration.
           </p>
+          {organization && (
+            <p className="mt-2 text-xs text-gray-500">
+              Organization: <span className="font-medium">{organization.name}</span>
+            </p>
+          )}
         </header>
         <OnboardingForm />
       </main>
