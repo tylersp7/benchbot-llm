@@ -1,4 +1,3 @@
-import { withSentry } from "@sentry/nextjs";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createLogger } from "../../lib/logger";
 
@@ -12,7 +11,7 @@ export const config = {
   },
 };
 
-async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     const envelope = await streamToString(req);
     const pieces = envelope.split("\n");
@@ -68,4 +67,4 @@ function streamToString(stream: any): Promise<string> {
   });
 }
 
-export default withSentry(handler);
+

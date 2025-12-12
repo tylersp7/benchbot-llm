@@ -1,10 +1,4 @@
 import { createMocks } from "node-mocks-http";
-
-// Mock @sentry/nextjs before importing the handler
-jest.mock("@sentry/nextjs", () => ({
-  withSentry: (handler: any) => handler,
-}));
-
 import handler from "../../../pages/api/monitoring";
 import { createLogger } from "../../../lib/logger";
 
