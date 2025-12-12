@@ -151,14 +151,25 @@ export function OnboardingForm() {
         ? `${payload.geographyScope === 'local' ? 'Local' : 'Regional'}: ${payload.geographyLocations.join(', ')}`
         : payload.geographyScope;
 
-      const res = await fetch("/api/onboarding-profile", {
+      // Determine mode based on experience level
+      const mode = payload.experienceLevel === 'Advanced' ? 'pro' : 'simple';
+
+      const res = await fetch("/api/onboarding/answers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          industry: payload.industry || undefined,
-          geography: geographyString || undefined,
+          industry: payload.industry || null,
+          geography: geographyString || null,
           goals: payload.goals,
           experienceLevel: payload.experienceLevel,
+          mode,
+          answers: {
+            industry: payload.industry,
+            geographyScope: payload.geographyScope,
+            geographyLocations: payload.geographyLocations,
+            goals: payload.goals,
+            experienceLevel: payload.experienceLevel,
+          },
         }),
       });
 
@@ -167,7 +178,7 @@ export function OnboardingForm() {
         return { ok: false, error: body.error ?? "Failed to save profile" };
       }
 
-      return { ok: true, message: body.message };
+      return { ok: true, message: "Profile saved successfully" };
     },
     []
   );

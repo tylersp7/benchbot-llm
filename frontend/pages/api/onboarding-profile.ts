@@ -1,25 +1,22 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
+import { getAuth } from '@clerk/nextjs/server';
 import { withPgClient } from '@/lib/server/db';
 import { isObject } from '@/lib/type-guards';
 
 // Define the shape of the expected request body
 interface OnboardingProfileRequestBody {
-  experienceLevel: 'beginner' | 'intermediate' | 'advanced';
+  experienceLevel: string;
   goals: string[];
-  industry: string;
-  geography: string;
-  // Add other fields from the onboarding form as needed
+  industry?: string;
+  geography?: string;
 }
 
-// Type guard to validate the request body
+// Type guard to validate the request body - more lenient for onboarding
 const isValidOnboardingProfile = (body: unknown): body is OnboardingProfileRequestBody => {
   return (
     isObject(body) &&
     typeof body.experienceLevel === 'string' &&
-    Array.isArray(body.goals) &&
-    typeof body.industry === 'string' &&
-    typeof body.geography === 'string'
+    Array.isArray(body.goals)
   );
 };
 
@@ -29,9 +26,19 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 
   try {
-    const { orgId } = await authenticateApiRequest(req);
+    // Use getAuth directly to handle users who may not have an org yet
+    const { userId, orgId } = getAuth(req);
+
+    if (!userId) {
+      return res.status(401).json({ ok: false, error: 'Authentication required - please sign in' });
+    }
+
     if (!orgId) {
-      return res.status(401).json({ ok: false, error: 'Authentication failed' });
+      return res.status(403).json({
+        ok: false,
+        error: 'Organization required - please create or select an organization first',
+        code: 'NO_ORGANIZATION'
+      });
     }
 
     const { body } = req;
