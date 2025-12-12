@@ -7,13 +7,19 @@
  *
  * DESIGN DECISIONS:
  * - Catch-all route for Clerk's multi-step flow
- * - Centered layout with BenchBot branding
- * - Redirects to org dashboard after sign-in
+ * - Centered layout with FunnelLift AI branding
+ * - Redirects to redirect_url param after sign-in, or falls back to /
  */
 
 import { SignIn } from "@clerk/nextjs";
+import { useRouter } from "next/router";
 
 export default function SignInPage() {
+  const router = useRouter();
+  const redirectUrl = typeof router.query.redirect_url === "string"
+    ? router.query.redirect_url
+    : "/";
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100">
       <div className="mb-8 text-center">
@@ -33,6 +39,7 @@ export default function SignInPage() {
         routing="path"
         path="/sign-in"
         signUpUrl="/sign-up"
+        forceRedirectUrl={redirectUrl}
         fallbackRedirectUrl="/"
       />
 

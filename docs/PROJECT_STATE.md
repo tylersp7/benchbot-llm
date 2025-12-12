@@ -1,46 +1,59 @@
-# BenchBot Project State Snapshot
-**Last Updated**: 2025-10-21
+# FunnelLift AI Project State Snapshot
+**Last Updated**: 2025-12-12
 **Purpose**: Complete project state for context in future sessions
 
 ## 🎯 Current System Capabilities
 
-### What BenchBot Does Today
-- ✅ Processes marketing CSV files (up to 50MB)
+### What FunnelLift AI Does Today
+
+#### Core Analytics & Reporting
+- ✅ Multi-source data integration (Google Ads, Meta, GA4, Shopify, CRMs, email platforms)
 - ✅ Validates and enriches data with quality scoring
 - ✅ Calculates 11 key marketing KPIs with period comparisons (Spend, Impressions, Clicks, Leads, Conversions, CTR, CVR, CPL, CPA, CPC, CPM)
 - ✅ Generates AI-powered executive summaries and recommendations (GPT-4o-mini)
-- ✅ Forecasting with trend projections and predictions
+- ✅ Forecasting V2 engine with auto model selection and explainability
 - ✅ Industry benchmarking against 5 major sectors (ecommerce, real_estate, saas, b2b_services, general)
 - ✅ Strategic "what to do next" recommendations with confidence indicators
 - ✅ Creates professional PDF reports with enhanced layout and forecasting
 - ✅ Professional Excel (XLSX) export with multi-sheet workbooks
 - ✅ Enhanced CSV export with 6 forecasting sections
-- ✅ Sample report generation for demonstrations
-- ✅ Provides multiple output formats (PDF, CSV, Excel, JSON)
-- ✅ Multi-layer caching (LRU + IndexedDB) for 70% API cost reduction
-- ✅ Handles errors gracefully with user-friendly messages
-- ✅ Comprehensive confidence scoring and diagnostics system
-- ✅ Unified single-page application experience
-- ✅ Winsorization and anomaly detection for data quality
-- ✅ Data reliability warnings system with 8 warning codes
-- ✅ Comprehensive test coverage for reliability features (50+ tests)
-- ✅ **NEW: Full-stack error monitoring with Sentry integration**
-- ✅ **NEW: Client-side error tracking with TrackJS**
-- ✅ **NEW: Session replay capabilities with privacy controls**
-- ✅ **NEW: Performance monitoring and tracing**
-- ✅ **NEW: User context tracking integrated with Clerk**
-- ✅ **NEW: Observability self-test endpoint**
 
-### What BenchBot Doesn't Do Yet
+#### Product Tiers
+- ✅ **FunnelLift Essentials**: Simplified UI for solopreneurs and SMBs (3-7 widgets, plain language, traffic light status)
+- ✅ **FunnelLift Pro**: Enterprise features for agencies (unlimited widgets, advanced analytics, multi-client management)
+- ✅ Mode-aware components with conditional rendering
+
+#### Onboarding & Dashboard
+- ✅ Guided onboarding flow capturing business context
+- ✅ Dashboard auto-generation based on onboarding inputs
+- ✅ Widget selection engine with industry presets
+- ✅ Data quality validation for widget visibility
+- ✅ Custom branding support (logo, primary color)
+
+#### Data Integration
+- ✅ OAuth and API key connection management
+- ✅ Normalized metrics pipeline (`normalized_metrics_unified`)
+- ✅ External signals integration (stub/cheap/live modes)
+- ✅ Public data integration (Google Trends, BLS, Census, FRED)
+
+#### Monitoring & Reliability
+- ✅ Full-stack error monitoring with Sentry integration
+- ✅ Client-side error tracking with TrackJS
+- ✅ Session replay capabilities with privacy controls
+- ✅ Performance monitoring and tracing
+- ✅ User context tracking integrated with Clerk
+- ✅ Observability self-test endpoint
+- ✅ Multi-layer caching (LRU + IndexedDB) for 70% API cost reduction
+
+### What FunnelLift AI Doesn't Do Yet
 - ❌ Real-time data streaming
-- ❌ User accounts and report history (authentication removed for owner usage)
-- ❌ Custom KPI definitions
-- ❌ Multi-client comparisons
-- ❌ Export to PowerPoint (Excel ✅ completed)
+- ❌ Geographic map widgets (spec complete, implementation pending)
+- ❌ AI Analyst Notes "Ask the Analyst" feature (spec complete)
+- ❌ Export to PowerPoint
 - ❌ Scheduled report generation
-- ❌ Custom branding/templates
-- ❌ Advanced ML models (ARIMA, LSTM, Prophet)
+- ❌ Advanced ML models (Prophet-lite for Pro mode)
 - ❌ Email delivery integration (Resend API configured but not active)
+- ❌ Competitor creative monitoring
 
 ## 📊 System Performance Metrics
 
@@ -66,7 +79,7 @@
 ## 🔧 Technical Stack Status
 
 ### Architecture: Next.js Full-Stack (Vercel-Only)
-**Note**: FastAPI backend has been completely replaced and archived to `backend_archive_20250826/`
+**Note**: FastAPI backend was eliminated and archived to `backend_archive_20250826/`. FunnelLift AI now runs entirely on Next.js API routes.
 
 ### Core Dependencies (Production-Ready)
 ```
@@ -486,13 +499,26 @@ When you return to this project, start by:
 
 ---
 
-**This snapshot represents the complete state of BenchBot as of 2025-10-11.**
+**This snapshot represents the complete state of FunnelLift AI as of 2025-12-12.**
 
 **Key Architecture Notes**:
 - **100% Next.js**: No separate backend - all logic in Next.js API routes
 - **Vercel-only deployment**: Automatic deployments on git push
+- **Two Product Tiers**: Essentials (SMBs) and Pro (Agencies) with shared backend
+- **Multi-source Data Integration**: OAuth/API key connections to 20+ platforms
 - **Client-side exports**: PDF, Excel, and CSV generated in browser for performance
 - **Multi-layer caching**: LRU + IndexedDB for 70% API cost reduction
 - **Cost optimized**: 98.5% cost reduction vs original architecture
+
+**New FLA Specs** (see `specs/*_Spec_FLA.md`):
+- Onboarding Flow
+- Dashboard Auto-Generation
+- Data Source Normalization
+- Forecasting V2
+- AI Analyst Notes
+- Geographic Map Widget
+- Public Data Integration
+- FunnelLift Essentials UI
+- FunnelLift Pro UI
 
 *Use this document as your primary reference when returning to the project. It contains everything needed to understand the current state and continue development effectively.*

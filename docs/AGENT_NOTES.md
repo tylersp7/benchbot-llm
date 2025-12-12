@@ -1,12 +1,24 @@
-# BenchBot Knowledge Notes
+# FunnelLift AI Knowledge Notes
 
 ## Core References
-- `README.md` — End-to-end setup across backend FastAPI and Next.js frontend, plus deployment hints for Fly.io and Vercel.
-- `ARCHITECTURE.md` — System blueprints covering CSV ingest → AI insights → PDF export, along with module maps for both archived backend and active frontend layers.
-- `PROJECT_STATE.md` — Current capability matrix, performance metrics, known issues (pydantic settings, chart memory leak, PDF emoji gaps), and future roadmap.
-- `SESSION_SUMMARY.md` — Latest UX consolidation work (landing + upload), updated tests, and redirect safeguards.
+- `README.md` — End-to-end setup for the Next.js full-stack application, plus deployment hints for Vercel.
+- `ARCHITECTURE.md` — System blueprints covering multi-source data ingestion → AI insights → Dashboard/Reports.
+- `PROJECT_STATE.md` — Current capability matrix, performance metrics, known issues, and future roadmap.
 - `QUICK_REFERENCE.md`, `TROUBLESHOOTING.md` — Handy command lookups and fix-first checklists for common issues.
-- `docs/Funnellift_Data_Sources_Spec_FLA.md` — Provider sync/token refresh baseline, status API, and dashboard wiring.
+
+## FunnelLift AI Specs (FLA)
+Key specification documents for the FunnelLift AI platform:
+- `specs/FunnelLift_Simplified_Version_Spec_FLA.md` — Essentials tier for SMBs (simplified UI, plain language)
+- `specs/FunnelLift_Pro_UI_Spec_FLA.md` — Pro tier for agencies (advanced analytics, multi-client)
+- `specs/FunnelLift_Essentials_UI_Spec_FLA.md` — Essentials UI design specifications
+- `specs/Onboarding_Flow_Spec_FLA.md` — Unified onboarding capturing business context
+- `specs/Dashboard_Autogeneration_Spec_FLA.md` — Auto-generated dashboards based on inputs
+- `specs/Data_Source_Normalization_Spec_FLA.md` — Unified data pipeline across sources
+- `specs/FunnelLift_Forecasting_V2_Spec_FLA.md` — V2 forecasting with model selection and explainability
+- `specs/Analyst_Notes_AI_Spec_FLA.md` — AI-powered analysis and recommendations
+- `specs/Geographic_Map_Widget_Spec_FLA.md` — Geo maps with drill-down
+- `specs/Public_Data_Integration_Spec_FLA.md` — BLS, Census, FRED integration
+- `docs/Funnellift_Data_Sources_Spec_FLA.md` — Provider sync/token refresh, status API, dashboard wiring
 
 ## Operational Guides & Reports
 - `AUTOMATION_WORKFLOW.md` + `CI_CD_SETUP_GUIDE.md` — GitHub Actions topology (quality gates, full test matrix, production health checks) and secrets/branch protections.

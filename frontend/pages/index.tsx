@@ -12,22 +12,30 @@ const AlertOnboardingModal = dynamic(
   { ssr: false }
 );
 
-const OnboardingCta = () => (
-  <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <p className="font-semibold">New to FunnelLift?</p>
-        <p>Run the onboarding to auto-generate your dashboard config.</p>
+interface OnboardingCtaProps {
+  onboardingComplete: boolean;
+}
+
+const OnboardingCta = ({ onboardingComplete }: OnboardingCtaProps) => {
+  if (onboardingComplete) return null;
+
+  return (
+    <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold">New to FunnelLift?</p>
+          <p>Run the onboarding to auto-generate your dashboard config.</p>
+        </div>
+        <Link
+          href="/onboarding"
+          className="rounded px-3 py-2 text-white shadow bg-primary-brand hover:bg-primary-brand-dark"
+        >
+          Start onboarding
+        </Link>
       </div>
-      <Link
-        href="/onboarding"
-        className="rounded px-3 py-2 text-white shadow bg-primary-brand hover:bg-primary-brand-dark"
-      >
-        Start onboarding
-      </Link>
     </div>
-  </div>
-);
+  );
+};
 
 // Lazy load markdown renderer and components to reduce initial bundle size
 const ReactMarkdown = dynamic(() => import("react-markdown"), {
@@ -113,7 +121,7 @@ import {
   isObject,
   isValidCSVRow,
 } from "../lib/type-guards";
-import type { ClientReportV2 } from "../lib/report-dto";
+import type { ClientReportV2, BrandingSettings } from "../lib/report-dto";
 import type { ExternalSignal, Source } from "../lib/external/types";
 import type { CSVRow } from "../lib/type-guards";
 import { FOOTER_DISCLAIMER } from "../lib/copy";
@@ -551,6 +559,7 @@ export default function UnifiedHomepage() {
     logo_url: null,
     brand_primary_color: null,
   });
+  const [onboardingComplete, setOnboardingComplete] = useState(false);
 
   // Fetch branding settings
   useEffect(() => {
@@ -571,6 +580,28 @@ export default function UnifiedHomepage() {
     };
     fetchBrandingSettings();
   }, [organization?.id, isLoaded]);
+
+  // Check onboarding completion status
+  useEffect(() => {
+    if (!isSignedIn || !isLoaded) {
+      setOnboardingComplete(false);
+      return;
+    }
+
+    const checkOnboardingStatus = async () => {
+      try {
+        const response = await fetch("/api/onboarding/answers");
+        if (response.ok) {
+          const data = await response.json();
+          // If data exists and has answers, onboarding is complete
+          setOnboardingComplete(Boolean(data.data));
+        }
+      } catch (error) {
+        console.error("Error checking onboarding status:", error);
+      }
+    };
+    checkOnboardingStatus();
+  }, [isSignedIn, isLoaded]);
   useEffect(() => {
     const fetchStatus = async () => {
       try {
@@ -1177,9 +1208,11 @@ export default function UnifiedHomepage() {
           </div>
         </header>
 
-        <div className="mx-auto max-w-4xl px-6">
-          <OnboardingCta />
-        </div>
+        {isSignedIn && (
+          <div className="mx-auto max-w-4xl px-6">
+            <OnboardingCta onboardingComplete={onboardingComplete} />
+          </div>
+        )}
 
         {/* Landing Section - Show when not signed in */}
         {!isSignedIn && isLoaded && currentSection === 'landing' && (

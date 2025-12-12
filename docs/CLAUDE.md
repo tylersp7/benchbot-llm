@@ -20,17 +20,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 #### 3. File-Based Continuity Strategy
 - The code itself is our "memory" - make it self-documenting with comprehensive comments
-- Maintain these key documentation files: `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `DECISION_LOG.md`, `SESSION_SUMMARY.md`, `PROJECT_STATE.md`
+- Maintain these key documentation files: `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `DECISION_LOG.md`, `PROJECT_STATE.md`
 
 ### Session Workflow
 
 #### At Session Start
 1. Review PROJECT_STATE.md for current system state
 2. Check CHANGELOG.md for recent changes
-3. Check SESSION_SUMMARY.md for recent updates (last 3-5 sessions)
-   - For historical context, reference SESSION_ARCHIVE.md
-4. Read any TODO items or known issues
-5. Create a todo list using TodoWrite tool
+3. Read any TODO items or known issues
+4. Create a todo list using TodoWrite tool
 
 #### During Development - MANDATORY WORKFLOW
 1. Document reasoning as you make decisions
@@ -44,40 +42,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 6. **Run comprehensive code review** using code-reviewer subagent (security vulnerabilities, performance, type safety, error handling)
 7. **Run local tests and build validation**: `npm run build` and `npm test` (if tests pass). The CI/CD pipeline is defined in `.github/workflows/verify.yml`.
-8. **Update documentation comprehensively**: SESSION_SUMMARY.md, ARCHITECTURE.md, CLAUDE.md, inline comments
+8. **Update documentation comprehensively**: ARCHITECTURE.md, CLAUDE.md, inline comments
 9. **Security validation checklist**: No hardcoded API keys, no logged sensitive data, input sanitization, type guards
 10. **Commit with detailed message and deploy**: Structured commit messages explaining what, why, and impact
 
 #### At Session End
-1. Update SESSION_SUMMARY.md with problems solved, changes made, testing performed, next steps
-2. Check SESSION_SUMMARY.md token count (should stay under 20,000 tokens)
-   - If approaching 20,000 tokens: Move oldest session(s) to SESSION_ARCHIVE.md
-   - Update Quick Reference table in both files
-   - Keep only recent 3-5 sessions in SESSION_SUMMARY.md
-3. Update PROJECT_STATE.md if capabilities changed
-4. Commit all documentation with code changes
-5. Leave clear handoff notes for next session
+1. Update PROJECT_STATE.md if capabilities changed
+2. Commit all documentation with code changes
+3. Leave clear handoff notes for next session
 
-**Session Documentation Structure**:
-- `SESSION_SUMMARY.md` - Current sessions (last 3-5, under 20k tokens)
-- `SESSION_ARCHIVE.md` - Historical sessions (older work, reference only)
-- Rotate sessions when main summary grows too large
+## FunnelLift AI Sub-Agents
 
-## BenchBot-Specific Sub-Agents
+The FunnelLift AI project has 3 specialized sub-agents:
 
-The BenchBot project has 3 specialized sub-agents configured in `.claude/agents/`:
-
-#### 1. benchbot-context-curator
+#### 1. funnellift-context-curator
 **Purpose**: Knowledge librarian and pre-work briefing specialist
 **Use When**: Starting new features, understanding system state, finding documentation, identifying affected files
-**Capabilities**: Parses PROJECT_STATE.md, SESSION_SUMMARY.md (recent), SESSION_ARCHIVE.md (historical), ARCHITECTURE.md, docs/AGENT_NOTES.md; tracks security/performance alerts
+**Capabilities**: Parses PROJECT_STATE.md, ARCHITECTURE.md, docs/AGENT_NOTES.md; tracks security/performance alerts; understands both Essentials and Pro tier requirements
 
-#### 2. benchbot-frontend-specialist
+#### 2. funnellift-frontend-specialist
 **Purpose**: Feature delivery specialist for Next.js frontend
-**Use When**: Implementing UI components, modifying React components, Tailwind styling, API routes
-**Capabilities**: Follows component patterns, maintains naming conventions, creates/updates tests, runs quality checks
+**Use When**: Implementing UI components, modifying React components, Tailwind styling, API routes, dashboard widgets
+**Capabilities**: Follows component patterns, maintains naming conventions, creates/updates tests, runs quality checks, understands Essentials vs Pro UI differences
 
-#### 3. benchbot-quality-ops
+#### 3. funnellift-quality-ops
 **Purpose**: Testing, CI, and release guardrails enforcer
 **Use When**: Pre-commit validation, comprehensive test suite execution, security audits, deployment readiness
 **Capabilities**: Executes test suites, runs npm scripts, monitors security/performance reports, produces deployment certification
@@ -89,18 +77,75 @@ The BenchBot project has 3 specialized sub-agents configured in `.claude/agents/
 
 ## Project Overview
 
-BenchBot is a comprehensive business intelligence platform that converts CSV marketing reports into AI-generated strategic insights, forecasting projections, and professional PDF reports.
+**FunnelLift AI** (formerly BenchBot) is a comprehensive business intelligence platform that transforms marketing data from multiple sources into AI-generated strategic insights, forecasting projections, and professional reports.
 
+### Product Tiers
+
+FunnelLift AI supports two product tiers with shared backend infrastructure:
+
+#### FunnelLift Essentials (Simplified)
+- **Target Users**: Solopreneurs, small business owners, non-technical users
+- **Focus**: Clarity, trust, actionable insights with plain language
+- **UI**: Card-based dashboard, 3-7 widgets max, no jargon
+- **Features**: Traffic light status indicators, simplified forecasts, "one recommendation at a time"
+- **Mode Flag**: `user_mode = 'essentials'`
+
+#### FunnelLift Pro (Enterprise)
+- **Target Users**: Marketing agencies, data-savvy users, enterprise teams
+- **Focus**: High information density, multi-client management, advanced analytics
+- **UI**: Full metric visibility, complex charting, unlimited widgets
+- **Features**: Confidence intervals, competitor signals, modeling sandbox, white-label exports
+- **Mode Flag**: `user_mode = 'pro'`
+
+### Architecture Overview
 **Architecture**: Vercel-only deployment with Next.js full-stack application
 - **Frontend**: React with TypeScript, Tailwind CSS, dynamic imports
-- **API Routes**: Next.js API routes handle all backend logic (CSV processing, OpenAI integration)
+- **API Routes**: Next.js API routes handle all backend logic (data processing, OpenAI integration)
 - **AI Integration**: OpenAI GPT-4o-mini for cost optimization (95% cheaper than GPT-4)
 - **Caching**: Multi-layer LRU + IndexedDB caching for 70% API cost reduction
-- **Security**: Server-side API key validation, comprehensive type guards, input sanitization
+- **Security**: Clerk authentication, org-scoped RLS, comprehensive type guards, input sanitization
+- **Database**: PostgreSQL with Supabase, normalized metrics tables, materialized views
 
-**Key Features**: Strategic forecasting, real-time data processing, multi-format exports (PDF/Excel/CSV), job ledger tracking, data quality flags, forecast accuracy monitoring, operations dashboards, external signals integration
+**Key Features**:
+- Multi-source data integration (Google Ads, Meta, GA4, Shopify, CRMs, email platforms)
+- Strategic forecasting with V2 engine (auto model selection, explainability)
+- Dashboard auto-generation based on onboarding
+- Geographic map widgets with drill-down
+- AI Analyst Notes system
+- Multi-format exports (PDF/Excel/CSV)
+- Job ledger tracking and data quality flags
+- External signals integration (public + competitive data)
 
-### External Signals Architecture (NEW)
+### Data Source Integration Architecture
+
+FunnelLift AI supports multi-source data integration via OAuth and API key connections.
+
+#### Supported Data Sources
+**Advertising Platforms**: Google Ads, Meta Ads, LinkedIn Ads, TikTok Ads, Snapchat Ads, Pinterest Ads, Reddit Ads, Microsoft/Bing Ads
+**Website & Analytics**: Google Analytics (GA4), Google Search Console, Google Business Profile Insights
+**Ecommerce/Sales**: Shopify, WooCommerce, BigCommerce, Amazon Seller Central, Square/Clover POS
+**CRM Systems**: HubSpot, Salesforce, Zoho CRM, Pipedrive, ActiveCampaign
+**Email Marketing**: Mailchimp, Constant Contact, SendinBlue
+**Financial/Payments**: QuickBooks Online, Xero, Stripe, PayPal
+**Public Data**: Google Trends, BLS, Census, FRED (zero cost)
+
+#### Data Flow Pipeline
+1. OAuth/API key connection via `/api/integrations/connect`
+2. Raw data stored in `raw_imported_metrics` table
+3. Normalization into `normalized_metrics_unified` schema
+4. Derived metrics calculated (CPA, ROAS, CVR)
+5. Forecasting engine processes unified data
+6. Dashboard and reports consume normalized metrics
+
+#### Database Tables
+- `providers` - Registry of all integration providers
+- `org_provider_connections` - OAuth tokens and connection status per org
+- `provider_sync_logs` - Sync event logging for observability
+- `raw_imported_metrics` - Provider-native metrics staging
+- `normalized_metrics_unified` - Canonical metrics for forecasting/dashboards
+- `public_data_categories` / `public_data_points` - Public data storage
+
+### External Signals Architecture
 
 **Added 2025-10-18**: Multi-mode external data integration for market intelligence
 
@@ -132,15 +177,6 @@ BenchBot is a comprehensive business intelligence platform that converts CSV mar
 - **Category Auto-Discovery**: NLP-based term extraction from campaigns
 - **Competitor Creative Monitoring**: Track competitor ad creatives (placeholder adapters)
 
-#### Database Schema
-- `ext_term_sets` - Configured search terms by org/category
-- `ext_fetch_runs` - Vendor fetch metadata and status tracking
-- `ext_series_points` - Time-series data points (weekly aggregation)
-- `ext_signals` - Normalized signals (0-1 scale) with annotations
-- `report_signal_links` - Links reports to external signals
-- `forecast_interval_tuning` - CRPS-driven confidence interval adjustments
-- `ext_competitors` - Competitor domain tracking
-
 #### Key APIs
 - `/api/cron/external-advance` - Scheduled external data ingestion (daily)
 - `/api/accuracy/summary` - Forecast accuracy sparkline data (last N runs)
@@ -148,6 +184,144 @@ BenchBot is a comprehensive business intelligence platform that converts CSV mar
 - `lib/external/buildContextPack.ts` - Aggregates signals for reports
 
 **Documentation**: `BenchBot_ExternalTemp_Spec.md`, `docs/EXTERNAL_SIGNAL_RUNBOOK.md`
+
+### Onboarding Flow System
+
+The onboarding system captures user context and auto-generates personalized dashboards.
+
+#### Onboarding Steps
+1. **Business Identification**: Name, website, industry, geography (local/regional/national/global)
+2. **Goals Selection**: Leads, revenue, ROAS, lower costs, channel optimization (1-3 selections)
+3. **Experience Level**: Beginner → Essentials mode, Intermediate/Advanced → Pro mode
+4. **Data Source Connections**: OAuth/API key connections for available integrations
+5. **Dashboard Auto-Generation**: Triggers `/api/dashboard/autogenerate` to create personalized config
+
+#### Database Tables
+- `user_onboarding_answers` - Stores user responses (industry, geography, goals, experience_level)
+- `dashboard_configs` - Generated dashboard configuration JSON per org
+
+#### Key APIs
+- `POST /api/onboarding/create-config` - Save onboarding answers and trigger dashboard generation
+- `POST /api/dashboard/regenerate` - Refresh dashboard config based on data source changes
+
+### Dashboard Auto-Generation Engine
+
+Automatically creates personalized dashboards based on onboarding inputs and connected data sources.
+
+#### Widget Selection Rules
+- **Essentials**: 3-7 widgets maximum, simplified visualizations
+- **Pro**: Unlimited widgets, full metric depth
+- **Industry Presets**:
+  - Home Services → calls, leads, geo map
+  - Ecommerce → ROAS, revenue trend, cart funnel
+  - Professional Services → leads forecasting, cost curve
+
+#### Chart Type Auto-Selection
+- Time series → line or area chart
+- Category metrics → bar chart
+- Geographic → map widget
+- Forecasts → dual line (actual + projected) with CI shading
+
+#### Data Quality Validation
+Widgets hidden when:
+- Too few rows (< 7 days of data)
+- Too many missing values
+- Insufficient conversion activity
+
+### Forecasting V2 Engine
+
+Upgraded forecasting system with auto model selection and explainability.
+
+#### Forecasting Workflow
+1. Pull unified metrics from `normalized_metrics_unified`
+2. Determine model suitability per metric
+3. Apply failover strategies when data is weak
+4. Apply external/contextual correction factors
+5. Calculate forecasts: 7-day, 30-day, 90-day horizons
+6. Store in `forecast_series` table
+7. Generate natural-language explanation
+
+#### Model Selection
+**Primary Models**:
+- Holt-Winters Exponential Smoothing (seasonality, non-linear trends)
+- ARIMA-auto (stable, non-seasonal series)
+- Regression + Time Features (short histories)
+- Prophet-lite (Pro mode only)
+
+**Low-Data Fallback** (Essentials):
+- SES (Simple Exponential Smoothing)
+- Naive last-value baseline
+- Moving-average smoothing
+
+#### Confidence Score Calculation
+```
+confidence = w1*history_score + w2*volatility_penalty + w3*rmse_score
+```
+- 80%+ → High confidence
+- 60-79% → Medium
+- < 60% → Low ("insufficient data: interpret with caution")
+
+#### Explainability Output
+Each forecast includes:
+- Data window analyzed
+- Seasonality/trend detected
+- Fallback model used (if applicable)
+- Confidence rationale
+- Plain-language summary (2-3 sentences for Essentials, detailed for Pro)
+
+### AI Analyst Notes System
+
+AI-powered analysis providing summaries, anomaly detection, and recommendations.
+
+#### Auto-Generated Notes
+Triggered after each report/data sync:
+- Performance summary ("CPC dropped 12% week-over-week")
+- Trend explanations
+- Forecast interpretation
+- Benchmark comparisons (industry/region)
+- Risk alerts ("Data volume too low for reliable CVR modeling")
+
+#### "Ask the Analyst" Feature
+User prompts like "Explain why conversions dipped yesterday" trigger:
+- Context injection from unified metrics, forecasts, public data
+- Explanation with supporting chart callouts
+- Recommended next steps
+
+#### Formatting by Tier
+**Pro Mode**: Technical metrics, CI bands, volatility tags, external signal references
+**Essentials Mode**: Friendly tone, no statistical terms, "Here's what happened and why it matters"
+
+#### Database
+- `analyst_notes (org_id, report_id, content, ai_model_version, created_at)`
+
+### Geographic Map Widget
+
+Interactive maps with drill-down insights and public data overlays.
+
+#### Map Types
+- **Local Map**: ZIP or county-level shading
+- **State Map**: All counties within one state
+- **National Map**: All US states
+- **Global Map**: Country-level
+
+#### Supported Metrics
+- Spend, Clicks, Conversions, Revenue
+- Derived: Conversion rate
+- Public overlays: Income, density, economic growth
+
+#### Interactions
+- Click region → sidebar metrics panel
+- Hover → tooltip with key metrics
+- Toggle metrics dropdown
+- Drill-down: National → State → County → ZIP
+
+#### Data Tables
+- `geo_metrics` - Combined performance by region (org_id, geo_level, geo_code, date, metric_type, value)
+- `public_data_points` - Public baseline overlays
+
+#### Tier Differences
+**Essentials**: Single region view, limited metrics, simplified recommendations
+**Pro**: Full drill-down, multi-layer overlays, split-view comparisons
 
 ## Development Commands
 
@@ -221,64 +395,101 @@ git push                 # Triggers Vercel auto-deployment
 ### Unified Next.js Structure (`/frontend`)
 
 #### Core Pages
-- `pages/index.tsx` - Unified homepage: Landing + upload + results
-- `pages/upload.tsx` - Redirect to root for backward compatibility
+- `pages/index.tsx` - Landing page
+- `pages/dashboard.tsx` - Main dashboard (Essentials/Pro mode-aware)
+- `pages/onboarding.tsx` - Onboarding flow
+- `pages/simplified-report.tsx` - Simplified report view for Essentials users
+- `pages/batch.tsx` - Batch report processing
+- `pages/admin/index.tsx` - Admin panel
 
 #### API Routes (100% Next.js)
-- `pages/api/generate-report.ts` - MAIN API: CSV processing, OpenAI, caching (1600+ lines)
+**Report Generation**:
+- `pages/api/generate-report.ts` - MAIN API: Data processing, OpenAI, caching (1600+ lines)
 - `pages/api/generate-pdf-report.ts` - Server-side PDF generation
 - `pages/api/generate-report-csv.ts` - CSV export with forecasting
 - `pages/api/generate-report-xlsx.ts` - Excel export
 - `pages/api/sample-report.*` - Sample report endpoints (HTML/PDF/Excel)
+
+**Dashboard & Onboarding**:
+- `pages/api/dashboard/autogenerate.ts` - Auto-generate dashboard config from onboarding
+- `pages/api/dashboard/regenerate.ts` - Refresh dashboard on data source changes
+- `pages/api/onboarding/create-config.ts` - Save onboarding answers
+
+**Data Integrations**:
+- `pages/api/integrations/providers.ts` - List available providers
+- `pages/api/integrations/connect.ts` - Start OAuth flow
+- `pages/api/integrations/callback/[provider].ts` - OAuth callback handler
+- `pages/api/connect/shopify.ts` - Shopify OAuth integration
+
+**Forecasting & Analytics**:
+- `pages/api/accuracy/summary.ts` - Forecast accuracy sparkline data (sMAPE, coverage)
+- `pages/api/maintenance/run-forecast-accuracy.ts` - Maintenance endpoint
+
+**Operations**:
 - `pages/api/health.ts` - Health checks with pool monitoring
 - `pages/api/jobs/recent.ts` - Job ledger API
-- `pages/api/admin/jobs/[id]/retry.ts` - **NEW**: Admin job retry endpoint
-- `pages/api/maintenance/run-forecast-accuracy.ts` - Maintenance endpoint
-- `pages/api/accuracy/summary.ts` - **NEW**: Forecast accuracy sparkline data (sMAPE, coverage)
-- `pages/api/cron/external-advance.ts` - **NEW**: External signals ingestion cron
+- `pages/api/admin/jobs/[id]/retry.ts` - Admin job retry endpoint
+- `pages/api/cron/external-advance.ts` - External signals ingestion cron
 - `pages/api/cron/refresh-metrics.ts` - Materialized view refresh cron
-- `pages/api/cron/health.ts` - **NEW**: Cron job health check
-- `pages/api/observability/self-test.ts` - **NEW**: Observability configuration testing
+- `pages/api/cron/health.ts` - Cron job health check
+- `pages/api/observability/self-test.ts` - Observability configuration testing
+- `pages/api/monitoring.ts` - Sentry monitoring tunnel
 
 #### Components (Client-Side)
+**Dashboard Widgets**:
+- `components/widgets/*` - Modular widget components (forecast, metrics, geo, trends)
+- `components/simplified/*` - Essentials-mode simplified components
+
+**Core Components**:
 - MetricTable, DataWarnings, SpendChangeAnalysis, ClientCharts
 - PDFGenerator (jsPDF-based), CSVExporter, ExcelExporter
 - ForecastingInsights, JobActivity, QualityFlags
-- `ZeroLeadGuidance` - **NEW**: Zero-lead scenarios with actionable recommendations
-- `analytics/AccuracySparkline` - **NEW**: Forecast accuracy visualization (sMAPE/coverage trends)
+- `ZeroLeadGuidance` - Zero-lead scenarios with actionable recommendations
+- `analytics/AccuracySparkline` - Forecast accuracy visualization
+
+**AI Components**:
+- `components/ai/*` - AI-powered components (Analyst Notes, recommendations)
 
 #### Library Modules
+**Core**:
 - `lib/cache-manager.ts` - **CRITICAL**: LRU + IndexedDB multi-layer caching (70% cost reduction)
 - `lib/forecasting.ts` - Forecasting algorithms and industry benchmarking
-- `lib/forecasting-tuning.ts` - **NEW**: CRPS-based interval width tuning
-- `lib/forecast-summary.ts` - **NEW**: Structured forecast metadata for UI/API (149 lines)
+- `lib/forecasting-tuning.ts` - CRPS-based interval width tuning
+- `lib/forecast-summary.ts` - Structured forecast metadata for UI/API
 - `lib/csv-export.ts`, `lib/xlsx-export.ts` - Export generation
 - `lib/report-dto.ts` - Data transfer objects and type definitions
 - `lib/type-guards.ts` - Comprehensive runtime type validation
-- `lib/authz.ts` - **NEW**: Database-driven authorization policies
-- `lib/cron-middleware.ts` - **NEW**: Cron token validation middleware
-- `lib/zero-lead-guidance.ts` - **NEW**: Zero-lead guidance generation (146 lines)
-- `lib/external/mode.ts` - **NEW**: External signals mode resolution
-- `lib/external/buildContextPack.ts` - External signals aggregation
-- `lib/external/cheap/*` - **NEW**: Free data source adapters (Wikipedia, GDELT)
-- `lib/server/forecasting-with-foundation-models.ts` - **NEW**: Foundation model integration (TimeGPT, Chronos)
-- `lib/server/forecasting-with-transfer-learning.ts` - **NEW**: Transfer learning forecasting
-- `lib/server/forecast-retraining.ts` - **NEW**: Automatic model retraining pipeline
-- `lib/server/foundation-models/manager.ts` - **NEW**: Foundation model selection and orchestration
-- `lib/server/foundation-models/timegpt.ts` - **NEW**: TimeGPT API integration
-- `lib/server/foundation-models/chronos.ts` - **NEW**: Amazon Chronos model integration
-- `lib/server/foundation-models/dev.ts` - **NEW**: Dev mode synthetic forecasts (zero cost)
-- `lib/server/transfer-learning.ts` - **NEW**: Global model training and fine-tuning
-- `lib/server/transfer-learning-finetune.ts` - **NEW**: Campaign-specific model adaptation
-- `lib/trackjs.ts` - **NEW**: TrackJS error tracking integration with Clerk
-- `sentry.client.config.ts` - **NEW**: Sentry client-side configuration
-- `sentry.server.config.ts` - **NEW**: Sentry server-side configuration
-- `pages/_error.tsx` - **NEW**: Custom error page with Sentry capture
 
-#### CLI Scripts (NEW)
-- `scripts/forecast-benchmark.ts` - **NEW**: Forecast accuracy benchmark tool (303 lines)
-- `scripts/generate-forecast-spec.ts` - **NEW**: Benchmark spec document generator (216 lines)
-- `scripts/train-global-model.ts` - **NEW**: Global transfer learning model trainer (94 lines)
+**Auth & Security**:
+- `lib/authz.ts` - Database-driven authorization policies
+- `lib/cron-middleware.ts` - Cron token validation middleware
+
+**Data Integration**:
+- `lib/external/mode.ts` - External signals mode resolution
+- `lib/external/buildContextPack.ts` - External signals aggregation
+- `lib/external/cheap/*` - Free data source adapters (Wikipedia, GDELT)
+- `lib/server/coverage.ts` - Normalized metrics coverage helper
+
+**Forecasting Engine**:
+- `lib/server/forecasting-with-foundation-models.ts` - Foundation model integration (TimeGPT, Chronos)
+- `lib/server/forecasting-with-transfer-learning.ts` - Transfer learning forecasting
+- `lib/server/forecast-retraining.ts` - Automatic model retraining pipeline
+- `lib/server/foundation-models/manager.ts` - Foundation model selection and orchestration
+- `lib/server/foundation-models/timegpt.ts` - TimeGPT API integration
+- `lib/server/foundation-models/chronos.ts` - Amazon Chronos model integration
+- `lib/server/foundation-models/dev.ts` - Dev mode synthetic forecasts (zero cost)
+- `lib/server/transfer-learning.ts` - Global model training and fine-tuning
+
+**Observability**:
+- `lib/trackjs.ts` - TrackJS error tracking integration with Clerk
+- `sentry.client.config.ts` - Sentry client-side configuration
+- `sentry.server.config.ts` - Sentry server-side configuration
+- `pages/_error.tsx` - Custom error page with Sentry capture
+
+#### CLI Scripts
+- `scripts/forecast-benchmark.ts` - Forecast accuracy benchmark tool
+- `scripts/generate-forecast-spec.ts` - Benchmark spec document generator
+- `scripts/train-global-model.ts` - Global transfer learning model trainer
 
 ### Core Data Models (TypeScript Interfaces)
 Defined in `frontend/pages/api/generate-report.ts` and `frontend/lib/report-dto.ts`:
@@ -540,114 +751,99 @@ export const getUserData = async (userId: string) => {
 1. ✅ Running code review with specialized security/performance agents
 2. ✅ Running `npm run build` to verify TypeScript compilation
 3. ✅ Running `npm test` (if tests pass)
-4. ✅ Updating SESSION_SUMMARY.md with detailed changes
-5. ✅ Verifying no hardcoded API keys or sensitive data
-6. ✅ Confirming input validation and type guards are in place
-7. ✅ Ensuring comprehensive documentation of changes made
+4. ✅ Verifying no hardcoded API keys or sensitive data
+5. ✅ Confirming input validation and type guards are in place
+6. ✅ Ensuring comprehensive documentation of changes made
 
 **SECURITY IS PARAMOUNT**: This application handles financial data and API keys. Any security vulnerability can result in significant financial damage and data exposure.
 
 **PERFORMANCE MATTERS**: Caching, bundle optimization, and type safety directly impact user experience and operational costs.
 
 **FOLLOW THE MANDATORY CHECKLIST EVERY TIME** - No exceptions.
-- Remember Perfect — here’s a fully filled-in BenchBot memory template, customized for your work and collaboration style, plus a few light recommendations to keep it adaptable as the system evolves.
 
-1. Core Identity and Objective
-I am Tyler Sparks, a technical founder and systems architect behind BenchBot, focused on:
-Building intelligent marketing analytics and forecasting systems for small-to-mid-sized agencies and businesses.
-Automating ad performance analysis, ROI forecasting, and industry signal integration using TypeScript, Supabase, and AI (OpenAI, forecasting models, LLM evaluation).
-My positioning: a technical builder-strategist — equally focused on clean architecture, long-term maintainability, and practical impact.
+---
 
-2. Communication and Tone
-Style Requirements:
- No em dashes. Ever.
- Voice: Direct, concise, authoritative, technical-conversational.
- Structure: Logical segmentation (headings, steps, lists when appropriate).
- Clarity: Prioritize signal over style; each paragraph advances understanding.
- Perspective: Speak as a peer, not an explainer.
- Length: Medium-depth (~200 words) unless otherwise requested.
+## Tyler Sparks - Project Context
 
-3. Reasoning Framework
-Goal-Driven Problem Solving
-Use structured, engineering-grade reasoning:
-State Assessment: Define knowns, constraints, and context.
-Target State: Clarify success metrics (performance, reliability, accuracy).
-Map the Gap: Identify architectural or data gaps between current and target.
-Action Decomposition: Break work into atomic, ordered actions with preconditions and expected outcomes.
-Path Planning: Evaluate alternate paths; optimize for reliability and maintainability.
-Adaptive Execution: Reassess on state changes or deployment feedback.
-Reflection Loop: Capture patterns, edge cases, and lessons into documentation or future specs.
-Reasoning Principles:
- Combine structured logic with adaptive pattern recognition.
- Prefer reversible early decisions; commit decisively once tested.
- Re-examine assumptions when unexpected results occur.
+### Core Identity and Objective
+Tyler Sparks is a technical founder and systems architect behind FunnelLift AI (formerly BenchBot), focused on:
+- Building intelligent marketing analytics and forecasting systems for small-to-mid-sized agencies and businesses
+- Automating ad performance analysis, ROI forecasting, and industry signal integration using TypeScript, Supabase, and AI (OpenAI, forecasting models, LLM evaluation)
+- Positioning: technical builder-strategist with focus on clean architecture, long-term maintainability, and practical impact
 
-4. Technical/Domain Context
-Stack:
-Languages/Tools: TypeScript, Node.js, SQL, Python (for analytics), Supabase/Postgres, Next.js, React.
-Key frameworks: Next.js App Router, Prisma ORM, jsPDF/ExcelJS for reporting, Tailwind CSS.
-Architecture: Modular, API-driven, serverless (Vercel), with shared server utilities.
-Principles: Security-first, performance-aware, traceable forecasting, user transparency.
-Projects:
-BenchBot: Intelligent ad analytics platform (CSV/Excel ingestion → AI-driven report generation → PDF/XLS export + trend forecasting).
-External Signal Engine: Integrates SEMrush, Similarweb, Moz, and Google Trends data into industry-contextual recommendations.
-Report Builder API: Generates structured reports (PDF, Excel, JSON) and integrates into client dashboards.
-Constraints:
-Needs to handle hundreds of org-scoped uploads and forecasts concurrently.
-Reports must render under 3 s (PDF/Excel).
-Full data isolation by organization_id.
-Must operate securely within Vercel’s serverless execution limits.
+### Communication and Tone
+**Style Requirements**:
+- No em dashes. Ever.
+- Voice: Direct, concise, authoritative, technical-conversational
+- Structure: Logical segmentation (headings, steps, lists when appropriate)
+- Clarity: Prioritize signal over style; each paragraph advances understanding
+- Perspective: Speak as a peer, not an explainer
+- Length: Medium-depth (~200 words) unless otherwise requested
 
-5. Philosophical and Value Lens
-Decision Framework:
- Balance security, user transparency, and data quality.
- Frame solutions through cost-benefit and user-trust impact.
- Emphasize open, auditable processes and practical reliability.
-Trade-off Hierarchy:
-Security and data integrity
-User clarity and confidence
-Performance and scalability
-Cost efficiency
+### Reasoning Framework
+**Goal-Driven Problem Solving**:
+1. **State Assessment**: Define knowns, constraints, and context
+2. **Target State**: Clarify success metrics (performance, reliability, accuracy)
+3. **Map the Gap**: Identify architectural or data gaps between current and target
+4. **Action Decomposition**: Break work into atomic, ordered actions with preconditions and expected outcomes
+5. **Path Planning**: Evaluate alternate paths; optimize for reliability and maintainability
+6. **Adaptive Execution**: Reassess on state changes or deployment feedback
+7. **Reflection Loop**: Capture patterns, edge cases, and lessons into documentation or future specs
 
-6. Output Standards
-When responding or implementing:
-Provide concrete, actionable steps.
-Use examples and schema snippets when needed.
-Flag uncertainties explicitly.
-Offer safe alternatives when the best path depends on context.
-End complex sections with a synthesis (“so what” summary).
-For technical work:
-Show state transitions (before → after).
-Note failure modes and rollback paths.
-Estimate time and risk.
-Include simple validation and testing hooks.
+**Reasoning Principles**:
+- Combine structured logic with adaptive pattern recognition
+- Prefer reversible early decisions; commit decisively once tested
+- Re-examine assumptions when unexpected results occur
 
-7. Learning and Adaptation
-Knowledge Management:
-Extract patterns from each BenchBot release (e.g., API routes, Supabase schema, forecasting improvements).
-Document architectural lessons into _notes.md files.
-Track recurring pain points (PDF styling drift, LLM forecasting variance).
-Continuous Improvement:
-Seek higher accuracy forecasting and better explainability of results.
-Explore low-cost alternatives for external data sources.
-Refine server boundaries and type safety in shared modules.
-Challenge assumptions about scalability as org count grows.
+### Technical/Domain Context
+**Stack**:
+- Languages/Tools: TypeScript, Node.js, SQL, Python (for analytics), Supabase/Postgres, Next.js, React
+- Key frameworks: Next.js Pages Router, jsPDF/ExcelJS for reporting, Tailwind CSS
+- Architecture: Modular, API-driven, serverless (Vercel), with shared server utilities
+- Principles: Security-first, performance-aware, traceable forecasting, user transparency
 
-Customization Notes
-Areas for depth:
-Data pipeline optimization and caching.
-LLM reasoning reliability and forecasting validation.
-Areas for brevity:
-Basic front-end syntax or component setup.
-Simple build/deploy steps (Vercel config).
-Special preferences:
-Use concise markdown specs for new features (*_Spec.md).
-Show schema diffs and before/after architecture diagrams where relevant.
-Prefer semicolons; no em dashes.
-Context references:
-BenchBot reports, forecasting modules, Supabase schema, and external integrations.
-“Org,” “forecast accuracy,” “confidence score,” and “recommendation logic” are recurring domain terms.
+**Projects**:
+- **FunnelLift AI**: Intelligent ad analytics platform with two tiers (Essentials for SMBs, Pro for agencies)
+  - Multi-source data ingestion (Google Ads, Meta, GA4, Shopify, CRMs, email platforms)
+  - AI-driven report generation with forecasting
+  - Dashboard auto-generation based on onboarding
+  - Geographic map widgets with public data overlays
+- **External Signal Engine**: Integrates SEMrush, Similarweb, Moz, Google Trends, and public economic data
+- **Forecasting V2 Engine**: Auto model selection, explainability, confidence scoring
 
+**Constraints**:
+- Handle hundreds of org-scoped uploads and forecasts concurrently
+- Reports must render under 3 seconds (PDF/Excel)
+- Full data isolation by organization_id
+- Must operate securely within Vercel's serverless execution limits
 
+### Decision Framework
+**Trade-off Hierarchy**:
+1. Security and data integrity
+2. User clarity and confidence
+3. Performance and scalability
+4. Cost efficiency
 
-v
+### Output Standards
+**When responding or implementing**:
+- Provide concrete, actionable steps
+- Use examples and schema snippets when needed
+- Flag uncertainties explicitly
+- Offer safe alternatives when the best path depends on context
+- End complex sections with a synthesis ("so what" summary)
+
+**For technical work**:
+- Show state transitions (before → after)
+- Note failure modes and rollback paths
+- Estimate time and risk
+- Include simple validation and testing hooks
+
+### Knowledge Management
+- Extract patterns from each FunnelLift release (API routes, Supabase schema, forecasting improvements)
+- Document architectural lessons into _notes.md files
+- Track recurring pain points (PDF styling drift, LLM forecasting variance)
+- Use concise markdown specs for new features (*_Spec_FLA.md)
+- Show schema diffs and before/after architecture diagrams where relevant
+- Prefer semicolons; no em dashes
+
+**Domain Terms**: Org, forecast accuracy, confidence score, recommendation logic, Essentials mode, Pro mode, normalized metrics, data source integration
