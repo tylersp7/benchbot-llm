@@ -31,6 +31,15 @@ interface ApiResponse<T = any> {
   error?: string;
 }
 
+const hashStringToInt = (value: string) => {
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) {
+    hash = (hash << 5) - hash + value.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash) || 1; // avoid zero
+};
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ApiResponse>
@@ -69,14 +78,13 @@ export default async function handler(
     const normalizedWidgets = (widgets || [])
       .map((w, idx) => {
         const widgetId = typeof w === 'number' ? w : (w as any).id;
-        if (!widgetId || Number.isNaN(Number(widgetId))) {
-          return null;
-        }
+        const numericId = Number(widgetId);
+        const resolvedId = Number.isNaN(numericId) ? hashStringToInt(String(widgetId)) : numericId;
         const row = typeof w === 'object' && typeof (w as any).row === 'number' ? (w as any).row : Math.floor(idx / 3);
         const col = typeof w === 'object' && typeof (w as any).col === 'number' ? (w as any).col : idx % 3;
         const width = typeof w === 'object' && typeof (w as any).width === 'number' ? (w as any).width : 400;
         const height = typeof w === 'object' && typeof (w as any).height === 'number' ? (w as any).height : 300;
-        return { widgetId: Number(widgetId), row, col, width, height };
+        return { widgetId: resolvedId, row, col, width, height };
       })
       .filter(Boolean) as { widgetId: number; row: number; col: number; width: number; height: number }[];
 

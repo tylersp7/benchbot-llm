@@ -54,14 +54,13 @@ describe("/api/dashboard/config/save (simplified payload)", () => {
         expect.stringContaining('"selection":["a","b"]'),
       ])
     );
-    expect(mockQuery).not.toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("DELETE FROM user_widget_positions"),
       ["org_1"]
     );
-    // positions array contains non-numeric id so no insert attempted
-    expect(mockQuery).not.toHaveBeenCalledWith(
+    expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO user_widget_positions"),
-      expect.anything()
+      expect.arrayContaining(["org_1", expect.any(Number), 0, 0, expect.any(Number), expect.any(Number)])
     );
     expect(res._getStatusCode()).toBe(200);
   });

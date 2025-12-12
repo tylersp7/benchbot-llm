@@ -45,6 +45,20 @@ export const SimplifiedDashboard = () => {
     }, {});
   }, [layoutOrder]);
 
+  const widgetData = useMemo(() => {
+    return {
+      ad_performance_overview: simplifiedData?.performanceSummary,
+      simplified_forecast: simplifiedData?.forecastBlock,
+      simplified_recommendations: simplifiedData?.recommendations,
+      advanced_metrics: simplifiedData?.detailedMetrics
+        ? {
+            keyMetrics: simplifiedData.keyMetrics,
+            detailedMetrics: simplifiedData.detailedMetrics,
+          }
+        : null,
+    };
+  }, [simplifiedData]);
+
   // hydrate widget selection from localStorage
   useEffect(() => {
     try {
