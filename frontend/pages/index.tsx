@@ -1,14 +1,11 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Toast } from "../components/Toast";
 import Head from "next/head";
-import { useDropzone, FileRejection } from "react-dropzone";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useUser, SignInButton, UserButton, useOrganization } from "@clerk/nextjs";
 import { useRouter } from "next/router";
 import OrgRequiredModal from "../components/OrgRequiredModal";
-import OrgSwitcher from "../components/OrgSwitcher";
-import { AnalystNotesPanel } from "../components/AnalystNotesPanel";
 
 const AlertOnboardingModal = dynamic(
   () => import("../components/admin/AlertOnboardingModal"),
@@ -89,14 +86,6 @@ const IntegrationsModal = dynamic(() => import("../components/IntegrationsModal"
   ssr: false
 });
 
-const GeoMapWidget = dynamic(
-  () => import("../components/GeoMapWidget").then(mod => mod.GeoMapWidget ?? mod.default ?? mod),
-  {
-    ssr: false,
-    loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
-  }
-);
-
 const ForecastingInsights = dynamic(() => import("../components/ForecastingInsights").then(mod => ({ default: mod.ForecastingInsights })), {
   loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
 });
@@ -121,12 +110,8 @@ const SalesFAQ = dynamic(() => import("../components/SalesFAQ"), {
 });
 
 import {
-  isValidFile,
-  isValidCSVFile,
-  isFileSizeValid,
   isObject,
   isValidCSVRow,
-  safeJsonParse
 } from "../lib/type-guards";
 import type { ClientReportV2 } from "../lib/report-dto";
 import type { ExternalSignal, Source } from "../lib/external/types";
@@ -641,7 +626,7 @@ export default function UnifiedHomepage() {
     }
   }, [router.isReady, router.query.connector, router.query.status]);
   // Forecasting options
-  const [enableForecasting, setEnableForecasting] = useState<boolean>(false);
+  const [enableForecasting, setEnableForecasting] = useState<boolean>(true);
   const [industry, setIndustry] = useState<string>("b2b_saas");
 
   // UI State for progressive disclosure
@@ -826,6 +811,54 @@ export default function UnifiedHomepage() {
     },
     [setReportData, setSummary, setRawData, setCurrentSection]
   );
+
+  const handleGenerateFromDB = async () => {
+    setActiveJobId(null);
+    setLoading(true);
+    setSummary(null);
+    setDebug(null);
+    setErrors([]);
+    setReportData(null);
+    setRawData([]);
+
+    try {
+      const res = await fetch("/api/generate-report-db", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client_name: organization?.name || "Organization",
+          enable_forecasting: true,
+          industry,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to generate dashboard");
+      }
+
+      if (data.report) {
+        setReportData(data.report);
+        if (data.report.report_id) {
+          setSelectedHistoryId(data.report.report_id);
+        }
+        setSummary(generateMarkdownFromReport(data.report));
+      }
+
+      if (data.rawData) {
+        setRawData(data.rawData);
+      }
+
+      setCurrentSection('results');
+      fetchReportHistory();
+    } catch (e) {
+      console.error(e);
+      setErrors([e instanceof Error ? e.message : "Error generating dashboard"]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Enhanced upload handler from upload.tsx
   const handleUpload = async () => {
@@ -1127,7 +1160,7 @@ export default function UnifiedHomepage() {
       />
 
       <Head>
-        <title>BenchBot - From CSV to Client Report in 60 Seconds</title>
+        <title>FunnelLift AI - From CSV to Client Report in 60 Seconds</title>
         <meta
           name="description"
           content="Stop spending hours on client reports. Upload your CSV, get professional AI-powered insights instantly."
@@ -1154,11 +1187,11 @@ export default function UnifiedHomepage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               {brandingSettings.logo_url ? (
-                <img src={brandingSettings.logo_url} alt={`${organization?.name || "BenchBot"} Logo`} className="h-10 w-auto object-contain" />
+                <img src={brandingSettings.logo_url} alt={`${organization?.name || "FunnelLift AI"} Logo`} className="h-10 w-auto object-contain" />
               ) : (
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
               )}
-              <span className="text-2xl font-bold text-gray-900">BenchBot</span>
+              <span className="text-2xl font-bold text-gray-900">FunnelLift AI</span>
             </div>
             <nav className="flex items-center space-x-6">
               {!isSignedIn && (
@@ -1258,14 +1291,13 @@ export default function UnifiedHomepage() {
         {/* Upload Section - Show when signed in */}
         {isSignedIn && currentSection === 'upload' && (
           <div className="mx-auto max-w-7xl space-y-4 p-6">
-            {/* Form Section - Constrained Width */}
-            <div className="mx-auto max-w-2xl space-y-4">
+            <div className="mx-auto max-w-2xl space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h1 className="text-2xl font-bold">Upload CSV</h1>
+                  <h1 className="text-2xl font-bold">Dashboard Status</h1>
                   {user && (
                     <p className="text-sm text-gray-600">
-                      Welcome, {user.firstName || user.emailAddresses[0]?.emailAddress}!
+                      Manage your data sources and generate your latest report.
                     </p>
                   )}
                 </div>
@@ -1277,114 +1309,50 @@ export default function UnifiedHomepage() {
                 </button>
               </div>
 
-              <div className="flex items-center gap-4">
-                <label className="text-sm text-gray-700">Top channels:</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={topChannels}
-                  onChange={e => setTopChannels(parseInt(e.target.value || "3", 10))}
-                  className="w-20 rounded border p-2"
-                  title="Limit the number of channel sections in the report"
-                />
-
-                <label className="ml-2 text-sm text-gray-700">Rank by:</label>
-                <select
-                  value={rankBy}
-                  onChange={e => setRankBy(e.target.value)}
-                  className="rounded border p-2"
-                  title="Choose the metric to rank channels by"
-                >
-                  {RANK_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-700">Data sources</p>
-                <div className="flex flex-wrap items-center gap-3 text-sm text-gray-800">
-                  {[
-                    "google_ads",
-                    "google_analytics",
-                    "meta_ads",
-                    "tiktok_ads",
-                    "csv",
-                  ].map(source => {
-                    const checked = syncSources.includes(source);
-                    const status = connectorStatuses[source] ?? "disconnected";
-                    const badge =
-                      status === "connected"
-                        ? "bg-green-100 text-green-700"
-                        : status === "pending"
-                          ? "bg-yellow-100 text-yellow-700"
-                          : "bg-gray-100 text-gray-700";
-                    return (
-                      <label key={source} className="flex items-center gap-2 rounded border border-gray-200 px-2 py-1">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => {
-                            setSyncSources(prev =>
-                              checked ? prev.filter(s => s !== source) : [...prev, source]
-                            );
-                            setDirty(true);
-                          }}
-                        />
-                        <span>{source}</span>
-                        <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${badge}`}>
-                          {status}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-                <p className="text-xs text-gray-600">
-                  Connected: {Object.values(connectorStatuses).filter(s => s === "connected").length} | Pending:{" "}
-                  {Object.values(connectorStatuses).filter(s => s === "pending").length}
-                </p>
-                {syncLogs.length > 0 && (
-                  <div className="mt-2 rounded border border-gray-200 bg-gray-50 p-2 text-[11px] text-gray-700 max-h-32 overflow-auto">
-                    {syncLogs.slice(0, 5).map(log => (
-                      <div key={log.timestamp + log.event_type} className="flex justify-between">
-                        <span>{log.event_type}</span>
-                        <span className="text-gray-500">{new Date(log.timestamp).toLocaleString()}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {connectorSummaries.length > 0 && (
-                  <div className="mt-2 rounded border border-amber-100 bg-amber-50 p-2 text-[11px] text-amber-900">
-                    <p className="font-semibold">Sync health</p>
-                    {connectorSummaries.slice(0, 4).map(summary => (
-                      <div key={summary.source} className="flex flex-col border-b border-amber-100 py-1 last:border-b-0">
-                        <div className="flex justify-between">
-                          <span>{summary.source}</span>
-                          {summary.lastEventAt && (
-                            <span className="text-amber-700">
-                              {new Date(summary.lastEventAt).toLocaleString()}
-                            </span>
-                          )}
-                        </div>
-                        {summary.lastErrorMessage && (
-                          <span className="text-red-700">Error: {summary.lastErrorMessage}</span>
-                        )}
-                        {summary.retryHint && (
-                          <span className="text-amber-800">{summary.retryHint}</span>
-                        )}
-                        {summary.requiredFields && summary.requiredFields.length > 0 && (
-                          <span className="text-amber-800">
-                            Required: {summary.requiredFields.join(", ")}
+              <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                <div>
+                  <h3 className="text-lg font-medium text-gray-900">Data Connections</h3>
+                  <p className="text-sm text-gray-500 mb-4">Select active data sources for your report.</p>
+                
+                  <div className="flex flex-wrap items-center gap-3 text-sm text-gray-800">
+                    {[
+                      "google_ads",
+                      "google_analytics",
+                      "meta_ads",
+                      "tiktok_ads",
+                      "csv",
+                    ].map(source => {
+                      const checked = syncSources.includes(source);
+                      const status = connectorStatuses[source] ?? "disconnected";
+                      const badge =
+                        status === "connected"
+                          ? "bg-green-100 text-green-700"
+                          : status === "pending"
+                            ? "bg-yellow-100 text-yellow-700"
+                            : "bg-gray-100 text-gray-700";
+                      return (
+                        <label key={source} className="flex items-center gap-2 rounded border border-gray-200 px-2 py-1 cursor-pointer hover:bg-gray-50">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              setSyncSources(prev =>
+                                checked ? prev.filter(s => s !== source) : [...prev, source]
+                              );
+                              setDirty(true);
+                            }}
+                          />
+                          <span>{source}</span>
+                          <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${badge}`}>
+                            {status}
                           </span>
-                        )}
-                      </div>
-                    ))}
+                        </label>
+                      );
+                    })}
                   </div>
-                )}
-                <div className="flex flex-wrap gap-2 text-[11px] text-gray-700 mt-1">
+                </div>
+
+                <div className="flex flex-wrap gap-2 text-[11px] text-gray-700 mt-2">
                   {dataSourceStatus.map(ds => (
                     <span
                       key={ds.sourceType}
@@ -1405,225 +1373,93 @@ export default function UnifiedHomepage() {
                     </span>
                   )}
                 </div>
-                <DataSourceSyncButton
-                  dataSources={syncSources}
-                  disabled={!dirty || syncSources.length === 0}
-                  onResult={ok => {
-                    setDirty(!ok);
-                    const connectedCount = Object.values(connectorStatuses).filter(s => s === "connected").length;
-                    setSyncMessage(
-                      ok
-                        ? { text: `Dashboard regenerated. Connected: ${connectedCount}`, kind: "success" }
-                        : { text: "Sync failed.", kind: "error" }
-                    );
-                    if (syncMessageTimer.current) {
-                      clearTimeout(syncMessageTimer.current);
-                    }
-                    syncMessageTimer.current = setTimeout(() => {
-                      setSyncMessage(null);
-                    }, 2500);
-                    if (ok) {
-                      setLastSyncedAt(new Date().toLocaleString());
-                      void fetchConnectorStatus();
-                    }
-                  }}
-                />
+
+                {connectorSummaries.length > 0 && (
+                  <div className="mt-2 rounded border border-amber-100 bg-amber-50 p-2 text-[11px] text-amber-900">
+                    <p className="font-semibold">Sync health</p>
+                    {connectorSummaries.slice(0, 4).map(summary => (
+                      <div key={summary.source} className="flex flex-col border-b border-amber-100 py-1 last:border-b-0">
+                        <div className="flex justify-between">
+                          <span>{summary.source}</span>
+                          {summary.lastEventAt && (
+                            <span className="text-amber-700">
+                              {new Date(summary.lastEventAt).toLocaleString()}
+                            </span>
+                          )}
+                        </div>
+                        {summary.lastErrorMessage && (
+                          <span className="text-red-700">Error: {summary.lastErrorMessage}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                    <div className="flex items-center gap-2">
+                         <DataSourceSyncButton
+                            dataSources={syncSources}
+                            disabled={!dirty || syncSources.length === 0}
+                            onResult={ok => {
+                                setDirty(!ok);
+                                const connectedCount = Object.values(connectorStatuses).filter(s => s === "connected").length;
+                                setSyncMessage(
+                                ok
+                                    ? { text: `Data synced successfully.`, kind: "success" }
+                                    : { text: "Sync failed.", kind: "error" }
+                                );
+                                if (syncMessageTimer.current) {
+                                clearTimeout(syncMessageTimer.current);
+                                }
+                                syncMessageTimer.current = setTimeout(() => {
+                                setSyncMessage(null);
+                                }, 2500);
+                                if (ok) {
+                                setLastSyncedAt(new Date().toLocaleString());
+                                void fetchConnectorStatus();
+                                }
+                            }}
+                         />
+                         {lastSyncedAt && (
+                            <p className="text-xs text-gray-500">Last synced: {lastSyncedAt}</p>
+                         )}
+                    </div>
+                    
+                    <button
+                        onClick={handleGenerateFromDB}
+                        className="flex items-center gap-2 rounded-lg px-6 py-2 text-white transition-colors bg-primary-brand hover:bg-primary-brand-dark shadow-sm"
+                        disabled={loading}
+                    >
+                        {loading ? (
+                            <>
+                            <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-white"></div>
+                            Generating...
+                            </>
+                        ) : (
+                            "📊 Regenerate Dashboard"
+                        )}
+                    </button>
+                </div>
+                
                 {syncMessage && (
-                  <div className="mt-1">
+                  <div className="mt-2">
                     <Toast text={syncMessage.text} kind={syncMessage.kind} />
                   </div>
                 )}
-                {connectorToast && (
-                  <div className="mt-1">
-                    <Toast text={connectorToast.text} kind={connectorToast.kind} />
-                  </div>
-                )}
-                {lastSyncedAt && (
-                  <p className="text-[11px] text-gray-500">Last synced: {lastSyncedAt}</p>
-                )}
-                {Object.keys(connectorStatuses).length === 0 && (
-                  <p className="text-[11px] text-gray-500">No connectors yet.</p>
-                )}
-              </div>
-
-              {/* Analyst Notes Section */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  Analyst Notes (Optional)
-                </label>
-                <textarea
-                  placeholder="Add context about campaign changes, known issues, or other relevant information..."
-                  value={analystNotes}
-                  onChange={e => setAnalystNotes(e.target.value)}
-                  className="min-h-[100px] w-full resize-y rounded-lg border p-3 text-sm"
-                />
-                <p className="text-xs text-gray-500">
-                  These notes will be included in the report for additional context.
-                </p>
-                <AnalystNotesPanel />
-              </div>
-
-              {/* Forecasting Options Section */}
-              <div className="space-y-3 rounded-lg border border-blue-200 bg-gradient-to-r from-blue-50 to-purple-50 p-4">
-                <div className="flex items-center space-x-2">
-                  <span className="text-2xl">🔮</span>
-                  <h3 className="text-sm font-medium text-gray-900">
-                    Forecasting & Benchmarking (Beta)
-                  </h3>
-                </div>
-
-                <div className="flex items-center space-x-3">
-                  <label className="flex cursor-pointer items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      checked={enableForecasting}
-                      onChange={e => setEnableForecasting(e.target.checked)}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="text-sm font-medium text-gray-700">
-                      Enable Forecasting
-                    </span>
-                  </label>
-
-                  {enableForecasting && (
-                    <div className="flex items-center space-x-2">
-                      <label className="text-sm text-gray-600">Industry:</label>
-                      <select
-                        value={industry}
-                        onChange={e => setIndustry(e.target.value)}
-                        className="rounded border px-2 py-1 text-sm"
-                      >
-                        <option value="b2b_saas">B2B SaaS</option>
-                        <option value="ecommerce">E-commerce</option>
-                        <option value="healthcare">Healthcare</option>
-                        <option value="real_estate">Real Estate</option>
-                        <option value="professional_services">
-                          Professional Services
-                        </option>
-                      </select>
+                
+                {errors.length > 0 && (
+                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                    <h3 className="mb-2 font-semibold text-red-800">⚠️ Issues Found</h3>
+                    <ul className="list-inside list-disc space-y-1 text-red-700">
+                        {errors.map((error, index) => (
+                        <li key={index} className="text-sm">
+                            {error}
+                        </li>
+                        ))}
+                    </ul>
                     </div>
-                  )}
-                </div>
-
-              {enableForecasting && (
-                <p className="rounded bg-white bg-opacity-80 p-2 text-xs text-gray-600">
-                  ⚡ Includes 7/14/30-day trend projections, industry benchmarking,
-                  danger zone detection, and strategic recommendations
-                </p>
-              )}
-            </div>
-
-            {/* Geo-Targeting & Mapping Section */}
-            <div className="space-y-3 rounded-lg border border-teal-200 bg-gradient-to-r from-teal-50 to-blue-50 p-4">
-              <div className="flex items-center space-x-2">
-                <span className="text-2xl">🗺️</span>
-                <h3 className="text-sm font-medium text-gray-900">
-                  Geo-Targeting & Mapping (Beta)
-                </h3>
-              </div>
-
-              <div className="flex items-center space-x-3">
-                <label className="text-sm text-gray-600">Map Resolution:</label>
-                <select
-                  value={mapResolution}
-                  onChange={e => setMapResolution(e.target.value as 'regions' | 'states')}
-                  className="rounded border px-2 py-1 text-sm"
-                >
-                  <option value="states">States</option>
-                  <option value="regions">Regions</option>
-                </select>
-
-                <label className="ml-2 text-sm text-gray-600">Geo Prefix (optional):</label>
-                <input
-                  type="text"
-                  value={geoPrefix}
-                  onChange={e => setGeoPrefix(e.target.value)}
-                  className="w-28 rounded border p-2 text-xs"
-                  placeholder="e.g. 06 (CA FIPS)"
-                />
-              </div>
-              <div className="h-64">
-                <GeoMapWidget
-                  mode="essentials"
-                  geoType={mapResolution}
-                  resolution={mapResolution}
-                  geoPrefix={geoPrefix || undefined}
-                  category="Census"
-                />
-              </div>
-              <p className="rounded bg-white bg-opacity-80 p-2 text-xs text-gray-600">
-                Visually explore geographical performance data. Map resolution can be set to states or regions.
-              </p>
-            </div>
-
-              {/* Enhanced File Upload with Drag & Drop */}
-              <div
-                {...getRootProps()}
-                className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
-                  isDragActive
-                    ? "border-blue-400 bg-blue-50"
-                    : file
-                      ? "border-green-400 bg-green-50"
-                      : "border-gray-300 hover:border-gray-400"
-                }`}
-              >
-                <input {...getInputProps()} />
-                {isDragActive ? (
-                  <p className="text-blue-600">Drop the CSV file here...</p>
-                ) : file ? (
-                  <div>
-                    <p className="font-medium text-green-600">✓ {file.name}</p>
-                    <p className="text-sm text-gray-500">Click or drag to replace</p>
-                  </div>
-                ) : (
-                  <div>
-                    <p className="text-gray-600">
-                      Drag & drop a CSV file here, or click to select
-                    </p>
-                    <p className="mt-1 text-sm text-gray-400">Max file size: 10MB</p>
-                  </div>
                 )}
               </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleUpload}
-                  className="flex items-center gap-2 rounded-lg px-6 py-3 text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 bg-primary-brand hover:bg-primary-brand-dark"
-                  disabled={loading || !file || !organization}
-                >
-                  {loading ? (
-                    <>
-                      <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-white"></div>
-                      Processing...
-                    </>
-                  ) : (
-                    "🚀 Generate Report"
-                  )}
-                </button>
-
-                {loading && uploadProgress > 0 && (
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
-                    <div
-                      className="h-2 rounded-full bg-blue-600 transition-all duration-300"
-                      style={{ width: `${uploadProgress}%` }}
-                    ></div>
-                  </div>
-                )}
-              </div>
-
-              {/* Error Display */}
-              {errors.length > 0 && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-                  <h3 className="mb-2 font-semibold text-red-800">⚠️ Issues Found</h3>
-                  <ul className="list-inside list-disc space-y-1 text-red-700">
-                    {errors.map((error, index) => (
-                      <li key={index} className="text-sm">
-                        {error}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -2256,7 +2092,7 @@ export default function UnifiedHomepage() {
               </Link>
             </p>
             <p className="text-sm mb-4">
-              © 2024 BenchBot. From CSV to insights in 60 seconds.
+              © 2024 FunnelLift AI. From CSV to insights in 60 seconds.
             </p>
             {/* SPEC #4: Footer disclaimer */}
             <p className="text-xs text-gray-500 italic">
