@@ -55,11 +55,9 @@ export default function UserGuidePage() {
                 {isSignedIn ? (
                   <UserButton afterSignOutUrl="/" />
                 ) : (
-                  <SignInButton mode="modal">
-                    <button className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">
+                  <SignInButton mode="modal"><button className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">
                       Sign In
-                    </button>
-                  </SignInButton>
+                    </button></SignInButton>
                 )}
               </nav>
             </div>

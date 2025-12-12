@@ -1186,14 +1186,12 @@ export default function UnifiedHomepage() {
                   <UserButton afterSignOutUrl="/" />
                 </>
               ) : (
-                <SignInButton mode="modal">
-                  <button
+                <SignInButton mode="modal"><button
                     className="rounded-lg px-5 py-2 text-white transition-all hover:scale-[1.02]"
                     style={{ backgroundColor: brandingSettings.brand_primary_color || 'var(--color-brand-primary, #6366F1)' }}
                   >
                     Sign In
-                  </button>
-                </SignInButton>
+                  </button></SignInButton>
               )}
             </nav>
           </div>
@@ -1247,12 +1245,11 @@ export default function UnifiedHomepage() {
               <p className="mb-4 text-sm text-gray-600">
                 Sign in to start generating AI-powered client reports
               </p>
-              <SignInButton mode="modal">
-                                  <button
+              <SignInButton mode="modal"><button
                                     className="w-full rounded-lg py-3 font-semibold text-white transition-all hover:scale-[1.02] bg-primary-brand hover:bg-primary-brand-dark"
                                   >
                                     Sign In to Continue
-                                  </button>              </SignInButton>
+                                  </button></SignInButton>
             </div>
           </div>
           </section>

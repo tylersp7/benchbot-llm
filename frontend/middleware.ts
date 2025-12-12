@@ -45,6 +45,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/reports/history",
   "/api/jobs/recent",
   "/api/test-minimal",
+  // Sentry tunneling
+  "/monitoring(.*)",
   // Static assets
   "/_next/static(.*)",
   "/_next/image(.*)",
