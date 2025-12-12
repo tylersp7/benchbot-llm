@@ -773,8 +773,8 @@ export default function UnifiedHomepage() {
 
   useEffect(() => {
     if (!isLoaded) return;
-    setShowOrgModal(!organization);
-  }, [organization, isLoaded]);
+    setShowOrgModal(isSignedIn && !organization);
+  }, [organization, isLoaded, isSignedIn]);
 
   const fetchConnectorStatus = useCallback(async () => {
     if (!isLoaded) return;
