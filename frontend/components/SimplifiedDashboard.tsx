@@ -15,6 +15,8 @@ import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from './simplified/WidgetGa
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '../pages/api/dashboard/auto-generate';
 
+type WidgetState = { loading: boolean; error?: string | null };
+
 
 
 export const SimplifiedDashboard = () => {
@@ -32,6 +34,7 @@ export const SimplifiedDashboard = () => {
   const [addedWidgets, setAddedWidgets] = useState<string[]>(DEFAULT_WIDGETS);
   const [layoutOrder, setLayoutOrder] = useState<string[]>(DEFAULT_WIDGETS);
   const [showWidgetGallery, setShowWidgetGallery] = useState(false);
+  const [widgetStatus, setWidgetStatus] = useState<Record<string, WidgetState>>({});
 
   // hydrate widget selection from localStorage
   useEffect(() => {
@@ -69,6 +72,17 @@ export const SimplifiedDashboard = () => {
     }
   }, [addedWidgets, layoutOrder]);
 
+  useEffect(() => {
+    // ensure widget state objects exist
+    setWidgetStatus(prev => {
+      const next: Record<string, WidgetState> = { ...prev };
+      addedWidgets.forEach(id => {
+        if (!next[id]) next[id] = { loading: isLoading, error: null };
+      });
+      return next;
+    });
+  }, [addedWidgets, isLoading]);
+
   const toggleWidget = (widgetId: string) => {
     setAddedWidgets(prev => {
       if (prev.includes(widgetId)) {
@@ -102,6 +116,13 @@ export const SimplifiedDashboard = () => {
   const fetchDashboardData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setWidgetStatus(prev => {
+      const next = { ...prev };
+      layoutOrder.forEach(id => {
+        next[id] = { loading: true, error: null };
+      });
+      return next;
+    });
     try {
       const configResponse = await fetch("/api/dashboard/config");
       if (!configResponse.ok) {
@@ -119,13 +140,27 @@ export const SimplifiedDashboard = () => {
         const simplifiedDataResult = await simplifiedDataResponse.json();
         setSimplifiedData(simplifiedDataResult.data);
       }
+      setWidgetStatus(prev => {
+        const next = { ...prev };
+        layoutOrder.forEach(id => {
+          next[id] = { loading: false, error: null };
+        });
+        return next;
+      });
     } catch (err: any) {
       setError(err.message);
       console.error('Dashboard fetch error:', err);
+      setWidgetStatus(prev => {
+        const next = { ...prev };
+        layoutOrder.forEach(id => {
+          next[id] = { loading: false, error: err?.message ?? "Error loading widget" };
+        });
+        return next;
+      });
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [layoutOrder]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -157,6 +192,26 @@ export const SimplifiedDashboard = () => {
   );
 
   const renderWidget = (widgetId: string) => {
+    const state = widgetStatus[widgetId] ?? { loading: isLoading, error: null };
+    const skeleton = (
+      <div className="bg-white rounded-lg shadow p-6 animate-pulse h-48">
+        <div className="h-4 w-32 bg-gray-200 rounded mb-4"></div>
+        <div className="h-6 w-24 bg-gray-200 rounded mb-2"></div>
+        <div className="h-6 w-20 bg-gray-200 rounded"></div>
+      </div>
+    );
+
+    if (state.loading) return skeleton;
+    if (!simplifiedData) return skeleton;
+    if (state.error) {
+      return (
+        <WidgetFallback
+          title="Widget unavailable"
+          message={state.error}
+        />
+      );
+    }
+
     if (widgetId === 'ad_performance_overview') {
       return simplifiedData.performanceSummary ? (
         <div className="bg-white rounded-lg shadow p-6 space-y-4">
@@ -340,41 +395,7 @@ export const SimplifiedDashboard = () => {
     return null;
   };
 
-  // Loading state with skeleton
-  if (isLoading) {
-    return (
-      <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
-        <div className="max-w-4xl mx-auto">
-          <div className="animate-pulse space-y-6">
-            <div className="h-10 bg-gray-200 rounded w-48"></div>
-            <div className="h-64 bg-gray-200 rounded"></div>
-            <div className="h-40 bg-gray-200 rounded"></div>
-            <div className="h-40 bg-gray-200 rounded"></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Error state with retry button
-  if (error) {
-    return (
-      <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-            <h2 className="text-lg font-semibold text-red-900 mb-2">⚠️ Dashboard Error</h2>
-            <p className="text-red-800 mb-4">{error}</p>
-            <button
-              onClick={fetchDashboardData}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-            >
-              Try Again
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const showGlobalSkeleton = isLoading && !simplifiedData;
 
   if (!dashboardConfig || !simplifiedData) {
     return (
@@ -415,6 +436,21 @@ export const SimplifiedDashboard = () => {
 
         <div className="space-y-6">
 
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-red-900">Dashboard data is delayed</p>
+                <p className="text-sm text-red-800">{error}</p>
+              </div>
+              <button
+                onClick={fetchDashboardData}
+                className="px-3 py-2 bg-red-600 text-white rounded-md text-sm hover:bg-red-700 transition-colors"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           <div className="flex justify-end">
             <button
               onClick={() => setShowWidgetGallery(true)}
@@ -423,6 +459,18 @@ export const SimplifiedDashboard = () => {
               Customize ({addedWidgets.length}/6)
             </button>
           </div>
+
+          {showGlobalSkeleton && (
+            <div className="grid grid-cols-1 gap-4">
+              {[1, 2, 3].map(key => (
+                <div key={key} className="bg-white rounded-lg shadow p-6 animate-pulse h-32">
+                  <div className="h-4 w-32 bg-gray-200 rounded mb-3"></div>
+                  <div className="h-4 w-24 bg-gray-200 rounded mb-2"></div>
+                  <div className="h-4 w-20 bg-gray-200 rounded"></div>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {layoutOrder
