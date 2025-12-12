@@ -33,7 +33,7 @@ export default function SignInPage() {
         routing="path"
         path="/sign-in"
         signUpUrl="/sign-up"
-        afterSignInUrl="/dashboard"
+        fallbackRedirectUrl="/"
       />
 
       <div className="mt-8 text-center text-sm text-gray-500">
