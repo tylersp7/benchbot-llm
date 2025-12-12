@@ -1300,7 +1300,6 @@ export default function UnifiedHomepage() {
                       "google_analytics",
                       "meta_ads",
                       "tiktok_ads",
-                      "csv",
                     ].map(source => {
                       const checked = syncSources.includes(source);
                       const status = connectorStatuses[source] ?? "disconnected";
@@ -1379,10 +1378,9 @@ export default function UnifiedHomepage() {
                     <div className="flex items-center gap-2">
                          <DataSourceSyncButton
                             dataSources={syncSources}
-                            disabled={!dirty || syncSources.length === 0}
+                            disabled={syncSources.length === 0}
                             onResult={ok => {
                                 setDirty(!ok);
-                                const connectedCount = Object.values(connectorStatuses).filter(s => s === "connected").length;
                                 setSyncMessage(
                                 ok
                                     ? { text: `Data synced successfully.`, kind: "success" }
@@ -1397,6 +1395,8 @@ export default function UnifiedHomepage() {
                                 if (ok) {
                                 setLastSyncedAt(new Date().toLocaleString());
                                 void fetchConnectorStatus();
+                                // Auto-regenerate dashboard after successful sync
+                                void handleGenerateFromDB();
                                 }
                             }}
                          />
@@ -1404,21 +1404,6 @@ export default function UnifiedHomepage() {
                             <p className="text-xs text-gray-500">Last synced: {lastSyncedAt}</p>
                          )}
                     </div>
-                    
-                    <button
-                        onClick={handleGenerateFromDB}
-                        className="flex items-center gap-2 rounded-lg px-6 py-2 text-white transition-colors bg-primary-brand hover:bg-primary-brand-dark shadow-sm"
-                        disabled={loading}
-                    >
-                        {loading ? (
-                            <>
-                            <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-white"></div>
-                            Generating...
-                            </>
-                        ) : (
-                            "📊 Regenerate Dashboard"
-                        )}
-                    </button>
                 </div>
                 
                 {syncMessage && (
