@@ -72,7 +72,12 @@ export default clerkMiddleware((auth, req) => {
     return NextResponse.next();
   }
 
-  // 3. Handle unauthenticated access
+  // 3. Allow authenticated users to access protected routes
+  if (userId) {
+    return NextResponse.next();
+  }
+
+  // 4. Handle unauthenticated access to protected routes
   // For API routes, return 401 Unauthorized instead of redirecting
   if (pathname.startsWith("/api/")) {
     return NextResponse.json(
