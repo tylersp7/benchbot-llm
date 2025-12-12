@@ -1,3 +1,5 @@
+import React from "react";
+
 type ToastKind = "success" | "error" | "info";
 
 type ToastProps = {

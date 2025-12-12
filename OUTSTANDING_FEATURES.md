@@ -1,8 +1,8 @@
 # Outstanding Features & Tasks - BenchBot/FunnelLift
 
-**Last Updated**: December 11, 2025 (Updated post-compilation fixes)
+**Last Updated**: December 12, 2025 (post dashboard wiring + tests)
 **Phase**: Phase 1 Complete - Core Components Done & Verified
-**Next Phase**: Phase 2 - Integration & Wiring
+**Next Phase**: Phase 2 - Integration & Wiring (in progress)
 
 ---
 
@@ -30,51 +30,42 @@
 ### 🔴 Critical Path Items (Phase 2)
 
 #### 1. **SimplifiedDashboard Container Integration**
-- **File**: `components/SimplifiedDashboard.tsx` (partially done, needs enhancement)
-- **What's Missing**:
-  - [ ] Wire TrendArrow component into metrics display
-  - [ ] Wire SimpleNarrative component for insight explanations
-  - [ ] Integrate GlossaryTooltip for term definitions
-  - [ ] Add layout with responsive grid for mobile
-  - [ ] Implement data fetching hooks for all widgets
-  - [ ] Add error boundaries and loading states
-  - [ ] Mobile drawer for widget management
-- **Est. Effort**: 3-4 hours
-- **Dependency**: All core components (completed)
+- **File**: `components/SimplifiedDashboard.tsx` (wired and persisting)
+- **Done**:
+  - [x] TrendArrow, SimpleNarrative, GlossaryTooltip wired into performance + forecast blocks
+  - [x] Responsive grid, per-widget loading/error states, retry hooks
+  - [x] Widget gallery modal, add/remove with client + server persistence (config + positions)
+  - [x] Debounced saves to `/api/dashboard/config/save`; hydration from org config + local storage
+- **What's Still Missing**:
+  - [ ] Move widget position storage off numeric hashes → accept string IDs in schema/API
+  - [ ] Optional mobile widget drawer / reorder UI
+  - [ ] Per-widget data endpoints (vs. shared `/api/dashboard/simplified-data`) with isolated loading
+- **Est. Effort**: 2-3 hours to finish remaining
 
 #### 2. **ProDashboard Container Enhancements**
-- **File**: `components/ProDashboard.tsx` (exists, minimal)
-- **What's Missing**:
-  - [ ] Implement full widget customization
-  - [ ] Add WidgetEditor for advanced users
-  - [ ] Create WidgetLibrary with all available widgets
-  - [ ] Add custom widget builder interface
-  - [ ] Implement widget position/size persistence
-  - [ ] Add export/share dashboard functionality
-- **Est. Effort**: 5-6 hours
-- **Dependency**: WidgetEditor, WidgetLibrary components
+- **File**: `components/ProDashboard.tsx` (interactive)
+- **Done**:
+  - [x] WidgetLibrary + WidgetEditor surfaced; add/remove + drag/resize + persist layout to DB
+  - [x] Export/share flows with toasts + clipboard/share fallback (tests added)
+  - [x] Simplified data reuse for performance/forecast/recommendation widgets
+- **What's Still Missing**:
+  - [ ] Additional RTL coverage for drag/resize flows (editor/library tests added)
+  - [ ] Widget editor customization depth (data source mapping, validation)
+  - [ ] Empty-state guidance + guardrails when org context missing
+- **Est. Effort**: 2-4 hours for coverage + UX polish
 
 #### 3. **Widget Data API Endpoints**
-- **What's Missing**:
-  - [ ] `/api/dashboard/widgets` - CRUD operations for widgets
-  - [ ] `/api/dashboard/config/save` - Save dashboard configuration
-  - [ ] `/api/dashboard/widgets/reorder` - Update widget ordering
-  - [ ] `/api/metrics/forecast` - Get forecast data for widgets
-  - [ ] `/api/geo/metrics` - Get geographic metrics (partially exists)
-  - [ ] `/api/platforms/comparison` - Get platform comparison data
-- **Est. Effort**: 4-5 hours
-- **Dependency**: Database schema updates
+- **State**: `/api/dashboard/widgets`, `/api/dashboard/config/save`, `/api/dashboard/widgets/reorder` implemented with org tenancy, string widget IDs, and validation (tests cover missing IDs and bad configs).
+- **What's Still Missing**:
+  - [ ] Verify `/api/metrics/forecast`, `/api/platforms/comparison` outputs align with widget expectations
+- **Est. Effort**: 1-2 hours
 
 #### 4. **Database Schema Additions**
-- **What's Missing**:
-  - [ ] `user_dashboard_widgets` table - Widget customization per user
-  - [ ] `user_widget_positions` table - Widget ordering/layout
-  - [ ] `geo_metrics` table - Geographic performance data
-  - [ ] `public_data_overlays` table - Census/economic data
-  - [ ] Migrations for all new tables
-  - [ ] Indexes for performance
-- **Est. Effort**: 2-3 hours
-- **Dependency**: Database design review
+- **State**: `user_dashboard_config`, `user_widget_positions` (text widget_id), `dashboard_widgets` tables present with RLS + indexes; org index restored on `user_dashboard_widgets`.
+- **What's Still Missing**:
+  - [ ] Optional indices for frequent queries (widget_type, updated_at) if performance degrades
+  - [ ] `geo_metrics` / `public_data_overlays` tables still TODO if required
+- **Est. Effort**: 1-2 hours (schema tweak) + 2-3 hours (new tables) if needed
 
 ---
 

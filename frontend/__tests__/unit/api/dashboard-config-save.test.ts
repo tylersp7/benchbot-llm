@@ -73,7 +73,7 @@ describe("/api/dashboard/config/save", () => {
     );
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO user_widget_positions"),
-      ["org_1", 1, 0, 0, 400, 300]
+      ["org_1", "1", 0, 0, 400, 300]
     );
     expect(res._getStatusCode()).toBe(200);
     expect(JSON.parse(res._getData()).data.widgetsCount).toBe(2);
@@ -113,8 +113,28 @@ describe("/api/dashboard/config/save", () => {
 
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO user_widget_positions"),
-      ["org_1", 5, 2, 3, 500, 350]
+      ["org_1", "5", 2, 3, 500, 350]
     );
     expect(res._getStatusCode()).toBe(200);
+  });
+
+  it("rejects widgets payload without widget ids", async () => {
+    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+
+    const mockQuery = jest.fn();
+    (getPool as jest.Mock).mockReturnValue({ query: mockQuery });
+
+    const { req, res } = createMocks({
+      method: "POST",
+      body: {
+        config: { mode: "essentials", widgets: [] },
+        widgets: [{ row: 1, col: 1 }],
+      },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 });

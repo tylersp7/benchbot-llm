@@ -1,22 +1,34 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { authenticateApiRequest } from '@/lib/server/auth';
+import { getPool } from '@/lib/server/db';
 
 interface GeoMetric {
-  geo_level: string;
+  geo_level: 'state' | 'county' | 'zip';
   geo_code: string;
-  metric_type: string;
-  metric_value: number;
+  geo_name?: string;
+  spend: number;
+  clicks: number;
+  conversions: number;
+  roi?: number;
+  conversion_rate?: number;
+  data_points?: number;
   date: string;
 }
 
-// Mock data for geo metrics
-const mockGeoMetrics: GeoMetric[] = [
-  { geo_level: 'state', geo_code: 'AZ', metric_type: 'spend', metric_value: 15000, date: '2025-11-01' },
-  { geo_level: 'state', geo_code: 'CA', metric_type: 'spend', metric_value: 75000, date: '2025-11-01' },
-  { geo_level: 'state', geo_code: 'NY', metric_type: 'spend', metric_value: 45000, date: '2025-11-01' },
-  { geo_level: 'state', geo_code: 'AZ', metric_type: 'conversions', metric_value: 300, date: '2025-11-01' },
-  { geo_level: 'state', geo_code: 'CA', metric_type: 'conversions', metric_value: 1200, date: '2025-11-01' },
-  { geo_level: 'state', geo_code: 'NY', metric_type: 'conversions', metric_value: 800, date: '2025-11-01' },
+// Minimal safe defaults when data is missing
+const fallbackGeoMetrics: GeoMetric[] = [
+  {
+    geo_level: 'state',
+    geo_code: 'ZZ',
+    geo_name: 'No data',
+    spend: 0,
+    clicks: 0,
+    conversions: 0,
+    roi: 0,
+    conversion_rate: 0,
+    data_points: 0,
+    date: new Date().toISOString().slice(0, 10),
+  },
 ];
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -26,11 +38,20 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
   try {
     // Authenticate the request
-    await authenticateApiRequest(req);
+    const { orgId } = await authenticateApiRequest(req);
+    const pool = getPool();
 
-    // In a real implementation, you would fetch data from the geo_metrics table
-    // based on orgId, date range, and metric_type.
-    res.status(200).json({ ok: true, data: mockGeoMetrics });
+    const result = await pool.query(
+      `SELECT geo_level, geo_code, geo_name, spend, clicks, conversions, roi, conversion_rate, data_points, date
+         FROM geo_metrics
+        WHERE org_id = $1
+        ORDER BY date DESC, spend DESC
+        LIMIT 200`,
+      [orgId]
+    );
+
+    const rows = result.rows as GeoMetric[];
+    res.status(200).json({ ok: true, data: rows.length ? rows : fallbackGeoMetrics });
 
   } catch (error) {
     console.error('Error fetching geo metrics:', error);

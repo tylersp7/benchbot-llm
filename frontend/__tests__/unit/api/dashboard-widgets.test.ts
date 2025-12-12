@@ -52,6 +52,17 @@ describe("/api/dashboard/widgets", () => {
     expect(res._getStatusCode()).toBe(400);
   });
 
+  it("rejects non-object config on POST", async () => {
+    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
+    const { req, res } = createMocks({
+      method: "POST",
+      body: { widget_name: "Bad Widget", widget_type: "chart", config: "not-an-object" },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(400);
+    expect(JSON.parse(res._getData()).error).toMatch(/Config must be an object/);
+  });
+
   it("creates widget on POST", async () => {
     (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
     mockQuery.mockResolvedValue({
@@ -88,6 +99,17 @@ describe("/api/dashboard/widgets", () => {
       ["Updated", "chart", JSON.stringify({ a: 1 }), 1, "org_1"]
     );
     expect(res._getStatusCode()).toBe(200);
+  });
+
+  it("rejects invalid config on PUT", async () => {
+    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
+    const { req, res } = createMocks({
+      method: "PUT",
+      body: { id: 1, widget_name: "Updated", widget_type: "chart", config: "nope" },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(400);
+    expect(JSON.parse(res._getData()).error).toMatch(/Config must be an object/);
   });
 
   it("deletes widget on DELETE", async () => {

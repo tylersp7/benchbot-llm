@@ -2,6 +2,13 @@
 
 This document summarizes the most important recent changes to the BenchBot project.
 
+## Pro Dashboard UX & Widget Workflows
+
+- **Widget Editor/Library polish**: Edit-mode vs create-mode hints, success/error banners, per-action spinners (save/delete/reload/export/share), and inline "Saved" pill after layout persist. Widgets now open in edit mode directly from the library with prefilled values and toasts for save/update/delete.
+- **Layout/resizing UX**: Drag/resize affordances now keep a live ghost overlay; layout saves persist to the API with toasts and a short-lived saved badge to reduce double-click confusion.
+- **Tests**: Added targeted RTL coverage for Pro Dashboard editor/library flows (`__tests__/unit/components/pro-dashboard-editor.test.tsx`) and tightened geo-metrics/API tests.
+- **Migrations**: Added `051_widget_id_text_positions.sql` (text widget IDs with positions) and `052_widget_index_hardening.sql` (index improvements for widget lookups).
+
 ## Data Sources & Baselines (SMB)
 
 - Provider framework expanded: `providers`, `org_provider_connections`, `provider_sync_logs`, and `raw_imported_metrics` tables added (see migration 023) plus logging and status summaries surfaced in `/api/data-sources/status` and the homepage UI.

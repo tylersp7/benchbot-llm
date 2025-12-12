@@ -34,16 +34,10 @@ export const SimplifiedDashboard = () => {
   const [addedWidgets, setAddedWidgets] = useState<string[]>(DEFAULT_WIDGETS);
   const [layoutOrder, setLayoutOrder] = useState<string[]>(DEFAULT_WIDGETS);
   const [showWidgetGallery, setShowWidgetGallery] = useState(false);
+  const [showWidgetDrawer, setShowWidgetDrawer] = useState(false);
   const [widgetStatus, setWidgetStatus] = useState<Record<string, WidgetState>>({});
   const [isSyncing, setIsSyncing] = useState(false);
   const persistTimer = useRef<NodeJS.Timeout | null>(null);
-
-  const widgetIdToNumeric = useMemo(() => {
-    return layoutOrder.reduce<Record<string, number>>((acc, id, idx) => {
-      acc[id] = idx + 1; // stable ordering-based numeric id for server persistence
-      return acc;
-    }, {});
-  }, [layoutOrder]);
 
   const widgetData = useMemo(() => {
     return {
@@ -58,6 +52,22 @@ export const SimplifiedDashboard = () => {
         : null,
     };
   }, [simplifiedData]);
+
+  const fetchWidgetData = useCallback(
+    async (widgetId: string) => {
+      setWidgetStatus(prev => ({ ...prev, [widgetId]: { loading: true, error: null } }));
+      try {
+        const response = await fetch("/api/dashboard/simplified-data");
+        if (!response.ok) throw new Error("Failed to refresh widget");
+        const json = await response.json();
+        setSimplifiedData(json.data);
+        setWidgetStatus(prev => ({ ...prev, [widgetId]: { loading: false, error: null } }));
+      } catch (err: any) {
+        setWidgetStatus(prev => ({ ...prev, [widgetId]: { loading: false, error: err?.message ?? "Failed to refresh widget" } }));
+      }
+    },
+    []
+  );
 
   // hydrate widget selection from localStorage
   useEffect(() => {
@@ -215,7 +225,6 @@ export const SimplifiedDashboard = () => {
       col: idx % 2,
       width: 400,
       height: 280,
-      numericId: widgetIdToNumeric[id] ?? idx + 1,
     }));
     try {
       await fetch("/api/dashboard/config/save", {
@@ -233,7 +242,7 @@ export const SimplifiedDashboard = () => {
           theme: "default",
           layout: "stack",
           widgets: layoutPositions.map(pos => ({
-            id: pos.numericId,
+            id: pos.id,
             row: pos.row,
             col: pos.col,
             width: pos.width,
@@ -283,12 +292,27 @@ export const SimplifiedDashboard = () => {
     },
   } as const;
 
-  const WidgetFallback = ({ title, message }: { title: string; message: string }) => (
+  const WidgetFallback = ({ title, message, onRetry }: { title: string; message: string; onRetry?: () => void }) => (
     <div className="bg-white rounded-lg shadow p-6">
       <p className="text-sm font-semibold text-gray-900">{title}</p>
       <p className="text-sm text-gray-600 mt-2">{message}</p>
+      {onRetry && (
+        <button
+          onClick={onRetry}
+          className="mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium"
+        >
+          Retry
+        </button>
+      )}
     </div>
   );
+
+  const widgetTitles: Record<string, string> = {
+    ad_performance_overview: "Performance at a glance",
+    simplified_forecast: "Forecast",
+    simplified_recommendations: "Recommendations",
+    advanced_metrics: "Advanced metrics",
+  };
 
   const renderWidget = (widgetId: string) => {
     const state = widgetStatus[widgetId] ?? { loading: isLoading, error: null };
@@ -300,88 +324,112 @@ export const SimplifiedDashboard = () => {
       </div>
     );
 
-    if (state.loading) return skeleton;
-    if (!simplifiedData) return skeleton;
+    const chrome = (body: React.ReactNode) => (
+      <div className="bg-white rounded-lg shadow p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">{widgetTitles[widgetId] ?? "Insight"}</h2>
+            {state.error && <p className="text-xs text-red-600 mt-1">{state.error}</p>}
+          </div>
+          <div className="flex items-center gap-3">
+            {state.loading && <span className="text-xs text-gray-500">Loading…</span>}
+            <button
+              onClick={() => fetchWidgetData(widgetId)}
+              className="text-xs px-3 py-1 bg-gray-100 text-gray-700 rounded border border-gray-200 hover:bg-gray-200"
+              disabled={state.loading}
+              aria-label={`Refresh ${widgetTitles[widgetId] ?? 'widget'}`}
+            >
+              ↻ Refresh
+            </button>
+          </div>
+        </div>
+        {body}
+      </div>
+    );
+
+    if (state.loading || !simplifiedData) return skeleton;
     if (state.error) {
       return (
         <WidgetFallback
           title="Widget unavailable"
           message={state.error}
+          onRetry={() => fetchWidgetData(widgetId)}
         />
       );
     }
 
     if (widgetId === 'ad_performance_overview') {
       return simplifiedData.performanceSummary ? (
-        <div className="bg-white rounded-lg shadow p-6 space-y-4">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold text-gray-900">Performance at a glance</h2>
-            <SimpleNarrative
-              icon="🧭"
-              tone="neutral"
-              text={simplifiedData.performanceSummary.focusToday}
-              detail="Plain-language guidance based on your last 30 days."
-              variant="card"
-            />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="border border-gray-200 rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                  Traffic
-                  <GlossaryTooltip term="Traffic" definition={glossary.traffic} />
-                </div>
-                <TrendArrow
-                  value={parseFloat(simplifiedData.performanceSummary.traffic.change)}
-                  direction={
-                    simplifiedData.performanceSummary.traffic.changeType === 'increase'
-                      ? 'up'
-                      : simplifiedData.performanceSummary.traffic.changeType === 'decrease'
-                        ? 'down'
-                        : 'neutral'
-                  }
-                />
-              </div>
-              <p className="text-2xl font-bold text-gray-900 mt-2">
-                {simplifiedData.performanceSummary.traffic.value}
-              </p>
-              <p className="text-xs text-gray-600 mt-1">
-                Change: {simplifiedData.performanceSummary.traffic.change}
-              </p>
+        chrome(
+          <>
+            <div className="flex flex-col gap-2">
+              <SimpleNarrative
+                icon="🧭"
+                tone="neutral"
+                text={simplifiedData.performanceSummary.focusToday}
+                detail="Plain-language guidance based on your last 30 days."
+                variant="card"
+              />
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="border border-gray-200 rounded-lg p-4">
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    Traffic
+                    <GlossaryTooltip term="Traffic" definition={glossary.traffic} />
+                  </div>
+                  <TrendArrow
+                    value={parseFloat(simplifiedData.performanceSummary.traffic.change)}
+                    direction={
+                      simplifiedData.performanceSummary.traffic.changeType === 'increase'
+                        ? 'up'
+                        : simplifiedData.performanceSummary.traffic.changeType === 'decrease'
+                          ? 'down'
+                          : 'neutral'
+                    }
+                  />
+                </div>
+                <p className="text-2xl font-bold text-gray-900 mt-2">
+                  {simplifiedData.performanceSummary.traffic.value}
+                </p>
+                <p className="text-xs text-gray-600 mt-1">
+                  Change: {simplifiedData.performanceSummary.traffic.change}
+                </p>
+              </div>
 
-            <div className="border border-gray-200 rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                  ROI forecast
-                  <GlossaryTooltip term="ROI" definition={glossary.roi} />
+              <div className="border border-gray-200 rounded-lg p-4">
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    ROI forecast
+                    <GlossaryTooltip term="ROI" definition={glossary.roi} />
+                  </div>
+                  <TrendArrow direction="neutral" />
                 </div>
-                <TrendArrow direction="neutral" />
+                <p className="text-2xl font-bold text-gray-900 mt-2">
+                  {simplifiedData.performanceSummary.roiForecast.value}
+                </p>
+                <p className="text-xs text-gray-600 mt-1">
+                  Period: {simplifiedData.performanceSummary.roiForecast.period}
+                </p>
               </div>
-              <p className="text-2xl font-bold text-gray-900 mt-2">
-                {simplifiedData.performanceSummary.roiForecast.value}
-              </p>
-              <p className="text-xs text-gray-600 mt-1">
-                Period: {simplifiedData.performanceSummary.roiForecast.period}
-              </p>
-            </div>
 
-            <div className="border border-gray-200 rounded-lg p-4">
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                  Cost efficiency
-                  <GlossaryTooltip term="Cost efficiency" definition={glossary.costEfficiency} />
+              <div className="border border-gray-200 rounded-lg p-4">
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    Cost efficiency
+                    <GlossaryTooltip term="Cost efficiency" definition={glossary.costEfficiency} />
+                  </div>
                 </div>
+                <p className="text-lg font-semibold text-gray-900 mt-2">
+                  {simplifiedData.performanceSummary.costEfficiency.status}
+                </p>
+                <p className="text-sm text-gray-600 mt-1">
+                  {simplifiedData.performanceSummary.costEfficiency.details}
+                </p>
               </div>
-              <p className="text-lg font-semibold text-gray-900 mt-2">
-                {simplifiedData.performanceSummary.costEfficiency.status}
-              </p>
-              <p className="text-sm text-gray-600 mt-1">
-                {simplifiedData.performanceSummary.costEfficiency.details}
-              </p>
             </div>
-          </div>
-        </div>
+          </>
+        )
       ) : (
         <WidgetFallback
           title="Performance at a glance"
@@ -392,28 +440,23 @@ export const SimplifiedDashboard = () => {
 
     if (widgetId === 'simplified_forecast') {
       return simplifiedData.forecastBlock ? (
-        <div className="bg-white rounded-lg shadow p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-gray-900">Forecast</h2>
+        chrome(
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[["7-day outlook", simplifiedData.forecastBlock.sevenDay], ["30-day outlook", simplifiedData.forecastBlock.thirtyDay]].map(
-              ([label, block], idx) => (
-                <div key={idx} className="border border-gray-200 rounded-lg p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-gray-700">{label}</p>
-                    <TrendArrow
-                      direction={block.trend}
-                      label={block.metric}
-                      percentage={undefined}
-                      inline
-                    />
-                  </div>
-                  <p className="text-2xl font-bold text-gray-900">{block.projection}</p>
-                  <p className="text-sm text-gray-600">{simplifiedData.forecastBlock.explanation}</p>
+            {([
+              ["7-day outlook", simplifiedData.forecastBlock.sevenDay],
+              ["30-day outlook", simplifiedData.forecastBlock.thirtyDay],
+            ] as const).map(([label, block], idx) => (
+              <div key={idx} className="border border-gray-200 rounded-lg p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-gray-700">{label}</p>
+                  <TrendArrow direction={block.trend} label={block.metric} inline />
                 </div>
-              )
-            )}
+                <p className="text-2xl font-bold text-gray-900">{block.projection}</p>
+                <p className="text-sm text-gray-600">{simplifiedData.forecastBlock.explanation}</p>
+              </div>
+            ))}
           </div>
-        </div>
+        )
       ) : (
         <WidgetFallback
           title="Forecast"
@@ -424,10 +467,9 @@ export const SimplifiedDashboard = () => {
 
     if (widgetId === 'simplified_recommendations') {
       return simplifiedData.recommendations ? (
-        <Recommendations
-          data={simplifiedData.recommendations}
-          layout="cards"
-        />
+        chrome(
+          <Recommendations data={simplifiedData.recommendations} layout="cards" />
+        )
       ) : (
         <WidgetFallback
           title="Recommendations"
@@ -438,10 +480,9 @@ export const SimplifiedDashboard = () => {
 
     if (widgetId === 'advanced_metrics') {
       return simplifiedData.keyMetrics && simplifiedData.detailedMetrics ? (
-        <ProgressiveDisclosure
-          basicContent={
-            <div className="bg-white p-6 rounded-lg shadow">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">📈 Key Metrics</h2>
+        chrome(
+          <ProgressiveDisclosure
+            basicContent={
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {simplifiedData.keyMetrics?.map((metric, idx) => (
                   <div key={idx} className="bg-gray-50 p-4 rounded-lg">
@@ -449,40 +490,31 @@ export const SimplifiedDashboard = () => {
                     <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-2">{metric.value}</p>
                     {metric.trend && (
                       <div className="mt-2">
-                        <TrendArrow
-                          direction={metric.trend}
-                          percentage={metric.percentageChange}
-                          inline
-                        />
+                        <TrendArrow direction={metric.trend} percentage={metric.percentageChange} inline />
                       </div>
                     )}
                   </div>
                 ))}
               </div>
-            </div>
-          }
-          advancedContent={
-            <div className="bg-white p-6 rounded-lg shadow">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">📊 Detailed Analysis</h2>
+            }
+            advancedContent={
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {simplifiedData.detailedMetrics?.map((metric, idx) => (
                   <div key={idx} className="border border-gray-200 p-4 rounded-lg">
                     <div className="flex items-center justify-between mb-2">
                       <p className="font-medium text-gray-900">{metric.label}</p>
-                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                        Advanced
-                      </span>
+                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Advanced</span>
                     </div>
                     <p className="text-lg sm:text-2xl font-bold text-gray-900">{metric.value}</p>
                     <p className="text-xs text-gray-600 mt-2">{metric.description}</p>
                   </div>
                 ))}
               </div>
-            </div>
-          }
-          toggleLabel="See detailed analysis"
-          persistKey="essentials.showAdvancedMetrics"
-        />
+            }
+            toggleLabel="See detailed analysis"
+            persistKey="essentials.showAdvancedMetrics"
+          />
+        )
       ) : (
         <WidgetFallback
           title="Advanced metrics"
@@ -493,8 +525,7 @@ export const SimplifiedDashboard = () => {
 
     return null;
   };
-
-  const showGlobalSkeleton = isLoading && !simplifiedData;
+const showGlobalSkeleton = isLoading && !simplifiedData;
 
   if (!dashboardConfig || !simplifiedData) {
     return (

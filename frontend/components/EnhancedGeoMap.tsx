@@ -30,7 +30,7 @@ interface EnhancedGeoMapProps {
   /**
    * Current geographic level
    */
-  currentLevel: GeoLevel;
+  currentLevel?: GeoLevel;
   
   /**
    * Geographic code (state, county, zip)
@@ -40,7 +40,7 @@ interface EnhancedGeoMapProps {
   /**
    * Metrics data
    */
-  metrics: GeoMetric[];
+  metrics?: GeoMetric[];
   
   /**
    * Public data overlays
@@ -77,9 +77,9 @@ interface EnhancedGeoMapProps {
  */
 export const EnhancedGeoMap: React.FC<EnhancedGeoMapProps> = ({
   mode,
-  currentLevel,
+  currentLevel = 'state',
   geoCode,
-  metrics,
+  metrics = [],
   publicData = [],
   onDrillDown,
   onGoBack,

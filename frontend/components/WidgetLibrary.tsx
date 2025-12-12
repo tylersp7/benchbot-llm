@@ -13,16 +13,19 @@ interface DashboardWidget {
 interface WidgetLibraryProps {
   orgId: string;
   onEditWidget: (widget: DashboardWidget) => void;
+  onDeleteWidget?: (id: number) => void;
 }
 
-export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidget }) => {
+export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidget, onDeleteWidget }) => {
   const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deleteConfirmationId, setDeleteConfirmationId] = useState<number | null>(null);
 
   const fetchWidgets = useCallback(async () => {
-    setIsLoading(true);
+    setIsRefreshing(true);
     setError(null);
     try {
       const response = await fetch("/api/widgets");
@@ -36,6 +39,7 @@ export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidge
       setError(err.message || "An unexpected error occurred.");
       console.error("Error fetching widgets:", err);
     } finally {
+      setIsRefreshing(false);
       setIsLoading(false);
     }
   }, []);
@@ -45,7 +49,7 @@ export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidge
   }, [fetchWidgets]);
 
   const handleDeleteWidget = useCallback(async (id: number) => {
-    setIsLoading(true);
+    setDeletingId(id);
     setError(null);
     try {
       const response = await fetch(`/api/widgets/${id}`, {
@@ -58,17 +62,22 @@ export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidge
       }
 
       setWidgets((prev) => prev.filter((widget) => widget.id !== id));
+      onDeleteWidget?.(id);
       setDeleteConfirmationId(null);
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred.");
       console.error("Error deleting widget:", err);
     } finally {
-      setIsLoading(false);
+      setDeletingId(null);
     }
   }, []);
 
   if (isLoading) {
-    return <div className="text-center py-8 text-gray-500">Loading widget library...</div>;
+    return (
+      <div className="text-center py-8 text-gray-500">
+        <span className="mr-2" aria-hidden>⏳</span>Loading widget library...
+      </div>
+    );
   }
 
   if (error) {
@@ -90,6 +99,22 @@ export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidge
   return (
     <div className="space-y-4">
       <h2 className="text-2xl font-bold text-gray-900">Widget Library</h2>
+      <div className="flex items-center justify-between text-xs text-gray-600">
+        <div className="flex items-center gap-2">
+          <span className={`inline-block w-2 h-2 rounded-full ${isRefreshing ? "bg-green-500 animate-pulse" : "bg-gray-300"}`} aria-hidden />
+          <span>{isRefreshing ? "Refreshing" : "Idle"}</span>
+        </div>
+        <button
+          className="px-3 py-1 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-700"
+          onClick={fetchWidgets}
+          disabled={isRefreshing}
+        >
+          <span className="flex items-center gap-1">
+            {isRefreshing && <span aria-hidden className="animate-spin">⏳</span>}
+            Reload
+          </span>
+        </button>
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {widgets.map((widget) => (
           <div
@@ -97,11 +122,14 @@ export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidge
             className="rounded-lg border bg-white p-4 shadow-sm flex flex-col justify-between"
           >
             <div>
-              <p className="font-medium text-gray-900">{widget.widget_name}</p>
-              <p className="text-sm text-gray-500">
-                Type: {widget.widget_type.replace("_", " ")}
-              </p>
-              <p className="text-xs text-gray-400">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-medium text-gray-900">{widget.widget_name}</p>
+                <span className="text-[11px] px-2 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
+                  {widget.widget_type.replace("_", " ")}
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                <span aria-hidden>🕒</span>
                 Last updated: {new Date(widget.updated_at).toLocaleDateString()}
               </p>
             </div>
@@ -117,7 +145,10 @@ export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidge
                   onClick={() => handleDeleteWidget(widget.id)}
                   className="inline-flex items-center rounded-md border border-red-300 bg-red-500 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-red-600"
                 >
-                  Confirm Delete
+                  <span className="flex items-center gap-1">
+                    {deletingId === widget.id && <span aria-hidden className="animate-spin">⏳</span>}
+                    {deletingId === widget.id ? "Deleting..." : "Confirm Delete"}
+                  </span>
                 </button>
               ) : (
                 <button

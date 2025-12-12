@@ -20,6 +20,7 @@
 - **Start**: `supabase start --debug` (Docker required).
 - **Migrations**: `schema_paths = ["../postgres/migrations"]` (already set); seeds disabled by default.
 - **Reset smoke**: `supabase db reset` against a clean volume in CI to detect migration drift.
+- **Push to remote**: `supabase db push --linked` after verifying local start/reset to ensure new migrations (e.g., widget positions/indexes) land remotely.
 
 ## Ownership & Next Steps
 - Add webhook step to `.github/workflows/verify.yml` with secret `SLACK_WEBHOOK_URL`.

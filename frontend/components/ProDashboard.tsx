@@ -22,6 +22,10 @@ import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import { createDataUrl, createExportJson, createShareUrl } from '@/lib/dashboard/share';
 import { Toast } from "./Toast";
 
+type ProDashboardProps = {
+  defaultEditMode?: boolean;
+};
+
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const GRID_STEP = 220;
 const MIN_SIZE = 220;
@@ -45,6 +49,26 @@ interface WidgetPosition {
   height: number;
 }
 
+type PlatformMetrics = {
+  platform: string;
+  totalSpend: number;
+  totalLeads: number;
+  costPerLead: number;
+  roas: number;
+  impressions: number;
+  clicks: number;
+  conversions: number;
+  status: 'excellent' | 'good' | 'ok' | 'needs_attention';
+};
+
+type GeoMetric = {
+  geo_level: string;
+  geo_code: string;
+  metric_type: string;
+  metric_value: number;
+  date: string;
+};
+
 const PRO_WIDGETS = [
   { id: "performance_overview", title: "Performance Overview", description: "Blended performance summary", variant: "inline", icon: "📊" },
   { id: "geo_map", title: "Geo Map", description: "Geographic performance heatmap", variant: "inline", icon: "🗺️" },
@@ -54,7 +78,7 @@ const PRO_WIDGETS = [
   { id: "recommendations_card", title: "Recommendations", description: "Priority actions to improve performance", variant: "inline", icon: "✅" },
 ] as const;
 
-export const ProDashboard = () => {
+export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => {
   const [dashboardConfig, setDashboardConfig] = useState<DashboardConfig | null>(null);
   const [widgets, setWidgets] = useState<DashboardWidget[]>([]); // Existing custom widgets
   const [widgetPositions, setWidgetPositions] = useState<Record<number, WidgetPosition>>({});
@@ -62,12 +86,15 @@ export const ProDashboard = () => {
   const [error, setError] = useState<string | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
   const [editingWidget, setEditingWidget] = useState<DashboardWidget | null>(null);
-  const [editMode, setEditMode] = useState<boolean>(false);
+  const [editMode, setEditMode] = useState<boolean>(defaultEditMode);
   const [showGallery, setShowGallery] = useState<boolean>(false);
   const [selectedWidgets, setSelectedWidgets] = useState<number[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isPersistingLayout, setIsPersistingLayout] = useState<boolean>(false);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [isSharing, setIsSharing] = useState<boolean>(false);
   const [hasUnsavedLayout, setHasUnsavedLayout] = useState<boolean>(false);
+  const [layoutRecentlySaved, setLayoutRecentlySaved] = useState<boolean>(false);
   const [resizingWidget, setResizingWidget] = useState<number | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
   const dragPositionRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
@@ -76,6 +103,20 @@ export const ProDashboard = () => {
   const [isSimplifiedLoading, setIsSimplifiedLoading] = useState<boolean>(false);
   const orgReady = Boolean(orgId);
   const [actionToast, setActionToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [platformsData, setPlatformsData] = useState<PlatformMetrics[]>([]);
+  const [geoMetrics, setGeoMetrics] = useState<GeoMetric[]>([]);
+
+  const showToast = useCallback((msg: string, duration = 2000) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setActionToast(msg);
+    toastTimerRef.current = setTimeout(() => {
+      setActionToast(null);
+      toastTimerRef.current = null;
+    }, duration);
+  }, []);
 
   const fetchDashboardConfig = useCallback(async () => {
     setIsLoading(true);
@@ -113,6 +154,20 @@ export const ProDashboard = () => {
         setSimplifiedData(simplifiedJson.data);
       }
       setIsSimplifiedLoading(false);
+
+      // Platform comparison data for platform comparison widget
+      const platformRes = await fetch("/api/platforms/comparison");
+      if (platformRes.ok) {
+        const platformJson = await platformRes.json();
+        setPlatformsData(platformJson.data?.platforms ?? []);
+      }
+
+      // Geo metrics for geo map widget
+      const geoRes = await fetch("/api/geo-metrics");
+      if (geoRes.ok) {
+        const geoJson = await geoRes.json();
+        setGeoMetrics(geoJson.data ?? []);
+      }
 
       // Fetch widget positions from server
       const positionsRes = await fetch("/api/dashboard/widgets/reorder");
@@ -191,6 +246,9 @@ export const ProDashboard = () => {
       });
       if (resp.ok) {
         setHasUnsavedLayout(false);
+        showToast("Layout saved", 1800);
+        setLayoutRecentlySaved(true);
+        setTimeout(() => setLayoutRecentlySaved(false), 2000);
       }
     } catch (err) {
       console.error("Error persisting layout:", err);
@@ -292,6 +350,7 @@ export const ProDashboard = () => {
   }, [selectedWidgets, widgetPositions, saveWidgetPositions]);
 
   const handleExportDashboard = useCallback(() => {
+    setIsExporting(true);
     const dashboardData = createExportJson(dashboardConfig, widgetPositions, widgets);
     const element = document.createElement("a");
     element.setAttribute("href", createDataUrl(dashboardData));
@@ -300,11 +359,12 @@ export const ProDashboard = () => {
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
-    setActionToast("Dashboard exported");
-    setTimeout(() => setActionToast(null), 2000);
+    showToast("Dashboard exported");
+    setTimeout(() => setIsExporting(false), 400);
   }, [dashboardConfig, widgetPositions, widgets]);
 
   const handleShareDashboard = useCallback(() => {
+    setIsSharing(true);
     const shareUrl = createShareUrl(window.location.origin, widgetPositions);
     
     if (navigator.share) {
@@ -312,14 +372,19 @@ export const ProDashboard = () => {
         title: "Pro Dashboard Configuration",
         text: "Check out my dashboard setup!",
         url: shareUrl,
-      }).then(() => setActionToast("Share link sent")).catch(err => console.error("Share failed:", err));
+      })
+        .then(() => showToast("Share link sent"))
+        .catch(err => console.error("Share failed:", err))
+        .finally(() => setIsSharing(false));
     } else {
       // Fallback: copy to clipboard
       if (navigator.clipboard) {
         navigator.clipboard.writeText(shareUrl).then(() => {
-          setActionToast("Share link copied");
-          setTimeout(() => setActionToast(null), 2000);
+          showToast("Share link copied");
+          setTimeout(() => setIsSharing(false), 300);
         });
+      } else {
+        setIsSharing(false);
       }
     }
   }, [widgetPositions]);
@@ -328,9 +393,18 @@ export const ProDashboard = () => {
     fetchDashboardConfig();
   }, [fetchDashboardConfig]);
 
-  const handleWidgetSaved = () => {
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleWidgetSaved = (message = "Widget saved successfully!") => {
     setIsEditorOpen(false);
     setEditingWidget(null);
+    showToast(message, 2500);
     fetchDashboardConfig(); // Refresh the dashboard config
   };
 
@@ -342,7 +416,10 @@ export const ProDashboard = () => {
   if (isLoading) {
     return (
       <div className="p-8 bg-gray-50 min-h-screen flex items-center justify-center">
-        <p>Loading Pro Dashboard...</p>
+        <div className="flex items-center gap-3 text-gray-700">
+          <span aria-hidden className="animate-spin">⏳</span>
+          <span>Loading Pro Dashboard...</span>
+        </div>
       </div>
     );
   }
@@ -380,7 +457,12 @@ export const ProDashboard = () => {
               {editMode ? "🖱️ Drag, resize, and customize your widgets" : "Advanced analytics and customization"}
             </p>
           </div>
-          
+          {actionToast && (
+            <div className="sm:absolute sm:right-8 sm:top-4">
+              <Toast text={actionToast} kind="success" />
+            </div>
+          )}
+
           {/* Toolbar */}
           <div className="flex flex-col sm:flex-row gap-2">
             <button
@@ -405,43 +487,64 @@ export const ProDashboard = () => {
             <button
               onClick={persistLayout}
               disabled={!orgReady || isPersistingLayout || !hasUnsavedLayout}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
                 isPersistingLayout || !hasUnsavedLayout
                   ? "bg-gray-300 text-gray-700 cursor-not-allowed"
                   : "bg-indigo-600 text-white hover:bg-indigo-700"
               }`}
             >
+              {isPersistingLayout && <span aria-hidden className="animate-spin">⏳</span>}
               {isPersistingLayout ? "Saving..." : hasUnsavedLayout ? "Save Layout" : "Layout Saved"}
             </button>
+            {!hasUnsavedLayout && layoutRecentlySaved && (
+              <span className="flex items-center gap-1 text-xs text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded-full">
+                <span aria-hidden>✅</span>
+                Saved
+              </span>
+            )}
 
             <button
               onClick={handleExportDashboard}
               className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-medium transition-colors"
+              disabled={isExporting}
             >
-              📥 Export
+              <span className="flex items-center gap-2">
+                {isExporting && <span aria-hidden className="animate-spin">⏳</span>}
+                📥 Export
+              </span>
             </button>
             
             <button
               onClick={handleShareDashboard}
               className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium transition-colors"
+              disabled={isSharing}
             >
-              🔗 Share
+              <span className="flex items-center gap-2">
+                {isSharing && <span aria-hidden className="animate-spin">⏳</span>}
+                🔗 Share
+              </span>
             </button>
           </div>
         </div>
 
         {/* Main Content */}
-        {isEditorOpen ? (
+        {isEditorOpen || editingWidget ? (
           <div className="mb-8 bg-white p-6 rounded-lg shadow">
             {orgReady ? (
               <WidgetEditor
                 orgId={orgId as string}
-                onWidgetSaved={() => {
+                editingWidget={editingWidget as any}
+                onWidgetSaved={(msg) => {
                   setIsEditorOpen(false);
                   setEditingWidget(null);
+                  setActionToast(msg || "Widget saved successfully!");
+                  setTimeout(() => setActionToast(null), 2000);
                   fetchDashboardConfig();
                 }}
-                onCancel={() => setIsEditorOpen(false)}
+                onCancel={() => {
+                  setIsEditorOpen(false);
+                  setEditingWidget(null);
+                }}
               />
             ) : (
               <p className="text-sm text-gray-700">
@@ -537,11 +640,27 @@ export const ProDashboard = () => {
                     {/* Widget Content */}
                     <div className="p-4 sm:p-6 h-full overflow-auto">
                       {widgetDef.widget_type === "geo_map" ? (
-                        <EnhancedGeoMap mode="pro" />
+                        <EnhancedGeoMap mode="pro" currentLevel="state" metrics={geoMetrics} />
                       ) : widgetDef.widget_type === "platform_comparison" ? (
                         <div>
                           <h3 className="text-lg font-semibold text-gray-900 mb-4">Platform Comparison</h3>
-                          <p className="text-sm text-gray-600">Platform performance metrics</p>
+                          {platformsData.length === 0 ? (
+                            <p className="text-sm text-gray-600">Loading platform performance...</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {platformsData.map((p) => (
+                                <div key={p.platform} className="flex items-center justify-between border rounded p-2">
+                                  <div>
+                                    <p className="font-semibold text-gray-900 capitalize">{p.platform}</p>
+                                    <p className="text-xs text-gray-600">ROAS {p.roas.toFixed(2)}x • CPL ${p.costPerLead.toFixed(2)}</p>
+                                  </div>
+                                  <span className="text-xs px-2 py-1 rounded-full border">
+                                    {p.status}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       ) : widgetDef.widget_type === "performance_overview" ? (
                         simplifiedData?.performanceSummary ? (
@@ -636,6 +755,15 @@ export const ProDashboard = () => {
                     onEditWidget={(widget) => {
                       setEditingWidget(widget);
                       setIsEditorOpen(true);
+                      setEditMode(true);
+                    }}
+                    onDeleteWidget={(id) => {
+                      setSelectedWidgets((prev) => prev.filter((wid) => wid !== id));
+                      setWidgetPositions((prev) => {
+                        const next = { ...prev } as any;
+                        delete next[id];
+                        return next;
+                      });
                     }}
                   />
                 ) : (

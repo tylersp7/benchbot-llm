@@ -1,12 +1,21 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { WidgetTypeSelector, type WidgetType } from "./WidgetTypeSelector";
 import { WidgetConfigurator, type WidgetConfig } from "./WidgetConfigurator";
 import { WidgetPreview } from "./WidgetPreview";
+
+interface DashboardWidget {
+  id: number;
+  org_id: string;
+  widget_name: string;
+  widget_type: WidgetType;
+  config: WidgetConfig;
+}
 
 interface WidgetEditorProps {
   orgId: string;
   onWidgetSaved: () => void;
   onCancel: () => void;
+  editingWidget?: DashboardWidget | null;
 }
 
 const AVAILABLE_METRICS = [
@@ -29,6 +38,7 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
   orgId,
   onWidgetSaved,
   onCancel,
+  editingWidget,
 }) => {
   const [selectedType, setSelectedType] = useState<WidgetType | null>(null);
   const [config, setConfig] = useState<WidgetConfig>({ title: "", metric: "" });
@@ -36,6 +46,18 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (editingWidget) {
+      setWidgetName(editingWidget.widget_name || "");
+      setSelectedType(editingWidget.widget_type as WidgetType);
+      setConfig({ title: editingWidget.config?.title || "", metric: editingWidget.config?.metric || "", ...editingWidget.config });
+    } else {
+      setWidgetName("");
+      setSelectedType(null);
+      setConfig({ title: "", metric: "" });
+    }
+  }, [editingWidget]);
 
   const handleSelectType = useCallback((type: WidgetType) => {
     setSelectedType(type);
@@ -64,8 +86,11 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
     }
 
     try {
-      const response = await fetch("/api/widgets", {
-        method: "POST",
+      const targetUrl = editingWidget ? `/api/widgets/${editingWidget.id}` : "/api/widgets";
+      const method = editingWidget ? "PUT" : "POST";
+
+      const response = await fetch(targetUrl, {
+        method,
         headers: {
           "Content-Type": "application/json",
         },
@@ -82,8 +107,10 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
         throw new Error(errorData.error || "Failed to save widget");
       }
 
-      setSuccessMessage("Widget saved successfully!");
-      onWidgetSaved();
+      const successText = editingWidget ? "Widget updated successfully!" : "Widget saved successfully!";
+      setSuccessMessage(successText);
+      // allow the success message to render before closing
+      setTimeout(() => onWidgetSaved(successText), 50);
       // Reset state for next widget
       setSelectedType(null);
       setConfig({ title: "", metric: "" });
@@ -100,7 +127,17 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
 
   return (
     <div className="space-y-8">
-      <h2 className="text-2xl font-bold text-gray-900">Pro Widget Editor</h2>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Pro Widget Editor</h2>
+          <p className="text-sm text-gray-600">
+            {editingWidget ? "Editing an existing widget" : "Create a new widget for your org"}
+          </p>
+        </div>
+        <span className="text-xs px-3 py-1 rounded-full border border-gray-200 bg-gray-50 text-gray-700">
+          {editingWidget ? "Edit mode" : "New widget"}
+        </span>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="space-y-6">
           <WidgetTypeSelector selectedType={selectedType} onSelectType={handleSelectType} />
@@ -148,23 +185,28 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
               className="inline-flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
               disabled={isSaveDisabled}
             >
-              {isLoading ? "Saving..." : "Save Widget"}
+              <span className="flex items-center gap-2">
+                {isLoading && <span aria-hidden className="animate-spin">⏳</span>}
+                {isLoading ? "Saving..." : "Save Widget"}
+              </span>
             </button>
           </div>
 
-          {error && (
-            <div className="mt-4 p-3 rounded-md bg-red-50 text-red-700 text-sm" role="alert">
-              {error}
-            </div>
-          )}
-          {successMessage && (
-            <div
-              className="mt-4 p-3 rounded-md bg-green-50 text-green-700 text-sm"
-              role="status"
-            >
-              {successMessage}
-            </div>
-          )}
+      {error && (
+        <div className="mt-4 p-3 rounded-md bg-red-50 text-red-700 text-sm border border-red-200 flex items-center gap-2" role="alert">
+          <span aria-hidden>⚠️</span>
+          {error}
+        </div>
+      )}
+      {successMessage && (
+        <div
+          className="mt-4 p-3 rounded-md bg-green-50 text-green-700 text-sm border border-green-200 flex items-center gap-2"
+          role="status"
+        >
+          <span aria-hidden>✅</span>
+          {successMessage}
+        </div>
+      )}
         </div>
       )}
     </div>

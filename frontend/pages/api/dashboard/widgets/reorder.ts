@@ -19,7 +19,7 @@ import { resolveOrgContext, handleOrgContextError } from '@/lib/server/tenancy';
  */
 
 interface WidgetPositionData {
-  widget_id: number;
+  widget_id: number | string;
   row: number;
   col: number;
   width: number;
@@ -75,13 +75,22 @@ export default async function handler(
       });
     }
 
+    const invalid = positions.find(
+      (pos) => pos.widget_id === undefined || pos.widget_id === null || pos.widget_id === ""
+    );
+    if (invalid) {
+      return res.status(400).json({
+        success: false,
+        error: 'Each position requires a widget_id (string or number)',
+      });
+    }
+
     const pool = getPool();
 
     // Update positions for each widget
     const updates = await Promise.all(
       positions.map(async (pos) => {
         if (
-          typeof pos.widget_id !== 'number' ||
           typeof pos.row !== 'number' ||
           typeof pos.col !== 'number' ||
           typeof pos.width !== 'number' ||
@@ -91,13 +100,14 @@ export default async function handler(
         }
 
         try {
+          const widgetId = String(pos.widget_id);
           const result = await pool.query(
             `INSERT INTO user_widget_positions (org_id, widget_id, row, col, width, height, updated_at)
              VALUES ($1, $2, $3, $4, $5, $6, NOW())
              ON CONFLICT (org_id, widget_id) DO UPDATE
              SET row = $3, col = $4, width = $5, height = $6, updated_at = NOW()
              RETURNING widget_id, row, col, width, height`,
-            [orgId, pos.widget_id, pos.row, pos.col, pos.width, pos.height]
+            [orgId, widgetId, pos.row, pos.col, pos.width, pos.height]
           );
 
           return result.rows[0];

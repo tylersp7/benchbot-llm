@@ -30,11 +30,11 @@ describe("/api/dashboard/widgets/reorder", () => {
     expect(res._getStatusCode()).toBe(401);
   });
 
-  it("saves widget positions for the org", async () => {
+  it("saves widget positions (string ids) for the org", async () => {
     (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
 
     const mockQuery = jest.fn().mockResolvedValue({
-      rows: [{ widget_id: 1, row: 0, col: 0, width: 400, height: 300 }],
+      rows: [{ widget_id: "widget_1", row: 0, col: 0, width: 400, height: 300 }],
     });
     (getPool as jest.Mock).mockReturnValue({ query: mockQuery });
 
@@ -42,7 +42,7 @@ describe("/api/dashboard/widgets/reorder", () => {
       method: "POST",
       body: {
         positions: [
-          { widget_id: 1, row: 0, col: 0, width: 400, height: 300 },
+          { widget_id: "widget_1", row: 0, col: 0, width: 400, height: 300 },
         ],
       },
     });
@@ -51,10 +51,31 @@ describe("/api/dashboard/widgets/reorder", () => {
 
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO user_widget_positions"),
-      ["org_1", 1, 0, 0, 400, 300]
+      ["org_1", "widget_1", 0, 0, 400, 300]
     );
     expect(res._getStatusCode()).toBe(200);
     expect(JSON.parse(res._getData()).data.updatedCount).toBe(1);
+  });
+
+  it("rejects missing widget_id entries", async () => {
+    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+
+    const mockQuery = jest.fn();
+    (getPool as jest.Mock).mockReturnValue({ query: mockQuery });
+
+    const { req, res } = createMocks({
+      method: "POST",
+      body: {
+        positions: [
+          { row: 0, col: 0, width: 400, height: 300 },
+        ],
+      },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 
   it("returns positions on GET", async () => {

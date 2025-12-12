@@ -56,6 +56,7 @@ BenchBot is an AI-powered business intelligence tool that transforms CSV marketi
 - **Multi-Format Exports**: Professional PDF (jsPDF), Excel (ExcelJS), and CSV with forecasting sections
 - **Automated CI/CD**: GitHub Actions pre-deploy checks with ESLint, TypeScript validation, and build verification
 - **95%+ Test Coverage**: Comprehensive unit, integration, E2E, and performance tests
+- **Local Supabase Workflow**: `supabase start --debug` (Docker), `schema_paths = ["../postgres/migrations"]`, reset via `supabase db reset` in CI smoke, and `supabase db push --linked` to keep remote in sync.
 
 ## 🏗️ Architecture
 

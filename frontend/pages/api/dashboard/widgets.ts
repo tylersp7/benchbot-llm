@@ -26,6 +26,9 @@ interface ApiResponse<T = any> {
   error?: string;
 }
 
+const isConfigObject = (value: any) =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ApiResponse>
@@ -75,6 +78,12 @@ export default async function handler(
           error: 'Missing required fields: widget_name, widget_type, config',
         });
       }
+      if (!isConfigObject(config)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Config must be an object',
+        });
+      }
 
       try {
         const result = await pool.query(
@@ -118,6 +127,18 @@ export default async function handler(
         return res.status(400).json({
           success: false,
           error: 'Invalid widget ID',
+        });
+      }
+      if (config !== undefined && !isConfigObject(config)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Config must be an object',
+        });
+      }
+      if (!widget_name && !widget_type && config === undefined) {
+        return res.status(400).json({
+          success: false,
+          error: 'No updates supplied',
         });
       }
 
