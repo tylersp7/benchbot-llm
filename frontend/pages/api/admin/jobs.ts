@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { authenticateApiRequest, type Role } from "@/lib/server/auth";
-import { logAudit } from "@/lib/server/authz";
+import { logAudit, requireAccess } from "@/lib/server/authz";
 import { queryJobs, type JobQueryOptions, type JobStatus } from "@/lib/server/job-ledger";
 
 const ADMIN_ROLES: Role[] = ["ADMIN", "OWNER"];
@@ -29,6 +29,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     const err = error as { status?: number; message?: string };
     return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });
+  }
+
+  try {
+    await requireAccess(
+      { orgId: auth.orgId, userId: auth.userId, role: auth.role },
+      "admin.jobs",
+      "read",
+      { fallbackRoles: ADMIN_ROLES }
+    );
+  } catch (error) {
+    const err = error as { status?: number; message?: string };
+    return res.status(err.status ?? 403).json({ error: err.message ?? "Forbidden" });
   }
 
   const { kind, status, limit } = req.query;

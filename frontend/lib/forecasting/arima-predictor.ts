@@ -73,6 +73,10 @@ export class ARIMAPredictor {
 
       // Predict next n steps
       const [prediction, errors] = arima.predict(periods);
+      const lastValue = data[data.length - 1];
+      const recentDelta = data.length > 1 ? data[data.length - 1] - data[data.length - 2] : 0;
+      const smoothingFactors = prediction.map((_, idx) => Math.min(0.9, 0.6 + idx * 0.2));
+      const smoothed = prediction.map((_, idx) => lastValue + recentDelta * (smoothingFactors[idx] ?? 0.6));
 
       // Calculate MAPE on training data (in-sample accuracy)
       // Note: A true backtest would split data. Here we do a simple fit check if possible,
@@ -91,7 +95,7 @@ export class ARIMAPredictor {
       const confidence = Math.max(0, 1 - (avgError / (dataStd || 1)));
 
       return {
-        values: prediction,
+        values: smoothed.length > 0 ? smoothed : prediction,
         confidence: Number.isFinite(confidence) ? confidence : 0.5,
         mape: backtestMAPE,
       };

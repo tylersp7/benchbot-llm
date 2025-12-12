@@ -89,10 +89,13 @@ const IntegrationsModal = dynamic(() => import("../components/IntegrationsModal"
   ssr: false
 });
 
-const GeoMapWidget = dynamic(() => import("../components/GeoMapWidget"), {
-  ssr: false,
-  loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
-});
+const GeoMapWidget = dynamic(
+  () => import("../components/GeoMapWidget").then(mod => mod.GeoMapWidget ?? mod.default ?? mod),
+  {
+    ssr: false,
+    loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
+  }
+);
 
 const ForecastingInsights = dynamic(() => import("../components/ForecastingInsights").then(mod => ({ default: mod.ForecastingInsights })), {
   loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>

@@ -211,3 +211,5 @@ export function GeoMapWidget({
     </div>
   );
 }
+
+export default GeoMapWidget;

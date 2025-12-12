@@ -15,6 +15,12 @@ import { requireAccess, logAudit } from "@/lib/server/authz";
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     const authContext = await authenticateApiRequest(req, ["VIEWER"]);
+    await requireAccess(
+      { orgId: authContext.orgId, userId: authContext.userId, role: authContext.role },
+      "report",
+      "download",
+      { fallbackRoles: ["VIEWER"] }
+    );
 
     // Create new PDF document
     const doc = new jsPDF();
