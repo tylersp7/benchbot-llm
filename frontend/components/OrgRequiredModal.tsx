@@ -63,7 +63,7 @@ export default function OrgRequiredModal({
             Organization Required
           </h2>
           <p className="text-gray-600">
-            BenchBot requires an organization to manage your reports and data.
+            FunnelLift AI requires an organization to manage your reports and data.
             Create your organization to continue.
           </p>
         </div>

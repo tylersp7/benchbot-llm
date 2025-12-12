@@ -1,6 +1,6 @@
-# 🧠 BenchBot README
+# 🧠 FunnelLift AI README
 
-BenchBot is an AI-powered business intelligence tool that transforms CSV marketing reports into strategic insights with advanced forecasting, monitoring, and comprehensive analytics.
+FunnelLift AI is an AI-powered business intelligence tool that transforms CSV marketing reports into strategic insights with advanced forecasting, monitoring, and comprehensive analytics.
 
 ## 📚 Documentation Shortcuts
 - `AGENTS.md` — Contributor quickstart with structure, commands, and conventions
@@ -60,7 +60,7 @@ BenchBot is an AI-powered business intelligence tool that transforms CSV marketi
 
 ## 🏗️ Architecture
 
-BenchBot uses a **full-stack Next.js application** deployed on Vercel with PostgreSQL database integration. This modern architecture provides enterprise-grade capabilities with minimal operational overhead.
+FunnelLift AI uses a **full-stack Next.js application** deployed on Vercel with PostgreSQL database integration. This modern architecture provides enterprise-grade capabilities with minimal operational overhead.
 
 ### High-Level Architecture
 ```

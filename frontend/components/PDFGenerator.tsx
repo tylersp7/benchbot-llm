@@ -28,7 +28,7 @@ export const getDownloadFileName = (report: ClientReportV2): string => {
     new Date().toISOString().split("T")[0];
   const safePeriod =
     sanitizeFilePart(period) || new Date().toISOString().split("T")[0];
-  return `${clientSlug}_${safePeriod}_BenchBot_Report.pdf`;
+  return `${clientSlug}_${safePeriod}_FunnelLiftAI_Report.pdf`;
 };
 
 export default function PDFGenerator({

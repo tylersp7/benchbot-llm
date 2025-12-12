@@ -16,7 +16,7 @@ export default function SignUpPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100">
       <div className="mb-8 text-center">
-        <h1 className="text-4xl font-bold text-gray-900">BenchBot</h1>
+        <h1 className="text-4xl font-bold text-gray-900">FunnelLift AI</h1>
         <p className="mt-2 text-gray-600">
           Get started with intelligent marketing insights
         </p>

@@ -286,8 +286,8 @@ const buildEmailHtml = (
 
   <div style="text-align: center; padding: 20px; color: #6c757d; font-size: 14px; border-top: 1px solid #e9ecef;">
     <p style="margin: 10px 0;">
-      This report was generated automatically by BenchBot<br>
-      <a href="https://www.benchbotreporting.ai" style="color: #667eea; text-decoration: none;">benchbotreporting.ai</a>
+      This report was generated automatically by FunnelLift AI<br>
+      <a href="https://funnellift.ai" style="color: #667eea; text-decoration: none;">funnellift.ai</a>
     </p>
   </div>
 </body>
@@ -304,7 +304,7 @@ const generatePdfReport = async (
     const doc = new jsPDF();
 
     doc.setFontSize(18);
-    doc.text(`BenchBot Report – ${clientName}`, 105, 20, { align: "center" });
+    doc.text(`FunnelLift AI Report – ${clientName}`, 105, 20, { align: "center" });
     doc.setFontSize(11);
     doc.text(`Generated ${new Date().toLocaleString()}`, 105, 28, {
       align: "center",
@@ -453,7 +453,7 @@ export default async function handler(
     const pdfBuffer = await generatePdfReport(clientName, report, logger);
 
     const emailPayload: ResendEmailPayload = {
-      from: "BenchBot Reports <onboarding@resend.dev>",
+      from: "FunnelLift AI Reports <onboarding@resend.dev>",
       to: [to],
       subject: `📊 Marketing Report for ${clientName}`,
       html,
