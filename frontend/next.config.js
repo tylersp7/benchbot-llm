@@ -31,9 +31,6 @@ const nextConfig = {
   // Enable React strict mode for better error detection
   reactStrictMode: true,
 
-  // Enable SWC minifier for better performance
-  swcMinify: true,
-
   // Optimize production builds
   productionBrowserSourceMaps: false,
 
