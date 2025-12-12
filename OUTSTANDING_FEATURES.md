@@ -8,8 +8,12 @@
 
 ## ✅ Recently Completed (Ready for Integration)
 
+### Core Integration & Polish (Phase 2)
+- **SimplifiedDashboard Container Integration**: Wired and persisting (`components/SimplifiedDashboard.tsx`) - *Server-side sync & widget gallery active*
+- **Widget Data API Endpoints**: `/api/dashboard/widgets` & `/api/dashboard/config/save` implemented with org tenancy - *Tests added*
+
 ### Core Simplified Components (Phase 1)
-- **SimplifiedDashboard**: Component Implemented (`components/SimplifiedDashboard.tsx`) - *Integration pending*
+- **SimplifiedDashboard**: Component Implemented (`components/SimplifiedDashboard.tsx`)
 - **TrendArrow**: Implemented (`components/simplified/TrendArrow.tsx`) - *Unit Tests ✅*
 - **SimpleNarrative**: Implemented (`components/simplified/SimpleNarrative.tsx`)
 - **ForecastBlock**: Implemented (`components/simplified/ForecastBlock.tsx`)
@@ -29,20 +33,7 @@
 
 ### 🔴 Critical Path Items (Phase 2)
 
-#### 1. **SimplifiedDashboard Container Integration**
-- **File**: `components/SimplifiedDashboard.tsx` (wired and persisting)
-- **Done**:
-  - [x] TrendArrow, SimpleNarrative, GlossaryTooltip wired into performance + forecast blocks
-  - [x] Responsive grid, per-widget loading/error states, retry hooks
-  - [x] Widget gallery modal, add/remove with client + server persistence (config + positions)
-  - [x] Debounced saves to `/api/dashboard/config/save`; hydration from org config + local storage
-- **What's Still Missing**:
-  - [ ] Move widget position storage off numeric hashes → accept string IDs in schema/API
-  - [ ] Optional mobile widget drawer / reorder UI
-  - [ ] Per-widget data endpoints (vs. shared `/api/dashboard/simplified-data`) with isolated loading
-- **Est. Effort**: 2-3 hours to finish remaining
-
-#### 2. **ProDashboard Container Enhancements**
+#### 1. **ProDashboard Container Enhancements**
 - **File**: `components/ProDashboard.tsx` (interactive)
 - **Done**:
   - [x] WidgetLibrary + WidgetEditor surfaced; add/remove + drag/resize + persist layout to DB
@@ -54,13 +45,7 @@
   - [ ] Empty-state guidance + guardrails when org context missing
 - **Est. Effort**: 2-4 hours for coverage + UX polish
 
-#### 3. **Widget Data API Endpoints**
-- **State**: `/api/dashboard/widgets`, `/api/dashboard/config/save`, `/api/dashboard/widgets/reorder` implemented with org tenancy, string widget IDs, and validation (tests cover missing IDs and bad configs).
-- **What's Still Missing**:
-  - [ ] Verify `/api/metrics/forecast`, `/api/platforms/comparison` outputs align with widget expectations
-- **Est. Effort**: 1-2 hours
-
-#### 4. **Database Schema Additions**
+#### 2. **Database Schema Additions**
 - **State**: `user_dashboard_config`, `user_widget_positions` (text widget_id), `dashboard_widgets` tables present with RLS + indexes; org index restored on `user_dashboard_widgets`.
 - **What's Still Missing**:
   - [ ] Optional indices for frequent queries (widget_type, updated_at) if performance degrades

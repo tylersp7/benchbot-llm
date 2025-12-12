@@ -348,7 +348,13 @@ npm run test:e2e
 ## 🚀 Deployment
 The application is deployed on **Vercel**. Pushing to the `main` branch will automatically trigger a new deployment.
 
-## 📊 Latest Updates (December 10, 2025)
+## 📊 Latest Updates (December 12, 2025)
+
+### Session 18: Dashboard Polish & Persistence ✅
+- **Dashboard Persistence**: Implemented robust server-side syncing for simplified widget layouts and configurations
+- **Widget Management**: Refactored widget ID handling and added per-widget data mapping with isolated loading states
+- **Sharing & Export**: Added share/export feedback flows (toasts) and helper functions
+- **Testing**: Added comprehensive unit tests for widget CRUD operations and API endpoints
 
 ### Session 17: Branding, Mobile & Persistence ✅
 - **Custom Branding**: Added organization-level branding (logo, primary color) for UI, PDF, and Excel reports
