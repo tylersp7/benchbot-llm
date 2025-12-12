@@ -53,6 +53,10 @@ describe("/api/dashboard/config/save (simplified payload)", () => {
         expect.stringContaining('"selection":["a","b"]'),
       ])
     );
+    expect(mockQuery).not.toHaveBeenCalledWith(
+      expect.stringContaining("DELETE FROM user_widget_positions"),
+      ["org_1"]
+    );
     expect(res._getStatusCode()).toBe(200);
   });
 });

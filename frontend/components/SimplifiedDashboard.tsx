@@ -133,6 +133,13 @@ export const SimplifiedDashboard = () => {
       const configResult = await configResponse.json();
       const fetchedConfig: DashboardConfig = configResult.config;
       setDashboardConfig(fetchedConfig);
+      const cfg: any = fetchedConfig?.config ?? fetchedConfig;
+      if (cfg?.selection && Array.isArray(cfg.selection)) {
+        setAddedWidgets(cfg.selection.slice(0, 6));
+      }
+      if (cfg?.order && Array.isArray(cfg.order)) {
+        setLayoutOrder(cfg.order.slice(0, 6));
+      }
 
       if (fetchedConfig?.mode === 'essentials') {
         const simplifiedDataResponse = await fetch('/api/dashboard/simplified-data');
@@ -181,6 +188,13 @@ export const SimplifiedDashboard = () => {
 
   const persistConfig = useCallback(async () => {
     setIsSyncing(true);
+    const layoutPositions = layoutOrder.map((id, idx) => ({
+      id,
+      row: Math.floor(idx / 2),
+      col: idx % 2,
+      width: 400,
+      height: 280,
+    }));
     try {
       await fetch("/api/dashboard/config/save", {
         method: "POST",
@@ -192,6 +206,7 @@ export const SimplifiedDashboard = () => {
             layout: "stack",
             selection: addedWidgets,
             order: layoutOrder,
+            positions: layoutPositions,
           },
           theme: "default",
           layout: "stack",

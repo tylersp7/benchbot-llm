@@ -20,6 +20,9 @@ interface DashboardConfigData {
   widgets: Array<{ id: string; name: string }>;
   theme?: string;
   layout?: 'grid' | 'stack';
+  selection?: string[];
+  order?: string[];
+  positions?: Array<{ id: string; row: number; col: number; width?: number; height?: number }>;
 }
 
 interface ApiResponse<T = any> {
@@ -63,17 +66,19 @@ export default async function handler(
 
     const pool = getPool();
 
-    const normalizedWidgets = (widgets || []).map((w, idx) => {
-      const widgetId = typeof w === 'number' ? w : w.id;
-      if (!widgetId || Number.isNaN(Number(widgetId))) {
-        throw new Error('Invalid widget id in widgets array');
-      }
-      const row = typeof w === 'object' && typeof w.row === 'number' ? w.row : Math.floor(idx / 3);
-      const col = typeof w === 'object' && typeof w.col === 'number' ? w.col : idx % 3;
-      const width = typeof w === 'object' && typeof w.width === 'number' ? w.width : 400;
-      const height = typeof w === 'object' && typeof w.height === 'number' ? w.height : 300;
-      return { widgetId: Number(widgetId), row, col, width, height };
-    });
+    const normalizedWidgets = (widgets || [])
+      .map((w, idx) => {
+        const widgetId = typeof w === 'number' ? w : (w as any).id;
+        if (!widgetId || Number.isNaN(Number(widgetId))) {
+          return null;
+        }
+        const row = typeof w === 'object' && typeof (w as any).row === 'number' ? (w as any).row : Math.floor(idx / 3);
+        const col = typeof w === 'object' && typeof (w as any).col === 'number' ? (w as any).col : idx % 3;
+        const width = typeof w === 'object' && typeof (w as any).width === 'number' ? (w as any).width : 400;
+        const height = typeof w === 'object' && typeof (w as any).height === 'number' ? (w as any).height : 300;
+        return { widgetId: Number(widgetId), row, col, width, height };
+      })
+      .filter(Boolean) as { widgetId: number; row: number; col: number; width: number; height: number }[];
 
     try {
       await pool.query('BEGIN');
@@ -93,22 +98,20 @@ export default async function handler(
         ]
       );
 
-      if (Array.isArray(widgets)) {
+      if (Array.isArray(widgets) && normalizedWidgets.length > 0) {
         await pool.query(`DELETE FROM user_widget_positions WHERE org_id = $1`, [orgId]);
 
-        if (normalizedWidgets.length > 0) {
-          await Promise.all(
-            normalizedWidgets.map((entry) =>
-              pool.query(
-                `INSERT INTO user_widget_positions (org_id, widget_id, row, col, width, height, updated_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, NOW())
-                 ON CONFLICT (org_id, widget_id) DO UPDATE
-                 SET row = $3, col = $4, width = $5, height = $6, updated_at = NOW()`,
-                [orgId, entry.widgetId, entry.row, entry.col, entry.width, entry.height]
-              )
+        await Promise.all(
+          normalizedWidgets.map((entry) =>
+            pool.query(
+              `INSERT INTO user_widget_positions (org_id, widget_id, row, col, width, height, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, NOW())
+               ON CONFLICT (org_id, widget_id) DO UPDATE
+               SET row = $3, col = $4, width = $5, height = $6, updated_at = NOW()`,
+              [orgId, entry.widgetId, entry.row, entry.col, entry.width, entry.height]
             )
-          );
-        }
+          )
+        );
       }
 
       await pool.query('COMMIT');
