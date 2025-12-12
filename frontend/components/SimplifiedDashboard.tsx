@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
 import { PerformanceSummary } from './simplified/PerformanceSummary';
 import { ForecastBlock } from './simplified/ForecastBlock';
@@ -35,6 +35,8 @@ export const SimplifiedDashboard = () => {
   const [layoutOrder, setLayoutOrder] = useState<string[]>(DEFAULT_WIDGETS);
   const [showWidgetGallery, setShowWidgetGallery] = useState(false);
   const [widgetStatus, setWidgetStatus] = useState<Record<string, WidgetState>>({});
+  const [isSyncing, setIsSyncing] = useState(false);
+  const persistTimer = useRef<NodeJS.Timeout | null>(null);
 
   // hydrate widget selection from localStorage
   useEffect(() => {
@@ -161,6 +163,58 @@ export const SimplifiedDashboard = () => {
       setIsLoading(false);
     }
   }, [layoutOrder]);
+
+  useEffect(() => {
+    if (!simplifiedData) return;
+    setWidgetStatus(prev => {
+      const next = { ...prev };
+      const assign = (id: string, ok: boolean) => {
+        next[id] = { loading: false, error: ok ? null : "Data unavailable" };
+      };
+      assign('ad_performance_overview', Boolean(simplifiedData.performanceSummary));
+      assign('simplified_forecast', Boolean(simplifiedData.forecastBlock));
+      assign('simplified_recommendations', Boolean(simplifiedData.recommendations));
+      assign('advanced_metrics', Boolean(simplifiedData.keyMetrics && simplifiedData.detailedMetrics));
+      return next;
+    });
+  }, [simplifiedData]);
+
+  const persistConfig = useCallback(async () => {
+    setIsSyncing(true);
+    try {
+      await fetch("/api/dashboard/config/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config: {
+            mode: "essentials",
+            widgets: layoutOrder.map(id => ({ id, name: id })),
+            layout: "stack",
+          },
+          theme: "default",
+          layout: "stack",
+          widgets: [], // simplified widgets are client-defined; keep server positions untouched
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to persist simplified layout", err);
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [layoutOrder]);
+
+  useEffect(() => {
+    if (!simplifiedData) return;
+    if (persistTimer.current) {
+      clearTimeout(persistTimer.current);
+    }
+    persistTimer.current = setTimeout(() => {
+      void persistConfig();
+    }, 600);
+    return () => {
+      if (persistTimer.current) clearTimeout(persistTimer.current);
+    };
+  }, [persistConfig, simplifiedData, addedWidgets, layoutOrder]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -458,6 +512,9 @@ export const SimplifiedDashboard = () => {
             >
               Customize ({addedWidgets.length}/6)
             </button>
+            <span className="ml-3 text-xs text-gray-600 flex items-center gap-1">
+              {isSyncing ? "Saving..." : "Synced"}
+            </span>
           </div>
 
           {showGlobalSkeleton && (
