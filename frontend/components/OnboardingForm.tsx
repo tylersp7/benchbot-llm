@@ -3,11 +3,13 @@ import { useRouter } from "next/navigation";
 import { PROVIDERS } from "@/lib/providers-registry";
 
 type ExperienceLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+type GeographyScope = 'local' | 'regional' | 'national' | 'international';
 
 type FormState = {
   currentStep: number;
   industry: string;
-  geography: string;
+  geographyScope: GeographyScope;
+  geographyLocations: string[];
   goals: string[];
   experienceLevel: ExperienceLevel;
   connectedSources: string[];
@@ -17,13 +19,60 @@ type ApiResponse =
   | { ok: true; message: string }
   | { ok: false; error: string };
 
+const INDUSTRY_OPTIONS = [
+  { value: "", label: "Select your industry..." },
+  { value: "home_services", label: "Home Services (HVAC, Plumbing, Roofing, etc.)" },
+  { value: "ecommerce", label: "Ecommerce / Online Retail" },
+  { value: "real_estate", label: "Real Estate" },
+  { value: "healthcare", label: "Healthcare / Medical" },
+  { value: "legal", label: "Legal Services" },
+  { value: "financial_services", label: "Financial Services" },
+  { value: "b2b_saas", label: "B2B SaaS / Software" },
+  { value: "b2b_services", label: "B2B Services / Consulting" },
+  { value: "education", label: "Education / Training" },
+  { value: "hospitality", label: "Hospitality / Travel" },
+  { value: "automotive", label: "Automotive" },
+  { value: "fitness_wellness", label: "Fitness / Wellness" },
+  { value: "restaurant_food", label: "Restaurant / Food Service" },
+  { value: "professional_services", label: "Professional Services" },
+  { value: "nonprofit", label: "Nonprofit / Charity" },
+  { value: "other", label: "Other" },
+];
+
+const GEOGRAPHY_SCOPE_OPTIONS = [
+  { value: "local", label: "Local", description: "Single city or metro area" },
+  { value: "regional", label: "Regional", description: "Multiple cities or a state" },
+  { value: "national", label: "National", description: "Entire country" },
+  { value: "international", label: "International", description: "Multiple countries" },
+];
+
+const US_STATES = [
+  "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut",
+  "Delaware", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa",
+  "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan",
+  "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire",
+  "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio",
+  "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota",
+  "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia",
+  "Wisconsin", "Wyoming"
+];
+
+const MAJOR_METROS = [
+  "New York, NY", "Los Angeles, CA", "Chicago, IL", "Houston, TX", "Phoenix, AZ",
+  "Philadelphia, PA", "San Antonio, TX", "San Diego, CA", "Dallas, TX", "San Jose, CA",
+  "Austin, TX", "Jacksonville, FL", "Fort Worth, TX", "Columbus, OH", "Charlotte, NC",
+  "San Francisco, CA", "Indianapolis, IN", "Seattle, WA", "Denver, CO", "Boston, MA",
+  "Nashville, TN", "Portland, OR", "Las Vegas, NV", "Detroit, MI", "Atlanta, GA",
+  "Miami, FL", "Minneapolis, MN", "Tampa, FL", "Orlando, FL", "Sacramento, CA"
+];
+
 const GOAL_OPTIONS = [
-  "Increase leads",
-  "Increase revenue",
-  "Improve ROAS",
-  "Lower ad cost",
-  "Get better customer targeting",
-  "Track performance more clearly",
+  { value: "increase_leads", label: "Increase leads" },
+  { value: "increase_revenue", label: "Increase revenue" },
+  { value: "improve_roas", label: "Improve ROAS" },
+  { value: "lower_cost", label: "Lower ad cost" },
+  { value: "better_targeting", label: "Get better customer targeting" },
+  { value: "track_performance", label: "Track performance more clearly" },
 ];
 
 const DATA_SOURCE_OPTIONS = [
@@ -59,7 +108,8 @@ export function OnboardingForm() {
   const [form, setForm] = useState<FormState>({
     currentStep: 1,
     industry: "",
-    geography: "",
+    geographyScope: "local",
+    geographyLocations: [],
     goals: [],
     experienceLevel: "Beginner",
     connectedSources: [],
@@ -70,14 +120,43 @@ export function OnboardingForm() {
   const [message, setMessage] = useState<string>("");
   const router = useRouter();
 
+  // Toggle goal selection
+  const toggleGoal = useCallback((goalValue: string) => {
+    setForm(prev => ({
+      ...prev,
+      goals: prev.goals.includes(goalValue)
+        ? prev.goals.filter(g => g !== goalValue)
+        : [...prev.goals, goalValue],
+    }));
+  }, []);
+
+  // Toggle location selection
+  const toggleLocation = useCallback((location: string) => {
+    setForm(prev => ({
+      ...prev,
+      geographyLocations: prev.geographyLocations.includes(location)
+        ? prev.geographyLocations.filter(l => l !== location)
+        : [...prev.geographyLocations, location],
+    }));
+  }, []);
+
   const submitOnboardingProfile = useCallback(
     async (payload: Omit<FormState, 'currentStep' | 'connectedSources'>): Promise<ApiResponse> => {
+      // Compose geography string from scope and locations
+      const geographyString = payload.geographyScope === 'national'
+        ? 'National (US)'
+        : payload.geographyScope === 'international'
+        ? 'International'
+        : payload.geographyLocations.length > 0
+        ? `${payload.geographyScope === 'local' ? 'Local' : 'Regional'}: ${payload.geographyLocations.join(', ')}`
+        : payload.geographyScope;
+
       const res = await fetch("/api/onboarding-profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           industry: payload.industry || undefined,
-          geography: payload.geography || undefined,
+          geography: geographyString || undefined,
           goals: payload.goals,
           experienceLevel: payload.experienceLevel,
         }),
@@ -207,47 +286,148 @@ export function OnboardingForm() {
             <label className="block text-sm font-semibold text-gray-800">
               Industry
             </label>
-            <input
-              type="text"
+            <select
               value={form.industry}
               onChange={e =>
                 setForm(prev => ({ ...prev, industry: e.target.value }))
               }
-              className="mt-1 w-full rounded border border-gray-300 p-2"
-              placeholder="e.g. Home Services, Ecommerce"
-            />
+              className="mt-1 w-full rounded border border-gray-300 p-2 bg-white"
+            >
+              {INDUSTRY_OPTIONS.map(opt => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <label className="block text-sm font-semibold text-gray-800">
-              Primary Geography
+              Target Audience Location
             </label>
-            <input
-              type="text"
-              value={form.geography}
-              onChange={e =>
-                setForm(prev => ({ ...prev, geography: e.target.value }))
-              }
-              className="mt-1 w-full rounded border border-gray-300 p-2"
-              placeholder="e.g. Local (AZ), National (US)"
-            />
+            <p className="text-xs text-gray-500 mb-2">Where are your customers located?</p>
+
+            {/* Scope Selection */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {GEOGRAPHY_SCOPE_OPTIONS.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setForm(prev => ({
+                    ...prev,
+                    geographyScope: opt.value as GeographyScope,
+                    geographyLocations: opt.value === 'national' || opt.value === 'international' ? [] : prev.geographyLocations
+                  }))}
+                  className={`rounded-lg border p-3 text-center transition-all ${
+                    form.geographyScope === opt.value
+                      ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-500'
+                      : 'border-gray-200 hover:border-blue-300'
+                  }`}
+                >
+                  <span className="block text-sm font-medium text-gray-900">{opt.label}</span>
+                  <span className="block text-xs text-gray-500">{opt.description}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Location Selection for Local/Regional */}
+            {(form.geographyScope === 'local' || form.geographyScope === 'regional') && (
+              <div className="mt-4 space-y-3">
+                <p className="text-sm text-gray-700">
+                  Select your target {form.geographyScope === 'local' ? 'metro area(s)' : 'state(s)'}:
+                </p>
+
+                {form.geographyScope === 'local' ? (
+                  <div className="max-h-48 overflow-y-auto rounded border border-gray-200 p-2">
+                    <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                      {MAJOR_METROS.map(metro => (
+                        <label
+                          key={metro}
+                          className={`flex cursor-pointer items-center gap-2 rounded p-2 text-sm transition-colors ${
+                            form.geographyLocations.includes(metro)
+                              ? 'bg-blue-50 text-blue-900'
+                              : 'hover:bg-gray-50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={form.geographyLocations.includes(metro)}
+                            onChange={() => toggleLocation(metro)}
+                            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          {metro}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto rounded border border-gray-200 p-2">
+                    <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+                      {US_STATES.map(state => (
+                        <label
+                          key={state}
+                          className={`flex cursor-pointer items-center gap-2 rounded p-2 text-sm transition-colors ${
+                            form.geographyLocations.includes(state)
+                              ? 'bg-blue-50 text-blue-900'
+                              : 'hover:bg-gray-50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={form.geographyLocations.includes(state)}
+                            onChange={() => toggleLocation(state)}
+                            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          {state}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {form.geographyLocations.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {form.geographyLocations.map(loc => (
+                      <span
+                        key={loc}
+                        className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-800"
+                      >
+                        {loc}
+                        <button
+                          type="button"
+                          onClick={() => toggleLocation(loc)}
+                          className="ml-1 text-blue-600 hover:text-blue-800"
+                        >
+                          &times;
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div>
             <span className="block text-sm font-semibold text-gray-800">What are your main goals?</span>
+            <p className="text-xs text-gray-500 mb-2">Select all that apply</p>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {GOAL_OPTIONS.map(goal => (
                 <label
-                  key={goal}
-                  className="flex items-center gap-2 rounded-md p-2 hover:bg-gray-50"
+                  key={goal.value}
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all ${
+                    form.goals.includes(goal.value)
+                      ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
+                      : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
+                  }`}
                 >
                   <input
                     type="checkbox"
-                    checked={form.goals.includes(goal)}
-                    onChange={() => toggleGoal(goal)}
+                    checked={form.goals.includes(goal.value)}
+                    onChange={() => toggleGoal(goal.value)}
                     className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
-                  <span className="text-sm text-gray-800">{goal}</span>
+                  <span className="text-sm text-gray-800">{goal.label}</span>
                 </label>
               ))}
             </div>
