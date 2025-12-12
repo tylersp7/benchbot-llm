@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Default brand color (Indigo-600) */
+  --color-brand-primary: 79 70 229;
+  --color-brand-primary-dark: 67 56 202;
+}
+
 @font-face {
   font-family: "Noto Sans PDF";
   src: url("/fonts/NotoSans-Regular.woff2") format("woff2"),
