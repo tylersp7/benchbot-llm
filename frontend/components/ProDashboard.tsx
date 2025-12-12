@@ -20,6 +20,7 @@ import { ForecastBlock } from '@/components/simplified/ForecastBlock';
 import { Recommendations } from '@/components/simplified/Recommendations';
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import { createDataUrl, createExportJson, createShareUrl } from '@/lib/dashboard/share';
+import { Toast } from "./Toast";
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const GRID_STEP = 220;
@@ -74,6 +75,7 @@ export const ProDashboard = () => {
   const [simplifiedData, setSimplifiedData] = useState<SimplifiedDashboardData | null>(null);
   const [isSimplifiedLoading, setIsSimplifiedLoading] = useState<boolean>(false);
   const orgReady = Boolean(orgId);
+  const [actionToast, setActionToast] = useState<string | null>(null);
 
   const fetchDashboardConfig = useCallback(async () => {
     setIsLoading(true);
@@ -298,6 +300,8 @@ export const ProDashboard = () => {
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
+    setActionToast("Dashboard exported");
+    setTimeout(() => setActionToast(null), 2000);
   }, [dashboardConfig, widgetPositions, widgets]);
 
   const handleShareDashboard = useCallback(() => {
@@ -308,11 +312,15 @@ export const ProDashboard = () => {
         title: "Pro Dashboard Configuration",
         text: "Check out my dashboard setup!",
         url: shareUrl,
-      }).catch(err => console.error("Share failed:", err));
+      }).then(() => setActionToast("Share link sent")).catch(err => console.error("Share failed:", err));
     } else {
       // Fallback: copy to clipboard
-      navigator.clipboard.writeText(shareUrl);
-      alert("Dashboard URL copied to clipboard!");
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          setActionToast("Share link copied");
+          setTimeout(() => setActionToast(null), 2000);
+        });
+      }
     }
   }, [widgetPositions]);
 
