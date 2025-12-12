@@ -57,20 +57,21 @@ export default clerkMiddleware((auth, req) => {
   const { userId } = auth();
   const pathname = req.nextUrl.pathname;
 
-  // Allow public routes without auth
+  // 1. If user is signed in and trying to access sign-in/sign-up, redirect to destination
+  if (userId && (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up"))) {
+    const redirectUrl = req.nextUrl.searchParams.get("redirect_url");
+    if (redirectUrl && redirectUrl.startsWith("/")) {
+      return NextResponse.redirect(new URL(redirectUrl, req.url));
+    }
+    return NextResponse.redirect(new URL("/", req.url));
+  }
+
+  // 2. Allow public routes without auth
   if (isPublicRoute(req)) {
     return NextResponse.next();
   }
 
-  // If user is signed in and trying to access sign-in/sign-up, redirect to homepage
-  if (userId) {
-    if (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) {
-      return NextResponse.redirect(new URL("/", req.url));
-    }
-    return NextResponse.next();
-  }
-
-  // If user is not signed in and accessing protected route, redirect to sign-in
+  // 3. If user is not signed in and accessing protected route, redirect to sign-in
   const signInUrl = new URL("/sign-in", req.url);
   signInUrl.searchParams.set("redirect_url", pathname);
   return NextResponse.redirect(signInUrl);
