@@ -60,7 +60,7 @@ export default function OrgRequiredModal({
   // Determine if user has pending invitations
   const hasPendingInvitations = isLoaded && userInvitations && userInvitations.count > 0;
 
-  // Accept an invitation
+  // Accept an invitation and set it as active
   const handleAcceptInvitation = async (invitationId: string) => {
     if (!setActive) return;
     setAcceptingInvite(invitationId);
@@ -68,7 +68,11 @@ export default function OrgRequiredModal({
       const invitation = userInvitations?.data?.find(inv => inv.id === invitationId);
       if (invitation) {
         await invitation.accept();
-        // The useOrganization hook will detect the change and trigger onOrgCreated
+        // Set the accepted organization as active so getAuth() sees it server-side
+        const orgId = invitation.publicOrganizationData?.id;
+        if (orgId) {
+          await setActive({ organization: orgId });
+        }
       }
     } catch (error) {
       console.error("Failed to accept invitation:", error);

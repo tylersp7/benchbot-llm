@@ -7,23 +7,40 @@ import OrgRequiredModal from "@/components/OrgRequiredModal";
 export default function OnboardingPage() {
   const { isSignedIn, isLoaded: userLoaded } = useUser();
   const { organization, isLoaded: orgLoaded } = useOrganization();
-  const { userInvitations, isLoaded: invitationsLoaded } = useOrganizationList({
+  const { userInvitations, userMemberships, setActive, isLoaded: invitationsLoaded } = useOrganizationList({
     userInvitations: { status: "pending" },
+    userMemberships: { infinite: true },
   });
 
   const [showOrgModal, setShowOrgModal] = useState(false);
+
+  // Ensure organization is set as active in the session
+  // This fixes the case where org shows in UI but getAuth() doesn't see it server-side
+  useEffect(() => {
+    if (!userLoaded || !orgLoaded || !invitationsLoaded || !setActive) return;
+    if (!isSignedIn) return;
+
+    // If user has memberships but no active org, set the first one as active
+    if (!organization && userMemberships && userMemberships.count && userMemberships.count > 0) {
+      const firstMembership = userMemberships.data?.[0];
+      if (firstMembership?.organization?.id) {
+        setActive({ organization: firstMembership.organization.id });
+      }
+    }
+  }, [userLoaded, orgLoaded, invitationsLoaded, isSignedIn, organization, userMemberships, setActive]);
 
   // Check if user needs to create/select an organization
   useEffect(() => {
     if (!userLoaded || !orgLoaded || !invitationsLoaded) return;
 
-    // If signed in but no org selected, show the modal
-    if (isSignedIn && !organization) {
+    // If signed in but no org selected and no memberships, show the modal
+    const hasMemberships = userMemberships && userMemberships.count && userMemberships.count > 0;
+    if (isSignedIn && !organization && !hasMemberships) {
       setShowOrgModal(true);
     } else {
       setShowOrgModal(false);
     }
-  }, [userLoaded, orgLoaded, invitationsLoaded, isSignedIn, organization]);
+  }, [userLoaded, orgLoaded, invitationsLoaded, isSignedIn, organization, userMemberships]);
 
   // Show loading state while Clerk loads
   if (!userLoaded || !orgLoaded) {
