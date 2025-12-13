@@ -32,20 +32,20 @@ export const PROVIDERS: ProviderDescriptor[] = [
   { code: "gsc", name: "Google Search Console", category: "analytics", auth: "oauth" },
   { code: "gbp_insights", name: "Google Business Profile", category: "analytics", auth: "oauth" },
   // Ecommerce
-  { code: "shopify", name: "Shopify", category: "ecommerce", auth: "oauth", href: "/connect/shopify" },
+  { code: "shopify", name: "Shopify", category: "ecommerce", auth: "oauth", href: "/api/connect/shopify/authorize" },
   { code: "woocommerce", name: "WooCommerce", category: "ecommerce", auth: "api_key" },
   { code: "bigcommerce", name: "BigCommerce", category: "ecommerce", auth: "oauth" },
   { code: "amazon_seller", name: "Amazon Seller", category: "ecommerce", auth: "oauth", comingSoon: true },
   { code: "square_pos", name: "Square POS", category: "ecommerce", auth: "oauth", comingSoon: true },
   { code: "clover_pos", name: "Clover POS", category: "ecommerce", auth: "oauth", comingSoon: true },
   // CRM
-  { code: "hubspot", name: "HubSpot", category: "crm", auth: "oauth" },
+  { code: "hubspot", name: "HubSpot", category: "crm", auth: "oauth", href: "/api/connect/hubspot/authorize" },
   { code: "salesforce", name: "Salesforce", category: "crm", auth: "oauth" },
   { code: "zoho_crm", name: "Zoho CRM", category: "crm", auth: "oauth" },
   { code: "pipedrive", name: "Pipedrive", category: "crm", auth: "oauth" },
   { code: "activecampaign", name: "ActiveCampaign", category: "crm", auth: "oauth" },
   // Email
-  { code: "mailchimp", name: "Mailchimp", category: "email", auth: "oauth" },
+  { code: "mailchimp", name: "Mailchimp", category: "email", auth: "oauth", href: "/api/connect/mailchimp/authorize" },
   { code: "constant_contact", name: "Constant Contact", category: "email", auth: "oauth" },
   { code: "sendinblue", name: "SendinBlue", category: "email", auth: "oauth", comingSoon: true },
   // Payments / accounting

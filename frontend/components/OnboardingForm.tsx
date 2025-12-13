@@ -2,6 +2,30 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PROVIDERS } from "@/lib/providers-registry";
 
+// OAuth connect URL mapping
+const getConnectUrl = (source: string, shopDomain?: string): string | null => {
+  switch (source) {
+    case "google_ads":
+      return "/api/connect/google/authorize?source=google_ads";
+    case "meta_ads":
+      return "/api/connect/meta/authorize";
+    case "ga4":
+      return "/api/connect/google/authorize?source=ga4";
+    case "shopify":
+      return shopDomain ? `/api/connect/shopify/authorize?shop=${encodeURIComponent(shopDomain)}` : null;
+    case "hubspot":
+      return "/api/connect/hubspot/authorize";
+    case "mailchimp":
+      return "/api/connect/mailchimp/authorize";
+    case "linkedin_ads":
+      return "/api/connect/linkedin/authorize";
+    case "tiktok_ads":
+      return "/api/connect/tiktok/authorize";
+    default:
+      return null;
+  }
+};
+
 type ExperienceLevel = 'Beginner' | 'Intermediate' | 'Advanced';
 type GeographyScope = 'local' | 'regional' | 'national' | 'international';
 
@@ -130,7 +154,41 @@ export function OnboardingForm() {
   >("idle");
   const [message, setMessage] = useState<string>("");
   const [showAllSources, setShowAllSources] = useState(false);
+  const [shopifyModal, setShopifyModal] = useState<{ open: boolean; shopDomain: string }>({ open: false, shopDomain: "" });
   const router = useRouter();
+
+  // Handle connect button click
+  const handleConnect = useCallback((source: string) => {
+    if (source === "shopify") {
+      // Show modal to collect shop domain
+      setShopifyModal({ open: true, shopDomain: "" });
+      return;
+    }
+
+    const url = getConnectUrl(source);
+    if (url) {
+      window.location.href = url;
+    } else {
+      setMessage(`Connection for ${source} is not yet available.`);
+      setStatus("error");
+    }
+  }, []);
+
+  // Handle Shopify connect after shop domain is entered
+  const handleShopifyConnect = useCallback(() => {
+    const domain = shopifyModal.shopDomain.trim();
+    if (!domain) {
+      setMessage("Please enter your Shopify store domain.");
+      setStatus("error");
+      return;
+    }
+    // Normalize domain - strip https:// and trailing slashes
+    const normalized = domain.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    const url = getConnectUrl("shopify", normalized);
+    if (url) {
+      window.location.href = url;
+    }
+  }, [shopifyModal.shopDomain]);
 
   // Toggle goal selection
   const toggleGoal = useCallback((goalValue: string) => {
@@ -558,7 +616,7 @@ export function OnboardingForm() {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => console.log(`Connect ${source}`)}
+                              onClick={() => handleConnect(source)}
                               className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
                             >
                               Connect
@@ -593,7 +651,7 @@ export function OnboardingForm() {
                         <div className="mt-4">
                           <button
                             type="button"
-                            onClick={() => console.log(`Connect ${source}`)}
+                            onClick={() => handleConnect(source)}
                             className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
                           >
                             Connect
@@ -627,6 +685,49 @@ export function OnboardingForm() {
         </div>
       )}
     </form>
+
+      {/* Shopify Shop Domain Modal */}
+      {shopifyModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Connect Shopify</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Enter your Shopify store domain to connect your account.
+            </p>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Store Domain
+              </label>
+              <input
+                type="text"
+                value={shopifyModal.shopDomain}
+                onChange={(e) => setShopifyModal(prev => ({ ...prev, shopDomain: e.target.value }))}
+                placeholder="your-store.myshopify.com"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Example: my-store.myshopify.com
+              </p>
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShopifyModal({ open: false, shopDomain: "" })}
+                className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleShopifyConnect}
+                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                Connect Shopify
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

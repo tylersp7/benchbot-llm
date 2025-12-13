@@ -198,3 +198,71 @@ export async function refreshTikTokToken(
     throw error;
   }
 }
+
+export async function refreshHubSpotToken(
+  orgId: string,
+  sourceType: string,
+  credentials: Record<string, unknown>
+): Promise<ProviderToken> {
+  const refreshToken = credentials.refresh_token as string | undefined;
+  const clientId = process.env.HUBSPOT_CLIENT_ID;
+  const clientSecret = process.env.HUBSPOT_CLIENT_SECRET;
+  if (!refreshToken || !clientId || !clientSecret) {
+    throw new Error("Missing HubSpot refresh token or client config");
+  }
+
+  try {
+    const res = await httpRequest<{
+      access_token: string;
+      refresh_token?: string;
+      expires_in?: number;
+    }>("https://api.hubapi.com/oauth/v1/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        client_id: clientId,
+        client_secret: clientSecret,
+      }).toString(),
+      retries: 1,
+    });
+
+    const access_token = res.data.access_token;
+    const refresh_token = res.data.refresh_token ?? refreshToken;
+    const expires_at = res.data.expires_in
+      ? new Date(Date.now() + res.data.expires_in * 1000).toISOString()
+      : undefined;
+
+    await setDataSourceCredentials(orgId, sourceType, {
+      ...credentials,
+      access_token,
+      refresh_token,
+      expires_at,
+    });
+
+    console.info("[token-refresh] hubspot success", { orgId, sourceType, expires_at });
+    return { access_token, refresh_token, expires_at };
+  } catch (error) {
+    console.error("[token-refresh] hubspot failed", { orgId, sourceType, error: (error as Error).message });
+    await markDataSourceError(orgId, sourceType, (error as Error).message);
+    throw error;
+  }
+}
+
+export async function refreshMailchimpToken(
+  orgId: string,
+  sourceType: string,
+  credentials: Record<string, unknown>
+): Promise<ProviderToken> {
+  // Mailchimp access tokens don't expire and don't have refresh tokens
+  // They last until the user disconnects the app
+  // Just return the existing token
+  const access_token = credentials.access_token as string | undefined;
+  if (!access_token) {
+    throw new Error("Missing Mailchimp access token");
+  }
+
+  console.info("[token-refresh] mailchimp - tokens don't expire", { orgId, sourceType });
+  return { access_token };
+}
