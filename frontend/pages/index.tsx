@@ -563,7 +563,7 @@ export default function UnifiedHomepage() {
 
   // Fetch branding settings
   useEffect(() => {
-    if (!organization?.id || !isLoaded) return;
+    if (!isSignedIn || !organization?.id || !isLoaded) return;
 
     const fetchBrandingSettings = async () => {
       try {
@@ -579,7 +579,7 @@ export default function UnifiedHomepage() {
       }
     };
     fetchBrandingSettings();
-  }, [organization?.id, isLoaded]);
+  }, [isSignedIn, organization?.id, isLoaded]);
 
   // Check onboarding completion status
   useEffect(() => {
@@ -602,7 +602,11 @@ export default function UnifiedHomepage() {
     };
     checkOnboardingStatus();
   }, [isSignedIn, isLoaded]);
+
+  // Fetch data source status (only when signed in)
   useEffect(() => {
+    if (!isSignedIn || !isLoaded) return;
+
     const fetchStatus = async () => {
       try {
         const res = await fetch("/api/data-sources/status");
@@ -636,7 +640,7 @@ export default function UnifiedHomepage() {
       }
     };
     fetchStatus();
-  }, []);
+  }, [isSignedIn, isLoaded]);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -793,7 +797,7 @@ export default function UnifiedHomepage() {
   }, [organization, isLoaded, isSignedIn]);
 
   const fetchConnectorStatus = useCallback(async () => {
-    if (!isLoaded) return;
+    if (!isLoaded || !isSignedIn) return;
     try {
       const res = await fetch("/api/data-sources/status");
       if (!res.ok) return;
@@ -811,7 +815,7 @@ export default function UnifiedHomepage() {
     } catch {
       // ignore errors
     }
-  }, [isLoaded]);
+  }, [isLoaded, isSignedIn]);
 
   useEffect(() => {
     void fetchConnectorStatus();
