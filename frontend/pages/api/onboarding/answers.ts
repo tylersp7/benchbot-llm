@@ -27,8 +27,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
   if (req.method === 'GET') {
     try {
+      // Use only columns from original schema (019_fla_core.sql)
+      // Additional columns (answers, mode, quality_warnings, has_forecast_data, updated_at)
+      // require migration 049 to be run
       const { rows } = await pool.query(
-        `SELECT org_id, user_id, answers, mode, industry, geography, goals, experience_level, quality_warnings, has_forecast_data, created_at, updated_at
+        `SELECT org_id, user_id, industry, geography, goals, experience_level, created_at
          FROM user_onboarding_answers
          WHERE org_id = $1 AND user_id = $2
          LIMIT 1`,
@@ -44,31 +47,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   if (req.method === 'POST') {
     try {
       const {
-        answers = {},
-        mode = 'simple',
         industry = null,
         geography = null,
         goals = [],
         experienceLevel = null,
-        qualityWarnings = [],
-        hasForecastData = false,
       } = req.body || {};
 
+      // Use only columns from original schema (019_fla_core.sql)
+      // Stores industry, geography (as JSONB), goals array, and experience_level
       const { rows } = await pool.query(
-        `INSERT INTO user_onboarding_answers (org_id, user_id, answers, mode, industry, geography, goals, experience_level, quality_warnings, has_forecast_data)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        `INSERT INTO user_onboarding_answers (org_id, user_id, industry, geography, goals, experience_level)
+         VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT (org_id, user_id)
-         DO UPDATE SET answers = EXCLUDED.answers,
-                       mode = EXCLUDED.mode,
-                       industry = EXCLUDED.industry,
+         DO UPDATE SET industry = EXCLUDED.industry,
                        geography = EXCLUDED.geography,
                        goals = EXCLUDED.goals,
-                       experience_level = EXCLUDED.experience_level,
-                       quality_warnings = EXCLUDED.quality_warnings,
-                       has_forecast_data = EXCLUDED.has_forecast_data,
-                       updated_at = now()
-         RETURNING org_id, user_id, answers, mode, industry, geography, goals, experience_level, quality_warnings, has_forecast_data, created_at, updated_at`,
-        [orgId, userId, answers, mode, industry, geography, goals, experienceLevel, qualityWarnings, hasForecastData]
+                       experience_level = EXCLUDED.experience_level
+         RETURNING org_id, user_id, industry, geography, goals, experience_level, created_at`,
+        [orgId, userId, industry, geography, goals, experienceLevel]
       );
       return res.status(200).json({ success: true, data: rows[0] });
     } catch (error) {
