@@ -53,21 +53,37 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         experienceLevel = null,
       } = req.body || {};
 
-      // Use only columns from original schema (019_fla_core.sql)
-      // Stores industry, geography (as JSONB), goals array, and experience_level
       // Geography must be JSON stringified since it's a JSONB column
       const geographyJson = geography != null ? JSON.stringify(geography) : null;
-      const { rows } = await pool.query(
-        `INSERT INTO user_onboarding_answers (org_id, user_id, industry, geography, goals, experience_level)
-         VALUES ($1, $2, $3, $4::jsonb, $5, $6)
-         ON CONFLICT (org_id, user_id)
-         DO UPDATE SET industry = EXCLUDED.industry,
-                       geography = EXCLUDED.geography,
-                       goals = EXCLUDED.goals,
-                       experience_level = EXCLUDED.experience_level
-         RETURNING org_id, user_id, industry, geography, goals, experience_level, created_at`,
-        [orgId, userId, industry, geographyJson, goals, experienceLevel]
+
+      // Check if record exists first (avoids dependency on unique constraint)
+      const { rows: existing } = await pool.query(
+        `SELECT id FROM user_onboarding_answers WHERE org_id = $1 AND user_id = $2 LIMIT 1`,
+        [orgId, userId]
       );
+
+      let rows;
+      if (existing.length > 0) {
+        // Update existing record
+        const result = await pool.query(
+          `UPDATE user_onboarding_answers
+           SET industry = $3, geography = $4::jsonb, goals = $5, experience_level = $6
+           WHERE org_id = $1 AND user_id = $2
+           RETURNING org_id, user_id, industry, geography, goals, experience_level, created_at`,
+          [orgId, userId, industry, geographyJson, goals, experienceLevel]
+        );
+        rows = result.rows;
+      } else {
+        // Insert new record
+        const result = await pool.query(
+          `INSERT INTO user_onboarding_answers (org_id, user_id, industry, geography, goals, experience_level)
+           VALUES ($1, $2, $3, $4::jsonb, $5, $6)
+           RETURNING org_id, user_id, industry, geography, goals, experience_level, created_at`,
+          [orgId, userId, industry, geographyJson, goals, experienceLevel]
+        );
+        rows = result.rows;
+      }
+
       return res.status(200).json({ success: true, data: rows[0] });
     } catch (error) {
       console.error('[onboarding/answers] POST error', error);
