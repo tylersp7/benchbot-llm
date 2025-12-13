@@ -29,33 +29,34 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     logger.info(`Auto-generating dashboard for org: ${orgId}`);
 
-    // 1. Fetch onboarding answers
-    const { rows: orgRows } = await withPgClient(async (client) => {
+    // 1. Fetch onboarding answers from user_onboarding_answers table
+    const { rows: onboardingRows } = await withPgClient(async (client) => {
       return client.query(
-        `SELECT onboarding_answers, plan_tier FROM public.orgs WHERE id = $1`,
+        `SELECT industry, geography, goals, experience_level
+         FROM user_onboarding_answers
+         WHERE org_id = $1
+         LIMIT 1`,
         [orgId]
       );
     });
 
-    if (orgRows.length === 0) {
-      return res.status(404).json({ ok: false, error: 'Organization not found' });
-    }
-
-    const onboardingAnswers = orgRows[0].onboarding_answers;
-    const planTier: 'essentials' | 'pro' = orgRows[0].plan_tier || 'essentials';
+    // Use onboarding data if available, otherwise use defaults
+    const onboardingAnswers = onboardingRows[0] || {};
+    // Default to essentials tier for now (plan_tier could be added to orgs table later)
+    const planTier: 'essentials' | 'pro' = 'essentials';
 
     // 2. Fetch connected data sources
     const { rows: connectionRows } = await withPgClient(async (client) => {
       return client.query(
-        `SELECT p.key as provider_key
-         FROM public.org_provider_connections opc
-         JOIN public.providers p ON opc.provider_id = p.id
+        `SELECT p.code as provider_code
+         FROM org_provider_connections opc
+         JOIN providers p ON opc.provider_id = p.id
          WHERE opc.org_id = $1 AND opc.status = 'active'`,
         [orgId]
       );
     });
 
-    const connectedProviders = connectionRows.map(row => row.provider_key);
+    const connectedProviders = connectionRows.map(row => row.provider_code);
 
     // 3. Implement dynamic logic for widget and KPI selection
     const selectedWidgets: DashboardConfig['widgets'] = [];
