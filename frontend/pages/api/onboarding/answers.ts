@@ -55,16 +55,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
       // Use only columns from original schema (019_fla_core.sql)
       // Stores industry, geography (as JSONB), goals array, and experience_level
+      // Geography must be JSON stringified since it's a JSONB column
+      const geographyJson = geography != null ? JSON.stringify(geography) : null;
       const { rows } = await pool.query(
         `INSERT INTO user_onboarding_answers (org_id, user_id, industry, geography, goals, experience_level)
-         VALUES ($1, $2, $3, $4, $5, $6)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6)
          ON CONFLICT (org_id, user_id)
          DO UPDATE SET industry = EXCLUDED.industry,
                        geography = EXCLUDED.geography,
                        goals = EXCLUDED.goals,
                        experience_level = EXCLUDED.experience_level
          RETURNING org_id, user_id, industry, geography, goals, experience_level, created_at`,
-        [orgId, userId, industry, geography, goals, experienceLevel]
+        [orgId, userId, industry, geographyJson, goals, experienceLevel]
       );
       return res.status(200).json({ success: true, data: rows[0] });
     } catch (error) {
