@@ -1,4 +1,4 @@
--- Migration 049: Add missing columns to user_onboarding_answers
+-- Migration 053: Add missing columns to user_onboarding_answers
 -- The table was created by 019_fla_core.sql without these columns,
 -- and 047_onboarding_and_dashboard_configs.sql couldn't add them
 -- because CREATE TABLE IF NOT EXISTS doesn't modify existing tables.
@@ -29,3 +29,8 @@ CREATE TRIGGER trg_onboarding_answers_updated_at
   BEFORE UPDATE ON user_onboarding_answers
   FOR EACH ROW
   EXECUTE FUNCTION set_updated_at();
+
+-- Add unique constraint on (org_id, user_id) for upsert support
+-- This allows ON CONFLICT (org_id, user_id) in INSERT statements
+CREATE UNIQUE INDEX IF NOT EXISTS user_onboarding_answers_org_user_unique
+  ON user_onboarding_answers(org_id, user_id);

@@ -1,7 +1,7 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { resolveOrgContext, handleOrgContextError } from "@/lib/server/tenancy";
 import { withPgClient } from "@/lib/server/db";
-import { requireRole } from "@/lib/server/auth";
+import { requireAuthOrg, requireRole } from "@/lib/server/auth";
 
 // Disable body parsing for file uploads if needed, but for now we expect JSON
 export const config = {
@@ -13,11 +13,45 @@ export const config = {
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  // GET: Any authenticated org member can read branding
+  // POST: Only admins/owners can update branding
+  if (req.method === "GET") {
+    let orgId: string;
+    try {
+      const ctx = await requireAuthOrg(req);
+      orgId = ctx.orgId;
+    } catch (error) {
+      handleOrgContextError(error, res);
+      return;
+    }
+
+    // Ensure the orgId in the path matches the authenticated orgId
+    const { orgId: paramOrgId } = req.query;
+    if (paramOrgId !== orgId) {
+      return res.status(403).json({ error: "Forbidden: Org ID mismatch" });
+    }
+
+    try {
+      const settings = await withPgClient(async client => {
+        const result = await client.query(
+          `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
+          [orgId]
+        );
+        return result.rows[0] || {};
+      });
+      return res.status(200).json(settings);
+    } catch (error) {
+      console.error("Failed to retrieve branding settings:", error);
+      return res.status(500).json({ error: "Failed to retrieve branding settings" });
+    }
+  }
+
+  // POST: Require admin/owner role
   let userId: string;
   let orgId: string;
 
   try {
-    const ctx = await requireRole(req, ["ADMIN", "OWNER"]); // Only admins/owners can manage branding
+    const ctx = await requireRole(req, ["ADMIN", "OWNER"]);
     userId = ctx.userId;
     orgId = ctx.orgId;
   } catch (error) {
@@ -31,7 +65,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(403).json({ error: "Forbidden: Org ID mismatch" });
   }
 
-  if (req.method === "GET") {
+  if (req.method === "POST") {
     try {
       const settings = await withPgClient(async client => {
         const result = await client.query(
