@@ -5,22 +5,60 @@ import { PROVIDERS } from "@/lib/providers-registry";
 // OAuth connect URL mapping
 const getConnectUrl = (source: string, shopDomain?: string): string | null => {
   switch (source) {
+    // Google services (use single Google OAuth endpoint with source param)
     case "google_ads":
       return "/api/connect/google/authorize?source=google_ads";
-    case "meta_ads":
-      return "/api/connect/meta/authorize";
     case "ga4":
       return "/api/connect/google/authorize?source=ga4";
-    case "shopify":
-      return shopDomain ? `/api/connect/shopify/authorize?shop=${encodeURIComponent(shopDomain)}` : null;
-    case "hubspot":
-      return "/api/connect/hubspot/authorize";
-    case "mailchimp":
-      return "/api/connect/mailchimp/authorize";
+    case "gsc":
+      return "/api/connect/google/authorize?source=gsc";
+    case "gbp_insights":
+      return "/api/connect/google/authorize?source=gbp_insights";
+    // Ads platforms
+    case "meta_ads":
+      return "/api/connect/meta/authorize";
     case "linkedin_ads":
       return "/api/connect/linkedin/authorize";
     case "tiktok_ads":
       return "/api/connect/tiktok/authorize";
+    case "bing_ads":
+      return "/api/connect/bing/authorize";
+    case "snapchat_ads":
+      return "/api/connect/snapchat/authorize";
+    case "pinterest_ads":
+      return "/api/connect/pinterest/authorize";
+    case "reddit_ads":
+      return "/api/connect/reddit/authorize";
+    // Ecommerce
+    case "shopify":
+      return shopDomain ? `/api/connect/shopify/authorize?shop=${encodeURIComponent(shopDomain)}` : null;
+    case "bigcommerce":
+      return "/api/connect/bigcommerce/authorize";
+    // CRM
+    case "hubspot":
+      return "/api/connect/hubspot/authorize";
+    case "salesforce":
+      return "/api/connect/salesforce/authorize";
+    case "zoho_crm":
+      return "/api/connect/zoho/authorize";
+    case "pipedrive":
+      return "/api/connect/pipedrive/authorize";
+    case "activecampaign":
+      return "/api/connect/activecampaign/authorize";
+    // Email
+    case "mailchimp":
+      return "/api/connect/mailchimp/authorize";
+    case "constant_contact":
+      return "/api/connect/constantcontact/authorize";
+    // Payments/Accounting
+    case "quickbooks":
+      return "/api/connect/quickbooks/authorize";
+    case "xero":
+      return "/api/connect/xero/authorize";
+    case "stripe":
+      return "/api/connect/stripe/authorize";
+    case "paypal":
+      return "/api/connect/paypal/authorize";
     default:
       return null;
   }

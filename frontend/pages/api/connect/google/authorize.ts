@@ -4,6 +4,11 @@ import { requireAuthOrg } from "@/lib/server/auth";
 const GOOGLE_SCOPES: Record<string, string[]> = {
   ga4: ["https://www.googleapis.com/auth/analytics.readonly"],
   google_ads: ["https://www.googleapis.com/auth/adwords"],
+  gsc: ["https://www.googleapis.com/auth/webmasters.readonly"],
+  gbp_insights: [
+    "https://www.googleapis.com/auth/business.manage",
+    "https://www.googleapis.com/auth/plus.business.manage"
+  ],
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
