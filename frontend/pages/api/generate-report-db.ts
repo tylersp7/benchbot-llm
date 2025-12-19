@@ -17,6 +17,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     const { enable_forecasting = true, industry = 'b2b_saas', client_name = 'My Organization' } = req.body;
 
     const dbRows = await withPgClient(async (client) => {
+      // normalized_metrics_unified stores metrics in narrow format (metric_type, metric_value)
+      // We need to pivot to wide format (one row per date with spend, impressions, etc. as columns)
       const result = await client.query<{
         date: string;
         spend: number;
@@ -25,11 +27,18 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         conversions: number;
         revenue: number;
       }>(
-        `SELECT day as date, spend, impressions, clicks, conversions, revenue
-           FROM normalized_metrics_unified
-          WHERE org_id = $1
-            AND day >= CURRENT_DATE - INTERVAL '60 days'
-          ORDER BY day ASC`,
+        `SELECT
+           date::text,
+           COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) as spend,
+           COALESCE(SUM(CASE WHEN metric_type = 'impressions' THEN metric_value END), 0) as impressions,
+           COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) as clicks,
+           COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) as conversions,
+           COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) as revenue
+         FROM normalized_metrics_unified
+         WHERE org_id = $1
+           AND date >= CURRENT_DATE - INTERVAL '60 days'
+         GROUP BY date
+         ORDER BY date ASC`,
         [orgId]
       );
       return result.rows;
