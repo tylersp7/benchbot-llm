@@ -84,6 +84,13 @@ export async function saveDashboardConfig(
     const result = await client.query<{ id: string }>(
       `INSERT INTO dashboard_configs (org_id, mode, config_json, data_sources, industry, geo)
        VALUES ($1, $2, $3::jsonb, $4::text[], $5, $6)
+       ON CONFLICT (org_id) DO UPDATE SET
+         mode = EXCLUDED.mode,
+         config_json = EXCLUDED.config_json,
+         data_sources = EXCLUDED.data_sources,
+         industry = EXCLUDED.industry,
+         geo = EXCLUDED.geo,
+         updated_at = now()
        RETURNING id`,
       [
         orgId,

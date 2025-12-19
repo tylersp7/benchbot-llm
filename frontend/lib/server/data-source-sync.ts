@@ -48,6 +48,8 @@ import {
   refreshLinkedInToken,
   refreshTikTokToken,
 } from "./token-refresh";
+import { decryptCredentials } from "./crypto-utils";
+import { isObject } from "@/lib/type-guards";
 
 export type SyncResult = {
   source: string;
@@ -291,6 +293,19 @@ async function loadCredentials(orgId: string) {
       `SELECT source_type, metadata_json FROM data_sources WHERE org_id = $1 AND status IN ('connected', 'error')`,
       [orgId]
     );
-    return res.rows;
+    // Decrypt credentials before returning
+    return res.rows.map(row => {
+      const metadata = row.metadata_json ?? {};
+      if (isObject(metadata.credentials)) {
+        return {
+          ...row,
+          metadata_json: {
+            ...metadata,
+            credentials: decryptCredentials(metadata.credentials),
+          },
+        };
+      }
+      return row;
+    });
   });
 }
