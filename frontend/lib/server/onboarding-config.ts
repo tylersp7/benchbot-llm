@@ -239,9 +239,9 @@ export async function markDataSourceError(
   const query = async (pgClient: PoolClient) => {
     await pgClient.query(
       `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
-         VALUES ($1, $2, 'error', jsonb_build_object('message', $3))
+         VALUES ($1, $2, 'error', jsonb_build_object('message', $3::text))
          ON CONFLICT (org_id, source_type)
-         DO UPDATE SET status = 'error', metadata_json = jsonb_build_object('message', $3), updated_at = now()`,
+         DO UPDATE SET status = 'error', metadata_json = jsonb_build_object('message', $3::text), updated_at = now()`,
       [orgId, sourceType, message]
     );
     await setProviderConnectionStatus(orgId, sourceType, "error", pgClient);
