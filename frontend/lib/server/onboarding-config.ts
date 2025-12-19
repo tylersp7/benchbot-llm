@@ -27,17 +27,18 @@ export async function saveOnboardingAnswers(
   answers: OnboardingAnswers
 ): Promise<string> {
   return withPgClient(async client => {
+    const geographyValue = typeof answers.geography === "string"
+      ? { label: answers.geography }
+      : (answers.geography ?? null);
     const result = await client.query<{ id: string }>(
       `INSERT INTO user_onboarding_answers (user_id, org_id, industry, geography, goals, experience_level, mode, quality_warnings, has_forecast_data)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       VALUES ($1, $2, $3, $4::jsonb, $5::text[], $6, $7, $8::text[], $9)
        RETURNING id`,
       [
         userId,
         orgId,
         answers.industry ?? null,
-        typeof answers.geography === "string"
-          ? { label: answers.geography }
-          : (answers.geography ?? null),
+        geographyValue ? JSON.stringify(geographyValue) : null,
         answers.goals ?? [],
         answers.experienceLevel ?? null,
         answers.mode ?? null,
@@ -82,12 +83,12 @@ export async function saveDashboardConfig(
   return withPgClient(async client => {
     const result = await client.query<{ id: string }>(
       `INSERT INTO dashboard_configs (org_id, mode, config_json, data_sources, industry, geo)
-       VALUES ($1, $2, $3, $4, $5, $6)
+       VALUES ($1, $2, $3::jsonb, $4::text[], $5, $6)
        RETURNING id`,
       [
         orgId,
         config.mode,
-        config,
+        JSON.stringify(config),
         config.data_sources ?? [],
         config.industry ?? null,
         config.geo ?? null,
@@ -194,7 +195,7 @@ export async function setDataSourceCredentials(
   status: "connected" | "error" | "pending" = "connected"
 ): Promise<void> {
   return withPgClient(async client =>
-    updateDataSourceCredentials(client, orgId, sourceType, credentials, status as "connected" | "error")
+    updateDataSourceCredentials(client, orgId, sourceType, credentials, status)
   );
 }
 
