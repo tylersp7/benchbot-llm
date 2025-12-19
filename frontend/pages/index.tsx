@@ -635,6 +635,8 @@ export default function UnifiedHomepage() {
             setSyncMessage({
               text: `Some connectors need attention (e.g., ${anyError.source}).`,
               kind: "error",
+              linkText: "Fix connections",
+              linkHref: "/onboarding?step=2",
             });
           }
         }
@@ -1375,7 +1377,15 @@ export default function UnifiedHomepage() {
 
                 {connectorSummaries.length > 0 && (
                   <div className="mt-2 rounded border border-amber-100 bg-amber-50 p-2 text-[11px] text-amber-900">
-                    <p className="font-semibold">Sync health</p>
+                    <div className="flex items-center justify-between">
+                      <p className="font-semibold">Sync health</p>
+                      <Link
+                        href="/onboarding?step=2"
+                        className="text-amber-700 hover:text-amber-900 underline"
+                      >
+                        Manage connections →
+                      </Link>
+                    </div>
                     {connectorSummaries.slice(0, 4).map(summary => (
                       <div key={summary.source} className="flex flex-col border-b border-amber-100 py-1 last:border-b-0">
                         <div className="flex justify-between">
