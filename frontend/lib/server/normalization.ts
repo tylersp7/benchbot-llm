@@ -105,7 +105,7 @@ export const getProviderIdByCode = async (
   const query = async (pgClient: PoolClient) => {
     const result = await pgClient.query<{ id: string }>(
       `INSERT INTO providers (code, name, category, auth_type)
-       VALUES ($1, $2, $3, $4)
+       VALUES ($1::text, $2::text, $3::text, $4::text)
        ON CONFLICT (code) DO UPDATE
        SET name = EXCLUDED.name,
            category = EXCLUDED.category,

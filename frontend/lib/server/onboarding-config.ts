@@ -317,7 +317,7 @@ export async function updateOnboardingQualityMetadata(
 
   if (params.qualityWarnings !== undefined) {
     values.push(params.qualityWarnings);
-    updates.push(`quality_warnings = $${values.length}`);
+    updates.push(`quality_warnings = $${values.length}::text[]`);
   }
   if (params.hasForecastData !== undefined) {
     values.push(params.hasForecastData);
