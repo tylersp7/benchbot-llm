@@ -1,10 +1,14 @@
 import { useState, useEffect } from "react";
 import Head from "next/head";
+import { useRouter } from "next/router";
 import { useUser, useOrganization, useOrganizationList, SignInButton } from "@clerk/nextjs";
 import { OnboardingForm } from "@/components/OnboardingForm";
 import OrgRequiredModal from "@/components/OrgRequiredModal";
 
 export default function OnboardingPage() {
+  const router = useRouter();
+  const stepParam = router.query.step;
+  const initialStep = typeof stepParam === "string" ? parseInt(stepParam, 10) : 1;
   const { isSignedIn, isLoaded: userLoaded } = useUser();
   const { organization, isLoaded: orgLoaded } = useOrganization();
   const { userInvitations, userMemberships, setActive, isLoaded: invitationsLoaded } = useOrganizationList({
@@ -122,7 +126,7 @@ export default function OnboardingPage() {
             </p>
           )}
         </header>
-        <OnboardingForm />
+        <OnboardingForm initialStep={initialStep || 1} />
       </main>
     </>
   );

@@ -184,9 +184,13 @@ const ALL_DATA_SOURCES = [
   "paypal",
 ];
 
-export function OnboardingForm() {
+type OnboardingFormProps = {
+  initialStep?: number;
+};
+
+export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
   const [form, setForm] = useState<FormState>({
-    currentStep: 1,
+    currentStep: initialStep,
     industry: "",
     geographyScope: "local",
     geographyLocations: [],

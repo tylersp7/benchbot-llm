@@ -517,9 +517,12 @@ export default function UnifiedHomepage() {
     null
   );
   const [dirty, setDirty] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<{ text: string; kind: "success" | "error" } | null>(
-    null
-  );
+  const [syncMessage, setSyncMessage] = useState<{
+    text: string;
+    kind: "success" | "error";
+    linkText?: string;
+    linkHref?: string;
+  } | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const syncMessageTimer = useRef<NodeJS.Timeout | null>(null);
   const [mapResolution, setMapResolution] = useState<'regions' | 'states'>('states');
@@ -986,11 +989,16 @@ export default function UnifiedHomepage() {
         const text = failures.length
           ? `Data sync finished with issues (${failures.map(f => f.source).join(", ")}).`
           : `Data sync refreshed ${totalInserted} rows.`;
-        setSyncMessage({ text, kind: failures.length ? "error" : "success" });
+        setSyncMessage({
+          text,
+          kind: failures.length ? "error" : "success",
+          ...(failures.length ? { linkText: "Check data sources", linkHref: "/onboarding?step=2" } : {}),
+        });
         if (syncMessageTimer.current) {
           clearTimeout(syncMessageTimer.current);
         }
-        syncMessageTimer.current = setTimeout(() => setSyncMessage(null), 3000);
+        // Keep error messages visible longer so user can see the link
+        syncMessageTimer.current = setTimeout(() => setSyncMessage(null), failures.length ? 8000 : 3000);
       }
 
       // Handle response data from simplified API with validation
@@ -1420,7 +1428,12 @@ export default function UnifiedHomepage() {
                 
                 {syncMessage && (
                   <div className="mt-2">
-                    <Toast text={syncMessage.text} kind={syncMessage.kind} />
+                    <Toast
+                      text={syncMessage.text}
+                      kind={syncMessage.kind}
+                      linkText={syncMessage.linkText}
+                      linkHref={syncMessage.linkHref}
+                    />
                   </div>
                 )}
                 
