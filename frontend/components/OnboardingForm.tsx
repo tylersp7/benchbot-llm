@@ -77,6 +77,13 @@ type FormState = {
   connectedSources: string[];
 };
 
+type DataSourceStatus = {
+  sourceType: string;
+  status: 'connected' | 'pending' | 'error' | 'disconnected';
+  lastSyncAt?: string | null;
+  lastErrorMessage?: string | null;
+};
+
 type ApiResponse =
   | { ok: true; message: string }
   | { ok: false; error: string };
@@ -194,15 +201,18 @@ export function OnboardingForm() {
   const [showAllSources, setShowAllSources] = useState(false);
   const [shopifyModal, setShopifyModal] = useState<{ open: boolean; shopDomain: string }>({ open: false, shopDomain: "" });
   const [isLoading, setIsLoading] = useState(true);
+  const [dataSourceStatus, setDataSourceStatus] = useState<DataSourceStatus[]>([]);
+  const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const router = useRouter();
 
-  // Load existing answers on mount
+  // Load existing answers and data source status on mount
   useEffect(() => {
-    const loadExistingAnswers = async () => {
+    const loadExistingData = async () => {
       try {
-        const res = await fetch("/api/onboarding/answers");
-        if (res.ok) {
-          const { data } = await res.json();
+        // Load onboarding answers
+        const answersRes = await fetch("/api/onboarding/answers");
+        if (answersRes.ok) {
+          const { data } = await answersRes.json();
           if (data) {
             // Parse geography if it's stored as string (e.g., "Local: Austin, TX")
             let geographyScope: GeographyScope = "local";
@@ -232,14 +242,83 @@ export function OnboardingForm() {
             }));
           }
         }
+
+        // Load data source status
+        const statusRes = await fetch("/api/data-sources/status");
+        if (statusRes.ok) {
+          const statusData = await statusRes.json();
+          if (statusData.dataSources) {
+            const statuses: DataSourceStatus[] = statusData.dataSources.map((ds: { sourceType: string; status: string }) => ({
+              sourceType: ds.sourceType,
+              status: ds.status as DataSourceStatus['status'],
+            }));
+            // Add detailed info from summaries if available
+            if (statusData.summaries) {
+              statusData.summaries.forEach((summary: { source: string; lastSyncAt: string | null; lastErrorMessage: string | null }) => {
+                const existing = statuses.find(s => s.sourceType === summary.source);
+                if (existing) {
+                  existing.lastSyncAt = summary.lastSyncAt;
+                  existing.lastErrorMessage = summary.lastErrorMessage;
+                }
+              });
+            }
+            setDataSourceStatus(statuses);
+            // Update connected sources in form
+            const connected = statuses
+              .filter(s => s.status === 'connected' || s.status === 'pending')
+              .map(s => s.sourceType);
+            setForm(prev => ({ ...prev, connectedSources: connected }));
+          }
+        }
       } catch (error) {
-        console.error("Failed to load existing answers:", error);
+        console.error("Failed to load existing data:", error);
       } finally {
         setIsLoading(false);
       }
     };
-    loadExistingAnswers();
+    loadExistingData();
   }, []);
+
+  // Handle disconnect
+  const handleDisconnect = useCallback(async (source: string) => {
+    if (!confirm(`Are you sure you want to disconnect ${labelForSource(source)}? You can reconnect later.`)) {
+      return;
+    }
+
+    setDisconnecting(source);
+    try {
+      const res = await fetch("/api/data-sources/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceType: source }),
+      });
+
+      if (res.ok) {
+        // Update local state
+        setDataSourceStatus(prev => prev.map(ds =>
+          ds.sourceType === source ? { ...ds, status: 'disconnected' as const } : ds
+        ));
+        setForm(prev => ({
+          ...prev,
+          connectedSources: prev.connectedSources.filter(s => s !== source),
+        }));
+        setMessage(`Disconnected ${labelForSource(source)}`);
+        setStatus("success");
+      } else {
+        const data = await res.json();
+        setMessage(data.error || "Failed to disconnect");
+        setStatus("error");
+      }
+    } catch (error) {
+      setMessage("Failed to disconnect");
+      setStatus("error");
+    } finally {
+      setDisconnecting(null);
+    }
+  }, []);
+
+  const labelForSource = (code: string) =>
+    PROVIDERS.find(p => p.code === code)?.name ?? code.replace(/_/g, " ");
 
   // Handle connect button click
   const handleConnect = useCallback((source: string) => {
@@ -404,8 +483,8 @@ export function OnboardingForm() {
     setForm(prev => ({ ...prev, currentStep: prev.currentStep - 1 }));
   };
 
-  const labelForSource = (code: string) =>
-    PROVIDERS.find(p => p.code === code)?.name ?? code.replace(/_/g, " ");
+  const getSourceStatus = (code: string): DataSourceStatus | undefined =>
+    dataSourceStatus.find(ds => ds.sourceType === code);
 
   const steps = [
     { id: 1, name: 'Business Basics' },
@@ -689,9 +768,20 @@ export function OnboardingForm() {
                       (form.goals.includes('increase_leads') && ['google_ads', 'meta_ads', 'linkedin_ads'].includes(source)) ||
                       (form.goals.includes('increase_revenue') && ['shopify', 'stripe', 'google_ads'].includes(source));
 
+                    const sourceStatus = getSourceStatus(source);
+                    const isConnected = sourceStatus?.status === 'connected';
+                    const isPending = sourceStatus?.status === 'pending';
+                    const hasError = sourceStatus?.status === 'error';
+                    const isDisconnected = !sourceStatus || sourceStatus.status === 'disconnected';
+
                     return (
-                      <div key={source} className={`relative border rounded-lg p-4 transition-all ${form.connectedSources.includes(source) ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-blue-400'}`}>
-                        {isRecommended && !form.connectedSources.includes(source) && (
+                      <div key={source} className={`relative border rounded-lg p-4 transition-all ${
+                        isConnected ? 'border-green-500 bg-green-50' :
+                        isPending ? 'border-yellow-500 bg-yellow-50' :
+                        hasError ? 'border-red-500 bg-red-50' :
+                        'border-gray-200 hover:border-blue-400'
+                      }`}>
+                        {isRecommended && isDisconnected && (
                           <span className="absolute top-2 right-2 inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
                             Recommended
                           </span>
@@ -699,14 +789,61 @@ export function OnboardingForm() {
                         <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
                         <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
 
-                        <div className="mt-4 flex items-center justify-between">
-                          {form.connectedSources.includes(source) ? (
+                        {/* Status indicator */}
+                        <div className="mt-3">
+                          {isConnected && (
                             <span className="inline-flex items-center text-sm font-medium text-green-700">
                               <svg className="mr-1.5 h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                               </svg>
                               Connected
                             </span>
+                          )}
+                          {isPending && (
+                            <span className="inline-flex items-center text-sm font-medium text-yellow-700">
+                              <svg className="mr-1.5 h-4 w-4 text-yellow-500 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                              </svg>
+                              Pending Setup
+                            </span>
+                          )}
+                          {hasError && (
+                            <div>
+                              <span className="inline-flex items-center text-sm font-medium text-red-700">
+                                <svg className="mr-1.5 h-4 w-4 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                                </svg>
+                                Connection Error
+                              </span>
+                              {sourceStatus?.lastErrorMessage && (
+                                <p className="text-xs text-red-600 mt-1 truncate" title={sourceStatus.lastErrorMessage}>
+                                  {sourceStatus.lastErrorMessage}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Action buttons */}
+                        <div className="mt-4 flex items-center gap-2">
+                          {(isConnected || isPending || hasError) ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleConnect(source)}
+                                className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+                              >
+                                {hasError ? 'Reconnect' : 'Refresh'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDisconnect(source)}
+                                disabled={disconnecting === source}
+                                className="inline-flex items-center rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 shadow-sm hover:bg-red-50 disabled:opacity-50"
+                              >
+                                {disconnecting === source ? 'Disconnecting...' : 'Disconnect'}
+                              </button>
+                            </>
                           ) : (
                             <button
                               type="button"
@@ -736,23 +873,66 @@ export function OnboardingForm() {
                 )}
 
                 {/* Show all sources when expanded */}
-                {showAllSources && !hasConnections && (
+                {showAllSources && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
-                    {ALL_DATA_SOURCES.filter(s => !DEFAULT_DATA_SOURCES.includes(s)).map(source => (
-                      <div key={source} className="relative border rounded-lg p-4 transition-all border-gray-200 hover:border-blue-400">
-                        <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
-                        <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
-                        <div className="mt-4">
-                          <button
-                            type="button"
-                            onClick={() => handleConnect(source)}
-                            className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
-                          >
-                            Connect
-                          </button>
+                    {ALL_DATA_SOURCES.filter(s => !sourcesToShow.includes(s)).map(source => {
+                      const sourceStatus = getSourceStatus(source);
+                      const isConnected = sourceStatus?.status === 'connected';
+                      const isPending = sourceStatus?.status === 'pending';
+                      const hasError = sourceStatus?.status === 'error';
+
+                      return (
+                        <div key={source} className={`relative border rounded-lg p-4 transition-all ${
+                          isConnected ? 'border-green-500 bg-green-50' :
+                          isPending ? 'border-yellow-500 bg-yellow-50' :
+                          hasError ? 'border-red-500 bg-red-50' :
+                          'border-gray-200 hover:border-blue-400'
+                        }`}>
+                          <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
+                          <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
+
+                          {/* Status indicator */}
+                          {(isConnected || isPending || hasError) && (
+                            <div className="mt-2">
+                              {isConnected && (
+                                <span className="inline-flex items-center text-xs font-medium text-green-700">
+                                  <svg className="mr-1 h-3 w-3 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                  </svg>
+                                  Connected
+                                </span>
+                              )}
+                              {isPending && (
+                                <span className="inline-flex items-center text-xs font-medium text-yellow-700">Pending</span>
+                              )}
+                              {hasError && (
+                                <span className="inline-flex items-center text-xs font-medium text-red-700">Error</span>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="mt-4 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleConnect(source)}
+                              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+                            >
+                              {isConnected || isPending ? 'Refresh' : hasError ? 'Reconnect' : 'Connect'}
+                            </button>
+                            {(isConnected || isPending || hasError) && (
+                              <button
+                                type="button"
+                                onClick={() => handleDisconnect(source)}
+                                disabled={disconnecting === source}
+                                className="inline-flex items-center rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 shadow-sm hover:bg-red-50 disabled:opacity-50"
+                              >
+                                Disconnect
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </>
