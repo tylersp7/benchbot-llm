@@ -23,7 +23,7 @@ const OnboardingCta = ({ onboardingComplete }: OnboardingCtaProps) => {
     <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-semibold">New to FunnelLift?</p>
+          <p className="font-semibold">New to FunnelLIFT?</p>
           <p>Run the onboarding to auto-generate your dashboard config.</p>
         </div>
         <Link
@@ -1152,7 +1152,7 @@ export default function UnifiedHomepage() {
       />
 
       <Head>
-        <title>FunnelLift AI - AI-Powered Ads Forecasting for Smarter Campaigns</title>
+        <title>FunnelLIFT AI - AI-Powered Ads Forecasting for Smarter Campaigns</title>
         <meta
           name="description"
           content="Connect your ad platforms and get AI-powered forecasting and predictive insights for smarter marketing campaigns."
@@ -1179,11 +1179,11 @@ export default function UnifiedHomepage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               {brandingSettings.logo_url ? (
-                <img src={brandingSettings.logo_url} alt={`${organization?.name || "FunnelLift AI"} Logo`} className="h-10 w-auto object-contain" />
+                <img src={brandingSettings.logo_url} alt={`${organization?.name || "FunnelLIFT AI"} Logo`} className="h-10 w-auto object-contain" />
               ) : (
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
               )}
-              <span className="text-2xl font-bold text-gray-900">FunnelLift AI</span>
+              <span className="text-2xl font-bold text-gray-900">FunnelLIFT AI</span>
             </div>
             <nav className="flex items-center space-x-6">
               {!isSignedIn && (
@@ -2091,7 +2091,7 @@ export default function UnifiedHomepage() {
               </Link>
             </p>
             <p className="text-sm mb-4">
-              © 2025 FunnelLift AI. AI-powered ads forecasting for smarter campaigns.
+              © 2025 FunnelLIFT AI. AI-powered ads forecasting for smarter campaigns.
             </p>
             {/* SPEC #4: Footer disclaimer */}
             <p className="text-xs text-gray-500 italic">

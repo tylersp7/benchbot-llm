@@ -8,7 +8,7 @@ interface ColumnMappingInterfaceProps {
   onCancel: () => void;
 }
 
-// Define the standard metrics that FunnelLift AI understands
+// Define the standard metrics that FunnelLIFT AI understands
 const FUNNELLIFT_METRICS = [
   "Spend",
   "Impressions",
@@ -135,7 +135,7 @@ export const ColumnMappingInterface: React.FC<ColumnMappingInterfaceProps> = ({
     <div className="space-y-6">
       <h2 className="text-2xl font-bold text-gray-900">CSV Column Mapper</h2>
       <p className="text-gray-600">
-        Upload your CSV file and map its columns to FunnelLift AI's standard metrics.
+        Upload your CSV file and map its columns to FunnelLIFT AI's standard metrics.
       </p>
 
       <CSVUploader
@@ -150,7 +150,7 @@ export const ColumnMappingInterface: React.FC<ColumnMappingInterfaceProps> = ({
           <div className="grid grid-cols-3 gap-4 font-bold text-gray-700 border-b pb-2 mb-2">
             <div>Your CSV Header</div>
             <div>Sample Value</div>
-            <div>FunnelLift AI Metric</div>
+            <div>FunnelLIFT AI Metric</div>
           </div>
           <div className="space-y-2">
             {csvHeaders.map((header, index) => (

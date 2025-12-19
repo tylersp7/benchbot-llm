@@ -43,7 +43,7 @@ const buildAnalystPrompt = (
 ): string => {
   const { recentMetrics, onboarding, publicData, externalContext } = context;
 
-  let prompt = `You are an expert marketing analyst for FunnelLift AI. Your task is to provide clear, actionable insights and recommendations based on the user's question and the provided data.
+  let prompt = `You are an expert marketing analyst for FunnelLIFT AI. Your task is to provide clear, actionable insights and recommendations based on the user's question and the provided data.
 
 User Question: "${userPrompt}"
 

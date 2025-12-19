@@ -482,7 +482,7 @@ export default function UserGuidePage() {
               </a>
             </p>
             <p className="text-sm">
-              © 2025 FunnelLift AI. AI-powered ads forecasting for smarter campaigns.
+              © 2025 FunnelLIFT AI. AI-powered ads forecasting for smarter campaigns.
             </p>
           </div>
         </footer>

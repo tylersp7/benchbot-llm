@@ -96,7 +96,7 @@ export default function SimplifiedHome() {
   return (
     <>
       <Head>
-        <title>FunnelLift AI - AI-Powered Ads Forecasting for Smarter Campaigns</title>
+        <title>FunnelLIFT AI - AI-Powered Ads Forecasting for Smarter Campaigns</title>
         <meta
           name="description"
           content="Connect your ad platforms and get AI-powered forecasting and predictive insights for smarter marketing campaigns."
@@ -478,7 +478,7 @@ export default function SimplifiedHome() {
               </a>
             </p>
             <p className="text-sm">
-              © 2025 FunnelLift AI. AI-powered ads forecasting for smarter campaigns.
+              © 2025 FunnelLIFT AI. AI-powered ads forecasting for smarter campaigns.
             </p>
           </div>
         </footer>

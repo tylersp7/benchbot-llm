@@ -35,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     doc.rect(0, 0, 210, 40, "F");
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(24);
-    doc.text("FunnelLift AI Performance Report", 105, 20, { align: "center" });
+    doc.text("FunnelLIFT AI Performance Report", 105, 20, { align: "center" });
     doc.setFontSize(12);
     doc.text("Acme Testing - December 15, 2024", 105, 30, { align: "center" });
 
@@ -171,7 +171,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const footerY = 280;
     doc.setFontSize(10);
     doc.setTextColor(lightGray[0], lightGray[1], lightGray[2]);
-    doc.text("FunnelLift AI | AI-Powered Marketing Intelligence", 105, footerY, {
+    doc.text("FunnelLIFT AI | AI-Powered Marketing Intelligence", 105, footerY, {
       align: "center",
     });
     doc.text("Report ID: rpt_1734307200000_sample", 105, footerY + 5, {

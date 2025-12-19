@@ -60,7 +60,7 @@ export default function OnboardingPage() {
     return (
       <>
         <Head>
-          <title>Sign In Required | FunnelLift</title>
+          <title>Sign In Required | FunnelLIFT</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -85,7 +85,7 @@ export default function OnboardingPage() {
   return (
     <>
       <Head>
-        <title>Onboarding | FunnelLift</title>
+        <title>Onboarding | FunnelLIFT</title>
       </Head>
 
       {/* Organization Required Modal */}
