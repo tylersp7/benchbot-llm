@@ -196,8 +196,8 @@ async function logProviderSync(
 
   await client.query(
     `INSERT INTO provider_sync_logs (org_provider_connection_id, event_type, details)
-     VALUES ($1, $2, $3)`,
-    [connId, event, details]
+     VALUES ($1, $2, $3::jsonb)`,
+    [connId, event, JSON.stringify(details)]
   );
 
   if (event === "sync_success") {

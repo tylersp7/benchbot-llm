@@ -53,7 +53,15 @@ export default function UserGuidePage() {
                   API Docs
                 </Link>
                 {isSignedIn ? (
-                  <UserButton afterSignOutUrl="/" />
+                  <UserButton afterSignOutUrl="/">
+                    <UserButton.MenuItems>
+                      <UserButton.Link
+                        label="Onboarding Setup"
+                        labelIcon={<span>🚀</span>}
+                        href="/onboarding"
+                      />
+                    </UserButton.MenuItems>
+                  </UserButton>
                 ) : (
                   <SignInButton mode="modal"><button className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">
                       Sign In

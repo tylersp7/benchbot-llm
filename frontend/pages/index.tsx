@@ -1198,7 +1198,15 @@ export default function UnifiedHomepage() {
                   <Link href="/batch" className="text-sm font-medium text-gray-700 hover:text-indigo-600">
                     Batch Mode
                   </Link>
-                  <UserButton afterSignOutUrl="/" />
+                  <UserButton afterSignOutUrl="/">
+                    <UserButton.MenuItems>
+                      <UserButton.Link
+                        label="Onboarding Setup"
+                        labelIcon={<span>🚀</span>}
+                        href="/onboarding"
+                      />
+                    </UserButton.MenuItems>
+                  </UserButton>
                 </>
               ) : (
                 <SignInButton mode="modal"><button

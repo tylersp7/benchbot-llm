@@ -184,7 +184,15 @@ export default function BatchPage() {
           </div>
           <div className="flex items-center space-x-4">
             <OrgSwitcher />
-            <UserButton afterSignOutUrl="/" />
+            <UserButton afterSignOutUrl="/">
+              <UserButton.MenuItems>
+                <UserButton.Link
+                  label="Onboarding Setup"
+                  labelIcon={<span>🚀</span>}
+                  href="/onboarding"
+                />
+              </UserButton.MenuItems>
+            </UserButton>
           </div>
         </div>
       </header>

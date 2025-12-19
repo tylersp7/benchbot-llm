@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { PROVIDERS } from "@/lib/providers-registry";
 
@@ -193,7 +193,53 @@ export function OnboardingForm() {
   const [message, setMessage] = useState<string>("");
   const [showAllSources, setShowAllSources] = useState(false);
   const [shopifyModal, setShopifyModal] = useState<{ open: boolean; shopDomain: string }>({ open: false, shopDomain: "" });
+  const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
+
+  // Load existing answers on mount
+  useEffect(() => {
+    const loadExistingAnswers = async () => {
+      try {
+        const res = await fetch("/api/onboarding/answers");
+        if (res.ok) {
+          const { data } = await res.json();
+          if (data) {
+            // Parse geography if it's stored as string (e.g., "Local: Austin, TX")
+            let geographyScope: GeographyScope = "local";
+            let geographyLocations: string[] = [];
+            if (data.geography) {
+              const geoStr = typeof data.geography === 'string' ? data.geography : String(data.geography);
+              if (geoStr.startsWith("Local:")) {
+                geographyScope = "local";
+                geographyLocations = geoStr.replace("Local:", "").trim().split(", ").filter(Boolean);
+              } else if (geoStr.startsWith("Regional:")) {
+                geographyScope = "regional";
+                geographyLocations = geoStr.replace("Regional:", "").trim().split(", ").filter(Boolean);
+              } else if (geoStr.toLowerCase().includes("national")) {
+                geographyScope = "national";
+              } else if (geoStr.toLowerCase().includes("international")) {
+                geographyScope = "international";
+              }
+            }
+
+            setForm(prev => ({
+              ...prev,
+              industry: data.industry || "",
+              geographyScope,
+              geographyLocations,
+              goals: data.goals || [],
+              experienceLevel: data.experience_level || "Beginner",
+            }));
+          }
+        }
+      } catch (error) {
+        console.error("Failed to load existing answers:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadExistingAnswers();
+  }, []);
 
   // Handle connect button click
   const handleConnect = useCallback((source: string) => {
@@ -365,6 +411,16 @@ export function OnboardingForm() {
     { id: 1, name: 'Business Basics' },
     { id: 2, name: 'Connect Data' },
   ];
+
+  // Show loading state while fetching existing answers
+  if (isLoading) {
+    return (
+      <div className="max-w-xl mx-auto flex items-center justify-center py-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+        <span className="ml-3 text-gray-600">Loading your settings...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-xl mx-auto">

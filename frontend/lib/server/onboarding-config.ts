@@ -63,11 +63,11 @@ export async function upsertDataSources(
       const metadata = descriptor.metadata ?? {};
       const result = await client.query<{ id: string }>(
         `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
-         VALUES ($1, $2, $3, $4)
+         VALUES ($1, $2, $3::text, $4::jsonb)
          ON CONFLICT (org_id, source_type)
          DO UPDATE SET status = EXCLUDED.status, metadata_json = COALESCE(data_sources.metadata_json, '{}'::jsonb) || EXCLUDED.metadata_json, updated_at = now()
          RETURNING id`,
-        [orgId, descriptor.sourceType, status, metadata]
+        [orgId, descriptor.sourceType, status, JSON.stringify(metadata)]
       );
       ids.push(result.rows[0]?.id);
     }
@@ -179,10 +179,10 @@ export async function updateDataSourceCredentials(
   }
   await client.query(
     `INSERT INTO data_sources (org_id, source_type, status, metadata_json)
-       VALUES ($1, $2, $3, $4)
+       VALUES ($1, $2, $3::text, $4::jsonb)
        ON CONFLICT (org_id, source_type)
        DO UPDATE SET status = EXCLUDED.status, metadata_json = COALESCE(data_sources.metadata_json, '{}'::jsonb) || EXCLUDED.metadata_json, updated_at = now()`,
-    [orgId, sourceType, status, payload]
+    [orgId, sourceType, status, JSON.stringify(payload)]
   );
   await upsertProviderConnection(orgId, sourceType, payload, dataSourceStatusToConnectionStatus(status), client);
 }
@@ -237,10 +237,10 @@ const upsertProviderConnection = async (
   const query = async (pgClient: PoolClient) =>
     pgClient.query(
       `INSERT INTO org_provider_connections (org_id, provider_id, auth_payload, status)
-         VALUES ($1, $2, $3, $4)
+         VALUES ($1, $2, $3::jsonb, $4::text)
          ON CONFLICT (org_id, provider_id)
          DO UPDATE SET auth_payload = EXCLUDED.auth_payload, status = EXCLUDED.status, updated_at = now()`,
-      [orgId, providerId, authPayload, status]
+      [orgId, providerId, JSON.stringify(authPayload), status]
     );
 
   if (client) {
