@@ -37,6 +37,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/webhooks/clerk",
   // Report generation (handles auth internally)
   "/api/generate-report",
+  "/api/generate-report-db",
   "/api/generate-pdf-report",
   "/api/generate-report-csv",
   "/api/generate-report-xlsx",

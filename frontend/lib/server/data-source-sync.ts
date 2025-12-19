@@ -205,10 +205,20 @@ async function logProviderSync(
       `UPDATE org_provider_connections SET last_sync_at = now(), status = 'active', updated_at = now() WHERE id = $1`,
       [connId]
     );
+    // Also update data_sources status to keep them in sync
+    await client.query(
+      `UPDATE data_sources SET status = 'connected', updated_at = now() WHERE org_id = $1 AND source_type = $2`,
+      [orgId, sourceType]
+    );
   } else if (event === "sync_error") {
     await client.query(
       `UPDATE org_provider_connections SET status = 'error', updated_at = now() WHERE id = $1`,
       [connId]
+    );
+    // Also update data_sources status to keep them in sync
+    await client.query(
+      `UPDATE data_sources SET status = 'error', updated_at = now() WHERE org_id = $1 AND source_type = $2`,
+      [orgId, sourceType]
     );
   }
 }
@@ -274,8 +284,11 @@ export async function syncDataSources(orgId: string, mappingId?: number | null):
 
 async function loadCredentials(orgId: string) {
   return withPgClient(async client => {
+    // Include 'connected' and 'error' status - error sources may have been fixed
+    // and need a retry. The ensureRequiredCreds check will skip invalid ones.
+    // Exclude 'pending' (incomplete setup) and 'disconnected' (user disabled).
     const res = await client.query<{ source_type: string; metadata_json: Record<string, unknown> }>(
-      `SELECT source_type, metadata_json FROM data_sources WHERE org_id = $1 AND status = 'connected'`,
+      `SELECT source_type, metadata_json FROM data_sources WHERE org_id = $1 AND status IN ('connected', 'error')`,
       [orgId]
     );
     return res.rows;
