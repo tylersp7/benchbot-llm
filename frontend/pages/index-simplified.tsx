@@ -96,10 +96,10 @@ export default function SimplifiedHome() {
   return (
     <>
       <Head>
-        <title>BenchBot - From CSV to Client Report in 60 Seconds</title>
+        <title>FunnelLift AI - AI-Powered Ads Forecasting for Smarter Campaigns</title>
         <meta
           name="description"
-          content="Stop spending hours on client reports. Upload your CSV, get professional AI-powered insights instantly."
+          content="Connect your ad platforms and get AI-powered forecasting and predictive insights for smarter marketing campaigns."
         />
         <link rel="icon" href="/favicon.ico" />
       </Head>
@@ -132,36 +132,36 @@ export default function SimplifiedHome() {
         {/* Hero Section */}
         <section className="mx-auto max-w-4xl px-6 py-16 text-center">
           <h1 className="mb-6 text-5xl font-bold text-gray-900">
-            From CSV to Client Report
+            AI-Powered Ads Forecasting
             <br />
             <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              in 60 Seconds
+              for Smarter Campaigns
             </span>
           </h1>
           <p className="mb-8 text-xl text-gray-600">
-            Stop spending 3-5 hours per week on client reporting.
+            Connect your ad platforms, get predictive insights and forecasts.
             <br />
-            Upload your marketing data, get AI-powered insights instantly.
+            Know what's coming before it happens with AI-driven analytics.
           </p>
 
           {/* Value Props */}
           <div className="mb-12 grid grid-cols-3 gap-6">
             <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">⚡</div>
-              <h3 className="mb-1 font-semibold">60 Second Reports</h3>
-              <p className="text-sm text-gray-600">From upload to delivery</p>
+              <div className="mb-2 text-3xl">📈</div>
+              <h3 className="mb-1 font-semibold">Predictive Forecasts</h3>
+              <p className="text-sm text-gray-600">See trends before they happen</p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">🤖</div>
-              <h3 className="mb-1 font-semibold">AI Insights</h3>
+              <div className="mb-2 text-3xl">🔗</div>
+              <h3 className="mb-1 font-semibold">Connect Your Ads</h3>
               <p className="text-sm text-gray-600">
-                Writes like your best analyst
+                Google, Meta, LinkedIn & more
               </p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">💰</div>
-              <h3 className="mb-1 font-semibold">$5 Per Report</h3>
-              <p className="text-sm text-gray-600">Pass cost to clients</p>
+              <div className="mb-2 text-3xl">🤖</div>
+              <h3 className="mb-1 font-semibold">AI-Driven Insights</h3>
+              <p className="text-sm text-gray-600">Actionable recommendations</p>
             </div>
           </div>
         </section>
@@ -434,34 +434,33 @@ export default function SimplifiedHome() {
         <section className="mx-auto max-w-4xl px-6 py-16">
           <div className="mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold">
-              Trusted by Growing Agencies
+              Trusted by Marketing Teams
             </h2>
             <p className="text-gray-600">
-              Join agencies saving 3-5 hours per week on reporting
+              Join teams making smarter decisions with AI-powered forecasting
             </p>
           </div>
           <div className="grid grid-cols-3 gap-6">
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "Cut our reporting time by 80%. Clients love the professional
-                insights."
+                "The forecasts helped us reallocate budget before our campaign tanked. Game changer."
               </p>
               <p className="font-semibold">Sarah M.</p>
               <p className="text-sm text-gray-500">Digital Marketing Agency</p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "Finally, reports that write themselves. Worth every penny."
+                "Finally, I can show clients what to expect next month with real data behind it."
               </p>
               <p className="font-semibold">Mike R.</p>
               <p className="text-sm text-gray-500">Performance Marketing</p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "The $5 per report pays for itself in time saved."
+                "Connecting all our ad platforms in one place with predictive insights is exactly what we needed."
               </p>
               <p className="font-semibold">Jennifer L.</p>
-              <p className="text-sm text-gray-500">Meta Ads Specialist</p>
+              <p className="text-sm text-gray-500">Paid Media Manager</p>
             </div>
           </div>
         </section>
@@ -472,14 +471,14 @@ export default function SimplifiedHome() {
             <p className="mb-4">
               Questions? Email us at{" "}
               <a
-                href="mailto:support@benchbotreporting.ai"
+                href="mailto:support@benchbotreportingai.com"
                 className="text-indigo-600 hover:text-indigo-500"
               >
-                support@benchbotreporting.ai
+                support@benchbotreportingai.com
               </a>
             </p>
             <p className="text-sm">
-              © 2024 BenchBot. From CSV to insights in 60 seconds.
+              © 2025 FunnelLift AI. AI-powered ads forecasting for smarter campaigns.
             </p>
           </div>
         </footer>

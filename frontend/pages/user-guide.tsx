@@ -363,8 +363,8 @@ export default function UserGuidePage() {
                   </h3>
                   <p className="text-red-800">
                     If the report generation fails, please try again. If the issue persists, please contact support at{" "}
-                    <a href="mailto:support@benchbotreporting.ai" className="underline">
-                      support@benchbotreporting.ai
+                    <a href="mailto:support@benchbotreportingai.com" className="underline">
+                      support@benchbotreportingai.com
                     </a>
                   </p>
                 </div>
@@ -475,14 +475,14 @@ export default function UserGuidePage() {
             <p className="mb-4">
               Questions? Email us at{" "}
               <a
-                href="mailto:support@benchbotreporting.ai"
+                href="mailto:support@benchbotreportingai.com"
                 className="text-indigo-600 hover:text-indigo-500"
               >
-                support@benchbotreporting.ai
+                support@benchbotreportingai.com
               </a>
             </p>
             <p className="text-sm">
-              © 2024 BenchBot. From CSV to insights in 60 seconds.
+              © 2025 FunnelLift AI. AI-powered ads forecasting for smarter campaigns.
             </p>
           </div>
         </footer>

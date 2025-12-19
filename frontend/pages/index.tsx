@@ -1142,10 +1142,10 @@ export default function UnifiedHomepage() {
       />
 
       <Head>
-        <title>FunnelLift AI - From CSV to Client Report in 60 Seconds</title>
+        <title>FunnelLift AI - AI-Powered Ads Forecasting for Smarter Campaigns</title>
         <meta
           name="description"
-          content="Stop spending hours on client reports. Upload your CSV, get professional AI-powered insights instantly."
+          content="Connect your ad platforms and get AI-powered forecasting and predictive insights for smarter marketing campaigns."
         />
         <link rel="icon" href="/favicon.ico" />
         {brandingSettings.brand_primary_color && (
@@ -1230,36 +1230,36 @@ export default function UnifiedHomepage() {
         {!isSignedIn && isLoaded && currentSection === 'landing' && (
           <section className="mx-auto max-w-4xl px-6 py-16 text-center">
           <h1 className="mb-6 text-5xl font-bold text-gray-900">
-            From CSV to Client Report
+            AI-Powered Ads Forecasting
             <br />
             <span className="bg-gradient-to-r from-[var(--color-brand-primary)] to-[color-mix(in srgb, var(--color-brand-primary), black 20%)] bg-clip-text text-transparent">
-              in 60 Seconds
+              for Smarter Campaigns
             </span>
           </h1>
           <p className="mb-8 text-xl text-gray-600">
-            Stop spending 3-5 hours per week on client reporting.
+            Connect your ad platforms, get predictive insights and forecasts.
             <br />
-            Upload your marketing data, get AI-powered insights instantly.
+            Know what's coming before it happens with AI-driven analytics.
           </p>
 
           {/* Value Props */}
           <div className="mb-12 grid grid-cols-3 gap-6">
             <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">⚡</div>
-              <h3 className="mb-1 font-semibold">60 Second Reports</h3>
-              <p className="text-sm text-gray-600">From upload to delivery</p>
+              <div className="mb-2 text-3xl">📈</div>
+              <h3 className="mb-1 font-semibold">Predictive Forecasts</h3>
+              <p className="text-sm text-gray-600">See trends before they happen</p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">🤖</div>
-              <h3 className="mb-1 font-semibold">AI Insights</h3>
+              <div className="mb-2 text-3xl">🔗</div>
+              <h3 className="mb-1 font-semibold">Connect Your Ads</h3>
               <p className="text-sm text-gray-600">
-                Writes like your best analyst
+                Google, Meta, LinkedIn & more
               </p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">💰</div>
-              <h3 className="mb-1 font-semibold">Free to Start</h3>
-              <p className="text-sm text-gray-600">Sign up and try it now</p>
+              <div className="mb-2 text-3xl">🤖</div>
+              <h3 className="mb-1 font-semibold">AI-Driven Insights</h3>
+              <p className="text-sm text-gray-600">Actionable recommendations</p>
             </div>
           </div>
 
@@ -1268,7 +1268,7 @@ export default function UnifiedHomepage() {
             <div className="mb-6 rounded-2xl bg-white p-6 shadow-xl">
               <h2 className="mb-4 text-xl font-bold">Get Started</h2>
               <p className="mb-4 text-sm text-gray-600">
-                Sign in to start generating AI-powered client reports
+                Sign in to connect your ad platforms and start forecasting
               </p>
               <SignInButton mode="modal"><button
                                     className="w-full rounded-lg py-3 font-semibold text-white transition-all hover:scale-[1.02] bg-primary-brand hover:bg-primary-brand-dark"
@@ -2003,34 +2003,33 @@ export default function UnifiedHomepage() {
           <section className="mx-auto max-w-4xl px-6 py-16">
           <div className="mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold">
-              Trusted by Growing Agencies
+              Trusted by Marketing Teams
             </h2>
             <p className="text-gray-600">
-              Join agencies saving 3-5 hours per week on reporting
+              Join teams making smarter decisions with AI-powered forecasting
             </p>
           </div>
           <div className="grid grid-cols-3 gap-6">
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "Cut our reporting time by 80%. Clients love the professional
-                insights."
+                "The forecasts helped us reallocate budget before our campaign tanked. Game changer."
               </p>
               <p className="font-semibold">Sarah M.</p>
               <p className="text-sm text-gray-500">Digital Marketing Agency</p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "Finally, reports that write themselves. Worth every penny."
+                "Finally, I can show clients what to expect next month with real data behind it."
               </p>
               <p className="font-semibold">Mike R.</p>
               <p className="text-sm text-gray-500">Performance Marketing</p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "The $5 per report pays for itself in time saved."
+                "Connecting all our ad platforms in one place with predictive insights is exactly what we needed."
               </p>
               <p className="font-semibold">Jennifer L.</p>
-              <p className="text-sm text-gray-500">Meta Ads Specialist</p>
+              <p className="text-sm text-gray-500">Paid Media Manager</p>
             </div>
           </div>
           </section>
@@ -2054,10 +2053,10 @@ export default function UnifiedHomepage() {
             <p className="mb-4">
               Questions? Email us at{" "}
               <a
-                href="mailto:support@benchbot.ai"
+                href="mailto:support@benchbotreportingai.com"
                 className="text-primary-brand hover:text-primary-brand-dark"
               >
-                support@benchbot.ai
+                support@benchbotreportingai.com
               </a>
             </p>
             <p className="mb-4">
@@ -2069,7 +2068,7 @@ export default function UnifiedHomepage() {
               </Link>
             </p>
             <p className="text-sm mb-4">
-              © 2024 FunnelLift AI. From CSV to insights in 60 seconds.
+              © 2025 FunnelLift AI. AI-powered ads forecasting for smarter campaigns.
             </p>
             {/* SPEC #4: Footer disclaimer */}
             <p className="text-xs text-gray-500 italic">
