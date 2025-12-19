@@ -1,6 +1,6 @@
 import { withPgClient } from "@/lib/server/db";
 import { type DashboardConfig } from "@/lib/schemas/dashboard-config";
-import { encryptCredentials } from "./crypto-utils";
+import { encryptCredentials, decryptCredentials } from "./crypto-utils";
 import { getProviderIdByCode } from "./normalization";
 import type { PoolClient } from "pg";
 import { isObject } from "../../lib/type-guards";
@@ -171,7 +171,7 @@ export async function updateDataSourceCredentials(
   orgId: string,
   sourceType: string,
   credentials: Record<string, unknown>,
-  status: "connected" | "error" = "connected"
+  status: "connected" | "error" | "pending" = "connected"
 ): Promise<void> {
   const payload = { ...credentials };
   if (isObject(payload.credentials)) {
@@ -191,11 +191,42 @@ export async function setDataSourceCredentials(
   orgId: string,
   sourceType: string,
   credentials: Record<string, unknown>,
-  status: "connected" | "error" = "connected"
+  status: "connected" | "error" | "pending" = "connected"
 ): Promise<void> {
   return withPgClient(async client =>
-    updateDataSourceCredentials(client, orgId, sourceType, credentials, status)
+    updateDataSourceCredentials(client, orgId, sourceType, credentials, status as "connected" | "error")
   );
+}
+
+export async function getDataSourceCredentials(
+  orgId: string,
+  sourceType: string
+): Promise<{ credentials: Record<string, unknown>; status: string } | null> {
+  return withPgClient(async client => {
+    const result = await client.query<{ metadata_json: Record<string, unknown>; status: string }>(
+      `SELECT metadata_json, status
+         FROM data_sources
+        WHERE org_id = $1 AND source_type = $2
+        LIMIT 1`,
+      [orgId, sourceType]
+    );
+
+    if (result.rowCount === 0 || !result.rows[0]) return null;
+
+    const row = result.rows[0];
+    const metadata = row.metadata_json || {};
+
+    // Decrypt credentials if they exist and are encrypted
+    let credentials: Record<string, unknown> = {};
+    if (isObject(metadata.credentials)) {
+      credentials = decryptCredentials(metadata.credentials);
+    }
+
+    return {
+      credentials,
+      status: row.status,
+    };
+  });
 }
 
 export async function markDataSourceError(
@@ -223,14 +254,18 @@ export async function markDataSourceError(
 }
 
 const dataSourceStatusToConnectionStatus = (
-  status: "connected" | "error"
-): "active" | "error" => (status === "connected" ? "active" : "error");
+  status: "connected" | "error" | "pending"
+): "active" | "error" | "pending" => {
+  if (status === "connected") return "active";
+  if (status === "pending") return "pending";
+  return "error";
+};
 
 const upsertProviderConnection = async (
   orgId: string,
   sourceType: string,
   authPayload: Record<string, unknown>,
-  status: "active" | "error",
+  status: "active" | "error" | "pending",
   client?: PoolClient
 ): Promise<void> => {
   const providerId = await getProviderIdByCode(sourceType, client);
