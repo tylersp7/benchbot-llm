@@ -187,7 +187,7 @@ export default function BatchPage() {
             <UserButton afterSignOutUrl="/">
               <UserButton.MenuItems>
                 <UserButton.Link
-                  label="Onboarding Setup"
+                  label="Onboarding Settings"
                   labelIcon={<span>🚀</span>}
                   href="/onboarding"
                 />

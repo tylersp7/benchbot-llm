@@ -215,9 +215,9 @@ const persistRawMetrics = async (
         row.metricValue ?? null,
         row.metricText ?? "",
         row.metricDate,
-        row.extra ?? null
+        row.extra ? JSON.stringify(row.extra) : null
       );
-      return `($${start + 1}, $${start + 2}, $${start + 3}, $${start + 4}, $${start + 5}, $${start + 6}, $${start + 7}, $${start + 8}, $${start + 9})`;
+      return `($${start + 1}, $${start + 2}, $${start + 3}, $${start + 4}, $${start + 5}, $${start + 6}, $${start + 7}, $${start + 8}, $${start + 9}::jsonb)`;
     })
     .join(", ");
 
@@ -271,7 +271,7 @@ const persistNormalizedMetrics = async (
         row.sourceProviderId ?? null,
         row.rawMetricIds ?? null
       );
-      return `($${start + 1}, $${start + 2}, $${start + 3}, $${start + 4}, $${start + 5}, $${start + 6}, $${start + 7}, $${start + 8}, $${start + 9}, $${start + 10}, $${start + 11}, $${start + 12})`;
+      return `($${start + 1}, $${start + 2}, $${start + 3}, $${start + 4}, $${start + 5}, $${start + 6}, $${start + 7}, $${start + 8}, $${start + 9}, $${start + 10}, $${start + 11}::uuid, $${start + 12}::bigint[])`;
     })
     .join(", ");
 
