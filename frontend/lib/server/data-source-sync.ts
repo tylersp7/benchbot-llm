@@ -275,7 +275,7 @@ export async function syncDataSources(orgId: string, mappingId?: number | null):
 async function loadCredentials(orgId: string) {
   return withPgClient(async client => {
     const res = await client.query<{ source_type: string; metadata_json: Record<string, unknown> }>(
-      `SELECT source_type, metadata_json FROM data_sources WHERE org_id = $1 AND status IN ('connected','pending')`,
+      `SELECT source_type, metadata_json FROM data_sources WHERE org_id = $1 AND status = 'connected'`,
       [orgId]
     );
     return res.rows;
