@@ -17,18 +17,30 @@ export interface SimplifiedPerformanceSummary {
   focusToday: string;
 }
 
+export interface ForecastProjection {
+  metric: string;
+  projection: string;
+  trend: 'up' | 'down' | 'neutral';
+  /** Raw numeric value for storage/comparison */
+  value?: number;
+  /** Confidence score 0-100 for this specific projection */
+  confidence?: number;
+}
+
 export interface SimplifiedForecastBlock {
-  sevenDay: {
-    metric: string;
-    projection: string;
-    trend: 'up' | 'down' | 'neutral';
-  };
-  thirtyDay: {
-    metric: string;
-    projection: string;
-    trend: 'up' | 'down' | 'neutral';
-  };
+  sevenDay: ForecastProjection;
+  thirtyDay: ForecastProjection;
   explanation: string;
+  /** Overall confidence score 0-100 (average of projections) */
+  confidence?: number;
+  /** Whether we have enough data to make reliable forecasts (7+ days) */
+  isReady: boolean;
+  /** Message explaining data readiness status */
+  readinessMessage?: string;
+  /** Number of data points available */
+  dataPointsAvailable?: number;
+  /** Minimum data points required for reliable forecasting */
+  minDataPointsRequired?: number;
 }
 
 export interface SimplifiedRecommendation {

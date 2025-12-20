@@ -7,6 +7,74 @@ interface ForecastBlockProps {
   colorCoded?: boolean;
 }
 
+/**
+ * Confidence badge component
+ * Per spec: Show confidence as simple indicator (low/medium/high)
+ */
+const ConfidenceBadge = ({ confidence }: { confidence?: number }) => {
+  if (confidence === undefined) return null;
+
+  const getLevel = (score: number): { label: string; color: string; bgColor: string } => {
+    if (score >= 75) return { label: 'High confidence', color: 'text-green-700', bgColor: 'bg-green-100' };
+    if (score >= 50) return { label: 'Medium confidence', color: 'text-yellow-700', bgColor: 'bg-yellow-100' };
+    return { label: 'Low confidence', color: 'text-orange-700', bgColor: 'bg-orange-100' };
+  };
+
+  const level = getLevel(confidence);
+
+  return (
+    <span className={`text-xs font-medium px-2 py-0.5 rounded ${level.bgColor} ${level.color}`}>
+      {level.label}
+    </span>
+  );
+};
+
+/**
+ * Data readiness warning component
+ * Per spec: Show warning when <7 days of data available
+ */
+const ReadinessWarning = ({
+  isReady,
+  message,
+  dataPoints,
+  minRequired,
+}: {
+  isReady: boolean;
+  message?: string;
+  dataPoints?: number;
+  minRequired?: number;
+}) => {
+  if (isReady) return null;
+
+  const progress = dataPoints && minRequired ? Math.round((dataPoints / minRequired) * 100) : 0;
+
+  return (
+    <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+      <div className="flex items-start gap-3">
+        <span className="text-amber-500 text-xl">&#9888;</span>
+        <div className="flex-1">
+          <h4 className="text-sm font-semibold text-amber-900">Gathering Data</h4>
+          <p className="text-sm text-amber-800 mt-1">{message}</p>
+          {dataPoints !== undefined && minRequired !== undefined && (
+            <div className="mt-2">
+              <div className="flex justify-between text-xs text-amber-700 mb-1">
+                <span>{dataPoints} of {minRequired} days</span>
+                <span>{progress}%</span>
+              </div>
+              <div className="h-2 bg-amber-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-amber-500 rounded-full transition-all duration-500"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const ForecastBlock = ({ data, colorCoded = true }: ForecastBlockProps) => {
   /**
    * Get color coding based on trend
@@ -78,10 +146,25 @@ export const ForecastBlock = ({ data, colorCoded = true }: ForecastBlockProps) =
 
   return (
     <div className="bg-white p-6 rounded-lg shadow">
-      <h2 className="text-xl font-semibold text-gray-800 mb-4">📊 What's Coming</h2>
-      <p className="text-sm text-gray-600 mb-4">AI forecast based on your recent performance</p>
-      
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-xl font-semibold text-gray-800">What&apos;s Coming</h2>
+        {data.isReady && <ConfidenceBadge confidence={data.confidence} />}
+      </div>
+      <p className="text-sm text-gray-600 mb-4">
+        {data.isReady
+          ? 'AI forecast based on your recent performance'
+          : 'Forecasts will be available once we have enough data'}
+      </p>
+
+      {/* Data readiness warning */}
+      <ReadinessWarning
+        isReady={data.isReady}
+        message={data.readinessMessage}
+        dataPoints={data.dataPointsAvailable}
+        minRequired={data.minDataPointsRequired}
+      />
+
+      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 ${!data.isReady ? 'opacity-50' : ''}`}>
         {/* 7-Day Forecast */}
         <div className={`border-2 ${getColorClass(data.sevenDay.trend)} rounded-lg p-4`}>
           <div className="flex items-start justify-between mb-3">
@@ -136,12 +219,19 @@ export const ForecastBlock = ({ data, colorCoded = true }: ForecastBlockProps) =
       </div>
 
       {/* Explanation */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h3 className="text-sm font-semibold text-blue-900 mb-2">What this means</h3>
-        <p className="text-sm text-blue-900 leading-relaxed">
-          {data.explanation}
-        </p>
-      </div>
+      {data.isReady && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <h3 className="text-sm font-semibold text-blue-900 mb-2">What this means</h3>
+          <p className="text-sm text-blue-900 leading-relaxed">
+            {data.explanation}
+          </p>
+          {data.readinessMessage && (
+            <p className="text-xs text-blue-700 mt-2 flex items-center gap-1">
+              <span>&#10003;</span> {data.readinessMessage}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 };

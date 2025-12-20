@@ -1,9 +1,79 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { authenticateApiRequest } from '@/lib/server/auth';
 import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { createLogger, Logger } from '@/lib/logger';
 import { runReportGeneration, RawCSVRow } from '@/lib/server/reporting';
-import type { SimplifiedDashboardData } from '@/types/simplified-dashboard';
+import type { SimplifiedDashboardData, SimplifiedForecastBlock } from '@/types/simplified-dashboard';
+
+const MIN_DAYS_FOR_FORECASTING = 7;
+
+/**
+ * Store forecast snapshot for accuracy tracking
+ * Per spec: 7-day horizon snapshots stored for accuracy comparison
+ */
+async function storeForecastSnapshot(
+  orgId: string,
+  forecast: SimplifiedForecastBlock,
+  logger: Logger
+): Promise<void> {
+  try {
+    await withPgClient(async (client) => {
+      // Store 7-day forecast snapshot
+      if (forecast.sevenDay.value !== undefined) {
+        await client.query(
+          `INSERT INTO forecast_snapshots (
+            org_id, metric_key, forecast_horizon_days, forecast_values_json,
+            confidence_score, model_name, snapshot_date
+          ) VALUES ($1, $2, 7, $3::jsonb, $4, 'simplified-v1', CURRENT_DATE)
+          ON CONFLICT (org_id, metric_key, forecast_horizon_days, snapshot_date)
+          DO UPDATE SET
+            forecast_values_json = EXCLUDED.forecast_values_json,
+            confidence_score = EXCLUDED.confidence_score,
+            updated_at = now()`,
+          [
+            orgId,
+            forecast.sevenDay.metric,
+            JSON.stringify({
+              projection: forecast.sevenDay.projection,
+              value: forecast.sevenDay.value,
+              trend: forecast.sevenDay.trend,
+            }),
+            forecast.confidence ?? null,
+          ]
+        );
+      }
+
+      // Store 30-day forecast snapshot
+      if (forecast.thirtyDay.value !== undefined) {
+        await client.query(
+          `INSERT INTO forecast_snapshots (
+            org_id, metric_key, forecast_horizon_days, forecast_values_json,
+            confidence_score, model_name, snapshot_date
+          ) VALUES ($1, $2, 30, $3::jsonb, $4, 'simplified-v1', CURRENT_DATE)
+          ON CONFLICT (org_id, metric_key, forecast_horizon_days, snapshot_date)
+          DO UPDATE SET
+            forecast_values_json = EXCLUDED.forecast_values_json,
+            confidence_score = EXCLUDED.confidence_score,
+            updated_at = now()`,
+          [
+            orgId,
+            forecast.thirtyDay.metric,
+            JSON.stringify({
+              projection: forecast.thirtyDay.projection,
+              value: forecast.thirtyDay.value,
+              trend: forecast.thirtyDay.trend,
+            }),
+            forecast.confidence ?? null,
+          ]
+        );
+      }
+    });
+    logger.info('Stored forecast snapshot', { orgId, metric: forecast.sevenDay.metric });
+  } catch (err) {
+    // Log but don't throw - snapshot storage shouldn't block the response
+    logger.warn('Failed to store forecast snapshot', { orgId, error: err });
+  }
+}
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   if (req.method !== 'GET') {
@@ -44,6 +114,32 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       Revenue: row.revenue,
     }));
 
+    // Calculate data readiness
+    const uniqueDates = new Set(dbRows.map(row => row.date));
+    const dataPointsAvailable = uniqueDates.size;
+    const isReady = dataPointsAvailable >= MIN_DAYS_FOR_FORECASTING;
+
+    const getReadinessMessage = (days: number): string => {
+      if (days === 0) return "Connect your data sources to enable forecasting";
+      if (days < MIN_DAYS_FOR_FORECASTING) {
+        const remaining = MIN_DAYS_FOR_FORECASTING - days;
+        return `Need ${remaining} more day${remaining === 1 ? '' : 's'} of data for reliable forecasts`;
+      }
+      return "Your forecasts are based on sufficient historical data";
+    };
+
+    const fallbackForecast: SimplifiedForecastBlock = {
+      sevenDay: { metric: "spend", projection: "N/A", trend: "neutral" },
+      thirtyDay: { metric: "spend", projection: "N/A", trend: "neutral" },
+      explanation: isReady
+        ? "Generating forecasts..."
+        : "Not enough data to generate reliable forecasts yet",
+      isReady,
+      readinessMessage: getReadinessMessage(dataPointsAvailable),
+      dataPointsAvailable,
+      minDataPointsRequired: MIN_DAYS_FOR_FORECASTING,
+    };
+
     const fallback: SimplifiedDashboardData = {
       performanceSummary: {
         traffic: { value: "N/A", change: "0%", changeType: "neutral" },
@@ -51,11 +147,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         roiForecast: { value: "N/A", period: "7d" },
         focusToday: "Add data to see insights",
       },
-      forecastBlock: {
-        sevenDay: { metric: "spend", projection: "N/A", trend: "neutral" },
-        thirtyDay: { metric: "spend", projection: "N/A", trend: "neutral" },
-        explanation: "Not enough data to generate forecasts",
-      },
+      forecastBlock: fallbackForecast,
       recommendations: [],
     };
 
@@ -75,9 +167,30 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       logger
     );
 
+    // Build forecast block with readiness info
+    const baseForecast = reportOutput.simplified_report?.forecastBlock ?? fallbackForecast;
+    const forecastWithReadiness: SimplifiedForecastBlock = {
+      ...baseForecast,
+      isReady,
+      readinessMessage: getReadinessMessage(dataPointsAvailable),
+      dataPointsAvailable,
+      minDataPointsRequired: MIN_DAYS_FOR_FORECASTING,
+      // Calculate confidence based on data availability (simple heuristic)
+      confidence: isReady
+        ? Math.min(95, 50 + (dataPointsAvailable - MIN_DAYS_FOR_FORECASTING) * 3)
+        : Math.round((dataPointsAvailable / MIN_DAYS_FOR_FORECASTING) * 40),
+    };
+
+    // Store forecast snapshot for accuracy tracking (async, don't block response)
+    if (isReady && forecastWithReadiness.sevenDay.projection !== "N/A") {
+      storeForecastSnapshot(orgId, forecastWithReadiness, logger).catch(err => {
+        logger.error('Failed to store forecast snapshot:', err);
+      });
+    }
+
     const merged: SimplifiedDashboardData = {
       performanceSummary: reportOutput.simplified_report?.performanceSummary ?? fallback.performanceSummary,
-      forecastBlock: reportOutput.simplified_report?.forecastBlock ?? fallback.forecastBlock,
+      forecastBlock: forecastWithReadiness,
       recommendations: reportOutput.simplified_report?.recommendations ?? fallback.recommendations,
     };
 
