@@ -169,6 +169,16 @@ const BUDGET_RANGE_OPTIONS = [
   { value: "10k_plus", label: "$10,000+/mo", description: "Established budget" },
 ];
 
+// Data sources organized by tier per spec
+const TIER_1_SOURCES = ["google_ads", "ga4", "gsc"]; // Must support in V1
+const TIER_2_SOURCES = ["meta_ads", "shopify"]; // Optional if easy
+const TIER_3_SOURCES = [ // Park until later
+  "hubspot", "salesforce", "linkedin_ads", "tiktok_ads", "bing_ads",
+  "snapchat_ads", "pinterest_ads", "reddit_ads", "woocommerce", "bigcommerce",
+  "zoho_crm", "pipedrive", "activecampaign", "mailchimp", "constant_contact",
+  "sendinblue", "quickbooks", "xero", "stripe", "paypal", "gbp_insights"
+];
+
 // Default connectors to show when none are connected (most popular)
 const DEFAULT_DATA_SOURCES = [
   "google_ads",
@@ -181,33 +191,47 @@ const DEFAULT_DATA_SOURCES = [
 
 // All available data sources (excluding CSV - it's handled separately)
 const ALL_DATA_SOURCES = [
-  "google_ads",
-  "meta_ads",
-  "linkedin_ads",
-  "tiktok_ads",
-  "bing_ads",
-  "snapchat_ads",
-  "pinterest_ads",
-  "reddit_ads",
-  "ga4",
-  "gsc",
-  "gbp_insights",
-  "shopify",
-  "woocommerce",
-  "bigcommerce",
-  "hubspot",
-  "salesforce",
-  "zoho_crm",
-  "pipedrive",
-  "activecampaign",
-  "mailchimp",
-  "constant_contact",
-  "sendinblue",
-  "quickbooks",
-  "xero",
-  "stripe",
-  "paypal",
+  ...TIER_1_SOURCES,
+  ...TIER_2_SOURCES,
+  ...TIER_3_SOURCES.filter(s => !["hubspot", "mailchimp"].includes(s)), // hubspot, mailchimp already in defaults
 ];
+
+// Industry-based source recommendations
+const INDUSTRY_SOURCE_RECOMMENDATIONS: Record<string, string[]> = {
+  home_services: ["google_ads", "meta_ads", "ga4", "gsc"],
+  ecommerce: ["google_ads", "meta_ads", "shopify", "ga4", "stripe"],
+  real_estate: ["google_ads", "meta_ads", "ga4", "hubspot"],
+  healthcare: ["google_ads", "ga4", "gsc", "hubspot"],
+  legal: ["google_ads", "ga4", "gsc", "hubspot"],
+  financial_services: ["google_ads", "linkedin_ads", "ga4", "hubspot"],
+  b2b_saas: ["google_ads", "linkedin_ads", "ga4", "hubspot", "stripe"],
+  b2b_services: ["google_ads", "linkedin_ads", "ga4", "hubspot"],
+  education: ["google_ads", "meta_ads", "ga4", "mailchimp"],
+  hospitality: ["google_ads", "meta_ads", "ga4", "gsc"],
+  automotive: ["google_ads", "meta_ads", "ga4", "gsc"],
+  fitness_wellness: ["google_ads", "meta_ads", "ga4", "stripe"],
+  restaurant_food: ["google_ads", "meta_ads", "ga4", "gsc"],
+  professional_services: ["google_ads", "linkedin_ads", "ga4", "hubspot"],
+  nonprofit: ["google_ads", "meta_ads", "ga4", "mailchimp"],
+};
+
+// Goal-based source recommendations
+const GOAL_SOURCE_RECOMMENDATIONS: Record<string, string[]> = {
+  leads: ["google_ads", "meta_ads", "linkedin_ads", "hubspot"],
+  sales: ["google_ads", "meta_ads", "shopify", "stripe"],
+  calls: ["google_ads", "meta_ads", "ga4"],
+  store_visits: ["google_ads", "meta_ads", "ga4", "gsc"],
+  awareness: ["google_ads", "meta_ads", "ga4"],
+};
+
+// Source category labels for grouping
+const SOURCE_CATEGORIES: Record<string, { label: string; sources: string[] }> = {
+  ads: { label: "Advertising Platforms", sources: ["google_ads", "meta_ads", "linkedin_ads", "tiktok_ads", "bing_ads", "snapchat_ads", "pinterest_ads", "reddit_ads"] },
+  analytics: { label: "Analytics & Search", sources: ["ga4", "gsc", "gbp_insights"] },
+  ecommerce: { label: "Ecommerce", sources: ["shopify", "woocommerce", "bigcommerce", "stripe", "paypal"] },
+  crm: { label: "CRM & Email", sources: ["hubspot", "salesforce", "zoho_crm", "pipedrive", "activecampaign", "mailchimp", "constant_contact", "sendinblue"] },
+  accounting: { label: "Accounting", sources: ["quickbooks", "xero"] },
+};
 
 type OnboardingFormProps = {
   initialStep?: number;
@@ -559,6 +583,68 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
 
   const getSourceStatus = (code: string): DataSourceStatus | undefined =>
     dataSourceStatus.find(ds => ds.sourceType === code);
+
+  // Get recommended sources based on industry and primary goal
+  const getRecommendedSources = (): string[] => {
+    const recommended = new Set<string>();
+
+    // Add industry-based recommendations
+    if (form.industry && INDUSTRY_SOURCE_RECOMMENDATIONS[form.industry]) {
+      INDUSTRY_SOURCE_RECOMMENDATIONS[form.industry].forEach(s => recommended.add(s));
+    }
+
+    // Add goal-based recommendations
+    if (form.primaryGoal && GOAL_SOURCE_RECOMMENDATIONS[form.primaryGoal]) {
+      GOAL_SOURCE_RECOMMENDATIONS[form.primaryGoal].forEach(s => recommended.add(s));
+    }
+
+    // Always include Tier 1 sources
+    TIER_1_SOURCES.forEach(s => recommended.add(s));
+
+    return Array.from(recommended);
+  };
+
+  // Check if a source is newly connected (within last 24 hours)
+  const isGatheringData = (source: string): boolean => {
+    const status = getSourceStatus(source);
+    if (status?.status !== 'connected' || !status.lastSyncAt) return false;
+    const syncTime = new Date(status.lastSyncAt).getTime();
+    const hoursSinceSync = (Date.now() - syncTime) / (1000 * 60 * 60);
+    return hoursSinceSync < 24;
+  };
+
+  // Get display status for a source
+  const getDisplayStatus = (source: string): {
+    label: string;
+    color: 'green' | 'yellow' | 'red' | 'blue' | 'gray';
+    message?: string;
+  } => {
+    const status = getSourceStatus(source);
+    if (!status || status.status === 'disconnected') {
+      return { label: 'Not connected', color: 'gray' };
+    }
+    if (status.status === 'error') {
+      return {
+        label: 'Needs attention',
+        color: 'red',
+        message: status.lastErrorMessage || 'Connection error'
+      };
+    }
+    if (status.status === 'pending') {
+      return { label: 'Pending setup', color: 'yellow' };
+    }
+    if (status.status === 'connected') {
+      if (isGatheringData(source)) {
+        return {
+          label: 'Gathering data',
+          color: 'blue',
+          message: 'Check back in 24 hours for initial insights'
+        };
+      }
+      return { label: 'Connected', color: 'green' };
+    }
+    return { label: 'Unknown', color: 'gray' };
+  };
 
   const steps = [
     { id: 1, name: 'Business Basics' },
@@ -994,184 +1080,185 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
             </p>
           </div>
 
-          {/* Show all connected sources + defaults, or just defaults if nothing connected */}
+          {/* Connection status summary */}
+          {form.connectedSources.length > 0 && (
+            <div className="flex items-center gap-4 rounded-lg bg-gray-50 p-3">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-700 text-xs font-bold">
+                  {form.connectedSources.length}
+                </span>
+                <span className="text-sm text-gray-600">Connected</span>
+              </div>
+              {dataSourceStatus.filter(ds => ds.status === 'error').length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-700 text-xs font-bold">
+                    {dataSourceStatus.filter(ds => ds.status === 'error').length}
+                  </span>
+                  <span className="text-sm text-gray-600">Need attention</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Recommended Sources Section */}
           {(() => {
-            const hasConnections = form.connectedSources.length > 0;
-            const sourcesToShow = hasConnections
-              ? [...new Set([...form.connectedSources, ...DEFAULT_DATA_SOURCES])]
-              : DEFAULT_DATA_SOURCES;
+            const recommendedSources = getRecommendedSources();
+
+            // Render a single source card
+            const renderSourceCard = (source: string, isRecommended: boolean = false) => {
+              const displayStatus = getDisplayStatus(source);
+              const sourceStatus = getSourceStatus(source);
+              const isConnected = displayStatus.color === 'green' || displayStatus.color === 'blue';
+              const hasError = displayStatus.color === 'red';
+              const isPending = displayStatus.color === 'yellow';
+
+              const statusColors = {
+                green: 'border-green-500 bg-green-50',
+                blue: 'border-blue-500 bg-blue-50',
+                yellow: 'border-yellow-500 bg-yellow-50',
+                red: 'border-red-500 bg-red-50',
+                gray: 'border-gray-200 hover:border-blue-400',
+              };
+
+              const statusIconColors = {
+                green: 'text-green-500',
+                blue: 'text-blue-500',
+                yellow: 'text-yellow-500',
+                red: 'text-red-500',
+                gray: 'text-gray-400',
+              };
+
+              const statusTextColors = {
+                green: 'text-green-700',
+                blue: 'text-blue-700',
+                yellow: 'text-yellow-700',
+                red: 'text-red-700',
+                gray: 'text-gray-500',
+              };
+
+              return (
+                <div key={source} className={`relative border rounded-lg p-4 transition-all ${statusColors[displayStatus.color]}`}>
+                  {isRecommended && displayStatus.color === 'gray' && (
+                    <span className="absolute top-2 right-2 inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
+                      Recommended
+                    </span>
+                  )}
+                  {TIER_1_SOURCES.includes(source) && displayStatus.color === 'gray' && !isRecommended && (
+                    <span className="absolute top-2 right-2 inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+                      Core
+                    </span>
+                  )}
+                  <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
+                  <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
+
+                  {/* Status indicator */}
+                  <div className="mt-3">
+                    <span className={`inline-flex items-center text-sm font-medium ${statusTextColors[displayStatus.color]}`}>
+                      {displayStatus.color === 'green' && (
+                        <svg className={`mr-1.5 h-4 w-4 ${statusIconColors[displayStatus.color]}`} fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                      {displayStatus.color === 'blue' && (
+                        <svg className={`mr-1.5 h-4 w-4 ${statusIconColors[displayStatus.color]} animate-pulse`} fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                      {displayStatus.color === 'yellow' && (
+                        <svg className={`mr-1.5 h-4 w-4 ${statusIconColors[displayStatus.color]} animate-pulse`} fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                      {displayStatus.color === 'red' && (
+                        <svg className={`mr-1.5 h-4 w-4 ${statusIconColors[displayStatus.color]}`} fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                      {displayStatus.label}
+                    </span>
+                    {displayStatus.message && (
+                      <p className={`text-xs mt-1 ${statusTextColors[displayStatus.color]}`}>
+                        {displayStatus.message}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className="mt-4 flex items-center gap-2">
+                    {(isConnected || isPending || hasError) ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleConnect(source)}
+                          className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+                        >
+                          {hasError ? 'Reconnect' : 'Refresh'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDisconnect(source)}
+                          disabled={disconnecting === source}
+                          className="inline-flex items-center rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 shadow-sm hover:bg-red-50 disabled:opacity-50"
+                        >
+                          {disconnecting === source ? 'Disconnecting...' : 'Disconnect'}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleConnect(source)}
+                        className="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-blue-700"
+                      >
+                        Connect
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            };
 
             return (
               <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {sourcesToShow.map(source => {
-                    const isRecommended =
-                      (form.industry === 'ecommerce' && ['shopify', 'woocommerce', 'google_ads', 'meta_ads'].includes(source)) ||
-                      (form.industry === 'home_services' && ['google_ads', 'meta_ads', 'ga4'].includes(source)) ||
-                      (form.goals.includes('increase_leads') && ['google_ads', 'meta_ads', 'linkedin_ads'].includes(source)) ||
-                      (form.goals.includes('increase_revenue') && ['shopify', 'stripe', 'google_ads'].includes(source));
-
-                    const sourceStatus = getSourceStatus(source);
-                    const isConnected = sourceStatus?.status === 'connected';
-                    const isPending = sourceStatus?.status === 'pending';
-                    const hasError = sourceStatus?.status === 'error';
-                    const isDisconnected = !sourceStatus || sourceStatus.status === 'disconnected';
-
-                    return (
-                      <div key={source} className={`relative border rounded-lg p-4 transition-all ${
-                        isConnected ? 'border-green-500 bg-green-50' :
-                        isPending ? 'border-yellow-500 bg-yellow-50' :
-                        hasError ? 'border-red-500 bg-red-50' :
-                        'border-gray-200 hover:border-blue-400'
-                      }`}>
-                        {isRecommended && isDisconnected && (
-                          <span className="absolute top-2 right-2 inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
-                            Recommended
-                          </span>
-                        )}
-                        <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
-                        <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
-
-                        {/* Status indicator */}
-                        <div className="mt-3">
-                          {isConnected && (
-                            <span className="inline-flex items-center text-sm font-medium text-green-700">
-                              <svg className="mr-1.5 h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                              </svg>
-                              Connected
-                            </span>
-                          )}
-                          {isPending && (
-                            <span className="inline-flex items-center text-sm font-medium text-yellow-700">
-                              <svg className="mr-1.5 h-4 w-4 text-yellow-500 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                              </svg>
-                              Pending Setup
-                            </span>
-                          )}
-                          {hasError && (
-                            <div>
-                              <span className="inline-flex items-center text-sm font-medium text-red-700">
-                                <svg className="mr-1.5 h-4 w-4 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                                </svg>
-                                Connection Error
-                              </span>
-                              {sourceStatus?.lastErrorMessage && (
-                                <p className="text-xs text-red-600 mt-1 truncate" title={sourceStatus.lastErrorMessage}>
-                                  {sourceStatus.lastErrorMessage}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Action buttons */}
-                        <div className="mt-4 flex items-center gap-2">
-                          {(isConnected || isPending || hasError) ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleConnect(source)}
-                                className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
-                              >
-                                {hasError ? 'Reconnect' : 'Refresh'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDisconnect(source)}
-                                disabled={disconnecting === source}
-                                className="inline-flex items-center rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 shadow-sm hover:bg-red-50 disabled:opacity-50"
-                              >
-                                {disconnecting === source ? 'Disconnecting...' : 'Disconnect'}
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleConnect(source)}
-                              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
-                            >
-                              Connect
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                {/* Recommended for your business */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                    <svg className="h-4 w-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clipRule="evenodd" />
+                    </svg>
+                    Recommended for your business
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {recommendedSources.map(source => renderSourceCard(source, true))}
+                  </div>
                 </div>
 
-                {/* Show More button if not all sources are displayed */}
-                {!hasConnections && (
-                  <div className="text-center">
-                    <button
-                      type="button"
-                      onClick={() => setShowAllSources(prev => !prev)}
-                      className="text-sm text-blue-600 hover:text-blue-800"
-                    >
-                      {showAllSources ? 'Show fewer options' : `Show all ${ALL_DATA_SOURCES.length} integrations`}
-                    </button>
-                  </div>
-                )}
+                {/* Show More / All Sources */}
+                <div className="text-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSources(prev => !prev)}
+                    className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                  >
+                    {showAllSources ? 'Show fewer options' : `Show all ${ALL_DATA_SOURCES.length} integrations`}
+                  </button>
+                </div>
 
-                {/* Show all sources when expanded */}
+                {/* All sources grouped by category */}
                 {showAllSources && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
-                    {ALL_DATA_SOURCES.filter(s => !sourcesToShow.includes(s)).map(source => {
-                      const sourceStatus = getSourceStatus(source);
-                      const isConnected = sourceStatus?.status === 'connected';
-                      const isPending = sourceStatus?.status === 'pending';
-                      const hasError = sourceStatus?.status === 'error';
+                  <div className="space-y-6 pt-4 border-t border-gray-200">
+                    {Object.entries(SOURCE_CATEGORIES).map(([categoryKey, category]) => {
+                      const categorySources = category.sources.filter(
+                        s => !recommendedSources.includes(s) && ALL_DATA_SOURCES.includes(s)
+                      );
+                      if (categorySources.length === 0) return null;
 
                       return (
-                        <div key={source} className={`relative border rounded-lg p-4 transition-all ${
-                          isConnected ? 'border-green-500 bg-green-50' :
-                          isPending ? 'border-yellow-500 bg-yellow-50' :
-                          hasError ? 'border-red-500 bg-red-50' :
-                          'border-gray-200 hover:border-blue-400'
-                        }`}>
-                          <h3 className="font-semibold text-gray-800">{labelForSource(source)}</h3>
-                          <p className="text-xs text-gray-500 mt-1">Connect your {labelForSource(source)} account.</p>
-
-                          {/* Status indicator */}
-                          {(isConnected || isPending || hasError) && (
-                            <div className="mt-2">
-                              {isConnected && (
-                                <span className="inline-flex items-center text-xs font-medium text-green-700">
-                                  <svg className="mr-1 h-3 w-3 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                                  </svg>
-                                  Connected
-                                </span>
-                              )}
-                              {isPending && (
-                                <span className="inline-flex items-center text-xs font-medium text-yellow-700">Pending</span>
-                              )}
-                              {hasError && (
-                                <span className="inline-flex items-center text-xs font-medium text-red-700">Error</span>
-                              )}
-                            </div>
-                          )}
-
-                          <div className="mt-4 flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleConnect(source)}
-                              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50"
-                            >
-                              {isConnected || isPending ? 'Refresh' : hasError ? 'Reconnect' : 'Connect'}
-                            </button>
-                            {(isConnected || isPending || hasError) && (
-                              <button
-                                type="button"
-                                onClick={() => handleDisconnect(source)}
-                                disabled={disconnecting === source}
-                                className="inline-flex items-center rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 shadow-sm hover:bg-red-50 disabled:opacity-50"
-                              >
-                                Disconnect
-                              </button>
-                            )}
+                        <div key={categoryKey}>
+                          <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+                            {category.label}
+                          </h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {categorySources.map(source => renderSourceCard(source, false))}
                           </div>
                         </div>
                       );
