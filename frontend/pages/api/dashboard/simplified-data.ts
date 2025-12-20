@@ -4,6 +4,7 @@ import { withPgClient } from '@/lib/server/db';
 import { createLogger, Logger } from '@/lib/logger';
 import { runReportGeneration, RawCSVRow } from '@/lib/server/reporting';
 import { SimplifyReportContent, MetricsData, RecommendationContext } from '@/lib/server/simplify-content';
+import { refreshExternalSignals, getSignalsForForecasting } from '@/lib/server/external-signals-service';
 import type { SimplifiedDashboardData, SimplifiedForecastBlock, SimplifiedRecommendation } from '@/types/simplified-dashboard';
 
 const MIN_DAYS_FOR_FORECASTING = 7;
@@ -117,53 +118,62 @@ async function storeForecastSnapshot(
   logger: Logger
 ): Promise<void> {
   try {
+    const today = new Date().toISOString().slice(0, 10);
     await withPgClient(async (client) => {
       // Store 7-day forecast snapshot
       if (forecast.sevenDay.value !== undefined) {
+        const sevenDayEnd = new Date();
+        sevenDayEnd.setDate(sevenDayEnd.getDate() + 7);
         await client.query(
           `INSERT INTO forecast_snapshots (
-            org_id, metric_key, forecast_horizon_days, forecast_values_json,
-            confidence_score, model_name, snapshot_date
-          ) VALUES ($1, $2, 7, $3::jsonb, $4, 'simplified-v1', CURRENT_DATE)
-          ON CONFLICT (org_id, metric_key, forecast_horizon_days, snapshot_date)
-          DO UPDATE SET
-            forecast_values_json = EXCLUDED.forecast_values_json,
-            confidence_score = EXCLUDED.confidence_score,
-            updated_at = now()`,
+            org_id, metric_key, source_type, forecast_horizon_days,
+            forecast_start_date, forecast_end_date, forecast_values_json,
+            confidence_score, model_version, readiness_flags_json
+          ) VALUES ($1, $2, 'simplified', 7, $3::date, $4::date, $5::jsonb, $6, 'simplified-v1', $7::jsonb)`,
           [
             orgId,
             forecast.sevenDay.metric,
+            today,
+            sevenDayEnd.toISOString().slice(0, 10),
             JSON.stringify({
               projection: forecast.sevenDay.projection,
               value: forecast.sevenDay.value,
               trend: forecast.sevenDay.trend,
             }),
             forecast.confidence ?? null,
+            JSON.stringify({
+              isReady: forecast.isReady,
+              dataPointsAvailable: forecast.dataPointsAvailable,
+            }),
           ]
         );
       }
 
       // Store 30-day forecast snapshot
       if (forecast.thirtyDay.value !== undefined) {
+        const thirtyDayEnd = new Date();
+        thirtyDayEnd.setDate(thirtyDayEnd.getDate() + 30);
         await client.query(
           `INSERT INTO forecast_snapshots (
-            org_id, metric_key, forecast_horizon_days, forecast_values_json,
-            confidence_score, model_name, snapshot_date
-          ) VALUES ($1, $2, 30, $3::jsonb, $4, 'simplified-v1', CURRENT_DATE)
-          ON CONFLICT (org_id, metric_key, forecast_horizon_days, snapshot_date)
-          DO UPDATE SET
-            forecast_values_json = EXCLUDED.forecast_values_json,
-            confidence_score = EXCLUDED.confidence_score,
-            updated_at = now()`,
+            org_id, metric_key, source_type, forecast_horizon_days,
+            forecast_start_date, forecast_end_date, forecast_values_json,
+            confidence_score, model_version, readiness_flags_json
+          ) VALUES ($1, $2, 'simplified', 30, $3::date, $4::date, $5::jsonb, $6, 'simplified-v1', $7::jsonb)`,
           [
             orgId,
             forecast.thirtyDay.metric,
+            today,
+            thirtyDayEnd.toISOString().slice(0, 10),
             JSON.stringify({
               projection: forecast.thirtyDay.projection,
               value: forecast.thirtyDay.value,
               trend: forecast.thirtyDay.trend,
             }),
             forecast.confidence ?? null,
+            JSON.stringify({
+              isReady: forecast.isReady,
+              dataPointsAvailable: forecast.dataPointsAvailable,
+            }),
           ]
         );
       }
@@ -173,6 +183,54 @@ async function storeForecastSnapshot(
     // Log but don't throw - snapshot storage shouldn't block the response
     logger.warn('Failed to store forecast snapshot', { orgId, error: err });
   }
+}
+
+/**
+ * Store recommendations in the database for history and tracking
+ */
+async function storeRecommendations(
+  orgId: string,
+  recommendations: SimplifiedRecommendation[],
+  logger: Logger
+): Promise<void> {
+  if (recommendations.length === 0) return;
+
+  try {
+    await withPgClient(async (client) => {
+      for (const rec of recommendations) {
+        await client.query(
+          `INSERT INTO recommendations (
+            org_id, title, action_text, reason_text, supporting_signals,
+            confidence, priority, source_type, expected_impact_range
+          ) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9::jsonb)`,
+          [
+            orgId,
+            rec.title,
+            rec.reason, // Using reason as action_text
+            rec.explainability?.methodology ?? rec.reason,
+            JSON.stringify(rec.explainability?.supportingMetrics ?? []),
+            mapConfidence(rec.explainability?.confidence),
+            rec.priority ?? 50,
+            'simplified',
+            JSON.stringify({ estimatedImpact: rec.estimatedImpact }),
+          ]
+        );
+      }
+    });
+    logger.info('Stored recommendations', { orgId, count: recommendations.length });
+  } catch (err) {
+    logger.warn('Failed to store recommendations', { orgId, error: err });
+  }
+}
+
+/**
+ * Map numeric confidence (0-100) to text confidence level
+ */
+function mapConfidence(confidence?: number): 'low' | 'medium' | 'high' | null {
+  if (confidence === undefined) return null;
+  if (confidence >= 80) return 'high';
+  if (confidence >= 50) return 'medium';
+  return 'low';
 }
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -281,6 +339,23 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         : Math.round((dataPointsAvailable / MIN_DAYS_FOR_FORECASTING) * 40),
     };
 
+    // Refresh external signals in background (async, don't block response)
+    const onboardingContext = await getOnboardingContext(orgId);
+    refreshExternalSignals(orgId, { industry: onboardingContext.industry }).catch(err => {
+      logger.warn('Failed to refresh external signals:', { error: err });
+    });
+
+    // Get external signals for forecasting context
+    let externalSignalsContext: { seasonalityFactor: number; events: string[] } = {
+      seasonalityFactor: 1.0,
+      events: [],
+    };
+    try {
+      externalSignalsContext = await getSignalsForForecasting(orgId, new Date().toISOString().slice(0, 10));
+    } catch (err) {
+      logger.warn('Failed to get external signals for forecasting:', { error: err });
+    }
+
     // Store forecast snapshot for accuracy tracking (async, don't block response)
     if (isReady && forecastWithReadiness.sevenDay.projection !== "N/A") {
       storeForecastSnapshot(orgId, forecastWithReadiness, logger).catch(err => {
@@ -289,14 +364,25 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     }
 
     // Generate recommendations with explainability
-    const onboardingContext = await getOnboardingContext(orgId);
     const metrics = calculateMetrics(dbRows);
     const recommendations = await generateRecommendations(metrics, onboardingContext, logger);
+
+    // Store recommendations for history tracking (async, don't block response)
+    if (recommendations.length > 0) {
+      storeRecommendations(orgId, recommendations, logger).catch(err => {
+        logger.warn('Failed to store recommendations:', { error: err });
+      });
+    }
 
     // Use generated recommendations if available, otherwise fall back to report output
     const finalRecommendations = recommendations.length > 0
       ? recommendations
       : (reportOutput.simplified_report?.recommendations ?? fallback.recommendations);
+
+    // Add external signals context to forecast explanation
+    if (externalSignalsContext.events.length > 0 && forecastWithReadiness.explanation) {
+      forecastWithReadiness.explanation += ` Note: ${externalSignalsContext.events.join(', ')} may impact these forecasts.`;
+    }
 
     const merged: SimplifiedDashboardData = {
       performanceSummary: reportOutput.simplified_report?.performanceSummary ?? fallback.performanceSummary,
