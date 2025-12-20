@@ -48,6 +48,31 @@ export interface SimplifiedRecommendation {
   title: string;
   estimatedImpact: string;
   reason: string;
+  /** Priority order (1 = highest priority) */
+  priority?: number;
+  /** Category for grouping (budget, targeting, creative, etc.) */
+  category?: 'budget' | 'targeting' | 'creative' | 'bidding' | 'timing' | 'general';
+  /** Industry relevance tags */
+  industries?: string[];
+  /** Explainability: detailed reasoning for this recommendation */
+  explainability?: {
+    /** The data signal that triggered this recommendation */
+    dataSignal: string;
+    /** How we calculated or derived this insight */
+    methodology: string;
+    /** Confidence level in this recommendation (0-100) */
+    confidence: number;
+    /** Related metrics that support this recommendation */
+    supportingMetrics?: Array<{ name: string; value: string; trend: 'up' | 'down' | 'stable' }>;
+    /** Link to learn more (optional) */
+    learnMoreUrl?: string;
+  };
+  /** Action button configuration */
+  action?: {
+    label: string;
+    type: 'link' | 'button';
+    url?: string;
+  };
 }
 
 export interface SimplifiedDashboardData {
