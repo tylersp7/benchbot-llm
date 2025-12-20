@@ -145,9 +145,9 @@ export const ForecastBlock = ({ data, colorCoded = true }: ForecastBlockProps) =
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-semibold text-gray-800">What&apos;s Coming</h2>
+    <div className="bg-white p-4 sm:p-6 rounded-lg shadow">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <h2 className="text-lg sm:text-xl font-semibold text-gray-800">What&apos;s Coming</h2>
         {data.isReady && <ConfidenceBadge confidence={data.confidence} />}
       </div>
       <p className="text-sm text-gray-600 mb-4">

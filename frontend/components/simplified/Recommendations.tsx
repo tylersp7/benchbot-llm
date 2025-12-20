@@ -154,8 +154,8 @@ export const Recommendations = ({ data, layout = 'cards', industry }: Recommenda
 
   if (!processedData || processedData.length === 0) {
     return (
-      <div className="bg-white p-6 rounded-lg shadow">
-        <h2 className="text-xl font-semibold text-gray-800 mb-4">💡 Recommendations</h2>
+      <div className="bg-white p-4 sm:p-6 rounded-lg shadow">
+        <h2 className="text-lg sm:text-xl font-semibold text-gray-800 mb-4">Recommendations</h2>
         <p className="text-gray-600 text-sm">No recommendations at this time. Keep monitoring your performance!</p>
       </div>
     );
@@ -184,8 +184,8 @@ export const Recommendations = ({ data, layout = 'cards', industry }: Recommenda
 
   if (layout === 'list') {
     return (
-      <div className="bg-white p-6 rounded-lg shadow">
-        <h2 className="text-xl font-semibold text-gray-800 mb-4">Your Action Plan</h2>
+      <div className="bg-white p-4 sm:p-6 rounded-lg shadow">
+        <h2 className="text-lg sm:text-xl font-semibold text-gray-800 mb-4">Your Action Plan</h2>
         <p className="text-sm text-gray-600 mb-6">Suggested improvements based on your current performance</p>
 
         <div className="space-y-4">
@@ -238,8 +238,8 @@ export const Recommendations = ({ data, layout = 'cards', industry }: Recommenda
 
   // Card layout (default)
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <h2 className="text-xl font-semibold text-gray-800 mb-2">Recommendations</h2>
+    <div className="bg-white p-4 sm:p-6 rounded-lg shadow">
+      <h2 className="text-lg sm:text-xl font-semibold text-gray-800 mb-2">Recommendations</h2>
       <p className="text-sm text-gray-600 mb-6">Actions that could improve your results</p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
