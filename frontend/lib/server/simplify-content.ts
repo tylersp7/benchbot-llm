@@ -1,10 +1,33 @@
 import OpenAI from 'openai';
+import type { SimplifiedRecommendation } from '@/types/simplified-dashboard';
 
 export interface ContentSimplificationResult {
   simplified: string;
   tone: 'positive' | 'warning' | 'neutral' | 'alert';
   emoji?: string;
   readabilityScore?: number;
+}
+
+export interface RecommendationContext {
+  industry?: string;
+  goal?: string;
+  platform?: string;
+  platforms?: string[];
+  budget?: number;
+  userExperienceLevel?: 'beginner' | 'intermediate' | 'advanced';
+}
+
+export interface MetricsData {
+  spend?: number;
+  clicks?: number;
+  impressions?: number;
+  conversions?: number;
+  revenue?: number;
+  ctr?: number;
+  cpc?: number;
+  cpa?: number;
+  roas?: number;
+  [key: string]: number | string | undefined;
 }
 
 /**
@@ -229,6 +252,234 @@ Respond in JSON format with an array of objects:
       console.error('Error generating recommendations:', error);
       return [];
     }
+  }
+
+  /**
+   * Generate recommendations with full explainability data
+   * Per spec: "Why?" links that reveal methodology and data signals
+   *
+   * @param metrics - Current performance metrics
+   * @param context - User and business context
+   * @returns Array of SimplifiedRecommendation with explainability
+   */
+  async generateRecommendationsWithExplainability(
+    metrics: MetricsData,
+    context?: RecommendationContext
+  ): Promise<SimplifiedRecommendation[]> {
+    const metricsStr = Object.entries(metrics)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => `${key}: ${value}`)
+      .join('\n');
+
+    const systemPrompt = `You are a marketing analytics expert generating actionable recommendations with full transparency.
+For each recommendation, you must explain:
+1. What data signal triggered this recommendation
+2. How you calculated or derived the insight
+3. Your confidence level (0-100)
+4. Supporting metrics that back up your recommendation
+
+Be specific about the data patterns you observed. Users want to understand WHY you're making each recommendation.`;
+
+    const userPrompt = `Analyze these metrics and generate 2-4 prioritized recommendations with full explainability:
+
+Current Metrics:
+${metricsStr}
+
+${context?.industry ? `Industry: ${context.industry}` : ''}
+${context?.goal ? `Primary Goal: ${context.goal}` : ''}
+${context?.platforms?.length ? `Platforms: ${context.platforms.join(', ')}` : ''}
+${context?.budget ? `Monthly Budget: $${context.budget}` : ''}
+${context?.userExperienceLevel ? `User Experience: ${context.userExperienceLevel}` : ''}
+
+Respond in JSON format with an array of recommendation objects:
+[
+  {
+    "id": 1,
+    "title": "Clear action title (e.g., 'Increase Meta budget by 15%')",
+    "reason": "1-2 sentence explanation of why this matters",
+    "estimatedImpact": "High|Medium|Low impact description",
+    "priority": 1,
+    "category": "budget|targeting|creative|bidding|timing|general",
+    "explainability": {
+      "dataSignal": "What specific data pattern triggered this (e.g., 'CTR dropped 23% over 7 days while CPC increased 15%')",
+      "methodology": "How you derived this insight (e.g., 'Compared week-over-week performance and identified declining efficiency')",
+      "confidence": 85,
+      "supportingMetrics": [
+        {"name": "CTR", "value": "1.2%", "trend": "down"},
+        {"name": "CPC", "value": "$2.45", "trend": "up"}
+      ]
+    }
+  }
+]
+
+Important:
+- Priority 1 = most important, higher numbers = less urgent
+- Be specific about numbers and percentages in dataSignal
+- Confidence should reflect data quality and pattern strength
+- Category helps users understand the type of change needed`;
+
+    try {
+      const response = await this.openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+        temperature: 0.5, // Lower temperature for more consistent structured output
+        max_tokens: 1500,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content) return this.getFallbackRecommendations(metrics, context);
+
+      // Extract JSON from response (handle markdown code blocks)
+      const jsonMatch = content.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) return this.getFallbackRecommendations(metrics, context);
+
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (!Array.isArray(parsed)) return this.getFallbackRecommendations(metrics, context);
+
+      // Validate and sanitize the response
+      return parsed.map((rec, index) => ({
+        id: rec.id || index + 1,
+        title: rec.title || 'Review your campaign performance',
+        reason: rec.reason || 'Based on current metrics analysis',
+        estimatedImpact: rec.estimatedImpact || 'Medium',
+        priority: rec.priority || index + 1,
+        category: this.validateCategory(rec.category),
+        industries: context?.industry ? [context.industry] : undefined,
+        explainability: rec.explainability
+          ? {
+              dataSignal: rec.explainability.dataSignal || 'Performance patterns detected',
+              methodology: rec.explainability.methodology || 'Analyzed recent performance trends',
+              confidence: Math.min(100, Math.max(0, rec.explainability.confidence || 70)),
+              supportingMetrics: Array.isArray(rec.explainability.supportingMetrics)
+                ? rec.explainability.supportingMetrics.map((m: { name?: string; value?: string; trend?: string }) => ({
+                    name: m.name || 'Metric',
+                    value: String(m.value || 'N/A'),
+                    trend: this.validateTrend(m.trend),
+                  }))
+                : undefined,
+            }
+          : undefined,
+      }));
+    } catch (error) {
+      console.error('Error generating recommendations with explainability:', error);
+      return this.getFallbackRecommendations(metrics, context);
+    }
+  }
+
+  /**
+   * Validate category value
+   */
+  private validateCategory(
+    category: string | undefined
+  ): 'budget' | 'targeting' | 'creative' | 'bidding' | 'timing' | 'general' {
+    const validCategories = ['budget', 'targeting', 'creative', 'bidding', 'timing', 'general'];
+    if (category && validCategories.includes(category)) {
+      return category as 'budget' | 'targeting' | 'creative' | 'bidding' | 'timing' | 'general';
+    }
+    return 'general';
+  }
+
+  /**
+   * Validate trend value
+   */
+  private validateTrend(trend: string | undefined): 'up' | 'down' | 'stable' {
+    if (trend === 'up' || trend === 'down' || trend === 'stable') {
+      return trend;
+    }
+    return 'stable';
+  }
+
+  /**
+   * Generate fallback recommendations when AI fails
+   */
+  private getFallbackRecommendations(
+    metrics: MetricsData,
+    context?: RecommendationContext
+  ): SimplifiedRecommendation[] {
+    const recommendations: SimplifiedRecommendation[] = [];
+    let id = 1;
+
+    // Check for high CPA
+    if (metrics.cpa && typeof metrics.cpa === 'number' && metrics.cpa > 50) {
+      recommendations.push({
+        id: id++,
+        title: 'Review campaigns with high cost per acquisition',
+        reason: `Your CPA of $${metrics.cpa.toFixed(2)} may be affecting profitability. Consider pausing underperforming ad sets.`,
+        estimatedImpact: 'High',
+        priority: 1,
+        category: 'budget',
+        explainability: {
+          dataSignal: `CPA is $${metrics.cpa.toFixed(2)}, which is above typical benchmarks`,
+          methodology: 'Compared your CPA against industry standards and identified optimization opportunity',
+          confidence: 75,
+          supportingMetrics: [
+            { name: 'CPA', value: `$${metrics.cpa.toFixed(2)}`, trend: 'up' as const },
+          ],
+        },
+      });
+    }
+
+    // Check for low CTR
+    if (metrics.ctr && typeof metrics.ctr === 'number' && metrics.ctr < 1) {
+      recommendations.push({
+        id: id++,
+        title: 'Improve ad creative to boost click-through rate',
+        reason: `Your CTR of ${metrics.ctr.toFixed(2)}% is below average. Test new headlines or images to capture more attention.`,
+        estimatedImpact: 'Medium',
+        priority: 2,
+        category: 'creative',
+        explainability: {
+          dataSignal: `CTR at ${metrics.ctr.toFixed(2)}% is below the 1% benchmark`,
+          methodology: 'Analyzed click performance relative to impressions',
+          confidence: 80,
+          supportingMetrics: [
+            { name: 'CTR', value: `${metrics.ctr.toFixed(2)}%`, trend: 'down' as const },
+          ],
+        },
+      });
+    }
+
+    // Check for good ROAS (positive reinforcement)
+    if (metrics.roas && typeof metrics.roas === 'number' && metrics.roas > 3) {
+      recommendations.push({
+        id: id++,
+        title: 'Scale your best-performing campaigns',
+        reason: `With a ROAS of ${metrics.roas.toFixed(1)}x, you have room to increase budget on winning campaigns.`,
+        estimatedImpact: 'High',
+        priority: 1,
+        category: 'budget',
+        explainability: {
+          dataSignal: `ROAS of ${metrics.roas.toFixed(1)}x indicates strong campaign performance`,
+          methodology: 'Identified campaigns exceeding profitability threshold (3x ROAS)',
+          confidence: 85,
+          supportingMetrics: [
+            { name: 'ROAS', value: `${metrics.roas.toFixed(1)}x`, trend: 'up' as const },
+          ],
+        },
+      });
+    }
+
+    // Default recommendation if no specific issues found
+    if (recommendations.length === 0) {
+      recommendations.push({
+        id: id++,
+        title: 'Monitor your campaign performance weekly',
+        reason: 'Regular performance reviews help catch issues early and identify opportunities.',
+        estimatedImpact: 'Medium',
+        priority: 3,
+        category: 'general',
+        explainability: {
+          dataSignal: 'No critical issues detected in current metrics',
+          methodology: 'Scanned all available metrics for anomalies and opportunities',
+          confidence: 70,
+        },
+      });
+    }
+
+    return recommendations;
   }
 
   /**

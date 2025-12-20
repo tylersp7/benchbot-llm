@@ -3,9 +3,109 @@ import { authenticateApiRequest } from '@/lib/server/auth';
 import { withPgClient } from '@/lib/server/db';
 import { createLogger, Logger } from '@/lib/logger';
 import { runReportGeneration, RawCSVRow } from '@/lib/server/reporting';
-import type { SimplifiedDashboardData, SimplifiedForecastBlock } from '@/types/simplified-dashboard';
+import { SimplifyReportContent, MetricsData, RecommendationContext } from '@/lib/server/simplify-content';
+import type { SimplifiedDashboardData, SimplifiedForecastBlock, SimplifiedRecommendation } from '@/types/simplified-dashboard';
 
 const MIN_DAYS_FOR_FORECASTING = 7;
+
+interface OnboardingContext {
+  industry?: string;
+  primaryGoal?: string;
+  budgetRange?: string;
+  experienceLevel?: string;
+}
+
+/**
+ * Fetch onboarding context for personalized recommendations
+ */
+async function getOnboardingContext(orgId: string): Promise<OnboardingContext> {
+  try {
+    const result = await withPgClient(async (client) => {
+      return client.query<{
+        industry: string | null;
+        primary_goal: string | null;
+        budget_range: string | null;
+        experience_level: string | null;
+      }>(
+        `SELECT industry, primary_goal, budget_range, experience_level
+         FROM user_onboarding_answers
+         WHERE org_id = $1
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [orgId]
+      );
+    });
+    const row = result.rows[0];
+    return {
+      industry: row?.industry ?? undefined,
+      primaryGoal: row?.primary_goal ?? undefined,
+      budgetRange: row?.budget_range ?? undefined,
+      experienceLevel: row?.experience_level ?? undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Calculate aggregated metrics from raw data for recommendations
+ */
+function calculateMetrics(rows: Array<{ spend: number; impressions: number; clicks: number; conversions: number; revenue: number }>): MetricsData {
+  if (rows.length === 0) return {};
+
+  const totals = rows.reduce(
+    (acc, row) => ({
+      spend: acc.spend + (row.spend || 0),
+      impressions: acc.impressions + (row.impressions || 0),
+      clicks: acc.clicks + (row.clicks || 0),
+      conversions: acc.conversions + (row.conversions || 0),
+      revenue: acc.revenue + (row.revenue || 0),
+    }),
+    { spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0 }
+  );
+
+  const ctr = totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
+  const cpc = totals.clicks > 0 ? totals.spend / totals.clicks : 0;
+  const cpa = totals.conversions > 0 ? totals.spend / totals.conversions : 0;
+  const roas = totals.spend > 0 ? totals.revenue / totals.spend : 0;
+
+  return {
+    spend: Math.round(totals.spend * 100) / 100,
+    impressions: totals.impressions,
+    clicks: totals.clicks,
+    conversions: totals.conversions,
+    revenue: Math.round(totals.revenue * 100) / 100,
+    ctr: Math.round(ctr * 100) / 100,
+    cpc: Math.round(cpc * 100) / 100,
+    cpa: Math.round(cpa * 100) / 100,
+    roas: Math.round(roas * 100) / 100,
+  };
+}
+
+/**
+ * Generate recommendations with explainability
+ */
+async function generateRecommendations(
+  metrics: MetricsData,
+  context: OnboardingContext,
+  logger: Logger
+): Promise<SimplifiedRecommendation[]> {
+  try {
+    const service = new SimplifyReportContent();
+    const recContext: RecommendationContext = {
+      industry: context.industry,
+      goal: context.primaryGoal,
+      userExperienceLevel: context.experienceLevel as 'beginner' | 'intermediate' | 'advanced' | undefined,
+    };
+
+    const recommendations = await service.generateRecommendationsWithExplainability(metrics, recContext);
+    logger.info('Generated recommendations with explainability', { count: recommendations.length });
+    return recommendations;
+  } catch (error) {
+    logger.error('Error generating recommendations:', error instanceof Error ? error : undefined);
+    return [];
+  }
+}
 
 /**
  * Store forecast snapshot for accuracy tracking
@@ -188,10 +288,20 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       });
     }
 
+    // Generate recommendations with explainability
+    const onboardingContext = await getOnboardingContext(orgId);
+    const metrics = calculateMetrics(dbRows);
+    const recommendations = await generateRecommendations(metrics, onboardingContext, logger);
+
+    // Use generated recommendations if available, otherwise fall back to report output
+    const finalRecommendations = recommendations.length > 0
+      ? recommendations
+      : (reportOutput.simplified_report?.recommendations ?? fallback.recommendations);
+
     const merged: SimplifiedDashboardData = {
       performanceSummary: reportOutput.simplified_report?.performanceSummary ?? fallback.performanceSummary,
       forecastBlock: forecastWithReadiness,
-      recommendations: reportOutput.simplified_report?.recommendations ?? fallback.recommendations,
+      recommendations: finalRecommendations,
     };
 
     res.status(200).json({ ok: true, data: merged });
