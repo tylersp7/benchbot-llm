@@ -5,14 +5,24 @@ import { getProviderIdByCode } from "./normalization";
 import type { PoolClient } from "pg";
 import { isObject } from "../../lib/type-guards";
 
+export type BudgetRange = "under_500" | "500_2k" | "2k_10k" | "10k_plus";
+export type PrimaryGoal = "leads" | "sales" | "calls" | "store_visits" | "awareness";
+
 export type OnboardingAnswers = {
   industry?: string;
   geography?: Record<string, unknown> | string;
   goals: string[];
   experienceLevel?: string;
-  mode?: "essentials" | "pro" | "simplified";
+  mode?: "essentials" | "pro" | "simplified" | "simple";
   qualityWarnings?: string[];
   hasForecastData?: boolean;
+  // New simplified onboarding fields
+  websiteUrl?: string;
+  budgetRange?: BudgetRange;
+  primaryGoal?: PrimaryGoal;
+  topServices?: string;
+  competitors?: string[];
+  successMeasure?: string;
 };
 
 export type DataSourceDescriptor = {
@@ -31,8 +41,28 @@ export async function saveOnboardingAnswers(
       ? { label: answers.geography }
       : (answers.geography ?? null);
     const result = await client.query<{ id: string }>(
-      `INSERT INTO user_onboarding_answers (user_id, org_id, industry, geography, goals, experience_level, mode, quality_warnings, has_forecast_data)
-       VALUES ($1, $2, $3, $4::jsonb, $5::text[], $6, $7, $8::text[], $9)
+      `INSERT INTO user_onboarding_answers (
+        user_id, org_id, industry, geography, goals, experience_level, mode,
+        quality_warnings, has_forecast_data, website_url, budget_range,
+        primary_goal, top_services, competitors, success_measure
+      )
+       VALUES ($1, $2, $3, $4::jsonb, $5::text[], $6, $7, $8::text[], $9, $10, $11, $12, $13, $14::text[], $15)
+       ON CONFLICT (org_id, user_id)
+       DO UPDATE SET
+         industry = EXCLUDED.industry,
+         geography = EXCLUDED.geography,
+         goals = EXCLUDED.goals,
+         experience_level = EXCLUDED.experience_level,
+         mode = EXCLUDED.mode,
+         quality_warnings = EXCLUDED.quality_warnings,
+         has_forecast_data = EXCLUDED.has_forecast_data,
+         website_url = EXCLUDED.website_url,
+         budget_range = EXCLUDED.budget_range,
+         primary_goal = EXCLUDED.primary_goal,
+         top_services = EXCLUDED.top_services,
+         competitors = EXCLUDED.competitors,
+         success_measure = EXCLUDED.success_measure,
+         updated_at = now()
        RETURNING id`,
       [
         userId,
@@ -44,6 +74,12 @@ export async function saveOnboardingAnswers(
         answers.mode ?? null,
         answers.qualityWarnings ?? [],
         answers.hasForecastData ?? false,
+        answers.websiteUrl ?? null,
+        answers.budgetRange ?? null,
+        answers.primaryGoal ?? null,
+        answers.topServices ?? null,
+        answers.competitors ?? [],
+        answers.successMeasure ?? null,
       ]
     );
 
@@ -118,8 +154,15 @@ export async function loadLatestOnboardingAnswers(
     mode: string | null;
     quality_warnings: string[] | null;
     has_forecast_data: boolean | null;
+    website_url: string | null;
+    budget_range: string | null;
+    primary_goal: string | null;
+    top_services: string | null;
+    competitors: string[] | null;
+    success_measure: string | null;
   }>(
-      `SELECT industry, geography, goals, experience_level, mode, quality_warnings, has_forecast_data
+      `SELECT industry, geography, goals, experience_level, mode, quality_warnings, has_forecast_data,
+              website_url, budget_range, primary_goal, top_services, competitors, success_measure
          FROM user_onboarding_answers
         WHERE org_id = $1
         ORDER BY created_at DESC
@@ -138,6 +181,12 @@ export async function loadLatestOnboardingAnswers(
       mode: (row.mode as OnboardingAnswers["mode"]) ?? undefined,
       qualityWarnings: row.quality_warnings ?? undefined,
       hasForecastData: row.has_forecast_data ?? undefined,
+      websiteUrl: row.website_url ?? undefined,
+      budgetRange: (row.budget_range as BudgetRange) ?? undefined,
+      primaryGoal: (row.primary_goal as PrimaryGoal) ?? undefined,
+      topServices: row.top_services ?? undefined,
+      competitors: row.competitors ?? undefined,
+      successMeasure: row.success_measure ?? undefined,
     };
   });
 }

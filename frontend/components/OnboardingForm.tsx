@@ -66,6 +66,8 @@ const getConnectUrl = (source: string, shopDomain?: string): string | null => {
 
 type ExperienceLevel = 'Beginner' | 'Intermediate' | 'Advanced';
 type GeographyScope = 'local' | 'regional' | 'national' | 'international';
+type BudgetRange = 'under_500' | '500_2k' | '2k_10k' | '10k_plus';
+type PrimaryGoal = 'leads' | 'sales' | 'calls' | 'store_visits' | 'awareness';
 
 type FormState = {
   currentStep: number;
@@ -75,6 +77,14 @@ type FormState = {
   goals: string[];
   experienceLevel: ExperienceLevel;
   connectedSources: string[];
+  // New simplified onboarding fields
+  websiteUrl: string;
+  budgetRange: BudgetRange | '';
+  primaryGoal: PrimaryGoal | '';
+  topServices: string;
+  competitors: string[];
+  successMeasure: string;
+  showAdvancedFields: boolean;
 };
 
 type DataSourceStatus = {
@@ -144,6 +154,21 @@ const GOAL_OPTIONS = [
   { value: "track_performance", label: "Track performance more clearly" },
 ];
 
+const PRIMARY_GOAL_OPTIONS = [
+  { value: "leads", label: "Generate Leads", description: "Form submissions, phone calls, consultations" },
+  { value: "sales", label: "Drive Sales", description: "Ecommerce transactions, revenue" },
+  { value: "calls", label: "Get Phone Calls", description: "Direct calls to your business" },
+  { value: "store_visits", label: "Store Visits", description: "Foot traffic to physical locations" },
+  { value: "awareness", label: "Brand Awareness", description: "Reach and impressions" },
+];
+
+const BUDGET_RANGE_OPTIONS = [
+  { value: "under_500", label: "Under $500/mo", description: "Just getting started" },
+  { value: "500_2k", label: "$500 - $2,000/mo", description: "Growing steadily" },
+  { value: "2k_10k", label: "$2,000 - $10,000/mo", description: "Scaling up" },
+  { value: "10k_plus", label: "$10,000+/mo", description: "Established budget" },
+];
+
 // Default connectors to show when none are connected (most popular)
 const DEFAULT_DATA_SOURCES = [
   "google_ads",
@@ -197,6 +222,14 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
     goals: [],
     experienceLevel: "Beginner",
     connectedSources: [],
+    // New simplified onboarding fields
+    websiteUrl: "",
+    budgetRange: "",
+    primaryGoal: "",
+    topServices: "",
+    competitors: [],
+    successMeasure: "",
+    showAdvancedFields: false,
   });
   const [status, setStatus] = useState<
     "idle" | "submitting" | "success" | "error"
@@ -243,6 +276,13 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
               geographyLocations,
               goals: data.goals || [],
               experienceLevel: data.experience_level || "Beginner",
+              // Load new simplified onboarding fields
+              websiteUrl: data.website_url || "",
+              budgetRange: data.budget_range || "",
+              primaryGoal: data.primary_goal || "",
+              topServices: data.top_services || "",
+              competitors: data.competitors || [],
+              successMeasure: data.success_measure || "",
             }));
           }
         }
@@ -378,7 +418,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
   }, []);
 
   const submitOnboardingProfile = useCallback(
-    async (payload: Omit<FormState, 'currentStep' | 'connectedSources'>): Promise<ApiResponse> => {
+    async (payload: Omit<FormState, 'currentStep' | 'connectedSources' | 'showAdvancedFields'>): Promise<ApiResponse> => {
       // Compose geography string from scope and locations
       const geographyString = payload.geographyScope === 'national'
         ? 'National (US)'
@@ -389,7 +429,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
         : payload.geographyScope;
 
       // Determine mode based on experience level
-      const mode = payload.experienceLevel === 'Advanced' ? 'pro' : 'simple';
+      const mode = payload.experienceLevel === 'Advanced' ? 'pro' : 'simplified';
 
       try {
         const res = await fetch("/api/onboarding/answers", {
@@ -401,12 +441,25 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
             goals: payload.goals,
             experienceLevel: payload.experienceLevel,
             mode,
+            // New simplified onboarding fields
+            websiteUrl: payload.websiteUrl || null,
+            budgetRange: payload.budgetRange || null,
+            primaryGoal: payload.primaryGoal || null,
+            topServices: payload.topServices || null,
+            competitors: payload.competitors.length > 0 ? payload.competitors : null,
+            successMeasure: payload.successMeasure || null,
             answers: {
               industry: payload.industry,
               geographyScope: payload.geographyScope,
               geographyLocations: payload.geographyLocations,
               goals: payload.goals,
               experienceLevel: payload.experienceLevel,
+              websiteUrl: payload.websiteUrl,
+              budgetRange: payload.budgetRange,
+              primaryGoal: payload.primaryGoal,
+              topServices: payload.topServices,
+              competitors: payload.competitors,
+              successMeasure: payload.successMeasure,
             },
           }),
         });
@@ -465,12 +518,29 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
     setMessage("");
 
     if (form.currentStep === 1) {
-      if (form.goals.length === 0) {
+      // Validate required fields
+      if (!form.websiteUrl.trim()) {
         setStatus("error");
-        setMessage("Please select at least one goal.");
+        setMessage("Please enter your website URL.");
         return;
       }
-      const result = await submitOnboardingProfile(form);
+      if (!form.primaryGoal) {
+        setStatus("error");
+        setMessage("Please select your primary goal.");
+        return;
+      }
+      if (!form.budgetRange) {
+        setStatus("error");
+        setMessage("Please select your monthly ad budget range.");
+        return;
+      }
+      if (form.goals.length === 0) {
+        setStatus("error");
+        setMessage("Please select at least one additional goal.");
+        return;
+      }
+      const { showAdvancedFields, ...profileData } = form;
+      const result = await submitOnboardingProfile(profileData);
       if (result.ok) {
         setForm(prev => ({ ...prev, currentStep: 2 }));
         setStatus("idle");
@@ -553,6 +623,22 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
     <form onSubmit={handleNextStep} className="space-y-6 rounded-lg border border-gray-200 p-6 bg-white shadow-sm">
       {form.currentStep === 1 && (
         <>
+          {/* Website URL - Required */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-800">
+              Website URL <span className="text-red-500">*</span>
+            </label>
+            <p className="text-xs text-gray-500 mb-1">Your business website</p>
+            <input
+              type="url"
+              value={form.websiteUrl}
+              onChange={e => setForm(prev => ({ ...prev, websiteUrl: e.target.value }))}
+              placeholder="https://example.com"
+              className="mt-1 w-full rounded border border-gray-300 p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* Industry */}
           <div>
             <label className="block text-sm font-semibold text-gray-800">
               Industry
@@ -572,9 +658,10 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
             </select>
           </div>
 
+          {/* Service Area / Geography */}
           <div>
             <label className="block text-sm font-semibold text-gray-800">
-              Target Audience Location
+              Service Area
             </label>
             <p className="text-xs text-gray-500 mb-2">Where are your customers located?</p>
 
@@ -679,8 +766,59 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
             )}
           </div>
 
+          {/* Primary Goal - Required */}
           <div>
-            <span className="block text-sm font-semibold text-gray-800">What are your main goals?</span>
+            <span className="block text-sm font-semibold text-gray-800">
+              Primary Goal <span className="text-red-500">*</span>
+            </span>
+            <p className="text-xs text-gray-500 mb-2">What's the main thing you want from your ads?</p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {PRIMARY_GOAL_OPTIONS.map(goal => (
+                <button
+                  key={goal.value}
+                  type="button"
+                  onClick={() => setForm(prev => ({ ...prev, primaryGoal: goal.value as PrimaryGoal }))}
+                  className={`rounded-lg border p-3 text-left transition-all ${
+                    form.primaryGoal === goal.value
+                      ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-500'
+                      : 'border-gray-200 hover:border-blue-300'
+                  }`}
+                >
+                  <span className="block text-sm font-medium text-gray-900">{goal.label}</span>
+                  <span className="block text-xs text-gray-500">{goal.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Budget Range - Required */}
+          <div>
+            <span className="block text-sm font-semibold text-gray-800">
+              Monthly Ad Budget <span className="text-red-500">*</span>
+            </span>
+            <p className="text-xs text-gray-500 mb-2">Your typical monthly spend on ads</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {BUDGET_RANGE_OPTIONS.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setForm(prev => ({ ...prev, budgetRange: opt.value as BudgetRange }))}
+                  className={`rounded-lg border p-3 text-center transition-all ${
+                    form.budgetRange === opt.value
+                      ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-500'
+                      : 'border-gray-200 hover:border-blue-300'
+                  }`}
+                >
+                  <span className="block text-sm font-medium text-gray-900">{opt.label}</span>
+                  <span className="block text-xs text-gray-500">{opt.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Additional Goals */}
+          <div>
+            <span className="block text-sm font-semibold text-gray-800">Additional Goals</span>
             <p className="text-xs text-gray-500 mb-2">Select all that apply</p>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {GOAL_OPTIONS.map(goal => (
@@ -704,6 +842,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
             </div>
           </div>
 
+          {/* Experience Level */}
           <div>
             <label className="block text-sm font-semibold text-gray-800">
               Your Experience Level
@@ -720,14 +859,114 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
               <option value="Advanced">Advanced</option>
             </select>
             <p className="mt-1 text-xs text-gray-500">
-              'Beginner' will get you the simplified experience, while 'Advanced' provides more in-depth tools.
+              'Beginner' gives you the simplified experience, while 'Advanced' provides more in-depth tools.
             </p>
+          </div>
+
+          {/* Optional Fields - Progressive Disclosure */}
+          <div className="border-t border-gray-200 pt-4">
+            <button
+              type="button"
+              onClick={() => setForm(prev => ({ ...prev, showAdvancedFields: !prev.showAdvancedFields }))}
+              className="flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-800"
+            >
+              <svg
+                className={`h-4 w-4 transform transition-transform ${form.showAdvancedFields ? 'rotate-90' : ''}`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+              {form.showAdvancedFields ? 'Hide additional options' : 'More options (optional)'}
+            </button>
+
+            {form.showAdvancedFields && (
+              <div className="mt-4 space-y-4 rounded-lg bg-gray-50 p-4">
+                {/* Top Services / Products */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Top Services or Products
+                  </label>
+                  <p className="text-xs text-gray-500 mb-1">What do you primarily offer?</p>
+                  <input
+                    type="text"
+                    value={form.topServices}
+                    onChange={e => setForm(prev => ({ ...prev, topServices: e.target.value }))}
+                    placeholder="e.g., HVAC repair, plumbing, kitchen remodels"
+                    className="w-full rounded border border-gray-300 p-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+
+                {/* Competitors */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Competitors or Comparable Brands
+                  </label>
+                  <p className="text-xs text-gray-500 mb-1">Enter 2-5 competitor domains (press Enter after each)</p>
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      placeholder="competitor.com"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const value = (e.target as HTMLInputElement).value.trim();
+                          if (value && form.competitors.length < 5 && !form.competitors.includes(value)) {
+                            setForm(prev => ({ ...prev, competitors: [...prev.competitors, value] }));
+                            (e.target as HTMLInputElement).value = '';
+                          }
+                        }
+                      }}
+                      className="w-full rounded border border-gray-300 p-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    />
+                    {form.competitors.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {form.competitors.map(comp => (
+                          <span
+                            key={comp}
+                            className="inline-flex items-center gap-1 rounded-full bg-gray-200 px-3 py-1 text-sm text-gray-800"
+                          >
+                            {comp}
+                            <button
+                              type="button"
+                              onClick={() => setForm(prev => ({
+                                ...prev,
+                                competitors: prev.competitors.filter(c => c !== comp)
+                              }))}
+                              className="ml-1 text-gray-600 hover:text-gray-800"
+                            >
+                              &times;
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Success Measure */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    How do you measure success?
+                  </label>
+                  <p className="text-xs text-gray-500 mb-1">What does winning look like for your business?</p>
+                  <textarea
+                    value={form.successMeasure}
+                    onChange={e => setForm(prev => ({ ...prev, successMeasure: e.target.value }))}
+                    placeholder="e.g., 20 new leads per week, $50k monthly revenue, 5x ROAS"
+                    rows={2}
+                    className="w-full rounded border border-gray-300 p-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <button
             type="submit"
             disabled={status === "submitting"}
-            className="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
+            className="w-full inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-3 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
           >
             {status === "submitting" ? "Saving Profile..." : "Save Profile & Continue"}
           </button>

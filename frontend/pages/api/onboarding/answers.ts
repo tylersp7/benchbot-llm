@@ -6,6 +6,7 @@ interface ApiResponse {
   success: boolean;
   data?: any;
   error?: string;
+  code?: string;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ApiResponse>) {
@@ -27,11 +28,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
   if (req.method === 'GET') {
     try {
-      // Use only columns from original schema (019_fla_core.sql)
-      // Additional columns (answers, mode, quality_warnings, has_forecast_data, updated_at)
-      // require migration 049 to be run
       const { rows } = await pool.query(
-        `SELECT org_id, user_id, industry, geography, goals, experience_level, created_at
+        `SELECT org_id, user_id, industry, geography, goals, experience_level, mode,
+                website_url, budget_range, primary_goal, top_services, competitors, success_measure,
+                created_at
          FROM user_onboarding_answers
          WHERE org_id = $1 AND user_id = $2
          LIMIT 1`,
@@ -51,6 +51,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         geography = null,
         goals = [],
         experienceLevel = null,
+        mode = null,
+        websiteUrl = null,
+        budgetRange = null,
+        primaryGoal = null,
+        topServices = null,
+        competitors = [],
+        successMeasure = null,
       } = req.body || {};
 
       // Geography must be JSON stringified since it's a JSONB column
@@ -67,19 +74,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         // Update existing record
         const result = await pool.query(
           `UPDATE user_onboarding_answers
-           SET industry = $3, geography = $4::jsonb, goals = $5, experience_level = $6
+           SET industry = $3, geography = $4::jsonb, goals = $5::text[], experience_level = $6,
+               mode = $7, website_url = $8, budget_range = $9, primary_goal = $10,
+               top_services = $11, competitors = $12::text[], success_measure = $13,
+               updated_at = now()
            WHERE org_id = $1 AND user_id = $2
-           RETURNING org_id, user_id, industry, geography, goals, experience_level, created_at`,
-          [orgId, userId, industry, geographyJson, goals, experienceLevel]
+           RETURNING org_id, user_id, industry, geography, goals, experience_level, mode,
+                     website_url, budget_range, primary_goal, top_services, competitors, success_measure,
+                     created_at`,
+          [orgId, userId, industry, geographyJson, goals, experienceLevel, mode,
+           websiteUrl, budgetRange, primaryGoal, topServices, competitors, successMeasure]
         );
         rows = result.rows;
       } else {
         // Insert new record
         const result = await pool.query(
-          `INSERT INTO user_onboarding_answers (org_id, user_id, industry, geography, goals, experience_level)
-           VALUES ($1, $2, $3, $4::jsonb, $5, $6)
-           RETURNING org_id, user_id, industry, geography, goals, experience_level, created_at`,
-          [orgId, userId, industry, geographyJson, goals, experienceLevel]
+          `INSERT INTO user_onboarding_answers (
+             org_id, user_id, industry, geography, goals, experience_level, mode,
+             website_url, budget_range, primary_goal, top_services, competitors, success_measure
+           )
+           VALUES ($1, $2, $3, $4::jsonb, $5::text[], $6, $7, $8, $9, $10, $11, $12::text[], $13)
+           RETURNING org_id, user_id, industry, geography, goals, experience_level, mode,
+                     website_url, budget_range, primary_goal, top_services, competitors, success_measure,
+                     created_at`,
+          [orgId, userId, industry, geographyJson, goals, experienceLevel, mode,
+           websiteUrl, budgetRange, primaryGoal, topServices, competitors, successMeasure]
         );
         rows = result.rows;
       }
