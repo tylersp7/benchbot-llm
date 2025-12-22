@@ -1,6 +1,7 @@
 // TEMP FIX: Disabled server-only causing Vercel runtime errors
 // import 'server-only';
 import { addDays, differenceInCalendarDays } from "date-fns";
+import type { PoolClient } from "pg";
 import { withPgClient } from "@/lib/server/db";
 
 type ForecastMetric = "spend" | "leads" | "conversions";
@@ -9,6 +10,68 @@ const metricColumn: Record<ForecastMetric, string> = {
   spend: "spend",
   leads: "leads",
   conversions: "conversions",
+};
+
+/**
+ * Query actual metric values using the unified fallback pattern.
+ * Prefers normalized_metrics_unified, falls back to facts_daily.
+ * See docs/DATABASE_ARCHITECTURE.md for details.
+ */
+const queryActualMetrics = async (
+  client: PoolClient,
+  orgId: string,
+  metric: ForecastMetric,
+  targetStart: Date,
+  targetEnd: Date
+): Promise<Map<string, number>> => {
+  const formatISODateLocal = (value: Date): string => value.toISOString().slice(0, 10);
+  const actualMap = new Map<string, number>();
+
+  // Try normalized_metrics_unified first (preferred for OAuth-connected sources)
+  const normalized = await client.query<{
+    date: Date;
+    value: string | null;
+  }>(
+    `
+      SELECT date, SUM(metric_value)::numeric AS value
+      FROM normalized_metrics_unified
+      WHERE org_id = $1
+        AND metric_type = $2
+        AND date BETWEEN $3 AND $4
+      GROUP BY date
+    `,
+    [orgId, metric, targetStart, targetEnd]
+  );
+
+  if (normalized.rowCount && normalized.rowCount > 0) {
+    for (const row of normalized.rows) {
+      const dayKey = formatISODateLocal(new Date(row.date));
+      actualMap.set(dayKey, Number(row.value ?? 0));
+    }
+    return actualMap;
+  }
+
+  // Fallback to facts_daily for backwards compatibility (CSV uploads)
+  const legacy = await client.query<{
+    day: Date;
+    value: string | null;
+  }>(
+    `
+      SELECT day, SUM(${metricColumn[metric]})::numeric AS value
+      FROM facts_daily
+      WHERE org_id = $1
+        AND day BETWEEN $2 AND $3
+      GROUP BY day
+    `,
+    [orgId, targetStart, targetEnd]
+  );
+
+  for (const row of legacy.rows) {
+    const dayKey = formatISODateLocal(new Date(row.day));
+    actualMap.set(dayKey, Number(row.value ?? 0));
+  }
+
+  return actualMap;
 };
 
 interface AccuracyJobResult {
@@ -137,25 +200,14 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
           continue;
         }
 
-        const actuals = await client.query<{
-          day: Date;
-          value: string | null;
-        }>(
-          `
-            SELECT day, SUM(${metricColumn[sample.metric]})::numeric AS value
-            FROM facts_daily
-            WHERE org_id = $1
-              AND day BETWEEN $2 AND $3
-            GROUP BY day
-          `,
-          [sample.org_id, targetStart, targetEnd]
+        // Use unified fallback pattern (normalized_metrics_unified -> facts_daily)
+        const actualMap = await queryActualMetrics(
+          client,
+          sample.org_id,
+          sample.metric,
+          targetStart,
+          targetEnd
         );
-
-        const actualMap = new Map<string, number>();
-        for (const row of actuals.rows) {
-          const dayKey = formatISODate(new Date(row.day));
-          actualMap.set(dayKey, Number(row.value ?? 0));
-        }
 
         let mapeSum = 0;
         let smapeSum = 0;
