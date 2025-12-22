@@ -1223,6 +1223,9 @@ export default function UnifiedHomepage() {
                   <Link href="/batch" className="text-sm font-medium text-gray-700 hover:text-indigo-600">
                     Batch Mode
                   </Link>
+                  <Link href="/mappings" className="text-sm font-medium text-gray-700 hover:text-indigo-600">
+                    Column Mappings
+                  </Link>
                   <UserButton afterSignOutUrl="/">
                     <UserButton.MenuItems>
                       <UserButton.Link
