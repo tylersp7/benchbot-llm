@@ -59,7 +59,20 @@ export type AnalyticsEvent =
   // Ask analyst events
   | "ask_analyst_opened"
   | "ask_analyst_query_submitted"
-  | "ask_analyst_response_received";
+  | "ask_analyst_response_received"
+  // Pro sidebar events
+  | "pro_sidebar_org_switched"
+  // Modeling sandbox events
+  | "sandbox_parameter_changed"
+  | "sandbox_reset"
+  | "sandbox_scenario_saved"
+  | "sandbox_scenario_exported"
+  // Report builder events
+  | "report_builder_sections_reordered"
+  | "report_builder_section_added"
+  | "report_builder_section_removed"
+  | "report_builder_logo_uploaded"
+  | "report_builder_exported";
 
 type AnalyticsPayload = Record<string, unknown>;
 

@@ -1,0 +1,364 @@
+/**
+ * Pro Sidebar Component
+ *
+ * Multi-org management sidebar for Pro/Enterprise users.
+ * Shows all organizations the user belongs to with quick stats and easy switching.
+ *
+ * Per FunnelLift_Pro_UI_Spec_FLA.md:
+ * - Switch clients/orgs
+ * - Add/remove client accounts
+ * - Quick view: spend, ROI, growth trend
+ */
+
+import React, { useState, useEffect, useCallback } from "react";
+import { useOrganization, useOrganizationList, useUser } from "@clerk/nextjs";
+import Link from "next/link";
+import { track } from "@/lib/analytics";
+
+interface OrgQuickStats {
+  orgId: string;
+  spend: number;
+  roi: number;
+  growthTrend: "up" | "down" | "flat";
+  growthPercent: number;
+}
+
+interface ProSidebarProps {
+  /** Whether the sidebar is collapsed */
+  collapsed?: boolean;
+  /** Callback when collapse state changes */
+  onCollapseChange?: (collapsed: boolean) => void;
+  /** Current active page for highlighting */
+  activePage?: string;
+}
+
+export function ProSidebar({
+  collapsed = false,
+  onCollapseChange,
+  activePage,
+}: ProSidebarProps) {
+  const { user } = useUser();
+  const { organization: currentOrg, isLoaded: orgLoaded } = useOrganization();
+  const { userMemberships, setActive, isLoaded: membershipsLoaded } = useOrganizationList({
+    userMemberships: { infinite: true },
+  });
+
+  const [orgStats, setOrgStats] = useState<Map<string, OrgQuickStats>>(new Map());
+  const [loadingStats, setLoadingStats] = useState(false);
+  const [showCreateOrgModal, setShowCreateOrgModal] = useState(false);
+
+  // Fetch quick stats for all orgs
+  const fetchOrgStats = useCallback(async () => {
+    if (!userMemberships?.data?.length) return;
+
+    setLoadingStats(true);
+    const statsMap = new Map<string, OrgQuickStats>();
+
+    // For now, generate placeholder stats - in production this would fetch from API
+    for (const membership of userMemberships.data) {
+      const orgId = membership.organization.id;
+      // TODO: Replace with actual API call to /api/org/[orgId]/quick-stats
+      statsMap.set(orgId, {
+        orgId,
+        spend: Math.round(Math.random() * 50000 + 5000),
+        roi: Number((Math.random() * 4 + 1).toFixed(2)),
+        growthTrend: Math.random() > 0.5 ? "up" : Math.random() > 0.5 ? "down" : "flat",
+        growthPercent: Number((Math.random() * 30 - 10).toFixed(1)),
+      });
+    }
+
+    setOrgStats(statsMap);
+    setLoadingStats(false);
+  }, [userMemberships?.data]);
+
+  useEffect(() => {
+    if (membershipsLoaded && userMemberships?.data?.length) {
+      fetchOrgStats();
+    }
+  }, [membershipsLoaded, userMemberships?.data?.length, fetchOrgStats]);
+
+  const handleOrgSwitch = async (orgId: string) => {
+    if (!setActive) return;
+
+    track("pro_sidebar_org_switched", { toOrgId: orgId });
+    await setActive({ organization: orgId });
+  };
+
+  const formatCurrency = (value: number) => {
+    if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
+    if (value >= 1000) return `$${(value / 1000).toFixed(0)}K`;
+    return `$${value.toFixed(0)}`;
+  };
+
+  const getTrendIcon = (trend: "up" | "down" | "flat") => {
+    switch (trend) {
+      case "up":
+        return (
+          <svg className="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+          </svg>
+        );
+      case "down":
+        return (
+          <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+          </svg>
+        );
+      default:
+        return (
+          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14" />
+          </svg>
+        );
+    }
+  };
+
+  if (!orgLoaded || !membershipsLoaded) {
+    return (
+      <aside className={`bg-gray-900 text-white h-screen transition-all duration-300 ${collapsed ? "w-16" : "w-64"}`}>
+        <div className="p-4 animate-pulse">
+          <div className="h-8 bg-gray-700 rounded mb-4"></div>
+          <div className="h-20 bg-gray-700 rounded mb-2"></div>
+          <div className="h-20 bg-gray-700 rounded mb-2"></div>
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside
+      className={`bg-gray-900 text-white h-screen flex flex-col transition-all duration-300 ${
+        collapsed ? "w-16" : "w-64"
+      }`}
+    >
+      {/* Header */}
+      <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+        {!collapsed && (
+          <div>
+            <h1 className="text-lg font-bold text-white">FunnelLIFT</h1>
+            <span className="text-xs text-indigo-400 font-medium">PRO</span>
+          </div>
+        )}
+        <button
+          onClick={() => onCollapseChange?.(!collapsed)}
+          className="p-2 rounded-lg hover:bg-gray-700 transition-colors"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          <svg
+            className={`w-5 h-5 text-gray-400 transition-transform ${collapsed ? "rotate-180" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Organizations Section */}
+      <div className="flex-1 overflow-y-auto">
+        {!collapsed && (
+          <div className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                Organizations
+              </h2>
+              <button
+                onClick={() => setShowCreateOrgModal(true)}
+                className="text-indigo-400 hover:text-indigo-300 transition-colors"
+                aria-label="Add organization"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {userMemberships?.data?.map((membership) => {
+                const org = membership.organization;
+                const stats = orgStats.get(org.id);
+                const isActive = currentOrg?.id === org.id;
+
+                return (
+                  <button
+                    key={org.id}
+                    onClick={() => handleOrgSwitch(org.id)}
+                    className={`w-full text-left p-3 rounded-lg transition-all ${
+                      isActive
+                        ? "bg-indigo-600 ring-2 ring-indigo-400"
+                        : "bg-gray-800 hover:bg-gray-700"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">
+                          {org.name}
+                        </p>
+                        {stats && (
+                          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                              <p className="text-gray-400">Spend</p>
+                              <p className="font-medium">{formatCurrency(stats.spend)}</p>
+                            </div>
+                            <div>
+                              <p className="text-gray-400">ROI</p>
+                              <p className="font-medium">{stats.roi}x</p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      {stats && (
+                        <div className="flex items-center ml-2">
+                          {getTrendIcon(stats.growthTrend)}
+                          <span
+                            className={`text-xs ml-1 ${
+                              stats.growthTrend === "up"
+                                ? "text-green-400"
+                                : stats.growthTrend === "down"
+                                ? "text-red-400"
+                                : "text-gray-400"
+                            }`}
+                          >
+                            {stats.growthPercent > 0 ? "+" : ""}
+                            {stats.growthPercent}%
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Collapsed state - just show org avatars */}
+        {collapsed && (
+          <div className="p-2 space-y-2">
+            {userMemberships?.data?.map((membership) => {
+              const org = membership.organization;
+              const isActive = currentOrg?.id === org.id;
+
+              return (
+                <button
+                  key={org.id}
+                  onClick={() => handleOrgSwitch(org.id)}
+                  className={`w-full p-2 rounded-lg transition-all flex items-center justify-center ${
+                    isActive
+                      ? "bg-indigo-600 ring-2 ring-indigo-400"
+                      : "bg-gray-800 hover:bg-gray-700"
+                  }`}
+                  title={org.name}
+                >
+                  <span className="text-lg font-bold">
+                    {org.name.charAt(0).toUpperCase()}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Navigation Links */}
+        {!collapsed && (
+          <nav className="p-4 border-t border-gray-700">
+            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+              Pro Tools
+            </h2>
+            <div className="space-y-1">
+              <Link
+                href="/"
+                className={`flex items-center px-3 py-2 text-sm rounded-lg transition-colors ${
+                  activePage === "dashboard"
+                    ? "bg-gray-700 text-white"
+                    : "text-gray-300 hover:bg-gray-700 hover:text-white"
+                }`}
+              >
+                <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                Dashboard
+              </Link>
+              <Link
+                href="/pro/sandbox"
+                className={`flex items-center px-3 py-2 text-sm rounded-lg transition-colors ${
+                  activePage === "sandbox"
+                    ? "bg-gray-700 text-white"
+                    : "text-gray-300 hover:bg-gray-700 hover:text-white"
+                }`}
+              >
+                <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+                Modeling Sandbox
+              </Link>
+              <Link
+                href="/pro/reports"
+                className={`flex items-center px-3 py-2 text-sm rounded-lg transition-colors ${
+                  activePage === "reports"
+                    ? "bg-gray-700 text-white"
+                    : "text-gray-300 hover:bg-gray-700 hover:text-white"
+                }`}
+              >
+                <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Report Builder
+              </Link>
+              <Link
+                href="/connectors"
+                className={`flex items-center px-3 py-2 text-sm rounded-lg transition-colors ${
+                  activePage === "connectors"
+                    ? "bg-gray-700 text-white"
+                    : "text-gray-300 hover:bg-gray-700 hover:text-white"
+                }`}
+              >
+                <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+                Data Sources
+              </Link>
+              <Link
+                href="/mappings"
+                className={`flex items-center px-3 py-2 text-sm rounded-lg transition-colors ${
+                  activePage === "mappings"
+                    ? "bg-gray-700 text-white"
+                    : "text-gray-300 hover:bg-gray-700 hover:text-white"
+                }`}
+              >
+                <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+                </svg>
+                Column Mappings
+              </Link>
+            </div>
+          </nav>
+        )}
+      </div>
+
+      {/* User Info Footer */}
+      {!collapsed && user && (
+        <div className="p-4 border-t border-gray-700">
+          <div className="flex items-center">
+            {user.imageUrl && (
+              <img
+                src={user.imageUrl}
+                alt={user.fullName || "User"}
+                className="w-8 h-8 rounded-full mr-3"
+              />
+            )}
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate">{user.fullName}</p>
+              <p className="text-xs text-gray-400 truncate">
+                {user.primaryEmailAddress?.emailAddress}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+export default ProSidebar;
