@@ -1,4 +1,5 @@
 export type AnalyticsEvent =
+  // Existing events
   | "csv_upload_started"
   | "csv_upload_failed"
   | "csv_upload_succeeded"
@@ -6,7 +7,46 @@ export type AnalyticsEvent =
   | "forecast_runs_issued"
   | "report_snapshot_succeeded"
   | "report_snapshot_failed"
-  | "job_duration_observed";
+  | "job_duration_observed"
+  // Landing page events
+  | "landing_page_viewed"
+  | "landing_cta_clicked"
+  | "sample_report_viewed"
+  // Onboarding events
+  | "onboarding_started"
+  | "onboarding_step_viewed"
+  | "onboarding_step_completed"
+  | "onboarding_completed"
+  | "onboarding_abandoned"
+  // OAuth connection events
+  | "oauth_connection_started"
+  | "oauth_connection_succeeded"
+  | "oauth_connection_failed"
+  | "data_source_connected"
+  | "data_source_disconnected"
+  | "data_source_sync_started"
+  | "data_source_sync_completed"
+  | "data_source_sync_failed"
+  // Dashboard events
+  | "dashboard_viewed"
+  | "simplified_dashboard_viewed"
+  | "forecast_block_viewed"
+  | "forecast_confidence_displayed"
+  | "recommendation_viewed"
+  | "recommendation_clicked"
+  | "recommendation_explainability_viewed"
+  | "context_chip_clicked"
+  | "geo_map_viewed"
+  | "geo_region_clicked"
+  | "alert_onboarding_completed"
+  // User engagement events
+  | "feature_discovered"
+  | "help_tooltip_viewed"
+  | "error_displayed"
+  // Survey events
+  | "survey_displayed"
+  | "survey_completed"
+  | "survey_dismissed";
 
 type AnalyticsPayload = Record<string, unknown>;
 

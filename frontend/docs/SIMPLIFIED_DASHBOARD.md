@@ -1,0 +1,267 @@
+# Simplified Dashboard Documentation
+
+This document describes the simplified dashboard features implemented per the FunnelLIFT Simplified Onboarding and Dashboard Spec.
+
+## Overview
+
+The simplified dashboard provides a streamlined view of advertising performance with:
+- Easy-to-understand metrics and forecasts
+- AI-powered recommendations with explainability
+- Context signals for market awareness
+- Geographic performance visualization
+- In-app feedback collection
+
+## Components
+
+### 1. Context Chips (`components/simplified/ContextChips.tsx`)
+
+Displays external market signals as visual chips to provide context for performance data.
+
+**Signal Types:**
+- `seasonality`: Calendar-based factors (holidays, weekends, seasonal patterns)
+- `economic`: FRED economic indicators (CPI, consumer sentiment, unemployment)
+- `trend`: Google Trends data showing search interest changes
+- `event`: One-time events (conferences, industry events)
+
+**Impact Levels:**
+- `positive`: Green background - favorable conditions
+- `negative`: Red background - challenging conditions
+- `neutral`: Gray background - stable conditions
+
+**Usage:**
+```tsx
+import { ContextChips, ContextSignal } from '@/components/simplified/ContextChips';
+
+const signals: ContextSignal[] = [
+  { type: 'seasonality', label: 'Holiday season', impact: 'positive' },
+  { type: 'economic', label: 'Inflation at 3.2%', impact: 'negative' },
+];
+
+<ContextChips signals={signals} maxVisible={4} />
+```
+
+**Helper Function:**
+```tsx
+import { mapExternalSignalsToChips } from '@/components/simplified/ContextChips';
+
+// Convert API response to chip format
+const chips = mapExternalSignalsToChips(apiSignals);
+```
+
+### 2. Geographic Performance Map (`components/simplified/GeoPerformanceMap.tsx`)
+
+SVG-based US state map showing regional performance data.
+
+**Features:**
+- Color-coded states based on performance metrics
+- Hover tooltips with region details
+- Clickable regions for detailed view
+- Data table showing top regions
+- Legend explaining color coding
+
+**Supported Metrics:**
+- `leads`: Total lead count
+- `spend`: Total ad spend
+- `costPerLead`: Cost efficiency (lower is better)
+- `roas`: Return on ad spend (higher is better)
+
+**Usage:**
+```tsx
+import { GeoPerformanceMap } from '@/components/simplified/GeoPerformanceMap';
+
+<GeoPerformanceMap
+  data={regionData}
+  metric="leads"
+  title="Geographic Performance"
+  onRegionClick={(region) => console.log(region)}
+/>
+```
+
+### 3. In-App Survey (`components/simplified/InAppSurvey.tsx`)
+
+Configurable survey component for collecting user feedback.
+
+**Survey Types:**
+- `nps`: Net Promoter Score (0-10 scale)
+- `rating`: 5-star rating
+- `yesno`: Yes/No questions
+- `feedback`: Free-text feedback
+
+**Features:**
+- Configurable trigger conditions (minimum days active)
+- Maximum display limits
+- LocalStorage-based eligibility tracking
+- Automatic analytics tracking
+- Thank you message after submission
+
+**Usage:**
+```tsx
+import { InAppSurvey } from '@/components/simplified/InAppSurvey';
+
+<InAppSurvey
+  surveyId="dashboard-nps-v1"
+  title="Quick feedback"
+  question="How likely are you to recommend FunnelLIFT AI to a colleague?"
+  type="nps"
+  minDaysActive={3}
+  maxDisplays={1}
+  onComplete={(response) => console.log(response)}
+/>
+```
+
+### 4. Recommendations (`components/simplified/Recommendations.tsx`)
+
+AI-generated action recommendations with explainability.
+
+**Features:**
+- Priority-based ordering
+- Category icons (budget, targeting, creative, bidding, timing)
+- Impact severity coloring (high/medium/low)
+- "Why?" explainability panels
+- Confidence scores with supporting metrics
+- Action buttons/links
+
+**Analytics Events:**
+- `recommendation_viewed`: Fired on component mount
+- `recommendation_clicked`: Fired when action is clicked
+- `recommendation_explainability_viewed`: Fired when "Why?" is opened
+
+## API Endpoints
+
+### GET `/api/dashboard/geo-performance`
+
+Returns geographic performance data by region.
+
+**Query Parameters:**
+- `days` (optional): Number of days to include (default: 30)
+- `metric` (optional): Primary metric to optimize for (default: 'leads')
+
+**Response:**
+```json
+{
+  "ok": true,
+  "data": [
+    {
+      "code": "CA",
+      "name": "California",
+      "leads": 245,
+      "spend": 4500,
+      "costPerLead": 18.37,
+      "conversions": 245,
+      "revenue": 12500,
+      "roas": 2.78
+    }
+  ],
+  "isSampleData": false
+}
+```
+
+**Note:** Returns sample data if no geographic column exists in the database.
+
+### GET `/api/dashboard/simplified-data`
+
+Returns complete simplified dashboard data including context signals.
+
+**Response includes:**
+- `performanceSummary`: Traffic, cost efficiency, ROI forecast
+- `forecastBlock`: 7-day and 30-day projections with confidence
+- `recommendations`: AI-generated action items
+- `contextSignals`: External market signals for chips display
+
+## Analytics Events
+
+The dashboard tracks the following events for product analytics:
+
+### Landing Page
+- `landing_page_viewed`: User views the landing page
+- `landing_cta_clicked`: User clicks the main CTA button
+- `sample_report_viewed`: User views the sample report
+
+### Dashboard
+- `dashboard_viewed`: User views any dashboard
+- `simplified_dashboard_viewed`: User views the simplified dashboard
+- `forecast_block_viewed`: Forecast component is rendered
+- `forecast_confidence_displayed`: Confidence score is shown
+
+### Recommendations
+- `recommendation_viewed`: Recommendations are displayed
+- `recommendation_clicked`: User clicks a recommendation action
+- `recommendation_explainability_viewed`: User opens "Why?" panel
+
+### Context & Geography
+- `context_chip_clicked`: User clicks a context signal chip
+- `geo_map_viewed`: Geographic map is displayed
+- `geo_region_clicked`: User clicks a region on the map
+
+### Survey
+- `survey_displayed`: Survey is shown to user
+- `survey_completed`: User submits survey response
+- `survey_dismissed`: User dismisses survey
+
+## Landing Page
+
+The landing page (`pages/index.tsx`) implements an OAuth-first flow:
+
+**Headline:** "Forecast your Ad ROI in 60 seconds"
+
+**Value Propositions:**
+1. "See what's coming" - 7-day and 30-day forecasts
+2. "Know what to do" - AI recommendations ranked by impact
+3. "Skip the guesswork" - One dashboard for all platforms
+
+**Trust Cues:**
+- 3-step process: Connect, Gather Data, See Forecast
+- Emphasis on OAuth security
+- Confidence scores for reliability
+
+## Testing
+
+Unit tests are located in `__tests__/unit/components/simplified/`:
+- `context-chips.test.tsx`: ContextChips component tests
+- `geo-performance-map.test.tsx`: GeoPerformanceMap component tests
+- `in-app-survey.test.tsx`: InAppSurvey component tests
+- `recommendations-analytics.test.tsx`: Recommendations analytics tests
+
+API tests:
+- `__tests__/unit/api/dashboard-geo-performance.test.ts`
+
+Analytics tests:
+- `__tests__/unit/components/analytics-expanded.test.ts`
+
+Run tests:
+```bash
+npm run test:unit
+```
+
+## Configuration
+
+### Widget Defaults
+
+Default widgets shown on the simplified dashboard:
+1. `ad_performance_overview`: Performance at a glance
+2. `simplified_forecast`: Forecast projections
+3. `simplified_recommendations`: AI recommendations
+
+### Survey Trigger Settings
+
+The NPS survey is configured to:
+- Show after 3 days of use
+- Display maximum 1 time per user
+- Appear 5 seconds after page load
+- Persist completion status in localStorage
+
+## Data Flow
+
+1. **External Signals**: Loaded from `external_signals` table via `loadExternalSignals()`
+2. **Signal Mapping**: Converted to `ContextSignal[]` via `mapExternalSignalsToChips()`
+3. **Context Display**: Rendered in `ForecastBlock` component
+4. **Geographic Data**: Loaded from `normalized_metrics_unified` table with geo column
+5. **Survey Eligibility**: Checked against localStorage on component mount
+
+## Future Enhancements
+
+- [ ] Interactive state map with D3.js or react-simple-maps
+- [ ] Additional survey types (matrix, slider)
+- [ ] A/B testing for recommendation ordering
+- [ ] Real-time data updates via WebSocket
+- [ ] Mobile-optimized layouts

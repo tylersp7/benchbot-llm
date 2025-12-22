@@ -11,6 +11,8 @@ import { GlossaryTooltip } from './simplified/GlossaryTooltip';
 import { ProgressiveDisclosure } from './ProgressiveDisclosure';
 import { AskAnalyst } from '@/components/ai/AskAnalyst';
 import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from './simplified/WidgetGallery';
+import { InAppSurvey } from './simplified/InAppSurvey';
+import { track } from '../lib/analytics';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '../pages/api/dashboard/auto-generate';
@@ -273,6 +275,17 @@ export const SimplifiedDashboard = () => {
   useEffect(() => {
     fetchDashboardData();
   }, [fetchDashboardData]);
+
+  // Track simplified dashboard view for analytics
+  useEffect(() => {
+    if (simplifiedData) {
+      track("simplified_dashboard_viewed", {
+        hasForecasts: Boolean(simplifiedData.forecastBlock?.isReady),
+        recommendationsCount: simplifiedData.recommendations?.length ?? 0,
+        widgetCount: addedWidgets.length,
+      });
+    }
+  }, [simplifiedData, addedWidgets.length]);
 
   const glossary = {
     traffic: {
@@ -663,6 +676,20 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
               </div>
             </div>
           )}
+
+          {/* In-App NPS Survey - triggers after 3 days of use */}
+          <InAppSurvey
+            surveyId="dashboard-nps-v1"
+            title="Quick feedback"
+            question="How likely are you to recommend FunnelLIFT AI to a colleague?"
+            type="nps"
+            minDaysActive={3}
+            maxDisplays={1}
+            onComplete={(response) => {
+              // Survey responses are automatically tracked via analytics
+              console.log('Survey response:', response);
+            }}
+          />
 
         </div>
 

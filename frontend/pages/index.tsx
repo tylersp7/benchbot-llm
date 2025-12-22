@@ -711,6 +711,20 @@ export default function UnifiedHomepage() {
     }
   }, [isSignedIn, isLoaded, currentSection]);
 
+  // Track landing page view for analytics
+  useEffect(() => {
+    if (!isSignedIn && isLoaded && currentSection === 'landing') {
+      track("landing_page_viewed", {});
+    }
+  }, [isSignedIn, isLoaded, currentSection]);
+
+  // Track dashboard view for analytics
+  useEffect(() => {
+    if (isSignedIn && isLoaded && currentSection === 'upload') {
+      track("dashboard_viewed", {});
+    }
+  }, [isSignedIn, isLoaded, currentSection]);
+
   const fetchReportHistory = useCallback(async () => {
     if (!isSignedIn || !isLoaded) {
       if (!isSignedIn) {
@@ -1190,6 +1204,7 @@ export default function UnifiedHomepage() {
                 <button
                   onClick={() => {
                     setShowDemo(true);
+                    track("sample_report_viewed", {});
                     // Scroll to sample report section
                     setTimeout(() => {
                       document.getElementById("sample-report")?.scrollIntoView({
@@ -1237,54 +1252,84 @@ export default function UnifiedHomepage() {
         )}
 
         {/* Landing Section - Show when not signed in */}
+        {/* Per spec: OAuth-first flow with clear value proposition */}
         {!isSignedIn && isLoaded && currentSection === 'landing' && (
           <section className="mx-auto max-w-4xl px-6 py-16 text-center">
+          {/* Headline per spec: "Forecast your Ad ROI in 60 seconds" */}
           <h1 className="mb-6 text-5xl font-bold text-gray-900">
-            AI-Powered Ads Forecasting
+            Forecast your Ad ROI
             <br />
-            <span className="bg-gradient-to-r from-[var(--color-brand-primary)] to-[color-mix(in srgb, var(--color-brand-primary), black 20%)] bg-clip-text text-transparent">
-              for Smarter Campaigns
+            <span className="bg-gradient-to-r from-[var(--color-brand-primary)] to-[color-mix(in_srgb,_var(--color-brand-primary),_black_20%)] bg-clip-text text-transparent">
+              in 60 seconds
             </span>
           </h1>
           <p className="mb-8 text-xl text-gray-600">
-            Connect your ad platforms, get predictive insights and forecasts.
+            Connect your ad accounts. Get AI-powered forecasts instantly.
             <br />
-            Know what's coming before it happens with AI-driven analytics.
+            No spreadsheets. No waiting. Just answers.
           </p>
 
-          {/* Value Props */}
-          <div className="mb-12 grid grid-cols-3 gap-6">
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">📈</div>
-              <h3 className="mb-1 font-semibold">Predictive Forecasts</h3>
-              <p className="text-sm text-gray-600">See trends before they happen</p>
-            </div>
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">🔗</div>
-              <h3 className="mb-1 font-semibold">Connect Your Ads</h3>
+          {/* 3 Bullet outcomes per spec */}
+          <div className="mb-10 grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div className="rounded-xl bg-white p-6 shadow-sm border border-gray-100">
+              <div className="mb-3 text-3xl">📊</div>
+              <h3 className="mb-2 font-semibold text-gray-900">See what&apos;s coming</h3>
               <p className="text-sm text-gray-600">
-                Google, Meta, LinkedIn & more
+                7-day and 30-day forecasts based on your actual data
               </p>
             </div>
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-              <div className="mb-2 text-3xl">🤖</div>
-              <h3 className="mb-1 font-semibold">AI-Driven Insights</h3>
-              <p className="text-sm text-gray-600">Actionable recommendations</p>
+            <div className="rounded-xl bg-white p-6 shadow-sm border border-gray-100">
+              <div className="mb-3 text-3xl">💡</div>
+              <h3 className="mb-2 font-semibold text-gray-900">Know what to do</h3>
+              <p className="text-sm text-gray-600">
+                AI recommendations ranked by impact on your ROI
+              </p>
+            </div>
+            <div className="rounded-xl bg-white p-6 shadow-sm border border-gray-100">
+              <div className="mb-3 text-3xl">⚡</div>
+              <h3 className="mb-2 font-semibold text-gray-900">Skip the guesswork</h3>
+              <p className="text-sm text-gray-600">
+                One dashboard. All your ad platforms. Real insights.
+              </p>
             </div>
           </div>
 
-          {/* Sign In Button */}
-          <div className="mx-auto max-w-md">
-            <div className="mb-6 rounded-2xl bg-white p-6 shadow-xl">
-              <h2 className="mb-4 text-xl font-bold">Get Started</h2>
-              <p className="mb-4 text-sm text-gray-600">
-                Sign in to connect your ad platforms and start forecasting
-              </p>
-              <SignInButton mode="modal"><button
-                                    className="w-full rounded-lg py-3 font-semibold text-white transition-all hover:scale-[1.02] bg-primary-brand hover:bg-primary-brand-dark"
-                                  >
-                                    Sign In to Continue
-                                  </button></SignInButton>
+          {/* Primary CTA per spec: "Get started" */}
+          <div className="mx-auto max-w-md mb-8">
+            <SignInButton mode="modal">
+              <button
+                onClick={() => track("landing_cta_clicked", { cta: "get_started" })}
+                className="w-full rounded-lg py-4 px-8 text-lg font-semibold text-white transition-all hover:scale-[1.02] bg-primary-brand hover:bg-primary-brand-dark shadow-lg"
+              >
+                Get started — it&apos;s free
+              </button>
+            </SignInButton>
+            <p className="mt-3 text-sm text-gray-500">
+              Connect Google Ads, Meta, TikTok, or LinkedIn in under a minute
+            </p>
+          </div>
+
+          {/* Trust cues per spec: data readiness and confidence scoring */}
+          <div className="mx-auto max-w-2xl rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 p-6 border border-blue-100">
+            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">
+              How it works
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+              <div className="flex flex-col items-center">
+                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mb-2">1</div>
+                <p className="text-gray-700 font-medium">Connect your ads</p>
+                <p className="text-gray-500 text-xs">OAuth sign-in, no passwords shared</p>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mb-2">2</div>
+                <p className="text-gray-700 font-medium">We gather data</p>
+                <p className="text-gray-500 text-xs">7+ days needed for reliable forecasts</p>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mb-2">3</div>
+                <p className="text-gray-700 font-medium">See your forecast</p>
+                <p className="text-gray-500 text-xs">With confidence scores you can trust</p>
+              </div>
             </div>
           </div>
           </section>

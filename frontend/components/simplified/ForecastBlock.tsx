@@ -1,10 +1,13 @@
 import React from 'react';
-import type { SimplifiedForecastBlock } from '../../types/simplified-dashboard';
+import type { SimplifiedForecastBlock, ContextSignal } from '../../types/simplified-dashboard';
+import { ContextChips } from './ContextChips';
 
 interface ForecastBlockProps {
   data: SimplifiedForecastBlock;
   /** Display color-coded forecast (green=growth, yellow=stable, red=risk) */
   colorCoded?: boolean;
+  /** External context signals to display as chips */
+  contextSignals?: ContextSignal[];
 }
 
 /**
@@ -75,7 +78,7 @@ const ReadinessWarning = ({
   );
 };
 
-export const ForecastBlock = ({ data, colorCoded = true }: ForecastBlockProps) => {
+export const ForecastBlock = ({ data, colorCoded = true, contextSignals }: ForecastBlockProps) => {
   /**
    * Get color coding based on trend
    * Green: expected growth (up)
@@ -163,6 +166,16 @@ export const ForecastBlock = ({ data, colorCoded = true }: ForecastBlockProps) =
         dataPoints={data.dataPointsAvailable}
         minRequired={data.minDataPointsRequired}
       />
+
+      {/* Context signals chips */}
+      {contextSignals && contextSignals.length > 0 && (
+        <div className="mb-4">
+          <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
+            Market Context
+          </h3>
+          <ContextChips signals={contextSignals} maxVisible={4} />
+        </div>
+      )}
 
       <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 ${!data.isReady ? 'opacity-50' : ''}`}>
         {/* 7-Day Forecast */}

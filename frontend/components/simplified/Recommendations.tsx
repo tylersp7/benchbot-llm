@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { SimplifiedRecommendation } from '../../types/simplified-dashboard';
+import { track } from '../../lib/analytics';
 
 interface RecommendationsProps {
   data: SimplifiedRecommendation[];
@@ -135,6 +136,39 @@ const ExplainabilityPanel = ({
 export const Recommendations = ({ data, layout = 'cards', industry }: RecommendationsProps) => {
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
+  // Track recommendations viewed on mount
+  useEffect(() => {
+    if (data && data.length > 0) {
+      track("recommendation_viewed", {
+        count: data.length,
+        layout,
+        industry: industry ?? 'all',
+      });
+    }
+  }, [data, layout, industry]);
+
+  // Handler for toggling explainability panel with tracking
+  const handleExplainabilityToggle = (rec: SimplifiedRecommendation, isCurrentlyExpanded: boolean) => {
+    if (!isCurrentlyExpanded) {
+      track("recommendation_explainability_viewed", {
+        recommendationId: rec.id,
+        title: rec.title,
+        category: rec.category ?? 'general',
+      });
+    }
+    setExpandedId(isCurrentlyExpanded ? null : rec.id);
+  };
+
+  // Handler for recommendation action clicks
+  const handleActionClick = (rec: SimplifiedRecommendation) => {
+    track("recommendation_clicked", {
+      recommendationId: rec.id,
+      title: rec.title,
+      category: rec.category ?? 'general',
+      actionLabel: rec.action?.label,
+    });
+  };
+
   // Filter and sort recommendations
   const processedData = React.useMemo(() => {
     let filtered = [...data];
@@ -212,7 +246,7 @@ export const Recommendations = ({ data, layout = 'cards', industry }: Recommenda
                       </span>
                       {rec.explainability && (
                         <button
-                          onClick={() => setExpandedId(isExpanded ? null : rec.id)}
+                          onClick={() => handleExplainabilityToggle(rec, isExpanded)}
                           className="text-xs text-blue-600 hover:text-blue-800 underline"
                         >
                           {isExpanded ? 'Hide details' : 'Why?'}
@@ -280,7 +314,7 @@ export const Recommendations = ({ data, layout = 'cards', industry }: Recommenda
                   </span>
                   {rec.explainability && (
                     <button
-                      onClick={() => setExpandedId(isExpanded ? null : rec.id)}
+                      onClick={() => handleExplainabilityToggle(rec, isExpanded)}
                       className="text-xs text-blue-600 hover:text-blue-800 underline"
                     >
                       {isExpanded ? 'Hide' : 'Why?'}
@@ -290,6 +324,7 @@ export const Recommendations = ({ data, layout = 'cards', industry }: Recommenda
                 {rec.action && (
                   <a
                     href={rec.action.url || '#'}
+                    onClick={() => handleActionClick(rec)}
                     className="text-xs text-blue-600 hover:text-blue-800 font-medium"
                   >
                     {rec.action.label} &#8594;

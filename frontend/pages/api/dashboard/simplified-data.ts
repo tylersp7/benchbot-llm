@@ -4,8 +4,8 @@ import { withPgClient } from '@/lib/server/db';
 import { createLogger, Logger } from '@/lib/logger';
 import { runReportGeneration, RawCSVRow } from '@/lib/server/reporting';
 import { SimplifyReportContent, MetricsData, RecommendationContext } from '@/lib/server/simplify-content';
-import { refreshExternalSignals, getSignalsForForecasting } from '@/lib/server/external-signals-service';
-import type { SimplifiedDashboardData, SimplifiedForecastBlock, SimplifiedRecommendation } from '@/types/simplified-dashboard';
+import { refreshExternalSignals, getSignalsForForecasting, loadExternalSignals } from '@/lib/server/external-signals-service';
+import type { SimplifiedDashboardData, SimplifiedForecastBlock, SimplifiedRecommendation, ContextSignal } from '@/types/simplified-dashboard';
 
 const MIN_DAYS_FOR_FORECASTING = 7;
 
@@ -384,10 +384,97 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       forecastWithReadiness.explanation += ` Note: ${externalSignalsContext.events.join(', ')} may impact these forecasts.`;
     }
 
+    // Load external signals for context chips display
+    let contextSignals: ContextSignal[] = [];
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const storedSignals = await loadExternalSignals(orgId, {
+        startDate: today,
+        endDate: today,
+        limit: 10,
+      });
+
+      contextSignals = storedSignals.map((signal): ContextSignal => {
+        // Determine impact based on signal value
+        let impact: 'positive' | 'negative' | 'neutral' = 'neutral';
+        if (signal.signalValue > 1.1) impact = 'positive';
+        else if (signal.signalValue < 0.9) impact = 'negative';
+
+        // Generate user-friendly label
+        let label = '';
+        let type: ContextSignal['type'] = 'trend';
+        let details = '';
+
+        switch (signal.signalType) {
+          case 'seasonality':
+            type = 'seasonality';
+            const event = signal.metadata?.event as string | undefined;
+            if (event) {
+              label = event;
+              details = `Expected ${Math.round((signal.signalValue - 1) * 100)}% impact`;
+            } else if (signal.category === 'weekend') {
+              label = 'Weekend pattern';
+            } else if (signal.category === 'month_end') {
+              label = 'Month-end push';
+              impact = 'positive';
+            } else if (signal.category === 'holiday') {
+              label = 'Holiday period';
+            } else if (signal.category === 'retail_peak') {
+              label = 'Retail peak';
+              impact = 'positive';
+            } else if (signal.category === 'summer_slowdown') {
+              label = 'Summer slowdown';
+              impact = 'negative';
+            } else {
+              label = signal.category || 'Seasonal factor';
+            }
+            break;
+
+          case 'fred':
+            type = 'economic';
+            if (signal.category === 'cpi') {
+              label = `Inflation ${signal.signalValue.toFixed(1)}%`;
+            } else if (signal.category === 'consumer_sentiment') {
+              const sentiment = signal.signalValue >= 70 ? 'strong' :
+                               signal.signalValue >= 50 ? 'moderate' : 'weak';
+              label = `Consumer sentiment: ${sentiment}`;
+              impact = signal.signalValue >= 60 ? 'positive' : signal.signalValue < 50 ? 'negative' : 'neutral';
+            } else if (signal.category === 'unemployment') {
+              label = `Unemployment ${signal.signalValue.toFixed(1)}%`;
+              impact = signal.signalValue < 4 ? 'positive' : signal.signalValue > 5 ? 'negative' : 'neutral';
+            } else {
+              label = `Economic: ${signal.category}`;
+            }
+            break;
+
+          case 'google_trends':
+            type = 'trend';
+            if (signal.signalValue > 1.1) {
+              label = 'Search interest rising';
+              impact = 'positive';
+            } else if (signal.signalValue < 0.9) {
+              label = 'Search interest declining';
+              impact = 'negative';
+            } else {
+              label = 'Search interest stable';
+            }
+            break;
+
+          default:
+            label = signal.category || signal.signalType;
+        }
+
+        return { type, label, impact, details };
+      });
+    } catch (err) {
+      logger.warn('Failed to load context signals:', { error: err });
+    }
+
     const merged: SimplifiedDashboardData = {
       performanceSummary: reportOutput.simplified_report?.performanceSummary ?? fallback.performanceSummary,
       forecastBlock: forecastWithReadiness,
       recommendations: finalRecommendations,
+      contextSignals: contextSignals.length > 0 ? contextSignals : undefined,
     };
 
     res.status(200).json({ ok: true, data: merged });

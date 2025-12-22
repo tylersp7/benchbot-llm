@@ -75,8 +75,18 @@ export interface SimplifiedRecommendation {
   };
 }
 
+/** External context signal for display as chips */
+export interface ContextSignal {
+  type: 'seasonality' | 'economic' | 'trend' | 'event';
+  label: string;
+  impact: 'positive' | 'negative' | 'neutral';
+  details?: string;
+}
+
 export interface SimplifiedDashboardData {
   performanceSummary: SimplifiedPerformanceSummary;
   forecastBlock: SimplifiedForecastBlock;
   recommendations: SimplifiedRecommendation[];
+  /** External context signals for context chips display */
+  contextSignals?: ContextSignal[];
 }

@@ -329,6 +329,7 @@ config/secrets.json
 *.key
 *.p12
 *.pfx
+credentials.json
 
 # ================================
 # Temporary and Cache Files
@@ -344,6 +345,7 @@ config/secrets.json
 *.temporary
 .tmp/
 temp/
+.history
 
 # Archive files
 *.zip
