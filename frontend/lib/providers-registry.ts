@@ -27,6 +27,7 @@ export const PROVIDERS: ProviderDescriptor[] = [
   { code: "snapchat_ads", name: "Snapchat Ads", category: "ads", auth: "oauth", href: "/api/connect/snapchat/authorize" },
   { code: "pinterest_ads", name: "Pinterest Ads", category: "ads", auth: "oauth", href: "/api/connect/pinterest/authorize" },
   { code: "reddit_ads", name: "Reddit Ads", category: "ads", auth: "oauth", href: "/api/connect/reddit/authorize" },
+  { code: "amazon_ads", name: "Amazon Ads", category: "ads", auth: "oauth", href: "/api/connect/amazon-ads/authorize" },
   // Analytics
   { code: "ga4", name: "Google Analytics 4", category: "analytics", auth: "oauth", href: "/api/connect/google/authorize?source=ga4" },
   { code: "gsc", name: "Google Search Console", category: "analytics", auth: "oauth", href: "/api/connect/google/authorize?source=gsc" },

@@ -1,0 +1,299 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { track } from "@/lib/analytics";
+
+interface ExecutiveMetric {
+  label: string;
+  value: string;
+  delta: number;
+  trend: "up" | "down" | "flat";
+  target?: string;
+  onTrack?: boolean;
+}
+
+interface ExecutiveInsight {
+  type: "positive" | "warning" | "action";
+  title: string;
+  description: string;
+}
+
+interface ExecutiveOverviewData {
+  period: string;
+  metrics: ExecutiveMetric[];
+  insights: ExecutiveInsight[];
+  healthScore: number;
+  forecastSummary: {
+    metric: string;
+    direction: "up" | "down" | "flat";
+    confidence: number;
+    nextWeekEstimate: string;
+  };
+}
+
+const LoadingState = () => (
+  <div className="bg-white rounded-lg shadow p-8">
+    <div className="animate-pulse space-y-4">
+      <div className="h-6 bg-gray-200 rounded w-1/3"></div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-24 bg-gray-200 rounded"></div>
+        ))}
+      </div>
+      <div className="h-32 bg-gray-200 rounded"></div>
+    </div>
+  </div>
+);
+
+const MetricCard = ({ metric }: { metric: ExecutiveMetric }) => {
+  const trendColor = {
+    up: "text-green-600",
+    down: "text-red-600",
+    flat: "text-gray-500",
+  }[metric.trend];
+
+  const trendIcon = {
+    up: "↑",
+    down: "↓",
+    flat: "→",
+  }[metric.trend];
+
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm text-gray-500 font-medium">{metric.label}</p>
+          <p className="text-2xl font-bold text-gray-900 mt-1">{metric.value}</p>
+        </div>
+        {metric.onTrack !== undefined && (
+          <div
+            className={`px-2 py-1 rounded text-xs font-medium ${
+              metric.onTrack ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+            }`}
+          >
+            {metric.onTrack ? "On Track" : "Watch"}
+          </div>
+        )}
+      </div>
+      <div className="mt-2 flex items-center justify-between">
+        <span className={`text-sm font-medium ${trendColor}`}>
+          {trendIcon} {Math.abs(metric.delta).toFixed(1)}%
+        </span>
+        {metric.target && (
+          <span className="text-xs text-gray-400">Target: {metric.target}</span>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const InsightCard = ({ insight }: { insight: ExecutiveInsight }) => {
+  const styles = {
+    positive: {
+      border: "border-green-200",
+      bg: "bg-green-50",
+      icon: "✓",
+      iconBg: "bg-green-100 text-green-600",
+    },
+    warning: {
+      border: "border-amber-200",
+      bg: "bg-amber-50",
+      icon: "!",
+      iconBg: "bg-amber-100 text-amber-600",
+    },
+    action: {
+      border: "border-blue-200",
+      bg: "bg-blue-50",
+      icon: "→",
+      iconBg: "bg-blue-100 text-blue-600",
+    },
+  }[insight.type];
+
+  return (
+    <div className={`rounded-lg border ${styles.border} ${styles.bg} p-4`}>
+      <div className="flex gap-3">
+        <div
+          className={`w-8 h-8 rounded-full ${styles.iconBg} flex items-center justify-center font-bold text-sm flex-shrink-0`}
+        >
+          {styles.icon}
+        </div>
+        <div>
+          <p className="font-semibold text-gray-900">{insight.title}</p>
+          <p className="text-sm text-gray-600 mt-1">{insight.description}</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const HealthScoreGauge = ({ score }: { score: number }) => {
+  const getScoreColor = (s: number) => {
+    if (s >= 80) return "text-green-600";
+    if (s >= 60) return "text-amber-600";
+    return "text-red-600";
+  };
+
+  const getScoreLabel = (s: number) => {
+    if (s >= 80) return "Excellent";
+    if (s >= 60) return "Good";
+    if (s >= 40) return "Fair";
+    return "Needs Attention";
+  };
+
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+      <p className="text-sm text-gray-500 font-medium mb-2">Campaign Health Score</p>
+      <div className={`text-5xl font-bold ${getScoreColor(score)}`}>{score}</div>
+      <p className={`text-sm font-medium mt-1 ${getScoreColor(score)}`}>
+        {getScoreLabel(score)}
+      </p>
+      <div className="mt-4 h-2 bg-gray-200 rounded-full overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-all ${
+            score >= 80 ? "bg-green-500" : score >= 60 ? "bg-amber-500" : "bg-red-500"
+          }`}
+          style={{ width: `${score}%` }}
+        />
+      </div>
+    </div>
+  );
+};
+
+const ForecastSummary = ({
+  forecast,
+}: {
+  forecast: ExecutiveOverviewData["forecastSummary"];
+}) => {
+  const directionIcon = {
+    up: "📈",
+    down: "📉",
+    flat: "➡️",
+  }[forecast.direction];
+
+  return (
+    <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-100 p-6">
+      <div className="flex items-center gap-2 mb-3">
+        <span className="text-2xl">{directionIcon}</span>
+        <h3 className="font-semibold text-gray-900">7-Day Forecast</h3>
+      </div>
+      <p className="text-gray-700">
+        {forecast.metric} is projected to{" "}
+        <span className="font-semibold">
+          {forecast.direction === "up"
+            ? "increase"
+            : forecast.direction === "down"
+            ? "decrease"
+            : "remain stable"}
+        </span>{" "}
+        to approximately <span className="font-bold text-indigo-700">{forecast.nextWeekEstimate}</span>.
+      </p>
+      <div className="mt-3 flex items-center gap-2">
+        <div className="text-xs text-gray-500">Confidence:</div>
+        <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-indigo-500 rounded-full"
+            style={{ width: `${forecast.confidence}%` }}
+          />
+        </div>
+        <div className="text-xs font-medium text-gray-600">{forecast.confidence}%</div>
+      </div>
+    </div>
+  );
+};
+
+export const ExecutiveOverview = () => {
+  const [data, setData] = useState<ExecutiveOverviewData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const response = await fetch("/api/dashboard/executive-overview");
+        if (!response.ok) {
+          throw new Error("Failed to load executive overview");
+        }
+        const result = await response.json();
+        setData(result.data);
+        track("dashboard_viewed", { view: "executive_overview" });
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  if (isLoading) return <LoadingState />;
+
+  if (error) {
+    return (
+      <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+        <p className="text-red-700">{error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center">
+        <p className="text-gray-600">No data available yet. Connect data sources to see your executive overview.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Executive Overview</h2>
+          <p className="text-sm text-gray-500">{data.period}</p>
+        </div>
+        <button
+          onClick={() => {
+            track("report_builder_exported", { source: "executive_overview" });
+            window.print();
+          }}
+          className="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center gap-2"
+        >
+          <span>📤</span> Export
+        </button>
+      </div>
+
+      {/* Key Metrics Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {data.metrics.map((metric, idx) => (
+          <MetricCard key={idx} metric={metric} />
+        ))}
+      </div>
+
+      {/* Middle Section: Health Score + Forecast */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <HealthScoreGauge score={data.healthScore} />
+        <div className="md:col-span-2">
+          <ForecastSummary forecast={data.forecastSummary} />
+        </div>
+      </div>
+
+      {/* Insights Section */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-3">Key Insights</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {data.insights.map((insight, idx) => (
+            <InsightCard key={idx} insight={insight} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

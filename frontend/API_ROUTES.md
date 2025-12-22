@@ -1,7 +1,7 @@
 # BenchBot API Routes Reference
 
-[![API Version](https://img.shields.io/badge/API-v2.0.0-blue.svg)](public/openapi.yaml)
-[![Endpoints](https://img.shields.io/badge/Endpoints-32-green.svg)](#table-of-contents)
+[![API Version](https://img.shields.io/badge/API-v2.1.0-blue.svg)](public/openapi.yaml)
+[![Endpoints](https://img.shields.io/badge/Endpoints-40-green.svg)](#table-of-contents)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-orange.svg)](public/openapi.yaml)
 [![Auth](https://img.shields.io/badge/Auth-Clerk-purple.svg)](#authentication-quick-reference)
 
@@ -83,8 +83,12 @@ curl "/api/forecast/accuracy?runId=run_abc123" \
 - [Jobs](#jobs) (2 endpoints)
 - [Admin](#admin) (2 endpoints)
 - [External Signals](#external-signals) (2 endpoints)
+- [Analytics](#analytics) (1 endpoint)
+- [Settings](#settings) (3 endpoints)
+- [Billing](#billing) (1 endpoint)
+- [OAuth Connectors](#oauth-connectors) (22 providers)
 - [Maintenance](#maintenance) (3 endpoints)
-- [Cron Jobs](#cron-jobs) (5 endpoints)
+- [Cron Jobs](#cron-jobs) (6 endpoints)
 - [Health & Monitoring](#health--monitoring) (2 endpoints)
 - [Sample Data](#sample-data) (5 endpoints)
 - [Utilities](#utilities) (2 endpoints)
@@ -437,6 +441,180 @@ curl -X POST /api/generate-pdf-report \
 
 ---
 
+## Analytics
+
+### GET/POST /api/analytics/anomalies
+**Purpose**: ML-powered anomaly detection for metrics
+
+**Authentication**: Clerk (VIEWER+)
+
+**GET Parameters**:
+- `metric` (string): Filter by metric name
+- `severity` (enum): `critical`, `warning`, `info`
+- `limit` (integer, default: 50): Number of anomalies to return
+
+**POST Body** (trigger detection):
+```json
+{
+  "metrics": ["spend", "conversions", "clicks"],
+  "sensitivity": "medium"
+}
+```
+
+**Detection Algorithms**:
+- Z-Score (statistical outlier detection)
+- IQR (interquartile range method)
+- Moving Average (trend deviation)
+- Isolation Forest (ML pattern isolation)
+
+**Returns**:
+```json
+{
+  "success": true,
+  "data": {
+    "anomalies": [
+      {
+        "metric": "spend",
+        "date": "2025-12-20",
+        "value": 1500,
+        "expectedValue": 1000,
+        "deviation": 50,
+        "anomalyType": "spike",
+        "severity": "warning",
+        "score": 75,
+        "algorithm": "z_score"
+      }
+    ],
+    "summary": {
+      "critical": 1,
+      "warning": 3,
+      "info": 5,
+      "total": 9
+    }
+  }
+}
+```
+
+---
+
+## Settings
+
+### GET/POST /api/org/{orgId}/settings/seasonality
+**Purpose**: Configure custom seasonal events and holidays
+
+**Authentication**: GET (VIEWER+), POST/PUT/DELETE (ADMIN+)
+
+**GET Returns**:
+```json
+{
+  "events": [
+    {
+      "id": "evt_123",
+      "name": "Black Friday",
+      "startDate": "11-23",
+      "endDate": "11-30",
+      "impactFactor": 1.5,
+      "impact": "very_high",
+      "category": "retail_peak",
+      "recurring": true,
+      "enabled": true
+    }
+  ],
+  "isDefault": false
+}
+```
+
+**POST Body** (save all events):
+```json
+{
+  "events": [...]
+}
+```
+
+---
+
+### GET/POST /api/org/{orgId}/settings/branding
+**Purpose**: Organization branding settings (logo, colors)
+
+**Authentication**: GET (VIEWER+), POST (ADMIN+)
+
+**Returns**: `{ logo_url, brand_primary_color }`
+
+---
+
+### GET/POST /api/org/{orgId}/settings/tone
+**Purpose**: AI tone and voice configuration
+
+**Authentication**: GET (VIEWER+), POST (ADMIN+)
+
+---
+
+## Billing
+
+### GET/POST /api/billing
+**Purpose**: Subscription management and billing information
+
+**Authentication**: Clerk (ADMIN+)
+
+**GET Returns**:
+```json
+{
+  "success": true,
+  "data": {
+    "subscription": {
+      "planId": "pro_monthly",
+      "status": "active",
+      "currentPeriodStart": "2025-12-01",
+      "currentPeriodEnd": "2025-12-31",
+      "hasStripe": true
+    },
+    "usage": {
+      "dataSources": 5,
+      "teamMembers": 3,
+      "reportsGenerated": 42,
+      "apiCalls": 1250
+    },
+    "currentPlan": {...},
+    "availablePlans": [...],
+    "invoices": [...]
+  }
+}
+```
+
+**POST Actions**:
+- `create_checkout`: Create Stripe checkout session for plan upgrade
+- `create_portal`: Create Stripe billing portal session
+
+---
+
+## OAuth Connectors
+
+All OAuth connectors follow the same pattern:
+
+### GET /api/connect/{provider}/authorize
+**Purpose**: Initiate OAuth flow for data source connection
+
+**Authentication**: Clerk (any authenticated user)
+
+**Supported Providers** (22):
+- **Advertising**: Google Ads, Meta Ads, LinkedIn Ads, TikTok Ads, Bing/Microsoft Ads, Snapchat Ads, Pinterest Ads, Reddit Ads, **Amazon Ads**
+- **Analytics**: Google (GA4, GSC, GBP)
+- **Ecommerce**: Shopify, BigCommerce
+- **CRM**: HubSpot, Salesforce, Zoho, Pipedrive, ActiveCampaign
+- **Email**: Mailchimp, Constant Contact
+- **Payments**: QuickBooks, Xero, Stripe, PayPal
+
+**Returns**: 307 redirect to provider OAuth page
+
+---
+
+### GET /api/connect/{provider}/callback
+**Purpose**: Handle OAuth callback and store credentials
+
+**Returns**: 307 redirect to `/?connector={provider}&status=connected|error`
+
+---
+
 ## Maintenance
 
 **Authentication**: All maintenance endpoints require `MAINTENANCE_API_KEY` header:
@@ -517,6 +695,26 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 **Purpose**: Scheduled job to process report queue
 
 **Returns**: `CronResult` object
+
+---
+
+### POST /api/cron/detect-anomalies
+**Purpose**: Daily ML anomaly detection across all organizations
+
+**Schedule**: Daily at 6 AM UTC
+
+**Returns**:
+```json
+{
+  "success": true,
+  "summary": {
+    "organizationsProcessed": 15,
+    "totalAnomalies": 23,
+    "totalCritical": 3,
+    "durationMs": 4500
+  }
+}
+```
 
 ---
 

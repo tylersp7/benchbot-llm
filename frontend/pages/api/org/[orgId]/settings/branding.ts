@@ -66,20 +66,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === "POST") {
-    try {
-      const settings = await withPgClient(async client => {
-        const result = await client.query(
-          `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
-          [orgId]
-        );
-        return result.rows[0] || {};
-      });
-      return res.status(200).json(settings);
-    } catch (error) {
-      console.error("Failed to retrieve branding settings:", error);
-      return res.status(500).json({ error: "Failed to retrieve branding settings" });
-    }
-  } else if (req.method === "POST") {
     const { logo_url, brand_primary_color } = req.body;
 
     // Basic validation

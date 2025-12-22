@@ -8,6 +8,8 @@ import { GeographicMap } from "@/components/widgets/GeographicMap";
 import type { WidgetType } from "@/components/WidgetTypeSelector";
 import type { WidgetConfig } from "@/components/WidgetConfigurator";
 import { AskAnalyst } from "@/components/ai/AskAnalyst";
+import { ExecutiveOverview } from "@/components/pro/ExecutiveOverview";
+import { ExternalSignalsDashboard } from "@/components/pro/ExternalSignalsDashboard";
 import type { DashboardConfig } from '../pages/api/dashboard/auto-generate'; // Use the shared type
 
 // Import Phase 1 components for consistency
@@ -78,7 +80,10 @@ const PRO_WIDGETS = [
   { id: "recommendations_card", title: "Recommendations", description: "Priority actions to improve performance", variant: "inline", icon: "✅" },
 ] as const;
 
+type DashboardView = "full" | "executive" | "market";
+
 export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => {
+  const [currentView, setCurrentView] = useState<DashboardView>("full");
   const [dashboardConfig, setDashboardConfig] = useState<DashboardConfig | null>(null);
   const [widgets, setWidgets] = useState<DashboardWidget[]>([]); // Existing custom widgets
   const [widgetPositions, setWidgetPositions] = useState<Record<number, WidgetPosition>>({});
@@ -450,7 +455,7 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
     <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Header with Controls */}
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">📊 Pro Dashboard</h1>
             <p className="text-sm sm:text-base text-gray-600 mt-2">
@@ -527,33 +532,81 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
           </div>
         </div>
 
-        {/* Main Content */}
-        {isEditorOpen || editingWidget ? (
-          <div className="mb-8 bg-white p-6 rounded-lg shadow">
-            {orgReady ? (
-              <WidgetEditor
-                orgId={orgId as string}
-                editingWidget={editingWidget as any}
-                onWidgetSaved={(msg) => {
-                  setIsEditorOpen(false);
-                  setEditingWidget(null);
-                  setActionToast(msg || "Widget saved successfully!");
-                  setTimeout(() => setActionToast(null), 2000);
-                  fetchDashboardConfig();
-                }}
-                onCancel={() => {
-                  setIsEditorOpen(false);
-                  setEditingWidget(null);
-                }}
-              />
-            ) : (
-              <p className="text-sm text-gray-700">
-                Select an organization to create or edit widgets.
-              </p>
-            )}
-          </div>
-        ) : (
+        {/* View Switcher Tabs */}
+        <div className="mb-6 border-b border-gray-200">
+          <nav className="flex gap-4" aria-label="Dashboard views">
+            <button
+              onClick={() => setCurrentView("full")}
+              className={`pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${
+                currentView === "full"
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              Full Dashboard
+            </button>
+            <button
+              onClick={() => setCurrentView("executive")}
+              className={`pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${
+                currentView === "executive"
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              Executive Overview
+            </button>
+            <button
+              onClick={() => setCurrentView("market")}
+              className={`pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${
+                currentView === "market"
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              Market Context
+            </button>
+          </nav>
+        </div>
+
+        {/* Executive Overview View */}
+        {currentView === "executive" && (
+          <ExecutiveOverview />
+        )}
+
+        {/* Market Context View */}
+        {currentView === "market" && (
+          <ExternalSignalsDashboard />
+        )}
+
+        {/* Full Dashboard View */}
+        {currentView === "full" && (
           <>
+            {(isEditorOpen || editingWidget) ? (
+              <div className="mb-8 bg-white p-6 rounded-lg shadow">
+                {orgReady ? (
+                  <WidgetEditor
+                    orgId={orgId as string}
+                    editingWidget={editingWidget as any}
+                    onWidgetSaved={(msg) => {
+                      setIsEditorOpen(false);
+                      setEditingWidget(null);
+                      setActionToast(msg || "Widget saved successfully!");
+                      setTimeout(() => setActionToast(null), 2000);
+                      fetchDashboardConfig();
+                    }}
+                    onCancel={() => {
+                      setIsEditorOpen(false);
+                      setEditingWidget(null);
+                    }}
+                  />
+                ) : (
+                  <p className="text-sm text-gray-700">
+                    Select an organization to create or edit widgets.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <>
             {/* Edit Mode: Show resizable widget cards */}
             {editMode && (
               <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -821,6 +874,8 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
                 <AskAnalyst />
               </div>
             </div>
+              </>
+            )}
           </>
         )}
       </div>

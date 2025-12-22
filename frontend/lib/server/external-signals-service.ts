@@ -135,7 +135,104 @@ export async function loadExternalSignals(
 }
 
 /**
- * Fetch seasonality signals based on date
+ * Load custom seasonal events from database for an org
+ */
+export async function loadOrgSeasonalEvents(orgId: string): Promise<{
+  name: string;
+  startDate: string;
+  endDate: string;
+  impactFactor: number;
+  impact: string;
+  category: string;
+  recurring: boolean;
+  enabled: boolean;
+}[]> {
+  return withPgClient(async (client) => {
+    const result = await client.query<{
+      name: string;
+      start_date: string;
+      end_date: string;
+      impact_factor: string;
+      impact: string;
+      category: string;
+      recurring: boolean;
+      enabled: boolean;
+    }>(
+      `SELECT name, start_date, end_date, impact_factor, impact, category, recurring, enabled
+       FROM org_seasonal_events
+       WHERE org_id = $1 AND enabled = true`,
+      [orgId]
+    );
+    return result.rows.map((row) => ({
+      name: row.name,
+      startDate: row.start_date,
+      endDate: row.end_date,
+      impactFactor: parseFloat(row.impact_factor),
+      impact: row.impact,
+      category: row.category,
+      recurring: row.recurring,
+      enabled: row.enabled,
+    }));
+  });
+}
+
+/**
+ * Check if a date falls within an event's date range
+ */
+function isDateInEventRange(date: string, startDate: string, endDate: string): boolean {
+  const d = new Date(date);
+  const month = d.getMonth() + 1; // 1-indexed
+  const day = d.getDate();
+  const dateMMDD = `${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+  // Handle year boundary (e.g., 12-28 to 01-03)
+  if (startDate > endDate) {
+    return dateMMDD >= startDate || dateMMDD <= endDate;
+  }
+  return dateMMDD >= startDate && dateMMDD <= endDate;
+}
+
+/**
+ * Compute seasonality signals with org-specific custom events
+ */
+export async function computeSeasonalitySignalsWithCustom(
+  date: string,
+  orgId: string,
+  region = 'US'
+): Promise<ExternalSignal[]> {
+  const signals: ExternalSignal[] = [];
+
+  try {
+    const customEvents = await loadOrgSeasonalEvents(orgId);
+
+    for (const event of customEvents) {
+      if (isDateInEventRange(date, event.startDate, event.endDate)) {
+        signals.push({
+          signalType: 'seasonality',
+          category: event.category,
+          region,
+          signalDate: date,
+          signalValue: event.impactFactor,
+          metadata: { event: event.name, impact: event.impact },
+        });
+      }
+    }
+
+    // If no custom events configured, fall back to defaults
+    if (customEvents.length === 0) {
+      return computeSeasonalitySignals(date, region);
+    }
+
+  } catch (error) {
+    // Fall back to default if database query fails
+    return computeSeasonalitySignals(date, region);
+  }
+
+  return signals;
+}
+
+/**
+ * Fetch seasonality signals based on date (default US holidays)
  */
 export function computeSeasonalitySignals(date: string, region = 'US'): ExternalSignal[] {
   const signals: ExternalSignal[] = [];

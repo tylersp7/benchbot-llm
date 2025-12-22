@@ -1,0 +1,122 @@
+import React from "react";
+import Head from "next/head";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useOrganization } from "@clerk/nextjs";
+import { TeamManagement } from "@/components/settings/TeamManagement";
+
+export default function TeamSettingsPage() {
+  const router = useRouter();
+  const { organization, isLoaded } = useOrganization();
+
+  if (!isLoaded) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!organization) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold text-gray-900">No organization selected</h1>
+          <p className="text-gray-500 mt-2">Please select an organization to continue.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Head>
+        <title>Team Settings | {organization.name}</title>
+      </Head>
+
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <header className="bg-white border-b">
+          <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Link
+                  href="/dashboard"
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  &larr; Back to Dashboard
+                </Link>
+                <span className="text-gray-300">|</span>
+                <h1 className="text-xl font-semibold text-gray-900">Settings</h1>
+              </div>
+              <div className="text-sm text-gray-500">{organization.name}</div>
+            </div>
+          </div>
+        </header>
+
+        <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+          <div className="flex gap-8">
+            {/* Sidebar Navigation */}
+            <nav className="w-48 flex-shrink-0">
+              <ul className="space-y-1">
+                <li>
+                  <Link
+                    href={`/org/${organization.id}/settings/branding`}
+                    className={`block px-3 py-2 rounded text-sm ${
+                      router.pathname.includes("branding")
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    Branding
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={`/org/${organization.id}/settings/seasonality`}
+                    className={`block px-3 py-2 rounded text-sm ${
+                      router.pathname.includes("seasonality")
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    Seasonality
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={`/org/${organization.id}/settings/team`}
+                    className={`block px-3 py-2 rounded text-sm ${
+                      router.pathname.includes("team")
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    Team
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={`/org/${organization.id}/settings/billing`}
+                    className={`block px-3 py-2 rounded text-sm ${
+                      router.pathname.includes("billing")
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    Billing
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+
+            {/* Main Content */}
+            <div className="flex-1">
+              <TeamManagement />
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
