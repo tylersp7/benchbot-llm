@@ -72,7 +72,12 @@ export type AnalyticsEvent =
   | "report_builder_section_added"
   | "report_builder_section_removed"
   | "report_builder_logo_uploaded"
-  | "report_builder_exported";
+  | "report_builder_exported"
+  // Tone settings events
+  | "tone_settings_viewed"
+  | "tone_settings_changed"
+  | "tone_preset_selected"
+  | "tone_settings_reset";
 
 type AnalyticsPayload = Record<string, unknown>;
 

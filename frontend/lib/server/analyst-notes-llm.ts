@@ -8,6 +8,8 @@ import { getActiveDataSources, loadLatestOnboardingAnswers } from "./onboarding-
 import { withPgClient } from "./db";
 import { logInfo, logWarn } from "./telemetry";
 import { getIndustryBaselines } from "./industry-baselines";
+import { getOrgToneInstructions } from "./tone-config";
+import type { GPTToneConfig } from "../feature-flags";
 
 export type AnalystContext = {
   onboarding: Awaited<ReturnType<typeof loadLatestOnboardingAnswers>> | null;
@@ -104,11 +106,26 @@ const sanitizePrompt = (prompt: string): string => {
   return cleaned.slice(0, 800);
 };
 
+export interface GenerateOptions {
+  mode: "essentials" | "pro" | "simplified";
+  orgId?: string;
+  planTier?: string;
+  toneOverride?: GPTToneConfig;
+}
+
 export async function generateAnalystResponse(
   prompt: string,
   context: AnalystContext,
-  mode: "essentials" | "pro" | "simplified"
+  optionsOrMode: GenerateOptions | "essentials" | "pro" | "simplified"
 ): Promise<string> {
+  // Support legacy call signature
+  const options: GenerateOptions =
+    typeof optionsOrMode === "string"
+      ? { mode: optionsOrMode }
+      : optionsOrMode;
+
+  const { mode, orgId, planTier } = options;
+
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     return buildFallbackResponse(prompt, context, mode);
@@ -116,12 +133,27 @@ export async function generateAnalystResponse(
 
   const client = new OpenAI({ apiKey });
 
-  const systemPrompt =
+  // Fetch org-specific tone instructions if available
+  let toneInstructions = "";
+  if (orgId && (mode === "pro" || planTier === "pro" || planTier === "enterprise")) {
+    try {
+      toneInstructions = await getOrgToneInstructions(orgId, planTier);
+    } catch {
+      // Ignore tone fetch errors, use default behavior
+    }
+  }
+
+  const baseSystemPrompt =
     mode === "essentials"
       ? "You are a friendly marketing analyst. Use plain language, no jargon, max 3 sentences. Summarize the key change and give one action. Do not invent data. If unsure, say what to check."
       : mode === "simplified"
         ? "You write concise, reassuring notes for small business owners. Max 3 sentences. Avoid statistics; give one clear action. Do not fabricate numbers."
         : "You are a detailed analyst for a marketing agency. Provide a concise paragraph with metric context and one recommended action. Avoid fabrications; if data is missing, note the gap.";
+
+  // Append tone instructions for Pro/Enterprise users
+  const systemPrompt = toneInstructions
+    ? `${baseSystemPrompt}\n\nTone guidelines: ${toneInstructions}`
+    : baseSystemPrompt;
 
   const safePrompt = sanitizePrompt(prompt);
   const guardrail =
@@ -152,7 +184,7 @@ export async function generateAnalystResponse(
     return completion.choices[0]?.message?.content ?? buildFallbackResponse(safePrompt, context, mode);
   } catch (error) {
     logWarn("analyst_notes.generate_failed", {
-      orgId: context.onboarding?.orgId ?? orgId,
+      orgId: context.onboarding?.orgId ?? orgId ?? "unknown",
       message: (error as Error).message,
     });
     return buildFallbackResponse(prompt, context, mode);
@@ -162,7 +194,8 @@ export async function generateAnalystResponse(
 export async function generateAndPersistAnalystNote(
   orgId: string,
   prompt: string,
-  mode: "essentials" | "pro" | "simplified"
+  mode: "essentials" | "pro" | "simplified",
+  planTier?: string
 ): Promise<AnalystNote> {
   const cached = cacheGet(orgId);
   const context = cached ?? (await assembleAnalystContext(orgId));
@@ -170,7 +203,12 @@ export async function generateAndPersistAnalystNote(
 
   const traceId = randomUUID();
   const started = Date.now();
-  const content = await generateAnalystResponse(prompt, context, mode);
+  // Pass orgId and planTier to enable tone customization
+  const content = await generateAnalystResponse(prompt, context, {
+    mode,
+    orgId,
+    planTier,
+  });
   const id = await saveAnalystNote(orgId, {
     content,
     mode,
