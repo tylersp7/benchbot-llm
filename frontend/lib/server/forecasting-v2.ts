@@ -1,9 +1,29 @@
 import { randomUUID } from "crypto";
-import { addDays } from "date-fns";
+import { addDays, subDays, format } from "date-fns";
 import { getIndustryBaselines } from "./industry-baselines";
 import { withPgClient } from "@/lib/server/db";
+import { loadSignalsForWeek, type StoredExternalRun } from "@/lib/external/signals-db";
+import type { ExternalSignal, SignalMetric } from "@/lib/external/types";
 
 export type HistoricalPoint = { date: string; value: number };
+
+/**
+ * External signal adjustment factors for forecast enhancement
+ */
+export interface ExternalSignalAdjustment {
+  /** Multiplicative factor to apply to forecast (e.g., 1.05 = 5% boost) */
+  factor: number;
+  /** Signals that contributed to this adjustment */
+  signals: Array<{
+    source: string;
+    metric: string;
+    value: number | null;
+    changeWk: number | null;
+    impact: 'positive' | 'negative' | 'neutral';
+  }>;
+  /** Human-readable explanation */
+  rationale: string;
+}
 
 export type ForecastV2Result = {
   runId: string;
@@ -17,6 +37,9 @@ export type ForecastV2Result = {
     mode: "essentials" | "pro";
     volatility: number;
     historyDays: number;
+    baseline?: number;
+    /** External signals that influenced the forecast */
+    externalSignals?: ExternalSignalAdjustment;
   };
 };
 
@@ -104,6 +127,151 @@ const naiveForecast = (series: HistoricalPoint[], horizonDays: number) => {
   return { points, fallbackUsed: values.length < 14, residuals: [] as number[] };
 };
 
+/**
+ * Compute the last Sunday (week end) for signal lookup
+ */
+const getLastSunday = (fromDate: Date = new Date()): string => {
+  const day = fromDate.getUTCDay();
+  const diff = (day + 7) % 7; // Days since last Sunday
+  const sunday = subDays(fromDate, diff);
+  return format(sunday, 'yyyy-MM-dd');
+};
+
+/**
+ * Load and compute adjustment factors from external signals (Google Trends, FRED)
+ *
+ * This function fetches stored external signals and computes how they should
+ * influence the forecast. Positive market signals boost forecasts slightly,
+ * while negative signals reduce them.
+ */
+async function computeExternalSignalAdjustment(
+  orgId: string,
+  metric: string,
+  lookbackEnd: string
+): Promise<ExternalSignalAdjustment | null> {
+  try {
+    // Get the week-end date for signal lookup (last Sunday)
+    const weekEnd = getLastSunday(new Date(lookbackEnd));
+
+    // Load signals from both Google Trends and FRED
+    const runs = await loadSignalsForWeek(orgId, weekEnd);
+
+    if (!runs.length) {
+      return null;
+    }
+
+    const signalImpacts: ExternalSignalAdjustment['signals'] = [];
+    let totalAdjustment = 0;
+    let signalCount = 0;
+
+    for (const run of runs) {
+      for (const signal of run.signals) {
+        // Skip signals with null values
+        if (signal.value === null) continue;
+
+        // Compute impact based on metric type and week-over-week change
+        let impact: 'positive' | 'negative' | 'neutral' = 'neutral';
+        let adjustment = 0;
+
+        // Google Trends signals
+        if (run.source === 'gtrends') {
+          // demand_index and category_interest influence demand forecasts
+          if (signal.metric === 'demand_index' || signal.metric === 'category_interest') {
+            if (signal.changeWk !== null) {
+              // WoW change > 5% is significant
+              if (signal.changeWk > 0.05) {
+                impact = 'positive';
+                adjustment = Math.min(signal.changeWk * 0.5, 0.1); // Cap at 10% boost
+              } else if (signal.changeWk < -0.05) {
+                impact = 'negative';
+                adjustment = Math.max(signal.changeWk * 0.5, -0.1); // Cap at 10% reduction
+              }
+            } else if (signal.value > 0.7) {
+              // High absolute interest is positive
+              impact = 'positive';
+              adjustment = 0.03;
+            } else if (signal.value < 0.3) {
+              // Low absolute interest is cautionary
+              impact = 'negative';
+              adjustment = -0.02;
+            }
+          }
+
+          // Seasonality signal
+          if (signal.metric === 'seasonality' && signal.changeYr !== null) {
+            // Year-over-year comparison for seasonality
+            if (signal.changeYr > 0.1) {
+              impact = 'positive';
+              adjustment = Math.min(signal.changeYr * 0.3, 0.08);
+            } else if (signal.changeYr < -0.1) {
+              impact = 'negative';
+              adjustment = Math.max(signal.changeYr * 0.3, -0.08);
+            }
+          }
+        }
+
+        // FRED economic signals (consumer confidence, inflation, etc.)
+        if (run.source === 'fred') {
+          // Economic indicators affect all metrics
+          if (signal.changeWk !== null) {
+            // Consumer sentiment up → positive for ad spending
+            if (signal.changeWk > 0.02) {
+              impact = 'positive';
+              adjustment = Math.min(signal.changeWk * 0.3, 0.05);
+            } else if (signal.changeWk < -0.02) {
+              impact = 'negative';
+              adjustment = Math.max(signal.changeWk * 0.3, -0.05);
+            }
+          }
+        }
+
+        if (adjustment !== 0) {
+          totalAdjustment += adjustment;
+          signalCount++;
+          signalImpacts.push({
+            source: run.source,
+            metric: signal.metric,
+            value: signal.value,
+            changeWk: signal.changeWk ?? null,
+            impact,
+          });
+        }
+      }
+    }
+
+    if (signalCount === 0) {
+      return null;
+    }
+
+    // Average the adjustment across all contributing signals
+    const avgAdjustment = totalAdjustment / signalCount;
+    const factor = 1 + clamp(avgAdjustment, -0.15, 0.15); // Cap total adjustment at ±15%
+
+    // Generate rationale
+    const positiveCount = signalImpacts.filter(s => s.impact === 'positive').length;
+    const negativeCount = signalImpacts.filter(s => s.impact === 'negative').length;
+
+    let rationale = '';
+    if (positiveCount > negativeCount) {
+      rationale = `External signals suggest favorable conditions: ${positiveCount} positive indicators found (Google Trends, FRED economic data).`;
+    } else if (negativeCount > positiveCount) {
+      rationale = `External signals suggest cautionary conditions: ${negativeCount} negative indicators found. Forecast adjusted conservatively.`;
+    } else {
+      rationale = `Mixed external signals: ${signalCount} indicators analyzed with balanced positive/negative trends.`;
+    }
+
+    return {
+      factor,
+      signals: signalImpacts,
+      rationale,
+    };
+  } catch (error) {
+    // Don't fail forecasting if signal loading fails
+    console.warn('[forecast-v2] Failed to load external signals:', error);
+    return null;
+  }
+}
+
 export async function runForecastV2(
   orgId: string,
   metric: string,
@@ -141,6 +309,21 @@ export async function runForecastV2(
   const baselines = industry ? await getIndustryBaselines(industry, geo, [metric]) : [];
   const baselineValue = baselines.find(b => b.metric === metric)?.value;
 
+  // Load external signals (Google Trends, FRED) to enhance forecast
+  const externalSignalAdjustment = await computeExternalSignalAdjustment(orgId, metric, lookbackEnd);
+
+  // Apply external signal adjustment to forecast points if available
+  let adjustedPoints = points;
+  if (externalSignalAdjustment && externalSignalAdjustment.factor !== 1) {
+    const factor = externalSignalAdjustment.factor;
+    adjustedPoints = points.map(point => ({
+      date: point.date,
+      forecast: point.forecast * factor,
+      lower: point.lower * factor,
+      upper: point.upper * factor,
+    }));
+  }
+
   const historyScore = clamp(values.length / 60, 0, 1);
   const volatilityPenalty = clamp(volatility, 0, 1);
   const residualRmse =
@@ -151,8 +334,9 @@ export async function runForecastV2(
       : 0;
   const rmseScore = clamp(1 - residualRmse / Math.max(Math.abs(values[values.length - 1] ?? 1), 1), 0, 1);
   const baselineBoost = baselineValue ? 0.05 : 0; // small bump if baseline available
+  const externalSignalBoost = externalSignalAdjustment ? 0.03 : 0; // small bump if external signals available
   const confidence =
-    0.45 * historyScore + 0.35 * (1 - volatilityPenalty) + 0.2 * rmseScore + baselineBoost;
+    0.45 * historyScore + 0.35 * (1 - volatilityPenalty) + 0.2 * rmseScore + baselineBoost + externalSignalBoost;
 
   const runId = randomUUID();
 
@@ -178,7 +362,7 @@ export async function runForecastV2(
         ]
       );
 
-      for (const point of points) {
+      for (const point of adjustedPoints) {
         await client.query(
           `INSERT INTO forecast_series_points (run_id, day, p10, p50, p90)
            VALUES ($1, $2, $3, $4, $5)
@@ -194,21 +378,29 @@ export async function runForecastV2(
     }
   });
 
+  // Build rationale including external signal info
+  let rationale = usingFallback
+    ? "Low data volume or unstable series; applied smoothing/naive fallback."
+    : "Applied smoothed baseline with mild trend decay.";
+
+  if (externalSignalAdjustment) {
+    rationale += ` ${externalSignalAdjustment.rationale}`;
+  }
+
   return {
-      runId,
-      modelUsed,
-    confidence: Number(confidence.toFixed(2)),
-    points,
+    runId,
+    modelUsed,
+    confidence: Number(clamp(confidence, 0, 1).toFixed(2)),
+    points: adjustedPoints,
     explainability: {
       window: { start: lookbackStart, end: lookbackEnd, length: sorted.length },
       fallbackUsed: usingFallback,
-      rationale: usingFallback
-        ? "Low data volume or unstable series; applied smoothing/naive fallback."
-        : "Applied smoothed baseline with mild trend decay.",
+      rationale,
       mode,
       volatility: Number(volatility.toFixed(3)),
       historyDays: sorted.length,
       baseline: baselineValue,
+      externalSignals: externalSignalAdjustment ?? undefined,
     },
   };
 }
