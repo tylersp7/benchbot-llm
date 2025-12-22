@@ -83,10 +83,25 @@ export interface ContextSignal {
   details?: string;
 }
 
+/** Weekly tip for the Essentials dashboard */
+export interface WeeklyTip {
+  id: string | number;
+  text: string;
+  category?: 'budget' | 'creative' | 'targeting' | 'timing' | 'general';
+  /** Optional action URL */
+  actionUrl?: string;
+  /** Why this tip is suggested */
+  reason?: string;
+}
+
 export interface SimplifiedDashboardData {
   performanceSummary: SimplifiedPerformanceSummary;
   forecastBlock: SimplifiedForecastBlock;
   recommendations: SimplifiedRecommendation[];
   /** External context signals for context chips display */
   contextSignals?: ContextSignal[];
+  /** Weekly tips for quick wins (2-3 suggestions) */
+  weeklyTips?: WeeklyTip[];
+  /** Top priority recommendation to show prominently as "turbo" card */
+  turboRecommendation?: SimplifiedRecommendation;
 }

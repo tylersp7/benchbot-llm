@@ -5,7 +5,7 @@ import { createLogger, Logger } from '@/lib/logger';
 import { runReportGeneration, RawCSVRow } from '@/lib/server/reporting';
 import { SimplifyReportContent, MetricsData, RecommendationContext } from '@/lib/server/simplify-content';
 import { refreshExternalSignals, getSignalsForForecasting, loadExternalSignals } from '@/lib/server/external-signals-service';
-import type { SimplifiedDashboardData, SimplifiedForecastBlock, SimplifiedRecommendation, ContextSignal } from '@/types/simplified-dashboard';
+import type { SimplifiedDashboardData, SimplifiedForecastBlock, SimplifiedRecommendation, ContextSignal, WeeklyTip } from '@/types/simplified-dashboard';
 
 const MIN_DAYS_FOR_FORECASTING = 7;
 
@@ -231,6 +231,35 @@ function mapConfidence(confidence?: number): 'low' | 'medium' | 'high' | null {
   if (confidence >= 80) return 'high';
   if (confidence >= 50) return 'medium';
   return 'low';
+}
+
+/**
+ * Generate weekly tips from recommendations
+ * Per spec: "Auto-suggest 2-3 weekly improvements"
+ */
+function generateWeeklyTips(recommendations: SimplifiedRecommendation[]): WeeklyTip[] {
+  // Skip the top priority recommendation (used for turbo card)
+  // Take next 2-3 recommendations and convert to quick tips format
+  const sortedRecs = [...recommendations].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
+  const tipsRecs = sortedRecs.slice(1, 4); // Skip first, take up to 3 more
+
+  return tipsRecs.map((rec, idx) => ({
+    id: rec.id || `tip-${idx}`,
+    text: rec.title,
+    category: rec.category || 'general',
+    actionUrl: rec.action?.url,
+    reason: rec.explainability?.dataSignal || rec.reason,
+  }));
+}
+
+/**
+ * Get the turbo recommendation (highest priority)
+ * Per spec: "One recommendation at a time" for prominent display
+ */
+function getTurboRecommendation(recommendations: SimplifiedRecommendation[]): SimplifiedRecommendation | undefined {
+  if (recommendations.length === 0) return undefined;
+  const sorted = [...recommendations].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
+  return sorted[0];
 }
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -470,11 +499,17 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       logger.warn('Failed to load context signals:', { error: err });
     }
 
+    // Generate turbo recommendation and weekly tips
+    const turboRecommendation = getTurboRecommendation(finalRecommendations);
+    const weeklyTips = generateWeeklyTips(finalRecommendations);
+
     const merged: SimplifiedDashboardData = {
       performanceSummary: reportOutput.simplified_report?.performanceSummary ?? fallback.performanceSummary,
       forecastBlock: forecastWithReadiness,
       recommendations: finalRecommendations,
       contextSignals: contextSignals.length > 0 ? contextSignals : undefined,
+      turboRecommendation,
+      weeklyTips: weeklyTips.length > 0 ? weeklyTips : undefined,
     };
 
     res.status(200).json({ ok: true, data: merged });

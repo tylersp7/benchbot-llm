@@ -12,6 +12,8 @@ import { ProgressiveDisclosure } from './ProgressiveDisclosure';
 import { AskAnalyst } from '@/components/ai/AskAnalyst';
 import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from './simplified/WidgetGallery';
 import { InAppSurvey } from './simplified/InAppSurvey';
+import { TurboRecommendation } from './simplified/TurboRecommendation';
+import { WeeklyTipsBanner } from './simplified/WeeklyTipsBanner';
 import { track } from '../lib/analytics';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
@@ -569,13 +571,39 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
 
           <p className="text-sm sm:text-base text-gray-600 mt-1">
 
-            Here’s a simple overview of your performance and what to do next.
+            Here's a simple overview of your performance and what to do next.
 
           </p>
 
         </div>
 
+        {/* Prominent Ask Analyst Section - Per spec: "Ask the Analyst" surface prominently */}
+        <div className="mb-6 bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-xl p-4 sm:p-5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">🤖</span>
+            <div className="flex-grow">
+              <h2 className="font-bold text-gray-900 text-base sm:text-lg mb-1">Ask the Analyst</h2>
+              <p className="text-sm text-gray-600 mb-3">
+                Have a question about your performance? Ask me anything in plain language.
+              </p>
+              <AskAnalyst mode="simple" />
+            </div>
+          </div>
+        </div>
 
+        {/* Turbo Recommendation - Single most important action */}
+        {simplifiedData?.turboRecommendation && (
+          <div className="mb-6">
+            <TurboRecommendation recommendation={simplifiedData.turboRecommendation} />
+          </div>
+        )}
+
+        {/* Weekly Tips Banner - 2-3 quick wins */}
+        {simplifiedData?.weeklyTips && simplifiedData.weeklyTips.length > 0 && (
+          <div className="mb-6">
+            <WeeklyTipsBanner tips={simplifiedData.weeklyTips} />
+          </div>
+        )}
 
         <div className="space-y-6">
 
@@ -629,24 +657,6 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
                   {renderWidget(widgetId)}
                 </div>
               ))}
-          </div>
-
-
-
-          {/* AI Assistant */}
-
-          <div className="bg-white p-6 rounded-lg shadow">
-
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">💬 Questions?</h2>
-
-            <p className="text-sm text-gray-600 mb-4">
-
-              Ask me anything about your performance or what the numbers mean.
-
-            </p>
-
-            <AskAnalyst mode="simple" />
-
           </div>
 
 

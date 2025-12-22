@@ -46,7 +46,20 @@ export type AnalyticsEvent =
   // Survey events
   | "survey_displayed"
   | "survey_completed"
-  | "survey_dismissed";
+  | "survey_dismissed"
+  // Turbo recommendation events
+  | "turbo_recommendation_why_clicked"
+  | "turbo_recommendation_action_clicked"
+  | "turbo_recommendation_dismissed"
+  // Weekly tips events
+  | "weekly_tips_viewed"
+  | "weekly_tips_dismissed"
+  | "weekly_tip_clicked"
+  | "weekly_tip_why_clicked"
+  // Ask analyst events
+  | "ask_analyst_opened"
+  | "ask_analyst_query_submitted"
+  | "ask_analyst_response_received";
 
 type AnalyticsPayload = Record<string, unknown>;
 
