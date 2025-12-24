@@ -82,6 +82,7 @@ curl "/api/forecast/accuracy?runId=run_abc123" \
 - [Forecast Accuracy](#forecast-accuracy) (2 endpoints)
 - [Jobs](#jobs) (2 endpoints)
 - [Admin](#admin) (2 endpoints)
+- [Dashboard](#dashboard) (2 endpoints)
 - [External Signals](#external-signals) (2 endpoints)
 - [Analytics](#analytics) (1 endpoint)
 - [Settings](#settings) (3 endpoints)
@@ -395,6 +396,25 @@ curl -X POST /api/generate-pdf-report \
 **Returns**: `{ success: boolean, jobId: string }`
 
 ---
+
+## Dashboard
+
+### GET /api/dashboard/executive-overview
+**Purpose**: High-level summary for the executive dashboard.
+
+**Authentication**: Clerk (VIEWER+)
+
+**Returns**: `ExecutiveOverviewData` object
+
+---
+
+### GET /api/dashboard/external-signals
+**Purpose**: Retrieves processed external signals for dashboard display.
+
+**Authentication**: Clerk (VIEWER+)
+
+**Returns**: `ExternalSignalsData` object
+
 
 ## External Signals
 
@@ -1214,6 +1234,6 @@ If you're still stuck:
 
 ---
 
-**Last Updated**: October 20, 2025
-**API Version**: 2.0.0
+**Last Updated**: December 24, 2025
+**API Version**: 2.1.0
 **OpenAPI Spec**: [openapi.yaml](public/openapi.yaml)

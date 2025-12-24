@@ -6,6 +6,8 @@ This document provides a comprehensive overview of FunnelLift AI's system archit
 
 FunnelLift AI is a business intelligence platform that connects to multiple data sources to provide unified reporting, forecasting, and recommendations. The system is designed to help SMBs and marketing agencies make data-driven decisions by consolidating data from various platforms like Google Ads, Meta Ads, Shopify, and more.
 
+The application is structured into different tiers: **Essentials**, **Pro**, and **Enterprise**, each offering a different set of features and capabilities.
+
 ### High-Level Architecture
 
 ```
@@ -43,7 +45,7 @@ FunnelLift AI is a business intelligence platform that connects to multiple data
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
 - **Database**: Supabase (PostgreSQL)
-- **AI Integration**: OpenAI GPT-4o-mini
+- **AI Integration**: OpenAI GPT-4o-mini, ML models for anomaly detection
 - **Deployment**: Vercel
 
 #### Key Components
@@ -52,20 +54,27 @@ FunnelLift AI is a business intelligence platform that connects to multiple data
 - **Sync Workers**: Serverless functions responsible for fetching data from external providers.
 - **Normalization Pipeline**: A series of transformations to unify data from different sources.
 - **Forecasting Engine**: A set of algorithms that use the normalized data to generate forecasts.
+- **AI-Powered Anomaly Detection**: A service that uses machine learning to detect anomalies in key metrics.
+- **Billing and Subscription Management**: Integration with Stripe for managing customer subscriptions and billing.
+- **Team Management**: UI and backend for managing team members and their roles, integrated with Clerk.
+- **Custom Seasonality**: A feature that allows users to configure custom seasonal events and holidays to improve forecast accuracy.
 
 ### Data Persistence (Supabase)
 - **Providers**: A registry of all supported data sources (`providers` table).
 - **Connections**: Secure storage for OAuth tokens and API keys (`org_provider_connections` table).
 - **Sync Logs**: A log of all sync operations for observability (`provider_sync_logs` table).
 - **Raw Metrics**: A staging area for raw data fetched from providers (`raw_imported_metrics` table).
-- **Normalized Metrics**: A unified data model for all metrics, used for forecasting and reporting (`normalized_metrics_unified` table).
+- **Normalized Metrics**: A unified data model for all metrics, used for forecasting and reporting (`normalized_metrics_unified` and `facts_daily` tables).
+- **Anomalies**: Stores detected anomalies in metrics (`anomalies` table).
+- **Billing**: Stores billing and subscription information (`subscriptions`, `invoices` tables).
+- **Seasonality**: Stores custom seasonality configurations (`seasonality_events` table).
 
 ## Data Flow Architecture
 
 ### Sync & Normalization Pipeline
 1.  **Fetch**: Sync workers fetch raw data from connected sources using OAuth or API keys.
 2.  **Store Raw**: The raw data is stored in the `raw_imported_metrics` table.
-3.  **Normalize**: A normalization process transforms the raw data into a unified schema and stores it in the `normalized_metrics_unified` table.
+3.  **Normalize**: A normalization process transforms the raw data into a unified schema and stores it in the `normalized_metrics_unified` table. For CSV uploads, the data is stored in the `facts_daily` table.
 4.  **Derive Metrics**: Secondary metrics like CPA, ROAS, and CVR are derived from the normalized data.
 5.  **Aggregate**: Data is aggregated by day, channel, product, and region.
 6.  **Forecast**: The aggregated data is fed into the forecasting engine.
@@ -106,7 +115,25 @@ export interface NormalizedMetric {
 The forecasting system is implemented in TypeScript and runs as a serverless function on Vercel.
 
 ### Algorithm Architecture
-The forecasting engine takes the `normalized_metrics_unified` data as input and uses a combination of models to generate forecasts. The choice of model is based on the volume and characteristics of the available data for each metric.
+The forecasting engine takes the `normalized_metrics_unified` data as input and uses a combination of models to generate forecasts. The choice of model is based on the volume and characteristics of the available data for each metric. The system can also be adjusted for custom seasonality events.
+
+## Application Tiers
+
+### Essentials
+The **Essentials** tier provides core features, including the simplified dashboard, basic forecasting, and recommendations.
+
+### Pro
+The **Pro** tier includes all the features of the Essentials tier, plus:
+- Multi-org sidebar
+- Modeling sandbox for scenario planning
+- Report builder with white-labeling options
+- Advanced external signals integration
+
+### Enterprise
+The **Enterprise** tier includes all the features of the Pro tier, plus:
+- GPT tone toggles for AI-generated text
+- Higher API rate limits
+- Dedicated support
 
 ## Data Source Integration
 

@@ -1,10 +1,10 @@
 import { createMocks } from "node-mocks-http";
 import handler from "../../pages/api/org/[orgId]/settings/branding";
-import { withPgClient } from "../../lib/db/client";
+import { withPgClient } from "../../lib/server/db";
 import { requireRole } from "../../lib/server/auth";
 
 // Mock dependencies
-jest.mock("../../lib/db/client");
+jest.mock("../../lib/server/db");
 jest.mock("../../lib/server/auth");
 
 describe("/api/org/[orgId]/settings/branding", () => {
