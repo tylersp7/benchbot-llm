@@ -10,6 +10,7 @@ import type { WidgetConfig } from "@/components/WidgetConfigurator";
 import { AskAnalyst } from "@/components/ai/AskAnalyst";
 import { ExecutiveOverview } from "@/components/pro/ExecutiveOverview";
 import { ExternalSignalsDashboard } from "@/components/pro/ExternalSignalsDashboard";
+import { PlatformComparisonTable } from "@/components/pro/PlatformComparisonTable";
 import type { DashboardConfig } from '../pages/api/dashboard/auto-generate'; // Use the shared type
 
 // Import Phase 1 components for consistency
@@ -695,26 +696,10 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
                       {widgetDef.widget_type === "geo_map" ? (
                         <EnhancedGeoMap mode="pro" currentLevel="state" metrics={geoMetrics} />
                       ) : widgetDef.widget_type === "platform_comparison" ? (
-                        <div>
-                          <h3 className="text-lg font-semibold text-gray-900 mb-4">Platform Comparison</h3>
-                          {platformsData.length === 0 ? (
-                            <p className="text-sm text-gray-600">Loading platform performance...</p>
-                          ) : (
-                            <div className="space-y-2">
-                              {platformsData.map((p) => (
-                                <div key={p.platform} className="flex items-center justify-between border rounded p-2">
-                                  <div>
-                                    <p className="font-semibold text-gray-900 capitalize">{p.platform}</p>
-                                    <p className="text-xs text-gray-600">ROAS {p.roas.toFixed(2)}x • CPL ${p.costPerLead.toFixed(2)}</p>
-                                  </div>
-                                  <span className="text-xs px-2 py-1 rounded-full border">
-                                    {p.status}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                        <PlatformComparisonTable
+                          showRawForecasts={true}
+                          enableExport={true}
+                        />
                       ) : widgetDef.widget_type === "performance_overview" ? (
                         simplifiedData?.performanceSummary ? (
                           <PerformanceSummary data={simplifiedData.performanceSummary} />

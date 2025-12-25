@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { track } from "@/lib/analytics";
+import { CostDeltaBadge } from "@/components/shared/IndustryDeltaBadge";
+import type { Platform, PlatformFlag } from "@/types/platform-forecast";
 
 interface ExecutiveMetric {
   label: string;
@@ -16,6 +18,16 @@ interface ExecutiveInsight {
   type: "positive" | "warning" | "action";
   title: string;
   description: string;
+}
+
+interface PlatformRecommendation {
+  name: Platform;
+  score: number;
+  forecast: { conversions: number; roas: number; spend: number };
+  confidence: number;
+  industry_delta: string;
+  reason: string;
+  flags: PlatformFlag[];
 }
 
 interface ExecutiveOverviewData {
@@ -201,8 +213,64 @@ const ForecastSummary = ({
   );
 };
 
+const PLATFORM_NAMES: Record<Platform, string> = {
+  google_ads: 'Google Ads',
+  meta_ads: 'Meta Ads',
+  linkedin_ads: 'LinkedIn Ads',
+  tiktok_ads: 'TikTok Ads',
+  microsoft_ads: 'Microsoft Ads',
+  amazon_ads: 'Amazon Ads',
+  pinterest_ads: 'Pinterest Ads',
+  snapchat_ads: 'Snapchat Ads',
+  reddit_ads: 'Reddit Ads',
+};
+
+const PlatformRankingSummary = ({ platforms }: { platforms: PlatformRecommendation[] }) => {
+  if (platforms.length === 0) return null;
+
+  const topPlatforms = platforms.slice(0, 3);
+
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="font-semibold text-gray-900">Top Platforms</h3>
+        <span className="text-xs text-gray-500">Based on forecast performance</span>
+      </div>
+      <div className="space-y-3">
+        {topPlatforms.map((platform, idx) => (
+          <div key={platform.name} className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                idx === 0 ? 'bg-yellow-100 text-yellow-700' :
+                idx === 1 ? 'bg-gray-100 text-gray-700' :
+                'bg-orange-100 text-orange-700'
+              }`}>
+                {idx + 1}
+              </span>
+              <span className="font-medium text-gray-900">{PLATFORM_NAMES[platform.name]}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <CostDeltaBadge delta={platform.industry_delta} size="sm" />
+              <div className="w-16 text-right">
+                <span className="text-sm font-medium text-gray-700">
+                  {(platform.score * 100).toFixed(0)}
+                </span>
+                <span className="text-xs text-gray-400 ml-0.5">pts</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-xs text-gray-500">
+        See Full Dashboard view for detailed comparison table.
+      </p>
+    </div>
+  );
+};
+
 export const ExecutiveOverview = () => {
   const [data, setData] = useState<ExecutiveOverviewData | null>(null);
+  const [platformRankings, setPlatformRankings] = useState<PlatformRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -210,12 +278,26 @@ export const ExecutiveOverview = () => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch("/api/dashboard/executive-overview");
-        if (!response.ok) {
+        // Fetch executive overview and platform rankings in parallel
+        const [overviewRes, rankingsRes] = await Promise.all([
+          fetch("/api/dashboard/executive-overview"),
+          fetch("/api/forecast/recommendations"),
+        ]);
+
+        if (!overviewRes.ok) {
           throw new Error("Failed to load executive overview");
         }
-        const result = await response.json();
+        const result = await overviewRes.json();
         setData(result.data);
+
+        // Platform rankings (best-effort, don't fail if unavailable)
+        if (rankingsRes.ok) {
+          const rankingsData = await rankingsRes.json();
+          if (rankingsData.success && rankingsData.data?.platforms) {
+            setPlatformRankings(rankingsData.data.platforms);
+          }
+        }
+
         track("dashboard_viewed", { view: "executive_overview" });
       } catch (err: any) {
         setError(err.message);
@@ -284,6 +366,11 @@ export const ExecutiveOverview = () => {
           <ForecastSummary forecast={data.forecastSummary} />
         </div>
       </div>
+
+      {/* Platform Rankings Summary */}
+      {platformRankings.length > 0 && (
+        <PlatformRankingSummary platforms={platformRankings} />
+      )}
 
       {/* Insights Section */}
       <div>

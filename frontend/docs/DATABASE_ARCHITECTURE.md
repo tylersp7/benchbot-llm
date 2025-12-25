@@ -139,3 +139,127 @@ When writing new queries that need metrics data:
 | `leads`                   | `'leads'`                                |
 | `conversions`             | `'conversions'`                          |
 | `revenue`                 | `'revenue'`                              |
+
+---
+
+## Platform Forecasting Tables
+
+Added in migrations `060_platform_forecasting.sql` and `061_platform_forecast_accuracy.sql`.
+
+### `platform_forecast_runs`
+
+**Purpose**: Stores per-platform forecast runs for cross-platform comparison and recommendation.
+
+**Schema**:
+```sql
+platform_forecast_runs (
+  id UUID PRIMARY KEY,
+  org_id TEXT NOT NULL,
+  platform TEXT NOT NULL,           -- 'google_ads', 'meta_ads', etc.
+  metric TEXT NOT NULL,             -- 'spend', 'conversions', 'roas'
+  horizon_days INTEGER NOT NULL,
+  issued_at TIMESTAMPTZ,
+  target_start DATE NOT NULL,
+  target_end DATE NOT NULL,
+  model_used TEXT NOT NULL,
+  confidence NUMERIC(5,4),
+  forecast_json JSONB NOT NULL,     -- {p10: [], p50: [], p90: []}
+  explainability_json JSONB,
+  external_signals_applied BOOLEAN,
+  signal_adjustment_factor NUMERIC(6,4)
+)
+```
+
+**Used By**:
+- `lib/server/platform-forecaster.ts` - Stores forecast results
+- `pages/api/forecast/recommendations.ts` - Retrieves platform rankings
+
+### `platform_rankings`
+
+**Purpose**: Caches computed platform rankings for efficient retrieval.
+
+**Schema**:
+```sql
+platform_rankings (
+  id UUID PRIMARY KEY,
+  org_id TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  issued_at TIMESTAMPTZ,
+  rankings_json JSONB NOT NULL,     -- Array of ranked platforms with scores
+  methodology TEXT,
+  data_window_days INTEGER
+)
+```
+
+**Used By**:
+- `lib/server/platform-comparator.ts` - Stores and retrieves rankings
+- `pages/api/forecast/recommendations.ts` - Checks for cached rankings
+
+### `industry_benchmarks_by_platform`
+
+**Purpose**: Platform-specific industry benchmarks for comparison and delta calculation.
+
+**Schema**:
+```sql
+industry_benchmarks_by_platform (
+  id SERIAL PRIMARY KEY,
+  industry TEXT NOT NULL,
+  geo TEXT NOT NULL DEFAULT 'US',
+  platform TEXT NOT NULL,
+  metric_type TEXT NOT NULL,        -- 'cpa', 'roas', 'ctr', 'cvr'
+  p25 DOUBLE PRECISION,
+  p50 DOUBLE PRECISION,             -- Median benchmark
+  p75 DOUBLE PRECISION,
+  p90 DOUBLE PRECISION,
+  sample_size INTEGER
+)
+```
+
+**Used By**:
+- `lib/server/platform-comparator.ts` - Calculates industry deltas
+- `lib/server/suitability-advisor.ts` - Provides industry-based guidance
+
+### `platform_forecast_accuracy_samples`
+
+**Purpose**: Tracks forecast accuracy per platform for confidence calibration.
+
+**Schema**:
+```sql
+platform_forecast_accuracy_samples (
+  id UUID PRIMARY KEY,
+  org_id TEXT NOT NULL,
+  platform_forecast_run_id UUID REFERENCES platform_forecast_runs(id),
+  platform TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  horizon_days INT NOT NULL,
+  issued_at TIMESTAMPTZ NOT NULL,
+  target_start DATE NOT NULL,
+  target_end DATE NOT NULL,
+  status TEXT NOT NULL,             -- 'pending', 'partial', 'complete'
+  mape NUMERIC(12,6),
+  smape NUMERIC(12,6),
+  crps NUMERIC(18,6),
+  interval_coverage NUMERIC(6,4),
+  actual_total NUMERIC(18,6),
+  forecast_total_p50 NUMERIC(18,6)
+)
+```
+
+**Data Flow**:
+```
+Platform Forecast → platform_forecast_runs → platform_forecast_accuracy_samples (pending)
+                                                     ↓
+Cron Job (daily) ← normalized_metrics_unified → Calculate Accuracy → Update status='complete'
+```
+
+**Used By**:
+- `lib/server/platform-forecaster.ts` - Creates samples when forecasts are issued
+- `lib/server/platform-forecast-accuracy.ts` - Processes pending samples
+- `pages/api/cron/platform-forecast-accuracy.ts` - Scheduled processing
+
+### `platform_accuracy_summary` (View)
+
+**Purpose**: Aggregated accuracy metrics per platform for quick lookups.
+
+**Used By**:
+- `lib/server/platform-forecast-accuracy.ts` - Confidence calibration

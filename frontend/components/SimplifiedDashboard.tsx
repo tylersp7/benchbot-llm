@@ -14,6 +14,7 @@ import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from './simplified/WidgetGa
 import { InAppSurvey } from './simplified/InAppSurvey';
 import { TurboRecommendation } from './simplified/TurboRecommendation';
 import { WeeklyTipsBanner } from './simplified/WeeklyTipsBanner';
+import { PlatformRecommendationCard } from './simplified/PlatformRecommendationCard';
 import { track } from '../lib/analytics';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
@@ -604,6 +605,11 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
             <WeeklyTipsBanner tips={simplifiedData.weeklyTips} />
           </div>
         )}
+
+        {/* Platform Recommendations - Per spec: Ranked platform comparison */}
+        <div className="mb-6">
+          <PlatformRecommendationCard maxDisplay={3} showExplainability={true} />
+        </div>
 
         <div className="space-y-6">
 
