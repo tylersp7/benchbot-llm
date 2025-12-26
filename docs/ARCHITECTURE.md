@@ -49,15 +49,29 @@ The application is structured into different tiers: **Essentials**, **Pro**, and
 - **Deployment**: Vercel
 
 #### Key Components
-- **Onboarding**: A multi-step flow for business identification and data source connection.
-- **Dashboard**: A dynamically generated dashboard based on connected data sources.
+- **Onboarding**: A multi-step flow for business identification, goals selection, and data source connection.
+- **Dashboard**: A dynamically generated dashboard based on connected data sources and onboarding inputs.
 - **Sync Workers**: Serverless functions responsible for fetching data from external providers.
 - **Normalization Pipeline**: A series of transformations to unify data from different sources.
-- **Forecasting Engine**: A set of algorithms that use the normalized data to generate forecasts.
-- **AI-Powered Anomaly Detection**: A service that uses machine learning to detect anomalies in key metrics.
+- **Forecasting Engine**: A set of algorithms that use the normalized data to generate forecasts, now enhanced with external signals (Google Trends, FRED).
+- **AI-Powered Anomaly Detection**: A service using 4 ML algorithms (Z-Score, IQR, Moving Average, Isolation Forest) to detect anomalies in key metrics.
 - **Billing and Subscription Management**: Integration with Stripe for managing customer subscriptions and billing.
 - **Team Management**: UI and backend for managing team members and their roles, integrated with Clerk.
 - **Custom Seasonality**: A feature that allows users to configure custom seasonal events and holidays to improve forecast accuracy.
+- **Recommendations Engine**: AI-powered recommendations with full explainability, priority scoring, and persistence.
+- **GPT Tone Configuration**: Per-org AI tone customization with preset configurations (executive, friendly, detailed, minimal).
+
+#### Pro-Specific Components
+- **ProSidebar**: Multi-org management with quick stats (spend, ROI, trend) and organization switching.
+- **ModelingSandbox**: Scenario planning interface with parameter sliders for budget/CPC/traffic/CVR modeling.
+- **ReportBuilder**: Drag-and-drop custom report builder with white-label export (PDF, Excel, JSON).
+- **ExecutiveOverview**: High-level dashboard summary widget for executive users.
+- **ExternalSignalsDashboard**: Market signals display showing Google Trends, FRED, and competitive data.
+
+#### Essentials-Specific Components
+- **TurboRecommendation**: Prominent hero card showing #1 priority action with "Why this?" explainability.
+- **WeeklyTipsBanner**: 2-3 quick wins with category emojis and actionable links.
+- **SimplifiedDashboard**: Streamlined 3-7 widget dashboard with plain language insights.
 
 ### Data Persistence (Supabase)
 - **Providers**: A registry of all supported data sources (`providers` table).
@@ -68,6 +82,10 @@ The application is structured into different tiers: **Essentials**, **Pro**, and
 - **Anomalies**: Stores detected anomalies in metrics (`anomalies` table).
 - **Billing**: Stores billing and subscription information (`subscriptions`, `invoices` tables).
 - **Seasonality**: Stores custom seasonality configurations (`seasonality_events` table).
+- **Recommendations**: Stores AI-generated recommendations with explainability (`recommendations` table).
+- **External Signals**: Stores external market data (`ext_signals` table) from Google Trends, FRED, etc.
+- **Forecast Accuracy**: Tracks forecast accuracy samples (`forecast_accuracy_samples`, `forecast_runs` tables).
+- **GPT Tone Config**: Stores per-org AI tone preferences (`org_tone_config` table).
 
 ## Data Flow Architecture
 
@@ -120,20 +138,49 @@ The forecasting engine takes the `normalized_metrics_unified` data as input and 
 ## Application Tiers
 
 ### Essentials
-The **Essentials** tier provides core features, including the simplified dashboard, basic forecasting, and recommendations.
+The **Essentials** tier is designed for solopreneurs, small business owners, and non-technical users who want clarity, trust, and actionable insights with plain language.
+
+**Key Features**:
+- Simplified dashboard (3-7 widgets max, card-based layout)
+- TurboRecommendation: #1 priority action hero card with "Why this?" explainability
+- WeeklyTipsBanner: 2-3 quick wins with actionable links
+- Basic forecasting with confidence indicators (traffic light status)
+- "Ask the Analyst" for natural language questions
+- Mobile-first responsive design
+- Plain language AI insights (no jargon)
+
+**Mode Flag**: `user_mode = 'essentials'`
 
 ### Pro
-The **Pro** tier includes all the features of the Essentials tier, plus:
-- Multi-org sidebar
-- Modeling sandbox for scenario planning
-- Report builder with white-labeling options
-- Advanced external signals integration
+The **Pro** tier is designed for marketing agencies, data-savvy users, and teams who need high information density, multi-client management, and advanced analytics.
+
+**Key Features** (includes all Essentials features, plus):
+- **ProSidebar**: Multi-org management with quick stats (spend, ROI, trend)
+- **ModelingSandbox**: Scenario planning with budget/CPC/traffic/CVR sliders
+- **ReportBuilder**: Drag-and-drop custom reports with white-label export
+- **ExecutiveOverview**: High-level dashboard summary widget
+- **ExternalSignalsDashboard**: Google Trends, FRED, and competitive data
+- Full metric visibility with unlimited widgets
+- Confidence intervals and volatility tags
+- Custom seasonality/holiday configuration
+- Billing dashboard with Stripe integration
+- Team management with Clerk
+
+**Mode Flag**: `user_mode = 'pro'`
 
 ### Enterprise
-The **Enterprise** tier includes all the features of the Pro tier, plus:
-- GPT tone toggles for AI-generated text
+The **Enterprise** tier includes all Pro features with additional customization and support options.
+
+**Key Features** (includes all Pro features, plus):
+- **GPT Tone Toggles**: Per-org AI tone customization
+  - Preset configurations: executive, friendly, detailed, minimal
+  - Custom tone length, emoji usage, and action formatting
 - Higher API rate limits
-- Dedicated support
+- ML anomaly detection with 4 algorithms (Z-Score, IQR, Moving Average, Isolation Forest)
+- Advanced external signals with forecast adjustment (capped at ±15%)
+- Priority support and dedicated success manager
+
+**Mode Flag**: `user_mode = 'enterprise'`
 
 ## Data Source Integration
 
@@ -151,12 +198,41 @@ The **Enterprise** tier includes all the features of the Pro tier, plus:
 - **Scheduled**: Syncs are scheduled to run periodically to keep the data up-to-date.
 - **On-Demand**: Users can also trigger a manual sync.
 
+## ML and Analytics Architecture
+
+### Anomaly Detection System
+The platform includes an ML-powered anomaly detection system with 4 algorithms:
+
+1. **Z-Score**: Statistical outlier detection using standard deviation thresholds
+2. **IQR (Interquartile Range)**: Robust detection using quartile-based boundaries
+3. **Moving Average**: Trend deviation detection comparing values to rolling averages
+4. **Isolation Forest**: ML pattern isolation for complex anomaly patterns
+
+**Execution**: Daily via `/api/cron/detect-anomalies` (6 AM UTC)
+
+### External Signals Integration
+External market signals are integrated into the forecasting engine:
+
+- **Google Trends**: demand_index, category_interest, seasonality indicators
+- **FRED Economic Data**: Consumer sentiment and macroeconomic indicators
+- **Signal Adjustment**: Forecast values adjusted by up to ±15% based on signal strength
+- **Confidence Boost**: Forecasts with external signal support receive higher confidence scores
+
+### Recommendations Engine
+AI-powered recommendations with full explainability:
+
+- **Priority Scoring**: Recommendations ranked by potential impact
+- **Explainability**: Each recommendation includes rationale ("Why this?")
+- **Persistence**: Recommendations stored in database for tracking and historical analysis
+- **Turbo Mode**: Essentials tier surfaces #1 priority recommendation prominently
+
 ## Testing Architecture
 
 The testing strategy follows the testing pyramid, with a focus on unit and integration tests.
 - **Unit Tests**: Test individual functions, such as the normalization logic and forecasting algorithms.
 - **Integration Tests**: Test the interaction between different components, such as the sync workers and the database.
 - **E2E Tests**: High-level tests that simulate user workflows, such as the onboarding process and dashboard interaction.
+- **Anomaly Detection Tests**: Validate ML algorithm accuracy and edge cases.
 
 ## Deployment Architecture
 

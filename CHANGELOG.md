@@ -19,6 +19,199 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.0.0] - 2025-12-24
+
+### Major Release: FunnelLift Simplified Version + Pro/Enterprise Features
+
+This release implements the complete FunnelLift Simplified Version Spec along with Pro/Enterprise tier enhancements.
+
+### Added - Phase 1-6 Implementation
+
+#### Phase 1: Simplified Onboarding Foundation
+- Multi-step onboarding flow with business identification
+- Experience level selection (Beginner → Essentials mode, Intermediate/Advanced → Pro mode)
+- Goals-based customization (leads, revenue, ROAS, cost optimization, channel optimization)
+
+#### Phase 2: Enhanced Connection Parking Lot
+- Improved data source connection flow with OAuth and API key support
+- Connection status tracking and error handling
+- Graceful handling of connection failures with retry logic
+
+#### Phase 3: Dashboard Templates and Auto-Generation
+- Dashboard auto-generation based on onboarding inputs and connected data sources
+- Industry presets (Home Services, Ecommerce, Professional Services)
+- Widget selection rules (3-7 widgets for Essentials, unlimited for Pro)
+- Chart type auto-selection based on metric types
+
+#### Phase 4: Forecasting UX with Readiness and Confidence
+- Data readiness system with sample size validation (minimum 7 days)
+- Zero-lead handling with strategic guidance
+- Confidence scoring with explainability
+- Forecast horizons: 7-day, 30-day, 90-day
+
+#### Phase 5: Recommendations with Explainability
+- AI-powered recommendation engine with full explainability
+- Recommendation priority scoring and ranking
+- "Why this?" toggle for understanding recommendation rationale
+- Recommendation storage in database for persistence
+
+#### Phase 6: Mobile-First Responsive Improvements
+- Responsive design optimizations for mobile devices
+- Touch-friendly interactions
+- Condensed layouts for smaller screens
+
+### Added - Pro/Enterprise Features
+
+#### Pro UI Components
+- **ProSidebar**: Multi-org management with quick stats (spend, ROI, trend)
+- **ModelingSandbox**: Scenario planning with parameter sliders and projections
+  - Budget/CPC/traffic/CVR scenario modeling
+  - Save and load scenarios functionality
+- **ReportBuilder**: Drag-and-drop report sections with white-label export
+  - Client logo upload for white-label branding
+  - Export to PDF, Excel, JSON formats
+
+#### GPT Tone Toggles (Enterprise)
+- Extend FeatureFlags with GPTToneConfig (tone, maxLength, emoji, actions)
+- Per-org tone customization via `/api/org/[orgId]/settings/tone`
+- Preset configurations: executive, friendly, detailed, minimal
+- `buildToneInstructions()` for system prompt modifiers
+
+### Added - ML and Analytics
+
+#### ML-Powered Anomaly Detection
+- 4 detection algorithms:
+  - Z-Score (statistical outlier detection)
+  - IQR (interquartile range method)
+  - Moving Average (trend deviation)
+  - Isolation Forest (ML pattern isolation)
+- **AnomalyDashboard**: ML anomaly visualization with filters
+- API endpoints: `/api/analytics/anomalies` (GET/POST)
+- Cron job: `/api/cron/detect-anomalies` (daily at 6 AM UTC)
+
+#### External Signals Integration into Forecasting
+- `computeExternalSignalAdjustment()` for signal-based forecast adjustments
+- Google Trends integration: demand_index, category_interest, seasonality
+- FRED economic indicators: consumer sentiment and other metrics
+- Forecast adjustment factors (capped at ±15%)
+- External signals info added to forecast explainability
+
+### Added - Essentials Tier Enhancements
+
+#### Turbo Recommendations
+- **TurboRecommendation**: Prominent hero card showing #1 priority action
+- Explainability panel with "Why this?" toggle
+- Analytics tracking for user engagement
+
+#### Weekly Tips Banner
+- **WeeklyTipsBanner**: 2-3 quick wins with category emojis
+- Optional "why?" explainers for each tip
+- Actionable links to relevant features
+
+#### Ask the Analyst
+- Moved to prominent position at top of dashboard
+- Improved visual styling (purple gradient card)
+- Enhanced response quality for non-technical users
+
+### Added - New API Endpoints
+
+#### OAuth Connectors
+- `/api/connect/amazon-ads/authorize` - Amazon Ads OAuth initiation
+- `/api/connect/amazon-ads/callback` - Amazon Ads OAuth callback
+
+#### Analytics and Anomalies
+- `/api/analytics/anomalies` - GET/POST ML anomaly detection
+- `/api/cron/detect-anomalies` - Scheduled anomaly detection
+
+#### Dashboard
+- `/api/dashboard/executive-overview` - Executive summary widget data
+- `/api/dashboard/external-signals` - External signals dashboard data
+
+#### Settings
+- `/api/billing` - Subscription management with Stripe integration
+- `/api/org/[orgId]/settings/seasonality` - Custom seasonality/holiday configuration
+- `/api/org/[orgId]/settings/tone` - GPT tone preferences
+
+### Added - New Components
+
+#### Pro Components
+- `components/pro/ProSidebar.tsx` - Multi-org management sidebar
+- `components/pro/ModelingSandbox.tsx` - Scenario planning interface
+- `components/pro/ReportBuilder.tsx` - Custom report builder
+- `components/pro/ExecutiveOverview.tsx` - Dashboard summary widget
+- `components/pro/ExternalSignalsDashboard.tsx` - Market signals display
+
+#### Settings Components
+- `components/settings/BillingDashboard.tsx` - Plan management and usage tracking
+- `components/settings/TeamManagement.tsx` - Clerk-integrated member management
+- `components/settings/SeasonalityConfig.tsx` - Custom holiday/event configuration
+
+#### Simplified Components
+- `components/simplified/TurboRecommendation.tsx` - Priority action hero card
+- `components/simplified/WeeklyTipsBanner.tsx` - Quick wins banner
+- `components/simplified/SimplifiedDashboard.test.tsx` - Dashboard tests
+
+#### Analytics Components
+- `components/analytics/AnomalyDashboard.tsx` - ML anomaly visualization
+
+### Added - New Pages
+
+- `/pro/sandbox` - Modeling sandbox for scenario planning
+- `/pro/reports` - Custom report builder with export options
+- `/org/[orgId]/settings/billing` - Billing management page
+- `/org/[orgId]/settings/seasonality` - Seasonality configuration page
+- `/org/[orgId]/settings/team` - Team management page
+
+### Added - Server-Side Services
+
+- `lib/server/anomaly-detection.ts` - ML anomaly detection algorithms
+- `lib/server/tone-config.ts` - Per-org GPT tone configuration
+
+### Added - Documentation
+
+- **FunnelLift_Forecasting_Recommendation_Enhancements_FLA_Spec.md** - Forecasting recommendation spec
+- **docs/Guaranteeing and Enhancing Cross-Platform Advertising Forecasting.md** - Forecasting documentation
+- **docs/Implementing and Enhancing FunnelLift's Cross-Platform Forecasting System.md** - Implementation guide
+- Updated **ARCHITECTURE.md** with new components and tiers
+- Updated **API_ROUTES.md** to v2.1.0 with 40 endpoints
+
+### Added - Test Coverage
+
+- `frontend/__tests__/unit/api/analytics-anomalies.test.ts`
+- `frontend/__tests__/unit/api/billing.test.ts`
+- `frontend/__tests__/unit/api/seasonality.test.ts`
+- `frontend/__tests__/unit/lib/anomaly-detection.test.ts`
+- `frontend/__tests__/unit/components/simplified/turbo-recommendation.test.tsx`
+- `frontend/__tests__/unit/components/simplified/weekly-tips-banner.test.tsx`
+- `frontend/__tests__/unit/components/simplified/SimplifiedDashboard.test.tsx`
+- `frontend/__tests__/integration/branding.test.ts`
+
+### Added - Analytics Events
+
+- 10+ new event types for turbo/tips/analyst tracking
+- Tone settings change tracking
+- Anomaly detection events
+- Pro feature usage events
+
+### Changed
+
+- **Forecasting V2 Engine**: Now includes external signal adjustments
+- **SimplifiedDashboard**: Integrated TurboRecommendation and WeeklyTipsBanner
+- **providers-registry.ts**: Added Amazon Ads provider
+- **GeographicMap**: Enhanced widget interactions
+- **feature-flags.ts**: Extended with GPTToneConfig
+- **analyst-notes-llm.ts**: Uses org-specific tone settings
+- **simplified-data API**: Returns turboRecommendation and weeklyTips
+
+### Improved
+
+- External signals confidence boost in forecasting
+- Graceful handling of missing external signals
+- API documentation expanded to 40 endpoints
+- Test coverage significantly increased (31+ new unit tests)
+
+---
+
 ## [2.0.0] - 2025-10-20
 
 ### Added

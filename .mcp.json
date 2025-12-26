@@ -1,7 +1,5 @@
 {
   "mcpServers": {
-    "Sentry": {
-      "url": "https://mcp.sentry.dev/mcp/sparks-business-solutions-llc/javascript-nextjs"
-    }
+    
   }
 }

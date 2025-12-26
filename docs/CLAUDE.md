@@ -87,15 +87,40 @@ FunnelLift AI supports two product tiers with shared backend infrastructure:
 - **Target Users**: Solopreneurs, small business owners, non-technical users
 - **Focus**: Clarity, trust, actionable insights with plain language
 - **UI**: Card-based dashboard, 3-7 widgets max, no jargon
-- **Features**: Traffic light status indicators, simplified forecasts, "one recommendation at a time"
+- **Features**:
+  - Traffic light status indicators, simplified forecasts
+  - TurboRecommendation: #1 priority action hero card with "Why this?" explainability
+  - WeeklyTipsBanner: 2-3 quick wins with category emojis and actionable links
+  - "Ask the Analyst" (prominently placed) for natural language questions
+  - Mobile-first responsive design
 - **Mode Flag**: `user_mode = 'essentials'`
 
-#### FunnelLift Pro (Enterprise)
-- **Target Users**: Marketing agencies, data-savvy users, enterprise teams
+#### FunnelLift Pro
+- **Target Users**: Marketing agencies, data-savvy users, teams
 - **Focus**: High information density, multi-client management, advanced analytics
 - **UI**: Full metric visibility, complex charting, unlimited widgets
-- **Features**: Confidence intervals, competitor signals, modeling sandbox, white-label exports
+- **Features**:
+  - ProSidebar: Multi-org management with quick stats (spend, ROI, trend)
+  - ModelingSandbox: Scenario planning with budget/CPC/traffic/CVR sliders
+  - ReportBuilder: Drag-and-drop custom reports with white-label export
+  - ExecutiveOverview: High-level dashboard summary widget
+  - ExternalSignalsDashboard: Google Trends, FRED, and competitive data
+  - Confidence intervals and volatility tags
+  - Custom seasonality/holiday configuration
+  - Billing dashboard with Stripe integration
+  - Team management with Clerk
 - **Mode Flag**: `user_mode = 'pro'`
+
+#### FunnelLift Enterprise
+- **Target Users**: Large agencies, enterprise teams with custom requirements
+- **Focus**: Full customization, advanced ML features, dedicated support
+- **Features** (includes all Pro features, plus):
+  - GPT Tone Toggles: Per-org AI tone customization (executive, friendly, detailed, minimal)
+  - ML anomaly detection with 4 algorithms (Z-Score, IQR, Moving Average, Isolation Forest)
+  - Advanced external signals with forecast adjustment (capped at ±15%)
+  - Higher API rate limits
+  - Priority support
+- **Mode Flag**: `user_mode = 'enterprise'`
 
 ### Architecture Overview
 **Architecture**: Vercel-only deployment with Next.js full-stack application
@@ -107,21 +132,26 @@ FunnelLift AI supports two product tiers with shared backend infrastructure:
 - **Database**: PostgreSQL with Supabase, normalized metrics tables, materialized views
 
 **Key Features**:
-- Multi-source data integration (Google Ads, Meta, GA4, Shopify, CRMs, email platforms)
-- Strategic forecasting with V2 engine (auto model selection, explainability)
-- Dashboard auto-generation based on onboarding
+- Multi-source data integration (Google Ads, Meta, GA4, Shopify, CRMs, email platforms, Amazon Ads)
+- Strategic forecasting with V2 engine (auto model selection, explainability, external signal adjustments)
+- Dashboard auto-generation based on onboarding (Phase 3)
 - Geographic map widgets with drill-down
-- AI Analyst Notes system
-- Multi-format exports (PDF/Excel/CSV)
+- AI Analyst Notes system with GPT tone customization
+- Multi-format exports (PDF/Excel/CSV) with white-label support
 - Job ledger tracking and data quality flags
-- External signals integration (public + competitive data)
+- External signals integration (Google Trends, FRED, competitive data)
+- ML anomaly detection (Z-Score, IQR, Moving Average, Isolation Forest)
+- Recommendations engine with full explainability (TurboRecommendation, WeeklyTips)
+- Pro features: ModelingSandbox, ReportBuilder, ProSidebar, ExternalSignalsDashboard
+- Billing and subscription management (Stripe integration)
+- Team management (Clerk integration)
 
 ### Data Source Integration Architecture
 
 FunnelLift AI supports multi-source data integration via OAuth and API key connections.
 
 #### Supported Data Sources
-**Advertising Platforms**: Google Ads, Meta Ads, LinkedIn Ads, TikTok Ads, Snapchat Ads, Pinterest Ads, Reddit Ads, Microsoft/Bing Ads
+**Advertising Platforms**: Google Ads, Meta Ads, LinkedIn Ads, TikTok Ads, Snapchat Ads, Pinterest Ads, Reddit Ads, Microsoft/Bing Ads, Amazon Ads
 **Website & Analytics**: Google Analytics (GA4), Google Search Console, Google Business Profile Insights
 **Ecommerce/Sales**: Shopify, WooCommerce, BigCommerce, Amazon Seller Central, Square/Clover POS
 **CRM Systems**: HubSpot, Salesforce, Zoho CRM, Pipedrive, ActiveCampaign
@@ -230,16 +260,25 @@ Widgets hidden when:
 
 ### Forecasting V2 Engine
 
-Upgraded forecasting system with auto model selection and explainability.
+Upgraded forecasting system with auto model selection, explainability, and external signal integration.
 
 #### Forecasting Workflow
 1. Pull unified metrics from `normalized_metrics_unified`
 2. Determine model suitability per metric
 3. Apply failover strategies when data is weak
-4. Apply external/contextual correction factors
-5. Calculate forecasts: 7-day, 30-day, 90-day horizons
-6. Store in `forecast_series` table
-7. Generate natural-language explanation
+4. **Load external signals** from `ext_signals` table (Google Trends, FRED)
+5. **Compute signal-based adjustments** (capped at ±15%)
+6. Calculate forecasts: 7-day, 30-day, 90-day horizons
+7. Store in `forecast_series` table
+8. Generate natural-language explanation with external signal context
+9. **Boost confidence score** when external signals available
+
+#### External Signal Integration
+- `computeExternalSignalAdjustment()` processes external signals
+- Google Trends: demand_index, category_interest, seasonality
+- FRED: consumer sentiment and economic indicators
+- Adjustment factors capped at ±15% to prevent over-correction
+- Graceful fallback when signals unavailable
 
 #### Model Selection
 **Primary Models**:
@@ -402,6 +441,15 @@ git push                 # Triggers Vercel auto-deployment
 - `pages/batch.tsx` - Batch report processing
 - `pages/admin/index.tsx` - Admin panel
 
+**Pro Pages**:
+- `pages/pro/sandbox.tsx` - ModelingSandbox for scenario planning
+- `pages/pro/reports.tsx` - Custom report builder with white-label export
+
+**Settings Pages**:
+- `pages/org/[orgId]/settings/billing.tsx` - Billing management
+- `pages/org/[orgId]/settings/seasonality.tsx` - Custom seasonality configuration
+- `pages/org/[orgId]/settings/team.tsx` - Team member management
+
 #### API Routes (100% Next.js)
 **Report Generation**:
 - `pages/api/generate-report.ts` - MAIN API: Data processing, OpenAI, caching (1600+ lines)
@@ -424,6 +472,18 @@ git push                 # Triggers Vercel auto-deployment
 **Forecasting & Analytics**:
 - `pages/api/accuracy/summary.ts` - Forecast accuracy sparkline data (sMAPE, coverage)
 - `pages/api/maintenance/run-forecast-accuracy.ts` - Maintenance endpoint
+- `pages/api/analytics/anomalies.ts` - ML-powered anomaly detection (GET/POST)
+- `pages/api/dashboard/executive-overview.ts` - Executive summary widget data
+- `pages/api/dashboard/external-signals.ts` - External signals dashboard data
+
+**Settings & Billing**:
+- `pages/api/billing/index.ts` - Subscription management with Stripe integration
+- `pages/api/org/[orgId]/settings/seasonality.ts` - Custom seasonality/holiday config
+- `pages/api/org/[orgId]/settings/tone.ts` - GPT tone preferences (Enterprise)
+
+**OAuth Connectors**:
+- `pages/api/connect/amazon-ads/authorize.ts` - Amazon Ads OAuth initiation
+- `pages/api/connect/amazon-ads/callback.ts` - Amazon Ads OAuth callback
 
 **Operations**:
 - `pages/api/health.ts` - Health checks with pool monitoring
@@ -432,6 +492,7 @@ git push                 # Triggers Vercel auto-deployment
 - `pages/api/cron/external-advance.ts` - External signals ingestion cron
 - `pages/api/cron/refresh-metrics.ts` - Materialized view refresh cron
 - `pages/api/cron/health.ts` - Cron job health check
+- `pages/api/cron/detect-anomalies.ts` - ML anomaly detection (daily at 6 AM UTC)
 - `pages/api/observability/self-test.ts` - Observability configuration testing
 - `pages/api/monitoring.ts` - Sentry monitoring tunnel
 
@@ -440,12 +501,31 @@ git push                 # Triggers Vercel auto-deployment
 - `components/widgets/*` - Modular widget components (forecast, metrics, geo, trends)
 - `components/simplified/*` - Essentials-mode simplified components
 
+**Pro Components**:
+- `components/pro/ProSidebar.tsx` - Multi-org management with quick stats
+- `components/pro/ModelingSandbox.tsx` - Scenario planning with parameter sliders
+- `components/pro/ReportBuilder.tsx` - Drag-and-drop custom report builder
+- `components/pro/ExecutiveOverview.tsx` - Dashboard summary widget
+- `components/pro/ExternalSignalsDashboard.tsx` - Market signals display
+
+**Essentials Components**:
+- `components/simplified/TurboRecommendation.tsx` - #1 priority action hero card
+- `components/simplified/WeeklyTipsBanner.tsx` - Quick wins banner with category emojis
+
+**Settings Components**:
+- `components/settings/BillingDashboard.tsx` - Plan management and usage tracking
+- `components/settings/TeamManagement.tsx` - Clerk-integrated member management
+- `components/settings/SeasonalityConfig.tsx` - Custom holiday/event configuration
+
+**Analytics Components**:
+- `components/analytics/AnomalyDashboard.tsx` - ML anomaly visualization with filters
+- `analytics/AccuracySparkline` - Forecast accuracy visualization
+
 **Core Components**:
 - MetricTable, DataWarnings, SpendChangeAnalysis, ClientCharts
 - PDFGenerator (jsPDF-based), CSVExporter, ExcelExporter
 - ForecastingInsights, JobActivity, QualityFlags
 - `ZeroLeadGuidance` - Zero-lead scenarios with actionable recommendations
-- `analytics/AccuracySparkline` - Forecast accuracy visualization
 
 **AI Components**:
 - `components/ai/*` - AI-powered components (Analyst Notes, recommendations)
@@ -473,12 +553,19 @@ git push                 # Triggers Vercel auto-deployment
 **Forecasting Engine**:
 - `lib/server/forecasting-with-foundation-models.ts` - Foundation model integration (TimeGPT, Chronos)
 - `lib/server/forecasting-with-transfer-learning.ts` - Transfer learning forecasting
+- `lib/server/forecasting-v2.ts` - V2 engine with external signal adjustments
 - `lib/server/forecast-retraining.ts` - Automatic model retraining pipeline
 - `lib/server/foundation-models/manager.ts` - Foundation model selection and orchestration
 - `lib/server/foundation-models/timegpt.ts` - TimeGPT API integration
 - `lib/server/foundation-models/chronos.ts` - Amazon Chronos model integration
 - `lib/server/foundation-models/dev.ts` - Dev mode synthetic forecasts (zero cost)
 - `lib/server/transfer-learning.ts` - Global model training and fine-tuning
+
+**ML & Analytics**:
+- `lib/server/anomaly-detection.ts` - ML anomaly detection (Z-Score, IQR, Moving Average, Isolation Forest)
+- `lib/server/tone-config.ts` - Per-org GPT tone configuration
+- `lib/server/analyst-notes-llm.ts` - AI analyst notes with tone customization
+- `lib/server/external-signals-service.ts` - External signals fetching and processing
 
 **Observability**:
 - `lib/trackjs.ts` - TrackJS error tracking integration with Clerk
