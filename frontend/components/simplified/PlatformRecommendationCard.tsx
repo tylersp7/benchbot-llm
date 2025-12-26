@@ -3,6 +3,12 @@ import { CostDeltaBadge } from '../shared/IndustryDeltaBadge';
 import { track } from '../../lib/analytics';
 import type { Platform, PlatformFlag } from '../../types/platform-forecast';
 
+interface ActionStyle {
+  verb: string;
+  qualifier: string;
+  actionable: boolean;
+}
+
 interface PlatformRecommendation {
   name: Platform;
   score: number;
@@ -15,6 +21,11 @@ interface PlatformRecommendation {
   industry_delta: string;
   reason: string;
   flags: PlatformFlag[];
+  // Forecast-aware fields
+  action?: 'scale' | 'maintain' | 'optimize' | 'test' | 'monitor' | 'reduce';
+  actionStyle?: ActionStyle;
+  forecastTrend?: 'increasing' | 'stable' | 'declining';
+  trendMagnitude?: number;
 }
 
 interface PlatformRecommendationCardProps {
@@ -117,14 +128,54 @@ export const PlatformRecommendationCard = ({
     return names[platform] || platform;
   };
 
-  const getConfidenceBadge = (confidence: number): { text: string; color: string } => {
+  const getConfidenceBadge = (confidence: number): { text: string; color: string; icon: string } => {
     if (confidence >= 0.7) {
-      return { text: 'High confidence', color: 'bg-green-100 text-green-700' };
+      return { text: 'High', color: 'bg-green-100 text-green-700', icon: '✓' };
     }
     if (confidence >= 0.5) {
-      return { text: 'Medium confidence', color: 'bg-yellow-100 text-yellow-700' };
+      return { text: 'Medium', color: 'bg-yellow-100 text-yellow-700', icon: '~' };
     }
-    return { text: 'Low confidence', color: 'bg-gray-100 text-gray-600' };
+    return { text: 'Low', color: 'bg-gray-100 text-gray-600', icon: '?' };
+  };
+
+  const getTrendIndicator = (trend?: 'increasing' | 'stable' | 'declining', magnitude?: number): { icon: string; color: string; text: string } | null => {
+    if (!trend) return null;
+
+    const absChange = Math.abs(magnitude || 0);
+    const changeText = absChange > 0 ? ` ${absChange.toFixed(0)}%` : '';
+
+    switch (trend) {
+      case 'increasing':
+        return { icon: '↑', color: 'text-green-600', text: `Trending up${changeText}` };
+      case 'declining':
+        return { icon: '↓', color: 'text-red-600', text: `Trending down${changeText}` };
+      case 'stable':
+        return { icon: '→', color: 'text-gray-500', text: 'Stable' };
+      default:
+        return null;
+    }
+  };
+
+  const getActionBadge = (action?: string, actionStyle?: ActionStyle): { text: string; color: string } | null => {
+    if (!action || !actionStyle) return null;
+
+    const actionColors: Record<string, string> = {
+      scale: 'bg-green-100 text-green-700 border-green-200',
+      maintain: 'bg-blue-100 text-blue-700 border-blue-200',
+      optimize: 'bg-yellow-100 text-yellow-700 border-yellow-200',
+      test: 'bg-purple-100 text-purple-700 border-purple-200',
+      monitor: 'bg-gray-100 text-gray-600 border-gray-200',
+      reduce: 'bg-red-100 text-red-700 border-red-200',
+    };
+
+    const actionText = actionStyle.qualifier
+      ? `${actionStyle.verb} ${actionStyle.qualifier}`
+      : actionStyle.verb;
+
+    return {
+      text: actionText,
+      color: actionColors[action] || 'bg-gray-100 text-gray-600 border-gray-200',
+    };
   };
 
   const getFlagBadge = (flags: PlatformFlag[]): { text: string; color: string } | null => {
@@ -205,6 +256,8 @@ export const PlatformRecommendationCard = ({
           const isExpanded = expandedPlatform === platform.name;
           const confidenceBadge = getConfidenceBadge(platform.confidence);
           const flagBadge = getFlagBadge(platform.flags);
+          const actionBadge = getActionBadge(platform.action, platform.actionStyle);
+          const trendIndicator = getTrendIndicator(platform.forecastTrend, platform.trendMagnitude);
 
           return (
             <div
@@ -233,6 +286,20 @@ export const PlatformRecommendationCard = ({
                     <span className="font-medium text-gray-900">
                       {getPlatformDisplayName(platform.name)}
                     </span>
+                    {/* Action badge - confidence-gated recommendation */}
+                    {actionBadge && (
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full border font-medium ${actionBadge.color}`}
+                      >
+                        {actionBadge.text}
+                      </span>
+                    )}
+                    {/* Trend indicator */}
+                    {trendIndicator && (
+                      <span className={`text-xs font-medium ${trendIndicator.color}`} title={trendIndicator.text}>
+                        {trendIndicator.icon}
+                      </span>
+                    )}
                     <CostDeltaBadge delta={platform.industry_delta} size="sm" />
                     {flagBadge && (
                       <span
@@ -248,9 +315,9 @@ export const PlatformRecommendationCard = ({
                     {platform.reason}
                   </p>
 
-                  {/* Forecast summary (if has data) */}
+                  {/* Forecast summary with trend (if has data) */}
                   {platform.forecast.conversions > 0 && (
-                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500 flex-wrap">
                       <span>
                         Est. conversions: <strong>{platform.forecast.conversions.toFixed(0)}</strong>
                       </span>
@@ -259,6 +326,21 @@ export const PlatformRecommendationCard = ({
                           Est. ROAS: <strong>{platform.forecast.roas.toFixed(2)}x</strong>
                         </span>
                       )}
+                      {trendIndicator && (
+                        <span className={trendIndicator.color}>
+                          {trendIndicator.text}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Confidence indicator for low-confidence platforms */}
+                  {platform.confidence < 0.5 && (
+                    <div className="mt-2 flex items-center gap-1.5 text-xs text-gray-500">
+                      <span className={`px-1.5 py-0.5 rounded ${confidenceBadge.color}`}>
+                        {confidenceBadge.icon} {confidenceBadge.text} confidence
+                      </span>
+                      <span>- More data will improve accuracy</span>
                     </div>
                   )}
                 </div>
@@ -284,11 +366,33 @@ export const PlatformRecommendationCard = ({
                     </div>
                     <div>
                       <span className="text-gray-500">Confidence:</span>{' '}
-                      <strong>{(platform.confidence * 100).toFixed(0)}%</strong>
+                      <span className={`px-1.5 py-0.5 rounded ${confidenceBadge.color}`}>
+                        <strong>{(platform.confidence * 100).toFixed(0)}%</strong> ({confidenceBadge.text})
+                      </span>
                     </div>
                     <div>
                       <span className="text-gray-500">vs Industry:</span>{' '}
                       <strong>{platform.industry_delta}</strong>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Forecast trend:</span>{' '}
+                      {trendIndicator ? (
+                        <span className={trendIndicator.color}>
+                          <strong>{trendIndicator.icon} {trendIndicator.text}</strong>
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">N/A</span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Recommended action:</span>{' '}
+                      {actionBadge ? (
+                        <span className={`px-1.5 py-0.5 rounded ${actionBadge.color.split(' ').slice(0, 2).join(' ')}`}>
+                          <strong>{actionBadge.text}</strong>
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">N/A</span>
+                      )}
                     </div>
                     <div>
                       <span className="text-gray-500">Data quality:</span>{' '}
@@ -302,10 +406,17 @@ export const PlatformRecommendationCard = ({
                     </div>
                   </div>
                   <p className="mt-2 text-gray-600 text-xs">
-                    This ranking is based on your historical performance compared to industry benchmarks.
-                    {platform.flags.includes('validated')
-                      ? ' Your data is sufficient for reliable forecasting.'
-                      : ' More data will improve accuracy.'}
+                    {platform.confidence >= 0.7
+                      ? 'High confidence recommendation based on sufficient historical data.'
+                      : platform.confidence >= 0.5
+                      ? 'Moderate confidence - consider testing before major budget changes.'
+                      : 'Low confidence due to limited data. Continue collecting data before acting.'}
+                    {platform.forecastTrend === 'declining' && platform.confidence >= 0.5 && (
+                      ' Forecast shows declining trend - optimization recommended over scaling.'
+                    )}
+                    {platform.forecastTrend === 'increasing' && platform.confidence >= 0.7 && (
+                      ' Forecast shows positive trend - scaling opportunity detected.'
+                    )}
                   </p>
                 </div>
               )}

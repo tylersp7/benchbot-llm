@@ -15,6 +15,7 @@ export const dashboardConfigSchema = z.object({
   industry: z.string().optional(),
   geo: z.string().optional(),
   data_sources: z.array(z.string()).optional(),
+  primaryGoal: z.string().optional(),
 });
 
 export type DashboardConfig = z.infer<typeof dashboardConfigSchema>;

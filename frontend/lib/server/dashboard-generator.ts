@@ -5,6 +5,11 @@ import {
 import { PROVIDERS, type ProviderCategory } from "../providers-registry";
 import type { NormalizedCoverage } from "./coverage";
 import { inferKPIs } from "./kpi-inference";
+import {
+  pickGoalWidgets,
+  pickMultiGoalWidgets,
+  mergeWidgetSources,
+} from "./goal-widget-mapping";
 
 type Mode = "essentials" | "pro" | "simplified";
 
@@ -151,26 +156,40 @@ const normalizeMode = (inputMode?: Mode, experienceLevel?: string): Mode => {
 
 export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
   const mode = normalizeMode(input.mode, input.experienceLevel);
+  const isEssentials = mode === "essentials" || mode === "simplified";
+  const widgetLimit = isEssentials ? 7 : 20;
 
+  // Get goal-based widgets (highest priority)
+  const goalWidgets = input.goals.length > 0
+    ? pickMultiGoalWidgets(input.goals, widgetLimit, isEssentials ? "essentials" : "pro")
+    : [];
+
+  // Get industry and source widgets
   const presetWidgets = pickIndustryWidgets(input.industry);
   const sourceWidgets = pickSourceWidgets(input.dataSources);
-  const baseWidgets = [...DEFAULT_WIDGETS, ...presetWidgets, ...sourceWidgets];
-  const uniqueWidgetIds = Array.from(
-    new Set(
-      withForecastWidget(
-        baseWidgets,
-        input.hasForecastData,
-        input.qualityWarnings ?? []
-      )
-    )
+
+  // Merge widget sources with goal widgets taking priority
+  const mergedWidgets = goalWidgets.length > 0
+    ? mergeWidgetSources(goalWidgets, presetWidgets, sourceWidgets, widgetLimit)
+    : [...DEFAULT_WIDGETS, ...presetWidgets, ...sourceWidgets];
+
+  // Add forecast widget if applicable
+  const withForecast = withForecastWidget(
+    mergedWidgets,
+    input.hasForecastData,
+    input.qualityWarnings ?? []
   );
 
+  // Deduplicate
+  const uniqueWidgetIds = Array.from(new Set(withForecast));
+
+  // Filter by coverage (available data)
   const coverageAwareIds = filterWidgetsByCoverage(uniqueWidgetIds, input.normalizedCoverage);
 
-  const cappedWidgetIds =
-    mode === "essentials" || mode === "simplified"
-      ? coverageAwareIds.slice(0, 7)
-      : coverageAwareIds;
+  // Cap for Essentials mode
+  const cappedWidgetIds = isEssentials
+    ? coverageAwareIds.slice(0, 7)
+    : coverageAwareIds;
 
   const widgets = cappedWidgetIds.map((id, index) => ({
     id,
@@ -188,6 +207,8 @@ export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
     industry: input.industry ?? "general",
     geo: input.geography ?? "unspecified",
     data_sources: input.dataSources ?? [],
+    // Store primary goal for reference
+    primaryGoal: input.goals[0] ?? undefined,
   };
 
   const validation = dashboardConfigSchema.safeParse(config);

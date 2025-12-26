@@ -22,6 +22,11 @@ import {
   getSuitabilityGuidance,
   isDataSufficient,
 } from '@/lib/server/suitability-advisor';
+import {
+  generateForecastAwareRecommendations,
+  generateRecommendationSummary,
+  type ForecastAwareRecommendation,
+} from '@/lib/server/forecast-aware-recommendations';
 import type {
   Platform,
   Industry,
@@ -329,20 +334,43 @@ export default async function handler(
       item.rank = index + 1;
     });
 
+    // Generate forecast-aware recommendations that align actions with predictions
+    const forecastAwareRecs = generateForecastAwareRecommendations(rankings, forecasts);
+    const summary = generateRecommendationSummary(forecastAwareRecs);
+
     return res.status(200).json({
       success: true,
       data: {
-        platforms: rankings.map((p) => ({
-          name: p.platform,
-          score: p.score,
-          forecast: p.forecast,
-          confidence: p.confidence,
-          industry_delta: p.industryDelta,
-          reason: p.reason,
-          flags: p.flags,
+        platforms: forecastAwareRecs.map((rec, index) => ({
+          name: rec.platform,
+          score: rec.adjustedScore,
+          originalScore: rec.originalScore,
+          forecast: rankings.find((r) => r.platform === rec.platform)?.forecast ?? { conversions: 0, roas: 0, spend: 0 },
+          confidence: rec.forecastContext.confidence,
+          industry_delta: rankings.find((r) => r.platform === rec.platform)?.industryDelta ?? 'N/A',
+          reason: rec.reason,
+          flags: rec.flags,
+          // New forecast-aware fields
+          action: rec.action,
+          actionStyle: rec.actionStyle,
+          forecastTrend: rec.forecastContext.trend,
+          trendMagnitude: rec.forecastContext.trendMagnitude,
+          rank: index + 1,
         })),
-        methodology: 'weighted_performance',
+        methodology: 'forecast_aware_weighted_performance',
         generated_at: new Date().toISOString(),
+        summary: {
+          topAction: summary.topAction ? {
+            platform: summary.topAction.platform,
+            action: summary.topAction.action,
+            reason: summary.topAction.reason,
+          } : null,
+          scaleCount: summary.scaleCount,
+          optimizeCount: summary.optimizeCount,
+          monitorCount: summary.monitorCount,
+          reduceCount: summary.reduceCount,
+          summaryText: summary.summary,
+        },
       },
     });
   } catch (error) {

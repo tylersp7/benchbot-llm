@@ -330,3 +330,186 @@ export function getEssentialsGeoRecommendation(
       : null,
   };
 }
+
+// ============================================================================
+// External Signal Integration (Enhancement #4)
+// ============================================================================
+
+import type { ExternalSignal } from '../external/types';
+import {
+  matchSignalsToRegion,
+  synthesizeEconomicContext,
+  correlatePerfWithMacro,
+  type GeoEconomicSignal,
+  type EconomicContext,
+  type MacroCorrelation,
+} from './geo-signal-enrichment';
+
+/**
+ * Enriched region recommendation with economic context
+ */
+export interface EnrichedRegionRecommendation extends RegionRecommendation {
+  economicContext?: EconomicContext;
+  macroCorrelation?: MacroCorrelation;
+  economicSignals?: GeoEconomicSignal[];
+}
+
+/**
+ * Convert internal GeoMetric to enrichment-compatible format
+ */
+function toEnrichmentMetric(metric: GeoMetric): { geo_code: string; geo_level: GeoLevel; name: string; value: number; percentile: number } {
+  return {
+    geo_code: metric.geoCode,
+    geo_level: metric.geoType,
+    name: metric.geoName,
+    value: metric.roi ?? 0,
+    percentile: 50, // Will be calculated by enrichment
+  };
+}
+
+/**
+ * Determine performance trend from region status
+ */
+function statusToTrend(status: RegionRecommendation['status']): 'up' | 'stable' | 'down' {
+  switch (status) {
+    case 'top':
+    case 'growing':
+      return 'up';
+    case 'declining':
+    case 'underperforming':
+      return 'down';
+    default:
+      return 'stable';
+  }
+}
+
+/**
+ * Enrich a region recommendation with external economic signals
+ */
+export function enrichRegionRecommendation(
+  recommendation: RegionRecommendation,
+  region: GeoMetric,
+  externalSignals: ExternalSignal[]
+): EnrichedRegionRecommendation {
+  // Match signals to this region
+  const matchedSignals = matchSignalsToRegion(
+    externalSignals,
+    region.geoCode,
+    region.geoType
+  );
+
+  // If no signals matched, return original recommendation
+  if (matchedSignals.length === 0) {
+    return recommendation;
+  }
+
+  // Synthesize economic context
+  const economicContext = synthesizeEconomicContext(matchedSignals);
+
+  // Correlate with performance trend
+  const perfTrend = statusToTrend(recommendation.status);
+  const macroCorrelation = correlatePerfWithMacro(perfTrend, economicContext);
+
+  // Enhance the key insight with economic context
+  let enrichedKeyInsight = recommendation.keyInsight;
+  if (macroCorrelation.alignment === 'divergent') {
+    enrichedKeyInsight = `${recommendation.keyInsight} — ${macroCorrelation.interpretation}`;
+  }
+
+  // Potentially add macro-aware recommendation
+  const enrichedRecommendations = [...recommendation.recommendations];
+  if (economicContext.overall !== 'moderate' && economicContext.implications.length > 0) {
+    enrichedRecommendations.push({
+      type: 'monitor',
+      action: economicContext.implications[0],
+      reason: economicContext.summary,
+      confidence: 'medium',
+      impact: 'medium',
+    });
+  }
+
+  return {
+    ...recommendation,
+    keyInsight: enrichedKeyInsight,
+    recommendations: enrichedRecommendations,
+    economicContext,
+    macroCorrelation,
+    economicSignals: matchedSignals,
+  };
+}
+
+/**
+ * Generate enriched recommendations for all regions with external signals
+ */
+export function generateEnrichedGeoRecommendations(
+  regions: GeoMetric[],
+  externalSignals: ExternalSignal[],
+  industry?: string,
+  limit: number = 5
+): EnrichedRegionRecommendation[] {
+  const recommendations = generateAllGeoRecommendations(regions, industry, limit);
+
+  // Enrich each recommendation with external signals
+  return recommendations.map((rec, idx) => {
+    const region = regions.find(r => r.geoCode === rec.geoCode);
+    if (!region) return rec;
+    return enrichRegionRecommendation(rec, region, externalSignals);
+  });
+}
+
+/**
+ * Get economic summary across all regions
+ */
+export function getRegionalEconomicSummary(
+  regions: GeoMetric[],
+  externalSignals: ExternalSignal[]
+): {
+  regionsWithSignals: number;
+  totalRegions: number;
+  dominantTrend: 'improving' | 'stable' | 'declining';
+  keyInsight: string;
+} {
+  let improvingCount = 0;
+  let decliningCount = 0;
+  let regionsWithSignals = 0;
+
+  for (const region of regions) {
+    const signals = matchSignalsToRegion(
+      externalSignals,
+      region.geoCode,
+      region.geoType
+    );
+
+    if (signals.length > 0) {
+      regionsWithSignals++;
+      const context = synthesizeEconomicContext(signals);
+      if (context.overall === 'strong') improvingCount++;
+      if (context.overall === 'weak') decliningCount++;
+    }
+  }
+
+  const dominantTrend: 'improving' | 'stable' | 'declining' =
+    improvingCount > decliningCount
+      ? 'improving'
+      : decliningCount > improvingCount
+      ? 'declining'
+      : 'stable';
+
+  let keyInsight: string;
+  if (regionsWithSignals === 0) {
+    keyInsight = 'No economic data available for your regions.';
+  } else if (dominantTrend === 'improving') {
+    keyInsight = `Economy strengthening in ${improvingCount} of ${regionsWithSignals} regions — good time to scale.`;
+  } else if (dominantTrend === 'declining') {
+    keyInsight = `Economy weakening in ${decliningCount} of ${regionsWithSignals} regions — focus on efficiency.`;
+  } else {
+    keyInsight = 'Economic conditions stable across most regions.';
+  }
+
+  return {
+    regionsWithSignals,
+    totalRegions: regions.length,
+    dominantTrend,
+    keyInsight,
+  };
+}

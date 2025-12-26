@@ -233,7 +233,7 @@ export function GeoMapWidget({
 
       {!loading && metrics.length === 0 && (
         <div className="rounded border border-dashed border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
-          No geo metrics available yet{geoPrefix ? ` for ${geoPrefix}` : ""}. Try another metric or resolution, or upload more data.
+          No geo metrics available yet{currentGeoPrefix ? ` for ${currentGeoPrefix}` : ""}. Try another metric or resolution, or upload more data.
         </div>
       )}
 

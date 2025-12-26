@@ -6,6 +6,7 @@ import { runReportGeneration, RawCSVRow } from '@/lib/server/reporting';
 import { SimplifyReportContent, MetricsData, RecommendationContext } from '@/lib/server/simplify-content';
 import { refreshExternalSignals, getSignalsForForecasting, loadExternalSignals } from '@/lib/server/external-signals-service';
 import type { SimplifiedDashboardData, SimplifiedForecastBlock, SimplifiedRecommendation, ContextSignal, WeeklyTip } from '@/types/simplified-dashboard';
+import { getLlmOrchestrator } from '@/lib/llm';
 
 const MIN_DAYS_FOR_FORECASTING = 7;
 
@@ -262,6 +263,72 @@ function getTurboRecommendation(recommendations: SimplifiedRecommendation[]): Si
   return sorted[0];
 }
 
+/**
+ * Generate LLM-enhanced narrative for forecast explanation
+ * Per Multi-LLM Spec Call C: Enhance deterministic forecasts with natural language
+ */
+async function generateLlmNarrative(
+  orgId: string,
+  userId: string,
+  forecast: SimplifiedForecastBlock,
+  recommendations: SimplifiedRecommendation[],
+  onboardingContext: OnboardingContext,
+  logger: Logger
+): Promise<string | null> {
+  try {
+    const orchestrator = getLlmOrchestrator();
+
+    // Build forecasts array for LLM
+    const forecasts = [];
+    if (forecast.sevenDay.value !== undefined) {
+      forecasts.push({
+        platform: 'aggregate',
+        horizon: 7,
+        projectedValue: forecast.sevenDay.value,
+        trend: forecast.sevenDay.trend as 'up' | 'down' | 'flat',
+        confidence: forecast.confidence,
+      });
+    }
+    if (forecast.thirtyDay.value !== undefined) {
+      forecasts.push({
+        platform: 'aggregate',
+        horizon: 30,
+        projectedValue: forecast.thirtyDay.value,
+        trend: forecast.thirtyDay.trend as 'up' | 'down' | 'flat',
+        confidence: forecast.confidence,
+      });
+    }
+
+    // Build recommendations array for LLM context
+    const recSummary = recommendations.slice(0, 3).map((r) => ({
+      title: r.title,
+      action: r.reason,
+      impact: r.estimatedImpact ?? 'moderate',
+    }));
+
+    const result = await orchestrator.getForecastNarrative({
+      org: {
+        orgId,
+        userId,
+        tier: 'simplified',
+      },
+      business: {
+        industryTags: onboardingContext.industry ? [onboardingContext.industry] : undefined,
+        goals: onboardingContext.primaryGoal ? [onboardingContext.primaryGoal] : undefined,
+      },
+      forecasts,
+      recommendations: recSummary,
+    });
+
+    logger.info('Generated LLM forecast narrative', { orgId, narrativeLength: result.narrative?.length });
+    return result.narrative || null;
+  } catch (error) {
+    // LLM narrative is optional enhancement - don't fail the request
+    logger.warn('Failed to generate LLM narrative, using deterministic explanation', { error });
+    return null;
+  }
+}
+
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   if (req.method !== 'GET') {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -411,6 +478,23 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     // Add external signals context to forecast explanation
     if (externalSignalsContext.events.length > 0 && forecastWithReadiness.explanation) {
       forecastWithReadiness.explanation += ` Note: ${externalSignalsContext.events.join(', ')} may impact these forecasts.`;
+    }
+
+    // Generate LLM-enhanced narrative for forecast (optional enhancement)
+    // Per Multi-LLM Spec: Call C enhances deterministic forecasts with natural language
+    if (isReady && forecastWithReadiness.sevenDay.projection !== "N/A") {
+      const llmNarrative = await generateLlmNarrative(
+        orgId,
+        userId,
+        forecastWithReadiness,
+        finalRecommendations,
+        onboardingContext,
+        logger
+      );
+      if (llmNarrative) {
+        // Replace deterministic explanation with LLM narrative
+        forecastWithReadiness.explanation = llmNarrative;
+      }
     }
 
     // Load external signals for context chips display

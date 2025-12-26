@@ -29,6 +29,11 @@ export const SimplifiedDashboard = () => {
   const [simplifiedData, setSimplifiedData] = useState<SimplifiedDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [llmStrategy, setLlmStrategy] = useState<{
+    uiTone?: 'plain' | 'balanced' | 'analyst';
+    nextSteps?: string[];
+    recommendedDataSources?: string[];
+  } | null>(null);
   const STORAGE_KEY = "benchbot.simplified.widgets";
   const ORDER_STORAGE_KEY = "benchbot.simplified.layout";
   const DEFAULT_WIDGETS = [
@@ -175,6 +180,14 @@ export const SimplifiedDashboard = () => {
       }
       if (cfg?.order && Array.isArray(cfg.order)) {
         setLayoutOrder(cfg.order.slice(0, 6));
+      }
+      // Extract LLM strategy if available
+      if (cfg?.llmStrategy) {
+        setLlmStrategy({
+          uiTone: cfg.llmStrategy.uiTone,
+          nextSteps: cfg.llmStrategy.nextSteps,
+          recommendedDataSources: cfg.llmStrategy.recommendedDataSources,
+        });
       }
 
       if (fetchedConfig?.mode === 'essentials') {
@@ -591,6 +604,26 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
             </div>
           </div>
         </div>
+
+        {/* LLM-Generated Next Steps - Personalized onboarding guidance */}
+        {llmStrategy?.nextSteps && llmStrategy.nextSteps.length > 0 && (
+          <div className="mb-6 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <span className="text-xl">🎯</span>
+              <div className="flex-grow">
+                <h2 className="font-bold text-gray-900 text-base mb-2">Your Personalized Next Steps</h2>
+                <ul className="space-y-2">
+                  {llmStrategy.nextSteps.slice(0, 3).map((step, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
+                      <span className="text-blue-500 font-medium">{idx + 1}.</span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Turbo Recommendation - Single most important action */}
         {simplifiedData?.turboRecommendation && (

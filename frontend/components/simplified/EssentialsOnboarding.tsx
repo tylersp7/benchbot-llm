@@ -38,6 +38,15 @@ export interface OnboardingResponse {
   industryProfile: string;
   monthlyBudget?: number | undefined;
   geographyType?: string | undefined;
+  /** LLM-generated strategy recommendations */
+  llmStrategy?: {
+    layoutTemplateId: string;
+    widgets: Array<{ id: string; type: string; title: string; importance: string }>;
+    uiTone: 'plain' | 'balanced' | 'analyst';
+    initialKpis: string[];
+    recommendedDataSources: string[];
+    nextSteps?: string[];
+  };
 }
 
 interface EssentialsOnboardingProps {
@@ -214,6 +223,64 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
         if (!result.ok) {
           const error = await result.json().catch(() => ({}));
           throw new Error(error.error || 'Failed to save onboarding');
+        }
+
+        const configData = await result.json();
+
+        // Call LLM for strategy recommendations
+        // Map goal values to LLM-compatible format
+        const goalMap: Record<string, string> = {
+          leads: 'lead_generation',
+          sales: 'ecommerce_sales',
+          awareness: 'brand_awareness',
+          traffic: 'pipeline_growth',
+          signups: 'lead_generation',
+        };
+
+        const llmPayload = {
+          orgId: configData.orgId || 'default',
+          tier: response.analyticsComfortLevel === 'beginner' ? 'simplified' : 'pro',
+          business: {
+            industryTags: [response.businessType],
+            goals: [goalMap[response.primaryGoal] || 'lead_generation'],
+            orgDisplayName: response.businessName,
+          },
+          connections: {
+            connectedSources: (response.adPlatforms || []).map(platform => ({
+              source: PLATFORM_OAUTH_MAP[platform] || platform,
+              connected: connectionStatus[platform] === 'connected',
+              status: connectionStatus[platform] || 'not_connected',
+            })),
+          },
+        };
+
+        try {
+          const llmResult = await fetch('/api/llm/onboarding-strategy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(llmPayload),
+          });
+
+          if (llmResult.ok) {
+            const llmData = await llmResult.json();
+            if (llmData.success && llmData.data) {
+              response.llmStrategy = llmData.data;
+
+              // Save the LLM strategy to the dashboard config
+              try {
+                await fetch('/api/dashboard/update-llm-strategy', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ llmStrategy: llmData.data }),
+                });
+              } catch (saveError) {
+                console.warn('Failed to save LLM strategy to dashboard config:', saveError);
+              }
+            }
+          }
+        } catch (llmError) {
+          // LLM call is optional - continue without it
+          console.warn('LLM strategy call failed, using defaults:', llmError);
         }
 
         onComplete(response);

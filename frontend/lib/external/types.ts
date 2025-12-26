@@ -14,10 +14,15 @@ export type Source =
   | "census"
   | "internal";
 
-export type SignalMetric =  
-  | 'demand_index' | 'category_interest' | 'brand_interest'  
-  | 'competitiveness' | 'visibility' | 'traffic_share'  
-  | 'seasonality';
+export type SignalMetric =
+  | 'demand_index' | 'category_interest' | 'brand_interest'
+  | 'competitiveness' | 'visibility' | 'traffic_share'
+  | 'seasonality'
+  // Economic indicators (BLS, Census, FRED)
+  | 'unemployment_rate' | 'job_growth'
+  | 'retail_sales' | 'retail_index'
+  | 'consumer_confidence' | 'consumer_sentiment'
+  | 'gdp_growth' | 'inflation_rate';
 
 export type Reliability = 'high' | 'medium' | 'low';
 
