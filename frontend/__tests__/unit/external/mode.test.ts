@@ -35,13 +35,17 @@ describe("external mode helpers", () => {
     expect(resolveExternalMode()).toBe("stub");
   });
 
-  it("provides default cheap sources", () => {
+  it("provides default cheap sources including government APIs", () => {
     delete process.env.CHEAP_SOURCES;
     expect(enabledCheapSources()).toEqual([
       "gtrends",
       "wikipedia",
       "calendar",
       "internal",
+      "fred",
+      "bls",
+      "census",
+      "gdelt",
     ]);
   });
 

@@ -1,4 +1,11 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
+import {
+  generateGeoRecommendation,
+  generateAllGeoRecommendations,
+  getEssentialsGeoRecommendation,
+  type RegionRecommendation,
+  type GeoRecommendation,
+} from '@/lib/server/geo-recommendations';
 
 export type GeoLevel = 'national' | 'state' | 'county' | 'zip';
 
@@ -12,6 +19,8 @@ export interface GeoMetric {
   roi?: number;
   conversionRate?: number;
   dataPoints?: number; // confidence indicator
+  trend?: 'up' | 'down' | 'flat';
+  trendPercent?: number;
 }
 
 export interface PublicDataOverlay {
@@ -89,10 +98,27 @@ export const EnhancedGeoMap: React.FC<EnhancedGeoMapProps> = ({
   const [showOverlay, setShowOverlay] = useState(false);
   const [overlayType, setOverlayType] = useState<PublicDataOverlay['category']>('income');
 
+  // Get dynamic recommendations for regions
+  const essentialsRecommendations = useMemo(() => {
+    if (mode !== 'essentials' || metrics.length === 0) return { top: null, bottom: null };
+
+    // Sort by ROI to find top and bottom
+    const sorted = [...metrics].sort((a, b) => (b.roi ?? 0) - (a.roi ?? 0));
+    const topRegion = sorted[0] || null;
+    const bottomRegion = sorted.length > 1 ? sorted[sorted.length - 1] : null;
+
+    return getEssentialsGeoRecommendation(topRegion, bottomRegion, metrics);
+  }, [mode, metrics]);
+
   // Essentials mode: show single region summary
   if (mode === 'essentials') {
-    const topRegion = metrics.length > 0 ? metrics[0] : null;
-    const bottomRegion = metrics.length > 1 ? metrics[metrics.length - 1] : null;
+    const topRec = essentialsRecommendations.top;
+    const bottomRec = essentialsRecommendations.bottom;
+
+    // Get actual regions for display
+    const sorted = [...metrics].sort((a, b) => (b.roi ?? 0) - (a.roi ?? 0));
+    const topRegion = sorted[0] || null;
+    const bottomRegion = sorted.length > 1 ? sorted[sorted.length - 1] : null;
 
     return (
       <div className="bg-white p-6 rounded-lg shadow">
@@ -100,34 +126,56 @@ export const EnhancedGeoMap: React.FC<EnhancedGeoMapProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Top Performer */}
-          {topRegion && (
+          {topRegion && topRec && (
             <div className="bg-green-50 border-2 border-green-200 rounded-lg p-4">
               <div className="text-2xl mb-2">🏆</div>
               <h3 className="font-bold text-green-900 mb-1">Your Best Area</h3>
               <p className="text-lg font-semibold text-green-900 mb-2">{topRegion.geoName}</p>
+              <p className="text-xs text-green-700 mb-2">{topRec.keyInsight}</p>
               <div className="text-sm text-green-800 space-y-1">
                 <p>Conversions: <span className="font-bold">{topRegion.conversions}</span></p>
                 <p>ROI: <span className="font-bold">{topRegion.roi?.toFixed(1)}x</span></p>
               </div>
-              <p className="text-xs text-green-700 mt-3">
-                💡 Consider increasing budget here by 10-15%
-              </p>
+              {topRec.recommendations[0] && (
+                <div className="mt-3 p-2 bg-green-100 rounded">
+                  <p className="text-xs text-green-800">
+                    💡 <span className="font-medium">{topRec.recommendations[0].action}</span>
+                  </p>
+                  <p className="text-xs text-green-700 mt-1">{topRec.recommendations[0].reason}</p>
+                  {topRec.recommendations[0].budgetSuggestion && (
+                    <span className="inline-block mt-1 text-xs font-semibold text-green-900 bg-green-200 px-2 py-0.5 rounded">
+                      {topRec.recommendations[0].budgetSuggestion}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
           {/* Bottom Performer */}
-          {bottomRegion && (
+          {bottomRegion && bottomRec && (
             <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4">
               <div className="text-2xl mb-2">⚠️</div>
               <h3 className="font-bold text-red-900 mb-1">Needs Attention</h3>
               <p className="text-lg font-semibold text-red-900 mb-2">{bottomRegion.geoName}</p>
+              <p className="text-xs text-red-700 mb-2">{bottomRec.keyInsight}</p>
               <div className="text-sm text-red-800 space-y-1">
                 <p>Conversions: <span className="font-bold">{bottomRegion.conversions}</span></p>
                 <p>ROI: <span className="font-bold">{bottomRegion.roi?.toFixed(1)}x</span></p>
               </div>
-              <p className="text-xs text-red-700 mt-3">
-                💡 Test new audience targeting or pause underperforming creatives
-              </p>
+              {bottomRec.recommendations[0] && (
+                <div className="mt-3 p-2 bg-red-100 rounded">
+                  <p className="text-xs text-red-800">
+                    💡 <span className="font-medium">{bottomRec.recommendations[0].action}</span>
+                  </p>
+                  <p className="text-xs text-red-700 mt-1">{bottomRec.recommendations[0].reason}</p>
+                  {bottomRec.recommendations[0].budgetSuggestion && (
+                    <span className="inline-block mt-1 text-xs font-semibold text-red-900 bg-red-200 px-2 py-0.5 rounded">
+                      {bottomRec.recommendations[0].budgetSuggestion}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -301,11 +349,33 @@ export const EnhancedGeoMap: React.FC<EnhancedGeoMapProps> = ({
           </table>
         </div>
 
-        {/* Legend */}
+        {/* Dynamic Recommendations */}
         <div className="mt-6 pt-4 border-t border-gray-200">
-          <p className="text-xs text-gray-600">
-            💡 <span className="font-medium">Pro tip:</span> Regions with ROI {'>'} 2x are your best performers. Consider increasing budget in high-ROI areas.
-          </p>
+          {metrics.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-gray-900">💡 Top Recommendations</p>
+              {generateAllGeoRecommendations(metrics, undefined, 3).slice(0, 2).map((rec, idx) => (
+                <div key={idx} className="text-xs bg-gray-50 p-2 rounded">
+                  <span className={`font-medium ${
+                    rec.status === 'top' ? 'text-green-700' :
+                    rec.status === 'underperforming' ? 'text-red-700' :
+                    rec.status === 'declining' ? 'text-amber-700' :
+                    'text-gray-700'
+                  }`}>
+                    {rec.geoName}:
+                  </span>{' '}
+                  <span className="text-gray-600">
+                    {rec.recommendations[0]?.action}
+                  </span>
+                  {rec.recommendations[0]?.budgetSuggestion && (
+                    <span className="ml-1 text-xs font-semibold text-blue-600">
+                      ({rec.recommendations[0].budgetSuggestion})
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

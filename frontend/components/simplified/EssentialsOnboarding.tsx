@@ -1,4 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+
+// Map simplified platform names to OAuth-compatible source IDs
+const PLATFORM_OAUTH_MAP: Record<string, string> = {
+  facebook: 'meta_ads',
+  google: 'google_ads',
+  tiktok: 'tiktok_ads',
+  linkedin: 'linkedin_ads',
+};
+
+// Get OAuth URL for a platform
+const getConnectUrl = (platform: string): string | null => {
+  const source = PLATFORM_OAUTH_MAP[platform];
+  if (!source) return null;
+
+  switch (source) {
+    case 'google_ads':
+      return '/api/connect/google/authorize?source=google_ads';
+    case 'meta_ads':
+      return '/api/connect/meta/authorize';
+    case 'tiktok_ads':
+      return '/api/connect/tiktok/authorize';
+    case 'linkedin_ads':
+      return '/api/connect/linkedin/authorize';
+    default:
+      return null;
+  }
+};
+
+type ConnectionStatus = 'disconnected' | 'pending' | 'connected' | 'error';
 
 export interface OnboardingResponse {
   businessName: string;
@@ -48,6 +77,62 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState<Partial<OnboardingResponse>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<Record<string, ConnectionStatus>>({});
+
+  // Fetch existing connection status on mount
+  useEffect(() => {
+    const fetchConnectionStatus = async () => {
+      try {
+        const res = await fetch('/api/data-sources/status');
+        if (res.ok) {
+          const data = await res.json();
+          const statusMap: Record<string, ConnectionStatus> = {};
+          for (const source of data.sources || []) {
+            // Map API source names back to simplified names
+            const simpleName = Object.entries(PLATFORM_OAUTH_MAP).find(
+              ([, apiName]) => apiName === source.sourceType
+            )?.[0];
+            if (simpleName) {
+              statusMap[simpleName] = source.status === 'connected' ? 'connected' : 'pending';
+            }
+          }
+          setConnectionStatus(statusMap);
+        }
+      } catch (err) {
+        console.error('Failed to fetch connection status:', err);
+      }
+    };
+    fetchConnectionStatus();
+  }, []);
+
+  // Handle OAuth connection for a platform
+  const handleConnectPlatform = useCallback((platform: string) => {
+    const url = getConnectUrl(platform);
+    if (url) {
+      // Store current state before redirect
+      sessionStorage.setItem('essentials_onboarding_state', JSON.stringify({
+        step,
+        formData,
+      }));
+      // Redirect to OAuth
+      window.location.href = url;
+    }
+  }, [step, formData]);
+
+  // Restore state after OAuth redirect
+  useEffect(() => {
+    const savedState = sessionStorage.getItem('essentials_onboarding_state');
+    if (savedState) {
+      try {
+        const { step: savedStep, formData: savedFormData } = JSON.parse(savedState);
+        setStep(savedStep);
+        setFormData(savedFormData);
+        sessionStorage.removeItem('essentials_onboarding_state');
+      } catch (err) {
+        console.error('Failed to restore onboarding state:', err);
+      }
+    }
+  }, []);
 
   const businessTypeOptions = [
     { value: 'ecommerce', label: '🛍️ E-commerce Store' },
@@ -110,14 +195,25 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
         };
 
         // Call API to save and get personalized config
-        const result = await fetch('/api/onboarding-profile', {
+        // Transform to match create-config schema
+        const apiPayload = {
+          industry: response.businessType,
+          geography: response.geographyType,
+          goals: [response.primaryGoal].filter(Boolean),
+          experienceLevel: response.analyticsComfortLevel,
+          mode: response.analyticsComfortLevel === 'beginner' ? 'essentials' : 'pro',
+          dataSources: response.adPlatforms,
+        };
+
+        const result = await fetch('/api/onboarding/create-config', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(response),
+          body: JSON.stringify(apiPayload),
         });
 
         if (!result.ok) {
-          throw new Error('Failed to save onboarding');
+          const error = await result.json().catch(() => ({}));
+          throw new Error(error.error || 'Failed to save onboarding');
         }
 
         onComplete(response);
@@ -248,23 +344,57 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           {/* Step 1: Ad Platforms */}
           {step === 1 && (
             <div className="space-y-3">
-              <p className="text-sm text-gray-600">Which platforms do you advertise on?</p>
+              <p className="text-sm text-gray-600">Which platforms do you advertise on? Connect them now or later.</p>
               <div className="space-y-2">
-                {platformOptions.map(opt => (
-                  <label
-                    key={opt.value}
-                    className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={formData.adPlatforms?.includes(opt.value) || false}
-                      onChange={() => handlePlatformToggle(opt.value)}
-                      className="w-4 h-4"
-                    />
-                    <span className="text-sm font-medium text-gray-700">{opt.label}</span>
-                  </label>
-                ))}
+                {platformOptions.map(opt => {
+                  const status = connectionStatus[opt.value];
+                  const isConnected = status === 'connected';
+                  const isPending = status === 'pending';
+                  const hasOAuth = !!getConnectUrl(opt.value);
+
+                  return (
+                    <div
+                      key={opt.value}
+                      className={`flex items-center justify-between p-3 border rounded-lg transition-all ${
+                        isConnected
+                          ? 'border-green-500 bg-green-50'
+                          : formData.adPlatforms?.includes(opt.value)
+                          ? 'border-blue-500 bg-blue-50'
+                          : 'border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      <label className="flex items-center gap-3 cursor-pointer flex-1">
+                        <input
+                          type="checkbox"
+                          checked={formData.adPlatforms?.includes(opt.value) || isConnected}
+                          onChange={() => handlePlatformToggle(opt.value)}
+                          disabled={isConnected}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm font-medium text-gray-700">{opt.label}</span>
+                        {isConnected && (
+                          <span className="text-xs text-green-600 font-medium">Connected</span>
+                        )}
+                        {isPending && (
+                          <span className="text-xs text-amber-600 font-medium">Pending</span>
+                        )}
+                      </label>
+                      {hasOAuth && !isConnected && (
+                        <button
+                          type="button"
+                          onClick={() => handleConnectPlatform(opt.value)}
+                          className="text-xs px-3 py-1 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors"
+                        >
+                          Connect
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
+              <p className="text-xs text-gray-500 mt-2">
+                You can connect platforms now or later from settings. Select the ones you use to personalize your dashboard.
+              </p>
             </div>
           )}
 

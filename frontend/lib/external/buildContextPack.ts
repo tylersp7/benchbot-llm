@@ -13,6 +13,8 @@ import { fetchAhrefs } from "./ahrefs";
 import { fetchSimilarweb } from "./similarweb";
 import { fetchWikipedia } from "./wikipedia"; // Import new Wikipedia fetcher
 import { fetchFred } from "./fred"; // Import new FRED fetcher
+import { fetchBLS } from "./bls"; // Import new BLS fetcher
+import { fetchCensus } from "./census"; // Import new Census fetcher
 import { computeCalendarFlags } from "./calendar";
 import { fetchWikipediaSignals } from "./cheap/wikipedia";
 import { fetchGdeltSignals } from "./cheap/gdelt";
@@ -54,6 +56,9 @@ const SOURCE_LABELS: Record<Source, string> = {
   curated: "Curated",
   wikipedia: "Wikipedia",
   gdelt: "GDELT",
+  fred: "FRED",
+  bls: "BLS",
+  census: "Census",
   internal: "Internal",
 };
 
@@ -512,6 +517,25 @@ export async function buildExternalContextPack(
           })
         );
       }
+
+      if (cheapSources.includes("bls")) {
+        await processSimpleSource("bls", () =>
+          fetchBLS({
+            weekEnd,
+            geo,
+          })
+        );
+      }
+
+      if (cheapSources.includes("census")) {
+        await processSimpleSource("census", () =>
+          fetchCensus({
+            weekEnd,
+            category,
+          })
+        );
+      }
+
       if (cheapSources.includes("gdelt")) {
         await processSimpleSource("gdelt", () =>
           fetchGdeltSignals({

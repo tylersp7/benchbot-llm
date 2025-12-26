@@ -10,6 +10,8 @@ export type Source =
   | "wikipedia"
   | "gdelt"
   | "fred"
+  | "bls"
+  | "census"
   | "internal";
 
 export type SignalMetric =  

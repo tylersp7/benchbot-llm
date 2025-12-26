@@ -1,11 +1,20 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 
 type Mode = "essentials" | "pro" | "simplified";
 
+type GeoLevel = "national" | "state" | "county" | "zip";
+
+type DrillPath = {
+  level: GeoLevel;
+  code: string;
+  name?: string;
+};
+
 type GeoMetric = {
   geoType: string;
   geoCode: string;
+  geoName?: string;
   metric: string;
   value: number;
   date: string;
@@ -31,6 +40,21 @@ type Props = {
   defaultMetric?: string;
 };
 
+// Map drill level to resolution for API
+const LEVEL_TO_RESOLUTION: Record<GeoLevel, "state" | "county" | "zip" | undefined> = {
+  national: "state",
+  state: "county",
+  county: "zip",
+  zip: undefined, // Can't drill deeper than ZIP
+};
+
+// Get next drill level
+const getNextLevel = (current: GeoLevel): GeoLevel | null => {
+  const order: GeoLevel[] = ["national", "state", "county", "zip"];
+  const idx = order.indexOf(current);
+  return idx < order.length - 1 ? order[idx + 1] : null;
+};
+
 const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
   ssr: false,
   loading: () => (
@@ -44,8 +68,8 @@ export function GeoMapWidget({
   mode,
   geoType,
   category,
-  resolution,
-  geoPrefix,
+  resolution: initialResolution,
+  geoPrefix: initialGeoPrefix,
   defaultMetric = "spend",
 }: Props) {
   const [metrics, setMetrics] = useState<GeoMetric[]>([]);
@@ -56,6 +80,49 @@ export function GeoMapWidget({
   const [fitKey, setFitKey] = useState(0);
   const [metric, setMetric] = useState(defaultMetric);
 
+  // Drill-down navigation state
+  const [drillPath, setDrillPath] = useState<DrillPath[]>([]);
+
+  // Derive current level and prefix from drill path
+  const currentLevel: GeoLevel = drillPath.length === 0
+    ? "national"
+    : drillPath[drillPath.length - 1].level;
+
+  const currentGeoPrefix = drillPath.length === 0
+    ? initialGeoPrefix
+    : drillPath[drillPath.length - 1].code;
+
+  const currentResolution = initialResolution ?? LEVEL_TO_RESOLUTION[currentLevel];
+
+  // Can we drill deeper?
+  const canDrill = mode === "pro" && getNextLevel(currentLevel) !== null;
+
+  // Handle drill down into a region
+  const handleDrillDown = useCallback((geoCode: string, geoName?: string) => {
+    if (!canDrill) return;
+
+    const nextLevel = getNextLevel(currentLevel);
+    if (!nextLevel) return;
+
+    setDrillPath(prev => [
+      ...prev,
+      { level: nextLevel, code: geoCode, name: geoName }
+    ]);
+    setFitKey(k => k + 1); // Trigger map fit to new bounds
+  }, [canDrill, currentLevel]);
+
+  // Handle go back one level
+  const handleGoBack = useCallback(() => {
+    setDrillPath(prev => prev.slice(0, -1));
+    setFitKey(k => k + 1);
+  }, []);
+
+  // Handle reset to national view
+  const handleResetView = useCallback(() => {
+    setDrillPath([]);
+    setFitKey(k => k + 1);
+  }, []);
+
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
@@ -64,8 +131,8 @@ export function GeoMapWidget({
         const params = new URLSearchParams();
         if (geoType) params.append("geoType", geoType);
         if (category) params.append("category", category);
-        if (resolution) params.append("resolution", resolution);
-        if (geoPrefix) params.append("geoPrefix", geoPrefix);
+        if (currentResolution) params.append("resolution", currentResolution);
+        if (currentGeoPrefix) params.append("geoPrefix", currentGeoPrefix);
         if (metric) params.append("metric", metric);
         const res = await fetch(`/api/geo/metrics?${params.toString()}`);
         if (!res.ok) {
@@ -83,18 +150,34 @@ export function GeoMapWidget({
       }
     };
     void fetchData();
-  }, [geoType, category, resolution, geoPrefix, metric]);
+  }, [geoType, category, currentResolution, currentGeoPrefix, metric]);
 
-  const drilldownHint = useMemo(
-    () =>
-      mode === "pro"
-        ? "Drill down: national → state → county → ZIP"
-        : "Essentials shows a single region view",
-    [mode]
-  );
+  // Build breadcrumb from drill path
+  const breadcrumb = useMemo(() => {
+    const items: { label: string; onClick?: () => void }[] = [
+      { label: "🇺🇸 National", onClick: drillPath.length > 0 ? handleResetView : undefined }
+    ];
+    drillPath.forEach((step, idx) => {
+      const isLast = idx === drillPath.length - 1;
+      items.push({
+        label: step.name || step.code,
+        onClick: isLast ? undefined : () => setDrillPath(prev => prev.slice(0, idx + 1))
+      });
+    });
+    return items;
+  }, [drillPath, handleResetView]);
+
+  const drilldownHint = useMemo(() => {
+    if (mode !== "pro") return "Essentials shows a single region view";
+    const nextLevel = getNextLevel(currentLevel);
+    return nextLevel
+      ? `Click a region to drill down to ${nextLevel} level`
+      : "Viewing ZIP code level (most detailed)";
+  }, [mode, currentLevel]);
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
+      {/* Header with title and controls */}
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h3 className="text-base font-semibold text-gray-900">Geo Performance</h3>
@@ -117,6 +200,35 @@ export function GeoMapWidget({
         </div>
       </div>
 
+      {/* Breadcrumb Navigation (Pro mode only) */}
+      {mode === "pro" && drillPath.length > 0 && (
+        <div className="mb-3 flex items-center gap-1 text-xs">
+          <button
+            onClick={handleGoBack}
+            className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-1 text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            ← Back
+          </button>
+          <nav className="flex items-center gap-1 ml-2">
+            {breadcrumb.map((item, idx) => (
+              <span key={idx} className="flex items-center gap-1">
+                {idx > 0 && <span className="text-gray-400">›</span>}
+                {item.onClick ? (
+                  <button
+                    onClick={item.onClick}
+                    className="text-blue-600 hover:text-blue-800 hover:underline"
+                  >
+                    {item.label}
+                  </button>
+                ) : (
+                  <span className="font-medium text-gray-900">{item.label}</span>
+                )}
+              </span>
+            ))}
+          </nav>
+        </div>
+      )}
+
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {!loading && metrics.length === 0 && (
@@ -131,8 +243,10 @@ export function GeoMapWidget({
             metrics={metrics}
             overlays={overlays}
             mode={mode}
-            resolution={resolution}
+            resolution={currentResolution}
             fitKey={fitKey}
+            onDrillDown={handleDrillDown}
+            canDrill={canDrill}
           />
           <div className="flex items-center justify-between text-xs text-gray-600">
             <button
@@ -153,22 +267,44 @@ export function GeoMapWidget({
                 <span>Fit to data</span>
               </button>
               <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-gray-600">
-                {resolution ?? geoType ?? "state"}
+                {currentResolution ?? geoType ?? "state"}
               </span>
             </div>
           </div>
           {legendOpen && (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600">
-              <div className="flex items-center gap-3 rounded-full border border-gray-200 bg-white px-4 py-2 shadow-md">
-                <span className="flex items-center gap-1">
-                  <span className="inline-block h-3 w-3 rounded-full bg-blue-500"></span>
-                  <span className="font-semibold text-gray-800">{metric} (performance)</span>
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="inline-block h-3 w-3 rounded-full bg-orange-500"></span>
-                  <span className="font-semibold text-gray-800">Public baseline</span>
-                </span>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+              {/* Performance metric legend */}
+              <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 shadow-sm">
+                <span className="inline-block h-3 w-3 rounded-full bg-blue-500"></span>
+                <span className="font-semibold text-gray-800">{metric}</span>
               </div>
+
+              {/* Category-specific overlay legends */}
+              {overlays.length > 0 && (
+                <>
+                  {/* Get unique categories from overlays */}
+                  {Array.from(new Set(overlays.map(o => o.category))).slice(0, 4).map(cat => {
+                    const colors: Record<string, { bg: string; emoji: string }> = {
+                      income: { bg: "bg-blue-400", emoji: "💰" },
+                      density: { bg: "bg-purple-400", emoji: "👥" },
+                      growth: { bg: "bg-green-400", emoji: "📈" },
+                      industry: { bg: "bg-cyan-400", emoji: "🏭" },
+                      unemployment: { bg: "bg-red-400", emoji: "📉" },
+                      retail: { bg: "bg-orange-400", emoji: "🛒" },
+                      housing: { bg: "bg-pink-400", emoji: "🏠" },
+                    };
+                    const key = cat?.toLowerCase().replace(/[^a-z]/g, "") ?? "";
+                    const style = colors[key] ?? { bg: "bg-orange-400", emoji: "📊" };
+                    return (
+                      <div key={cat} className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 shadow-sm">
+                        <span className={`inline-block h-3 w-3 rounded-full ${style.bg}`}></span>
+                        <span className="font-medium text-gray-700">{style.emoji} {cat}</span>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+
               {overlays.length === 0 && (
                 <span className="rounded-full bg-gray-100 px-3 py-1 text-gray-700">No baseline data</span>
               )}

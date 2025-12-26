@@ -63,7 +63,20 @@ const SOURCE_ENV_MAP: Record<Source, SourceEnvConfig> = {
     endpointEnv: "FRED_LIVE_ENDPOINT",
     rateLimitQpsEnv: "FRED_QPS",
   },
+  bls: {
+    apiKeyEnv: "BLS_API_KEY", // BLS requires registration for v2 API
+    endpointEnv: "BLS_LIVE_ENDPOINT",
+    rateLimitQpsEnv: "BLS_QPS",
+  },
+  census: {
+    apiKeyEnv: "CENSUS_API_KEY", // Census API key is optional but increases rate limits
+    endpointEnv: "CENSUS_LIVE_ENDPOINT",
+    rateLimitQpsEnv: "CENSUS_QPS",
+  },
   calendar: {},
+  curated: {},
+  gdelt: {},
+  internal: {},
 };
 
 const toPositiveNumber = (value: unknown): number | undefined => {

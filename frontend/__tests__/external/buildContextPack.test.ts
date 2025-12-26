@@ -132,24 +132,73 @@ jest.mock('../../lib/external/similarweb', () => ({
   }),  
 }));
 
-jest.mock('../../lib/external/calendar', () => ({  
-  computeCalendarFlags: jest.fn((weekEndISO: string) => {  
-    if (weekEndISO === '2025-10-12') {  
-      const s: ExternalSignal[] = [  
-        {  
-          source: 'calendar',  
-          metric: 'seasonality',  
-          label: 'Pre-holiday demand',  
-          value: 1.0,  
-          ts: weekEndISO,  
-          reliability: 'high',  
-          raw: { geo: 'US', weekEndISO },  
+jest.mock('../../lib/external/calendar', () => ({
+  computeCalendarFlags: jest.fn((weekEndISO: string) => {
+    if (weekEndISO === '2025-10-12') {
+      const s: ExternalSignal[] = [
+        {
+          source: 'calendar',
+          metric: 'seasonality',
+          label: 'Pre-holiday demand',
+          value: 1.0,
+          ts: weekEndISO,
+          reliability: 'high',
+          raw: { geo: 'US', weekEndISO },
         },
-      ];  
-      return s;  
-    }  
-    return [];  
-  }),  
+      ];
+      return s;
+    }
+    return [];
+  }),
+}));
+
+jest.mock('../../lib/external/bls', () => ({
+  fetchBLS: jest.fn(async () => {
+    const s: ExternalSignal[] = [
+      {
+        source: 'bls',
+        metric: 'unemployment_rate',
+        label: 'Unemployment Rate (BLS)',
+        value: 0.041,
+        changeWk: -0.001,
+        changeYr: -0.005,
+        raw: { seriesId: 'LNS14000000' },
+        ts: '2025-10-12',
+        reliability: 'high',
+      },
+      {
+        source: 'bls',
+        metric: 'cpi_all_items',
+        label: 'CPI All Items (BLS)',
+        value: 0.032,
+        changeWk: 0.001,
+        changeYr: 0.028,
+        raw: { seriesId: 'CUUR0000SA0' },
+        ts: '2025-10-12',
+        reliability: 'high',
+      },
+    ];
+    return s;
+  }),
+}));
+
+jest.mock('../../lib/external/census', () => ({
+  fetchCensus: jest.fn(async () => {
+    const s: ExternalSignal[] = [
+      {
+        source: 'census',
+        metric: 'retail_sales_index',
+        label: 'Retail Sales Index (Census)',
+        value: 0.68,
+        changeWk: 0.02,
+        changeYr: 0.05,
+        raw: { naics: '44X45' },
+        ts: '2025-10-12',
+        reliability: 'high',
+      },
+    ];
+    return s;
+  }),
 }));
 
 afterEach(() => {

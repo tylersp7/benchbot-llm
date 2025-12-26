@@ -276,8 +276,8 @@ export const PlatformRecommendationCard = ({
 
               {/* Expanded explainability */}
               {isExpanded && (
-                <div className="mt-3 ml-11 p-3 bg-blue-50 rounded-lg text-sm">
-                  <div className="grid grid-cols-2 gap-3 text-gray-700">
+                <div className="mt-3 ml-0 sm:ml-11 p-3 bg-blue-50 rounded-lg text-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-gray-700">
                     <div>
                       <span className="text-gray-500">Score:</span>{' '}
                       <strong>{(platform.score * 100).toFixed(0)}/100</strong>

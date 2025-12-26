@@ -6,6 +6,7 @@ type Mode = "essentials" | "pro" | "simplified";
 type GeoMetric = {
   geoType: string;
   geoCode: string;
+  geoName?: string;
   metric: string;
   value: number;
   date: string;
@@ -26,11 +27,40 @@ type Props = {
   overlays: PublicOverlay[];
   mode: Mode;
   resolution?: "state" | "county" | "zip";
+  fitKey?: number;
+  onDrillDown?: (geoCode: string, geoName?: string) => void;
+  canDrill?: boolean;
 };
 
 const MAP_ID = "geo-map-widget-map";
 
-export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }: Props) {
+// Category-specific overlay colors matching the spec
+const OVERLAY_COLORS: Record<string, { color: string; fillColor: string; emoji: string }> = {
+  income: { color: "#1d4ed8", fillColor: "#93c5fd", emoji: "💰" },           // Blue - wealth
+  density: { color: "#7c3aed", fillColor: "#c4b5fd", emoji: "👥" },          // Purple - population
+  growth: { color: "#059669", fillColor: "#6ee7b7", emoji: "📈" },           // Green - positive trend
+  industry: { color: "#0891b2", fillColor: "#67e8f9", emoji: "🏭" },         // Cyan - business
+  unemployment: { color: "#dc2626", fillColor: "#fca5a5", emoji: "📉" },     // Red - negative indicator
+  retail: { color: "#ea580c", fillColor: "#fdba74", emoji: "🛒" },           // Orange - commerce
+  housing: { color: "#be185d", fillColor: "#f9a8d4", emoji: "🏠" },          // Pink - real estate
+  default: { color: "#ea580c", fillColor: "#fdba74", emoji: "📊" },          // Orange fallback
+};
+
+// Get overlay styling based on category
+function getOverlayStyle(category: string): { color: string; fillColor: string; emoji: string } {
+  const key = category?.toLowerCase().replace(/[^a-z]/g, "");
+  return OVERLAY_COLORS[key] ?? OVERLAY_COLORS.default;
+}
+
+export default function GeoMapWidgetMap({
+  metrics,
+  overlays,
+  mode,
+  resolution,
+  fitKey,
+  onDrillDown,
+  canDrill = false,
+}: Props) {
   const [centroids, setCentroids] = useState<Record<string, { lat: number; lng: number }>>({});
 
   useEffect(() => {
@@ -93,7 +123,15 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
       touchZoom: mode === "pro",
       boxZoom: mode === "pro",
       keyboard: mode === "pro",
+      // Mobile-friendly touch handling
+      tap: true,
+      tapTolerance: 15, // Larger touch tolerance for mobile
     }).setView([37.8, -96], 4);
+
+    // Enable two-finger touch gestures on mobile for Pro mode
+    if (mode === "pro" && "ontouchstart" in window) {
+      map.getContainer().classList.add("leaflet-touch");
+    }
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 12,
@@ -114,19 +152,31 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
       const scale = Math.max(point.value, 0) / maxValue;
       const radius = Math.max(baseRadius * (0.4 + 0.6 * scale), 500);
       const circle = L.circle([lat, lng], {
-        color: "#2563eb",
-        fillColor: "#93c5fd",
+        color: canDrill ? "#1d4ed8" : "#2563eb",
+        fillColor: canDrill ? "#60a5fa" : "#93c5fd",
         fillOpacity: 0.55,
         radius,
+        interactive: true,
       }).addTo(map);
       bounds.push([lat, lng]);
+
+      // Add drill-down click handler in pro mode
+      if (canDrill && onDrillDown) {
+        circle.on("click", () => {
+          onDrillDown(point.geoCode, point.geoName);
+        });
+        circle.getElement()?.classList.add("cursor-pointer");
+      }
+
+      const displayName = point.geoName || point.geoCode;
+      const drillHint = canDrill ? "<br/><em class='text-blue-600'>Click to drill down</em>" : "";
       circle.bindPopup(
-        `<strong>${point.geoType.toUpperCase()} ${point.geoCode}</strong><br/>${point.metric}: ${point.value.toFixed(
+        `<strong>${point.geoType.toUpperCase()} ${displayName}</strong><br/>${point.metric}: ${point.value.toFixed(
           1
-        )}<br/><em>${point.date}</em>`
+        )}<br/><em>${point.date}</em>${drillHint}`
       );
       circle.bindTooltip(
-        `${point.geoType.toUpperCase()} ${point.geoCode}: ${point.metric} ${point.value.toFixed(1)}`,
+        `${point.geoType.toUpperCase()} ${displayName}: ${point.metric} ${point.value.toFixed(1)}${canDrill ? " (click to drill)" : ""}`,
         { direction: "top", sticky: true, className: "bb-map-tooltip" }
       );
     });
@@ -144,22 +194,35 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
         const centroid = centroids[overlay.geo];
         const lat = overlay.lat ?? centroid?.lat ?? 36 + Math.random() * 4;
         const lng = overlay.lng ?? centroid?.lng ?? -94 + Math.random() * 4;
+
+        // Get category-specific styling
+        const style = getOverlayStyle(overlay.category);
+
         const marker = L.circleMarker([lat, lng], {
-          radius: 6,
-          color: "#ea580c",
-          fillColor: "#fdba74",
-          fillOpacity: 0.85,
+          radius: 7,
+          color: style.color,
+          fillColor: style.fillColor,
+          fillOpacity: 0.8,
+          weight: 2,
         }).addTo(map);
         bounds.push([lat, lng]);
+
         const unit = overlay.metadata?.unit ? ` ${overlay.metadata.unit}` : "";
         const source = overlay.metadata?.source ? ` (${overlay.metadata.source})` : "";
+
+        // Enhanced popup with category emoji
         marker.bindPopup(
-          `<strong>${overlay.category}</strong><br/>${overlay.geo}: ${overlay.value.toFixed(
-            1
-          )}${unit}${source}`
+          `<div style="text-align: center;">
+            <span style="font-size: 1.5em;">${style.emoji}</span>
+            <strong style="display: block; margin-top: 4px;">${overlay.category}</strong>
+            <span style="color: #666;">${overlay.geo}</span>
+            <div style="font-size: 1.2em; font-weight: bold; margin-top: 4px;">${overlay.value.toFixed(1)}${unit}</div>
+            ${source ? `<small style="color: #888;">${source}</small>` : ""}
+          </div>`
         );
+
         marker.bindTooltip(
-          `${overlay.category}: ${overlay.geo} (${overlay.value.toFixed(1)}${unit})`,
+          `${style.emoji} ${overlay.category}: ${overlay.geo} (${overlay.value.toFixed(1)}${unit})`,
           { direction: "top", sticky: true, className: "bb-map-tooltip" }
         );
       });
@@ -171,7 +234,7 @@ export default function GeoMapWidgetMap({ metrics, overlays, mode, resolution }:
     return () => {
       map.remove();
     };
-  }, [metrics, overlays, mode, centroids, resolution]);
+  }, [metrics, overlays, mode, centroids, resolution, fitKey, onDrillDown, canDrill]);
 
   return <div id={MAP_ID} className="h-64 w-full rounded border border-gray-200" />;
 }

@@ -56,7 +56,7 @@
 type ExternalMode = "stub" | "cheap" | "live";
 
 const DEFAULT_MODE: ExternalMode = "stub";
-const DEFAULT_CHEAP_SOURCES = ["gtrends", "wikipedia", "calendar", "internal"];
+const DEFAULT_CHEAP_SOURCES = ["gtrends", "wikipedia", "calendar", "internal", "fred", "bls", "census", "gdelt"];
 
 const normalize = (value: string | undefined): string | undefined =>
   value?.trim().toLowerCase() || undefined;
@@ -94,6 +94,10 @@ export function resolveExternalMode(): ExternalMode {
  * - wikipedia: Wikipedia page view statistics
  * - calendar: Industry event calendar and holidays
  * - internal: Historical internal data and benchmarks
+ * - fred: Federal Reserve Economic Data
+ * - bls: Bureau of Labor Statistics data (unemployment, CPI)
+ * - census: Census Bureau retail sales and economic indicators
+ * - gdelt: GDELT Project global event data
  *
  * @example
  * // With CHEAP_SOURCES="gtrends,wikipedia"
