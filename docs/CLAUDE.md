@@ -402,6 +402,103 @@ mergeWidgetSources(goalWidgets, industryWidgets, sourceWidgets, limit) → strin
 3. Data source-specific widgets
 4. Default widgets (fallback)
 
+### Goal Progress Tracking
+
+**Added 2025-12-25**: Track progress toward user-stated goals from onboarding.
+
+#### Core Components
+- `lib/server/goal-progress.ts` - Progress calculation engine
+- `pages/api/dashboard/goal-progress.ts` - API endpoint
+- `components/simplified/GoalProgressCard.tsx` - Visual progress widget
+
+#### Status Types
+- `achieved` - Goal target reached (100%+)
+- `on_track` - Progress ≥75% or improving trend
+- `at_risk` - Progress 50-75% with stable/declining trend
+- `off_track` - Progress <50% with declining trend
+- `no_target` - No target set for goal
+
+#### Key Functions
+```typescript
+calculateGoalProgress(input: GoalProgressInput) → GoalProgress
+calculateMultiGoalProgress(goals, currentMetrics, previousMetrics, targets) → GoalProgress[]
+getOverallProgressSummary(progressItems) → { overallStatus, achieved, onTrack, atRisk, offTrack }
+```
+
+#### Milestone Tracking
+Automatic milestones at 25%, 50%, 75%, 100% of target with achievement timestamps.
+
+### Smart Alert System
+
+**Added 2025-12-25**: Proactive notification system for actionable insights.
+
+#### Core Components
+- `lib/server/smart-alerts.ts` - Alert generation logic
+- `pages/api/dashboard/smart-alerts.ts` - API endpoint
+- `components/simplified/SmartAlertsCard.tsx` - Alert display widget
+
+#### Alert Categories
+| Category | Source | Example |
+|----------|--------|---------|
+| `forecast` | Forecast predictions | "Google Ads conversions dropping 25%" |
+| `goal_progress` | Goal tracking | "Lead generation significantly behind target" |
+| `external_signal` | Market data | "Consumer confidence declining" |
+| `opportunity` | Positive signals | "Peak season approaching" |
+| `anomaly` | Anomaly detection | "Unusual spend pattern detected" |
+
+#### Severity Levels
+- `critical` - Immediate action required (decline ≥20%)
+- `warning` - Attention needed (decline 10-20%)
+- `positive` - Opportunity detected (growth ≥15%)
+- `info` - Informational update
+
+#### Configuration
+```typescript
+const AlertConfig = {
+  minForecastConfidence: 0.6,     // Skip low-confidence forecasts
+  minForecastChangePercent: 10,   // Minimum change to trigger alert
+  goalWarningThreshold: 50,       // Goal % for warning
+  goalCriticalThreshold: 25,      // Goal % for critical
+  externalSignalChangeThreshold: 10
+};
+```
+
+### Cohort Benchmarking
+
+**Added 2025-12-25**: Anonymized peer comparison for industry context.
+
+#### Core Components
+- `lib/server/cohort-benchmarking.ts` - Percentile calculation engine
+- `pages/api/dashboard/cohort-benchmarks.ts` - API endpoint
+- `components/simplified/CohortBenchmarkCard.tsx` - Benchmark visualization
+
+#### Supported Industries (11)
+`ecommerce`, `home_services`, `professional_services`, `healthcare`, `education`, `real_estate`, `saas`, `retail`, `hospitality`, `automotive`, `general`
+
+#### Benchmarked Metrics
+| Metric | Format | Direction |
+|--------|--------|-----------|
+| CTR | Percent | Higher is better |
+| CVR | Percent | Higher is better |
+| CPC | Currency | Lower is better |
+| CPA | Currency | Lower is better |
+| ROAS | Ratio | Higher is better |
+| CPM | Currency | Lower is better |
+
+#### Performance Labels
+- `Top Performer` - Score ≥80
+- `Above Average` - Score 60-79
+- `Average` - Score 40-59
+- `Below Average` - Score 20-39
+- `Needs Improvement` - Score <20
+
+#### Key Functions
+```typescript
+calculateCohortBenchmarks(userMetrics, industry) → CohortBenchmark
+mapIndustryToCategory(industryString) → IndustryCategory
+getPercentileBadge(percentile) → { label, color, icon }
+```
+
 ### Geographic Map Widget
 
 Interactive maps with drill-down insights and public data overlays.

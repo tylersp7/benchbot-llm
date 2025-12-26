@@ -301,6 +301,159 @@ Recommendations are enhanced with forecast trend analysis (`lib/server/forecast-
 - **Trend Integration**: Declining forecasts trigger optimization actions, increasing forecasts enable scaling
 - **Platform Comparison**: Cross-platform performance influences budget allocation recommendations
 
+### Goal Progress Tracking
+
+Track user progress toward stated goals from onboarding (`lib/server/goal-progress.ts`):
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        Goal Progress System                              │
+└─────────────────────────────────┬───────────────────────────────────────┘
+                                  │
+    ┌─────────────────────────────┼─────────────────────────────┐
+    ▼                             ▼                             ▼
+┌─────────────┐           ┌─────────────┐           ┌─────────────────────┐
+│ Current     │           │ Previous    │           │ User Target         │
+│ Period      │           │ Period      │           │ (or default)        │
+│ Metrics     │           │ Metrics     │           │                     │
+└──────┬──────┘           └──────┬──────┘           └──────────┬──────────┘
+       │                         │                             │
+       └─────────────────────────┼─────────────────────────────┘
+                                 │
+                                 ▼
+                    ┌────────────────────────┐
+                    │  Progress Calculation  │
+                    │  • changePercent       │
+                    │  • progressPercent     │
+                    │  • trend detection     │
+                    │  • status assignment   │
+                    └────────────┬───────────┘
+                                 │
+    ┌────────────────────────────┼────────────────────────────┐
+    ▼                            ▼                            ▼
+┌─────────────┐          ┌─────────────┐          ┌─────────────┐
+│ Status      │          │ Milestones  │          │ Status      │
+│ (achieved,  │          │ (25%, 50%,  │          │ Message     │
+│ on_track,   │          │ 75%, 100%)  │          │ (human-     │
+│ at_risk,    │          │             │          │ readable)   │
+│ off_track)  │          │             │          │             │
+└─────────────┘          └─────────────┘          └─────────────┘
+```
+
+**Goal Types**:
+| Goal | Primary Metric | Direction | Default Target |
+|------|----------------|-----------|----------------|
+| leads | conversions | up | 100 |
+| sales | revenue | up | $10,000 |
+| revenue | revenue | up | $25,000 |
+| roas | roas | up | 3.0x |
+| awareness | impressions | up | 100,000 |
+| cost_optimization | cpa | down | $25 |
+
+**API Endpoint**: `GET /api/dashboard/goal-progress`
+
+### Smart Alert System
+
+Proactive notifications based on forecasts, goals, and external signals (`lib/server/smart-alerts.ts`):
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          Alert Sources                                   │
+├──────────────────┬───────────────────┬──────────────────────────────────┤
+│  Forecast Data   │  Goal Progress    │  External Signals                │
+│  (declining,     │  (behind target,  │  (demand changes,                │
+│  increasing)     │  achieved)        │  economic indicators)            │
+└────────┬─────────┴─────────┬─────────┴─────────────┬────────────────────┘
+         │                   │                       │
+         └───────────────────┼───────────────────────┘
+                             │
+                             ▼
+                ┌────────────────────────┐
+                │   Alert Aggregation    │
+                │   • De-duplication     │
+                │   • Severity sorting   │
+                │   • Category grouping  │
+                └────────────┬───────────┘
+                             │
+    ┌────────────────────────┼────────────────────────┐
+    ▼                        ▼                        ▼
+┌─────────────┐      ┌─────────────┐      ┌─────────────┐
+│ Critical    │      │ Warning     │      │ Positive    │
+│ (immediate  │      │ (attention  │      │ (opportunity│
+│ action)     │      │ needed)     │      │ detected)   │
+└─────────────┘      └─────────────┘      └─────────────┘
+```
+
+**Alert Configuration**:
+```typescript
+const AlertConfig = {
+  minForecastConfidence: 0.6,     // Skip low-confidence forecasts
+  minForecastChangePercent: 10,   // Minimum change to trigger alert
+  goalWarningThreshold: 50,       // Goal % for warning
+  goalCriticalThreshold: 25,      // Goal % for critical
+};
+```
+
+**API Endpoint**: `GET /api/dashboard/smart-alerts`
+
+### Cohort Benchmarking
+
+Anonymized peer comparison for industry context (`lib/server/cohort-benchmarking.ts`):
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      User Metrics Input                                  │
+│  { ctr: 2.5%, cvr: 3.0%, cpc: $0.75, cpa: $30, roas: 4.2x }            │
+└─────────────────────────────────┬───────────────────────────────────────┘
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    Industry Benchmark Data                               │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐    │
+│  │  Ecommerce  │  │Home Services│  │  Healthcare │  │    SaaS     │    │
+│  │  p25/50/75  │  │  p25/50/75  │  │  p25/50/75  │  │  p25/50/75  │    │
+│  └─────────────┘  └─────────────┘  └─────────────┘  └─────────────┘    │
+└─────────────────────────────────┬───────────────────────────────────────┘
+                                  │
+                                  ▼
+                    ┌────────────────────────┐
+                    │  Percentile Calculation│
+                    │  • Per-metric ranking  │
+                    │  • Direction-aware     │
+                    │  • Delta % vs median   │
+                    └────────────┬───────────┘
+                                 │
+    ┌────────────────────────────┼────────────────────────────┐
+    ▼                            ▼                            ▼
+┌─────────────┐          ┌─────────────┐          ┌─────────────┐
+│ Strengths   │          │ Overall     │          │Opportunities│
+│ (top        │          │ Performance │          │ (below      │
+│ metrics)    │          │ Score       │          │ average)    │
+└─────────────┘          └─────────────┘          └─────────────┘
+```
+
+**Supported Industries** (11):
+`ecommerce`, `home_services`, `professional_services`, `healthcare`, `education`, `real_estate`, `saas`, `retail`, `hospitality`, `automotive`, `general`
+
+**Benchmarked Metrics**:
+| Metric | Format | Direction | Notes |
+|--------|--------|-----------|-------|
+| CTR | Percent | Higher is better | Click-Through Rate |
+| CVR | Percent | Higher is better | Conversion Rate |
+| CPC | Currency | Lower is better | Cost Per Click |
+| CPA | Currency | Lower is better | Cost Per Acquisition |
+| ROAS | Ratio | Higher is better | Return on Ad Spend |
+| CPM | Currency | Lower is better | Cost Per Mille |
+
+**Performance Labels**:
+- 🏆 Top Performer (≥80 score)
+- 👍 Above Average (60-79)
+- ➖ Average (40-59)
+- ⚠️ Below Average (20-39)
+- 🔻 Needs Improvement (<20)
+
+**API Endpoint**: `GET /api/dashboard/cohort-benchmarks`
+
 ## Testing Architecture
 
 The testing strategy follows the testing pyramid, with a focus on unit and integration tests.
