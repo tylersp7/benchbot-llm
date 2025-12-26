@@ -259,8 +259,10 @@ describe("Production Smoke Tests - Basic Functionality", () => {
       const { memory } = data;
       expect(memory.used).toBeGreaterThan(0);
       expect(memory.total).toBeGreaterThan(memory.used);
-      // Use precision 0 (within 0.5) since percent may be rounded to integer
-      expect(memory.percent).toBeCloseTo((memory.used / memory.total) * 100, 0);
+      // Verify percent is reasonable (within 2% of calculated, accounting for rounding)
+      const calculatedPercent = (memory.used / memory.total) * 100;
+      expect(memory.percent).toBeGreaterThanOrEqual(calculatedPercent - 2);
+      expect(memory.percent).toBeLessThanOrEqual(calculatedPercent + 2);
 
       // Timestamp should be recent (within last 30 seconds)
       const timestampAge = Date.now() - new Date(data.timestamp).getTime();

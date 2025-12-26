@@ -402,6 +402,83 @@ mergeWidgetSources(goalWidgets, industryWidgets, sourceWidgets, limit) → strin
 3. Data source-specific widgets
 4. Default widgets (fallback)
 
+### Geo-Enriched Insights
+
+**Added 2025-12-26**: Geographic performance data enriched with economic signals.
+
+#### Core Components
+- `lib/server/geo-signal-enrichment.ts` - Economic signal enrichment engine
+- `pages/api/dashboard/geo-insights.ts` - API endpoint
+- `components/simplified/GeoInsightsCard.tsx` - Geographic insights widget
+
+#### Enrichment Sources
+| Source | Metrics | Update Frequency |
+|--------|---------|------------------|
+| BLS | Unemployment rate | Monthly |
+| Census | Retail sales | Monthly |
+| FRED | Consumer confidence | Monthly |
+| Internal | Campaign performance | Daily |
+
+#### Insight Types
+- `opportunity` - Strong economy with room for scaling
+- `risk` - Economic headwinds detected
+- `divergence` - Performance diverging from economic indicators
+
+#### Key Functions
+```typescript
+enrichGeoMetrics(geoMetrics, externalSignals, level) -> EnrichedGeoMetric[]
+getEnrichmentSummary(enrichedMetrics) -> { regionsWithSignals, totalRegions, dominantTrend, keyInsight }
+generateTopInsights(enrichedMetrics) -> GeoInsight[]
+```
+
+#### Economic Context Levels
+- `strong` - Positive indicators across signals
+- `moderate` - Mixed signals
+- `weak` - Declining indicators
+- `unknown` - Insufficient signal data
+
+### Predictive Insights
+
+**Added 2025-12-26**: Forward-looking recommendations based on market signals.
+
+#### Core Components
+- `lib/server/predictive-recommendations.ts` - Recommendation generation engine
+- `pages/api/dashboard/predictive-insights.ts` - API endpoint
+- `components/simplified/PredictiveInsightsCard.tsx` - Predictive insights widget
+
+#### Signal Sources
+- Google Trends - Demand and category interest trends
+- FRED - Economic indicators and consumer sentiment
+- Calendar - Seasonal patterns and holidays
+- Internal - Historical performance and forecast trajectories
+
+#### Recommendation Types
+| Type | Description | Example |
+|------|-------------|---------|
+| `opportunity` | Positive market signal | "Category interest rising 15%" |
+| `risk` | Negative market trend | "Consumer confidence declining" |
+| `preparation` | Upcoming seasonal event | "Peak season in 30 days" |
+
+#### Time Horizons
+- `7d` - Immediate action needed
+- `30d` - Short-term planning
+- `90d` - Strategic preparation
+
+#### Key Functions
+```typescript
+analyzeTrendsSignals(signals) -> PredictiveRecommendation[]
+analyzeEconomicSignals(signals) -> PredictiveRecommendation[]
+analyzeForecastTrajectories(forecasts) -> PredictiveRecommendation[]
+detectSeasonalPatterns(date, industry?) -> SeasonalPattern[]
+generatePredictiveRecommendations(signals, forecasts, options) -> PredictiveRecommendation[]
+generatePredictiveOutlookSummary(recommendations) -> string
+```
+
+#### Signal Strength Levels
+- `strong` - High confidence (≥0.8)
+- `moderate` - Medium confidence (0.6-0.79)
+- `weak` - Lower confidence (<0.6)
+
 ### Goal Progress Tracking
 
 **Added 2025-12-25**: Track progress toward user-stated goals from onboarding.

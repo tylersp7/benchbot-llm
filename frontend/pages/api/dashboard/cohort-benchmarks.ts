@@ -105,6 +105,9 @@ export default async function handler(
       overallScore: benchmarks.overallPerformance.score,
     });
 
+    // Add caching headers for performance (60s cache, 5min stale-while-revalidate)
+    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+
     return res.status(200).json({
       ok: true,
       data: benchmarks,

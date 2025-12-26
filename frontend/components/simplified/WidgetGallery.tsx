@@ -296,4 +296,18 @@ export const DEFAULT_ESSENTIALS_WIDGETS: AvailableWidget[] = [
     icon: '🎯',
     category: 'trends',
   },
+  {
+    id: 'geo-insights',
+    name: 'Geo + Economic Insights',
+    description: 'Regional performance with BLS, Census, FRED economic context',
+    icon: '🌍',
+    category: 'trends',
+  },
+  {
+    id: 'predictive-insights',
+    name: 'Predictive Insights',
+    description: 'Forward-looking guidance using Trends, FRED, and seasonal patterns',
+    icon: '🔮',
+    category: 'forecast',
+  },
 ];

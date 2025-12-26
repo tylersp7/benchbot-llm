@@ -1,0 +1,381 @@
+/**
+ * Predictive Insights Card
+ *
+ * Displays forward-looking recommendations based on Google Trends,
+ * FRED economic data, and seasonal patterns.
+ *
+ * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #5
+ */
+
+import React, { useState } from 'react';
+import useSWR from 'swr';
+
+type PredictiveType = 'opportunity' | 'risk' | 'preparation';
+type Horizon = '7d' | '30d' | '90d';
+
+interface PredictiveRecommendation {
+  type: PredictiveType;
+  horizon: Horizon;
+  signal: string;
+  prediction: string;
+  suggestedAction: string;
+  confidence: number;
+  metadata: {
+    sources: string[];
+    signalStrength: 'strong' | 'moderate' | 'weak';
+    expiresAt: string;
+  };
+}
+
+interface SeasonalPattern {
+  period: string;
+  effect: number;
+  category?: string;
+}
+
+interface PredictiveInsightsData {
+  recommendations: PredictiveRecommendation[];
+  summary: {
+    outlook: string;
+    opportunityCount: number;
+    riskCount: number;
+    preparationCount: number;
+    topHorizon: Horizon | null;
+  };
+  seasonal: {
+    currentPatterns: SeasonalPattern[];
+    nextMajorEvent: string | null;
+  };
+  _meta?: {
+    hasExternalSignals: boolean;
+    hasForecasts: boolean;
+    externalSignalCount?: number;
+    forecastCount?: number;
+  };
+}
+
+const fetcher = (url: string) => fetch(url).then((r) => r.json());
+
+/**
+ * Recommendation type styling
+ */
+const TYPE_CONFIG = {
+  opportunity: {
+    bg: 'bg-green-50',
+    border: 'border-green-200',
+    text: 'text-green-700',
+    icon: '🚀',
+    label: 'Opportunity',
+  },
+  risk: {
+    bg: 'bg-red-50',
+    border: 'border-red-200',
+    text: 'text-red-700',
+    icon: '⚠️',
+    label: 'Risk',
+  },
+  preparation: {
+    bg: 'bg-blue-50',
+    border: 'border-blue-200',
+    text: 'text-blue-700',
+    icon: '📋',
+    label: 'Prep',
+  },
+};
+
+/**
+ * Horizon styling
+ */
+const HORIZON_CONFIG = {
+  '7d': { bg: 'bg-orange-100', text: 'text-orange-700', label: '7 days' },
+  '30d': { bg: 'bg-blue-100', text: 'text-blue-700', label: '30 days' },
+  '90d': { bg: 'bg-purple-100', text: 'text-purple-700', label: '90 days' },
+};
+
+/**
+ * Signal strength indicator
+ */
+const STRENGTH_CONFIG = {
+  strong: { dots: 3, label: 'Strong signal' },
+  moderate: { dots: 2, label: 'Moderate signal' },
+  weak: { dots: 1, label: 'Weak signal' },
+};
+
+/**
+ * Single recommendation item component
+ */
+const RecommendationItem: React.FC<{
+  recommendation: PredictiveRecommendation;
+  expanded: boolean;
+  onToggle: () => void;
+}> = ({ recommendation, expanded, onToggle }) => {
+  const typeConfig = TYPE_CONFIG[recommendation.type];
+  const horizonConfig = HORIZON_CONFIG[recommendation.horizon];
+  const strengthConfig = STRENGTH_CONFIG[recommendation.metadata.signalStrength];
+
+  return (
+    <div
+      className={`rounded-lg border ${typeConfig.bg} ${typeConfig.border} transition-all`}
+    >
+      {/* Header - always visible */}
+      <button
+        onClick={onToggle}
+        className="w-full p-4 text-left flex items-start gap-3"
+      >
+        <span className="text-lg">{typeConfig.icon}</span>
+        <div className="flex-grow min-w-0">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <h4 className={`font-medium ${typeConfig.text}`}>
+              {recommendation.signal}
+            </h4>
+            <span
+              className={`text-xs px-2 py-0.5 rounded-full ${horizonConfig.bg} ${horizonConfig.text}`}
+            >
+              {horizonConfig.label}
+            </span>
+            <span
+              className={`text-xs px-2 py-0.5 rounded-full ${typeConfig.bg} ${typeConfig.text} border ${typeConfig.border}`}
+            >
+              {typeConfig.label}
+            </span>
+          </div>
+          <p className="text-sm text-gray-600">{recommendation.prediction}</p>
+
+          {/* Signal strength dots */}
+          <div className="mt-2 flex items-center gap-2">
+            <div className="flex gap-0.5" title={strengthConfig.label}>
+              {[1, 2, 3].map((dot) => (
+                <div
+                  key={dot}
+                  className={`w-2 h-2 rounded-full ${
+                    dot <= strengthConfig.dots
+                      ? 'bg-gray-600'
+                      : 'bg-gray-300'
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-xs text-gray-500">
+              {recommendation.metadata.sources.join(', ')}
+            </span>
+          </div>
+        </div>
+        <span className="text-gray-400 text-sm">{expanded ? '−' : '+'}</span>
+      </button>
+
+      {/* Expanded content */}
+      {expanded && (
+        <div className="px-4 pb-4 pt-0 ml-9 border-t border-gray-200 mt-2 pt-3">
+          <div className="mb-3">
+            <h5 className="text-xs font-medium text-gray-500 uppercase mb-1">
+              Suggested Action
+            </h5>
+            <p className="text-sm text-gray-700">
+              {recommendation.suggestedAction}
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-xs text-gray-500">
+            <span>Confidence: {Math.round(recommendation.confidence * 100)}%</span>
+            <span>
+              Valid until:{' '}
+              {new Date(recommendation.metadata.expiresAt).toLocaleDateString()}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Seasonal pattern badge
+ */
+const SeasonalBadge: React.FC<{ pattern: SeasonalPattern }> = ({ pattern }) => {
+  const isPositive = pattern.effect > 1;
+  const effectPercent = Math.round((pattern.effect - 1) * 100);
+
+  return (
+    <div
+      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm ${
+        isPositive
+          ? 'bg-green-100 text-green-700'
+          : 'bg-red-100 text-red-700'
+      }`}
+    >
+      <span>{pattern.period}</span>
+      <span className="font-medium">
+        {isPositive ? '+' : ''}{effectPercent}%
+      </span>
+    </div>
+  );
+};
+
+/**
+ * Main Predictive Insights Card component
+ */
+export const PredictiveInsightsCard: React.FC<{
+  className?: string;
+  maxDisplay?: number;
+}> = ({ className = '', maxDisplay = 3 }) => {
+  const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  const { data, error, isLoading } = useSWR<{ ok: boolean; data: PredictiveInsightsData }>(
+    '/api/dashboard/predictive-insights',
+    fetcher,
+    { refreshInterval: 300000 } // Refresh every 5 minutes
+  );
+
+  if (isLoading) {
+    return (
+      <div className={`bg-white rounded-xl border border-gray-200 p-6 ${className}`}>
+        <div className="animate-pulse">
+          <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
+          <div className="space-y-3">
+            <div className="h-24 bg-gray-100 rounded"></div>
+            <div className="h-24 bg-gray-100 rounded"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !data?.ok || !data?.data) {
+    return (
+      <div className={`bg-white rounded-xl border border-gray-200 p-6 ${className}`}>
+        <div className="text-center text-gray-500">
+          <span className="text-2xl mb-2 block">🔮</span>
+          <p>Unable to load predictive insights</p>
+        </div>
+      </div>
+    );
+  }
+
+  const { recommendations, summary, seasonal, _meta } = data.data;
+  const hasExternalSignals = _meta?.hasExternalSignals ?? true;
+  const hasForecasts = _meta?.hasForecasts ?? true;
+
+  // Empty state
+  if (recommendations.length === 0) {
+    return (
+      <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
+        <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-pink-50 rounded-t-xl">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">🔮</span>
+            <h3 className="font-semibold text-gray-900">Predictive Insights</h3>
+          </div>
+        </div>
+        <div className="p-6 text-center text-gray-500">
+          <p>No significant market signals detected. Continue monitoring for changes.</p>
+          {seasonal.currentPatterns.length > 0 && (
+            <div className="mt-4">
+              <p className="text-sm text-gray-600 mb-2">Current seasonal factors:</p>
+              <div className="flex flex-wrap gap-2 justify-center">
+                {seasonal.currentPatterns.map((pattern, idx) => (
+                  <SeasonalBadge key={idx} pattern={pattern} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const displayRecs = showAll
+    ? recommendations
+    : recommendations.slice(0, maxDisplay);
+  const hasMore = recommendations.length > maxDisplay;
+
+  return (
+    <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
+      {/* Header */}
+      <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-pink-50 rounded-t-xl">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">🔮</span>
+            <div>
+              <h3 className="font-semibold text-gray-900">Predictive Insights</h3>
+              <p className="text-sm text-gray-600">{summary.outlook}</p>
+            </div>
+          </div>
+
+          {/* Quick stats */}
+          <div className="hidden sm:flex items-center gap-3 text-sm">
+            {summary.opportunityCount > 0 && (
+              <span className="text-green-600 font-medium">
+                {summary.opportunityCount} opportunities
+              </span>
+            )}
+            {summary.riskCount > 0 && (
+              <span className="text-red-600 font-medium">
+                {summary.riskCount} risks
+              </span>
+            )}
+            {summary.preparationCount > 0 && (
+              <span className="text-blue-600 font-medium">
+                {summary.preparationCount} prep items
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Seasonal patterns (if any) */}
+      {seasonal.currentPatterns.length > 0 && (
+        <div className="px-6 py-3 bg-gray-50 border-b border-gray-100">
+          <p className="text-xs text-gray-500 mb-2">Active seasonal factors:</p>
+          <div className="flex flex-wrap gap-2">
+            {seasonal.currentPatterns.slice(0, 3).map((pattern, idx) => (
+              <SeasonalBadge key={idx} pattern={pattern} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* External signals guidance banner */}
+      {(!hasExternalSignals || !hasForecasts) && (
+        <div className="px-4 py-2 bg-amber-50 border-b border-amber-100">
+          <p className="text-xs text-amber-700">
+            <span className="font-medium">Tip:</span>{' '}
+            {!hasExternalSignals && !hasForecasts
+              ? 'Connect data sources to unlock trend and forecast-based predictions.'
+              : !hasExternalSignals
+              ? 'Enable Google Trends or FRED signals for market-aware predictions.'
+              : 'Upload historical data to enable forecast-based recommendations.'}
+          </p>
+        </div>
+      )}
+
+      {/* Recommendations List */}
+      <div className="p-4 space-y-3">
+        {displayRecs.map((rec, idx) => (
+          <RecommendationItem
+            key={idx}
+            recommendation={rec}
+            expanded={expandedIdx === idx}
+            onToggle={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
+          />
+        ))}
+      </div>
+
+      {/* Show More / Less */}
+      {hasMore && (
+        <div className="px-6 py-3 bg-gray-50 border-t border-gray-100 rounded-b-xl">
+          <button
+            onClick={() => setShowAll(!showAll)}
+            className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+          >
+            {showAll
+              ? 'Show fewer insights'
+              : `Show ${recommendations.length - maxDisplay} more insight${
+                  recommendations.length - maxDisplay > 1 ? 's' : ''
+                }`}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default PredictiveInsightsCard;

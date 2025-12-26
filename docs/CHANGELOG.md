@@ -4,6 +4,49 @@ All notable changes to FunnelLift AI are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [3.2.0] - 2025-12-26
+
+### Added
+
+#### Enhancement #4: Geo + External Signal Integration
+- New `pages/api/dashboard/geo-insights.ts` - REST API endpoint for geo-enriched metrics
+- New `components/simplified/GeoInsightsCard.tsx` - Geographic insights widget
+- Leverages existing `lib/server/geo-signal-enrichment.ts` engine
+- Combines regional performance with BLS unemployment, Census retail, FRED consumer confidence
+- Insight types: opportunity, risk, divergence (performance vs economy mismatch)
+- Example insight: "Texas conversions down 15%, but unemployment down 2.3% - likely targeting issue, not market weakness"
+
+#### Enhancement #5: Predictive Recommendations
+- New `pages/api/dashboard/predictive-insights.ts` - REST API endpoint for forward-looking insights
+- New `components/simplified/PredictiveInsightsCard.tsx` - Predictive recommendations widget
+- Leverages existing `lib/server/predictive-recommendations.ts` engine
+- Signal sources: Google Trends demand shifts, FRED economic indicators, seasonal patterns
+- Prediction horizons: 7-day, 30-day, 90-day with confidence scoring
+- Recommendation types: opportunity, risk, preparation with suggested actions
+- Example: "Home renovation interest up 23% next month - pre-position ad spend"
+
+#### Widget Gallery Registration
+- Added `geo-insights` widget to `DEFAULT_ESSENTIALS_WIDGETS` in WidgetGallery
+- Added `predictive-insights` widget to `DEFAULT_ESSENTIALS_WIDGETS` in WidgetGallery
+- Widgets now accessible via "Add More Insights" widget gallery
+
+#### Empty State Handling
+- Enhanced `GeoInsightsCard` with `_meta` response for external signal availability
+- Enhanced `PredictiveInsightsCard` with `_meta` response for signal/forecast status
+- Added contextual guidance banners when external signals unavailable
+- Graceful degradation with helpful tips for enabling richer insights
+
+#### Test Coverage
+- New `__tests__/unit/lib/predictive-recommendations.test.ts` - Predictive engine unit tests
+
+### Changed
+- `components/SimplifiedDashboard.tsx` - Integrated GeoInsightsCard and PredictiveInsightsCard widgets
+- `components/simplified/WidgetGallery.tsx` - Added two new widget entries
+- `pages/api/dashboard/geo-insights.ts` - Added `_meta` field for signal availability
+- `pages/api/dashboard/predictive-insights.ts` - Added `_meta` field for data source status
+
+---
+
 ## [3.1.0] - 2025-12-25
 
 ### Added
