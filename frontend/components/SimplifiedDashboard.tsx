@@ -15,6 +15,9 @@ import { InAppSurvey } from './simplified/InAppSurvey';
 import { TurboRecommendation } from './simplified/TurboRecommendation';
 import { WeeklyTipsBanner } from './simplified/WeeklyTipsBanner';
 import { PlatformRecommendationCard } from './simplified/PlatformRecommendationCard';
+import { GoalProgressCard } from './simplified/GoalProgressCard';
+import { SmartAlertsCard } from './simplified/SmartAlertsCard';
+import { CohortBenchmarkCard } from './simplified/CohortBenchmarkCard';
 import { track } from '../lib/analytics';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
@@ -605,6 +608,11 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
           </div>
         </div>
 
+        {/* Smart Alerts - Enhancement #7: Proactive notifications */}
+        <div className="mb-6">
+          <SmartAlertsCard maxDisplay={3} />
+        </div>
+
         {/* LLM-Generated Next Steps - Personalized onboarding guidance */}
         {llmStrategy?.nextSteps && llmStrategy.nextSteps.length > 0 && (
           <div className="mb-6 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-4 shadow-sm">
@@ -642,6 +650,16 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
         {/* Platform Recommendations - Per spec: Ranked platform comparison */}
         <div className="mb-6">
           <PlatformRecommendationCard maxDisplay={3} showExplainability={true} />
+        </div>
+
+        {/* Goal Progress - Enhancement #6: Track progress toward user-stated goals */}
+        <div className="mb-6">
+          <GoalProgressCard />
+        </div>
+
+        {/* Cohort Benchmarks - Enhancement #8: Anonymized peer comparison */}
+        <div className="mb-6">
+          <CohortBenchmarkCard displayMode="compact" />
         </div>
 
         <div className="space-y-6">

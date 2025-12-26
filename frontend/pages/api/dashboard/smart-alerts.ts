@@ -1,0 +1,298 @@
+/**
+ * Smart Alerts API
+ *
+ * GET /api/dashboard/smart-alerts
+ *
+ * Returns smart alerts based on forecasts, goal progress, and external signals.
+ *
+ * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #7
+ */
+
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { authenticateApiRequest } from '@/lib/server/auth';
+import { withPgClient } from '@/lib/server/db';
+import { createLogger } from '@/lib/logger';
+import {
+  generateForecastAlerts,
+  generateGoalProgressAlerts,
+  generateExternalSignalAlerts,
+  aggregateAlerts,
+  getAlertSummary,
+  type SmartAlert,
+  type ForecastAlertInput,
+} from '@/lib/server/smart-alerts';
+import {
+  calculateMultiGoalProgress,
+  getOverallProgressSummary,
+  type GoalProgress,
+  type PrimaryGoal,
+} from '@/lib/server/goal-progress';
+import { loadExternalSignals } from '@/lib/server/external-signals-service';
+import type { ExternalSignal } from '@/lib/external/types';
+
+interface SmartAlertsResponse {
+  ok: boolean;
+  data?: {
+    alerts: SmartAlert[];
+    summary: {
+      total: number;
+      critical: number;
+      warnings: number;
+      opportunities: number;
+      overallStatus: 'healthy' | 'attention' | 'critical';
+      headline: string;
+    };
+  };
+  error?: string;
+}
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse<SmartAlertsResponse>
+) {
+  if (req.method !== 'GET') {
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  const logger = createLogger();
+  logger.setContext('route', 'api/dashboard/smart-alerts');
+
+  try {
+    const { orgId } = await authenticateApiRequest(req);
+
+    // Fetch all data sources in parallel
+    const [forecastData, goalData, onboardingData, externalSignals] = await Promise.all([
+      fetchForecastData(orgId),
+      fetchGoalProgressData(orgId),
+      fetchOnboardingData(orgId),
+      loadExternalSignals(orgId).catch(() => [] as ExternalSignal[]),
+    ]);
+
+    // Generate forecast alerts
+    const forecastAlerts = generateForecastAlerts(forecastData);
+
+    // Generate goal progress alerts
+    const goalAlerts = generateGoalProgressAlerts(goalData);
+
+    // Generate external signal alerts
+    const externalAlerts = generateExternalSignalAlerts(
+      externalSignals,
+      onboardingData.industry
+    );
+
+    // Aggregate and prioritize all alerts
+    const allAlerts = aggregateAlerts(forecastAlerts, goalAlerts, externalAlerts);
+
+    // Get summary for dashboard header
+    const summary = getAlertSummary(allAlerts);
+
+    logger.info('Smart alerts generated', {
+      orgId,
+      totalAlerts: allAlerts.length,
+      critical: summary.critical,
+      warnings: summary.warnings,
+      opportunities: summary.opportunities,
+    });
+
+    return res.status(200).json({
+      ok: true,
+      data: {
+        alerts: allAlerts,
+        summary,
+      },
+    });
+  } catch (error) {
+    logger.error('Error generating smart alerts:', error instanceof Error ? error : undefined);
+    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+    return res.status(500).json({ ok: false, error: message });
+  }
+}
+
+/**
+ * Fetch forecast data for alert generation
+ */
+async function fetchForecastData(orgId: string): Promise<ForecastAlertInput[]> {
+  const result = await withPgClient(async (client) => {
+    return client.query<{
+      platform: string;
+      metric: string;
+      current_value: number;
+      forecast_value: number;
+      confidence: number;
+      horizon: number;
+    }>(
+      `SELECT
+         platform,
+         metric,
+         current_value,
+         forecast_value,
+         confidence,
+         horizon
+       FROM forecast_series
+       WHERE org_id = $1
+         AND created_at >= CURRENT_DATE - INTERVAL '1 day'
+       ORDER BY created_at DESC`,
+      [orgId]
+    );
+  });
+
+  return result.rows.map((row) => {
+    const changePercent =
+      row.current_value > 0
+        ? ((row.forecast_value - row.current_value) / row.current_value) * 100
+        : 0;
+
+    let trend: 'increasing' | 'stable' | 'declining';
+    if (changePercent > 5) trend = 'increasing';
+    else if (changePercent < -5) trend = 'declining';
+    else trend = 'stable';
+
+    return {
+      platform: row.platform,
+      metric: row.metric,
+      currentValue: Number(row.current_value),
+      forecastValue: Number(row.forecast_value),
+      changePercent,
+      confidence: Number(row.confidence),
+      trend,
+      horizon: row.horizon as 7 | 14 | 30,
+    };
+  });
+}
+
+/**
+ * Fetch goal progress data for alert generation
+ */
+async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
+  // Fetch user goals from onboarding
+  const goalsResult = await withPgClient(async (client) => {
+    return client.query<{ goals: string[]; primary_goal: string | null }>(
+      `SELECT goals, primary_goal
+       FROM user_onboarding_answers
+       WHERE org_id = $1
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [orgId]
+    );
+  });
+
+  const goalsRow = goalsResult.rows[0];
+  let userGoals: PrimaryGoal[] = [];
+
+  if (goalsRow?.primary_goal) {
+    userGoals.push(goalsRow.primary_goal as PrimaryGoal);
+  }
+  if (goalsRow?.goals && Array.isArray(goalsRow.goals)) {
+    for (const g of goalsRow.goals) {
+      if (!userGoals.includes(g as PrimaryGoal)) {
+        userGoals.push(g as PrimaryGoal);
+      }
+    }
+  }
+
+  if (userGoals.length === 0) {
+    return [];
+  }
+
+  // Fetch targets
+  const targetsResult = await withPgClient(async (client) => {
+    return client.query<{ goal: string; target_value: number }>(
+      `SELECT goal, target_value FROM goal_targets WHERE org_id = $1`,
+      [orgId]
+    );
+  });
+
+  const userTargets: Partial<Record<PrimaryGoal, number>> = {};
+  for (const row of targetsResult.rows) {
+    userTargets[row.goal as PrimaryGoal] = row.target_value;
+  }
+
+  // Fetch current and previous period metrics
+  const [currentResult, previousResult] = await Promise.all([
+    withPgClient(async (client) => {
+      return client.query<{
+        spend: number;
+        impressions: number;
+        clicks: number;
+        conversions: number;
+        revenue: number;
+      }>(
+        `SELECT
+           COALESCE(SUM(spend), 0) as spend,
+           COALESCE(SUM(impressions), 0) as impressions,
+           COALESCE(SUM(clicks), 0) as clicks,
+           COALESCE(SUM(conversions), 0) as conversions,
+           COALESCE(SUM(revenue), 0) as revenue
+         FROM normalized_metrics_unified
+         WHERE org_id = $1
+           AND day >= CURRENT_DATE - INTERVAL '7 days'`,
+        [orgId]
+      );
+    }),
+    withPgClient(async (client) => {
+      return client.query<{
+        spend: number;
+        impressions: number;
+        clicks: number;
+        conversions: number;
+        revenue: number;
+      }>(
+        `SELECT
+           COALESCE(SUM(spend), 0) as spend,
+           COALESCE(SUM(impressions), 0) as impressions,
+           COALESCE(SUM(clicks), 0) as clicks,
+           COALESCE(SUM(conversions), 0) as conversions,
+           COALESCE(SUM(revenue), 0) as revenue
+         FROM normalized_metrics_unified
+         WHERE org_id = $1
+           AND day >= CURRENT_DATE - INTERVAL '14 days'
+           AND day < CURRENT_DATE - INTERVAL '7 days'`,
+        [orgId]
+      );
+    }),
+  ]);
+
+  const currentRow = currentResult.rows[0];
+  const previousRow = previousResult.rows[0];
+
+  // Build metrics with derived values
+  const buildMetrics = (row: typeof currentRow) => ({
+    spend: Number(row?.spend) || 0,
+    impressions: Number(row?.impressions) || 0,
+    clicks: Number(row?.clicks) || 0,
+    conversions: Number(row?.conversions) || 0,
+    revenue: Number(row?.revenue) || 0,
+    ctr: row?.impressions > 0 ? (row.clicks / row.impressions) * 100 : 0,
+    cpc: row?.clicks > 0 ? row.spend / row.clicks : 0,
+    cpa: row?.conversions > 0 ? row.spend / row.conversions : 0,
+    roas: row?.spend > 0 ? row.revenue / row.spend : 0,
+    cvr: row?.clicks > 0 ? (row.conversions / row.clicks) * 100 : 0,
+  });
+
+  return calculateMultiGoalProgress(
+    userGoals,
+    buildMetrics(currentRow),
+    buildMetrics(previousRow),
+    userTargets
+  );
+}
+
+/**
+ * Fetch onboarding data for context
+ */
+async function fetchOnboardingData(orgId: string): Promise<{ industry?: string }> {
+  const result = await withPgClient(async (client) => {
+    return client.query<{ industry: string | null }>(
+      `SELECT industry
+       FROM user_onboarding_answers
+       WHERE org_id = $1
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [orgId]
+    );
+  });
+
+  return {
+    industry: result.rows[0]?.industry ?? undefined,
+  };
+}
