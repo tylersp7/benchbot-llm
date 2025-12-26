@@ -226,6 +226,81 @@ AI-powered recommendations with full explainability:
 - **Persistence**: Recommendations stored in database for tracking and historical analysis
 - **Turbo Mode**: Essentials tier surfaces #1 priority recommendation prominently
 
+### Multi-LLM Orchestration System
+
+The platform uses a cost-controlled multi-LLM architecture for AI-powered personalization:
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         User Action (e.g., Onboarding)                  │
+└─────────────────────────────┬───────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          LLM Orchestrator                               │
+│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────────────┐ │
+│  │  Call Counter   │  │  Cache Layer    │  │  Fallback Templates    │ │
+│  │  (max 2/action) │  │  (Stable Hash)  │  │  (Deterministic)       │ │
+│  └─────────────────┘  └─────────────────┘  └─────────────────────────┘ │
+└─────────────────────────────┬───────────────────────────────────────────┘
+                              │
+           ┌──────────────────┼──────────────────┐
+           ▼                  ▼                  ▼
+┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+│ Call A: Strategy│  │ Call C: Narrative│  │ Call D: Layout  │
+│ (Onboarding)    │  │ (Forecasts)      │  │ (Dashboard)     │
+└─────────────────┘  └─────────────────┘  └─────────────────┘
+```
+
+**Key Components** (`lib/llm/`):
+- **orchestrator.ts**: Central coordinator with call counting, caching, and fallback logic
+- **client.ts**: OpenAI/Anthropic wrapper with retry, timeout, and model selection
+- **cache.ts**: Content-based hashing for response deduplication
+- **contracts.ts**: Zod schemas for type-safe request/response validation
+- **prompts/index.ts**: Tier-aware prompt templates (plain for Essentials, technical for Pro)
+
+**API Endpoints** (`pages/api/llm/`):
+| Endpoint | Purpose | Max Calls |
+|----------|---------|-----------|
+| `/api/llm/onboarding-strategy` | Personalized widget/KPI selection | 1 per onboarding |
+| `/api/llm/data-priority` | Rank data sources by impact | 1 per connection change |
+| `/api/llm/forecast-narrative` | AI-enhanced forecast explanation | 1 per dashboard load |
+| `/api/llm/dashboard-layout` | Finalize widget arrangement | 1 per layout update |
+
+**Cost Controls**:
+- Maximum 2 LLM calls per user action (enforced by orchestrator)
+- Stable hashing ensures identical requests hit cache
+- GPT-4o-mini model selection (95% cheaper than GPT-4)
+- Graceful fallback to deterministic templates on timeout/error
+
+### Goal-Based Widget Mapping
+
+Intelligent widget selection based on user goals and connected data sources:
+
+**Goal → Widget Mapping** (`lib/server/goal-widget-mapping.ts`):
+| Goal | Primary Widgets |
+|------|-----------------|
+| `lead_generation` | Leads forecast, conversion funnel, form analytics |
+| `ecommerce_sales` | Revenue trend, ROAS, cart funnel, product performance |
+| `brand_awareness` | Impressions, reach, social engagement, search volume |
+| `cost_efficiency` | CPC trend, CPM analysis, waste detection |
+| `pipeline_growth` | Lead stages, qualified rate, sales velocity |
+
+**Selection Priority**:
+1. Goal-based widgets (from onboarding)
+2. Industry preset widgets (home services, ecommerce, professional services)
+3. Data source-specific widgets (Shopify → cart funnel, GA4 → traffic sources)
+4. Default widgets (fallback)
+
+### Forecast-Aware Recommendations
+
+Recommendations are enhanced with forecast trend analysis (`lib/server/forecast-aware-recommendations.ts`):
+
+- **Action Types**: `scale`, `maintain`, `optimize`, `test`, `monitor`, `reduce`
+- **Confidence Gating**: Actions only recommended when confidence threshold met
+- **Trend Integration**: Declining forecasts trigger optimization actions, increasing forecasts enable scaling
+- **Platform Comparison**: Cross-platform performance influences budget allocation recommendations
+
 ## Testing Architecture
 
 The testing strategy follows the testing pyramid, with a focus on unit and integration tests.

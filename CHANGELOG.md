@@ -10,12 +10,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
+#### Multi-LLM Orchestration System
+- Complete Multi-LLM infrastructure per FLA spec (`lib/llm/`)
+  - `orchestrator.ts` - Central coordinator with max 2 calls per action, cost control
+  - `client.ts` - OpenAI/Anthropic wrapper with retry and timeout handling
+  - `cache.ts` - Stable hashing + KV cache for response deduplication
+  - `contracts.ts` - Zod schemas for all API request/response validation
+  - `prompts/index.ts` - Tier-aware system/user prompts (plain for Essentials, technical for Pro)
+  - `schema-map.ts` - Payload sanitization for cache key generation
+
+#### LLM API Endpoints (`pages/api/llm/`)
+- `POST /api/llm/onboarding-strategy` - Call A: Personalized widget/KPI selection
+- `POST /api/llm/data-priority` - Call B: Data source prioritization
+- `POST /api/llm/forecast-narrative` - Call C: AI-enhanced forecast explanations
+- `POST /api/llm/dashboard-layout` - Call D: Finalized layout configuration
+- `POST /api/llm/accuracy-summary` - Forecast accuracy insights
+- `POST /api/dashboard/update-llm-strategy` - Save LLM strategy to dashboard config
+
+#### Goal-Based Widget Mapping
+- `pickGoalWidgets()` - Maps user goals to optimal widget sets
+- `pickMultiGoalWidgets()` - Handles multiple goals with priority weighting
+- `mergeWidgetSources()` - Combines goal/industry/source widgets intelligently
+- Goal categories: lead_generation, ecommerce_sales, brand_awareness, cost_efficiency, pipeline_growth
+
+#### Forecast-Aware Recommendations
+- Confidence-gated actions (scale, maintain, optimize, test, monitor, reduce)
+- Trend integration: declining forecasts → optimization, increasing → scaling opportunities
+- Platform comparison for cross-platform budget allocation
+- `PlatformRecommendationCard` enhanced with action badges and trend indicators
+
+#### Geo Signal Enrichment
+- `matchSignalsToRegion()` - Match external signals to geographic regions
+- `synthesizeEconomicContext()` - Generate economic context from BLS/Census data
+- `correlatePerfWithMacro()` - Correlate performance with macroeconomic indicators
+- Enhanced geo recommendations with economic context and implications
+
+#### External Data Adapters
+- `lib/external/bls.ts` - BLS unemployment and job growth data adapter
+- `lib/external/census.ts` - Census retail sales and demographic data adapter
+- Enhanced `lib/external/gtrends.ts` with live API integration
+
+#### EssentialsOnboarding Integration
+- Calls LLM strategy API after onboarding completion
+- Saves LLM recommendations to dashboard config
+- Graceful fallback to templates on LLM failure
+
+#### SimplifiedDashboard Enhancements
+- Displays LLM-generated personalized next steps
+- Reads and applies LLM strategy from dashboard config
+- Forecast explanation enhanced with LLM narrative
+
+### Changed
+- `dashboard-generator.ts` now uses goal-based widget mapping as primary selection method
+- `simplified-data.ts` API generates LLM narrative for forecast explanation
+- `PlatformRecommendationCard` displays confidence-gated action badges and trend indicators
+
+### Tests Added
+- `__tests__/unit/lib/llm/orchestrator.test.ts` - 15 tests for LLM orchestrator
+- `__tests__/unit/api/llm/onboarding-strategy.test.ts` - 5 API tests
+- `__tests__/unit/api/llm/forecast-narrative.test.ts` - 5 API tests
+- `__tests__/unit/lib/goal-widget-mapping.test.ts` - Goal-to-widget mapping tests
+- `__tests__/unit/lib/geo-signal-enrichment.test.ts` - Geo economic signal tests
+- `__tests__/unit/lib/forecast-aware-recommendations.test.ts` - Forecast-aware action tests
+- `__tests__/unit/external/bls.test.ts` - BLS adapter tests
+- `__tests__/unit/external/census.test.ts` - Census adapter tests
+- `__tests__/unit/external/gtrends.test.ts` - Google Trends adapter tests
+- `__tests__/unit/components/confidence-gated-recommendations.test.tsx` - UI component tests
+- `__tests__/unit/components/geo-overlay-styling.test.ts` - Geo overlay styling tests
+
+### Documentation
 - Comprehensive JSDoc documentation for 5+ critical library files
   - `lib/db/job-ledger.ts` - Job tracking system documentation
   - `lib/validation.ts` - Report DTO validation utilities
   - `lib/telemetry.ts` - Telemetry and observability documentation
   - `lib/external/mode.ts` - External signals mode configuration
   - `lib/worker-lock.ts` - Worker lock system documentation
+- Updated `CLAUDE.md` with Multi-LLM system documentation
+- Updated `ARCHITECTURE.md` with LLM architecture diagrams and component descriptions
+- Added `specs/FunnelLIFT_Multi_LLM_Spec_FLA.md` - Complete Multi-LLM specification
 
 ---
 

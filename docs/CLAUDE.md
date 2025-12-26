@@ -333,6 +333,75 @@ User prompts like "Explain why conversions dipped yesterday" trigger:
 #### Database
 - `analyst_notes (org_id, report_id, content, ai_model_version, created_at)`
 
+### Multi-LLM Orchestration System
+
+**Added 2025-12-25**: AI-powered personalization with cost-controlled LLM calls.
+
+#### Design Principles
+- **Max 2 LLM calls per user action** - strict cost control
+- **Deterministic fallbacks** - template-based defaults when LLM fails or times out
+- **Stable caching** - content-based hashing for response deduplication
+- **Tier-aware prompts** - Essentials gets plain language, Pro gets technical depth
+
+#### LLM Calls (per Multi-LLM Spec)
+| Call | Purpose | Trigger | Fallback |
+|------|---------|---------|----------|
+| **A: Onboarding Strategy** | Widget/KPI selection based on goals | Onboarding completion | Industry template presets |
+| **B: Data Prioritization** | Rank data sources by impact | Connection changes | Default priority rules |
+| **C: Forecast Narrative** | Natural language forecast explanation | Dashboard load | Deterministic explanation |
+| **D: Dashboard Layout** | Finalize widget arrangement | Post-onboarding | Auto-generated layout |
+
+#### Core Architecture (`lib/llm/`)
+- `orchestrator.ts` - Central coordinator with call counter and fallback logic
+- `client.ts` - OpenAI/Anthropic wrapper with retry and timeout handling
+- `cache.ts` - Stable hashing + KV cache for response deduplication
+- `contracts.ts` - Zod schemas for all request/response validation
+- `prompts/index.ts` - System/user prompts organized by call type
+- `schema-map.ts` - Payload sanitization for cache key generation
+
+#### API Endpoints (`pages/api/llm/`)
+- `POST /api/llm/onboarding-strategy` - Call A: Get personalized dashboard strategy
+- `POST /api/llm/data-priority` - Call B: Prioritize connected data sources
+- `POST /api/llm/forecast-narrative` - Call C: Generate AI-enhanced forecast explanation
+- `POST /api/llm/dashboard-layout` - Call D: Finalize dashboard layout
+- `POST /api/llm/accuracy-summary` - Generate accuracy metric summaries
+
+#### Integration Points
+- **EssentialsOnboarding** - Calls onboarding-strategy API after form completion
+- **SimplifiedDashboard** - Displays LLM-generated next steps from config
+- **simplified-data API** - Generates LLM narrative for forecast explanation
+- **update-llm-strategy API** - Saves LLM recommendations to dashboard config
+
+#### Cost Control Features
+- Call counter resets per user action (max 2 calls enforced)
+- Response caching with content-based hashing
+- Timeout handling with graceful fallback to templates
+- Model selection: GPT-4o-mini for cost optimization
+
+### Goal-Based Widget Mapping
+
+**Added 2025-12-25**: Intelligent widget selection based on user goals.
+
+#### Goal Categories
+- `lead_generation` → Leads forecast, conversion funnel, form analytics
+- `ecommerce_sales` → Revenue trend, ROAS, cart funnel, product performance
+- `brand_awareness` → Impressions, reach, social engagement, search volume
+- `cost_efficiency` → CPC trend, CPM analysis, waste detection
+- `pipeline_growth` → Lead stages, qualified rate, sales velocity
+
+#### Widget Selection Logic
+```typescript
+pickGoalWidgets(goals, maxWidgets, tier) → WidgetConfig[]
+pickMultiGoalWidgets(goals, limit, tier) → WidgetConfig[]
+mergeWidgetSources(goalWidgets, industryWidgets, sourceWidgets, limit) → string[]
+```
+
+#### Priority Order
+1. Goal-based widgets (highest priority)
+2. Industry preset widgets
+3. Data source-specific widgets
+4. Default widgets (fallback)
+
 ### Geographic Map Widget
 
 Interactive maps with drill-down insights and public data overlays.
