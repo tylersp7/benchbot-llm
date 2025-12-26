@@ -172,8 +172,15 @@ export default async function handler(
       force_refresh,
     } = req.query;
 
-    // Check for cached ranking (unless force refresh requested)
-    if (force_refresh !== 'true') {
+    const hasFilters =
+      Boolean(date_range_start) ||
+      Boolean(date_range_end) ||
+      Boolean(industry_tag) ||
+      Boolean(geo) ||
+      Boolean(platformsParam);
+
+    // Check for cached ranking only when default inputs are used
+    if (force_refresh !== 'true' && !hasFilters) {
       const cached = await getCachedRanking(orgId);
       if (cached) {
         return res.status(200).json({

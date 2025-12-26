@@ -82,15 +82,15 @@ describe('Cohort Benchmarking System', () => {
 
     it('should calculate percentiles correctly for lower-is-better metrics', () => {
       const userMetrics: UserMetrics = {
-        cpc: 0.50, // Below median (0.75) for ecommerce - good!
+        cpc: 0.40, // Below p25 (0.45) for ecommerce - top performer!
       };
 
       const result = calculateCohortBenchmarks(userMetrics, 'ecommerce');
       const cpcMetric = result.metrics.find(m => m.metric === 'cpc');
 
       expect(cpcMetric).toBeDefined();
-      expect(cpcMetric!.percentile).toBeGreaterThan(50); // Lower CPC = higher percentile
-      expect(cpcMetric!.trend).toBe('above'); // Performing above average
+      expect(cpcMetric!.percentile).toBeGreaterThan(75); // Lower CPC = higher percentile
+      expect(cpcMetric!.trend).toBe('above'); // Performing above p75 (inverted for cost metrics)
     });
 
     it('should identify strengths correctly', () => {

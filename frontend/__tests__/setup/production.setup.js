@@ -14,6 +14,18 @@ jest.setTimeout(60000);
 // Production test configuration
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 
+expect.extend({
+  toBeOneOf(received, expected) {
+    const pass = expected.includes(received);
+    const message = () =>
+      pass
+        ? `Expected ${received} not to be one of ${expected.join(", ")}`
+        : `Expected ${received} to be one of ${expected.join(", ")}`;
+
+    return { pass, message };
+  },
+});
+
 // Global test utilities for production tests
 global.productionUtils = {
   baseUrl: BASE_URL,
@@ -70,7 +82,7 @@ global.productionUtils = {
   validateHealthResponse: data => {
     expect(data).toMatchObject({
       ok: expect.any(Boolean),
-      status: expect.oneOf(["healthy", "degraded", "unhealthy"]),
+      status: expect.stringMatching(/^(healthy|degraded|unhealthy)$/),
       timestamp: expect.stringMatching(
         /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
       ),
@@ -81,8 +93,8 @@ global.productionUtils = {
         percent: expect.any(Number),
       },
       services: expect.objectContaining({
-        openai: expect.oneOf(["configured", "missing"]),
-        resend: expect.oneOf(["configured", "missing"]),
+        openai: expect.stringMatching(/^(configured|missing)$/),
+        resend: expect.stringMatching(/^(configured|missing)$/),
       }),
     });
 
@@ -99,7 +111,7 @@ global.productionUtils = {
   // Validate diagnostics response
   validateDiagnosticsResponse: data => {
     expect(data).toMatchObject({
-      status: expect.oneOf(["healthy", "degraded", "critical"]),
+      status: expect.stringMatching(/^(healthy|degraded|critical)$/),
       timestamp: expect.any(String),
       uptime: expect.any(Number),
       memory: expect.objectContaining({

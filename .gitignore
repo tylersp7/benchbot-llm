@@ -41,6 +41,7 @@ yarn.lock.backup
 .env.test.local
 .env.production.local
 .env.test
+.env.development
 
 # ================================
 # BenchBot Specific

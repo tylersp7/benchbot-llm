@@ -1,5 +1,26 @@
 import "@testing-library/jest-dom";
 import "whatwg-fetch";
+
+expect.extend({
+  toBeOneOf(received: unknown, expected: unknown[]) {
+    const pass = expected.includes(received);
+    const message = () =>
+      pass
+        ? `Expected ${received} not to be one of ${expected.join(", ")}`
+        : `Expected ${received} to be one of ${expected.join(", ")}`;
+
+    return { pass, message };
+  },
+});
+
+declare global {
+  namespace jest {
+    interface Matchers<R> {
+      toBeOneOf(expected: unknown[]): R;
+    }
+  }
+}
+
 import "./mocks/vendors";
 import { resetPrismaMock } from "./mocks/prisma";
 

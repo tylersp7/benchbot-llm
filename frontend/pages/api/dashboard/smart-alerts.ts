@@ -11,7 +11,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { authenticateApiRequest } from '@/lib/server/auth';
 import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { createLogger, toError } from '@/lib/logger';
 import {
   generateForecastAlerts,
   generateGoalProgressAlerts,
@@ -101,10 +101,16 @@ export default async function handler(
         summary,
       },
     });
-  } catch (error) {
-    logger.error('Error generating smart alerts:', error instanceof Error ? error : undefined);
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
-    return res.status(500).json({ ok: false, error: message });
+  } catch (err) {
+    // Check if this is an auth error with a status code
+    const authError = err as { status?: number; message?: string };
+    if (authError.status && authError.message) {
+      return res.status(authError.status).json({ ok: false, error: authError.message });
+    }
+    // Otherwise treat as unexpected error
+    const error = toError(err);
+    logger.error('Error generating smart alerts:', error);
+    return res.status(500).json({ ok: false, error: error.message });
   }
 }
 

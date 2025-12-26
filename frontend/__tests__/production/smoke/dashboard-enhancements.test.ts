@@ -8,8 +8,6 @@
  * without requiring authentication (expects 401 or valid response).
  */
 
-import fetch from 'whatwg-fetch';
-
 const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:3000';
 
 describe('Production Smoke Tests - Dashboard Enhancements', () => {

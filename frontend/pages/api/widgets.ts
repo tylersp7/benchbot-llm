@@ -1,1 +1,1 @@
-export { default } from './dashboard/widgets';
+export { default } from "./dashboard/widgets";

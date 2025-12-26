@@ -10,41 +10,97 @@
 import { createMocks } from 'node-mocks-http';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-// Mock Supabase client
-jest.mock('@/lib/supabase-client', () => ({
-  supabase: {
-    from: jest.fn(() => ({
-      select: jest.fn(() => ({
-        eq: jest.fn(() => ({
-          single: jest.fn(() => Promise.resolve({
-            data: {
-              industry: 'ecommerce',
-              goals: ['leads', 'revenue'],
-              mode: 'essentials',
-            },
-            error: null,
-          })),
-          gte: jest.fn(() => ({
-            lte: jest.fn(() => Promise.resolve({
-              data: [
-                { date: '2025-12-18', metric_type: 'conversions', value: 100 },
-                { date: '2025-12-19', metric_type: 'conversions', value: 110 },
-                { date: '2025-12-20', metric_type: 'conversions', value: 105 },
-                { date: '2025-12-21', metric_type: 'conversions', value: 115 },
-                { date: '2025-12-22', metric_type: 'conversions', value: 120 },
-                { date: '2025-12-23', metric_type: 'conversions', value: 125 },
-                { date: '2025-12-24', metric_type: 'conversions', value: 130 },
-              ],
-              error: null,
-            })),
-          })),
-        })),
-      })),
-    })),
-  },
+// Mock auth module - this is used by all API handlers
+jest.mock('@/lib/server/auth', () => ({
+  authenticateApiRequest: jest.fn(async () => ({
+    userId: 'test-user-id',
+    orgId: 'test-org-id',
+    orgRole: 'ADMIN',
+    isOrgAdmin: true,
+  })),
+  requireRole: jest.fn(async () => ({
+    userId: 'test-user-id',
+    orgId: 'test-org-id',
+    orgRole: 'ADMIN',
+    isOrgAdmin: true,
+  })),
 }));
 
-// Mock auth
+// Mock PostgreSQL database client with comprehensive query handling
+jest.mock('@/lib/server/db', () => ({
+  withPgClient: jest.fn(async (callback: (client: unknown) => Promise<unknown>) => {
+    const mockClient = {
+      query: jest.fn((sql: string) => {
+        // Goal Progress API queries
+        if (sql.includes('user_onboarding_answers')) {
+          return {
+            rows: [{
+              goals: ['leads', 'revenue'],
+              primary_goal: 'leads',
+            }],
+          };
+        }
+        if (sql.includes('goal_targets')) {
+          return {
+            rows: [
+              { goal: 'leads', target_value: 100 },
+              { goal: 'revenue', target_value: 10000 },
+            ],
+          };
+        }
+        if (sql.includes('normalized_metrics_unified')) {
+          return {
+            rows: [{
+              spend: 1000,
+              impressions: 50000,
+              clicks: 2500,
+              conversions: 100,
+              revenue: 5000,
+            }],
+          };
+        }
+
+        // Smart Alerts API queries
+        if (sql.includes('onboarding_profiles') || sql.includes('onboarding_answers')) {
+          return {
+            rows: [{
+              industry: 'ecommerce',
+              goals: ['leads', 'revenue'],
+              primary_goal: 'leads',
+            }],
+          };
+        }
+        if (sql.includes('dashboard_configs')) {
+          return {
+            rows: [{
+              industry: 'ecommerce',
+              mode: 'essentials',
+            }],
+          };
+        }
+
+        // Cohort Benchmarks API queries
+        if (sql.includes('daily_metrics') || sql.includes('unified_metrics')) {
+          return {
+            rows: [{
+              ctr: 2.5,
+              cpc: 0.45,
+              cpa: 12.5,
+              roas: 4.2,
+              cvr: 4.0,
+            }],
+          };
+        }
+
+        // Default empty response
+        return { rows: [] };
+      }),
+    };
+    return callback(mockClient);
+  }),
+}));
+
+// Mock Clerk auth (backup)
 jest.mock('@clerk/nextjs/server', () => ({
   getAuth: jest.fn(() => ({
     userId: 'test-user-id',
@@ -71,9 +127,10 @@ describe('Dashboard Enhancements Integration Tests', () => {
       await goalProgressHandler(req, res);
 
       expect(res._getStatusCode()).toBe(200);
-      const data = JSON.parse(res._getData());
-      expect(data).toHaveProperty('goals');
-      expect(Array.isArray(data.goals)).toBe(true);
+      const response = JSON.parse(res._getData());
+      expect(response.ok).toBe(true);
+      expect(response.data).toHaveProperty('goals');
+      expect(Array.isArray(response.data.goals)).toBe(true);
     });
 
     it('should reject non-GET requests', async () => {
@@ -103,10 +160,11 @@ describe('Dashboard Enhancements Integration Tests', () => {
       await smartAlertsHandler(req, res);
 
       expect(res._getStatusCode()).toBe(200);
-      const data = JSON.parse(res._getData());
-      expect(data).toHaveProperty('alerts');
-      expect(data).toHaveProperty('summary');
-      expect(Array.isArray(data.alerts)).toBe(true);
+      const response = JSON.parse(res._getData());
+      expect(response.ok).toBe(true);
+      expect(response.data).toHaveProperty('alerts');
+      expect(response.data).toHaveProperty('summary');
+      expect(Array.isArray(response.data.alerts)).toBe(true);
     });
 
     it('should reject non-GET requests', async () => {
@@ -136,27 +194,51 @@ describe('Dashboard Enhancements Integration Tests', () => {
       await cohortBenchmarksHandler(req, res);
 
       expect(res._getStatusCode()).toBe(200);
-      const data = JSON.parse(res._getData());
-      expect(data).toHaveProperty('industry');
-      expect(data).toHaveProperty('metrics');
-      expect(data).toHaveProperty('overallPerformance');
+      const response = JSON.parse(res._getData());
+      expect(response.ok).toBe(true);
+      expect(response.data).toHaveProperty('industry');
+      expect(response.data).toHaveProperty('metrics');
+      expect(response.data).toHaveProperty('overallPerformance');
     });
 
-    it('should accept industry query parameter', async () => {
+    it('should return industry from onboarding data', async () => {
+      // Override the db mock for this test to return specific industry
+      const { withPgClient } = await import('@/lib/server/db');
+      (withPgClient as jest.Mock).mockImplementationOnce(async (callback) => {
+        const mockClient = {
+          query: jest.fn(() => ({
+            rows: [{ industry: 'saas' }],
+          })),
+        };
+        return callback(mockClient);
+      }).mockImplementationOnce(async (callback) => {
+        const mockClient = {
+          query: jest.fn(() => ({
+            rows: [{
+              spend: 1000,
+              impressions: 50000,
+              clicks: 2500,
+              conversions: 100,
+              revenue: 5000,
+            }],
+          })),
+        };
+        return callback(mockClient);
+      });
+
       const cohortBenchmarksHandler = (await import('@/pages/api/dashboard/cohort-benchmarks')).default;
 
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: 'GET',
-        query: {
-          industry: 'saas',
-        },
       });
 
       await cohortBenchmarksHandler(req, res);
 
       expect(res._getStatusCode()).toBe(200);
-      const data = JSON.parse(res._getData());
-      expect(data.industry).toBe('saas');
+      const response = JSON.parse(res._getData());
+      expect(response.ok).toBe(true);
+      // 'saas' maps to 'saas' category in mapIndustryToCategory
+      expect(response.data.industry).toBe('saas');
     });
 
     it('should reject non-GET requests', async () => {
@@ -173,14 +255,13 @@ describe('Dashboard Enhancements Integration Tests', () => {
   });
 
   describe('Cross-Feature Integration', () => {
-    it('should handle missing user context gracefully', async () => {
-      // Override mock to return no auth
-      jest.doMock('@clerk/nextjs/server', () => ({
-        getAuth: jest.fn(() => ({
-          userId: null,
-          orgId: null,
-        })),
-      }));
+    it('should handle auth failure gracefully', async () => {
+      // Mock auth to throw an error
+      const { authenticateApiRequest } = await import('@/lib/server/auth');
+      (authenticateApiRequest as jest.Mock).mockRejectedValueOnce({
+        status: 401,
+        message: 'Unauthorized',
+      });
 
       const goalProgressHandler = (await import('@/pages/api/dashboard/goal-progress')).default;
 
@@ -190,8 +271,12 @@ describe('Dashboard Enhancements Integration Tests', () => {
 
       await goalProgressHandler(req, res);
 
-      // Should either return 401 or handle gracefully with empty data
-      expect([200, 401]).toContain(res._getStatusCode());
+      // Should return 401 since auth error is properly handled
+      // The handler detects auth errors by status code and returns appropriate HTTP status
+      expect(res._getStatusCode()).toBe(401);
+      const response = JSON.parse(res._getData());
+      expect(response.ok).toBe(false);
+      expect(response.error).toBeDefined();
     });
   });
 });

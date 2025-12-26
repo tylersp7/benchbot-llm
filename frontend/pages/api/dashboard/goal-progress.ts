@@ -12,7 +12,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { authenticateApiRequest } from '@/lib/server/auth';
 import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { createLogger, toError } from '@/lib/logger';
 import {
   calculateMultiGoalProgress,
   getOverallProgressSummary,
@@ -199,9 +199,15 @@ export default async function handler(
         periodLabel: 'Last 7 days vs. previous 7 days',
       },
     });
-  } catch (error) {
-    logger.error('Error fetching goal progress:', error instanceof Error ? error : undefined);
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
-    return res.status(500).json({ ok: false, error: message });
+  } catch (err) {
+    // Check if this is an auth error with a status code
+    const authError = err as { status?: number; message?: string };
+    if (authError.status && authError.message) {
+      return res.status(authError.status).json({ ok: false, error: authError.message });
+    }
+    // Otherwise treat as unexpected error
+    const error = toError(err);
+    logger.error('Error fetching goal progress:', error);
+    return res.status(500).json({ ok: false, error: error.message });
   }
 }

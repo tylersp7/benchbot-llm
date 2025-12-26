@@ -83,10 +83,24 @@ export class Logger {
         FATAL: "\x1b[35m", // magenta
       }[level];
 
+      // Build development output - include error details and context
+      const extras: unknown[] = [];
+      if (meta.context && Object.keys(meta.context).length > 0) {
+        extras.push(meta.context);
+      }
+      if (entry.error) {
+        extras.push(`\n  Error: ${entry.error.name}: ${entry.error.message}`);
+        if (entry.error.stack) {
+          // Show first 3 stack frames for brevity
+          const stackLines = entry.error.stack.split('\n').slice(1, 4).join('\n');
+          extras.push(`\n${stackLines}`);
+        }
+      }
+
       // eslint-disable-next-line no-console
       console.log(
         `${color}[${level}]\x1b[0m ${message}`,
-        meta.context ? meta.context : ""
+        ...extras
       );
     } else {
       // eslint-disable-next-line no-console
@@ -220,4 +234,28 @@ export { Logger as BenchBotLogger };
 export function alertOps(message: string, context: Record<string, unknown> = {}): void {
   // eslint-disable-next-line no-console
   console.error("[ops-alert]", message, context);
+}
+
+/**
+ * Convert an unknown caught value to an Error instance.
+ * Useful for catch blocks where the exception may not be an Error.
+ */
+export function toError(err: unknown): Error {
+  if (err instanceof Error) {
+    return err;
+  }
+  if (typeof err === 'string') {
+    return new Error(err);
+  }
+  if (typeof err === 'object' && err !== null) {
+    // Handle objects with message property (like pg errors)
+    const obj = err as Record<string, unknown>;
+    const message = obj.message ?? obj.error ?? JSON.stringify(err);
+    const error = new Error(String(message));
+    // Preserve additional properties for debugging
+    if (obj.code) (error as unknown as Record<string, unknown>).code = obj.code;
+    if (obj.detail) (error as unknown as Record<string, unknown>).detail = obj.detail;
+    return error;
+  }
+  return new Error(String(err));
 }
