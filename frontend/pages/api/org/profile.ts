@@ -15,7 +15,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     const result = await withPgClient(async (client) => {
       const { rows } = await client.query(
-        `SELECT plan_tier FROM public.orgs WHERE id = $1`,
+        `SELECT plan_tier FROM public.orgs WHERE org_id = $1`,
         [orgId]
       );
       return rows[0];
