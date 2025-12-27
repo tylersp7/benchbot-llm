@@ -7,6 +7,7 @@
  */
 
 import { useState, useCallback, useRef } from "react";
+import { useIsMobile } from "../hooks/useMediaQuery";
 
 interface CSVUploadModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export default function CSVUploadModal({
   onClose,
   onSuccess,
 }: CSVUploadModalProps) {
+  const isMobile = useIsMobile();
   const [uploadState, setUploadState] = useState<UploadState>("idle");
   const [dragActive, setDragActive] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -157,7 +159,7 @@ export default function CSVUploadModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className={`fixed inset-0 z-50 ${isMobile ? '' : 'flex items-center justify-center'}`}>
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -165,13 +167,17 @@ export default function CSVUploadModal({
       />
 
       {/* Modal */}
-      <div className="relative z-10 w-full max-w-md mx-4 bg-white rounded-xl shadow-2xl">
+      <div className={`relative z-10 bg-white shadow-2xl ${
+        isMobile
+          ? 'h-full w-full flex flex-col animate-slide-up'
+          : 'w-full max-w-md mx-4 rounded-xl'
+      }`}>
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+        <div className={`flex items-center justify-between border-b border-gray-200 ${isMobile ? 'px-4 py-3' : 'px-6 py-4'}`}>
           <div className="flex items-center gap-3">
-            <span className="text-2xl">📊</span>
+            <span className={isMobile ? 'text-xl' : 'text-2xl'}>📊</span>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">
+              <h2 className={`font-semibold text-gray-900 ${isMobile ? 'text-base' : 'text-lg'}`}>
                 Upload CSV Data
               </h2>
               <p className="text-sm text-gray-500">
@@ -181,7 +187,7 @@ export default function CSVUploadModal({
           </div>
           <button
             onClick={handleClose}
-            className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+            className={`text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors ${isMobile ? 'p-2 -mr-2 min-w-touch min-h-touch flex items-center justify-center' : 'p-2'}`}
             aria-label="Close"
           >
             <svg
@@ -201,7 +207,7 @@ export default function CSVUploadModal({
         </div>
 
         {/* Content */}
-        <div className="p-6">
+        <div className={`${isMobile ? 'flex-1 overflow-y-auto p-4' : 'p-6'}`}>
           {uploadState === "idle" && (
             <>
               {/* Drop zone */}

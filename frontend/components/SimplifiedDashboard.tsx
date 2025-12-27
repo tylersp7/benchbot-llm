@@ -23,6 +23,8 @@ import { PredictiveInsightsCard } from './simplified/PredictiveInsightsCard';
 import CSVUploadModal from './CSVUploadModal';
 import IntegrationsModal from './IntegrationsModal';
 import { track } from '../lib/analytics';
+import { useIsMobile } from '../hooks/useMediaQuery';
+import { MobileDashboard } from './mobile';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '../pages/api/dashboard/auto-generate';
@@ -32,6 +34,9 @@ type WidgetState = { loading: boolean; error?: string | null };
 
 
 export const SimplifiedDashboard = () => {
+  // Mobile detection
+  const isMobile = useIsMobile();
+
   const [dashboardConfig, setDashboardConfig] = useState<DashboardConfig | null>(null);
   const [simplifiedData, setSimplifiedData] = useState<SimplifiedDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -574,6 +579,35 @@ export const SimplifiedDashboard = () => {
     return null;
   };
 const showGlobalSkeleton = isLoading && !simplifiedData;
+
+  // Mobile Layout - Render dedicated mobile experience
+  if (isMobile) {
+    return (
+      <>
+        <MobileDashboard
+          data={simplifiedData}
+          isLoading={isLoading}
+          onOpenIntegrations={() => setShowIntegrationsModal(true)}
+          onOpenCSVUpload={() => setShowCSVUploadModal(true)}
+          onOpenWidgetGallery={() => setShowWidgetGallery(true)}
+          onRefresh={fetchDashboardData}
+        />
+        {/* Modals still need to render on mobile */}
+        <CSVUploadModal
+          isOpen={showCSVUploadModal}
+          onClose={() => setShowCSVUploadModal(false)}
+          onSuccess={(uploadId, rowsStaged) => {
+            console.log(`CSV upload complete: ${rowsStaged} rows imported (ID: ${uploadId})`);
+            fetchDashboardData();
+          }}
+        />
+        <IntegrationsModal
+          isOpen={showIntegrationsModal}
+          onClose={() => setShowIntegrationsModal(false)}
+        />
+      </>
+    );
+  }
 
   if (!dashboardConfig || !simplifiedData) {
     return (

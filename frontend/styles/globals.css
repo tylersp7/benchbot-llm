@@ -6,6 +6,66 @@
   /* Default brand color (Indigo-600) */
   --color-brand-primary: 79 70 229;
   --color-brand-primary-dark: 67 56 202;
+
+  /* Safe area insets for notched devices (iOS) */
+  --safe-area-inset-top: env(safe-area-inset-top, 0px);
+  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left: env(safe-area-inset-left, 0px);
+
+  /* Mobile layout heights */
+  --mobile-header-height: 48px;
+  --tab-bar-height: 64px;
+}
+
+/* Enable safe area handling for iOS */
+@supports (padding: env(safe-area-inset-bottom)) {
+  :root {
+    --safe-area-inset-top: env(safe-area-inset-top);
+    --safe-area-inset-right: env(safe-area-inset-right);
+    --safe-area-inset-bottom: env(safe-area-inset-bottom);
+    --safe-area-inset-left: env(safe-area-inset-left);
+  }
+}
+
+/* Utility classes for safe area padding */
+.pb-safe {
+  padding-bottom: calc(16px + var(--safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: calc(16px + var(--safe-area-inset-top));
+}
+
+.px-safe {
+  padding-left: calc(16px + var(--safe-area-inset-left));
+  padding-right: calc(16px + var(--safe-area-inset-right));
+}
+
+/* Mobile-optimized touch target */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Prevent pull-to-refresh on mobile when scrolling content */
+.no-overscroll {
+  overscroll-behavior: contain;
+}
+
+/* Smooth scrolling with momentum on iOS */
+.scroll-smooth-ios {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Hide scrollbar but keep scrolling on mobile */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }
 
 @font-face {
@@ -88,4 +148,20 @@ body {
 /* Success metrics styling */
 .prose p:has(strong:first-child:contains("Success Metric")) {
   @apply mb-3 mt-3 border-l-4 border-blue-400 bg-blue-50 py-2 pl-4;
+}
+
+/* Mobile modal slide-up animation */
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out forwards;
 }
