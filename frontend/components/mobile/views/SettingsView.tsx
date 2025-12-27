@@ -47,7 +47,7 @@ const SettingsMenuItem: React.FC<SettingsItem> = ({
       <div className="flex items-center gap-2">
         <span className="font-medium text-gray-900">{label}</span>
         {badge && (
-          <span className="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700 rounded-full">
+          <span className="px-2 py-0.5 text-xs font-medium bg-primary-brand/10 text-primary-brand rounded-full">
             {badge}
           </span>
         )}
@@ -127,6 +127,18 @@ const WidgetsIcon = () => (
 const ExportIcon = () => (
   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+  </svg>
+);
+
+const ScheduleIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+);
+
+const HistoryIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
   </svg>
 );
 
@@ -228,6 +240,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             label="Widget Gallery"
             description="Add or remove dashboard widgets"
             onClick={onOpenWidgetGallery}
+          />
+        </div>
+      </CollapsibleSection>
+
+      {/* Scheduled Reports */}
+      <CollapsibleSection title="Scheduled Reports" defaultExpanded={false}>
+        <div className="space-y-3">
+          <SettingsMenuItem
+            id="schedules"
+            icon={<ScheduleIcon />}
+            label="Manage Schedules"
+            description="Set up automated report delivery"
+            onClick={() => (window.location.href = '/settings/exports')}
+          />
+          <SettingsMenuItem
+            id="history"
+            icon={<HistoryIcon />}
+            label="Export History"
+            description="View past report exports"
+            onClick={() => (window.location.href = '/settings/exports?tab=history')}
           />
         </div>
       </CollapsibleSection>

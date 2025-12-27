@@ -85,6 +85,18 @@ export default function TeamSettingsPage() {
                 </li>
                 <li>
                   <Link
+                    href={`/org/${organization.id}/settings/exports`}
+                    className={`block px-3 py-2 rounded text-sm ${
+                      router.pathname.includes("exports")
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    Exports
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href={`/org/${organization.id}/settings/team`}
                     className={`block px-3 py-2 rounded text-sm ${
                       router.pathname.includes("team")

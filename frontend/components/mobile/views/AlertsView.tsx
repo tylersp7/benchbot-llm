@@ -93,7 +93,7 @@ const AlertCard: React.FC<{
             {alert.actionLabel && (
               <button
                 onClick={() => onAction?.(alert)}
-                className="text-xs font-medium text-blue-600 active:text-blue-800 min-h-touch flex items-center"
+                className="text-xs font-medium text-primary-brand active:text-primary-brand-dark min-h-touch flex items-center"
               >
                 {alert.actionLabel} →
               </button>
@@ -200,7 +200,7 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onAlertCountChange }) =>
           <p className="text-sm text-red-600 mb-3">{error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="text-sm font-medium text-blue-600"
+            className="text-sm font-medium text-primary-brand"
           >
             Retry
           </button>

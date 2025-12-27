@@ -2,16 +2,18 @@
  * Mobile Header
  *
  * Slim 48px header for mobile dashboard.
- * Features: centered title, optional back button, safe area handling.
+ * Features: org logo, centered title, optional back button, safe area handling.
  */
 
 import React from 'react';
+import { useBrandSettings } from '../../hooks/useBrandSettings';
 
 interface MobileHeaderProps {
   title: string;
   onBack?: () => void;
   rightAction?: React.ReactNode;
   className?: string;
+  showLogo?: boolean;
 }
 
 /**
@@ -31,7 +33,10 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   onBack,
   rightAction,
   className = '',
+  showLogo = false,
 }) => {
+  const { settings } = useBrandSettings();
+
   return (
     <header
       className={`
@@ -45,9 +50,9 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
       {/* Header content */}
       <div className="flex items-center h-mobile-header px-2">
-        {/* Left section: back button or spacer */}
-        <div className="w-12 flex-shrink-0">
-          {onBack && (
+        {/* Left section: logo, back button, or spacer */}
+        <div className="w-12 flex-shrink-0 flex items-center">
+          {onBack ? (
             <button
               onClick={onBack}
               className="flex items-center justify-center w-10 h-10 -ml-1
@@ -57,7 +62,13 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             >
               <BackIcon />
             </button>
-          )}
+          ) : showLogo && settings.logo_url ? (
+            <img
+              src={settings.logo_url}
+              alt="Organization logo"
+              className="h-6 w-auto max-w-[40px] object-contain"
+            />
+          ) : null}
         </div>
 
         {/* Center: title */}

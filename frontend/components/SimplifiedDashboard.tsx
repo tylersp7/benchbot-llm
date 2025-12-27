@@ -24,6 +24,7 @@ import CSVUploadModal from './CSVUploadModal';
 import IntegrationsModal from './IntegrationsModal';
 import { track } from '../lib/analytics';
 import { useIsMobile } from '../hooks/useMediaQuery';
+import { useBrandSettings } from '../hooks/useBrandSettings';
 import { MobileDashboard } from './mobile';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
@@ -36,6 +37,8 @@ type WidgetState = { loading: boolean; error?: string | null };
 export const SimplifiedDashboard = () => {
   // Mobile detection
   const isMobile = useIsMobile();
+  // Brand settings for logo display
+  const { settings: brandSettings } = useBrandSettings();
 
   const [dashboardConfig, setDashboardConfig] = useState<DashboardConfig | null>(null);
   const [simplifiedData, setSimplifiedData] = useState<SimplifiedDashboardData | null>(null);
@@ -614,11 +617,21 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
       <div className="p-4 sm:p-6 md:p-8 bg-gray-50 min-h-screen">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Your Dashboard</h1>
-            <p className="text-sm sm:text-base text-gray-600 mt-1">
-              Get started by connecting your data
-            </p>
+          <div className="mb-8 flex items-center gap-4">
+            {/* Organization Logo */}
+            {brandSettings.logo_url && (
+              <img
+                src={brandSettings.logo_url}
+                alt="Organization logo"
+                className="h-10 w-auto max-w-[80px] object-contain"
+              />
+            )}
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Your Dashboard</h1>
+              <p className="text-sm sm:text-base text-gray-600 mt-1">
+                Get started by connecting your data
+              </p>
+            </div>
           </div>
 
           {/* Empty State Card */}
@@ -698,11 +711,21 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
       <div className="max-w-4xl mx-auto">
 
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Your Dashboard</h1>
-            <p className="text-sm sm:text-base text-gray-600 mt-1">
-              Here's a simple overview of your performance and what to do next.
-            </p>
+          <div className="flex items-center gap-4">
+            {/* Organization Logo */}
+            {brandSettings.logo_url && (
+              <img
+                src={brandSettings.logo_url}
+                alt="Organization logo"
+                className="h-10 w-auto max-w-[80px] object-contain"
+              />
+            )}
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Your Dashboard</h1>
+              <p className="text-sm sm:text-base text-gray-600 mt-1">
+                Here's a simple overview of your performance and what to do next.
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button

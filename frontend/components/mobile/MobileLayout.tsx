@@ -29,6 +29,8 @@ interface MobileLayoutProps {
   children: React.ReactNode;
   /** Additional class for content area */
   contentClassName?: string;
+  /** Show organization logo in header */
+  showLogo?: boolean;
 }
 
 /**
@@ -58,6 +60,7 @@ export const MobileLayout: React.FC<MobileLayoutProps> = ({
   headerRightAction,
   children,
   contentClassName = '',
+  showLogo = true,
 }) => {
   // Use provided title or default to tab name
   const title = headerTitle ?? TAB_TITLES[activeTab];
@@ -69,6 +72,7 @@ export const MobileLayout: React.FC<MobileLayoutProps> = ({
         title={title}
         onBack={onBack}
         rightAction={headerRightAction}
+        showLogo={showLogo}
       />
 
       {/* Scrollable content area */}

@@ -80,7 +80,7 @@ const RecommendationCard: React.FC<{ recommendation: Recommendation }> = ({ reco
               <ol className="text-sm text-gray-600 space-y-1">
                 {recommendation.steps.map((step, idx) => (
                   <li key={idx} className="flex gap-2">
-                    <span className="text-blue-600 font-medium">{idx + 1}.</span>
+                    <span className="text-primary-brand font-medium">{idx + 1}.</span>
                     <span>{step}</span>
                   </li>
                 ))}
@@ -124,7 +124,7 @@ const InsightCard: React.FC<{ insight: Insight }> = ({ insight }) => {
               <span className="text-xs text-gray-500">Confidence:</span>
               <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-blue-500 rounded-full"
+                  className="h-full bg-primary-brand rounded-full"
                   style={{ width: `${insight.confidence}%` }}
                 />
               </div>

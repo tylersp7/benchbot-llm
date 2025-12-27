@@ -88,8 +88,8 @@ const OrgBrandingSettingsPage: React.FC = () => {
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) { // 2MB limit
-      setError("Logo file size should be less than 2MB.");
+    if (file.size > 500 * 1024) { // 500KB limit
+      setError("Logo file size should be less than 500KB.");
       return;
     }
 
@@ -98,11 +98,22 @@ const OrgBrandingSettingsPage: React.FC = () => {
     setSuccess(null);
 
     try {
-      // Placeholder for actual image upload to S3 or similar service
-      // For now, we'll just simulate an upload and use a placeholder URL
-      const placeholderLogoUrl = `https://via.placeholder.com/150/FF0000/FFFFFF?text=Logo_${Date.now()}`;
-      setSettings(prev => ({ ...prev, logo_url: placeholderLogoUrl }));
-      setSuccess("Logo uploaded successfully! (Placeholder)");
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/uploads/logo", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to upload logo");
+      }
+
+      setSettings(prev => ({ ...prev, logo_url: result.logo_url }));
+      setSuccess("Logo uploaded successfully!");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to upload logo.");
     } finally {
@@ -185,7 +196,7 @@ const OrgBrandingSettingsPage: React.FC = () => {
                   hover:file:bg-indigo-100"
               />
             </div>
-            <p className="mt-2 text-xs text-gray-500">Upload a PNG or JPG. Max 2MB. This is a placeholder for direct image upload.</p>
+            <p className="mt-2 text-xs text-gray-500">Upload a PNG, JPG, GIF, SVG, or WebP. Max 500KB.</p>
           </div>
 
           <div>
