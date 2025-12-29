@@ -13,12 +13,27 @@ export default async function handler(
 
   try {
     const auth = await requireAuthOrg(req);
-    const limitParam = Array.isArray(req.query.limit)
-      ? req.query.limit[0]
-      : req.query.limit;
-    const limit = limitParam ? Math.min(Number(limitParam), 10) || 5 : 5;
 
-    const notes = await fetchLatestAnalystNotes(auth.orgId, limit);
+    const getQueryParam = (key: string): string | undefined => {
+      const val = req.query[key];
+      return Array.isArray(val) ? val[0] : val;
+    };
+
+    const limit = Math.min(Number(getQueryParam("limit")) || 10, 50);
+    const reportId = getQueryParam("reportId");
+    const mode = getQueryParam("mode") as "essentials" | "pro" | "simplified" | undefined;
+    const pinnedOnly = getQueryParam("pinnedOnly") === "true";
+    const tagsParam = getQueryParam("tags");
+    const tags = tagsParam ? tagsParam.split(",") : undefined;
+
+    const notes = await fetchLatestAnalystNotes(auth.orgId, {
+      limit,
+      reportId,
+      mode,
+      tags,
+      pinnedOnly,
+    });
+
     return res.status(200).json({ ok: true, notes });
   } catch (error) {
     console.error("[analyst-notes/latest] failed", error);
@@ -27,4 +42,3 @@ export default async function handler(
     return res.status(status).json({ error: message });
   }
 }
-
