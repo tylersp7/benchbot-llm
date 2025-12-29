@@ -34,7 +34,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       const settings = await withPgClient(async client => {
         const result = await client.query(
-          `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
+          `SELECT logo_url, brand_primary_color, brand_secondary_color,
+                  favicon_url, email_from_name, email_reply_to
+           FROM org_settings WHERE org_id = $1`,
           [orgId]
         );
         return result.rows[0] || {};
@@ -66,31 +68,68 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === "POST") {
-    const { logo_url, brand_primary_color } = req.body;
+    const {
+      logo_url,
+      brand_primary_color,
+      brand_secondary_color,
+      favicon_url,
+      email_from_name,
+      email_reply_to,
+    } = req.body;
 
-    // Basic validation
-    if (logo_url && typeof logo_url !== "string") {
-      return res.status(400).json({ error: "Invalid logo_url format" });
+    // Basic validation for string fields
+    const stringFields = [
+      { name: "logo_url", value: logo_url },
+      { name: "brand_primary_color", value: brand_primary_color },
+      { name: "brand_secondary_color", value: brand_secondary_color },
+      { name: "favicon_url", value: favicon_url },
+      { name: "email_from_name", value: email_from_name },
+      { name: "email_reply_to", value: email_reply_to },
+    ];
+
+    for (const field of stringFields) {
+      if (field.value !== undefined && field.value !== null && typeof field.value !== "string") {
+        return res.status(400).json({ error: `Invalid ${field.name} format` });
+      }
     }
-    if (brand_primary_color && typeof brand_primary_color !== "string") {
-      return res.status(400).json({ error: "Invalid brand_primary_color format" });
+
+    // Validate email_reply_to format if provided
+    if (email_reply_to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email_reply_to)) {
+      return res.status(400).json({ error: "Invalid email_reply_to format" });
     }
 
     try {
       await withPgClient(async client => {
         const query = `
-          INSERT INTO org_settings (org_id, logo_url, brand_primary_color)
-          VALUES ($1, $2, $3)
+          INSERT INTO org_settings (
+            org_id, logo_url, brand_primary_color, brand_secondary_color,
+            favicon_url, email_from_name, email_reply_to
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
           ON CONFLICT (org_id) DO UPDATE SET
             logo_url = EXCLUDED.logo_url,
-            brand_primary_color = EXCLUDED.brand_primary_color
+            brand_primary_color = EXCLUDED.brand_primary_color,
+            brand_secondary_color = EXCLUDED.brand_secondary_color,
+            favicon_url = EXCLUDED.favicon_url,
+            email_from_name = EXCLUDED.email_from_name,
+            email_reply_to = EXCLUDED.email_reply_to
         `;
-        await client.query(query, [orgId, logo_url ?? null, brand_primary_color ?? null]);
+        await client.query(query, [
+          orgId,
+          logo_url ?? null,
+          brand_primary_color ?? null,
+          brand_secondary_color ?? null,
+          favicon_url ?? null,
+          email_from_name ?? null,
+          email_reply_to ?? null,
+        ]);
       });
 
       const updatedSettings = await withPgClient(async client => {
         const result = await client.query(
-          `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
+          `SELECT logo_url, brand_primary_color, brand_secondary_color,
+                  favicon_url, email_from_name, email_reply_to
+           FROM org_settings WHERE org_id = $1`,
           [orgId]
         );
         return result.rows[0] || {};

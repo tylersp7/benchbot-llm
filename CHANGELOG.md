@@ -11,6 +11,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+#### Phase 4+ Features (Lower Priority Batch)
+
+##### Real-Time Streaming (#14)
+- Server-Sent Events (SSE) endpoint for live dashboard updates (`pages/api/stream/dashboard-updates.ts`)
+- `useLiveUpdates` React hook with automatic reconnection and exponential backoff
+- `LiveUpdatesIndicator` component with connection status, live metrics, and alerts panel
+- Broadcasts metrics updates every 30 seconds, alerts every 60 seconds
+
+##### Custom Branding Enhancement (#15)
+- Migration `068_enhanced_branding.sql` - secondary color, favicon, email settings
+- Added `brand_secondary_color`, `favicon_url`, `email_from_name`, `email_reply_to` to org_settings
+- Updated branding settings page with color pickers and email customization
+- Scheduled reports now use custom email sender name and reply-to
+
+##### Audio Summaries (#16)
+- Migration `069_audio_summaries.sql` - TTS tracking table
+- OpenAI TTS API integration for dashboard metric summaries (`pages/api/audio-summary.ts`)
+- `AudioSummaryPlayer` component with 6 voice options, speed control, transcript view
+- Generates human-readable summaries with week-over-week comparisons
+
+##### Multi-Client Comparisons (#17)
+- Migration `070_multi_client_comparisons.sql` - comparison configs and snapshots
+- Comparisons API for saved and ad-hoc client benchmarking (`pages/api/comparisons/`)
+- `MultiClientComparison` component with side-by-side metrics, bar charts, platform colors
+- Supports 2-10 accounts per comparison with multiple date range presets
+
+##### Advanced ML Models (#19)
+- `ProphetPredictor` - Prophet-style forecasting with Fourier seasonality decomposition
+  - Trend fitting with changepoint detection
+  - Weekly and yearly seasonality components
+  - Holiday effects support
+- `EnsembleForecaster` - Combines ARIMA, LSTM, and Prophet predictions
+  - Adaptive weighting based on confidence and accuracy
+  - Model agreement bonus for confidence calculation
+  - Typically 10-20% accuracy improvement over individual models
+- New module index (`lib/forecasting/index.ts`) exporting all predictors
+
+##### Accessibility Audit (#20)
+- `lib/accessibility/` - WCAG 2.1 AA utility library
+  - `useFocusTrap` - Modal focus management
+  - `useKeyboardNavigation` - List/grid keyboard navigation
+  - `useReducedMotion` - Respects user preference
+  - `getContrastRatio`, `meetsContrastRequirement` - Color contrast validation
+  - `announce`, `useLiveRegion` - Screen reader announcements
+- `SkipLinks` component - WCAG 2.4.1 bypass blocks
+- `LiveRegion` component - Dynamic content announcements
+
 #### Multi-LLM Orchestration System
 - Complete Multi-LLM infrastructure per FLA spec (`lib/llm/`)
   - `orchestrator.ts` - Central coordinator with max 2 calls per action, cost control

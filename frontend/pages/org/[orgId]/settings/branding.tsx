@@ -6,6 +6,10 @@ import { useUser, useOrganization } from "@clerk/nextjs";
 interface BrandingSettings {
   logo_url: string | null;
   brand_primary_color: string | null;
+  brand_secondary_color: string | null;
+  favicon_url: string | null;
+  email_from_name: string | null;
+  email_reply_to: string | null;
 }
 
 const OrgBrandingSettingsPage: React.FC = () => {
@@ -17,6 +21,10 @@ const OrgBrandingSettingsPage: React.FC = () => {
   const [settings, setSettings] = useState<BrandingSettings>({
     logo_url: null,
     brand_primary_color: "#6366F1", // Default to Indigo-500
+    brand_secondary_color: "#10B981", // Default to Emerald-500
+    favicon_url: null,
+    email_from_name: null,
+    email_reply_to: null,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,6 +51,10 @@ const OrgBrandingSettingsPage: React.FC = () => {
         setSettings({
           logo_url: data.logo_url || null,
           brand_primary_color: data.brand_primary_color || "#6366F1",
+          brand_secondary_color: data.brand_secondary_color || "#10B981",
+          favicon_url: data.favicon_url || null,
+          email_from_name: data.email_from_name || null,
+          email_reply_to: data.email_reply_to || null,
         });
       } catch (err) {
         setError(err instanceof Error ? err.message : "An unknown error occurred.");
@@ -199,28 +211,109 @@ const OrgBrandingSettingsPage: React.FC = () => {
             <p className="mt-2 text-xs text-gray-500">Upload a PNG, JPG, GIF, SVG, or WebP. Max 500KB.</p>
           </div>
 
-          <div>
-            <label htmlFor="brand-color" className="block text-sm font-medium text-gray-700">
-              Brand Primary Color
-            </label>
-            <div className="mt-1 flex items-center space-x-3">
-              <input
-                id="brand-color"
-                type="color"
-                value={settings.brand_primary_color || "#6366F1"}
-                onChange={(e) => setSettings({ ...settings, brand_primary_color: e.target.value })}
-                disabled={saving}
-                className="h-10 w-10 rounded-md border border-gray-300 cursor-pointer"
-              />
-              <input
-                type="text"
-                value={settings.brand_primary_color || "#6366F1"}
-                onChange={(e) => setSettings({ ...settings, brand_primary_color: e.target.value })}
-                disabled={saving}
-                className="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-              />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label htmlFor="brand-color" className="block text-sm font-medium text-gray-700">
+                Primary Color
+              </label>
+              <div className="mt-1 flex items-center space-x-3">
+                <input
+                  id="brand-color"
+                  type="color"
+                  value={settings.brand_primary_color || "#6366F1"}
+                  onChange={(e) => setSettings({ ...settings, brand_primary_color: e.target.value })}
+                  disabled={saving}
+                  className="h-10 w-10 rounded-md border border-gray-300 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={settings.brand_primary_color || "#6366F1"}
+                  onChange={(e) => setSettings({ ...settings, brand_primary_color: e.target.value })}
+                  disabled={saving}
+                  className="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                />
+              </div>
+              <p className="mt-2 text-xs text-gray-500">Main brand color for headers and buttons.</p>
             </div>
-            <p className="mt-2 text-xs text-gray-500">Select your primary brand color (e.g., #6366F1).</p>
+
+            <div>
+              <label htmlFor="secondary-color" className="block text-sm font-medium text-gray-700">
+                Secondary Color
+              </label>
+              <div className="mt-1 flex items-center space-x-3">
+                <input
+                  id="secondary-color"
+                  type="color"
+                  value={settings.brand_secondary_color || "#10B981"}
+                  onChange={(e) => setSettings({ ...settings, brand_secondary_color: e.target.value })}
+                  disabled={saving}
+                  className="h-10 w-10 rounded-md border border-gray-300 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={settings.brand_secondary_color || "#10B981"}
+                  onChange={(e) => setSettings({ ...settings, brand_secondary_color: e.target.value })}
+                  disabled={saving}
+                  className="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                />
+              </div>
+              <p className="mt-2 text-xs text-gray-500">Accent color for highlights and CTAs.</p>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="favicon-url" className="block text-sm font-medium text-gray-700">
+              Favicon URL
+            </label>
+            <input
+              id="favicon-url"
+              type="url"
+              placeholder="https://example.com/favicon.ico"
+              value={settings.favicon_url || ""}
+              onChange={(e) => setSettings({ ...settings, favicon_url: e.target.value || null })}
+              disabled={saving}
+              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+            />
+            <p className="mt-2 text-xs text-gray-500">Custom favicon for white-label reports (ICO, PNG, or SVG).</p>
+          </div>
+
+          <div className="border-t border-gray-200 pt-6">
+            <h3 className="text-lg font-medium text-gray-900">Email Customization</h3>
+            <p className="mt-1 text-sm text-gray-500">Customize how scheduled report emails appear to recipients.</p>
+
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label htmlFor="email-from-name" className="block text-sm font-medium text-gray-700">
+                  Sender Name
+                </label>
+                <input
+                  id="email-from-name"
+                  type="text"
+                  placeholder="Your Company Name"
+                  value={settings.email_from_name || ""}
+                  onChange={(e) => setSettings({ ...settings, email_from_name: e.target.value || null })}
+                  disabled={saving}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                />
+                <p className="mt-2 text-xs text-gray-500">Display name for report emails.</p>
+              </div>
+
+              <div>
+                <label htmlFor="email-reply-to" className="block text-sm font-medium text-gray-700">
+                  Reply-To Email
+                </label>
+                <input
+                  id="email-reply-to"
+                  type="email"
+                  placeholder="reports@yourcompany.com"
+                  value={settings.email_reply_to || ""}
+                  onChange={(e) => setSettings({ ...settings, email_reply_to: e.target.value || null })}
+                  disabled={saving}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                />
+                <p className="mt-2 text-xs text-gray-500">Where replies to report emails should go.</p>
+              </div>
+            </div>
           </div>
 
           <div>

@@ -25,6 +25,9 @@ interface ScheduleRow extends ReportSchedule {
   org_name: string;
   logo_url: string | null;
   brand_primary_color: string | null;
+  brand_secondary_color: string | null;
+  email_from_name: string | null;
+  email_reply_to: string | null;
 }
 
 interface CronResult {
@@ -322,7 +325,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
            rs.*,
            o.org_name,
            os.logo_url,
-           os.brand_primary_color
+           os.brand_primary_color,
+           os.brand_secondary_color,
+           os.email_from_name,
+           os.email_reply_to
          FROM report_schedules rs
          JOIN orgs o ON rs.org_id = o.org_id
          LEFT JOIN org_settings os ON rs.org_id = os.org_id
@@ -417,6 +423,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           throw new Error('RESEND_API_KEY not configured');
         }
 
+        // Use org-specific email settings if available
+        const defaultFromEmail = process.env.EMAIL_FROM || 'reports@funnellift.ai';
+        const fromName = schedule.email_from_name || branding.org_name;
+        const fromAddress = `${fromName} <${defaultFromEmail}>`;
+
+        const emailPayload: Record<string, unknown> = {
+          from: fromAddress,
+          to: schedule.recipients,
+          subject: `${schedule.name || 'Your Report'} - ${now.toLocaleDateString()}`,
+          html: emailHtml,
+          text: emailText,
+          attachments: [{
+            filename: report.filename,
+            content: report.content,
+          }],
+        };
+
+        // Add custom reply-to if configured
+        if (schedule.email_reply_to) {
+          emailPayload.reply_to = schedule.email_reply_to;
+        }
+
         const emailResponse = await withResendRetry(
           () => fetch('https://api.resend.com/emails', {
             method: 'POST',
@@ -424,17 +452,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               Authorization: `Bearer ${resendApiKey}`,
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-              from: process.env.EMAIL_FROM || 'reports@funnellift.ai',
-              to: schedule.recipients,
-              subject: `${schedule.name || 'Your Report'} - ${now.toLocaleDateString()}`,
-              html: emailHtml,
-              text: emailText,
-              attachments: [{
-                filename: report.filename,
-                content: report.content,
-              }],
-            }),
+            body: JSON.stringify(emailPayload),
           }),
           { logger }
         );
