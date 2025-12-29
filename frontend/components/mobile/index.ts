@@ -8,6 +8,7 @@
 export { BottomTabBar, type TabId } from './BottomTabBar';
 export { MobileHeader } from './MobileHeader';
 export { MobileLayout, useMobileLayout } from './MobileLayout';
+export { MobileDrawer } from './MobileDrawer';
 
 // Widget Wrappers
 export { MobileWidgetCard } from './MobileWidgetCard';

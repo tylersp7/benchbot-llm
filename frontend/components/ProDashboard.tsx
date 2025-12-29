@@ -11,6 +11,7 @@ import { AskAnalyst } from "@/components/ai/AskAnalyst";
 import { ExecutiveOverview } from "@/components/pro/ExecutiveOverview";
 import { ExternalSignalsDashboard } from "@/components/pro/ExternalSignalsDashboard";
 import { PlatformComparisonTable } from "@/components/pro/PlatformComparisonTable";
+import { AdvancedForecastPanel } from "@/components/pro/AdvancedForecastPanel";
 import type { DashboardConfig } from '../pages/api/dashboard/auto-generate'; // Use the shared type
 
 // Import Phase 1 components for consistency
@@ -81,7 +82,7 @@ const PRO_WIDGETS = [
   { id: "recommendations_card", title: "Recommendations", description: "Priority actions to improve performance", variant: "inline", icon: "✅" },
 ] as const;
 
-type DashboardView = "full" | "executive" | "market";
+type DashboardView = "full" | "executive" | "market" | "forecasting";
 
 export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => {
   const [currentView, setCurrentView] = useState<DashboardView>("full");
@@ -441,7 +442,58 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
   if (!dashboardConfig) {
     return (
       <div className="p-8 bg-gray-50 min-h-screen flex items-center justify-center">
-        <p>No dashboard configuration found. Please complete onboarding.</p>
+        <div className="max-w-md text-center">
+          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span className="text-3xl" role="img" aria-label="Setup">🚀</span>
+          </div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Welcome to Pro Dashboard</h2>
+          <p className="text-gray-600 mb-6">
+            Complete your onboarding to unlock powerful analytics, custom widgets, and AI-powered insights.
+          </p>
+          <a
+            href="/onboarding"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+          >
+            Start Onboarding
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </a>
+          <p className="text-sm text-gray-500 mt-4">
+            Already completed? <a href="/dashboard" className="text-blue-600 hover:underline">Go to Essentials Dashboard</a>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show guidance when org context is missing
+  if (!orgId) {
+    return (
+      <div className="p-8 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="max-w-md text-center">
+          <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span className="text-3xl" role="img" aria-label="Organization">🏢</span>
+          </div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Organization Required</h2>
+          <p className="text-gray-600 mb-6">
+            To use the Pro Dashboard, you need to be part of an organization. This ensures your widgets and data are securely stored.
+          </p>
+          <div className="space-y-3">
+            <a
+              href="/settings/organization"
+              className="block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+            >
+              Create or Join Organization
+            </a>
+            <button
+              onClick={() => window.location.reload()}
+              className="block w-full px-6 py-3 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+            >
+              Refresh Page
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -566,6 +618,16 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
             >
               Market Context
             </button>
+            <button
+              onClick={() => setCurrentView("forecasting")}
+              className={`pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${
+                currentView === "forecasting"
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              🔮 Forecasting
+            </button>
           </nav>
         </div>
 
@@ -577,6 +639,14 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
         {/* Market Context View */}
         {currentView === "market" && (
           <ExternalSignalsDashboard />
+        )}
+
+        {/* Forecasting View */}
+        {currentView === "forecasting" && (
+          <AdvancedForecastPanel
+            simplifiedData={simplifiedData}
+            isLoading={isSimplifiedLoading}
+          />
         )}
 
         {/* Full Dashboard View */}
@@ -625,8 +695,34 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
             {/* Widget Grid */}
             <div className={`grid gap-6 ${editMode ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
               {activeWidgets.length === 0 && (
-                <div className="col-span-full bg-white border border-dashed border-gray-300 rounded-lg p-6 text-center text-gray-600">
-                  No widgets yet. Click “Add Widget” to start customizing.
+                <div className="col-span-full bg-white border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl" role="img" aria-label="Widgets">📊</span>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">No Widgets Yet</h3>
+                  <p className="text-gray-600 mb-4 max-w-sm mx-auto">
+                    Add widgets to visualize your marketing data. Choose from performance summaries, charts, geo maps, and more.
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button
+                      onClick={() => setShowGallery(true)}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition-colors inline-flex items-center justify-center gap-2"
+                    >
+                      <span>+ Add Widget</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setEditingWidget(null);
+                        setIsEditorOpen(true);
+                      }}
+                      className="px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium transition-colors inline-flex items-center justify-center gap-2"
+                    >
+                      <span>🛠️ Build Custom</span>
+                    </button>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-4">
+                    💡 Tip: Start with "Performance Overview" for a quick summary of your key metrics
+                  </p>
                 </div>
               )}
               {editMode && dragPositionRef.current && (

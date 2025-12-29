@@ -23,6 +23,8 @@ interface MobileLayoutProps {
   headerTitle?: string;
   /** Optional back button handler */
   onBack?: () => void;
+  /** Optional menu open handler (shows hamburger when provided) */
+  onMenuOpen?: () => void;
   /** Optional right action for header */
   headerRightAction?: React.ReactNode;
   /** Content to render in the scrollable area */
@@ -57,6 +59,7 @@ export const MobileLayout: React.FC<MobileLayoutProps> = ({
   alertCount = 0,
   headerTitle,
   onBack,
+  onMenuOpen,
   headerRightAction,
   children,
   contentClassName = '',
@@ -71,6 +74,7 @@ export const MobileLayout: React.FC<MobileLayoutProps> = ({
       <MobileHeader
         title={title}
         onBack={onBack}
+        onMenuOpen={onMenuOpen}
         rightAction={headerRightAction}
         showLogo={showLogo}
       />

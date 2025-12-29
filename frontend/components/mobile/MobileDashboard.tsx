@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useCallback } from 'react';
-import { MobileLayout, useMobileLayout, type TabId } from './index';
+import { MobileLayout, useMobileLayout, MobileDrawer } from './index';
 import { DashboardView } from './views/DashboardView';
 import { AlertsView } from './views/AlertsView';
 import { InsightsView } from './views/InsightsView';
@@ -20,6 +20,7 @@ interface MobileDashboardProps {
   onOpenCSVUpload: () => void;
   onOpenWidgetGallery: () => void;
   onRefresh?: () => void;
+  onExport?: () => void;
 }
 
 /**
@@ -37,12 +38,22 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
   onOpenCSVUpload,
   onOpenWidgetGallery,
   onRefresh,
+  onExport,
 }) => {
   const { activeTab, setActiveTab } = useMobileLayout('dashboard');
   const [alertCount, setAlertCount] = useState(0);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const handleAlertCountChange = useCallback((count: number) => {
     setAlertCount(count);
+  }, []);
+
+  const handleOpenDrawer = useCallback(() => {
+    setIsDrawerOpen(true);
+  }, []);
+
+  const handleCloseDrawer = useCallback(() => {
+    setIsDrawerOpen(false);
   }, []);
 
   /**
@@ -85,13 +96,26 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
   };
 
   return (
-    <MobileLayout
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      alertCount={alertCount}
-    >
-      {renderTabContent()}
-    </MobileLayout>
+    <>
+      <MobileLayout
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        alertCount={alertCount}
+        onMenuOpen={handleOpenDrawer}
+      >
+        {renderTabContent()}
+      </MobileLayout>
+
+      <MobileDrawer
+        isOpen={isDrawerOpen}
+        onClose={handleCloseDrawer}
+        onOpenWidgetGallery={onOpenWidgetGallery}
+        onOpenCSVUpload={onOpenCSVUpload}
+        onOpenIntegrations={onOpenIntegrations}
+        onRefresh={onRefresh}
+        onExport={onExport}
+      />
+    </>
   );
 };
 

@@ -11,6 +11,7 @@ import { useBrandSettings } from '../../hooks/useBrandSettings';
 interface MobileHeaderProps {
   title: string;
   onBack?: () => void;
+  onMenuOpen?: () => void;
   rightAction?: React.ReactNode;
   className?: string;
   showLogo?: boolean;
@@ -26,11 +27,21 @@ const BackIcon = () => (
 );
 
 /**
+ * Hamburger menu icon
+ */
+const MenuIcon = () => (
+  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+  </svg>
+);
+
+/**
  * Mobile Header Component
  */
 export const MobileHeader: React.FC<MobileHeaderProps> = ({
   title,
   onBack,
+  onMenuOpen,
   rightAction,
   className = '',
   showLogo = false,
@@ -50,7 +61,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
       {/* Header content */}
       <div className="flex items-center h-mobile-header px-2">
-        {/* Left section: logo, back button, or spacer */}
+        {/* Left section: back button, menu button, logo, or spacer */}
         <div className="w-12 flex-shrink-0 flex items-center">
           {onBack ? (
             <button
@@ -61,6 +72,16 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
               aria-label="Go back"
             >
               <BackIcon />
+            </button>
+          ) : onMenuOpen ? (
+            <button
+              onClick={onMenuOpen}
+              className="flex items-center justify-center w-10 h-10 -ml-1
+                         text-gray-600 active:text-gray-900 active:bg-gray-100
+                         rounded-full transition-colors"
+              aria-label="Open menu"
+            >
+              <MenuIcon />
             </button>
           ) : showLogo && settings.logo_url ? (
             <img

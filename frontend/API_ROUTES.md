@@ -1,7 +1,7 @@
 # BenchBot API Routes Reference
 
 [![API Version](https://img.shields.io/badge/API-v2.1.0-blue.svg)](public/openapi.yaml)
-[![Endpoints](https://img.shields.io/badge/Endpoints-40-green.svg)](#table-of-contents)
+[![Endpoints](https://img.shields.io/badge/Endpoints-44-green.svg)](#table-of-contents)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-orange.svg)](public/openapi.yaml)
 [![Auth](https://img.shields.io/badge/Auth-Clerk-purple.svg)](#authentication-quick-reference)
 
@@ -86,6 +86,8 @@ curl "/api/forecast/accuracy?runId=run_abc123" \
 - [External Signals](#external-signals) (2 endpoints)
 - [Analytics](#analytics) (1 endpoint)
 - [Settings](#settings) (3 endpoints)
+- [Email](#email) (3 endpoints)
+- [AI](#ai) (1 endpoint)
 - [Billing](#billing) (1 endpoint)
 - [OAuth Connectors](#oauth-connectors) (22 providers)
 - [Maintenance](#maintenance) (3 endpoints)
@@ -566,6 +568,129 @@ curl -X POST /api/generate-pdf-report \
 **Purpose**: AI tone and voice configuration
 
 **Authentication**: GET (VIEWER+), POST (ADMIN+)
+
+---
+
+## Email
+
+### GET /api/email/unsubscribe
+**Purpose**: Validate unsubscribe link
+
+**Authentication**: None (uses token in query)
+
+**Query Parameters**:
+- `org` (string, required): Organization ID
+- `token` (string, optional): Verification token
+
+**Returns**:
+```json
+{
+  "success": true
+}
+```
+
+---
+
+### POST /api/email/unsubscribe
+**Purpose**: Process email unsubscribe request
+
+**Authentication**: None (uses token in body)
+
+**Request Body**:
+```json
+{
+  "org": "org_123",
+  "token": "token_abc",
+  "type": "weekly_summary"
+}
+```
+
+**Unsubscribe Types**:
+- `weekly_summary`: Weekly performance summary emails
+- `performance_alerts`: Metric change alert emails
+- `forecast_updates`: Forecast update notifications
+- `all`: Unsubscribe from all emails
+
+**Returns**:
+```json
+{
+  "success": true
+}
+```
+
+---
+
+### GET/POST /api/email/preferences
+**Purpose**: Get or update email preferences
+
+**Authentication**: Clerk (VIEWER+)
+
+**GET Returns**:
+```json
+{
+  "success": true,
+  "data": {
+    "weekly_summary": true,
+    "performance_alerts": true,
+    "forecast_updates": false
+  }
+}
+```
+
+---
+
+## AI
+
+### POST /api/ai/ask-analyst
+**Purpose**: AI-powered analyst chat for data interpretation
+
+**Authentication**: Clerk (VIEWER+)
+
+**Request Body**:
+```json
+{
+  "prompt": "Why did conversions drop yesterday?",
+  "mode": "simple",
+  "context": {
+    "orgId": "org_123",
+    "metrics": {"spend": 5000, "conversions": 120}
+  },
+  "conversationHistory": [
+    {"role": "user", "content": "Previous question"},
+    {"role": "assistant", "content": "Previous answer"}
+  ]
+}
+```
+
+**Mode Options**:
+- `simple`: Jargon-free explanations for non-technical users
+- `advanced`: Professional terminology for marketers
+
+**Returns**:
+```json
+{
+  "success": true,
+  "data": {
+    "explanation": "Conversions dropped 15% yesterday due to...",
+    "recommendations": [
+      "Consider increasing bid adjustments",
+      "Review landing page performance"
+    ],
+    "citations": [
+      {
+        "source": "Internal Analytics",
+        "metric": "Conversion Rate",
+        "value": "2.3%",
+        "date": "2025-12-28"
+      }
+    ],
+    "followUpSuggestions": [
+      "What's the trend over the last week?",
+      "How does this compare to competitors?"
+    ]
+  }
+}
+```
 
 ---
 

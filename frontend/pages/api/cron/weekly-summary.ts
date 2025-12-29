@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPool } from '@/lib/server/db';
 import { generateWeeklySummaryEmail, fetchWeeklySummaryData } from '@/lib/server/email-templates';
+import { withResendRetry } from '@/lib/email/resend-retry';
 
 /**
  * API Route: /api/cron/weekly-summary
@@ -130,27 +131,44 @@ export default async function handler(
 }
 
 /**
- * Send email using configured email service
- * Replace this with your actual email service (Resend, SendGrid, AWS SES, etc.)
+ * Send email using Resend API with retry logic
  */
 async function sendEmail(params: {
   to: string;
   subject: string;
   html: string;
   from: string;
-}): Promise<void> {
-  // Example using Resend (if you have it installed)
-  // import { Resend } from 'resend';
-  // const resend = new Resend(process.env.RESEND_API_KEY);
-  // await resend.emails.send(params);
+}): Promise<{ id?: string }> {
+  const resendApiKey = process.env.RESEND_API_KEY;
 
-  // For now, log to console (replace with actual email service)
-  console.log(`[Email Service] Sending email to ${params.to}`);
-  console.log(`[Email Service] Subject: ${params.subject}`);
-  
-  // TODO: Replace with actual email service implementation
-  // throw new Error('Email service not configured');
-  
-  // Simulated success for development
-  return Promise.resolve();
+  if (!resendApiKey || !resendApiKey.startsWith('re_')) {
+    console.error('[Weekly Summary] Resend API key not configured');
+    throw new Error('Email service not configured');
+  }
+
+  const response = await withResendRetry(
+    () =>
+      fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: params.from,
+          to: [params.to],
+          subject: params.subject,
+          html: params.html,
+        }),
+      }),
+    { retries: 3, initialDelayMs: 500 }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`[Weekly Summary] Resend API error: ${response.status} - ${errorText}`);
+    throw new Error(`Email send failed: ${response.status}`);
+  }
+
+  return response.json();
 }

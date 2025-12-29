@@ -69,18 +69,42 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
     setConfig(newConfig);
   }, []);
 
+  // Validation helper
+  const validateWidget = useCallback((): { valid: boolean; errors: string[] } => {
+    const errors: string[] = [];
+
+    if (!widgetName.trim()) {
+      errors.push("Widget name is required");
+    } else if (widgetName.trim().length < 3) {
+      errors.push("Widget name must be at least 3 characters");
+    }
+
+    if (!selectedType) {
+      errors.push("Please select a widget type");
+    }
+
+    // Validate metric selection for widget types that require it
+    const metricRequiredTypes = ["line_chart", "kpi_card", "bar_chart"];
+    if (selectedType && metricRequiredTypes.includes(selectedType) && !config.metric) {
+      errors.push("Please select a metric for this widget type");
+    }
+
+    // Validate title for better UX
+    if (selectedType && !config.title?.trim()) {
+      errors.push("Please add a display title for the widget");
+    }
+
+    return { valid: errors.length === 0, errors };
+  }, [widgetName, selectedType, config]);
+
   const handleSaveWidget = useCallback(async () => {
     setError(null);
     setSuccessMessage(null);
     setIsLoading(true);
 
-    if (!widgetName.trim()) {
-      setError("Widget name cannot be empty.");
-      setIsLoading(false);
-      return;
-    }
-    if (!selectedType) {
-      setError("Please select a widget type.");
+    const validation = validateWidget();
+    if (!validation.valid) {
+      setError(validation.errors.join(". "));
       setIsLoading(false);
       return;
     }
@@ -121,9 +145,11 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
     } finally {
       setIsLoading(false);
     }
-  }, [orgId, widgetName, selectedType, config, onWidgetSaved]);
+  }, [orgId, widgetName, selectedType, config, onWidgetSaved, validateWidget]);
 
-  const isSaveDisabled = isLoading || !selectedType || !widgetName.trim();
+  // Live validation status for UI feedback
+  const validationStatus = validateWidget();
+  const isSaveDisabled = isLoading || !validationStatus.valid;
 
   return (
     <div className="space-y-8">
@@ -170,6 +196,30 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
             disabled={isLoading}
           />
 
+          {/* Validation Checklist */}
+          {!validationStatus.valid && validationStatus.errors.length > 0 && (
+            <div className="mt-4 p-3 rounded-md bg-amber-50 border border-amber-200">
+              <p className="text-sm font-medium text-amber-800 mb-2">Complete these items to save:</p>
+              <ul className="text-sm text-amber-700 space-y-1">
+                {validationStatus.errors.map((err, idx) => (
+                  <li key={idx} className="flex items-center gap-2">
+                    <span className="text-amber-500">○</span>
+                    {err}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {validationStatus.valid && (
+            <div className="mt-4 p-3 rounded-md bg-green-50 border border-green-200">
+              <p className="text-sm text-green-700 flex items-center gap-2">
+                <span className="text-green-500">✓</span>
+                Ready to save! All required fields are complete.
+              </p>
+            </div>
+          )}
+
           <div className="mt-6 flex justify-end space-x-3">
             <button
               type="button"
@@ -182,8 +232,9 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
             <button
               type="button"
               onClick={handleSaveWidget}
-              className="inline-flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              className="inline-flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={isSaveDisabled}
+              title={isSaveDisabled ? "Complete all required fields to save" : "Save widget"}
             >
               <span className="flex items-center gap-2">
                 {isLoading && <span aria-hidden className="animate-spin">⏳</span>}

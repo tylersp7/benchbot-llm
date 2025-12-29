@@ -594,6 +594,7 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
           onOpenCSVUpload={() => setShowCSVUploadModal(true)}
           onOpenWidgetGallery={() => setShowWidgetGallery(true)}
           onRefresh={fetchDashboardData}
+          onExport={() => window.location.href = '/batch'}
         />
         {/* Modals still need to render on mobile */}
         <CSVUploadModal

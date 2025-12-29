@@ -27,12 +27,18 @@ interface AskAnalystProps {
   mode?: 'simple' | 'advanced';
   contextData?: Record<string, any>;
   maxHistory?: number;
+  /** Enable fullscreen modal on mobile */
+  mobileFullscreen?: boolean;
+  /** Callback when modal is closed (for mobile fullscreen) */
+  onClose?: () => void;
 }
 
-export const AskAnalyst = ({ 
+export const AskAnalyst = ({
   mode = 'advanced',
   contextData,
-  maxHistory = 10
+  maxHistory = 10,
+  mobileFullscreen = false,
+  onClose
 }: AskAnalystProps) => {
   const [prompt, setPrompt] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -155,34 +161,51 @@ export const AskAnalyst = ({
     ? "Ask a simple question about your marketing results..." 
     : "e.g., Explain why conversions dipped yesterday and how CPC trended...";
 
+  // Mobile fullscreen container classes
+  const containerClasses = mobileFullscreen
+    ? 'fixed inset-0 z-50 bg-white flex flex-col md:relative md:inset-auto md:z-auto md:rounded-lg md:shadow md:max-h-[600px]'
+    : 'bg-white rounded-lg shadow overflow-hidden flex flex-col h-full max-h-[600px]';
+
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden flex flex-col h-full max-h-[600px]">
+    <div className={containerClasses}>
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-4 flex items-center justify-between">
+      <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <span className="text-2xl">🤖</span>
+          <span className="text-2xl" role="img" aria-label="AI">🤖</span>
           <div>
             <h2 className="text-lg font-semibold text-white">
               {mode === 'simple' ? "AI Assistant" : "AI Analyst"}
             </h2>
-            <p className="text-xs text-blue-100">
+            <p className="text-xs text-blue-100 hidden sm:block">
               Ask anything about your data
             </p>
           </div>
         </div>
         <div className="flex gap-2">
+          {/* Mobile close button */}
+          {mobileFullscreen && onClose && (
+            <button
+              onClick={onClose}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-blue-500 hover:bg-blue-400 text-white transition-colors md:hidden"
+              aria-label="Close chat"
+            >
+              ✕
+            </button>
+          )}
           <button
             onClick={() => setShowHistory(!showHistory)}
-            className="p-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white transition-colors"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-blue-500 hover:bg-blue-400 text-white transition-colors"
             title={showHistory ? "Hide history" : "Show history"}
+            aria-label={showHistory ? "Hide history" : "Show history"}
           >
             {showHistory ? "📖" : "📕"}
           </button>
           {messages.length > 0 && (
             <button
               onClick={handleClearHistory}
-              className="p-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white transition-colors"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-blue-500 hover:bg-blue-400 text-white transition-colors"
               title="Clear conversation"
+              aria-label="Clear conversation"
             >
               🗑️
             </button>
@@ -268,14 +291,14 @@ export const AskAnalyst = ({
 
       {/* Follow-up Suggestions */}
       {followUpSuggestions.length > 0 && showHistory && (
-        <div className="border-t border-gray-200 p-3 bg-gray-50">
+        <div className="border-t border-gray-200 p-3 bg-gray-50 shrink-0">
           <p className="text-xs font-semibold text-gray-700 mb-2">💬 Quick follow-ups:</p>
           <div className="flex flex-wrap gap-2">
             {followUpSuggestions.map((suggestion, idx) => (
               <button
                 key={idx}
                 onClick={() => handleQuickQuestion(suggestion)}
-                className="text-xs px-3 py-1 bg-white border border-gray-300 rounded-full hover:bg-blue-50 hover:border-blue-300 transition-colors"
+                className="text-xs sm:text-sm px-3 py-2 min-h-[40px] bg-white border border-gray-300 rounded-full hover:bg-blue-50 hover:border-blue-300 active:bg-blue-100 transition-colors touch-manipulation"
                 disabled={isLoading}
               >
                 {suggestion}
@@ -295,7 +318,7 @@ export const AskAnalyst = ({
       )}
 
       {/* Input Form */}
-      <form onSubmit={handleSubmit} className="border-t border-gray-200 p-4 bg-white">
+      <form onSubmit={handleSubmit} className="border-t border-gray-200 p-3 sm:p-4 bg-white shrink-0">
         <div className="flex gap-2">
           <textarea
             ref={textareaRef}
@@ -308,19 +331,20 @@ export const AskAnalyst = ({
                 handleSubmit(e);
               }
             }}
-            className="flex-1 rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm resize-none"
+            className="flex-1 rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-base sm:text-sm resize-none min-h-[48px]"
             placeholder={placeholder}
             disabled={isLoading}
           />
           <button
             type="submit"
             disabled={isLoading || !prompt.trim()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+            className="min-h-[48px] min-w-[48px] px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm touch-manipulation"
+            aria-label={isLoading ? "Sending..." : "Send message"}
           >
             {isLoading ? "⏳" : "Send"}
           </button>
         </div>
-        <p className="text-xs text-gray-500 mt-2">
+        <p className="text-xs text-gray-500 mt-2 hidden sm:block">
           Press <kbd className="px-1 py-0.5 bg-gray-100 border border-gray-300 rounded">Enter</kbd> to send, <kbd className="px-1 py-0.5 bg-gray-100 border border-gray-300 rounded">Shift+Enter</kbd> for new line
         </p>
       </form>

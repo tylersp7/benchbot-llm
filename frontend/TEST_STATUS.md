@@ -1,7 +1,41 @@
 # Test Suite Status
 
-**Date**: 2025-10-15
+**Date**: 2025-12-29
 **Status**: Partially Working - Clerk Setup Required
+
+## Recent Test Additions (December 2025)
+
+### New Component Tests
+- **WidgetEditor Validation**: `__tests__/unit/components/widget-editor-validation.test.tsx`
+  - Validation checklist behavior
+  - Field-level validation (name length, metric selection, title required)
+  - Edit mode pre-fill
+  - Save button enable/disable states
+
+- **AskAnalyst Chat**: `__tests__/unit/components/ai/ask-analyst.test.tsx`
+  - Simple vs Advanced mode rendering
+  - Mobile fullscreen mode with close button
+  - Message sending and display
+  - AI response with recommendations and citations
+  - Follow-up suggestions
+  - Keyboard shortcuts (Enter to send, Shift+Enter for newline)
+  - Conversation history and localStorage persistence
+  - Error handling and loading states
+  - Touch target accessibility
+
+- **ProDashboard Empty States**: `__tests__/unit/components/pro-dashboard-empty-states.test.tsx`
+  - Missing org context guidance
+  - Missing dashboard config onboarding CTA
+  - Empty widgets state with tips
+  - Loading and error states
+
+- **Unsubscribe Page**: `__tests__/unit/pages/unsubscribe.test.tsx`
+  - Email type selection (weekly_summary, performance_alerts, forecast_updates, all)
+  - Form submission and API integration
+  - Success and error states
+  - Styling variations for "unsubscribe all"
+
+---
 
 ## Summary
 
