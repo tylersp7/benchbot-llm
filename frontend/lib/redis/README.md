@@ -11,6 +11,44 @@ This module provides:
 - **Org-scoped cache versioning** for efficient invalidation
 - **Graceful degradation** when Redis is unavailable (fail-open)
 
+## Getting Started
+
+### 1. Create Upstash Account
+
+Get free Redis credentials from [Upstash](https://upstash.com):
+1. Sign up at https://upstash.com
+2. Create a new Redis database
+3. Copy the REST URL and Token
+
+### 2. Configure Environment
+
+Add to your `.env.local`:
+
+```bash
+REDIS_ENABLED=true
+KV_REST_API_URL=https://your-redis.upstash.io
+KV_REST_API_TOKEN=your_upstash_token
+```
+
+### 3. Verify Setup
+
+Start the dev server and check logs for Redis operations:
+
+```bash
+npm run dev
+# Look for: [Redis] GET benchbot:development:... (HIT/MISS)
+```
+
+### Development Without Redis
+
+Redis is **optional** for development. When `REDIS_ENABLED=false` (default):
+- All cache operations return cache misses (compute runs normally)
+- Rate limiting is bypassed
+- Idempotency checks are skipped
+- No errors are thrown
+
+This allows development without Upstash credentials.
+
 ## Architecture
 
 ```
