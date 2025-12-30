@@ -98,10 +98,11 @@ describe("/api/forecast/accuracy", () => {
   });
 
   it("successfully processes forecast accuracy and logs audit", async () => {
+    // Mock returns AccuracyJobResult type: { processed, completed, skipped }
     mockProcess.mockResolvedValueOnce({
-      samplesProcessed: 42,
-      forecastRunsAnalyzed: 10,
-      metricsComputed: ["leads", "conversions"],
+      processed: 42,
+      completed: 40,
+      skipped: 2,
     });
 
     const { req, res } = createMocks({
@@ -119,13 +120,13 @@ describe("/api/forecast/accuracy", () => {
       action: "forecast.accuracy.process",
       resource: "forecast",
       meta: {
-        samplesProcessed: 42,
+        samplesProcessed: 42, // Handler stores result.processed as samplesProcessed
       },
     });
 
     const response = JSON.parse(res._getData());
-    expect(response.samplesProcessed).toBe(42);
-    expect(response.forecastRunsAnalyzed).toBe(10);
+    expect(response.processed).toBe(42);
+    expect(response.completed).toBe(40);
   });
 
   it("handles processing errors gracefully", async () => {
@@ -148,10 +149,11 @@ describe("/api/forecast/accuracy", () => {
     expect(mockLogAudit).not.toHaveBeenCalled();
   });
 
-  it("handles result without samplesProcessed field", async () => {
+  it("handles result without processed field", async () => {
     mockProcess.mockResolvedValueOnce({
-      // Missing samplesProcessed
-      forecastRunsAnalyzed: 5,
+      // Missing processed field - only completed and skipped
+      completed: 5,
+      skipped: 0,
     });
 
     const { req, res } = createMocks({
@@ -164,7 +166,7 @@ describe("/api/forecast/accuracy", () => {
     expect(mockLogAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         meta: {
-          samplesProcessed: null, // Should default to null
+          samplesProcessed: null, // Should default to null when result.processed is undefined
         },
       })
     );
