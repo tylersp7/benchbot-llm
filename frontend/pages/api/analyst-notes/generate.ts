@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { generateAndPersistAnalystNote } from "@/lib/server/analyst-notes-llm";
+import { generateAndPersistAnalystNote, generateEnhancedAnalysis } from "@/lib/server/analyst-notes-llm";
 
 export default async function handler(
   req: NextApiRequest,
@@ -13,8 +13,21 @@ export default async function handler(
 
   try {
     const auth = await requireAuthOrg(req);
-    const { prompt, mode } = req.body as { prompt?: string; mode?: string };
+    const { prompt, mode, analysisType, content, noteId } = req.body as {
+      prompt?: string;
+      mode?: string;
+      analysisType?: "standard" | "enhanced";
+      content?: string;
+      noteId?: string;
+    };
 
+    // Handle enhanced analysis request
+    if (analysisType === "enhanced" && content) {
+      const analysis = await generateEnhancedAnalysis(auth.orgId, content, noteId);
+      return res.status(200).json({ ok: true, analysis });
+    }
+
+    // Standard note generation
     if (!prompt || !prompt.trim()) {
       return res.status(400).json({ error: "Prompt is required" });
     }

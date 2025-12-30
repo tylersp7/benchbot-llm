@@ -416,3 +416,153 @@ function buildFallbackResponse(
   lines.push("LLM unavailable; showing fallback summary.");
   return lines.join("\n");
 }
+
+export interface EnhancedAnalysisResult {
+  statisticalInterpretation: string;
+  experimentSuggestions: string[];
+  rootCauseAnalysis: string;
+}
+
+/**
+ * Generate enhanced analysis for an analyst note including:
+ * - Statistical interpretation of the metrics
+ * - Experiment suggestions (A/B test ideas)
+ * - Root cause analysis
+ */
+export async function generateEnhancedAnalysis(
+  orgId: string,
+  noteContent: string,
+  _noteId?: string
+): Promise<EnhancedAnalysisResult> {
+  const apiKey = process.env.OPENAI_API_KEY;
+
+  // Fallback when no API key
+  if (!apiKey) {
+    return {
+      statisticalInterpretation: "Unable to generate statistical interpretation. OpenAI API key not configured.",
+      experimentSuggestions: ["Configure OpenAI API key to enable AI-powered suggestions."],
+      rootCauseAnalysis: "Unable to generate root cause analysis without AI integration.",
+    };
+  }
+
+  const client = new OpenAI({ apiKey });
+
+  // Fetch context for richer analysis
+  const cached = cacheGet(orgId);
+  const context = cached ?? (await assembleAnalystContext(orgId));
+  if (!cached) cacheSet(orgId, context);
+
+  const systemPrompt = `You are an expert marketing data analyst. Given an analyst note and performance context, provide three types of analysis:
+
+1. **Statistical Interpretation**: Explain what the metrics mean statistically. Include confidence levels, significance of changes, and what the data tells us with certainty vs uncertainty.
+
+2. **Experiment Suggestions**: Suggest 2-4 specific A/B tests or experiments that could improve performance based on the data. Each suggestion should be actionable and measurable.
+
+3. **Root Cause Analysis**: Identify potential root causes for any performance changes or issues mentioned. Consider external factors, campaign changes, seasonality, and market conditions.
+
+Respond ONLY with valid JSON in this exact format:
+{
+  "statisticalInterpretation": "Your statistical interpretation here...",
+  "experimentSuggestions": ["Suggestion 1", "Suggestion 2", "Suggestion 3"],
+  "rootCauseAnalysis": "Your root cause analysis here..."
+}`;
+
+  const contextSummary = buildContextSummary(context);
+
+  try {
+    const completion = await client.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: `Analyze this note and provide enhanced insights:
+
+## Note Content
+${noteContent}
+
+## Performance Context
+${contextSummary}
+
+Provide your analysis as JSON.`,
+        },
+      ],
+      temperature: 0.3,
+      max_tokens: 800,
+      response_format: { type: "json_object" },
+    });
+
+    const responseText = completion.choices[0]?.message?.content ?? "{}";
+
+    try {
+      const parsed = JSON.parse(responseText) as EnhancedAnalysisResult;
+      return {
+        statisticalInterpretation: parsed.statisticalInterpretation || "No interpretation available.",
+        experimentSuggestions: Array.isArray(parsed.experimentSuggestions)
+          ? parsed.experimentSuggestions
+          : [],
+        rootCauseAnalysis: parsed.rootCauseAnalysis || "No root cause analysis available.",
+      };
+    } catch {
+      // If JSON parsing fails, return the raw response in a structured way
+      return {
+        statisticalInterpretation: responseText,
+        experimentSuggestions: [],
+        rootCauseAnalysis: "Unable to parse structured analysis.",
+      };
+    }
+  } catch (error) {
+    logWarn("analyst_notes.enhanced_analysis_failed", {
+      orgId,
+      message: (error as Error).message,
+    });
+    return {
+      statisticalInterpretation: "Error generating analysis. Please try again.",
+      experimentSuggestions: [],
+      rootCauseAnalysis: "Error generating analysis. Please try again.",
+    };
+  }
+}
+
+function buildContextSummary(context: AnalystContext): string {
+  const lines: string[] = [];
+
+  if (context.onboarding?.industry) {
+    lines.push(`Industry: ${context.onboarding.industry}`);
+  }
+  if (context.onboarding?.goals?.length) {
+    lines.push(`Goals: ${context.onboarding.goals.join(", ")}`);
+  }
+  if (context.dataSources.length) {
+    lines.push(`Data sources: ${context.dataSources.join(", ")}`);
+  }
+  if (context.metricsSummary) {
+    const m = context.metricsSummary;
+    if (m.spend) lines.push(`Weekly spend: $${m.spend.toFixed(0)}`);
+    if (m.conversions) lines.push(`Weekly conversions: ${m.conversions.toFixed(0)}`);
+    if (m.cpa) lines.push(`CPA: $${m.cpa.toFixed(2)}`);
+    if (m.ctr) lines.push(`CTR: ${(m.ctr * 100).toFixed(2)}%`);
+    if (m.cvr) lines.push(`CVR: ${(m.cvr * 100).toFixed(2)}%`);
+    if (m.spendDeltaPct !== undefined) {
+      lines.push(`Spend WoW change: ${(m.spendDeltaPct * 100).toFixed(1)}%`);
+    }
+    if (m.conversionDeltaPct !== undefined) {
+      lines.push(`Conversions WoW change: ${(m.conversionDeltaPct * 100).toFixed(1)}%`);
+    }
+  }
+  if (context.latestForecast) {
+    lines.push(
+      `Forecast: ${context.latestForecast.metric} → ${context.latestForecast.nextValue.toFixed(1)} (${context.latestForecast.modelUsed})`
+    );
+  }
+  if (context.baselines?.length) {
+    lines.push(
+      `Industry baselines: ${context.baselines
+        .slice(0, 3)
+        .map(b => `${b.metric}=${b.value}`)
+        .join(", ")}`
+    );
+  }
+
+  return lines.length > 0 ? lines.join("\n") : "No additional context available.";
+}

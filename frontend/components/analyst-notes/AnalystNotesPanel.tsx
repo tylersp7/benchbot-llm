@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { formatDistanceToNow } from "date-fns";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 interface AnalystNote {
   id: string;
@@ -34,6 +36,13 @@ interface NoteComment {
   replies?: NoteComment[];
 }
 
+interface EnhancedAnalysis {
+  statisticalInterpretation?: string;
+  experimentSuggestions?: string[];
+  rootCauseAnalysis?: string;
+  generatedAt?: string;
+}
+
 interface AnalystNotesPanelProps {
   mode?: "essentials" | "pro" | "simplified";
   reportId?: string;
@@ -55,7 +64,9 @@ export function AnalystNotesPanel({
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<"content" | "versions" | "comments">("content");
+  const [activeTab, setActiveTab] = useState<"content" | "insights" | "versions" | "comments">("content");
+  const [enhancedAnalysis, setEnhancedAnalysis] = useState<EnhancedAnalysis | null>(null);
+  const [generatingInsights, setGeneratingInsights] = useState(false);
 
   // Fetch notes
   const fetchNotes = useCallback(async () => {
@@ -113,12 +124,45 @@ export function AnalystNotesPanel({
       setEditContent(note.content);
       setEditTitle(note.title || "");
       setIsEditing(false);
+      setEnhancedAnalysis(null);
       fetchVersions(note.id);
       fetchComments(note.id);
       onNoteSelect?.(note);
     },
     [fetchVersions, fetchComments, onNoteSelect]
   );
+
+  // Generate enhanced insights for the selected note
+  const generateEnhancedInsights = async () => {
+    if (!selectedNote) return;
+    setGeneratingInsights(true);
+
+    try {
+      const res = await fetch("/api/analyst-notes/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          noteId: selectedNote.id,
+          content: selectedNote.content,
+          analysisType: "enhanced",
+        }),
+      });
+
+      const data = await res.json();
+      if (data.ok && data.analysis) {
+        setEnhancedAnalysis({
+          statisticalInterpretation: data.analysis.statisticalInterpretation,
+          experimentSuggestions: data.analysis.experimentSuggestions,
+          rootCauseAnalysis: data.analysis.rootCauseAnalysis,
+          generatedAt: new Date().toISOString(),
+        });
+      }
+    } catch (error) {
+      console.error("Failed to generate insights:", error);
+    } finally {
+      setGeneratingInsights(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!selectedNote) return;
@@ -357,7 +401,7 @@ export function AnalystNotesPanel({
           {/* Tabs */}
           <div className="border-b border-gray-200 dark:border-gray-700">
             <div className="flex">
-              {(["content", "versions", "comments"] as const).map((tab) => (
+              {(["content", "insights", "versions", "comments"] as const).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
@@ -368,6 +412,7 @@ export function AnalystNotesPanel({
                   }`}
                 >
                   {tab === "content" && "Content"}
+                  {tab === "insights" && "🔬 Insights"}
                   {tab === "versions" && `Versions (${versions.length})`}
                   {tab === "comments" && `Comments (${comments.length})`}
                 </button>
@@ -380,20 +425,122 @@ export function AnalystNotesPanel({
             {activeTab === "content" && (
               <>
                 {isEditing ? (
-                  <textarea
-                    value={editContent}
-                    onChange={(e) => setEditContent(e.target.value)}
-                    className="w-full h-full min-h-[400px] p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none resize-none font-mono text-sm"
-                    placeholder="Write your note content here... Markdown supported."
-                  />
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        Markdown supported (headers, lists, bold, code blocks)
+                      </span>
+                    </div>
+                    <textarea
+                      value={editContent}
+                      onChange={(e) => setEditContent(e.target.value)}
+                      className="w-full h-full min-h-[400px] p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none resize-none font-mono text-sm"
+                      placeholder="Write your note content here... Markdown supported."
+                    />
+                  </div>
                 ) : (
-                  <div className="prose dark:prose-invert max-w-none">
-                    <pre className="whitespace-pre-wrap font-sans text-gray-700 dark:text-gray-300">
+                  <div className="prose dark:prose-invert max-w-none prose-headings:text-gray-900 dark:prose-headings:text-white prose-p:text-gray-700 dark:prose-p:text-gray-300 prose-li:text-gray-700 dark:prose-li:text-gray-300 prose-code:bg-gray-100 dark:prose-code:bg-gray-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
                       {selectedNote.content}
-                    </pre>
+                    </ReactMarkdown>
                   </div>
                 )}
               </>
+            )}
+
+            {activeTab === "insights" && (
+              <div className="space-y-6">
+                {/* Generate Button */}
+                {!enhancedAnalysis && (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500 dark:text-gray-400 mb-4">
+                      Generate AI-powered insights including statistical interpretation,
+                      experiment suggestions, and root cause analysis.
+                    </p>
+                    <button
+                      onClick={generateEnhancedInsights}
+                      disabled={generatingInsights}
+                      className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 inline-flex items-center gap-2"
+                    >
+                      {generatingInsights ? (
+                        <>
+                          <span className="animate-spin">⏳</span>
+                          Generating...
+                        </>
+                      ) : (
+                        <>
+                          🔬 Generate Enhanced Analysis
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                {enhancedAnalysis && (
+                  <div className="space-y-6">
+                    {/* Statistical Interpretation */}
+                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                      <h3 className="text-sm font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-2 mb-3">
+                        📊 Statistical Interpretation
+                      </h3>
+                      <div className="prose prose-sm dark:prose-invert max-w-none text-blue-900 dark:text-blue-100">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {enhancedAnalysis.statisticalInterpretation || "No statistical interpretation available."}
+                        </ReactMarkdown>
+                      </div>
+                    </div>
+
+                    {/* Experiment Suggestions */}
+                    <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-4">
+                      <h3 className="text-sm font-semibold text-purple-700 dark:text-purple-300 flex items-center gap-2 mb-3">
+                        🧪 Experiment Suggestions
+                      </h3>
+                      {enhancedAnalysis.experimentSuggestions && enhancedAnalysis.experimentSuggestions.length > 0 ? (
+                        <ul className="space-y-2">
+                          {enhancedAnalysis.experimentSuggestions.map((suggestion, index) => (
+                            <li key={index} className="flex items-start gap-2 text-sm text-purple-900 dark:text-purple-100">
+                              <span className="text-purple-500 mt-1">•</span>
+                              <span>{suggestion}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-purple-700 dark:text-purple-300">
+                          No experiment suggestions available.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Root Cause Analysis */}
+                    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
+                      <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-2 mb-3">
+                        🔍 Root Cause Analysis
+                      </h3>
+                      <div className="prose prose-sm dark:prose-invert max-w-none text-amber-900 dark:text-amber-100">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {enhancedAnalysis.rootCauseAnalysis || "No root cause analysis available."}
+                        </ReactMarkdown>
+                      </div>
+                    </div>
+
+                    {/* Regenerate Button */}
+                    <div className="text-center pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <button
+                        onClick={generateEnhancedInsights}
+                        disabled={generatingInsights}
+                        className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                      >
+                        {generatingInsights ? "Regenerating..." : "↻ Regenerate Analysis"}
+                      </button>
+                      {enhancedAnalysis.generatedAt && (
+                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                          Generated {formatDistanceToNow(new Date(enhancedAnalysis.generatedAt), { addSuffix: true })}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             {activeTab === "versions" && (
