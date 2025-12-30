@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { requireAuthOrg } from "@/lib/server/auth";
 import { runForecastV2 } from "@/lib/server/forecasting-v2";
+import { checkRateLimit, sendRateLimitResponse, setRateLimitHeaders } from "@/lib/redis";
 
 const bodySchema = z.object({
   metric: z.string(),
@@ -25,6 +26,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const auth = await requireAuthOrg(req);
+
+    // Check rate limit (20 req/60s for forecast endpoints)
+    const rateLimitResult = await checkRateLimit(auth.userId ?? auth.orgId, 'api/forecast/v2');
+    setRateLimitHeaders(res, rateLimitResult);
+    if (!rateLimitResult.allowed) {
+      return sendRateLimitResponse(res, rateLimitResult);
+    }
+
     const parsed = bodySchema.safeParse(req.body);
 
     if (!parsed.success) {

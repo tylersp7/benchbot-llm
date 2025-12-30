@@ -1,10 +1,12 @@
 import { NextApiRequest, NextApiResponse } from 'next';
+import { getAuth } from '@clerk/nextjs/server';
 import { authenticateApiRequest } from '@/lib/server/auth';
 import { withPgClient } from '@/lib/server/db';
 import { createLogger } from '@/lib/logger';
 import { buildExternalContextPack, toLLMExternalContext } from '@/lib/external/buildContextPack';
 import { loadLatestOnboardingAnswers } from '@/lib/server/onboarding-config';
 import { fetchPublicData } from '@/lib/server/reporting'; // Reusing for consistency
+import { withRateLimit, withIdempotencyHandler } from '@/lib/redis';
 import OpenAI from 'openai';
 
 const logger = createLogger('ask-analyst-api');
@@ -240,4 +242,15 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 };
 
-export default handler;
+// Apply rate limiting (10 req/60s) and idempotency (30 min TTL)
+// Rate limit runs first to reject early before any DB/LLM work
+export default withRateLimit({
+  getUserId: (req) => getAuth(req).userId ?? getAuth(req).orgId ?? null,
+})(
+  withIdempotencyHandler({
+    getOrgId: (req) => getAuth(req).orgId ?? null,
+    getUserId: (req) => getAuth(req).userId ?? null,
+    // Only hash the prompt and mode for idempotency (ignore conversationHistory)
+    hashFields: ['prompt', 'mode'],
+  })(handler)
+);

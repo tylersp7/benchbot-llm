@@ -13,7 +13,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getAuth } from '@clerk/nextjs/server';
 import { withPgClient } from '@/lib/server/db';
-import { cacheGetOrCompute } from '@/lib/redis';
+import { cacheGetOrCompute, checkRateLimit, sendRateLimitResponse, setRateLimitHeaders } from '@/lib/redis';
 import {
   runMultiMetricPlatformForecast,
   batchCheckPlatformDataSufficiency,
@@ -376,6 +376,13 @@ export default async function handler(
     }
 
     const orgId = auth.orgId;
+
+    // Check rate limit (20 req/60s for forecast endpoints)
+    const rateLimitResult = await checkRateLimit(auth.userId, 'api/forecast/recommendations');
+    setRateLimitHeaders(res, rateLimitResult);
+    if (!rateLimitResult.allowed) {
+      return sendRateLimitResponse(res, rateLimitResult);
+    }
 
     // Parse query parameters
     const { force_refresh } = req.query;

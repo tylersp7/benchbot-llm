@@ -10,12 +10,14 @@
  */
 
 import { NextApiRequest, NextApiResponse } from 'next';
+import { getAuth } from '@clerk/nextjs/server';
 import { authenticateApiRequest } from '@/lib/server/auth';
 import { withPgClient } from '@/lib/server/db';
 import { createLogger } from '@/lib/logger';
 import { buildExternalContextPack, toLLMExternalContext } from '@/lib/external/buildContextPack';
 import { loadLatestOnboardingAnswers } from '@/lib/server/onboarding-config';
 import { fetchPublicData } from '@/lib/server/reporting';
+import { checkRateLimit, sendRateLimitResponse, setRateLimitHeaders } from '@/lib/redis';
 import OpenAI from 'openai';
 
 const logger = createLogger('ask-analyst-stream-api');
@@ -117,6 +119,17 @@ export default async function handler(
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  // Check rate limit before expensive auth/LLM operations
+  const auth = getAuth(req);
+  const userId = auth.userId ?? auth.orgId;
+  if (userId) {
+    const rateLimitResult = await checkRateLimit(userId, 'api/ai/ask-analyst-stream');
+    setRateLimitHeaders(res, rateLimitResult);
+    if (!rateLimitResult.allowed) {
+      return sendRateLimitResponse(res, rateLimitResult);
+    }
   }
 
   try {

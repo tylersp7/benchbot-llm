@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
+import { getAuth } from "@clerk/nextjs/server";
 import { requireAuthOrg } from "@/lib/server/auth";
 import {
   getActiveDataSources,
@@ -11,13 +12,13 @@ import {
 import { buildDashboardConfig } from "@/lib/server/dashboard-generator";
 import { getNormalizedCoverage } from "@/lib/server/coverage";
 import { syncDataSources } from "@/lib/server/data-source-sync";
-import { invalidateOrgCache } from "@/lib/redis";
+import { invalidateOrgCache, withIdempotencyHandler } from "@/lib/redis";
 
 const syncSchema = z.object({
   dataSources: z.array(z.string()).min(1),
 });
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -88,3 +89,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(status).json({ error: message });
   }
 }
+
+// Apply idempotency (30 min TTL) to prevent duplicate sync operations
+export default withIdempotencyHandler({
+  getOrgId: (req) => getAuth(req).orgId ?? null,
+  getUserId: (req) => getAuth(req).userId ?? null,
+  hashFields: ['dataSources'], // Only hash the dataSources array for deduplication
+})(handler);

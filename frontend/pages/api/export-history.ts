@@ -8,6 +8,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { withPgClient } from '../../lib/server/db';
 import { authenticateApiRequest } from '../../lib/server/auth';
+import { checkRateLimit, sendRateLimitResponse, setRateLimitHeaders } from '../../lib/redis';
 import type { ExportHistoryRecord, ExportHistoryListResponse, ExportFormat, ExportStatus } from '../../types/schedules';
 
 interface QueryParams {
@@ -28,6 +29,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const auth = await authenticateApiRequest(req, ['VIEWER']);
     const { orgId } = auth;
+
+    // Check rate limit (5 req/60s for export endpoints)
+    const rateLimitResult = await checkRateLimit(auth.userId, 'api/export/history');
+    setRateLimitHeaders(res, rateLimitResult);
+    if (!rateLimitResult.allowed) {
+      return sendRateLimitResponse(res, rateLimitResult);
+    }
 
     const {
       page = '1',
