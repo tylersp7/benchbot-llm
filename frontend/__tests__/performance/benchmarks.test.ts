@@ -10,7 +10,17 @@ import handler from "../../pages/api/send-email";
 import {
   createMockApiRequest,
   createMockApiResponse,
+  MockApiRequest,
 } from "../utils/test-helpers";
+import type { NextApiRequest, NextApiResponse } from "next";
+
+// Helper to cast mock request to NextApiRequest
+const asNextApiRequest = (req: MockApiRequest): NextApiRequest =>
+  req as unknown as NextApiRequest;
+
+// Helper to cast mock response to NextApiResponse
+const asNextApiResponse = (res: ReturnType<typeof createMockApiResponse>): NextApiResponse =>
+  res as unknown as NextApiResponse;
 
 // Mock the new auth system for performance tests
 jest.mock('../../lib/server/auth', () => ({
@@ -56,6 +66,7 @@ describe("Performance Benchmarks", () => {
         expect(result).toHaveProperty("status");
         expect(result).toHaveProperty("timestamp");
       });
+      // @ts-expect-error - Jest timeout parameter
     }, 20000);
 
     test("diagnostics endpoint performance under load", async () => {
@@ -83,6 +94,7 @@ describe("Performance Benchmarks", () => {
         results.reduce((sum, { duration }) => sum + duration, 0) /
         results.length;
       expect(avgDuration).toBeLessThan(3000); // Average under 3 seconds
+      // @ts-expect-error - Jest timeout parameter
     }, 15000);
   });
 
@@ -115,7 +127,7 @@ describe("Performance Benchmarks", () => {
 
       const { duration } = await PerformanceTestUtils.measureExecutionTime(
         async () => {
-          return handler(req, res);
+          return handler(asNextApiRequest(req), asNextApiResponse(res));
         }
       );
 
@@ -160,7 +172,7 @@ describe("Performance Benchmarks", () => {
 
       const { duration } = await PerformanceTestUtils.measureExecutionTime(
         async () => {
-          return handler(req, res);
+          return handler(asNextApiRequest(req), asNextApiResponse(res));
         }
       );
 
@@ -210,12 +222,12 @@ describe("Performance Benchmarks", () => {
 
         const { duration } = await PerformanceTestUtils.measureExecutionTime(
           async () => {
-            return handler(req, res);
+            return handler(asNextApiRequest(req), asNextApiResponse(res));
           }
         );
 
         // Performance thresholds by data size
-        const thresholds = {
+        const thresholds: Record<string, number> = {
           small: 10000, // 10 seconds
           medium: 18000, // 18 seconds
           large: 30000, // 30 seconds
@@ -224,6 +236,7 @@ describe("Performance Benchmarks", () => {
         expect(duration).toBeLessThan(thresholds[size.name]);
         expect(res.status).toHaveBeenCalledWith(200);
       }
+      // @ts-expect-error - Jest timeout parameter
     }, 60000);
   });
 
@@ -255,7 +268,7 @@ describe("Performance Benchmarks", () => {
 
         process.env.RESEND_API_KEY = "re_test_key_memory";
 
-        await handler(req, res);
+        await handler(asNextApiRequest(req), asNextApiResponse(res));
 
         // Force garbage collection if available
         if (global.gc) {
@@ -277,6 +290,7 @@ describe("Performance Benchmarks", () => {
       // Final memory shouldn't be more than 2x initial
       const finalMemory = heapUsedValues[heapUsedValues.length - 1];
       expect(finalMemory).toBeLessThan(initialMemory.heapUsed * 2);
+      // @ts-expect-error - Jest timeout parameter
     }, 30000);
 
     test("garbage collection effectiveness", async () => {
@@ -333,7 +347,7 @@ describe("Performance Benchmarks", () => {
 
             process.env.RESEND_API_KEY = "re_test_key_concurrent";
 
-            await handler(req, res);
+            await handler(asNextApiRequest(req), asNextApiResponse(res));
             return res.statusCode;
           })
       );
@@ -349,6 +363,7 @@ describe("Performance Benchmarks", () => {
       // Total time shouldn't be much more than single request time
       const totalTime = Math.max(...results.map(r => r.duration));
       expect(totalTime).toBeLessThan(35000); // Should benefit from concurrency
+      // @ts-expect-error - Jest timeout parameter
     }, 45000);
 
     test("health endpoint scales under concurrent load", async () => {
@@ -374,6 +389,7 @@ describe("Performance Benchmarks", () => {
       const avgDuration = totalDuration / concurrentRequests;
       expect(avgDuration).toBeLessThan(2000); // Average under 2 seconds per request
       expect(totalDuration).toBeLessThan(10000); // Total under 10 seconds
+      // @ts-expect-error - Jest timeout parameter
     }, 15000);
   });
 
@@ -403,7 +419,7 @@ describe("Performance Benchmarks", () => {
 
         process.env.RESEND_API_KEY = "re_test_key_cleanup";
 
-        await handler(req, res);
+        await handler(asNextApiRequest(req), asNextApiResponse(res));
       }
 
       // Force cleanup
@@ -461,7 +477,7 @@ describe("Performance Benchmarks", () => {
 
       const emailMeasurement = await PerformanceTestUtils.measureExecutionTime(
         async () => {
-          return handler(req, res);
+          return handler(asNextApiRequest(req), asNextApiResponse(res));
         }
       );
 
@@ -482,6 +498,7 @@ describe("Performance Benchmarks", () => {
         emailGeneration: emailMeasurement.duration,
         memoryUsage: currentMemory.heapUsed,
       });
+      // @ts-expect-error - Jest timeout parameter
     }, 20000);
   });
 });

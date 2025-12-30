@@ -13,6 +13,20 @@ import userEvent from "@testing-library/user-event";
 import React from "react";
 import PDFGenerator from "../../components/PDFGenerator";
 
+// Default required fields for test reports (cast to any for test flexibility)
+const defaultReportFields = {
+  period_dates: {
+    current: "2025-01-01 - 2025-01-07",
+    previous: "2024-12-25 - 2024-12-31",
+  },
+  methodology: [],
+  confidence: {
+    score: 0.85,
+    band: "high" as const,
+    factors: ["Sufficient data volume", "Stable trends"],
+  },
+};
+
 // Mock PDF response helper
 const createMockPdfResponse = (sizeKb: number = 50) => {
   // Create a base64-encoded "PDF" (just dummy data for testing)
@@ -52,6 +66,7 @@ describe("PDF Generation Performance", () => {
     test("handles small report PDF within performance threshold", async () => {
       const user = userEvent.setup();
       const smallReport = {
+        ...defaultReportFields,
         client_name: "Small Client",
         period_label: "Week 1 vs Week 2",
         high_level: Array(5).fill(null).map((_, i) => ({
@@ -63,10 +78,9 @@ describe("PDF Generation Performance", () => {
         })),
         interpretation: "Brief analysis",
         analyst_notes: "Short notes",
-        forecasting_data: null,
       };
 
-      render(<PDFGenerator report={smallReport} />);
+      render(<PDFGenerator report={smallReport as any} />);
       const button = screen.getByRole("button", { name: /download pdf/i });
 
       const startTime = performance.now();
@@ -89,6 +103,7 @@ describe("PDF Generation Performance", () => {
     test("handles medium report PDF within acceptable time", async () => {
       const user = userEvent.setup();
       const mediumReport = {
+        ...defaultReportFields,
         client_name: "Medium Client",
         period_label: "Month 1 vs Month 2",
         high_level: Array(15).fill(null).map((_, i) => ({
@@ -102,32 +117,9 @@ describe("PDF Generation Performance", () => {
         })),
         interpretation: "Detailed analysis. ".repeat(20),
         analyst_notes: "Comprehensive notes. ".repeat(30),
-        forecasting_data: {
-          trend_projections: Array(5).fill(null).map((_, i) => ({
-            metric_name: `Metric ${i}`,
-            period: "7_day" as const,
-            projected_values: [1, 2, 3],
-            confidence: 0.8,
-            trend_direction: "increasing" as const,
-          })),
-          industry_benchmarks: Array(5).fill(null).map((_, i) => ({
-            metric: `Metric ${i}`,
-            industry_average: Math.random() * 100,
-            performance_tier: "above_average" as const,
-          })),
-          forecast_insights: [
-            {
-              category: "opportunities" as const,
-              insights: Array(10).fill(null).map((_, i) =>
-                `Opportunity ${i}: ${Math.random() * 100}% potential (7 day forecast)`
-              ),
-            },
-          ],
-          overall_trend: "positive" as const,
-        },
       };
 
-      render(<PDFGenerator report={mediumReport} />);
+      render(<PDFGenerator report={mediumReport as any} />);
       const button = screen.getByRole("button", { name: /download pdf/i });
 
       const startTime = performance.now();
@@ -153,6 +145,7 @@ describe("PDF Generation Performance", () => {
       );
 
       const largeReport = {
+        ...defaultReportFields,
         client_name: "Large Enterprise Client",
         period_label: "Quarter 1 vs Quarter 2",
         high_level: Array(30).fill(null).map((_, i) => ({
@@ -166,33 +159,9 @@ describe("PDF Generation Performance", () => {
         })),
         interpretation: "Extensive executive summary. ".repeat(100),
         analyst_notes: "In-depth commentary. ".repeat(150),
-        forecasting_data: {
-          trend_projections: Array(15).fill(null).map((_, i) => ({
-            metric_name: `Projected Metric ${i}`,
-            period: ["7_day", "14_day", "30_day"][i % 3] as any,
-            projected_values: Array(10).fill(null).map(() => Math.random() * 100),
-            confidence: Math.random(),
-            trend_direction: ["increasing", "decreasing", "stable"][i % 3] as any,
-          })),
-          industry_benchmarks: Array(20).fill(null).map((_, i) => ({
-            metric: `Benchmark Metric ${i}`,
-            industry_average: Math.random() * 1000,
-            performance_tier: ["excellent", "above_average", "average", "below_average"][i % 4] as any,
-            percentile: Math.floor(Math.random() * 100),
-          })),
-          forecast_insights: [
-            {
-              category: "opportunities" as const,
-              insights: Array(25).fill(null).map((_, i) =>
-                `Strategic opportunity ${i}`
-              ),
-            },
-          ],
-          overall_trend: "positive" as const,
-        },
       };
 
-      render(<PDFGenerator report={largeReport} />);
+      render(<PDFGenerator report={largeReport as any} />);
       const button = screen.getByRole("button", { name: /download pdf/i });
 
       const startTime = performance.now();
@@ -211,7 +180,9 @@ describe("PDF Generation Performance", () => {
     test("maintains consistent performance across multiple generations", async () => {
       const user = userEvent.setup();
       const testReport = {
+        ...defaultReportFields,
         client_name: "Memory Test Client",
+        period_label: "Test Period",
         high_level: Array(10).fill(null).map((_, i) => ({
           label: `Metric ${i}`,
           current: i * 100,
@@ -220,10 +191,9 @@ describe("PDF Generation Performance", () => {
         })),
         interpretation: "Test interpretation",
         analyst_notes: "Test notes",
-        forecasting_data: null,
       };
 
-      render(<PDFGenerator report={testReport} />);
+      render(<PDFGenerator report={testReport as any} />);
       const button = screen.getByRole("button", { name: /download pdf/i });
       const generationTimes: number[] = [];
 
@@ -264,13 +234,14 @@ describe("PDF Generation Performance", () => {
       const mockAlert = jest.spyOn(window, "alert").mockImplementation();
 
       const testReport = {
+        ...defaultReportFields,
         client_name: "Error Test",
+        period_label: "Test Period",
         high_level: [{ label: "Test", current: 100, previous: 90, pct_change: 10 }],
         interpretation: "Test",
-        forecasting_data: null,
       };
 
-      render(<PDFGenerator report={testReport} />);
+      render(<PDFGenerator report={testReport as any} />);
       const button = screen.getByRole("button", { name: /download pdf/i });
 
       await user.click(button);
@@ -289,15 +260,16 @@ describe("PDF Generation Performance", () => {
     test("properly cleans up blob URLs after generation", async () => {
       const user = userEvent.setup();
       const testReport = {
+        ...defaultReportFields,
         client_name: "Cleanup Test",
+        period_label: "Test Period",
         high_level: [
           { label: "Test Metric", current: 100, previous: 90, pct_change: 10 },
         ],
         interpretation: "Test interpretation",
-        forecasting_data: null,
       };
 
-      render(<PDFGenerator report={testReport} />);
+      render(<PDFGenerator report={testReport as any} />);
       const button = screen.getByRole("button", { name: /download pdf/i });
 
       await user.click(button);
@@ -312,16 +284,16 @@ describe("PDF Generation Performance", () => {
     test("sends correct report data to API", async () => {
       const user = userEvent.setup();
       const testReport = {
+        ...defaultReportFields,
         client_name: "API Test Client",
         period_label: "Test Period",
         high_level: [
           { label: "Revenue", current: 10000, previous: 9000, pct_change: 11.11 },
         ],
         interpretation: "Revenue increased",
-        forecasting_data: null,
       };
 
-      render(<PDFGenerator report={testReport} />);
+      render(<PDFGenerator report={testReport as any} />);
       const button = screen.getByRole("button", { name: /download pdf/i });
 
       await user.click(button);
@@ -347,13 +319,14 @@ describe("PDF Generation Performance", () => {
       const mockAlert = jest.spyOn(window, "alert").mockImplementation();
 
       const testReport = {
+        ...defaultReportFields,
         client_name: "Timeout Test",
+        period_label: "Test Period",
         high_level: [{ label: "Test", current: 100, previous: 90, pct_change: 10 }],
         interpretation: "Test",
-        forecasting_data: null,
       };
 
-      render(<PDFGenerator report={testReport} />);
+      render(<PDFGenerator report={testReport as any} />);
       const button = screen.getByRole("button", { name: /download pdf/i });
 
       await user.click(button);

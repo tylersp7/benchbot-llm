@@ -49,7 +49,9 @@ describe('Caching Performance Tests', () => {
         if (this.cache.size > this.maxSize) {
           // Remove least recently used (first entry)
           const firstKey = this.cache.keys().next().value;
-          this.cache.delete(firstKey);
+          if (firstKey !== undefined) {
+            this.cache.delete(firstKey);
+          }
         }
       }
 

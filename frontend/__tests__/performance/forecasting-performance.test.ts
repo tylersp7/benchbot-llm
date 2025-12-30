@@ -38,6 +38,72 @@ describe('Forecasting Performance Tests', () => {
     return { slope, intercept };
   };
 
+  // Confidence interval calculation
+  const calculateConfidenceInterval = (
+    data: number[],
+    confidence: number = 0.95
+  ): { lower: number; upper: number } => {
+    const n = data.length;
+    const mean = data.reduce((a, b) => a + b) / n;
+    const variance =
+      data.reduce((sum, x) => sum + Math.pow(x - mean, 2), 0) / (n - 1);
+    const stdDev = Math.sqrt(variance);
+    const zScore = confidence === 0.95 ? 1.96 : 2.58;
+    const margin = (zScore * stdDev) / Math.sqrt(n);
+
+    return {
+      lower: mean - margin,
+      upper: mean + margin,
+    };
+  };
+
+  // Trend analysis
+  const analyzeTrend = (
+    data: number[]
+  ): { direction: string; strength: number } => {
+    if (data.length < 2) return { direction: 'stable', strength: 0 };
+
+    const firstHalf = data.slice(0, Math.floor(data.length / 2));
+    const secondHalf = data.slice(Math.floor(data.length / 2));
+
+    const avg1 = firstHalf.reduce((a, b) => a + b) / firstHalf.length;
+    const avg2 = secondHalf.reduce((a, b) => a + b) / secondHalf.length;
+
+    const change = ((avg2 - avg1) / avg1) * 100;
+
+    return {
+      direction: change > 5 ? 'up' : change < -5 ? 'down' : 'stable',
+      strength: Math.abs(change),
+    };
+  };
+
+  // Seasonal adjustment
+  const seasonalAdjust = (
+    data: number[],
+    period: number = 7
+  ): number[] => {
+    return data.map((value, i) => {
+      const seasonalIndex = i % period;
+      const seasonalFactor = 1 + (seasonalIndex / period - 0.5) * 0.2;
+      return value / seasonalFactor;
+    });
+  };
+
+  // Forecast projection
+  const projectForecast = (
+    historicalData: number[],
+    periods: number
+  ): number[] => {
+    const regression = linearRegression(
+      historicalData.map((y, x) => ({ x, y }))
+    );
+
+    return Array.from({ length: periods }, (_, i) => {
+      const x = historicalData.length + i;
+      return regression.slope * x + regression.intercept;
+    });
+  };
+
   describe('Linear Regression Performance', () => {
     it('should compute regression for 30 days in < 100ms', () => {
       const data = Array.from({ length: 30 }, (_, i) => ({
@@ -98,24 +164,6 @@ describe('Forecasting Performance Tests', () => {
   });
 
   describe('Confidence Interval Performance', () => {
-    const calculateConfidenceInterval = (
-      data: number[],
-      confidence: number = 0.95
-    ): { lower: number; upper: number } => {
-      const n = data.length;
-      const mean = data.reduce((a, b) => a + b) / n;
-      const variance =
-        data.reduce((sum, x) => sum + Math.pow(x - mean, 2), 0) / (n - 1);
-      const stdDev = Math.sqrt(variance);
-      const zScore = confidence === 0.95 ? 1.96 : 2.58; // 95% or 99%
-      const margin = (zScore * stdDev) / Math.sqrt(n);
-
-      return {
-        lower: mean - margin,
-        upper: mean + margin,
-      };
-    };
-
     it('should calculate confidence intervals in < 50ms', () => {
       const data = Array.from({ length: 100 }, () => Math.random() * 1000);
 
@@ -256,25 +304,6 @@ describe('Forecasting Performance Tests', () => {
   });
 
   describe('Trend Analysis Performance', () => {
-    const analyzeTrend = (
-      data: number[]
-    ): { direction: string; strength: number } => {
-      if (data.length < 2) return { direction: 'stable', strength: 0 };
-
-      const firstHalf = data.slice(0, Math.floor(data.length / 2));
-      const secondHalf = data.slice(Math.floor(data.length / 2));
-
-      const avg1 = firstHalf.reduce((a, b) => a + b) / firstHalf.length;
-      const avg2 = secondHalf.reduce((a, b) => a + b) / secondHalf.length;
-
-      const change = ((avg2 - avg1) / avg1) * 100;
-
-      return {
-        direction: change > 5 ? 'up' : change < -5 ? 'down' : 'stable',
-        strength: Math.abs(change),
-      };
-    };
-
     it('should analyze trends in < 50ms', () => {
       const data = Array.from({ length: 60 }, (_, i) => 100 + i * 2);
 
@@ -312,17 +341,6 @@ describe('Forecasting Performance Tests', () => {
   });
 
   describe('Seasonal Adjustment Performance', () => {
-    const seasonalAdjust = (
-      data: number[],
-      period: number = 7
-    ): number[] => {
-      return data.map((value, i) => {
-        const seasonalIndex = i % period;
-        const seasonalFactor = 1 + (seasonalIndex / period - 0.5) * 0.2;
-        return value / seasonalFactor;
-      });
-    };
-
     it('should adjust for seasonality in < 100ms', () => {
       const data = Array.from({ length: 90 }, () => Math.random() * 1000);
 
@@ -355,20 +373,6 @@ describe('Forecasting Performance Tests', () => {
   });
 
   describe('Forecast Projection Performance', () => {
-    const projectForecast = (
-      historicalData: number[],
-      periods: number
-    ): number[] => {
-      const regression = linearRegression(
-        historicalData.map((y, x) => ({ x, y }))
-      );
-
-      return Array.from({ length: periods }, (_, i) => {
-        const x = historicalData.length + i;
-        return regression.slope * x + regression.intercept;
-      });
-    };
-
     it('should project 30-day forecast in < 100ms', () => {
       const historicalData = Array.from(
         { length: 60 },
