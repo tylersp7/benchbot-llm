@@ -27,6 +27,7 @@ import { useIsMobile } from '../hooks/useMediaQuery';
 import { useBrandSettings } from '../hooks/useBrandSettings';
 import { MobileDashboard } from './mobile';
 import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
+import { AudioSummaryPlayer } from '@/components/audio';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
@@ -714,6 +715,8 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
               </svg>
               Export Report
             </a>
+            {/* Audio Summary - listen to performance overview */}
+            <AudioSummaryPlayer compact />
           </div>
         </div>
 

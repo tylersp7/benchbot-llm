@@ -26,6 +26,7 @@ import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import { createDataUrl, createExportJson, createShareUrl } from '@/lib/dashboard/share';
 import { Toast } from "./Toast";
 import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
+import { AudioSummaryPlayer } from '@/components/audio';
 
 type ProDashboardProps = {
   defaultEditMode?: boolean;
@@ -592,6 +593,9 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
                 🔗 Share
               </span>
             </button>
+
+            {/* Audio Summary - compact inline player */}
+            <AudioSummaryPlayer compact />
           </div>
         </div>
 
