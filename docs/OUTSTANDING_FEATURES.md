@@ -137,29 +137,39 @@
   - `components/pro/AdvancedForecastPanel.tsx` - Full forecasting panel UI
 - **Completed**: December 29, 2025
 
-#### 10. **Analyst Notes Full Version (Pro)**
+#### 10. **Analyst Notes Full Version (Pro)** ✅ COMPLETED
 - **Purpose**: Full-featured AI analyst notes
-- **What's Missing**:
-  - [ ] Rich text editor for notes
-  - [ ] Statistical interpretation explanations
-  - [ ] Experiment suggestions (A/B test ideas)
-  - [ ] Root cause analysis display
+- **Done**:
+  - [x] Rich text rendering with ReactMarkdown + remark-gfm
+  - [x] Statistical interpretation explanations (AI-generated)
+  - [x] Experiment suggestions (A/B test ideas with hypotheses)
+  - [x] Root cause analysis display
+  - [x] "Insights" tab with 3 enhanced analysis sections
+  - [x] GPT-4o-mini powered analysis with JSON structured output
+- **Remaining** (lower priority):
   - [ ] Notes versioning/history
   - [ ] Team collaboration/comments
-- **Est. Effort**: 4-5 hours
-- **Status**: Basic version exists in `analyst-notes.ts`
+- **Files**:
+  - `components/analyst-notes/AnalystNotesPanel.tsx` - Full panel with insights tab
+  - `lib/server/analyst-notes-llm.ts` - Enhanced analysis generation
+  - `pages/api/analyst-notes/generate.ts` - API for enhanced analysis
+- **Completed**: December 29, 2025
 
-#### 11. **Custom KPI Definitions**
+#### 11. **Custom KPI Definitions** ✅ COMPLETED
 - **Purpose**: Let Pro users create custom metrics
-- **What's Missing**:
-  - [ ] KPI builder UI component
-  - [ ] Formula editor with drag-and-drop
-  - [ ] Validation and preview
-  - [ ] Save/manage custom KPIs
-  - [ ] KPI usage across dashboard
-  - [ ] Benchmark custom KPIs
-- **Est. Effort**: 4-5 hours
-- **Dependency**: Database schema for custom KPIs
+- **Done**:
+  - [x] KPI builder UI component (`components/kpi/KPIFormulaBuilder.tsx`)
+  - [x] Formula editor with metric insertion
+  - [x] Real-time validation and test calculator
+  - [x] Save/manage custom KPIs (CRUD via `/api/kpis/`)
+  - [x] Pre-built KPI templates (ROAS, CPA, CTR, etc.)
+  - [x] Safe formula parser with tokenizer
+  - [x] Integration into ProDashboard as "Custom KPIs" tab
+- **Files**:
+  - `components/kpi/KPIFormulaBuilder.tsx` - Full KPI builder UI
+  - `lib/server/custom-kpi.ts` - Backend formula parser and CRUD
+  - `pages/api/kpis/` - API endpoints (index, templates, validate, [kpiId])
+- **Completed**: December 29, 2025
 
 #### 12. **Export to PowerPoint**
 - **Purpose**: Generate PPTX reports

@@ -12,6 +12,7 @@ import { ExecutiveOverview } from "@/components/pro/ExecutiveOverview";
 import { ExternalSignalsDashboard } from "@/components/pro/ExternalSignalsDashboard";
 import { PlatformComparisonTable } from "@/components/pro/PlatformComparisonTable";
 import { AdvancedForecastPanel } from "@/components/pro/AdvancedForecastPanel";
+import { KPIFormulaBuilder } from "@/components/kpi";
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
 
 // Import Phase 1 components for consistency
@@ -92,7 +93,7 @@ const PRO_WIDGETS = [
   { id: "recommendations_card", title: "Recommendations", description: "Priority actions to improve performance", variant: "inline", icon: "✅" },
 ] as const;
 
-type DashboardView = "full" | "executive" | "market" | "forecasting";
+type DashboardView = "full" | "executive" | "market" | "forecasting" | "kpis";
 
 export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => {
   const [currentView, setCurrentView] = useState<DashboardView>("full");
@@ -642,6 +643,16 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
             >
               🔮 Forecasting
             </button>
+            <button
+              onClick={() => setCurrentView("kpis")}
+              className={`pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${
+                currentView === "kpis"
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              📐 Custom KPIs
+            </button>
           </nav>
         </div>
 
@@ -663,6 +674,15 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
         {currentView === "forecasting" && (
           <DashboardSectionBoundary sectionName="Advanced Forecasting">
             <AdvancedForecastPanel />
+          </DashboardSectionBoundary>
+        )}
+
+        {/* Custom KPIs View */}
+        {currentView === "kpis" && (
+          <DashboardSectionBoundary sectionName="Custom KPIs">
+            <div className="bg-white rounded-lg shadow p-6">
+              <KPIFormulaBuilder />
+            </div>
           </DashboardSectionBoundary>
         )}
 

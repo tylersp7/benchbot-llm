@@ -179,6 +179,24 @@ export const SmartAlertsCard: React.FC<{
     setDismissedIds((prev) => new Set([...prev, id]));
   }, []);
 
+  // Extract alerts data with fallback - must be before early returns
+  const alerts = data?.data?.alerts ?? [];
+  const summary = data?.data?.summary;
+  const statusConfig = summary ? STATUS_CONFIG[summary.overallStatus] : STATUS_CONFIG.healthy;
+
+  // Memoize filtered alerts - must be before early returns per React hooks rules
+  const visibleAlerts = useMemo(
+    () => alerts.filter((a) => !dismissedIds.has(a.id)),
+    [alerts, dismissedIds]
+  );
+
+  const displayAlerts = useMemo(
+    () => (expanded ? visibleAlerts : visibleAlerts.slice(0, maxDisplay)),
+    [expanded, visibleAlerts, maxDisplay]
+  );
+
+  const hasMore = visibleAlerts.length > maxDisplay;
+
   if (isLoading) {
     return (
       <div className={`bg-white rounded-xl border border-gray-200 p-6 ${className}`}>
@@ -202,22 +220,6 @@ export const SmartAlertsCard: React.FC<{
       </div>
     );
   }
-
-  const { alerts, summary } = data.data;
-  const statusConfig = STATUS_CONFIG[summary.overallStatus];
-
-  // Memoize filtered alerts to prevent recalculation on every render
-  const visibleAlerts = useMemo(
-    () => alerts.filter((a) => !dismissedIds.has(a.id)),
-    [alerts, dismissedIds]
-  );
-
-  const displayAlerts = useMemo(
-    () => (expanded ? visibleAlerts : visibleAlerts.slice(0, maxDisplay)),
-    [expanded, visibleAlerts, maxDisplay]
-  );
-
-  const hasMore = visibleAlerts.length > maxDisplay;
 
   // If no alerts, show a positive message
   if (visibleAlerts.length === 0) {
@@ -247,25 +249,25 @@ export const SmartAlertsCard: React.FC<{
             <span className="text-2xl">{statusConfig.icon}</span>
             <div>
               <h3 className="font-semibold text-gray-900">Smart Alerts</h3>
-              <p className={`text-sm ${statusConfig.text}`}>{summary.headline}</p>
+              <p className={`text-sm ${statusConfig.text}`}>{summary?.headline}</p>
             </div>
           </div>
 
           {/* Quick stats */}
           <div className="hidden sm:flex items-center gap-4 text-sm">
-            {summary.critical > 0 && (
+            {(summary?.critical ?? 0) > 0 && (
               <span className="text-red-600 font-medium">
-                {summary.critical} critical
+                {summary?.critical} critical
               </span>
             )}
-            {summary.warnings > 0 && (
+            {(summary?.warnings ?? 0) > 0 && (
               <span className="text-yellow-600 font-medium">
-                {summary.warnings} warning{summary.warnings > 1 ? 's' : ''}
+                {summary?.warnings} warning{(summary?.warnings ?? 0) > 1 ? 's' : ''}
               </span>
             )}
-            {summary.opportunities > 0 && (
+            {(summary?.opportunities ?? 0) > 0 && (
               <span className="text-green-600 font-medium">
-                {summary.opportunities} opportunit{summary.opportunities > 1 ? 'ies' : 'y'}
+                {summary?.opportunities} opportunit{(summary?.opportunities ?? 0) > 1 ? 'ies' : 'y'}
               </span>
             )}
           </div>
