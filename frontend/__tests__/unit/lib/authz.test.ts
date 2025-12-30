@@ -2,6 +2,9 @@ import { requireAccess, logAudit, clearPolicyCache, ForbiddenError, BadRequestEr
 import type { Role } from "../../../lib/shared/types";
 import { withPgClient } from "../../../lib/server/db";
 
+// Store original env for cleanup
+const originalEnv = process.env.AUTH_DB_POLICIES;
+
 jest.mock("../../../lib/server/db", () => {
   const query = jest.fn();
   return {
@@ -21,6 +24,17 @@ describe("authz.requireAccess", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearPolicyCache(); // Clear cache before each test
+    // Enable DB policies for these tests
+    process.env.AUTH_DB_POLICIES = "true";
+  });
+
+  afterEach(() => {
+    // Restore original env
+    if (originalEnv === undefined) {
+      delete process.env.AUTH_DB_POLICIES;
+    } else {
+      process.env.AUTH_DB_POLICIES = originalEnv;
+    }
   });
 
   const context = {
@@ -146,6 +160,17 @@ describe("authz.policyCache", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearPolicyCache(); // Clear cache between tests
+    // Enable DB policies for these tests
+    process.env.AUTH_DB_POLICIES = "true";
+  });
+
+  afterEach(() => {
+    // Restore original env
+    if (originalEnv === undefined) {
+      delete process.env.AUTH_DB_POLICIES;
+    } else {
+      process.env.AUTH_DB_POLICIES = originalEnv;
+    }
   });
 
   const context = {
@@ -484,5 +509,268 @@ describe("authz.auditLogFallback", () => {
         action: "critical.action",
       })
     ).resolves.toBeUndefined(); // Should not throw
+  });
+});
+
+describe("authz.inlinePermissions", () => {
+  // These tests verify inline permission behavior when AUTH_DB_POLICIES=false
+  // Since the module reads env at load time, we test via DB error fallback path
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    clearPolicyCache();
+  });
+
+  afterEach(() => {
+    // Restore original env
+    if (originalEnv === undefined) {
+      delete process.env.AUTH_DB_POLICIES;
+    } else {
+      process.env.AUTH_DB_POLICIES = originalEnv;
+    }
+  });
+
+  describe("inline permission matrix", () => {
+    // Test the fallback path when database is unavailable
+    // This exercises the checkInlinePermission function
+
+    it("allows OWNER to view reports when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "OWNER" },
+          "report",
+          "view"
+        )
+      ).resolves.toBeUndefined();
+    });
+
+    it("allows VIEWER to view reports when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "VIEWER" },
+          "report",
+          "view"
+        )
+      ).resolves.toBeUndefined();
+    });
+
+    it("allows ANALYST to create reports when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "ANALYST" },
+          "report",
+          "create"
+        )
+      ).resolves.toBeUndefined();
+    });
+
+    it("denies VIEWER from creating reports when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "VIEWER" },
+          "report",
+          "create"
+        )
+      ).rejects.toThrow(ForbiddenError);
+    });
+
+    it("allows ADMIN to manage members when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "ADMIN" },
+          "member",
+          "manage"
+        )
+      ).resolves.toBeUndefined();
+    });
+
+    it("denies ANALYST from managing members when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "ANALYST" },
+          "member",
+          "manage"
+        )
+      ).rejects.toThrow(ForbiddenError);
+    });
+
+    it("only allows OWNER to manage org when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "OWNER" },
+          "org",
+          "manage"
+        )
+      ).resolves.toBeUndefined();
+
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "ADMIN" },
+          "org",
+          "manage"
+        )
+      ).rejects.toThrow(ForbiddenError);
+    });
+
+    it("falls back to OWNER/ADMIN for unknown permissions when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      // Unknown permission - ADMIN should be allowed (fallback role)
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "ADMIN" },
+          "unknown_resource",
+          "unknown_action"
+        )
+      ).resolves.toBeUndefined();
+
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      // Unknown permission - VIEWER should be denied
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "VIEWER" },
+          "unknown_resource",
+          "unknown_action"
+        )
+      ).rejects.toThrow(ForbiddenError);
+    });
+
+    it("denies access when no role is provided", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: undefined },
+          "report",
+          "view"
+        )
+      ).rejects.toThrow(ForbiddenError);
+    });
+
+    it("logs warning when falling back to inline permissions", async () => {
+      // Enable DB policies so we test the fallback path when DB is unavailable
+      process.env.AUTH_DB_POLICIES = "true";
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await requireAccess(
+        { orgId: "org_1", userId: "user_1", role: "OWNER" },
+        "report",
+        "view"
+      );
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("auth_policies table not found")
+      );
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("072_auth_policies_audit_log.sql")
+      );
+      warnSpy.mockRestore();
+    });
+  });
+
+  describe("CLIENT role permissions", () => {
+    it("allows CLIENT to view reports when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "CLIENT" },
+          "report",
+          "view"
+        )
+      ).resolves.toBeUndefined();
+    });
+
+    it("allows CLIENT to download reports when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "CLIENT" },
+          "report",
+          "download"
+        )
+      ).resolves.toBeUndefined();
+    });
+
+    it("denies CLIENT from creating reports when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "CLIENT" },
+          "report",
+          "create"
+        )
+      ).rejects.toThrow(ForbiddenError);
+    });
+
+    it("allows CLIENT to view dashboard when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "CLIENT" },
+          "dashboard",
+          "view"
+        )
+      ).resolves.toBeUndefined();
+    });
+  });
+
+  describe("settings permissions", () => {
+    it("allows ADMIN to view settings when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "ADMIN" },
+          "settings",
+          "view"
+        )
+      ).resolves.toBeUndefined();
+    });
+
+    it("allows ADMIN to update settings when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "ADMIN" },
+          "settings",
+          "update"
+        )
+      ).resolves.toBeUndefined();
+    });
+
+    it("denies ANALYST from updating settings when DB unavailable", async () => {
+      query.mockRejectedValueOnce(new Error('relation "auth_policies" does not exist'));
+
+      await expect(
+        requireAccess(
+          { orgId: "org_1", userId: "user_1", role: "ANALYST" },
+          "settings",
+          "update"
+        )
+      ).rejects.toThrow(ForbiddenError);
+    });
   });
 });

@@ -108,6 +108,7 @@ import {
   generateSampleId,
 } from './forecast-accuracy-types';
 import { adjustConfidence } from './confidence-adjustment';
+import { emitConfidenceAdjusted } from './telemetry';
 import { getOrComputeSummary } from './accuracy-aggregation';
 import type { TrendProjection, ForecastingResult } from './forecasting';
 import type { MetricReliability } from './report-dto';
@@ -308,7 +309,8 @@ export async function getAccuracySummaries(
 export function applyAccuracyAdjustments(
   projections: TrendProjection[],
   accuracySummaries: Record<string, ForecastAccuracySummary>,
-  metricReliability?: Record<string, MetricReliability>
+  metricReliability?: Record<string, MetricReliability>,
+  orgId?: string
 ): TrendProjectionWithConfidence[] {
   try {
     for (const projection of projections) {
@@ -348,6 +350,22 @@ export function applyAccuracyAdjustments(
         `[Accuracy] Adjusted ${projection.metric_name} ${horizonDays}d confidence: ` +
           `${baseScore} → ${calibration.adjustedScore} (penalty: ${(calibration.penalty * 100).toFixed(1)}%)`
       );
+
+      // Emit telemetry when confidence is actually adjusted
+      if (orgId && calibration.penalty > 0) {
+        const reasons: string[] = [];
+        if (calibration.mapePenalty > 0) reasons.push('forecast_error');
+        if (calibration.coveragePenalty > 0) reasons.push('interval_coverage');
+        if (calibration.reliabilityCapped) reasons.push('reliability_cap');
+
+        emitConfidenceAdjusted({
+          orgId,
+          metric: projection.metric_name,
+          baseScore,
+          adjustedScore: calibration.adjustedScore,
+          reasons,
+        });
+      }
     }
 
     return projections as TrendProjectionWithConfidence[];
@@ -414,7 +432,8 @@ export async function integrateAccuracyTracking(
       enhancedForecast.trend_projections = applyAccuracyAdjustments(
         enhancedForecast.trend_projections,
         summaries,
-        metricReliability
+        metricReliability,
+        sanitizedSlug // Pass orgId for telemetry
       );
     }
 

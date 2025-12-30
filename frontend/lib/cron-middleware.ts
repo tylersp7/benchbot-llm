@@ -29,6 +29,7 @@
 
 import type { NextApiRequest } from "next";
 import { createLogger } from "@/lib/logger";
+import { emitCronRun, emitCronError } from "@/lib/telemetry";
 
 export interface CronAuthResult {
   authorized: boolean;
@@ -40,6 +41,7 @@ export interface CronAuthResult {
 export interface CronTimer {
   start: number;
   logComplete: (kind: string, metadata?: Record<string, unknown>) => void;
+  logError: (kind: string, error: Error | string, metadata?: Record<string, unknown>) => void;
   getResult: () => { durationMs: number };
 }
 
@@ -127,6 +129,37 @@ export function createCronTimer(): CronTimer {
           ...metadata,
         },
         tags: ["cron", "timer"],
+      });
+
+      // Emit structured telemetry for log drains (Grafana, Datadog, etc.)
+      emitCronRun({
+        jobName: kind,
+        status: 'success',
+        durationMs,
+        processed: typeof metadata.processed === 'number' ? metadata.processed : undefined,
+      });
+    },
+    logError(kind: string, error: Error | string, metadata: Record<string, unknown> = {}) {
+      const durationMs = Date.now() - start;
+      const errorMessage = error instanceof Error ? error.message : error;
+      const errorObj = error instanceof Error ? error : new Error(errorMessage);
+
+      logger.error("Cron job failed", errorObj, {
+        context: {
+          evt: "cron_error",
+          kind,
+          duration_ms: durationMs,
+          timestamp: new Date().toISOString(),
+          ...metadata,
+        },
+        tags: ["cron", "error"],
+      });
+
+      // Emit structured telemetry for log drains
+      emitCronError({
+        jobName: kind,
+        error: errorMessage,
+        durationMs,
       });
     },
     getResult() {

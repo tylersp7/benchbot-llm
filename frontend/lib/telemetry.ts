@@ -8,6 +8,7 @@ export type TelemetryEvent =
   | "metric_suppressed"
   | "readiness_warning"
   | "confidence_adjusted"
+  | "forecast_generated"
   | "external_fetch"
   | "cron_run"
   | "cron_error"
@@ -208,5 +209,75 @@ export function emitCronError(params: {
     error: params.error,
     durationMs: params.durationMs,
     status: 'error',
+  });
+}
+
+/**
+ * Emit readiness warning event
+ * Called when data is insufficient for reliable metrics/forecasting
+ *
+ * @example
+ * ```typescript
+ * emitReadinessWarning({
+ *   orgId: 'org_123',
+ *   metric: 'CPL',
+ *   readinessState: 'gathering',
+ *   reason: 'insufficient_leads',
+ *   currentValue: 2,
+ *   requiredValue: 5,
+ * });
+ * ```
+ */
+export function emitReadinessWarning(params: {
+  orgId: string;
+  metric: string;
+  readinessState: 'gathering' | 'limited' | 'ready';
+  reason: string;
+  currentValue?: number;
+  requiredValue?: number;
+}): void {
+  emitTelemetry('readiness_warning', {
+    orgId: params.orgId,
+    metric: params.metric,
+    readinessState: params.readinessState,
+    reason: params.reason,
+    currentValue: params.currentValue,
+    requiredValue: params.requiredValue,
+  });
+}
+
+/**
+ * Emit forecast generated event
+ * Called when a forecast computation completes successfully
+ *
+ * @example
+ * ```typescript
+ * emitForecastGenerated({
+ *   orgId: 'org_123',
+ *   metric: 'leads',
+ *   model: 'holt_winters',
+ *   horizon: 30,
+ *   confidence: 0.85,
+ *   durationMs: 1250,
+ * });
+ * ```
+ */
+export function emitForecastGenerated(params: {
+  orgId: string;
+  metric: string;
+  model: string;
+  horizon: number;
+  confidence: number;
+  durationMs: number;
+  externalSignalsUsed?: boolean;
+}): void {
+  emitTelemetry('forecast_generated', {
+    orgId: params.orgId,
+    metric: params.metric,
+    model: params.model,
+    horizon: params.horizon,
+    confidence: params.confidence,
+    durationMs: params.durationMs,
+    externalSignalsUsed: params.externalSignalsUsed ?? false,
   });
 }

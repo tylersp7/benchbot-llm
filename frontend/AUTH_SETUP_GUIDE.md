@@ -49,9 +49,15 @@ This guide walks you through setting up Clerk authentication with multi-tenancy 
 - Org-scoped request validation
 - Download audit logging
 
+✅ **Database-Driven Authorization** (NEW)
+- DB-driven authorization policies (`auth_policies` table)
+- Persistent audit logging (`audit_log` table)
+- Feature flag controlled rollout (`AUTH_DB_POLICIES`)
+- Inline permission fallback when DB unavailable
+- 5-minute policy caching to prevent N+1 queries
+
 ### What's NOT Yet Implemented (Phase 3+)
 
-❌ Database integration (PostgreSQL)
 ❌ Member management UI
 ❌ Invite flow implementation
 ❌ Org settings page
@@ -448,6 +454,80 @@ Vercel automatically deploys on push to `main`.
    - Report ID logged
    - Timestamp logged
 ```
+
+---
+
+## Database-Driven Authorization
+
+BenchBot supports database-driven authorization policies for fine-grained access control.
+
+### Migration Setup
+
+Run the authorization migration to create the required tables:
+
+```bash
+# From postgres directory
+psql -d your_database -f postgres/migrations/072_auth_policies_audit_log.sql
+```
+
+This creates:
+- **`auth_policies`**: Stores role/resource/action permission rules
+- **`audit_log`**: Persistent audit trail for compliance
+
+### Feature Flag
+
+Control DB policies with the `AUTH_DB_POLICIES` environment variable:
+
+| Value | Behavior |
+|-------|----------|
+| `false` (default) | Uses inline PERMISSIONS matrix from `lib/shared/types.ts` |
+| `true` | Uses database-driven policies from `auth_policies` table |
+
+### Migration Strategy
+
+1. Deploy with `AUTH_DB_POLICIES=false` (uses inline permissions)
+2. Run migration: `postgres/migrations/072_auth_policies_audit_log.sql`
+3. Set `AUTH_DB_POLICIES=true` in staging, run full test suite
+4. Enable in production after validation
+
+### Default Policies
+
+The migration seeds 70 default policies for all 5 roles across 6 resources:
+
+| Role | Report | Member | Settings | Org | Dashboard | Model |
+|------|--------|--------|----------|-----|-----------|-------|
+| OWNER | Full | Full | Full | Full | Full | Full |
+| ADMIN | Full | Full | Full | - | Full | Full |
+| ANALYST | View/Download/Create | View | View | - | View | View |
+| VIEWER | View/Download | - | - | - | View | - |
+| CLIENT | View/Download | - | - | - | View | - |
+
+### Customizing Policies
+
+Override defaults for specific organizations:
+
+```sql
+-- Allow ANALYST to delete reports for org_abc
+INSERT INTO auth_policies (org_id, role, resource, action, allowed)
+VALUES ('org_abc', 'ANALYST', 'report', 'delete', true)
+ON CONFLICT (org_id, role, resource, action) DO UPDATE SET allowed = true;
+```
+
+### Helper Functions
+
+```sql
+-- Check if a role has permission
+SELECT check_policy('org_123', 'ANALYST', 'report', 'create');  -- Returns true
+
+-- Copy default policies to a new org
+SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied policies
+```
+
+### Files
+
+- Migration: `postgres/migrations/072_auth_policies_audit_log.sql`
+- Authorization: `lib/server/authz.ts`
+- Permission matrix: `lib/shared/types.ts`
 
 ---
 

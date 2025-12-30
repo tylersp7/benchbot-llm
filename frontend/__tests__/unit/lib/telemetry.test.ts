@@ -5,6 +5,8 @@ import {
   emitExternalFetch,
   emitCronRun,
   emitCronError,
+  emitReadinessWarning,
+  emitForecastGenerated,
 } from "../../../lib/telemetry";
 
 describe("emitTelemetry", () => {
@@ -155,6 +157,85 @@ describe("emitTelemetry", () => {
       expect(parsed.jobName).toBe("forecast-accuracy");
       expect(parsed.error).toBe("Database connection timeout");
       expect(parsed.status).toBe("error");
+    });
+
+    it("emitReadinessWarning emits data readiness events", () => {
+      emitReadinessWarning({
+        orgId: "org_333",
+        metric: "CPL",
+        readinessState: "gathering",
+        reason: "insufficient_leads",
+        currentValue: 2,
+        requiredValue: 5,
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("readiness_warning");
+      expect(parsed.orgId).toBe("org_333");
+      expect(parsed.metric).toBe("CPL");
+      expect(parsed.readinessState).toBe("gathering");
+      expect(parsed.reason).toBe("insufficient_leads");
+      expect(parsed.currentValue).toBe(2);
+      expect(parsed.requiredValue).toBe(5);
+    });
+
+    it("emitReadinessWarning handles optional fields", () => {
+      emitReadinessWarning({
+        orgId: "org_444",
+        metric: "leads",
+        readinessState: "limited",
+        reason: "recent_activation",
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("readiness_warning");
+      expect(parsed.currentValue).toBeUndefined();
+      expect(parsed.requiredValue).toBeUndefined();
+    });
+
+    it("emitForecastGenerated emits forecast completion events", () => {
+      emitForecastGenerated({
+        orgId: "org_555",
+        metric: "leads",
+        model: "holt_winters",
+        horizon: 30,
+        confidence: 0.85,
+        durationMs: 1250,
+        externalSignalsUsed: true,
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("forecast_generated");
+      expect(parsed.orgId).toBe("org_555");
+      expect(parsed.metric).toBe("leads");
+      expect(parsed.model).toBe("holt_winters");
+      expect(parsed.horizon).toBe(30);
+      expect(parsed.confidence).toBe(0.85);
+      expect(parsed.durationMs).toBe(1250);
+      expect(parsed.externalSignalsUsed).toBe(true);
+    });
+
+    it("emitForecastGenerated defaults externalSignalsUsed to false", () => {
+      emitForecastGenerated({
+        orgId: "org_666",
+        metric: "clicks",
+        model: "auto",
+        horizon: 7,
+        confidence: 0.7,
+        durationMs: 500,
+      });
+
+      expect(console.log).toHaveBeenCalledTimes(1);
+      const arg = (console.log as jest.Mock).mock.calls[0][0];
+      const parsed = JSON.parse(arg);
+      expect(parsed.evt).toBe("forecast_generated");
+      expect(parsed.externalSignalsUsed).toBe(false);
     });
   });
 });

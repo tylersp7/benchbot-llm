@@ -35,7 +35,7 @@ import { createLogger, alertOps } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
 import { withOpenAIRetry } from "../../lib/openai/retry";
 import { guardReportDTO } from "../../lib/validation";
-import { emitTelemetry, emitMetricSuppressed } from "../../lib/telemetry";
+import { emitTelemetry, emitMetricSuppressed, emitReadinessWarning, emitForecastGenerated } from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 import { fetchIntervalTuning } from "@/lib/server/forecast-interval-tuning";
 import { syncDataSources, type SyncResult } from "@/lib/server/data-source-sync";
@@ -576,6 +576,18 @@ export async function runReportGeneration(
   );
 
   const globalReadiness = calculateGlobalReadiness(reliability.globalWarnings ?? []);
+
+  // Emit readiness warning telemetry when data is not fully ready
+  if (globalReadiness !== 'ready') {
+    const primaryWarning = reliability.globalWarnings?.[0];
+    emitReadinessWarning({
+      orgId,
+      metric: 'global',
+      readinessState: globalReadiness,
+      reason: primaryWarning?.code ?? 'insufficient_data',
+    });
+  }
+
   const zeroLeadGuidance = buildZeroLeadGuidance({
     kpis: kCur,
     readiness: globalReadiness,
@@ -616,6 +628,7 @@ export async function runReportGeneration(
   let hasAccuracyData = false;
 
   if (enableForecasting) {
+    const forecastStartTime = Date.now();
     const onboardingForForecast = await loadLatestOnboardingAnswers(orgId);
     const geoLabelForForecast = typeof onboardingForForecast?.geography === 'string'
       ? onboardingForForecast.geography
@@ -631,15 +644,30 @@ export async function runReportGeneration(
     if (forecastingData && intervalTuning) {
       applyIntervalTuningToForecast(forecastingData, intervalTuning);
     }
-    
+
     if (forecastingData) {
       const forecastWithAccuracy = await integrateAccuracyTracking(clientSlug, forecastingData, reliability.metrics);
       hasAccuracyData = Object.keys(forecastWithAccuracy.accuracy_summaries ?? {}).length > 0;
       forecastSummary = buildForecastSummariesFromResult(forecastWithAccuracy);
-      
+
       const baseline = await getIndustryBaselines(orgId, industry);
       if (baseline) {
         // Integrate baseline data into forecasting results if applicable
+      }
+
+      // Emit forecast generated telemetry for each metric forecasted
+      const forecastDurationMs = Date.now() - forecastStartTime;
+      const projections = forecastWithAccuracy.trend_projections ?? [];
+      for (const projection of projections) {
+        emitForecastGenerated({
+          orgId,
+          metric: projection.metric_name,
+          model: 'moving_average', // Default forecasting model
+          horizon: projection.period?.includes('7') ? 7 : projection.period?.includes('30') ? 30 : 14,
+          confidence: projection.confidence ?? 0.7,
+          durationMs: projections.length > 0 ? forecastDurationMs / projections.length : forecastDurationMs,
+          externalSignalsUsed: false, // External signals tracked separately via emitExternalFetch
+        });
       }
     }
   }
