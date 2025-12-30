@@ -6,8 +6,10 @@ Server-side caching layer using Upstash Redis for BenchBot dashboard endpoints.
 
 This module provides:
 - **Read caching** for dashboard API endpoints
+- **Rate limiting** for cost-sensitive endpoints (AI, export, forecast)
+- **Idempotency** for duplicate request prevention
 - **Org-scoped cache versioning** for efficient invalidation
-- **Graceful degradation** when Redis is unavailable
+- **Graceful degradation** when Redis is unavailable (fail-open)
 
 ## Architecture
 
@@ -29,6 +31,11 @@ This module provides:
 │  │    keys     │  │              cache                   │   │
 │  │  (Key gen,  │  │  (cacheGet, cacheSet,               │   │
 │  │   hashing)  │  │   cacheGetOrCompute, withCache)     │   │
+│  └─────────────┘  └─────────────────────────────────────┘   │
+│  ┌─────────────┐  ┌─────────────────────────────────────┐   │
+│  │ rate-limit  │  │           idempotency                │   │
+│  │  (Fixed     │  │  (Request deduplication,            │   │
+│  │   window)   │  │   duplicate prevention)             │   │
 │  └─────────────┘  └─────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
                               │
@@ -125,6 +132,109 @@ benchbot:production:org_abc123:dashboard:v1:cv=5:a1b2c3d4e5f67890
 | `POST /api/onboarding/answers` | Goals/industry changes |
 | `POST /api/data-sources/sync` | Metrics data sync |
 
+## Rate Limiting
+
+Fixed-window rate limiting protects expensive endpoints from abuse.
+
+### Configuration
+
+| Endpoint Pattern | Limit | Window |
+|-----------------|-------|--------|
+| `api/ai/*` | 10 req | 60s |
+| `api/forecast/*` | 20 req | 60s |
+| `api/export/*` | 5 req | 60s |
+
+### Using checkRateLimit
+
+```typescript
+import { checkRateLimit, sendRateLimitResponse } from '@/lib/redis';
+
+const result = await checkRateLimit(userId, 'api/ai/ask-analyst');
+
+if (!result.allowed) {
+  return sendRateLimitResponse(res, result);
+}
+
+// Continue with request handling
+```
+
+### Using withRateLimit HOF
+
+```typescript
+import { withRateLimit } from '@/lib/redis';
+import { getAuth } from '@clerk/nextjs/server';
+
+async function handler(req, res) {
+  // Your handler logic
+}
+
+export default withRateLimit({
+  getUserId: (req) => getAuth(req).userId,
+})(handler);
+```
+
+### Response Headers
+
+Rate-limited endpoints return standard headers:
+- `X-RateLimit-Limit` - Maximum requests per window
+- `X-RateLimit-Remaining` - Requests remaining
+- `X-RateLimit-Reset` - Unix timestamp when window resets
+- `Retry-After` - Seconds until reset (on 429 only)
+
+## Idempotency
+
+Request deduplication prevents duplicate processing of expensive operations.
+
+### Configuration
+
+| Endpoint Pattern | TTL |
+|-----------------|-----|
+| `api/ai/ask-analyst` | 30 min |
+| `api/export/*` | 60 min |
+| `api/data-sources/sync` | 30 min |
+
+### Using executeWithIdempotency
+
+```typescript
+import { executeWithIdempotency } from '@/lib/redis';
+
+const { data, cached } = await executeWithIdempotency(
+  'POST',
+  '/api/ai/ask-analyst',
+  { question: 'What is my ROAS?' },
+  async () => {
+    return await processAIRequest(question);
+  },
+  { orgId, userId, ttl: 1800 }
+);
+
+if (cached) {
+  console.log('Returned cached response');
+}
+```
+
+### Using withIdempotencyHandler HOF
+
+```typescript
+import { withIdempotencyHandler } from '@/lib/redis';
+import { getAuth } from '@clerk/nextjs/server';
+
+async function handler(req, res) {
+  // Your POST handler logic
+}
+
+export default withIdempotencyHandler({
+  getOrgId: (req) => getAuth(req).orgId,
+  getUserId: (req) => getAuth(req).userId,
+})(handler);
+```
+
+### Response Headers
+
+Idempotent endpoints return:
+- `X-Idempotency-Key` - The hash used for deduplication
+- `X-Idempotency-Cached` - "true" if result was cached
+
 ## Debugging
 
 ### X-Cache Header
@@ -154,11 +264,13 @@ npm run test:unit -- --testPathPattern="lib/redis"
 
 | File | Purpose |
 |------|---------|
-| `config.ts` | Configuration, feature flags, namespace TTLs |
+| `config.ts` | Configuration, feature flags, namespace TTLs, rate limits |
 | `client.ts` | Upstash Redis client wrapper with graceful fallback |
 | `keys.ts` | Cache key generation and hashing utilities |
 | `cache-version.ts` | Org-scoped cache version management |
 | `cache.ts` | High-level cache primitives (get, set, getOrCompute) |
+| `rate-limit.ts` | Fixed-window rate limiting with HOF |
+| `idempotency.ts` | Request deduplication and duplicate prevention |
 | `index.ts` | Public exports |
 
 ## Environment Variables
