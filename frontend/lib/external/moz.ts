@@ -158,7 +158,8 @@ export async function fetchMoz(
   } 
   
   // Case 2: Direct Vendor Integration
-  else if (liveConfig.enabled && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl && input.domain) {
+  // Note: Check 'requested' not 'enabled' because live-config returns enabled=false when no endpoint
+  else if (liveConfig.requested && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl && input.domain) {
     try {
       const directData = await fetchDirectMoz(liveConfig.apiKey, input.domain, liveConfig.fetchImpl);
       if (directData && directData.domainAuthority !== null) {

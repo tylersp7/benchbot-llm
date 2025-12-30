@@ -1,21 +1,79 @@
-// src/external/similarweb.ts  
+// src/external/similarweb.ts
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
 
-/** MOCK: Replace with Similarweb Category API (traffic index per category). */  
-async function mockSimilarweb(_category: string | undefined): Promise<SeriesPoint[]> {  
-  const weeks = 60;  
-  const base = 70 + Math.random() * 20;  
-  return Array.from({ length: weeks }, (_, i) => ({  
-    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5).toISOString().slice(0, 10),  
-    value: base + Math.cos(i / 3) * 18 + (Math.random() - 0.5) * 8,  
-  }));  
+/** MOCK: Replace with Similarweb Category API (traffic index per category). */
+async function mockSimilarweb(_category: string | undefined): Promise<SeriesPoint[]> {
+  const weeks = 60;
+  const base = 70 + Math.random() * 20;
+  return Array.from({ length: weeks }, (_, i) => ({
+    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5).toISOString().slice(0, 10),
+    value: base + Math.cos(i / 3) * 18 + (Math.random() - 0.5) * 8,
+  }));
+}
+
+/**
+ * Direct SimilarWeb API integration
+ * Uses the Total Traffic endpoint to get monthly visits as a time series
+ * Docs: https://developer.similarweb.com/docs/web/total-traffic-and-engagement
+ */
+async function fetchDirectSimilarweb(
+  apiKey: string,
+  domain: string,
+  fetchImpl: (input: RequestInfo, init?: RequestInit) => Promise<Response>
+): Promise<SeriesPoint[]> {
+  // Calculate date range (last 12 months to get enough weekly data)
+  const endDate = new Date();
+  const startDate = new Date(endDate);
+  startDate.setMonth(startDate.getMonth() - 12);
+
+  const formatMonth = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+  const url = `https://api.similarweb.com/v1/website/${encodeURIComponent(domain)}/total-traffic-and-engagement/visits?api_key=${apiKey}&start_date=${formatMonth(startDate)}&end_date=${formatMonth(endDate)}&country=world&granularity=monthly&main_domain_only=false&format=json`;
+
+  try {
+    await throttle("external:similarweb", 0.5); // Conservative rate limit (0.5 req/s)
+    const res = await fetchImpl(url, {
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    if (!res.ok) {
+      throw new Error(`SimilarWeb API failed: ${res.status} ${res.statusText}`);
+    }
+
+    const data = await res.json();
+    // Response format: { visits: [{ date: "2024-01", visits: 12345678 }, ...] }
+    const visits = data.visits || [];
+
+    if (!Array.isArray(visits) || visits.length === 0) {
+      throw new Error("SimilarWeb response missing visits data");
+    }
+
+    // Convert to SeriesPoint format
+    // Note: SimilarWeb returns monthly data, we'll use it as-is for normalization
+    const series: SeriesPoint[] = visits
+      .map((v: { date?: string; visits?: number }) => {
+        if (!v.date || typeof v.visits !== 'number') return null;
+        return {
+          ts: `${v.date}-01`, // Convert "2024-01" to "2024-01-01"
+          value: v.visits / 1000000, // Normalize to millions for scaling
+        };
+      })
+      .filter((p): p is SeriesPoint => p !== null);
+
+    return series;
+  } catch (error) {
+    console.warn("SimilarWeb direct fetch error:", error);
+    throw error;
+  }
 }
 
 export async function fetchSimilarweb(
-  input: Pick<ContextPackInput, "category" | "weekEnd">,
+  input: Pick<ContextPackInput, "category" | "weekEnd" | "domain">,
   opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
   const liveConfig = resolveLiveConfig("similarweb", opts);
@@ -94,7 +152,23 @@ export async function fetchSimilarweb(
     } catch (error) {
       reportLiveFallback("similarweb", "fetch-failed", error);
     }
-  } else if (liveConfig.requested) {
+  }
+
+  // Case 2: Direct Vendor Integration (API key, no proxy endpoint)
+  // Note: Check 'requested' not 'enabled' because live-config returns enabled=false when no endpoint
+  else if (liveConfig.requested && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl && input.domain) {
+    try {
+      const series = await fetchDirectSimilarweb(liveConfig.apiKey, input.domain, liveConfig.fetchImpl);
+      if (series.length) {
+        return buildSignals(series);
+      }
+    } catch (error) {
+      reportLiveFallback("similarweb", "direct-fetch-failed", error);
+    }
+  }
+
+  // Case 3: Fallback to mock
+  else if (liveConfig.requested) {
     reportLiveFallback("similarweb", liveConfig.reason ?? "not-configured");
   }
 

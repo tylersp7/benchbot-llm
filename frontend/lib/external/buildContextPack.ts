@@ -473,7 +473,7 @@ export async function buildExternalContextPack(
         "similarweb",
         () =>
           fetchSimilarweb(
-            category ? { category, weekEnd } : { weekEnd },
+            { category, weekEnd, domain: normalizedDomain },
             vendorFetchOpts
           ),
         category

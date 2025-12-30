@@ -20,8 +20,9 @@ async function mockSemrush(categoryTerms: string[], weekEnd: string) {
 /**
  * Fetch data directly from SEMrush API (Keyword Overview)
  * Docs: https://developer.semrush.com/api/v3/keyword-reports/keyword-overview/
+ * Note: Currently unused - inline version in Case 2 is more complete. Kept for future refactoring.
  */
-async function fetchDirectSemrush(
+async function _fetchDirectSemrush(
   apiKey: string,
   terms: string[],
   weekEnd: string,
@@ -226,9 +227,9 @@ export async function fetchSemrush(
   } 
   
   // Case 2: Direct Vendor Integration (New Logic)
-  // Used if no endpoint is configured but we have an API key, OR if we fall through from above?
-  // For now, we use it if enabled and we have an API key but NO endpoint.
-  else if (liveConfig.enabled && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl) {
+  // Used if no endpoint is configured but we have an API key
+  // Note: Check 'requested' not 'enabled' because live-config returns enabled=false when no endpoint
+  else if (liveConfig.requested && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl) {
     try {
       // Direct fetch logic
       const SEMRUSH_API_URL = "https://api.semrush.com/";

@@ -2,7 +2,7 @@
 // import 'server-only';
 import { withPgClient } from "./db";
 import type { Role } from "../shared/types"; // Import Role from shared types
-import { AccessContext, AccessOptions, AuditLogInput } from "../shared/types"; // Import types from shared types
+import { AccessContext, AccessOptions, AuditLogInput, PERMISSIONS } from "../shared/types"; // Import types from shared types
 
 type PolicyRow = {
   allowed: boolean;
@@ -11,6 +11,74 @@ type PolicyRow = {
 };
 
 const DEFAULT_FALLBACK_ROLES: Role[] = ["OWNER", "ADMIN"];
+
+/**
+ * Feature flag for database-driven authorization policies
+ *
+ * MIGRATION STRATEGY:
+ * 1. Deploy with AUTH_DB_POLICIES=false (uses inline PERMISSIONS matrix)
+ * 2. Run migration: postgres/migrations/072_auth_policies_audit_log.sql
+ * 3. Set AUTH_DB_POLICIES=true in staging, run full test suite
+ * 4. Enable in production after validation
+ *
+ * When disabled, falls back to the inline PERMISSIONS matrix from lib/shared/types.ts
+ */
+function dbPoliciesEnabled(): boolean {
+  return process.env.AUTH_DB_POLICIES === "true";
+}
+
+/**
+ * Inline permission check using the PERMISSIONS matrix
+ * Used when AUTH_DB_POLICIES is disabled or database is unavailable
+ */
+function checkInlinePermission(
+  role: Role | undefined,
+  resource: string,
+  action: string
+): boolean {
+  if (!role) {
+    return false;
+  }
+
+  // Map resource/action combinations to PERMISSIONS matrix
+  const permissionMap: Record<string, Role[]> = {
+    // Report permissions
+    "report:view": PERMISSIONS.canView,
+    "report:download": PERMISSIONS.canDownload,
+    "report:create": PERMISSIONS.canCreate,
+    "report:delete": ["ADMIN", "OWNER"] as Role[],
+
+    // Member permissions
+    "member:view": PERMISSIONS.canView,
+    "member:manage": PERMISSIONS.canManageMembers,
+
+    // Settings permissions
+    "settings:view": PERMISSIONS.canConfigure,
+    "settings:update": PERMISSIONS.canConfigure,
+
+    // Organization permissions
+    "org:manage": ["OWNER"] as Role[],
+    "org:delete": ["OWNER"] as Role[],
+
+    // Dashboard permissions
+    "dashboard:view": PERMISSIONS.canView,
+    "dashboard:update": PERMISSIONS.canConfigure,
+
+    // Model permissions
+    "model:view": PERMISSIONS.canConfigure,
+    "model:manage": ["OWNER"] as Role[],
+  };
+
+  const key = `${resource}:${action}`;
+  const allowedRoles = permissionMap[key];
+
+  if (!allowedRoles) {
+    // Unknown permission - fall back to OWNER/ADMIN only
+    return DEFAULT_FALLBACK_ROLES.includes(role);
+  }
+
+  return allowedRoles.includes(role);
+}
 
 /**
  * Custom error classes for better type safety
@@ -127,6 +195,15 @@ export async function requireAccess(
 
   const role = context.role;
 
+  // Feature flag: Use inline permissions when DB policies are disabled
+  if (!dbPoliciesEnabled()) {
+    const allowed = checkInlinePermission(role, resource, action);
+    if (allowed) {
+      return;
+    }
+    accessDenied();
+  }
+
   // Check cache first (Code Review Recommendation: Policy Caching)
   const cachedResult = getCachedPolicy(context.orgId, role, resource, action);
   if (cachedResult !== null) {
@@ -138,13 +215,16 @@ export async function requireAccess(
 
   // Cache miss - query database
   let policy: PolicyRow | null = null;
+  let useInlineFallback = false;
 
   try {
     const fetchedPolicy = await withPgClient(async client => {
+      // Try org-specific policy first, then fall back to global default
       const result = await client.query<PolicyRow>(
         `SELECT allowed, resource, action
          FROM auth_policies
-         WHERE org_id = $1 AND role = $2 AND resource = $3 AND action = $4
+         WHERE (org_id = $1 OR org_id = '*') AND role = $2 AND resource = $3 AND action = $4
+         ORDER BY CASE WHEN org_id = $1 THEN 0 ELSE 1 END
          LIMIT 1`,
         [context.orgId, role ?? null, resource, action]
       );
@@ -155,14 +235,22 @@ export async function requireAccess(
   } catch (error) {
     // Graceful degradation if auth_policies table doesn't exist yet
     // This allows the app to function while migrations are pending
-    if (error instanceof Error && error instanceof Error ? error.message : 'An unexpected error occurred'.includes('relation "auth_policies" does not exist')) {
-      console.warn('[authz] auth_policies table not found - falling back to role-based authorization. Run migrations: postgres/migrations/006_auth_policies_audit_log.sql');
-      // Fall through to fallback logic below
-      policy = null;
+    if (error instanceof Error && error.message.includes('relation "auth_policies" does not exist')) {
+      console.warn('[authz] auth_policies table not found - falling back to inline permissions. Run migrations: postgres/migrations/072_auth_policies_audit_log.sql');
+      useInlineFallback = true;
     } else {
       // Re-throw unexpected errors
       throw error;
     }
+  }
+
+  // Fallback to inline permissions if DB unavailable
+  if (useInlineFallback) {
+    const allowed = checkInlinePermission(role, resource, action);
+    if (allowed) {
+      return;
+    }
+    accessDenied();
   }
 
   if (policy) {
@@ -218,7 +306,7 @@ function logAuditFallback(entry: AuditLogInput, error: unknown): void {
     },
     error: error instanceof Error ? {
       name: error.name,
-      message: error instanceof Error ? error.message : 'An unexpected error occurred',
+      message: error.message,
       // Don't log full stack trace in production
       ...(process.env.NODE_ENV !== "production" && { stack: error.stack })
     } : String(error),
@@ -255,8 +343,8 @@ export async function logAudit(entry: AuditLogInput): Promise<void> {
     });
   } catch (error) {
     // Check if audit_log table doesn't exist yet
-    if (error instanceof Error && error instanceof Error ? error.message : 'An unexpected error occurred'.includes('relation "audit_log" does not exist')) {
-      console.warn('[authz] audit_log table not found - using fallback logging. Run migrations: postgres/migrations/006_auth_policies_audit_log.sql');
+    if (error instanceof Error && error.message.includes('relation "audit_log" does not exist')) {
+      console.warn('[authz] audit_log table not found - using fallback logging. Run migrations: postgres/migrations/072_auth_policies_audit_log.sql');
     }
 
     // Use fallback logging mechanism (Code Review Recommendation)
