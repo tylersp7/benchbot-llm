@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPool } from '@/lib/server/db';
-import { generateWeeklySummaryEmail, fetchWeeklySummaryData } from '@/lib/server/email-templates';
+import { generateWeeklySummaryEmail, fetchWeeklySummaryData, fetchOrgBranding } from '@/lib/server/email-templates';
 import { withResendRetry } from '@/lib/email/resend-retry';
 
 /**
@@ -65,23 +65,31 @@ export default async function handler(
     // Process each organization
     for (const org of orgs) {
       try {
-        // Fetch summary data
-        const summaryData = await fetchWeeklySummaryData(org.org_id);
+        // Fetch summary data and org branding in parallel
+        const [summaryData, branding] = await Promise.all([
+          fetchWeeklySummaryData(org.org_id),
+          fetchOrgBranding(org.org_id),
+        ]);
 
         if (!summaryData) {
           console.warn(`[Weekly Summary] No data found for org ${org.org_id}`);
           continue;
         }
 
-        // Generate email HTML
-        const emailHtml = generateWeeklySummaryEmail(summaryData);
+        // Generate email HTML with custom branding if available
+        const emailHtml = generateWeeklySummaryEmail(summaryData, branding ?? undefined);
+
+        // Use custom from name if configured, otherwise default
+        const fromName = branding?.email_from_name || 'FunnelLIFT AI';
+        const fromEmail = process.env.EMAIL_FROM || 'summaries@funnellift.ai';
+        const fromAddress = `${fromName} <${fromEmail}>`;
 
         // Send email using your email service (Resend, SendGrid, etc.)
         await sendEmail({
           to: org.contact_email,
           subject: `📊 Your Weekly Marketing Summary - ${summaryData.dateRange.start} to ${summaryData.dateRange.end}`,
           html: emailHtml,
-          from: process.env.EMAIL_FROM || 'summaries@funnellift.ai',
+          from: fromAddress,
         });
 
         emailsSent++;

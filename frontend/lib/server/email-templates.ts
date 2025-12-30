@@ -3,7 +3,41 @@ import { getPool } from '@/lib/server/db';
 /**
  * Email Template Service for Weekly Summary Emails
  * Generates personalized HTML email content based on user tier and data
+ * Supports custom branding (logo, colors) from org_settings
  */
+
+export interface BrandingConfig {
+  logo_url?: string | null;
+  brand_primary_color?: string | null;
+  brand_secondary_color?: string | null;
+  email_from_name?: string | null;
+}
+
+// Default brand colors when none configured
+const DEFAULT_PRIMARY_COLOR = '#3b82f6';
+const DEFAULT_SECONDARY_COLOR = '#10b981';
+
+/**
+ * Darken a hex color by a percentage
+ */
+function darkenHexColor(hex: string, percent: number): string {
+  // Remove # if present
+  const cleanHex = hex.replace('#', '');
+
+  // Parse RGB
+  const r = parseInt(cleanHex.substring(0, 2), 16);
+  const g = parseInt(cleanHex.substring(2, 4), 16);
+  const b = parseInt(cleanHex.substring(4, 6), 16);
+
+  // Darken
+  const factor = 1 - percent / 100;
+  const newR = Math.round(r * factor);
+  const newG = Math.round(g * factor);
+  const newB = Math.round(b * factor);
+
+  // Convert back to hex
+  return `#${newR.toString(16).padStart(2, '0')}${newG.toString(16).padStart(2, '0')}${newB.toString(16).padStart(2, '0')}`;
+}
 
 interface WeeklySummaryData {
   orgId: string;
@@ -37,8 +71,13 @@ interface WeeklySummaryData {
 
 /**
  * Generate HTML email template for weekly summary
+ * @param data - Summary data for the email
+ * @param branding - Optional custom branding (logo, colors)
  */
-export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
+export function generateWeeklySummaryEmail(
+  data: WeeklySummaryData,
+  branding?: BrandingConfig
+): string {
   const {
     orgName,
     tier,
@@ -50,12 +89,25 @@ export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
     platformPerformance
   } = data;
 
+  // Apply custom branding or use defaults
+  const primaryColor = branding?.brand_primary_color || DEFAULT_PRIMARY_COLOR;
+  const secondaryColor = branding?.brand_secondary_color || DEFAULT_SECONDARY_COLOR;
+  const logoUrl = branding?.logo_url;
+
+  // Generate gradient for header (darken primary by 10%)
+  const darkerPrimary = darkenHexColor(primaryColor, 15);
+
   const statusColors = {
-    excellent: '#10b981',
-    good: '#3b82f6',
+    excellent: secondaryColor,
+    good: primaryColor,
     ok: '#f59e0b',
     needs_attention: '#ef4444',
   };
+
+  // Logo HTML if available
+  const logoHtml = logoUrl
+    ? `<img src="${logoUrl}" alt="${orgName}" style="max-height: 40px; max-width: 150px; margin-bottom: 15px;" />`
+    : '';
 
   return `
 <!DOCTYPE html>
@@ -82,7 +134,7 @@ export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
       box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     }
     .header {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      background: linear-gradient(135deg, ${primaryColor} 0%, ${darkerPrimary} 100%);
       color: white;
       padding: 30px 20px;
       text-align: center;
@@ -109,7 +161,7 @@ export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
       background: #f9fafb;
       padding: 15px;
       border-radius: 8px;
-      border-left: 4px solid #3b82f6;
+      border-left: 4px solid ${primaryColor};
     }
     .metric-label {
       font-size: 12px;
@@ -128,7 +180,7 @@ export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
       margin-top: 5px;
     }
     .metric-change.positive {
-      color: #10b981;
+      color: ${secondaryColor};
     }
     .metric-change.negative {
       color: #ef4444;
@@ -149,7 +201,7 @@ export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
       margin-bottom: 10px;
       background: #f9fafb;
       border-radius: 6px;
-      border-left: 3px solid #3b82f6;
+      border-left: 3px solid ${primaryColor};
     }
     .platform-item {
       display: flex;
@@ -169,7 +221,7 @@ export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
     }
     .cta-button {
       display: inline-block;
-      background: #3b82f6;
+      background: ${primaryColor};
       color: white;
       padding: 12px 24px;
       text-decoration: none;
@@ -186,7 +238,7 @@ export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
       border-top: 1px solid #e5e7eb;
     }
     .footer a {
-      color: #3b82f6;
+      color: ${primaryColor};
       text-decoration: none;
     }
     @media only screen and (max-width: 600px) {
@@ -200,6 +252,7 @@ export function generateWeeklySummaryEmail(data: WeeklySummaryData): string {
   <div class="container">
     <!-- Header -->
     <div class="header">
+      ${logoHtml}
       <h1>📊 Your Weekly Marketing Summary</h1>
       <p>${dateRange.start} - ${dateRange.end}</p>
     </div>
@@ -432,6 +485,35 @@ export async function fetchWeeklySummaryData(orgId: string): Promise<WeeklySumma
     };
   } catch (error) {
     console.error('Error fetching weekly summary data:', error);
+    return null;
+  }
+}
+
+/**
+ * Fetch branding settings for an organization
+ */
+export async function fetchOrgBranding(orgId: string): Promise<BrandingConfig | null> {
+  const pool = getPool();
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT logo_url, brand_primary_color, brand_secondary_color, email_from_name
+       FROM org_settings WHERE org_id = $1`,
+      [orgId]
+    );
+
+    if (rows.length === 0) {
+      return null;
+    }
+
+    return {
+      logo_url: rows[0].logo_url,
+      brand_primary_color: rows[0].brand_primary_color,
+      brand_secondary_color: rows[0].brand_secondary_color,
+      email_from_name: rows[0].email_from_name,
+    };
+  } catch (error) {
+    console.error('Error fetching org branding:', error);
     return null;
   }
 }

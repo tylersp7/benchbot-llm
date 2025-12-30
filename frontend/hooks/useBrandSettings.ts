@@ -11,6 +11,7 @@ import { useOrganization } from '@clerk/nextjs';
 export interface BrandSettings {
   logo_url: string | null;
   brand_primary_color: string | null;
+  brand_secondary_color: string | null;
 }
 
 interface UseBrandSettingsResult {
@@ -24,6 +25,7 @@ interface UseBrandSettingsResult {
 const DEFAULT_SETTINGS: BrandSettings = {
   logo_url: null,
   brand_primary_color: null,
+  brand_secondary_color: null,
 };
 
 // Simple in-memory cache to avoid refetching on every render
@@ -70,6 +72,7 @@ export function useBrandSettings(): UseBrandSettingsResult {
       const fetchedSettings: BrandSettings = {
         logo_url: data.logo_url || null,
         brand_primary_color: data.brand_primary_color || null,
+        brand_secondary_color: data.brand_secondary_color || null,
       };
 
       // Update cache

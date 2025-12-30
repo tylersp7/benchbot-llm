@@ -3,9 +3,11 @@
 @tailwind utilities;
 
 :root {
-  /* Default brand color (Indigo-600) */
+  /* Default brand colors (Indigo-600 for primary, Emerald-500 for secondary) */
   --color-brand-primary: 79 70 229;
   --color-brand-primary-dark: 67 56 202;
+  --color-brand-secondary: 16 185 129;
+  --color-brand-secondary-dark: 5 150 105;
 
   /* Safe area insets for notched devices (iOS) */
   --safe-area-inset-top: env(safe-area-inset-top, 0px);

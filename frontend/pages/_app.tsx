@@ -17,6 +17,7 @@ import type { AppProps } from "next/app";
 import { ClerkProvider, useUser } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
 import { ensureTrackJS, syncTrackJSUser } from "@/lib/trackjs";
+import { BrandThemeProvider } from "@/components/BrandThemeProvider";
 import "@/styles/globals.css";
 
 const TrackJSInitializer = () => {
@@ -88,9 +89,11 @@ export default function MyApp({ Component, pageProps }: AppProps) {
 
   return (
     <ClerkProvider {...pageProps}>
-      <TrackJSInitializer />
-      <Component {...pageProps} />
-      <Analytics />
+      <BrandThemeProvider>
+        <TrackJSInitializer />
+        <Component {...pageProps} />
+        <Analytics />
+      </BrandThemeProvider>
     </ClerkProvider>
   );
 }

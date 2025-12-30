@@ -5,6 +5,8 @@ module.exports = {
       colors: {
         'primary-brand': 'rgb(var(--color-brand-primary) / <alpha-value>)',
         'primary-brand-dark': 'rgb(var(--color-brand-primary-dark) / <alpha-value>)',
+        'secondary-brand': 'rgb(var(--color-brand-secondary) / <alpha-value>)',
+        'secondary-brand-dark': 'rgb(var(--color-brand-secondary-dark) / <alpha-value>)',
       },
       // Touch-friendly sizing utilities
       minHeight: {
