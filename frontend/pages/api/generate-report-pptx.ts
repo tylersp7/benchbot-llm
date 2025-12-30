@@ -1,8 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { adaptReportToV2 } from "@/lib/report-dto";
-import { buildPptxBuffer } from "@/lib/pptx-export";
+import { buildPptxBuffer, BrandingSettings } from "@/lib/pptx-export";
 import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
+import { withPgClient } from "@/lib/server/db";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -32,8 +33,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     validateOrgScopedRequest(report, auth);
 
     const reportV2 = adaptReportToV2(report);
-    const buffer = await buildPptxBuffer(reportV2);
-    const filename = `${reportV2.client_slug ?? "benchbot"}_${new Date().toISOString().split("T")[0]}_BenchBot_Presentation.pptx`;
+
+    // Fetch branding settings for the organization
+    let brandingSettings: BrandingSettings = {
+      logo_url: null,
+      brand_primary_color: null,
+    };
+
+    try {
+      await withPgClient(async (client) => {
+        const result = await client.query(
+          `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
+          [auth.orgId]
+        );
+        if (result.rows.length > 0) {
+          const orgSettings = result.rows[0];
+          brandingSettings = {
+            logo_url: orgSettings.logo_url,
+            brand_primary_color: orgSettings.brand_primary_color,
+          };
+        }
+      });
+    } catch (dbError) {
+      console.error("Failed to fetch org branding settings for PPTX:", dbError);
+      // Continue without custom branding if fetching fails
+    }
+
+    const buffer = await buildPptxBuffer(reportV2, brandingSettings);
+    const filename = `${reportV2.client_slug ?? "funnellift"}_${new Date().toISOString().split("T")[0]}_Presentation.pptx`;
 
     await logAudit({
       orgId: auth.orgId,
@@ -44,6 +71,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       meta: {
         format: "pptx",
         filename,
+        hasLogo: !!brandingSettings.logo_url,
+        hasBrandColor: !!brandingSettings.brand_primary_color,
       },
     });
 
