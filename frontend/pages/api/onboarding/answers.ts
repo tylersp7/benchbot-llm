@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getAuth } from '@clerk/nextjs/server';
 import { getPool } from '@/lib/server/db';
+import { invalidateOrgCache } from '@/lib/redis';
 
 interface ApiResponse {
   success: boolean;
@@ -102,6 +103,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         );
         rows = result.rows;
       }
+
+      // Invalidate Redis cache since onboarding data affects goal progress and alerts
+      invalidateOrgCache(orgId).catch((err) => {
+        console.warn('[onboarding/answers] Failed to invalidate cache:', err);
+      });
 
       return res.status(200).json({ success: true, data: rows[0] });
     } catch (error) {

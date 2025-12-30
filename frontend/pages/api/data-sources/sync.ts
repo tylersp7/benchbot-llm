@@ -11,6 +11,7 @@ import {
 import { buildDashboardConfig } from "@/lib/server/dashboard-generator";
 import { getNormalizedCoverage } from "@/lib/server/coverage";
 import { syncDataSources } from "@/lib/server/data-source-sync";
+import { invalidateOrgCache } from "@/lib/redis";
 
 const syncSchema = z.object({
   dataSources: z.array(z.string()).min(1),
@@ -66,6 +67,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const dashboardConfigId = await saveDashboardConfig(auth.orgId, config);
     const active = await getActiveDataSources(auth.orgId);
+
+    // Invalidate Redis cache since synced data affects all dashboard caches
+    invalidateOrgCache(auth.orgId).catch((err) => {
+      console.warn('[data-sources/sync] Failed to invalidate cache:', err);
+    });
 
     return res.status(200).json({
       ok: true,

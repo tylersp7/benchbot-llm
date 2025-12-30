@@ -23,12 +23,12 @@ import {
 } from '@/lib/server/smart-alerts';
 import {
   calculateMultiGoalProgress,
-  getOverallProgressSummary,
   type GoalProgress,
   type PrimaryGoal,
 } from '@/lib/server/goal-progress';
 import { loadExternalSignals, type StoredExternalSignal } from '@/lib/server/external-signals-service';
 import type { ExternalSignal } from '@/lib/external/types';
+import { cacheGetOrCompute } from '@/lib/redis';
 
 /**
  * Convert stored external signals to the format expected by alert generation
@@ -91,54 +91,69 @@ export default async function handler(
   try {
     const { orgId } = await authenticateApiRequest(req);
 
-    // Fetch all data sources in parallel
-    const [forecastData, goalData, onboardingData, storedSignals] = await Promise.all([
-      fetchForecastData(orgId),
-      fetchGoalProgressData(orgId),
-      fetchOnboardingData(orgId),
-      loadExternalSignals(orgId).catch(() => [] as StoredExternalSignal[]),
-    ]);
+    // Use Redis cache for smart alerts (120s TTL - alerts change less frequently)
+    const cacheResult = await cacheGetOrCompute(
+      orgId,
+      'alerts',
+      {}, // No additional params needed - data is org-scoped
+      async () => {
+        // Fetch all data sources in parallel
+        const [forecastData, goalData, onboardingData, storedSignals] = await Promise.all([
+          fetchForecastData(orgId),
+          fetchGoalProgressData(orgId),
+          fetchOnboardingData(orgId),
+          loadExternalSignals(orgId).catch(() => [] as StoredExternalSignal[]),
+        ]);
 
-    // Convert stored signals to the format expected by alert generation
-    const externalSignals = mapStoredSignalsToExternalSignals(storedSignals);
+        // Convert stored signals to the format expected by alert generation
+        const externalSignals = mapStoredSignalsToExternalSignals(storedSignals);
 
-    // Generate forecast alerts
-    const forecastAlerts = generateForecastAlerts(forecastData);
+        // Generate forecast alerts
+        const forecastAlerts = generateForecastAlerts(forecastData);
 
-    // Generate goal progress alerts
-    const goalAlerts = generateGoalProgressAlerts(goalData);
+        // Generate goal progress alerts
+        const goalAlerts = generateGoalProgressAlerts(goalData);
 
-    // Generate external signal alerts
-    const externalAlerts = generateExternalSignalAlerts(
-      externalSignals,
-      onboardingData.industry
+        // Generate external signal alerts
+        const externalAlerts = generateExternalSignalAlerts(
+          externalSignals,
+          onboardingData.industry
+        );
+
+        // Aggregate and prioritize all alerts
+        const allAlerts = aggregateAlerts(forecastAlerts, goalAlerts, externalAlerts);
+
+        // Get summary for dashboard header
+        const summary = getAlertSummary(allAlerts);
+
+        return {
+          alerts: allAlerts,
+          summary,
+        };
+      },
+      { ttl: 120 } // 120 second TTL for alerts
     );
 
-    // Aggregate and prioritize all alerts
-    const allAlerts = aggregateAlerts(forecastAlerts, goalAlerts, externalAlerts);
-
-    // Get summary for dashboard header
-    const summary = getAlertSummary(allAlerts);
-
-    logger.info('Smart alerts generated', {
+    logger.info('Smart alerts returned', {
       context: {
         orgId,
-        totalAlerts: allAlerts.length,
-        critical: summary.critical,
-        warnings: summary.warnings,
-        opportunities: summary.opportunities,
+        cached: cacheResult.cached,
+        totalAlerts: cacheResult.data.alerts.length,
+        critical: cacheResult.data.summary.critical,
+        warnings: cacheResult.data.summary.warnings,
+        opportunities: cacheResult.data.summary.opportunities,
       },
     });
 
-    // Add caching headers for performance (60s cache, 5min stale-while-revalidate)
+    // Set cache status header for debugging
+    res.setHeader('X-Cache', cacheResult.cached ? 'HIT' : 'MISS');
+
+    // Add CDN caching headers (60s cache, 5min stale-while-revalidate)
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
 
     return res.status(200).json({
       ok: true,
-      data: {
-        alerts: allAlerts,
-        summary,
-      },
+      data: cacheResult.data,
     });
   } catch (err) {
     // Check if this is an auth error with a status code
@@ -222,7 +237,7 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
   });
 
   const goalsRow = goalsResult.rows[0];
-  let userGoals: PrimaryGoal[] = [];
+  const userGoals: PrimaryGoal[] = [];
 
   if (goalsRow?.primary_goal) {
     userGoals.push(goalsRow.primary_goal as PrimaryGoal);

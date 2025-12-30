@@ -13,25 +13,20 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getAuth } from '@clerk/nextjs/server';
 import { withPgClient } from '@/lib/server/db';
+import { cacheGetOrCompute } from '@/lib/redis';
 import {
   runMultiMetricPlatformForecast,
-  checkPlatformDataSufficiency,
   batchCheckPlatformDataSufficiency,
 } from '@/lib/server/platform-forecaster';
 import { comparePlatforms, getLatestRanking } from '@/lib/server/platform-comparator';
-import {
-  getSuitabilityGuidance,
-  isDataSufficient,
-} from '@/lib/server/suitability-advisor';
+import { getSuitabilityGuidance } from '@/lib/server/suitability-advisor';
 import {
   generateForecastAwareRecommendations,
   generateRecommendationSummary,
-  type ForecastAwareRecommendation,
 } from '@/lib/server/forecast-aware-recommendations';
 import type {
   Platform,
   Industry,
-  ForecastRecommendationsRequest,
   ForecastRecommendationsResponse,
   PlatformForecastOutput,
   PlatformScore,
@@ -137,6 +132,224 @@ async function getCachedRanking(orgId: string): Promise<PlatformScore[] | null> 
 }
 
 /**
+ * Compute recommendations (extracted for caching)
+ */
+async function computeRecommendations(
+  orgId: string,
+  query: NextApiRequest['query']
+): Promise<ForecastRecommendationsResponse> {
+  const {
+    date_range_start,
+    date_range_end,
+    industry_tag,
+    geo,
+    platforms: platformsParam,
+  } = query;
+
+  const hasFilters =
+    Boolean(date_range_start) ||
+    Boolean(date_range_end) ||
+    Boolean(industry_tag) ||
+    Boolean(geo) ||
+    Boolean(platformsParam);
+
+  // Check for cached ranking in DB only when default inputs are used
+  if (!hasFilters) {
+    const cached = await getCachedRanking(orgId);
+    if (cached) {
+      return {
+        platforms: cached.map((p) => ({
+          name: p.platform,
+          score: p.score,
+          forecast: p.forecast,
+          confidence: p.confidence,
+          industry_delta: p.industryDelta,
+          reason: p.reason,
+          flags: p.flags,
+        })),
+        methodology: 'weighted_performance',
+        generated_at: new Date().toISOString(),
+      };
+    }
+  }
+
+  // Get connected platforms (or use specified filter)
+  let platforms: Platform[];
+  if (platformsParam) {
+    const specified = Array.isArray(platformsParam)
+      ? platformsParam
+      : platformsParam.split(',');
+    platforms = specified.filter((p): p is Platform =>
+      [
+        'google_ads',
+        'meta_ads',
+        'linkedin_ads',
+        'tiktok_ads',
+        'microsoft_ads',
+        'amazon_ads',
+        'pinterest_ads',
+        'snapchat_ads',
+        'reddit_ads',
+      ].includes(p)
+    );
+  } else {
+    platforms = await getConnectedPlatforms(orgId);
+  }
+
+  if (platforms.length === 0) {
+    return {
+      platforms: [],
+      methodology: 'no_platforms_connected',
+      generated_at: new Date().toISOString(),
+    };
+  }
+
+  // Get industry (from query or onboarding)
+  let industry: Industry = 'other';
+  if (industry_tag && typeof industry_tag === 'string') {
+    industry = industry_tag as Industry;
+  } else {
+    const onboardingIndustry = await getOrgIndustry(orgId);
+    if (onboardingIndustry) {
+      industry = onboardingIndustry;
+    }
+  }
+
+  // Check data sufficiency for all platforms in a single batch query
+  const sufficiencyMap = await batchCheckPlatformDataSufficiency(orgId, platforms);
+  const sufficiencyResults = platforms.map((platform) => ({
+    platform,
+    ...(sufficiencyMap.get(platform) || {
+      sufficient: false,
+      dataPoints: 0,
+      conversionVolume: 0,
+      status: 'insufficient_data' as const,
+    }),
+  }));
+
+  // Run forecasts for platforms with sufficient data
+  const forecasts: PlatformForecastOutput[] = [];
+  const guidanceResults: Array<{
+    platform: Platform;
+    guidance: string;
+    confidence: number;
+  }> = [];
+
+  for (const { platform, sufficient, dataPoints, conversionVolume, status } of sufficiencyResults) {
+    if (sufficient || status === 'industry_only') {
+      // Run forecast for this platform
+      try {
+        const forecast = await runMultiMetricPlatformForecast(
+          orgId,
+          platform,
+          30, // 30-day horizon
+          'pro',
+          industry,
+          typeof geo === 'string' ? geo : 'US'
+        );
+        forecasts.push(forecast);
+      } catch (error) {
+        console.warn(`[recommendations] Failed to forecast ${platform}:`, error);
+        // Get guidance instead
+        const guidance = await getSuitabilityGuidance({
+          orgId,
+          platform,
+          industry,
+          dataPoints,
+          conversionVolume,
+        });
+        guidanceResults.push({
+          platform,
+          guidance: guidance.guidance,
+          confidence: guidance.confidence,
+        });
+      }
+    } else {
+      // Get suitability guidance for insufficient data platforms
+      const guidance = await getSuitabilityGuidance({
+        orgId,
+        platform,
+        industry,
+        dataPoints,
+        conversionVolume,
+      });
+      guidanceResults.push({
+        platform,
+        guidance: guidance.guidance,
+        confidence: guidance.confidence,
+      });
+    }
+  }
+
+  // Compare platforms that have forecasts
+  let rankings: PlatformScore[] = [];
+  if (forecasts.length > 0) {
+    rankings = await comparePlatforms({
+      orgId,
+      platformForecasts: forecasts,
+      industry,
+      geo: typeof geo === 'string' ? geo : 'US',
+    });
+  }
+
+  // Add guidance-only platforms with low scores
+  for (const { platform, guidance, confidence } of guidanceResults) {
+    rankings.push({
+      platform,
+      score: 0.1 * confidence,
+      rank: rankings.length + 1,
+      reason: guidance,
+      forecast: { conversions: 0, roas: 0, spend: 0 },
+      confidence,
+      industryDelta: 'N/A',
+      flags: ['insufficient_data'],
+    });
+  }
+
+  // Re-sort and re-rank after adding guidance platforms
+  rankings.sort((a, b) => b.score - a.score);
+  rankings.forEach((item, index) => {
+    item.rank = index + 1;
+  });
+
+  // Generate forecast-aware recommendations
+  const forecastAwareRecs = generateForecastAwareRecommendations(rankings, forecasts);
+  const summary = generateRecommendationSummary(forecastAwareRecs);
+
+  return {
+    platforms: forecastAwareRecs.map((rec, index) => ({
+      name: rec.platform,
+      score: rec.adjustedScore,
+      originalScore: rec.originalScore,
+      forecast: rankings.find((r) => r.platform === rec.platform)?.forecast ?? { conversions: 0, roas: 0, spend: 0 },
+      confidence: rec.forecastContext.confidence,
+      industry_delta: rankings.find((r) => r.platform === rec.platform)?.industryDelta ?? 'N/A',
+      reason: rec.reason,
+      flags: rec.flags as PlatformFlag[],
+      action: rec.action,
+      actionStyle: rec.actionStyle,
+      forecastTrend: rec.forecastContext.trend,
+      trendMagnitude: rec.forecastContext.trendMagnitude,
+      rank: index + 1,
+    })),
+    methodology: 'forecast_aware_weighted_performance',
+    generated_at: new Date().toISOString(),
+    summary: {
+      topAction: summary.topAction ? {
+        platform: summary.topAction.platform,
+        action: summary.topAction.action,
+        reason: summary.topAction.reason,
+      } : null,
+      scaleCount: summary.scaleCount,
+      optimizeCount: summary.optimizeCount,
+      monitorCount: summary.monitorCount,
+      reduceCount: summary.reduceCount,
+      summaryText: summary.summary,
+    },
+  };
+}
+
+/**
  * Main handler
  */
 export default async function handler(
@@ -165,227 +378,40 @@ export default async function handler(
     const orgId = auth.orgId;
 
     // Parse query parameters
-    const {
-      date_range_start,
-      date_range_end,
-      industry_tag,
-      geo,
-      platforms: platformsParam,
-      force_refresh,
-    } = req.query;
+    const { force_refresh } = req.query;
 
-    const hasFilters =
-      Boolean(date_range_start) ||
-      Boolean(date_range_end) ||
-      Boolean(industry_tag) ||
-      Boolean(geo) ||
-      Boolean(platformsParam);
-
-    // Check for cached ranking only when default inputs are used
-    if (force_refresh !== 'true' && !hasFilters) {
-      const cached = await getCachedRanking(orgId);
-      if (cached) {
-        return res.status(200).json({
-          success: true,
-          cached: true,
-          data: {
-            platforms: cached.map((p) => ({
-              name: p.platform,
-              score: p.score,
-              forecast: p.forecast,
-              confidence: p.confidence,
-              industry_delta: p.industryDelta,
-              reason: p.reason,
-              flags: p.flags,
-            })),
-            methodology: 'weighted_performance',
-            generated_at: new Date().toISOString(),
-          },
-        });
-      }
+    // Skip cache on force_refresh
+    if (force_refresh === 'true') {
+      const data = await computeRecommendations(orgId, req.query);
+      res.setHeader('X-Cache', 'BYPASS');
+      return res.status(200).json({ success: true, data });
     }
 
-    // Get connected platforms (or use specified filter)
-    let platforms: Platform[];
-    if (platformsParam) {
-      const specified = Array.isArray(platformsParam)
-        ? platformsParam
-        : platformsParam.split(',');
-      platforms = specified.filter((p): p is Platform =>
-        [
-          'google_ads',
-          'meta_ads',
-          'linkedin_ads',
-          'tiktok_ads',
-          'microsoft_ads',
-          'amazon_ads',
-          'pinterest_ads',
-          'snapchat_ads',
-          'reddit_ads',
-        ].includes(p)
-      );
-    } else {
-      platforms = await getConnectedPlatforms(orgId);
-    }
+    // Build cache key params from query
+    const cacheParams = {
+      dateRangeStart: req.query.date_range_start || '',
+      dateRangeEnd: req.query.date_range_end || '',
+      industryTag: req.query.industry_tag || '',
+      geo: req.query.geo || '',
+      platforms: req.query.platforms || '',
+    };
 
-    if (platforms.length === 0) {
-      return res.status(200).json({
-        success: true,
-        data: {
-          platforms: [],
-          methodology: 'no_platforms_connected',
-          generated_at: new Date().toISOString(),
-        },
-      });
-    }
+    // Use Redis cache for recommendations (900s / 15 min TTL)
+    const cacheResult = await cacheGetOrCompute(
+      orgId,
+      'recommendations',
+      cacheParams,
+      async () => computeRecommendations(orgId, req.query),
+      { ttl: 900 } // 15 minute TTL for recommendations
+    );
 
-    // Get industry (from query or onboarding)
-    let industry: Industry = 'other';
-    if (industry_tag && typeof industry_tag === 'string') {
-      industry = industry_tag as Industry;
-    } else {
-      const onboardingIndustry = await getOrgIndustry(orgId);
-      if (onboardingIndustry) {
-        industry = onboardingIndustry;
-      }
-    }
-
-    // Check data sufficiency for all platforms in a single batch query
-    // This reduces N+1 queries (1 query per platform) to a single query
-    const sufficiencyMap = await batchCheckPlatformDataSufficiency(orgId, platforms);
-    const sufficiencyResults = platforms.map((platform) => ({
-      platform,
-      ...(sufficiencyMap.get(platform) || {
-        sufficient: false,
-        dataPoints: 0,
-        conversionVolume: 0,
-        status: 'insufficient_data' as const,
-      }),
-    }));
-
-    // Run forecasts for platforms with sufficient data
-    const forecasts: PlatformForecastOutput[] = [];
-    const guidanceResults: Array<{
-      platform: Platform;
-      guidance: string;
-      confidence: number;
-    }> = [];
-
-    for (const { platform, sufficient, dataPoints, conversionVolume, status } of sufficiencyResults) {
-      if (sufficient || status === 'industry_only') {
-        // Run forecast for this platform
-        try {
-          const forecast = await runMultiMetricPlatformForecast(
-            orgId,
-            platform,
-            30, // 30-day horizon
-            'pro',
-            industry,
-            typeof geo === 'string' ? geo : 'US'
-          );
-          forecasts.push(forecast);
-        } catch (error) {
-          console.warn(`[recommendations] Failed to forecast ${platform}:`, error);
-          // Get guidance instead
-          const guidance = await getSuitabilityGuidance({
-            orgId,
-            platform,
-            industry,
-            dataPoints,
-            conversionVolume,
-          });
-          guidanceResults.push({
-            platform,
-            guidance: guidance.guidance,
-            confidence: guidance.confidence,
-          });
-        }
-      } else {
-        // Get suitability guidance for insufficient data platforms
-        const guidance = await getSuitabilityGuidance({
-          orgId,
-          platform,
-          industry,
-          dataPoints,
-          conversionVolume,
-        });
-        guidanceResults.push({
-          platform,
-          guidance: guidance.guidance,
-          confidence: guidance.confidence,
-        });
-      }
-    }
-
-    // Compare platforms that have forecasts
-    let rankings: PlatformScore[] = [];
-    if (forecasts.length > 0) {
-      rankings = await comparePlatforms({
-        orgId,
-        platformForecasts: forecasts,
-        industry,
-        geo: typeof geo === 'string' ? geo : 'US',
-      });
-    }
-
-    // Add guidance-only platforms with low scores
-    for (const { platform, guidance, confidence } of guidanceResults) {
-      rankings.push({
-        platform,
-        score: 0.1 * confidence, // Low score for insufficient data
-        rank: rankings.length + 1,
-        reason: guidance,
-        forecast: { conversions: 0, roas: 0, spend: 0 },
-        confidence,
-        industryDelta: 'N/A',
-        flags: ['insufficient_data'],
-      });
-    }
-
-    // Re-sort and re-rank after adding guidance platforms
-    rankings.sort((a, b) => b.score - a.score);
-    rankings.forEach((item, index) => {
-      item.rank = index + 1;
-    });
-
-    // Generate forecast-aware recommendations that align actions with predictions
-    const forecastAwareRecs = generateForecastAwareRecommendations(rankings, forecasts);
-    const summary = generateRecommendationSummary(forecastAwareRecs);
+    // Set cache status header for debugging
+    res.setHeader('X-Cache', cacheResult.cached ? 'HIT' : 'MISS');
 
     return res.status(200).json({
       success: true,
-      data: {
-        platforms: forecastAwareRecs.map((rec, index) => ({
-          name: rec.platform,
-          score: rec.adjustedScore,
-          originalScore: rec.originalScore,
-          forecast: rankings.find((r) => r.platform === rec.platform)?.forecast ?? { conversions: 0, roas: 0, spend: 0 },
-          confidence: rec.forecastContext.confidence,
-          industry_delta: rankings.find((r) => r.platform === rec.platform)?.industryDelta ?? 'N/A',
-          reason: rec.reason,
-          flags: rec.flags as PlatformFlag[],
-          // New forecast-aware fields
-          action: rec.action,
-          actionStyle: rec.actionStyle,
-          forecastTrend: rec.forecastContext.trend,
-          trendMagnitude: rec.forecastContext.trendMagnitude,
-          rank: index + 1,
-        })),
-        methodology: 'forecast_aware_weighted_performance',
-        generated_at: new Date().toISOString(),
-        summary: {
-          topAction: summary.topAction ? {
-            platform: summary.topAction.platform,
-            action: summary.topAction.action,
-            reason: summary.topAction.reason,
-          } : null,
-          scaleCount: summary.scaleCount,
-          optimizeCount: summary.optimizeCount,
-          monitorCount: summary.monitorCount,
-          reduceCount: summary.reduceCount,
-          summaryText: summary.summary,
-        },
-      },
+      cached: cacheResult.cached,
+      data: cacheResult.data,
     });
   } catch (error) {
     console.error('[forecast/recommendations] Error:', error);
