@@ -1,0 +1,165 @@
+name: Scheduled Jobs
+
+# External cron scheduler using GitHub Actions
+# Triggers Vercel-hosted cron endpoints on schedule
+#
+# REASONING:
+# Vercel Hobby Plan limits cron to 2 jobs, once daily only.
+# GitHub Actions provides free, frequent scheduling.
+#
+# AUTHENTICATION:
+# Uses CRON_SECRET env var with x-cron-token header.
+# Add CRON_SECRET to GitHub repository secrets.
+
+on:
+  schedule:
+    # External signals ingestion - every 6 hours
+    - cron: '0 */6 * * *'
+    # Forecast accuracy tracking - daily at 4 AM UTC
+    - cron: '0 4 * * *'
+    # Anomaly detection - daily at 6 AM UTC
+    - cron: '0 6 * * *'
+    # Industry baselines refresh - weekly on Sunday at 5 AM UTC
+    - cron: '0 5 * * 0'
+
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Job to run'
+        required: true
+        type: choice
+        options:
+          - external-advance
+          - forecast-accuracy
+          - detect-anomalies
+          - industry-baselines
+          - all
+
+env:
+  BASE_URL: https://www.benchbotreporting.ai
+
+jobs:
+  # Determine which job to run based on schedule or manual input
+  dispatch:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.determine.outputs.jobs }}
+    steps:
+      - name: Determine jobs to run
+        id: determine
+        env:
+          # Use env vars for GitHub context values (security best practice)
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_JOB: ${{ github.event.inputs.job }}
+          SCHEDULE_EXPR: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$INPUT_JOB" = "all" ]; then
+              echo 'jobs=["external-advance","forecast-accuracy","detect-anomalies","industry-baselines"]' >> $GITHUB_OUTPUT
+            else
+              # INPUT_JOB is from a choice input with predefined values, safe to use
+              echo "jobs=[\"$INPUT_JOB\"]" >> $GITHUB_OUTPUT
+            fi
+          else
+            # Schedule-based: determine from cron expression
+            case "$SCHEDULE_EXPR" in
+              "0 */6 * * *")
+                echo 'jobs=["external-advance"]' >> $GITHUB_OUTPUT
+                ;;
+              "0 4 * * *")
+                echo 'jobs=["forecast-accuracy"]' >> $GITHUB_OUTPUT
+                ;;
+              "0 6 * * *")
+                echo 'jobs=["detect-anomalies"]' >> $GITHUB_OUTPUT
+                ;;
+              "0 5 * * 0")
+                echo 'jobs=["industry-baselines"]' >> $GITHUB_OUTPUT
+                ;;
+              *)
+                echo 'jobs=[]' >> $GITHUB_OUTPUT
+                ;;
+            esac
+          fi
+
+  run-cron:
+    needs: dispatch
+    runs-on: ubuntu-latest
+    if: needs.dispatch.outputs.jobs != '[]'
+    strategy:
+      matrix:
+        job: ${{ fromJson(needs.dispatch.outputs.jobs) }}
+      fail-fast: false
+    steps:
+      - name: Trigger cron job
+        id: trigger
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          JOB_NAME: ${{ matrix.job }}
+        run: |
+          echo "Triggering /api/cron/$JOB_NAME..."
+
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -X POST \
+            -H "x-cron-token: $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            "$BASE_URL/api/cron/$JOB_NAME")
+
+          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+
+          echo "HTTP Status: $HTTP_CODE"
+          echo "Response: $BODY"
+
+          if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
+            echo "✅ Job $JOB_NAME completed successfully"
+            echo "status=success" >> $GITHUB_OUTPUT
+          else
+            echo "❌ Job $JOB_NAME failed with status $HTTP_CODE"
+            echo "status=failed" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+
+      - name: Summary
+        if: always()
+        env:
+          JOB_NAME: ${{ matrix.job }}
+          TRIGGER_STATUS: ${{ steps.trigger.outputs.status }}
+        run: |
+          echo "## Cron Job: $JOB_NAME" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ "$TRIGGER_STATUS" = "success" ]; then
+            echo "✅ **Status**: Success" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **Status**: Failed" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Endpoint**: \`/api/cron/$JOB_NAME\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Triggered**: $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
+
+  # Notify on failure
+  notify-failure:
+    needs: run-cron
+    runs-on: ubuntu-latest
+    if: failure()
+    steps:
+      - name: Send Slack notification
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -n "$SLACK_WEBHOOK_URL" ]; then
+            curl -X POST -H 'Content-type: application/json' \
+              --data "{
+                \"text\": \"⚠️ GitHub Actions Cron Job Failed\",
+                \"blocks\": [
+                  {
+                    \"type\": \"section\",
+                    \"text\": {
+                      \"type\": \"mrkdwn\",
+                      \"text\": \"*Scheduled Job Failure*\n\nOne or more cron jobs failed. Check the <$RUN_URL|workflow run> for details.\"
+                    }
+                  }
+                ]
+              }" \
+              "$SLACK_WEBHOOK_URL" || true
+          fi
