@@ -239,6 +239,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
     { id: 'dashboard', icon: icons.home, label: 'Dashboard', href: '/dashboard' },
     { id: 'sandbox', icon: icons.sandbox, label: 'Modeling Sandbox', href: '/pro/sandbox', badge: 'Pro' },
     { id: 'reports', icon: icons.reports, label: 'Report Builder', href: '/pro/reports', badge: 'Pro' },
+    { id: 'accuracy', icon: icons.reports, label: 'Forecast Accuracy', href: organization ? `/org/${organization.id}/accuracy` : '/dashboard' },
     { id: 'settings', icon: icons.settings, label: 'Settings', href: '/settings' },
   ];
 

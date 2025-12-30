@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { track } from "@/lib/analytics";
 import { CostDeltaBadge } from "@/components/shared/IndustryDeltaBadge";
+import AccuracySparkline from "@/components/analytics/AccuracySparkline";
 import type { Platform, PlatformFlag } from "@/types/platform-forecast";
 
 interface ExecutiveMetric {
@@ -341,15 +342,22 @@ export const ExecutiveOverview = () => {
           <h2 className="text-2xl font-bold text-gray-900">Executive Overview</h2>
           <p className="text-sm text-gray-500">{data.period}</p>
         </div>
-        <button
-          onClick={() => {
-            track("report_builder_exported", { source: "executive_overview" });
-            window.print();
-          }}
-          className="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center gap-2"
-        >
-          <span>📤</span> Export
-        </button>
+        <div className="flex items-center gap-4">
+          {/* Forecast Accuracy Indicator */}
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200" title="Forecast accuracy trend">
+            <span className="text-xs text-gray-500">Accuracy:</span>
+            <AccuracySparkline metric="leads" window={8} showBadge={true} showMetrics={false} />
+          </div>
+          <button
+            onClick={() => {
+              track("report_builder_exported", { source: "executive_overview" });
+              window.print();
+            }}
+            className="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center gap-2"
+          >
+            <span>📤</span> Export
+          </button>
+        </div>
       </div>
 
       {/* Key Metrics Grid */}
