@@ -13,6 +13,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { authenticateApiRequest } from '@/lib/server/auth';
 import { withPgClient } from '@/lib/server/db';
 import { createLogger, toError } from '@/lib/logger';
+import { cacheGetOrCompute } from '@/lib/redis';
 import {
   generatePredictiveRecommendations,
   generatePredictiveOutlookSummary,
@@ -70,81 +71,24 @@ export default async function handler(
     const industry = req.query.industry as string | undefined;
     const limit = Math.min(parseInt(req.query.limit as string) || 5, 10);
 
-    // Fetch external signals and forecasts in parallel
-    const [externalSignals, forecasts] = await Promise.all([
-      fetchExternalSignals(orgId),
-      fetchForecasts(orgId),
-    ]);
-
-    // Generate recommendations
-    const recommendations = await generatePredictiveRecommendations(
-      externalSignals,
-      forecasts,
-      { industry, minConfidence: 0.5 }
+    // Use Redis cache for predictive insights (120s TTL - balances freshness with performance)
+    const cacheResult = await cacheGetOrCompute(
+      orgId,
+      'dashboard',
+      { endpoint: 'predictive-insights', industry: industry || '', limit },
+      async () => computePredictiveInsights(orgId, industry, limit),
+      { ttl: 120 }
     );
 
-    // Limit recommendations
-    const limitedRecommendations = recommendations.slice(0, limit);
+    // Set cache status header for debugging
+    res.setHeader('X-Cache', cacheResult.cached ? 'HIT' : 'MISS');
 
-    // Generate summary
-    const outlook = generatePredictiveOutlookSummary(limitedRecommendations);
-
-    // Count by type
-    const opportunityCount = recommendations.filter(r => r.type === 'opportunity').length;
-    const riskCount = recommendations.filter(r => r.type === 'risk').length;
-    const preparationCount = recommendations.filter(r => r.type === 'preparation').length;
-
-    // Determine top horizon (most immediate action needed)
-    const topHorizon = limitedRecommendations.length > 0
-      ? limitedRecommendations[0].horizon
-      : null;
-
-    // Get seasonal patterns
-    const seasonalPatterns = detectSeasonalPatterns(new Date(), industry);
-    const nextMajorEvent = seasonalPatterns.length > 0
-      ? seasonalPatterns.sort((a, b) => b.effect - a.effect)[0].period
-      : null;
-
-    // Determine data source status for UI guidance
-    const hasExternalSignals = externalSignals.length > 0;
-    const hasForecasts = forecasts.length > 0;
-
-    // Adjust outlook message if no external data available
-    const adjustedOutlook = !hasExternalSignals && !hasForecasts
-      ? 'Limited data available. Connect data sources or upload historical data to enable predictive insights.'
-      : !hasExternalSignals
-      ? 'Seasonal patterns detected. Enable external signals (Google Trends, FRED) for richer predictions.'
-      : outlook;
-
-    // Add caching headers for performance (60s cache, 5min stale-while-revalidate)
+    // Add CDN caching headers (60s cache, 5min stale-while-revalidate)
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
 
     return res.status(200).json({
       ok: true,
-      data: {
-        recommendations: limitedRecommendations,
-        summary: {
-          outlook: adjustedOutlook,
-          opportunityCount,
-          riskCount,
-          preparationCount,
-          topHorizon,
-        },
-        seasonal: {
-          currentPatterns: seasonalPatterns.map(p => ({
-            period: p.period,
-            effect: p.effect,
-            category: p.category,
-          })),
-          nextMajorEvent,
-        },
-        _meta: {
-          hasExternalSignals,
-          hasForecasts,
-          externalSignalCount: externalSignals.length,
-          forecastCount: forecasts.length,
-        },
-      },
+      data: cacheResult.data,
     });
   } catch (err) {
     const authError = err as { status?: number; message?: string };
@@ -156,6 +100,86 @@ export default async function handler(
     logger.error('Error fetching predictive insights:', error);
     return res.status(500).json({ ok: false, error: error.message });
   }
+}
+
+/**
+ * Compute predictive insights (extracted for caching)
+ */
+async function computePredictiveInsights(
+  orgId: string,
+  industry: string | undefined,
+  limit: number
+): Promise<PredictiveInsightsResponse['data']> {
+  // Fetch external signals and forecasts in parallel
+  const [externalSignals, forecasts] = await Promise.all([
+    fetchExternalSignals(orgId),
+    fetchForecasts(orgId),
+  ]);
+
+  // Generate recommendations
+  const recommendations = await generatePredictiveRecommendations(
+    externalSignals,
+    forecasts,
+    { industry, minConfidence: 0.5 }
+  );
+
+  // Limit recommendations
+  const limitedRecommendations = recommendations.slice(0, limit);
+
+  // Generate summary
+  const outlook = generatePredictiveOutlookSummary(limitedRecommendations);
+
+  // Count by type
+  const opportunityCount = recommendations.filter(r => r.type === 'opportunity').length;
+  const riskCount = recommendations.filter(r => r.type === 'risk').length;
+  const preparationCount = recommendations.filter(r => r.type === 'preparation').length;
+
+  // Determine top horizon (most immediate action needed)
+  const topHorizon = limitedRecommendations.length > 0
+    ? limitedRecommendations[0].horizon
+    : null;
+
+  // Get seasonal patterns
+  const seasonalPatterns = detectSeasonalPatterns(new Date(), industry);
+  const nextMajorEvent = seasonalPatterns.length > 0
+    ? seasonalPatterns.sort((a, b) => b.effect - a.effect)[0].period
+    : null;
+
+  // Determine data source status for UI guidance
+  const hasExternalSignals = externalSignals.length > 0;
+  const hasForecasts = forecasts.length > 0;
+
+  // Adjust outlook message if no external data available
+  const adjustedOutlook = !hasExternalSignals && !hasForecasts
+    ? 'Limited data available. Connect data sources or upload historical data to enable predictive insights.'
+    : !hasExternalSignals
+    ? 'Seasonal patterns detected. Enable external signals (Google Trends, FRED) for richer predictions.'
+    : outlook;
+
+  return {
+    recommendations: limitedRecommendations,
+    summary: {
+      outlook: adjustedOutlook,
+      opportunityCount,
+      riskCount,
+      preparationCount,
+      topHorizon,
+    },
+    seasonal: {
+      currentPatterns: seasonalPatterns.map(p => ({
+        period: p.period,
+        effect: p.effect,
+        category: p.category,
+      })),
+      nextMajorEvent,
+    },
+    _meta: {
+      hasExternalSignals,
+      hasForecasts,
+      externalSignalCount: externalSignals.length,
+      forecastCount: forecasts.length,
+    },
+  };
 }
 
 /**

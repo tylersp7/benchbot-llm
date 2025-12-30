@@ -114,6 +114,8 @@ benchbot:production:org_abc123:dashboard:v1:cv=5:a1b2c3d4e5f67890
 |----------|-----|--------|
 | `/api/dashboard/goal-progress` | 60s | Implemented |
 | `/api/dashboard/smart-alerts` | 120s | Implemented |
+| `/api/dashboard/predictive-insights` | 120s | Implemented |
+| `/api/dashboard/cohort-benchmarks` | 7200s (2hr) | Implemented |
 | `/api/forecast/recommendations` | 900s | Implemented |
 
 ## Cache Invalidation Triggers
