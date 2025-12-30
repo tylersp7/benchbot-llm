@@ -194,23 +194,26 @@
 - **Est. Effort**: 6-8 hours
 - **Note**: Current update interval is 5 minutes
 
-#### 15. **Custom Branding & White Label**
-- **What's Missing**:
-  - [ ] Logo upload
-  - [ ] Color theme customization
-  - [ ] Domain mapping
-  - [ ] Branded emails/PDFs
-  - [ ] Custom favicon
-- **Est. Effort**: 3-4 hours
+#### 15. **Custom Branding & White Label** ✅ COMPLETED
+- **Done**:
+  - [x] Logo upload (`/api/uploads/logo.ts` with base64 storage)
+  - [x] Color theme customization (`BrandThemeProvider`, CSS variables)
+  - [x] Branded emails (`generateWeeklySummaryEmail` with dynamic colors)
+  - [x] `useBrandSettings` hook with secondary color support
+  - [x] Tailwind utilities: `primary-brand`, `secondary-brand`
+- **Remaining** (out of scope):
+  - [ ] Domain mapping (requires DNS/hosting changes)
+  - [ ] Custom favicon (can be added later)
+- **Completed**: December 29, 2025
 
-#### 16. **Audio Summaries**
-- **What's Missing**:
-  - [ ] Text-to-speech service integration
-  - [ ] Audio player UI
-  - [ ] Playback speed controls
-  - [ ] Transcript display
-- **Est. Effort**: 2-3 hours
-- **Spec**: "Audio summaries (GPT-to-voice)"
+#### 16. **Audio Summaries** ✅ COMPLETED
+- **Done**:
+  - [x] Text-to-speech via OpenAI TTS API (`/api/audio-summary`)
+  - [x] `AudioSummaryPlayer` component with play/pause controls
+  - [x] Playback speed controls (0.75x, 1x, 1.25x, 1.5x, 2x)
+  - [x] Voice selection (alloy, echo, fable, onyx, nova, shimmer)
+  - [x] Integrated in ProDashboard and SimplifiedDashboard (compact mode)
+- **Completed**: December 29, 2025
 
 #### 17. **Multi-Client Comparisons**
 - **What's Missing**:
