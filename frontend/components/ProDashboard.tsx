@@ -13,6 +13,7 @@ import { ExternalSignalsDashboard } from "@/components/pro/ExternalSignalsDashbo
 import { PlatformComparisonTable } from "@/components/pro/PlatformComparisonTable";
 import { AdvancedForecastPanel } from "@/components/pro/AdvancedForecastPanel";
 import { KPIFormulaBuilder } from "@/components/kpi";
+import { MultiClientComparison } from "@/components/comparisons";
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
 
 // Import Phase 1 components for consistency
@@ -28,6 +29,7 @@ import { createDataUrl, createExportJson, createShareUrl } from '@/lib/dashboard
 import { Toast } from "./Toast";
 import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
 import { AudioSummaryPlayer } from '@/components/audio';
+import { LiveUpdatesIndicator } from '@/components/live/LiveUpdatesIndicator';
 
 type ProDashboardProps = {
   defaultEditMode?: boolean;
@@ -93,7 +95,7 @@ const PRO_WIDGETS = [
   { id: "recommendations_card", title: "Recommendations", description: "Priority actions to improve performance", variant: "inline", icon: "✅" },
 ] as const;
 
-type DashboardView = "full" | "executive" | "market" | "forecasting" | "kpis";
+type DashboardView = "full" | "executive" | "market" | "forecasting" | "kpis" | "comparisons";
 
 export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => {
   const [currentView, setCurrentView] = useState<DashboardView>("full");
@@ -527,6 +529,14 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
               {editMode ? "🖱️ Drag, resize, and customize your widgets" : "Advanced analytics and customization"}
             </p>
           </div>
+          {/* Live Updates Indicator */}
+          <LiveUpdatesIndicator
+            enabled={!!orgId}
+            showMetrics={true}
+            showAlerts={true}
+            className="hidden sm:block"
+          />
+
           {actionToast && (
             <div className="sm:absolute sm:right-8 sm:top-4">
               <Toast text={actionToast} kind="success" />
@@ -653,6 +663,16 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
             >
               📐 Custom KPIs
             </button>
+            <button
+              onClick={() => setCurrentView("comparisons")}
+              className={`pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${
+                currentView === "comparisons"
+                  ? "border-blue-600 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              ⚖️ Client Compare
+            </button>
           </nav>
         </div>
 
@@ -683,6 +703,13 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
             <div className="bg-white rounded-lg shadow p-6">
               <KPIFormulaBuilder />
             </div>
+          </DashboardSectionBoundary>
+        )}
+
+        {/* Multi-Client Comparisons View */}
+        {currentView === "comparisons" && (
+          <DashboardSectionBoundary sectionName="Client Comparisons">
+            <MultiClientComparison className="shadow" />
           </DashboardSectionBoundary>
         )}
 

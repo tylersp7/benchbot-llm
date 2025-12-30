@@ -28,6 +28,7 @@ import { useBrandSettings } from '../hooks/useBrandSettings';
 import { MobileDashboard } from './mobile';
 import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
 import { AudioSummaryPlayer } from '@/components/audio';
+import { LiveUpdatesIndicator } from '@/components/live/LiveUpdatesIndicator';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
@@ -717,6 +718,12 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
             </a>
             {/* Audio Summary - listen to performance overview */}
             <AudioSummaryPlayer compact />
+            {/* Live Updates Indicator */}
+            <LiveUpdatesIndicator
+              enabled={true}
+              showMetrics={true}
+              showAlerts={true}
+            />
           </div>
         </div>
 
