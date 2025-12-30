@@ -1,24 +1,18 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import dynamic from 'next/dynamic';
 import { CustomWidgetRenderer } from "@/components/CustomWidgetRenderer";
 import { WidgetLibrary } from "@/components/WidgetLibrary";
 import { WidgetEditor } from "@/components/WidgetEditor";
-import { GeographicMap } from "@/components/widgets/GeographicMap";
 import type { WidgetType } from "@/components/WidgetTypeSelector";
 import type { WidgetConfig } from "@/components/WidgetConfigurator";
-import { AskAnalyst } from "@/components/ai/AskAnalyst";
 import { ExecutiveOverview } from "@/components/pro/ExecutiveOverview";
-import { ExternalSignalsDashboard } from "@/components/pro/ExternalSignalsDashboard";
 import { PlatformComparisonTable } from "@/components/pro/PlatformComparisonTable";
-import { AdvancedForecastPanel } from "@/components/pro/AdvancedForecastPanel";
-import { KPIFormulaBuilder } from "@/components/kpi";
-import { MultiClientComparison } from "@/components/comparisons";
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
 
 // Import Phase 1 components for consistency
 import { PlatformComparisonGrid } from '@/components/simplified/PlatformComparisonCard';
-import { EnhancedGeoMap, type GeoMetric as EnhancedGeoMetric } from '@/components/EnhancedGeoMap';
 import { ProgressiveDisclosure } from '@/components/ProgressiveDisclosure';
 import { WidgetGallery } from '@/components/simplified/WidgetGallery';
 import { PerformanceSummary } from '@/components/simplified/PerformanceSummary';
@@ -30,6 +24,40 @@ import { Toast } from "./Toast";
 import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
 import { AudioSummaryPlayer } from '@/components/audio';
 import { LiveUpdatesIndicator } from '@/components/live/LiveUpdatesIndicator';
+
+// Re-export type for EnhancedGeoMap usage
+import type { GeoMetric as EnhancedGeoMetric } from '@/components/EnhancedGeoMap';
+export type { EnhancedGeoMetric };
+
+// Lazy-loaded heavy components for better initial bundle size
+const GeographicMap = dynamic(() => import('@/components/widgets/GeographicMap').then(mod => mod.GeographicMap), {
+  loading: () => <div className="animate-pulse h-64 bg-gray-200 rounded-lg" />,
+  ssr: false,
+});
+const EnhancedGeoMap = dynamic(() => import('@/components/EnhancedGeoMap').then(mod => mod.EnhancedGeoMap), {
+  loading: () => <div className="animate-pulse h-64 bg-gray-200 rounded-lg" />,
+  ssr: false,
+});
+const AskAnalyst = dynamic(() => import('@/components/ai/AskAnalyst').then(mod => mod.AskAnalyst), {
+  loading: () => <div className="animate-pulse h-10 bg-gray-200 rounded" />,
+  ssr: false,
+});
+const ExternalSignalsDashboard = dynamic(() => import('@/components/pro/ExternalSignalsDashboard').then(mod => mod.ExternalSignalsDashboard), {
+  loading: () => <div className="animate-pulse h-48 bg-gray-200 rounded-lg" />,
+  ssr: false,
+});
+const AdvancedForecastPanel = dynamic(() => import('@/components/pro/AdvancedForecastPanel').then(mod => mod.AdvancedForecastPanel), {
+  loading: () => <div className="animate-pulse h-48 bg-gray-200 rounded-lg" />,
+  ssr: false,
+});
+const KPIFormulaBuilder = dynamic(() => import('@/components/kpi').then(mod => mod.KPIFormulaBuilder), {
+  loading: () => <div className="animate-pulse h-48 bg-gray-200 rounded-lg" />,
+  ssr: false,
+});
+const MultiClientComparison = dynamic(() => import('@/components/comparisons').then(mod => mod.MultiClientComparison), {
+  loading: () => <div className="animate-pulse h-48 bg-gray-200 rounded-lg" />,
+  ssr: false,
+});
 
 type ProDashboardProps = {
   defaultEditMode?: boolean;

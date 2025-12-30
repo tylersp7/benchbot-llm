@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import dynamic from 'next/dynamic';
 
 import { PerformanceSummary } from './simplified/PerformanceSummary';
 import { ForecastBlock } from './simplified/ForecastBlock';
@@ -9,7 +10,6 @@ import { TrendArrow } from './simplified/TrendArrow';
 import { SimpleNarrative } from './simplified/SimpleNarrative';
 import { GlossaryTooltip } from './simplified/GlossaryTooltip';
 import { ProgressiveDisclosure } from './ProgressiveDisclosure';
-import { AskAnalyst } from '@/components/ai/AskAnalyst';
 import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from './simplified/WidgetGallery';
 import { InAppSurvey } from './simplified/InAppSurvey';
 import { TurboRecommendation } from './simplified/TurboRecommendation';
@@ -20,8 +20,6 @@ import { SmartAlertsCard } from './simplified/SmartAlertsCard';
 import { CohortBenchmarkCard } from './simplified/CohortBenchmarkCard';
 import { GeoInsightsCard } from './simplified/GeoInsightsCard';
 import { PredictiveInsightsCard } from './simplified/PredictiveInsightsCard';
-import CSVUploadModal from './CSVUploadModal';
-import IntegrationsModal from './IntegrationsModal';
 import { track } from '../lib/analytics';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useBrandSettings } from '../hooks/useBrandSettings';
@@ -32,6 +30,20 @@ import { LiveUpdatesIndicator } from '@/components/live/LiveUpdatesIndicator';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
+
+// Lazy-loaded components for better initial bundle size
+const AskAnalyst = dynamic(() => import('@/components/ai/AskAnalyst').then(mod => mod.AskAnalyst), {
+  loading: () => <div className="animate-pulse h-10 bg-gray-200 rounded" />,
+  ssr: false,
+});
+const CSVUploadModal = dynamic(() => import('./CSVUploadModal'), {
+  loading: () => null,
+  ssr: false,
+});
+const IntegrationsModal = dynamic(() => import('./IntegrationsModal'), {
+  loading: () => null,
+  ssr: false,
+});
 
 type WidgetState = { loading: boolean; error?: string | null };
 
