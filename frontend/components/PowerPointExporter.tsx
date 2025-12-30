@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import type { ClientReportV2 } from "../lib/report-dto";
+import type { PptxExportConfig } from "../lib/pptx-types";
+import PowerPointSettingsModal from "./export/PowerPointSettingsModal";
 
 interface PowerPointExporterProps {
   report: ClientReportV2 | null;
@@ -7,9 +9,10 @@ interface PowerPointExporterProps {
 }
 
 export default function PowerPointExporter({ report, className }: PowerPointExporterProps) {
-  const [isExporting, setIsExporting] = React.useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [showModal, setShowModal] = useState(false);
 
-  const downloadPptx = async () => {
+  const downloadPptx = async (config?: PptxExportConfig) => {
     if (!report) {
       alert("Cannot export PowerPoint: report data not available yet.");
       return;
@@ -20,7 +23,7 @@ export default function PowerPointExporter({ report, className }: PowerPointExpo
       const response = await fetch("/api/generate-report-pptx", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ report }),
+        body: JSON.stringify({ report, slideConfig: config }),
       });
 
       if (!response.ok) {
@@ -45,6 +48,9 @@ export default function PowerPointExporter({ report, className }: PowerPointExpo
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+
+      // Close modal on success
+      setShowModal(false);
     } catch (error) {
       console.error("[PowerPointExporter] PPTX export failed:", error);
       alert("Failed to export PowerPoint file. Please try again.");
@@ -53,13 +59,30 @@ export default function PowerPointExporter({ report, className }: PowerPointExpo
     }
   };
 
+  const handleButtonClick = () => {
+    if (!report) {
+      alert("Cannot export PowerPoint: report data not available yet.");
+      return;
+    }
+    setShowModal(true);
+  };
+
   return (
-    <button
-      onClick={downloadPptx}
-      disabled={isExporting}
-      className={`flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-white transition-colors hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60 ${className ?? ""}`}
-    >
-      {isExporting ? "Preparing PPT..." : "Download PPT"}
-    </button>
+    <>
+      <button
+        onClick={handleButtonClick}
+        disabled={isExporting}
+        className={`flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-white transition-colors hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60 ${className ?? ""}`}
+      >
+        {isExporting ? "Preparing PPT..." : "Download PPT"}
+      </button>
+
+      <PowerPointSettingsModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onExport={downloadPptx}
+        isExporting={isExporting}
+      />
+    </>
   );
 }

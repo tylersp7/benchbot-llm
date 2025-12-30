@@ -1,6 +1,12 @@
 import PptxGenJS from "pptxgenjs";
 import { ClientReportV2, DataReadiness, formatMetricValue } from "./report-dto";
 
+// Re-export types and constants from pptx-types.ts for server-side use
+// (Client-side code should import directly from pptx-types.ts to avoid bundling PptxGenJS)
+export type { SlideType, SlideConfig, PptxExportConfig } from "./pptx-types";
+export { DEFAULT_SLIDE_CONFIG, PRESET_TEMPLATES } from "./pptx-types";
+import { type SlideType, type PptxExportConfig, DEFAULT_SLIDE_CONFIG } from "./pptx-types";
+
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -20,6 +26,15 @@ interface SlideTheme {
   muted: string;
   light: string;
   background: string;
+}
+
+// Context passed to each slide builder function
+interface SlideContext {
+  pptx: PptxGenJS;
+  report: ClientReportV2;
+  theme: SlideTheme;
+  logoBase64: string | null;
+  pageNum: number;
 }
 
 // =============================================================================
@@ -130,36 +145,11 @@ async function loadLogoAsBase64(url: string): Promise<string | null> {
 }
 
 // =============================================================================
-// MAIN EXPORT FUNCTION
+// SLIDE BUILDER FUNCTIONS
 // =============================================================================
 
-export async function buildPptxBuffer(
-  report: ClientReportV2,
-  branding?: BrandingSettings
-): Promise<Buffer> {
-  const pptx = new PptxGenJS();
-  pptx.layout = "LAYOUT_16x9";
-  pptx.title = `${report.client_name ?? "Marketing"} Performance Report`;
-  pptx.author = "FunnelLift AI";
-  pptx.company = report.client_name ?? "FunnelLift";
-
-  // Build theme from branding
-  const theme: SlideTheme = {
-    ...DEFAULT_THEME,
-    primary: cleanHex(branding?.brand_primary_color),
-  };
-
-  // Load logo if available
-  let logoBase64: string | null = null;
-  if (branding?.logo_url) {
-    logoBase64 = await loadLogoAsBase64(branding.logo_url);
-  }
-
-  let pageNum = 1;
-
-  // ============================================
-  // SLIDE 1: Title Slide
-  // ============================================
+function buildTitleSlide(ctx: SlideContext): number {
+  const { pptx, report, theme, logoBase64 } = ctx;
   const titleSlide = pptx.addSlide();
   titleSlide.background = { color: theme.light };
 
@@ -212,131 +202,140 @@ export async function buildPptxBuffer(
     fontSize: 12, color: theme.muted
   });
 
-  pageNum++;
+  return ctx.pageNum + 1;
+}
 
-  // ============================================
-  // SLIDE 2: Executive Summary
-  // ============================================
-  if (report.interpretation || report.ai?.executive_summary) {
-    const summarySlide = pptx.addSlide();
-    addSlideTitle(summarySlide, "Executive Summary", theme);
+function buildExecutiveSummarySlide(ctx: SlideContext): number {
+  const { pptx, report, theme } = ctx;
 
-    let yPos = 1.2;
+  if (!report.interpretation && !report.ai?.executive_summary) {
+    return ctx.pageNum; // Skip if no content
+  }
 
-    // AI executive summary sections (if available)
-    if (report.ai?.executive_summary) {
-      const exec = report.ai.executive_summary;
+  const summarySlide = pptx.addSlide();
+  addSlideTitle(summarySlide, "Executive Summary", theme);
 
-      // Efficiency summary as headline
-      if (exec.efficiency) {
-        summarySlide.addText(clean(exec.efficiency), {
-          x: 0.5, y: yPos, w: 9, h: 0.6,
-          fontSize: 18, color: theme.text, bold: true
-        });
-        yPos += 0.7;
-      }
+  let yPos = 1.2;
 
-      // What happened as key points
-      if (exec.what_happened?.length) {
-        summarySlide.addText("Key Highlights", {
-          x: 0.5, y: yPos, w: 9, h: 0.4,
-          fontSize: 14, color: theme.primary, bold: true
-        });
-        yPos += 0.5;
+  // AI executive summary sections (if available)
+  if (report.ai?.executive_summary) {
+    const exec = report.ai.executive_summary;
 
-        exec.what_happened.slice(0, 4).forEach((point) => {
-          summarySlide.addText(`\u2022 ${clean(point)}`, {
-            x: 0.7, y: yPos, w: 8.5, h: 0.4,
-            fontSize: 14, color: theme.text
-          });
-          yPos += 0.45;
-        });
-        yPos += 0.3;
-      }
+    // Efficiency summary as headline
+    if (exec.efficiency) {
+      summarySlide.addText(clean(exec.efficiency), {
+        x: 0.5, y: yPos, w: 9, h: 0.6,
+        fontSize: 18, color: theme.text, bold: true
+      });
+      yPos += 0.7;
+    }
 
-      // Interpretation
-      if (exec.interpretation) {
-        summarySlide.addText(clean(exec.interpretation), {
-          x: 0.5, y: yPos, w: 9, h: 1,
-          fontSize: 13, color: theme.muted, italic: true
-        });
-        yPos += 1.1;
-      }
-    } else if (report.interpretation) {
-      // Fallback to plain interpretation
-      const lines = clean(report.interpretation).split("\n").filter(l => l.trim());
-      lines.slice(0, 10).forEach((line) => {
-        summarySlide.addText(line, {
-          x: 0.5, y: yPos, w: 9, h: 0.4,
+    // What happened as key points
+    if (exec.what_happened?.length) {
+      summarySlide.addText("Key Highlights", {
+        x: 0.5, y: yPos, w: 9, h: 0.4,
+        fontSize: 14, color: theme.primary, bold: true
+      });
+      yPos += 0.5;
+
+      exec.what_happened.slice(0, 4).forEach((point) => {
+        summarySlide.addText(`\u2022 ${clean(point)}`, {
+          x: 0.7, y: yPos, w: 8.5, h: 0.4,
           fontSize: 14, color: theme.text
         });
         yPos += 0.45;
       });
+      yPos += 0.3;
     }
 
-    addMasterFooter(summarySlide, theme, pageNum++);
+    // Interpretation
+    if (exec.interpretation) {
+      summarySlide.addText(clean(exec.interpretation), {
+        x: 0.5, y: yPos, w: 9, h: 1,
+        fontSize: 13, color: theme.muted, italic: true
+      });
+    }
+  } else if (report.interpretation) {
+    // Fallback to plain interpretation
+    const lines = clean(report.interpretation).split("\n").filter(l => l.trim());
+    lines.slice(0, 10).forEach((line) => {
+      summarySlide.addText(line, {
+        x: 0.5, y: yPos, w: 9, h: 0.4,
+        fontSize: 14, color: theme.text
+      });
+      yPos += 0.45;
+    });
   }
 
-  // ============================================
-  // SLIDE 3: KPI Overview Table
-  // ============================================
-  if (report.high_level?.length) {
-    const kpiSlide = pptx.addSlide();
-    addSlideTitle(kpiSlide, "Key Performance Indicators", theme);
+  addMasterFooter(summarySlide, theme, ctx.pageNum);
+  return ctx.pageNum + 1;
+}
 
-    const headerStyle = {
-      fill: { color: theme.accent },
-      color: "FFFFFF",
-      bold: true as const,
-      align: "center" as const
-    };
+function buildKpiOverviewSlide(ctx: SlideContext): number {
+  const { pptx, report, theme } = ctx;
 
-    const kpiRows: PptxGenJS.TableRow[] = [
-      [
-        { text: "Metric", options: { ...headerStyle, align: "left" as const } },
-        { text: "Current", options: headerStyle },
-        { text: "Previous", options: headerStyle },
-        { text: "Change", options: headerStyle },
-        { text: "Confidence", options: headerStyle }
-      ]
-    ];
-
-    (report.high_level ?? []).forEach((kpi) => {
-      if (kpi.suppressed) return; // Skip suppressed metrics
-
-      const current = formatMetricValue(kpi.label, kpi.current);
-      const previous = formatMetricValue(kpi.label, kpi.previous);
-
-      const changeVal = kpi.pct_change ?? 0;
-      const changeText = `${changeVal >= 0 ? "+" : ""}${changeVal.toFixed(1)}%`;
-      const changeColor = changeVal > 0 ? theme.success : changeVal < 0 ? theme.danger : theme.muted;
-
-      const confidence = getConfidenceBadge(kpi.confidence_score);
-
-      kpiRows.push([
-        { text: kpi.label, options: { bold: true as const } },
-        { text: current, options: { align: "right" as const } },
-        { text: previous, options: { align: "right" as const, color: theme.muted } },
-        { text: changeText, options: { align: "center" as const, color: changeColor, bold: true as const } },
-        { text: confidence.label, options: { align: "center" as const, color: confidence.color } }
-      ]);
-    });
-
-    kpiSlide.addTable(kpiRows, {
-      x: 0.5, y: 1.2, w: 9,
-      fontSize: 12,
-      border: { pt: 0.5, color: "E5E7EB" },
-      fill: { color: "FFFFFF" },
-      rowH: 0.45,
-      colW: [2.5, 1.5, 1.5, 1.5, 2]
-    });
-
-    addMasterFooter(kpiSlide, theme, pageNum++);
+  if (!report.high_level?.length) {
+    return ctx.pageNum; // Skip if no KPIs
   }
 
-  // ============================================
-  // SLIDE 4+: Forecast Slides (one per metric)
-  // ============================================
+  const kpiSlide = pptx.addSlide();
+  addSlideTitle(kpiSlide, "Key Performance Indicators", theme);
+
+  const headerStyle = {
+    fill: { color: theme.accent },
+    color: "FFFFFF",
+    bold: true as const,
+    align: "center" as const
+  };
+
+  const kpiRows: PptxGenJS.TableRow[] = [
+    [
+      { text: "Metric", options: { ...headerStyle, align: "left" as const } },
+      { text: "Current", options: headerStyle },
+      { text: "Previous", options: headerStyle },
+      { text: "Change", options: headerStyle },
+      { text: "Confidence", options: headerStyle }
+    ]
+  ];
+
+  (report.high_level ?? []).forEach((kpi) => {
+    if (kpi.suppressed) return; // Skip suppressed metrics
+
+    const current = formatMetricValue(kpi.label, kpi.current);
+    const previous = formatMetricValue(kpi.label, kpi.previous);
+
+    const changeVal = kpi.pct_change ?? 0;
+    const changeText = `${changeVal >= 0 ? "+" : ""}${changeVal.toFixed(1)}%`;
+    const changeColor = changeVal > 0 ? theme.success : changeVal < 0 ? theme.danger : theme.muted;
+
+    const confidence = getConfidenceBadge(kpi.confidence_score);
+
+    kpiRows.push([
+      { text: kpi.label, options: { bold: true as const } },
+      { text: current, options: { align: "right" as const } },
+      { text: previous, options: { align: "right" as const, color: theme.muted } },
+      { text: changeText, options: { align: "center" as const, color: changeColor, bold: true as const } },
+      { text: confidence.label, options: { align: "center" as const, color: confidence.color } }
+    ]);
+  });
+
+  kpiSlide.addTable(kpiRows, {
+    x: 0.5, y: 1.2, w: 9,
+    fontSize: 12,
+    border: { pt: 0.5, color: "E5E7EB" },
+    fill: { color: "FFFFFF" },
+    rowH: 0.45,
+    colW: [2.5, 1.5, 1.5, 1.5, 2]
+  });
+
+  addMasterFooter(kpiSlide, theme, ctx.pageNum);
+  return ctx.pageNum + 1;
+}
+
+function buildForecastSlides(ctx: SlideContext): number {
+  const { pptx, report, theme } = ctx;
+  let pageNum = ctx.pageNum;
+
   (report.forecasts ?? []).forEach((forecast) => {
     const forecastSlide = pptx.addSlide();
     addSlideTitle(forecastSlide, `${forecast.metric} Forecast (${forecast.horizon_days}d)`, theme);
@@ -401,206 +400,228 @@ export async function buildPptxBuffer(
     addMasterFooter(forecastSlide, theme, pageNum++);
   });
 
-  // ============================================
-  // SLIDE: Strategic Recommendations
-  // ============================================
-  if (report.recommendations?.length) {
-    const recsSlide = pptx.addSlide();
-    addSlideTitle(recsSlide, "Strategic Recommendations", theme);
+  return pageNum;
+}
 
-    let yPos = 1.2;
-    const maxRecs = 4;
+function buildRecommendationsSlide(ctx: SlideContext): number {
+  const { pptx, report, theme } = ctx;
 
-    report.recommendations.slice(0, maxRecs).forEach((rec, idx) => {
-      const confidence = getConfidenceBadge(rec.confidence != null ? rec.confidence * 100 : undefined);
+  if (!report.recommendations?.length) {
+    return ctx.pageNum; // Skip if no recommendations
+  }
 
-      // Recommendation number badge
-      recsSlide.addShape(pptx.ShapeType.ellipse, {
-        x: 0.5, y: yPos, w: 0.4, h: 0.4,
-        fill: { color: theme.accent }
-      });
-      recsSlide.addText(`${idx + 1}`, {
-        x: 0.5, y: yPos, w: 0.4, h: 0.4,
-        fontSize: 14, color: "FFFFFF", align: "center", valign: "middle", bold: true
-      });
+  const recsSlide = pptx.addSlide();
+  addSlideTitle(recsSlide, "Strategic Recommendations", theme);
 
-      // Title
-      recsSlide.addText(clean(rec.title), {
-        x: 1.0, y: yPos, w: 7.5, h: 0.4,
-        fontSize: 16, color: theme.text, bold: true
-      });
+  let yPos = 1.2;
+  const maxRecs = 4;
 
-      // Confidence badge
-      recsSlide.addText(confidence.label, {
-        x: 8.6, y: yPos, w: 1, h: 0.35,
-        fontSize: 10, color: confidence.color, align: "center"
-      });
+  report.recommendations.slice(0, maxRecs).forEach((rec, idx) => {
+    const confidence = getConfidenceBadge(rec.confidence != null ? rec.confidence * 100 : undefined);
 
-      yPos += 0.5;
+    // Recommendation number badge
+    recsSlide.addShape(pptx.ShapeType.ellipse, {
+      x: 0.5, y: yPos, w: 0.4, h: 0.4,
+      fill: { color: theme.accent }
+    });
+    recsSlide.addText(`${idx + 1}`, {
+      x: 0.5, y: yPos, w: 0.4, h: 0.4,
+      fontSize: 14, color: "FFFFFF", align: "center", valign: "middle", bold: true
+    });
 
-      // Actions
-      if (rec.actions?.length) {
-        rec.actions.slice(0, 3).forEach((action) => {
-          recsSlide.addText(`  \u2022 ${clean(action)}`, {
-            x: 1.0, y: yPos, w: 8.5, h: 0.35,
-            fontSize: 12, color: theme.muted
-          });
-          yPos += 0.35;
+    // Title
+    recsSlide.addText(clean(rec.title), {
+      x: 1.0, y: yPos, w: 7.5, h: 0.4,
+      fontSize: 16, color: theme.text, bold: true
+    });
+
+    // Confidence badge
+    recsSlide.addText(confidence.label, {
+      x: 8.6, y: yPos, w: 1, h: 0.35,
+      fontSize: 10, color: confidence.color, align: "center"
+    });
+
+    yPos += 0.5;
+
+    // Actions
+    if (rec.actions?.length) {
+      rec.actions.slice(0, 3).forEach((action) => {
+        recsSlide.addText(`  \u2022 ${clean(action)}`, {
+          x: 1.0, y: yPos, w: 8.5, h: 0.35,
+          fontSize: 12, color: theme.muted
         });
+        yPos += 0.35;
+      });
+    }
+
+    yPos += 0.3;
+  });
+
+  if (report.recommendations.length > maxRecs) {
+    recsSlide.addText(`+ ${report.recommendations.length - maxRecs} more recommendations...`, {
+      x: 0.5, y: 6.2, w: 9, h: 0.3,
+      fontSize: 11, color: theme.muted, italic: true
+    });
+  }
+
+  addMasterFooter(recsSlide, theme, ctx.pageNum);
+  return ctx.pageNum + 1;
+}
+
+function buildDataQualitySlide(ctx: SlideContext): number {
+  const { pptx, report, theme } = ctx;
+
+  if (!report.data_warnings?.length && !report.reliabilityConfig) {
+    return ctx.pageNum; // Skip if no warnings or config
+  }
+
+  const warningsSlide = pptx.addSlide();
+  addSlideTitle(warningsSlide, "Data Quality & Reliability", theme);
+
+  let yPos = 1.2;
+
+  // Reliability config callout
+  if (report.reliabilityConfig) {
+    const rc = report.reliabilityConfig;
+    warningsSlide.addShape(pptx.ShapeType.roundRect, {
+      x: 0.5, y: yPos, w: 9, h: 0.8,
+      fill: { color: "F0F9FF" },
+      line: { color: theme.accent, pt: 1 }
+    });
+    warningsSlide.addText(
+      `Reliability Thresholds: Min ${rc.minClicks ?? 100} clicks | Min ${rc.minConversions ?? 10} conversions | Min ${rc.minWindowDays ?? 7} days`,
+      {
+        x: 0.7, y: yPos + 0.2, w: 8.6, h: 0.4,
+        fontSize: 12, color: theme.text
       }
-
-      yPos += 0.3;
-    });
-
-    if (report.recommendations.length > maxRecs) {
-      recsSlide.addText(`+ ${report.recommendations.length - maxRecs} more recommendations...`, {
-        x: 0.5, y: 6.2, w: 9, h: 0.3,
-        fontSize: 11, color: theme.muted, italic: true
-      });
-    }
-
-    addMasterFooter(recsSlide, theme, pageNum++);
+    );
+    yPos += 1.1;
   }
 
-  // ============================================
-  // SLIDE: Data Quality & Warnings
-  // ============================================
-  if (report.data_warnings?.length || report.reliabilityConfig) {
-    const warningsSlide = pptx.addSlide();
-    addSlideTitle(warningsSlide, "Data Quality & Reliability", theme);
+  // Data warnings
+  if (report.data_warnings?.length) {
+    warningsSlide.addText("Data Warnings", {
+      x: 0.5, y: yPos, w: 9, h: 0.4,
+      fontSize: 16, color: theme.warning, bold: true
+    });
+    yPos += 0.5;
 
-    let yPos = 1.2;
+    report.data_warnings.slice(0, 6).forEach((warning) => {
+      const icon = warning.severity === "block" ? "\u26D4" : warning.severity === "warn" ? "\u26A0" : "\u2139";
+      const color = warning.severity === "block" ? theme.danger : warning.severity === "warn" ? theme.warning : theme.muted;
 
-    // Reliability config callout
-    if (report.reliabilityConfig) {
-      const rc = report.reliabilityConfig;
-      warningsSlide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.5, y: yPos, w: 9, h: 0.8,
-        fill: { color: "F0F9FF" },
-        line: { color: theme.accent, pt: 1 }
-      });
-      warningsSlide.addText(
-        `Reliability Thresholds: Min ${rc.minClicks ?? 100} clicks | Min ${rc.minConversions ?? 10} conversions | Min ${rc.minWindowDays ?? 7} days`,
-        {
-          x: 0.7, y: yPos + 0.2, w: 8.6, h: 0.4,
-          fontSize: 12, color: theme.text
-        }
-      );
-      yPos += 1.1;
-    }
-
-    // Data warnings
-    if (report.data_warnings?.length) {
-      warningsSlide.addText("Data Warnings", {
+      warningsSlide.addText(`${icon} ${clean(warning.message)}`, {
         x: 0.5, y: yPos, w: 9, h: 0.4,
-        fontSize: 16, color: theme.warning, bold: true
-      });
-      yPos += 0.5;
-
-      report.data_warnings.slice(0, 6).forEach((warning) => {
-        const icon = warning.severity === "block" ? "\u26D4" : warning.severity === "warn" ? "\u26A0" : "\u2139";
-        const color = warning.severity === "block" ? theme.danger : warning.severity === "warn" ? theme.warning : theme.muted;
-
-        warningsSlide.addText(`${icon} ${clean(warning.message)}`, {
-          x: 0.5, y: yPos, w: 9, h: 0.4,
-          fontSize: 12, color
-        });
-        yPos += 0.45;
-      });
-    }
-
-    addMasterFooter(warningsSlide, theme, pageNum++);
-  }
-
-  // ============================================
-  // SLIDE: Confidence Summary
-  // ============================================
-  if (report.confidence && Object.keys(report.confidence).length > 0) {
-    const confSlide = pptx.addSlide();
-    addSlideTitle(confSlide, "Confidence Summary", theme);
-
-    const headerStyle = {
-      fill: { color: theme.primary },
-      color: "FFFFFF",
-      bold: true as const,
-      align: "center" as const
-    };
-
-    const confRows: PptxGenJS.TableRow[] = [
-      [
-        { text: "Metric", options: { ...headerStyle, align: "left" as const } },
-        { text: "Score", options: headerStyle },
-        { text: "Key Factors", options: { ...headerStyle, align: "left" as const } }
-      ]
-    ];
-
-    Object.entries(report.confidence).forEach(([metric, conf]) => {
-      const badge = getConfidenceBadge(conf.score);
-      const factors = conf.factors?.slice(0, 2).join("; ") ?? "";
-
-      confRows.push([
-        { text: metric, options: { bold: true as const } },
-        { text: `${conf.score?.toFixed(0) ?? "N/A"}%`, options: { align: "center" as const, color: badge.color, bold: true as const } },
-        { text: clean(factors), options: { fontSize: 10, color: theme.muted } }
-      ]);
-    });
-
-    confSlide.addTable(confRows, {
-      x: 0.5, y: 1.2, w: 9,
-      fontSize: 11,
-      border: { pt: 0.5, color: "E5E7EB" },
-      fill: { color: "FFFFFF" },
-      rowH: 0.5,
-      colW: [2.5, 1.5, 5]
-    });
-
-    addMasterFooter(confSlide, theme, pageNum++);
-  }
-
-  // ============================================
-  // SLIDE: Methodology (if available)
-  // ============================================
-  if (report.methodology?.length) {
-    const methSlide = pptx.addSlide();
-    addSlideTitle(methSlide, "Methodology", theme);
-
-    let yPos = 1.2;
-
-    report.methodology.slice(0, 5).forEach((note) => {
-      methSlide.addText(clean(note.title), {
-        x: 0.5, y: yPos, w: 9, h: 0.4,
-        fontSize: 14, color: theme.primary, bold: true
+        fontSize: 12, color
       });
       yPos += 0.45;
-
-      methSlide.addText(clean(note.description), {
-        x: 0.5, y: yPos, w: 9, h: 0.5,
-        fontSize: 11, color: theme.text
-      });
-      yPos += 0.6;
     });
-
-    addMasterFooter(methSlide, theme, pageNum++);
   }
 
-  // ============================================
-  // SLIDE: Analyst Notes (if available)
-  // ============================================
-  if (report.analyst_notes) {
-    const notesSlide = pptx.addSlide();
-    addSlideTitle(notesSlide, "Analyst Notes", theme);
+  addMasterFooter(warningsSlide, theme, ctx.pageNum);
+  return ctx.pageNum + 1;
+}
 
-    notesSlide.addText(clean(report.analyst_notes), {
-      x: 0.5, y: 1.2, w: 9, h: 5.5,
-      fontSize: 13, color: theme.text, valign: "top"
-    });
+function buildConfidenceSlide(ctx: SlideContext): number {
+  const { pptx, report, theme } = ctx;
 
-    addMasterFooter(notesSlide, theme, pageNum++);
+  if (!report.confidence || Object.keys(report.confidence).length === 0) {
+    return ctx.pageNum; // Skip if no confidence data
   }
 
-  // ============================================
-  // SLIDE: Closing / Thank You
-  // ============================================
+  const confSlide = pptx.addSlide();
+  addSlideTitle(confSlide, "Confidence Summary", theme);
+
+  const headerStyle = {
+    fill: { color: theme.primary },
+    color: "FFFFFF",
+    bold: true as const,
+    align: "center" as const
+  };
+
+  const confRows: PptxGenJS.TableRow[] = [
+    [
+      { text: "Metric", options: { ...headerStyle, align: "left" as const } },
+      { text: "Score", options: headerStyle },
+      { text: "Key Factors", options: { ...headerStyle, align: "left" as const } }
+    ]
+  ];
+
+  Object.entries(report.confidence).forEach(([metric, conf]) => {
+    const badge = getConfidenceBadge(conf.score);
+    const factors = conf.factors?.slice(0, 2).join("; ") ?? "";
+
+    confRows.push([
+      { text: metric, options: { bold: true as const } },
+      { text: `${conf.score?.toFixed(0) ?? "N/A"}%`, options: { align: "center" as const, color: badge.color, bold: true as const } },
+      { text: clean(factors), options: { fontSize: 10, color: theme.muted } }
+    ]);
+  });
+
+  confSlide.addTable(confRows, {
+    x: 0.5, y: 1.2, w: 9,
+    fontSize: 11,
+    border: { pt: 0.5, color: "E5E7EB" },
+    fill: { color: "FFFFFF" },
+    rowH: 0.5,
+    colW: [2.5, 1.5, 5]
+  });
+
+  addMasterFooter(confSlide, theme, ctx.pageNum);
+  return ctx.pageNum + 1;
+}
+
+function buildMethodologySlide(ctx: SlideContext): number {
+  const { pptx, report, theme } = ctx;
+
+  if (!report.methodology?.length) {
+    return ctx.pageNum; // Skip if no methodology
+  }
+
+  const methSlide = pptx.addSlide();
+  addSlideTitle(methSlide, "Methodology", theme);
+
+  let yPos = 1.2;
+
+  report.methodology.slice(0, 5).forEach((note) => {
+    methSlide.addText(clean(note.title), {
+      x: 0.5, y: yPos, w: 9, h: 0.4,
+      fontSize: 14, color: theme.primary, bold: true
+    });
+    yPos += 0.45;
+
+    methSlide.addText(clean(note.description), {
+      x: 0.5, y: yPos, w: 9, h: 0.5,
+      fontSize: 11, color: theme.text
+    });
+    yPos += 0.6;
+  });
+
+  addMasterFooter(methSlide, theme, ctx.pageNum);
+  return ctx.pageNum + 1;
+}
+
+function buildAnalystNotesSlide(ctx: SlideContext): number {
+  const { pptx, report, theme } = ctx;
+
+  if (!report.analyst_notes) {
+    return ctx.pageNum; // Skip if no notes
+  }
+
+  const notesSlide = pptx.addSlide();
+  addSlideTitle(notesSlide, "Analyst Notes", theme);
+
+  notesSlide.addText(clean(report.analyst_notes), {
+    x: 0.5, y: 1.2, w: 9, h: 5.5,
+    fontSize: 13, color: theme.text, valign: "top"
+  });
+
+  addMasterFooter(notesSlide, theme, ctx.pageNum);
+  return ctx.pageNum + 1;
+}
+
+function buildClosingSlide(ctx: SlideContext): void {
+  const { pptx, report, theme, logoBase64 } = ctx;
   const closingSlide = pptx.addSlide();
   closingSlide.background = { color: theme.light };
 
@@ -626,6 +647,88 @@ export async function buildPptxBuffer(
     x: 0.5, y: 6.5, w: 9, h: 0.4,
     fontSize: 12, color: theme.muted, align: "center"
   });
+}
+
+// Map slide types to their builder functions
+const SLIDE_BUILDERS: Record<SlideType, (ctx: SlideContext) => number> = {
+  title: buildTitleSlide,
+  executive_summary: buildExecutiveSummarySlide,
+  kpi_overview: buildKpiOverviewSlide,
+  forecast: buildForecastSlides,
+  recommendations: buildRecommendationsSlide,
+  data_quality: buildDataQualitySlide,
+  confidence: buildConfidenceSlide,
+  methodology: buildMethodologySlide,
+  analyst_notes: buildAnalystNotesSlide,
+  closing: (ctx) => { buildClosingSlide(ctx); return ctx.pageNum; },
+};
+
+// =============================================================================
+// MAIN EXPORT FUNCTION
+// =============================================================================
+
+export async function buildPptxBuffer(
+  report: ClientReportV2,
+  branding?: BrandingSettings,
+  config?: PptxExportConfig
+): Promise<Buffer> {
+  const pptx = new PptxGenJS();
+  pptx.layout = "LAYOUT_16x9";
+  pptx.title = `${report.client_name ?? "Marketing"} Performance Report`;
+  pptx.author = "FunnelLift AI";
+  pptx.company = report.client_name ?? "FunnelLift";
+
+  // Build theme from branding
+  const theme: SlideTheme = {
+    ...DEFAULT_THEME,
+    primary: cleanHex(branding?.brand_primary_color),
+  };
+
+  // Load logo if available
+  let logoBase64: string | null = null;
+  if (branding?.logo_url) {
+    logoBase64 = await loadLogoAsBase64(branding.logo_url);
+  }
+
+  let pageNum = 1;
+
+  // Create shared context for all slide builders
+  const ctx: SlideContext = {
+    pptx,
+    report,
+    theme,
+    logoBase64,
+    pageNum
+  };
+
+  // Get slide configuration (use defaults if not provided)
+  const slideConfig = config?.slides ?? DEFAULT_SLIDE_CONFIG;
+  const enabledSlides = slideConfig
+    .filter(s => s.enabled)
+    .sort((a, b) => a.order - b.order);
+
+  // Always build title slide first (regardless of config order)
+  pageNum = buildTitleSlide(ctx);
+  ctx.pageNum = pageNum;
+
+  // Build slides in configured order (skip title and closing - handled separately)
+  for (const slide of enabledSlides) {
+    if (slide.type === 'title' || slide.type === 'closing') {
+      continue; // Title is always first, closing is always last
+    }
+
+    const builder = SLIDE_BUILDERS[slide.type];
+    if (builder) {
+      pageNum = builder({ ...ctx, pageNum });
+      ctx.pageNum = pageNum;
+    }
+  }
+
+  // Always build closing slide last (if enabled, which it should be by default)
+  const closingEnabled = enabledSlides.some(s => s.type === 'closing');
+  if (closingEnabled) {
+    buildClosingSlide({ ...ctx, pageNum });
+  }
 
   // Generate buffer
   const buffer = await pptx.write({ outputType: "nodebuffer" }) as Buffer;

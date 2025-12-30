@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { adaptReportToV2 } from "@/lib/report-dto";
-import { buildPptxBuffer, BrandingSettings } from "@/lib/pptx-export";
+import { buildPptxBuffer, BrandingSettings, PptxExportConfig } from "@/lib/pptx-export";
 import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 import { withPgClient } from "@/lib/server/db";
@@ -25,10 +25,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const { report } = req.body || {};
+    const { report, slideConfig } = req.body || {};
     if (!report) {
       return res.status(400).json({ error: "Report data required" });
     }
+
+    // Validate slideConfig if provided (optional - uses defaults if not provided)
+    const pptxConfig: PptxExportConfig | undefined = slideConfig?.slides
+      ? { slides: slideConfig.slides }
+      : undefined;
 
     validateOrgScopedRequest(report, auth);
 
@@ -59,7 +64,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Continue without custom branding if fetching fails
     }
 
-    const buffer = await buildPptxBuffer(reportV2, brandingSettings);
+    const buffer = await buildPptxBuffer(reportV2, brandingSettings, pptxConfig);
     const filename = `${reportV2.client_slug ?? "funnellift"}_${new Date().toISOString().split("T")[0]}_Presentation.pptx`;
 
     await logAudit({
@@ -73,6 +78,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         filename,
         hasLogo: !!brandingSettings.logo_url,
         hasBrandColor: !!brandingSettings.brand_primary_color,
+        customSlideConfig: !!pptxConfig,
+        slideCount: pptxConfig?.slides?.filter(s => s.enabled).length ?? 10,
       },
     });
 

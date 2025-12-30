@@ -78,7 +78,7 @@ curl "/api/forecast/accuracy?runId=run_abc123" \
 - [Quick Start](#quick-start)
 - [Authentication Quick Reference](#authentication-quick-reference)
 - [Reports](#reports) (4 endpoints)
-- [Exports](#exports) (3 endpoints)
+- [Exports](#exports) (4 endpoints)
 - [Forecast Accuracy](#forecast-accuracy) (2 endpoints)
 - [Jobs](#jobs) (2 endpoints)
 - [Admin](#admin) (2 endpoints)
@@ -293,6 +293,56 @@ curl -X POST /api/generate-pdf-report \
 3. Forecasting Insights
 4. Data Quality
 5. Raw Data
+
+---
+
+### POST /api/generate-report-pptx
+**Purpose**: Export report as customizable PowerPoint presentation
+
+**Authentication**: Clerk (VIEWER+, requires download permission)
+
+**Request Body**:
+```json
+{
+  "report": "<ClientReportV2 object>",
+  "slideConfig": {
+    "slides": [
+      { "type": "title", "enabled": true, "order": 0, "label": "Title Slide" },
+      { "type": "executive_summary", "enabled": true, "order": 1, "label": "Executive Summary" },
+      { "type": "kpi_overview", "enabled": true, "order": 2, "label": "KPI Overview" },
+      { "type": "forecast", "enabled": true, "order": 3, "label": "Forecast Charts" },
+      { "type": "recommendations", "enabled": false, "order": 4, "label": "Recommendations" },
+      { "type": "data_quality", "enabled": true, "order": 5, "label": "Data Quality" },
+      { "type": "confidence", "enabled": true, "order": 6, "label": "Confidence Summary" },
+      { "type": "methodology", "enabled": false, "order": 7, "label": "Methodology" },
+      { "type": "analyst_notes", "enabled": false, "order": 8, "label": "Analyst Notes" },
+      { "type": "closing", "enabled": true, "order": 99, "label": "Closing Slide" }
+    ]
+  }
+}
+```
+
+**Slide Types** (10 available):
+- `title` - Title slide with client name and period (always first)
+- `executive_summary` - AI-generated executive summary
+- `kpi_overview` - KPI table with metrics and confidence
+- `forecast` - Forecast charts (one per metric)
+- `recommendations` - Strategic recommendations
+- `data_quality` - Data quality warnings and reliability
+- `confidence` - Confidence summary table
+- `methodology` - Methodology notes
+- `analyst_notes` - Custom analyst commentary
+- `closing` - Thank you slide (always last)
+
+**Preset Templates**:
+- `full_report` - All slides enabled (default)
+- `executive_only` - Title, Executive Summary, KPIs, Closing
+- `kpis_and_forecasts` - Title, KPIs, Forecasts, Closing
+- `data_deep_dive` - Title, KPIs, Data Quality, Confidence, Methodology, Closing
+
+**Returns**: PowerPoint file (application/vnd.openxmlformats-officedocument.presentationml.presentation)
+
+**Note**: If `slideConfig` is omitted, all slides are included in default order. Slide order can be customized by changing the `order` values. Title slide is always first and closing slide is always last regardless of order values.
 
 ---
 
