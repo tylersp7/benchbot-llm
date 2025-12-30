@@ -1,0 +1,340 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "BenchBot Operations Dashboard - Cron jobs, Data Quality, Forecast Accuracy",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "title": "Cron Job Health",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+    },
+    {
+      "title": "Cron Job Success Rate",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT \n  ROUND(COUNT(*) FILTER (WHERE status = 'success')::numeric / NULLIF(COUNT(*), 0) * 100, 1) as success_rate\nFROM job_ledger\nWHERE created_at >= NOW() - INTERVAL '24 hours'\n  AND kind IN ('external-advance', 'forecast-accuracy', 'detect-anomalies', 'refresh-metrics')",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"] },
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 80 },
+              { "color": "green", "value": 95 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Jobs Last 24h",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT COUNT(*) as total_jobs\nFROM job_ledger\nWHERE created_at >= NOW() - INTERVAL '24 hours'\n  AND kind IN ('external-advance', 'forecast-accuracy', 'detect-anomalies', 'refresh-metrics')",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "title": "Failed Jobs",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT COUNT(*) as failed_jobs\nFROM job_ledger\nWHERE created_at >= NOW() - INTERVAL '24 hours'\n  AND status = 'error'",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Avg Job Duration",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT AVG(EXTRACT(EPOCH FROM (updated_at - created_at))) as avg_duration_sec\nFROM job_ledger\nWHERE created_at >= NOW() - INTERVAL '24 hours'\n  AND status = 'success'",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 60 },
+              { "color": "red", "value": 300 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Job Status Timeline",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 5 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT \n  date_trunc('hour', created_at) as time,\n  kind,\n  COUNT(*) FILTER (WHERE status = 'success') as success,\n  COUNT(*) FILTER (WHERE status = 'error') as error\nFROM job_ledger\nWHERE created_at >= NOW() - INTERVAL '7 days'\nGROUP BY 1, 2\nORDER BY 1",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "stacking": { "mode": "normal" }
+          }
+        }
+      }
+    },
+    {
+      "title": "Data Quality",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 13 }
+    },
+    {
+      "title": "Data Quality Flags by Severity",
+      "type": "piechart",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 14 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT severity, COUNT(*) as count\nFROM data_quality_flags\nWHERE created_at >= NOW() - INTERVAL '7 days'\n  AND ($org_id = 'all' OR org_id = $org_id)\nGROUP BY severity",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "right" }
+      },
+      "fieldConfig": {
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "block" }, "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "warn" }, "properties": [{ "id": "color", "value": { "fixedColor": "yellow", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "info" }, "properties": [{ "id": "color", "value": { "fixedColor": "blue", "mode": "fixed" } }] }
+        ]
+      }
+    },
+    {
+      "title": "Recent Quality Flags",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 14 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT \n  created_at as \"Time\",\n  org_id as \"Org\",\n  metric as \"Metric\",\n  severity as \"Severity\",\n  reason as \"Reason\"\nFROM data_quality_flags\nWHERE created_at >= NOW() - INTERVAL '7 days'\n  AND ($org_id = 'all' OR org_id = $org_id)\nORDER BY created_at DESC\nLIMIT 20",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "desc": true, "displayName": "Time" }]
+      }
+    },
+    {
+      "title": "Forecast Accuracy",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 }
+    },
+    {
+      "title": "Avg Forecast Coverage",
+      "type": "gauge",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 23 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT AVG(interval_coverage) * 100 as coverage\nFROM forecast_accuracy_samples fas\nJOIN forecast_runs fr ON fr.id = fas.run_id\nWHERE fas.computed_at >= NOW() - INTERVAL '30 days'\n  AND fas.status = 'complete'\n  AND ($org_id = 'all' OR fr.org_id = $org_id)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "orientation": "auto",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 60 },
+              { "color": "green", "value": 80 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Avg sMAPE",
+      "type": "gauge",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 23 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT AVG(smape) as smape\nFROM forecast_accuracy_samples fas\nJOIN forecast_runs fr ON fr.id = fas.run_id\nWHERE fas.computed_at >= NOW() - INTERVAL '30 days'\n  AND fas.status = 'complete'\n  AND ($org_id = 'all' OR fr.org_id = $org_id)",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "orientation": "auto",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 20 },
+              { "color": "red", "value": 40 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Forecast Accuracy Trend",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 23 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT \n  date_trunc('day', fas.computed_at) as time,\n  AVG(fas.smape) as smape,\n  AVG(fas.interval_coverage) * 100 as coverage\nFROM forecast_accuracy_samples fas\nJOIN forecast_runs fr ON fr.id = fas.run_id\nWHERE fas.computed_at >= NOW() - INTERVAL '30 days'\n  AND fas.status = 'complete'\n  AND ($org_id = 'all' OR fr.org_id = $org_id)\nGROUP BY 1\nORDER BY 1",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" }
+      }
+    },
+    {
+      "title": "External Signals",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 29 }
+    },
+    {
+      "title": "External Fetch Status by Source",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 30 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT \n  source as \"Source\",\n  COUNT(*) as \"Total Fetches\",\n  COUNT(*) FILTER (WHERE status = 'success') as \"Success\",\n  COUNT(*) FILTER (WHERE status = 'error') as \"Errors\",\n  ROUND(AVG(EXTRACT(EPOCH FROM (updated_at - created_at))), 2) as \"Avg Duration (s)\"\nFROM ext_fetch_runs\nWHERE created_at >= NOW() - INTERVAL '7 days'\n  AND ($org_id = 'all' OR org_id = $org_id)\nGROUP BY source\nORDER BY \"Total Fetches\" DESC",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "title": "Signals by Source Over Time",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 30 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+          "rawSql": "SELECT \n  date_trunc('day', fr.week_end) as time,\n  fr.source,\n  COUNT(DISTINCT s.id) as signal_count\nFROM ext_fetch_runs fr\nJOIN ext_signals s ON s.run_id = fr.id\nWHERE fr.created_at >= NOW() - INTERVAL '30 days'\n  AND ($org_id = 'all' OR fr.org_id = $org_id)\nGROUP BY 1, 2\nORDER BY 1",
+          "format": "time_series"
+        }
+      ]
+    }
+  ],
+  "refresh": "5m",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["benchbot", "operations", "monitoring"],
+  "templating": {
+    "list": [
+      {
+        "name": "org_id",
+        "type": "query",
+        "datasource": { "type": "postgres", "uid": "${DS_POSTGRES}" },
+        "query": "SELECT DISTINCT org_id FROM job_ledger WHERE org_id != 'maintenance' ORDER BY org_id",
+        "includeAll": true,
+        "allValue": "all",
+        "current": { "text": "All", "value": "$__all" }
+      },
+      {
+        "name": "DS_POSTGRES",
+        "type": "datasource",
+        "query": "postgres",
+        "current": {}
+      }
+    ]
+  },
+  "time": { "from": "now-7d", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "BenchBot Operations",
+  "uid": "benchbot-ops",
+  "version": 1,
+  "weekStart": ""
+}

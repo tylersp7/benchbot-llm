@@ -400,10 +400,12 @@ These items are from `SESSION_SUMMARY.md` next steps (Week 2-4 and Month 2+):
    - Apply to other scenarios (high CPA, low CTR, budget exhaustion)
    - Time: 3-4 hours
 
-3. **Create Grafana/Datadog Dashboards**
-   - Use cron telemetry for monitoring
-   - Dashboards: Job ledger, forecast accuracy, data quality
-   - Time: 4-6 hours
+3. **Create Grafana/Datadog Dashboards** ✅ COMPLETE (Session 23)
+   - Created `docs/observability/` directory with:
+     - `grafana-dashboards.json` - Full dashboard with 4 sections
+     - `datadog-monitors.json` - 8 monitors + dashboard config
+     - `log-queries.md` - CloudWatch, Datadog, Loki queries
+   - Dashboards: Cron health, data quality, forecast accuracy, external signals
 
 4. **Add Accuracy Sparkline to More Views**
    - Report header, dashboard, settings page

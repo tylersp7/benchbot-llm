@@ -1,0 +1,172 @@
+{
+  "monitors": [
+    {
+      "name": "[BenchBot] Cron Job Failure Rate High",
+      "type": "log alert",
+      "query": "logs(\"evt:cron_run status:error\").rollup(\"count\").by(\"jobName\").last(\"1h\") > 2",
+      "message": "{{#is_alert}}\nCron job {{jobName.name}} has failed more than 2 times in the last hour.\n\nCheck the logs: https://app.datadoghq.com/logs?query=evt:cron_error%20jobName:{{jobName.name}}\n{{/is_alert}}\n\n{{#is_recovery}}\nCron job {{jobName.name}} has recovered.\n{{/is_recovery}}\n\n@slack-benchbot-alerts",
+      "tags": ["service:benchbot", "team:engineering", "severity:high"],
+      "options": {
+        "thresholds": { "critical": 2, "warning": 1 },
+        "notify_no_data": false,
+        "renotify_interval": 60
+      }
+    },
+    {
+      "name": "[BenchBot] Cron Job Duration Exceeded",
+      "type": "log alert",
+      "query": "logs(\"evt:cron_run\").rollup(\"avg\", \"@durationMs\").by(\"jobName\").last(\"15m\") > 300000",
+      "message": "{{#is_alert}}\nCron job {{jobName.name}} is taking longer than 5 minutes (avg: {{value}}ms).\n\nThis may indicate:\n- Database slowness\n- External API timeouts\n- Data volume increase\n{{/is_alert}}\n\n@slack-benchbot-alerts",
+      "tags": ["service:benchbot", "team:engineering", "severity:medium"],
+      "options": {
+        "thresholds": { "critical": 300000, "warning": 120000 }
+      }
+    },
+    {
+      "name": "[BenchBot] External Fetch Errors Spike",
+      "type": "log alert",
+      "query": "logs(\"evt:external_fetch status:error\").rollup(\"count\").by(\"source\").last(\"1h\") > 5",
+      "message": "{{#is_alert}}\nExternal data source {{source.name}} has more than 5 fetch errors in the last hour.\n\nCheck vendor status and API keys.\n{{/is_alert}}\n\n@slack-benchbot-alerts",
+      "tags": ["service:benchbot", "team:engineering", "severity:medium"],
+      "options": {
+        "thresholds": { "critical": 5, "warning": 2 }
+      }
+    },
+    {
+      "name": "[BenchBot] Data Quality Blocks",
+      "type": "log alert",
+      "query": "logs(\"evt:metric_suppressed severity:block\").rollup(\"count\").by(\"orgId\").last(\"24h\") > 10",
+      "message": "{{#is_alert}}\nOrganization {{orgId.name}} has more than 10 blocked metrics in the last 24 hours.\n\nThis indicates significant data quality issues that are hiding metrics from users.\n{{/is_alert}}\n\n@slack-benchbot-alerts",
+      "tags": ["service:benchbot", "team:data-quality", "severity:medium"],
+      "options": {
+        "thresholds": { "critical": 10, "warning": 5 }
+      }
+    },
+    {
+      "name": "[BenchBot] Forecast Confidence Degradation",
+      "type": "log alert",
+      "query": "logs(\"evt:forecast_generated\").rollup(\"avg\", \"@confidence\").last(\"6h\") < 0.5",
+      "message": "{{#is_alert}}\nAverage forecast confidence has dropped below 50% in the last 6 hours.\n\nThis may indicate:\n- Insufficient historical data\n- High data volatility\n- Model degradation\n{{/is_alert}}\n\n@slack-benchbot-alerts",
+      "tags": ["service:benchbot", "team:ml", "severity:high"],
+      "options": {
+        "thresholds": { "critical": 0.5, "warning": 0.7 }
+      }
+    },
+    {
+      "name": "[BenchBot] No Cron Activity",
+      "type": "log alert",
+      "query": "logs(\"evt:cron_run\").rollup(\"count\").last(\"12h\") < 1",
+      "message": "{{#is_alert}}\nNo cron jobs have run in the last 12 hours.\n\nCheck:\n- Vercel cron configuration\n- GitHub Actions scheduled-jobs workflow\n- CRON_SECRET environment variable\n{{/is_alert}}\n\n@slack-benchbot-alerts @pagerduty-benchbot",
+      "tags": ["service:benchbot", "team:engineering", "severity:critical"],
+      "options": {
+        "thresholds": { "critical": 1 },
+        "notify_no_data": true,
+        "no_data_timeframe": 720
+      }
+    },
+    {
+      "name": "[BenchBot] API Latency P95",
+      "type": "metric alert",
+      "query": "avg(last_5m):p95:trace.next.request{service:benchbot-frontend,resource_name:/api/*} > 3000",
+      "message": "{{#is_alert}}\nAPI P95 latency is above 3 seconds.\n\nCheck:\n- Database connection pool\n- OpenAI API latency\n- Heavy queries\n{{/is_alert}}\n\n@slack-benchbot-alerts",
+      "tags": ["service:benchbot", "team:engineering", "severity:high"],
+      "options": {
+        "thresholds": { "critical": 3000, "warning": 1500 }
+      }
+    },
+    {
+      "name": "[BenchBot] Error Rate Spike",
+      "type": "metric alert",
+      "query": "sum(last_5m):sum:trace.next.request.errors{service:benchbot-frontend}.as_count() / sum:trace.next.request.hits{service:benchbot-frontend}.as_count() > 0.05",
+      "message": "{{#is_alert}}\nError rate is above 5% in the last 5 minutes.\n\nCheck Sentry for error details.\n{{/is_alert}}\n\n@slack-benchbot-alerts @pagerduty-benchbot",
+      "tags": ["service:benchbot", "team:engineering", "severity:critical"],
+      "options": {
+        "thresholds": { "critical": 0.05, "warning": 0.02 }
+      }
+    }
+  ],
+  "dashboards": [
+    {
+      "title": "BenchBot Overview",
+      "description": "High-level overview of BenchBot health",
+      "widgets": [
+        {
+          "definition": {
+            "type": "query_value",
+            "title": "Cron Success Rate (24h)",
+            "requests": [
+              {
+                "q": "sum:benchbot.cron.success{*}.as_count() / sum:benchbot.cron.total{*}.as_count() * 100",
+                "aggregator": "avg"
+              }
+            ],
+            "precision": 1,
+            "custom_unit": "%"
+          }
+        },
+        {
+          "definition": {
+            "type": "timeseries",
+            "title": "Cron Job Duration",
+            "requests": [
+              {
+                "q": "avg:benchbot.cron.duration{*} by {job_name}",
+                "display_type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "definition": {
+            "type": "toplist",
+            "title": "External Fetch Errors by Source",
+            "requests": [
+              {
+                "q": "sum:benchbot.external.errors{*} by {source}.as_count()"
+              }
+            ]
+          }
+        },
+        {
+          "definition": {
+            "type": "timeseries",
+            "title": "Forecast Confidence",
+            "requests": [
+              {
+                "q": "avg:benchbot.forecast.confidence{*}",
+                "display_type": "line"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "setup": {
+    "log_parsing_rules": [
+      {
+        "name": "benchbot_telemetry",
+        "pattern": "\\{\"evt\":\"(?<evt>[^\"]+)\",.*\"ts\":\"(?<timestamp>[^\"]+)\"\\}",
+        "sample": "{\"evt\":\"cron_run\",\"jobName\":\"external-advance\",\"status\":\"success\",\"durationMs\":1234,\"ts\":\"2025-01-01T00:00:00.000Z\"}"
+      }
+    ],
+    "custom_metrics": [
+      {
+        "name": "benchbot.cron.duration",
+        "type": "gauge",
+        "source": "logs",
+        "query": "@evt:cron_run @durationMs:*",
+        "measure": "@durationMs",
+        "tags": ["job_name:@jobName"]
+      },
+      {
+        "name": "benchbot.forecast.confidence",
+        "type": "gauge",
+        "source": "logs",
+        "query": "@evt:forecast_generated @confidence:*",
+        "measure": "@confidence",
+        "tags": ["metric:@metric", "model:@model"]
+      }
+    ]
+  }
+}
