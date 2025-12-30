@@ -5,6 +5,7 @@ import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import { PerformanceSummary } from '../components/simplified/PerformanceSummary';
 import { ForecastBlock } from '../components/simplified/ForecastBlock';
 import { Recommendations } from '../components/simplified/Recommendations';
+import AccuracySparkline from '../components/analytics/AccuracySparkline';
 
 const SimplifiedReportPage = () => {
   const [reportData, setReportData] = useState<SimplifiedDashboardData | null>(null);
@@ -96,6 +97,17 @@ const SimplifiedReportPage = () => {
 
         {reportData && (
           <div className="space-y-6">
+            {/* Report Header with Accuracy Indicator */}
+            <div className="flex items-center justify-between bg-white p-4 rounded-lg shadow">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">Your Report</h2>
+                <p className="text-sm text-gray-500">Generated from your uploaded data</p>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200" title="Historical forecast accuracy">
+                <span className="text-xs text-gray-500">Forecast Accuracy:</span>
+                <AccuracySparkline metric="leads" window={8} showBadge={true} showMetrics={false} />
+              </div>
+            </div>
             <PerformanceSummary data={reportData.performanceSummary} />
             <ForecastBlock data={reportData.forecastBlock} />
             <Recommendations data={reportData.recommendations} />

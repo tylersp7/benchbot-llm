@@ -1,8 +1,38 @@
 # Outstanding Features & Tasks - BenchBot/FunnelLift
 
-**Last Updated**: December 30, 2025 (Features #14-20 complete, Tech Debt #27-29 done, Accessibility Audit #26 complete)
+**Last Updated**: December 30, 2025 (Features #14-21 complete, Extended Priority Guidance complete)
 **Phase**: Phase 1 Complete - Core Components Done & Verified
 **Next Phase**: Phase 2 - Integration & Wiring (in progress)
+
+---
+
+## 🆕 Recently Completed (This Session)
+
+### Extended Priority-Based Guidance System ✅ COMPLETED
+- **Purpose**: Accuracy-aware guidance system with 6-tier priority actions
+- **Done**:
+  - [x] 6-tier priority system (CRITICAL → URGENT → HIGH → MEDIUM → LOW → INFORMATIONAL)
+  - [x] Accuracy context computation from forecast metrics (sMAPE, coverage, sample count)
+  - [x] Confidence-based priority gating (demote/promote actions based on forecast confidence)
+  - [x] Enhanced `buildEnhancedGuidance()` function with backwards-compatible output
+  - [x] Signal contribution tracking (which data signals drive each action)
+  - [x] Exempt actions for critical system health (tracking_issue, pixel_verification)
+  - [x] Zod schemas for LLM contracts integration
+  - [x] Unified API endpoint `/api/guidance/enhanced`
+  - [x] UI components: PriorityActionCard, AccuracyGatingBadge, DataPriorityPanel
+- **Files Created**:
+  - `lib/priority-types.ts` - 6-tier priority definitions with display utilities
+  - `lib/accuracy-context.ts` - Confidence level computation from accuracy metrics
+  - `lib/accuracy-gating.ts` - Priority tier adjustment based on forecast confidence
+  - `pages/api/guidance/enhanced.ts` - Unified guidance API endpoint
+  - `components/guidance/PriorityActionCard.tsx` - Color-coded action card
+  - `components/guidance/AccuracyGatingBadge.tsx` - Confidence level indicator
+  - `components/guidance/DataPriorityPanel.tsx` - Dashboard panel with grouped actions
+  - `components/guidance/index.ts` - Barrel export
+- **Files Modified**:
+  - `lib/zero-lead-guidance.ts` - Added `buildEnhancedGuidance()` with accuracy integration
+  - `lib/llm/contracts.ts` - Added `GuidanceAccuracyContextSchema`
+- **Completed**: December 30, 2025
 
 ---
 

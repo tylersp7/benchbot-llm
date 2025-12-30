@@ -24,6 +24,7 @@ import { Toast } from "./Toast";
 import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
 import { AudioSummaryPlayer } from '@/components/audio';
 import { LiveUpdatesIndicator } from '@/components/live/LiveUpdatesIndicator';
+import AccuracySparkline from '@/components/analytics/AccuracySparkline';
 
 // Re-export type for EnhancedGeoMap usage
 import type { GeoMetric as EnhancedGeoMetric } from '@/components/EnhancedGeoMap';
@@ -564,6 +565,18 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
             showAlerts={true}
             className="hidden sm:block"
           />
+          {/* Forecast Accuracy Sparklines - Pro mode shows all metrics */}
+          <div className="hidden sm:flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-lg border border-gray-200">
+            <span className="text-xs text-gray-500 font-medium">Forecast Accuracy:</span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400">Leads</span>
+              <AccuracySparkline metric="leads" window={8} showBadge={true} showMetrics={false} />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400">Conv</span>
+              <AccuracySparkline metric="conversions" window={8} showBadge={true} showMetrics={false} />
+            </div>
+          </div>
 
           {actionToast && (
             <div className="sm:absolute sm:right-8 sm:top-4">

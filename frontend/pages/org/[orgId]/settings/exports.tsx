@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 import { useOrganization } from "@clerk/nextjs";
 import { ScheduleManagement } from "@/components/settings/ScheduleManagement";
 import { ExportHistory } from "@/components/settings/ExportHistory";
+import AccuracySparkline from "@/components/analytics/AccuracySparkline";
 
 type TabType = "schedules" | "history";
 
@@ -53,7 +54,14 @@ export default function ExportsSettingsPage() {
                 <span className="text-gray-300">|</span>
                 <h1 className="text-xl font-semibold text-gray-900">Settings</h1>
               </div>
-              <div className="text-sm text-gray-500">{organization.name}</div>
+              <div className="flex items-center gap-4">
+                {/* Forecast Accuracy - shows model performance for scheduled reports */}
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200" title="Forecast accuracy for scheduled reports">
+                  <span className="text-xs text-gray-500">Accuracy:</span>
+                  <AccuracySparkline metric="leads" window={8} showBadge={true} showMetrics={false} />
+                </div>
+                <div className="text-sm text-gray-500">{organization.name}</div>
+              </div>
             </div>
           </div>
         </header>
@@ -97,6 +105,18 @@ export default function ExportsSettingsPage() {
                     }`}
                   >
                     Exports
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={`/org/${organization.id}/accuracy`}
+                    className={`block px-3 py-2 rounded text-sm ${
+                      router.pathname.includes("accuracy")
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    Accuracy Reports
                   </Link>
                 </li>
                 <li>

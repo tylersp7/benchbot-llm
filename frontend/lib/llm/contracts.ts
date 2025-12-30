@@ -169,6 +169,20 @@ export const OnboardingStrategyResponseSchema = z.object({
   nextSteps: z.array(z.string()).optional(),
 });
 
+// --- Accuracy Context Schema (for guidance integration) ---
+
+export const GuidanceAccuracyContextSchema = z.object({
+  metric: z.enum(['leads', 'conversions', 'revenue']),
+  smapeBadge: z.enum(['good', 'fair', 'poor', 'unknown']),
+  currentSmape: z.number(),
+  avgCoverage: z.number(),
+  trend: z.enum(['improving', 'stable', 'declining']),
+  confidenceLevel: z.enum(['high', 'medium', 'low', 'unknown']),
+  sampleCount: z.number(),
+  windowDays: z.number(),
+  computedAt: z.string().datetime(),
+});
+
 // --- Call B: Data Prioritization ---
 
 export const DataPriorityItemSchema = z.object({
@@ -190,12 +204,14 @@ export const DataPriorityRequestSchema = z.object({
   meta: LlmCallMetaSchema,
   business: BusinessContextSchema,
   connections: ConnectionInventorySchema,
+  accuracyContext: GuidanceAccuracyContextSchema.optional(),
 });
 
 export const DataPriorityResponseSchema = z.object({
   priorities: z.array(DataPriorityItemSchema),
   notesForUser: z.array(z.string()),
   disclaimers: z.array(z.string()).optional(),
+  accuracyAdjusted: z.boolean().optional(),
 });
 
 // --- Call C: Forecast Narrative ---
@@ -356,6 +372,7 @@ export type LlmCallMeta = z.infer<typeof LlmCallMetaSchema>;
 export type BusinessContext = z.infer<typeof BusinessContextSchema>;
 export type ConnectionInventory = z.infer<typeof ConnectionInventorySchema>;
 export type WidgetSpec = z.infer<typeof WidgetSpecSchema>;
+export type GuidanceAccuracyContext = z.infer<typeof GuidanceAccuracyContextSchema>;
 
 export type OnboardingStrategyRequest = z.infer<typeof OnboardingStrategyRequestSchema>;
 export type OnboardingStrategyResponse = z.infer<typeof OnboardingStrategyResponseSchema>;

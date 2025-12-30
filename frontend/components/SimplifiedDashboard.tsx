@@ -27,6 +27,7 @@ import { MobileDashboard } from './mobile';
 import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
 import { AudioSummaryPlayer } from '@/components/audio';
 import { LiveUpdatesIndicator } from '@/components/live/LiveUpdatesIndicator';
+import AccuracySparkline from '@/components/analytics/AccuracySparkline';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
@@ -736,6 +737,11 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
               showMetrics={true}
               showAlerts={true}
             />
+            {/* Forecast Accuracy Indicator */}
+            <div className="hidden sm:flex items-center gap-1 px-2 py-1 bg-gray-50 rounded-lg border border-gray-200" title="Forecast accuracy trend">
+              <span className="text-xs text-gray-500">Accuracy:</span>
+              <AccuracySparkline metric="leads" window={8} showBadge={true} showMetrics={false} />
+            </div>
           </div>
         </div>
 
