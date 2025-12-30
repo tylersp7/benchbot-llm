@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import crypto from 'crypto';
 import { getPool } from '@/lib/server/db';
 
 /**
@@ -8,7 +9,7 @@ import { getPool } from '@/lib/server/db';
  * POST: Unsubscribe an org from specific email types
  * GET: Get current subscription status (requires token)
  *
- * Security: Uses signed tokens or org_id validation
+ * Security: Uses HMAC-signed tokens with constant-time comparison
  */
 
 interface UnsubscribeRequest {
@@ -24,22 +25,43 @@ interface ApiResponse {
 }
 
 /**
- * Generate a simple hash token for unsubscribe links
- * In production, use a proper JWT or signed token
+ * Generate a secure HMAC-SHA256 token for unsubscribe links
+ * The token is tied to the org ID and cannot be forged without the secret
  */
 function generateUnsubscribeToken(orgId: string): string {
-  const secret = process.env.UNSUBSCRIBE_SECRET || 'default-unsubscribe-secret';
-  const data = `${orgId}:${secret}`;
-  // Simple base64 encoding - in production use proper HMAC
-  return Buffer.from(data).toString('base64url');
+  const secret = process.env.UNSUBSCRIBE_SECRET;
+  if (!secret) {
+    throw new Error('UNSUBSCRIBE_SECRET environment variable is required');
+  }
+  // Use HMAC-SHA256 for secure, non-reversible token generation
+  const hmac = crypto.createHmac('sha256', secret);
+  hmac.update(orgId);
+  return hmac.digest('base64url');
 }
 
 /**
- * Validate unsubscribe token
+ * Validate unsubscribe token using constant-time comparison
+ * Prevents timing attacks by taking the same time regardless of match position
  */
 function validateUnsubscribeToken(orgId: string, token: string): boolean {
-  const expectedToken = generateUnsubscribeToken(orgId);
-  return token === expectedToken;
+  try {
+    const expectedToken = generateUnsubscribeToken(orgId);
+    const tokenBuffer = Buffer.from(token, 'utf-8');
+    const expectedBuffer = Buffer.from(expectedToken, 'utf-8');
+
+    // If lengths differ, still do a comparison to maintain constant time
+    // but we know it will fail
+    if (tokenBuffer.length !== expectedBuffer.length) {
+      // Compare against itself to maintain timing consistency
+      crypto.timingSafeEqual(expectedBuffer, expectedBuffer);
+      return false;
+    }
+
+    return crypto.timingSafeEqual(tokenBuffer, expectedBuffer);
+  } catch {
+    // If UNSUBSCRIBE_SECRET is not set, fail closed
+    return false;
+  }
 }
 
 export default async function handler(

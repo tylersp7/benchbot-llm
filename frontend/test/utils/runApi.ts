@@ -1,8 +1,8 @@
-import { createMocks } from "node-mocks-http";
+import { createMocks, RequestMethod } from "node-mocks-http";
 import type { NextApiHandler, NextApiRequest, NextApiResponse } from "next";
 
 type RunApiOptions = {
-  method?: NextApiRequest["method"];
+  method?: string;
   query?: NextApiRequest["query"];
   body?: NextApiRequest["body"];
   headers?: NextApiRequest["headers"];
@@ -25,7 +25,7 @@ export async function runApi<T = unknown>(
     headers = {},
   } = options;
 
-  const method = (requestMethod ?? "GET") as NextApiRequest["method"];
+  const method = (requestMethod ?? "GET") as RequestMethod;
 
   const { req, res } = createMocks<NextApiRequest, NextApiResponse<T>>({
     method,

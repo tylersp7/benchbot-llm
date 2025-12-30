@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { UnifiedFact } from "./etl";
-import { httpRequest } from "./http-client";
+import { httpRequest, type HttpResponse } from "./http-client";
 
 const today = new Date().toISOString().slice(0, 10);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -106,11 +106,11 @@ const guessValueFromRecord = (record: Record<string, unknown>): number | null =>
   return null;
 };
 
-const buildRevenueFacts = (
+const buildRevenueFacts = async (
   orgId: string,
   source: string,
   records: Array<Record<string, unknown>>
-): UnifiedFact[] => {
+): Promise<UnifiedFact[]> => {
   const buckets: Record<string, { revenue: number; conversions: number }> = {};
 
   records.forEach(record => {
@@ -132,7 +132,7 @@ const buildRevenueFacts = (
     conversions: conversions || undefined,
   }));
 
-  return facts.length > 0 ? facts : stubFetch(orgId, source);
+  return facts.length > 0 ? facts : await stubFetch(orgId, source);
 };
 
 export async function fetchGoogleAdsData(
@@ -474,6 +474,11 @@ export const fetchWooCommerceData = async (
 
 const HUBSPOT_DEALS_ENDPOINT = "https://api.hubapi.com/crm/v3/objects/deals/search";
 
+type HubspotSearchResponse = {
+  results?: Array<{ properties?: Record<string, string> }>;
+  paging?: { next?: { after?: string } };
+};
+
 const buildHubspotSearchBody = (since: string, after?: string) => ({
   filterGroups: [
     {
@@ -513,10 +518,7 @@ export const fetchHubSpotData = async (
 
   do {
     try {
-      const res = await httpRequest<{
-        results?: Array<{ properties?: Record<string, string> }>;
-        paging?: { next?: { after?: string } };
-      }>(HUBSPOT_DEALS_ENDPOINT, {
+      const res: HttpResponse<HubspotSearchResponse> = await httpRequest<HubspotSearchResponse>(HUBSPOT_DEALS_ENDPOINT, {
         method: "POST",
         headers,
         body: JSON.stringify(buildHubspotSearchBody(since, after)),
@@ -768,7 +770,7 @@ export const fetchZohoCrmData = async (
       },
       retries: 1,
     });
-    return buildRevenueFacts(orgId, "zoho_crm", res.data?.data ?? []);
+    return await buildRevenueFacts(orgId, "zoho_crm", res.data?.data ?? []);
   } catch (error) {
     console.error("[fetchZohoCrmData]", (error as Error).message);
     return await stubFetch(orgId, "zoho_crm");
@@ -784,7 +786,7 @@ export const fetchPipedriveData = async (
 
   try {
     const res = await httpRequest<{ data?: any[] }>(url, { retries: 1 });
-    return buildRevenueFacts(orgId, "pipedrive", res.data?.data ?? []);
+    return await buildRevenueFacts(orgId, "pipedrive", res.data?.data ?? []);
   } catch (error) {
     console.error("[fetchPipedriveData]", (error as Error).message);
     return await stubFetch(orgId, "pipedrive");
@@ -805,7 +807,7 @@ export const fetchActiveCampaignData = async (
       headers: { "Api-Token": accessToken, "Content-Type": "application/json" },
       retries: 1,
     });
-    return buildRevenueFacts(orgId, "activecampaign", res.data?.deals ?? []);
+    return await buildRevenueFacts(orgId, "activecampaign", res.data?.deals ?? []);
   } catch (error) {
     console.error("[fetchActiveCampaignData]", (error as Error).message);
     return await stubFetch(orgId, "activecampaign");
@@ -824,7 +826,7 @@ export const fetchConstantContactData = async (
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
       retries: 1,
     });
-    return buildRevenueFacts(orgId, "constant_contact", res.data?.campaigns ?? []);
+    return await buildRevenueFacts(orgId, "constant_contact", res.data?.campaigns ?? []);
   } catch (error) {
     console.error("[fetchConstantContactData]", (error as Error).message);
     return await stubFetch(orgId, "constant_contact");
@@ -858,7 +860,7 @@ export const fetchQuickBooksData = async (
       retries: 1,
     });
     const records = res.data?.Rows ?? [];
-    return buildRevenueFacts(orgId, "quickbooks", records);
+    return await buildRevenueFacts(orgId, "quickbooks", records);
   } catch (error) {
     console.error("[fetchQuickBooksData]", (error as Error).message);
     return await stubFetch(orgId, "quickbooks");
@@ -884,7 +886,7 @@ export const fetchXeroData = async (
       retries: 1,
     });
     const records = res.data?.Reports?.[0]?.Rows ?? [];
-    return buildRevenueFacts(orgId, "xero", records);
+    return await buildRevenueFacts(orgId, "xero", records);
   } catch (error) {
     console.error("[fetchXeroData]", (error as Error).message);
     return await stubFetch(orgId, "xero");
@@ -906,7 +908,7 @@ export const fetchStripeData = async (
       },
       retries: 1,
     });
-    return buildRevenueFacts(orgId, "stripe", res.data?.data ?? []);
+    return await buildRevenueFacts(orgId, "stripe", res.data?.data ?? []);
   } catch (error) {
     console.error("[fetchStripeData]", (error as Error).message);
     return await stubFetch(orgId, "stripe");
@@ -935,7 +937,7 @@ export const fetchPaypalData = async (
       transaction_date: item?.transaction_info?.transaction_initiation_date,
       amount: item?.transaction_info?.transaction_amount?.value,
     }));
-    return buildRevenueFacts(orgId, "paypal", records);
+    return await buildRevenueFacts(orgId, "paypal", records);
   } catch (error) {
     console.error("[fetchPaypalData]", (error as Error).message);
     return await stubFetch(orgId, "paypal");

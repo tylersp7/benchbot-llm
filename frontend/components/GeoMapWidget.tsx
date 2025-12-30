@@ -52,7 +52,7 @@ const LEVEL_TO_RESOLUTION: Record<GeoLevel, "state" | "county" | "zip" | undefin
 const getNextLevel = (current: GeoLevel): GeoLevel | null => {
   const order: GeoLevel[] = ["national", "state", "county", "zip"];
   const idx = order.indexOf(current);
-  return idx < order.length - 1 ? order[idx + 1] : null;
+  return idx < order.length - 1 ? (order[idx + 1] ?? null) : null;
 };
 
 const LeafletMap = dynamic(() => import("./GeoMapWidgetMap"), {
@@ -84,13 +84,9 @@ export function GeoMapWidget({
   const [drillPath, setDrillPath] = useState<DrillPath[]>([]);
 
   // Derive current level and prefix from drill path
-  const currentLevel: GeoLevel = drillPath.length === 0
-    ? "national"
-    : drillPath[drillPath.length - 1].level;
-
-  const currentGeoPrefix = drillPath.length === 0
-    ? initialGeoPrefix
-    : drillPath[drillPath.length - 1].code;
+  const lastDrillItem = drillPath[drillPath.length - 1];
+  const currentLevel: GeoLevel = lastDrillItem?.level ?? "national";
+  const currentGeoPrefix = lastDrillItem?.code ?? initialGeoPrefix;
 
   const currentResolution = initialResolution ?? LEVEL_TO_RESOLUTION[currentLevel];
 
@@ -104,10 +100,9 @@ export function GeoMapWidget({
     const nextLevel = getNextLevel(currentLevel);
     if (!nextLevel) return;
 
-    setDrillPath(prev => [
-      ...prev,
-      { level: nextLevel, code: geoCode, name: geoName }
-    ]);
+    const newItem: DrillPath = { level: nextLevel, code: geoCode };
+    if (geoName) newItem.name = geoName;
+    setDrillPath(prev => [...prev, newItem]);
     setFitKey(k => k + 1); // Trigger map fit to new bounds
   }, [canDrill, currentLevel]);
 
@@ -154,15 +149,25 @@ export function GeoMapWidget({
 
   // Build breadcrumb from drill path
   const breadcrumb = useMemo(() => {
-    const items: { label: string; onClick?: () => void }[] = [
-      { label: "🇺🇸 National", onClick: drillPath.length > 0 ? handleResetView : undefined }
-    ];
+    const items: { label: string; onClick?: () => void }[] = [];
+
+    // National item - only clickable if we've drilled down
+    if (drillPath.length > 0) {
+      items.push({ label: "🇺🇸 National", onClick: handleResetView });
+    } else {
+      items.push({ label: "🇺🇸 National" });
+    }
+
     drillPath.forEach((step, idx) => {
       const isLast = idx === drillPath.length - 1;
-      items.push({
-        label: step.name || step.code,
-        onClick: isLast ? undefined : () => setDrillPath(prev => prev.slice(0, idx + 1))
-      });
+      if (isLast) {
+        items.push({ label: step.name || step.code });
+      } else {
+        items.push({
+          label: step.name || step.code,
+          onClick: () => setDrillPath(prev => prev.slice(0, idx + 1))
+        });
+      }
     });
     return items;
   }, [drillPath, handleResetView]);
@@ -320,10 +325,7 @@ export function GeoMapWidget({
             {overlays.slice(0, 6).map(item => (
               <div key={`${item.category}-${item.geo}-${item.date}`} className="flex justify-between">
                 <span>{item.geo}</span>
-                <span>
-                  {item.value.toFixed(1)}
-                  {item.metadata?.unit ? ` ${item.metadata.unit}` : ""}
-                </span>
+                <span>{item.value.toFixed(1)}</span>
               </div>
             ))}
           </div>

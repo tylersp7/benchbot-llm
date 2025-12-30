@@ -51,7 +51,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 async function handleList(req: NextApiRequest, res: NextApiResponse) {
   try {
     const auth = await requireAuthOrg(req);
-    const notes = await fetchLatestAnalystNotes(auth.orgId, 5);
+    const notes = await fetchLatestAnalystNotes(auth.orgId, { limit: 5 });
     return res.status(200).json({ ok: true, notes });
   } catch (error) {
     console.error("[analyst-notes/list] failed", error);

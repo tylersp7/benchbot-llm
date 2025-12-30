@@ -81,7 +81,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
   try {
     const force = req.query.force === '1' || req.query.force === 'true';
-    logger.info('Starting public data pull cron job', { force });
+    logger.info('Starting public data pull cron job', { context: { force } });
 
     await withPgClient(async (client) => {
       // Freshness check: skip if a recent run happened within 6 hours unless forced

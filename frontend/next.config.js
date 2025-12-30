@@ -209,16 +209,16 @@ const nextConfig = {
     return config;
   },
 
-  // ESLint configuration - disable strict rules for build
+  // ESLint configuration
   eslint: {
-    // Disable ESLint during builds to prevent build failures
-    ignoreDuringBuilds: true,
+    // Enable ESLint during builds to catch issues early
+    ignoreDuringBuilds: false,
   },
 
   // TypeScript configuration
   typescript: {
-    // Allow production builds with TypeScript errors (for now)
-    ignoreBuildErrors: true,
+    // Fail builds on TypeScript errors for code quality
+    ignoreBuildErrors: false,
   },
 
   // Experimental features for better performance

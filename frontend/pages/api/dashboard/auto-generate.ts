@@ -122,10 +122,12 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     });
 
     logger.info('Dashboard auto-generation complete', {
-      templateId: template.id,
-      widgetCount: widgets.length,
-      kpiCount: kpis.length,
-      mode,
+      context: {
+        templateId: template.id,
+        widgetCount: widgets.length,
+        kpiCount: kpis.length,
+        mode,
+      },
     });
 
     res.status(200).json({ ok: true, data: generatedConfig });

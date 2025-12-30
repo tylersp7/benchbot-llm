@@ -182,7 +182,7 @@ export class LlmOrchestrator {
       org: {
         orgId: args.org.orgId,
         tier: args.org.tier,
-        locale: args.org.locale,
+        locale: args.org.locale ?? 'en-US',
         appVersion: this.config.appVersion,
       },
       callType: args.callType,

@@ -1,8 +1,8 @@
 import React from "react";
 
 interface DataWarning {
-  type: string;
-  severity: string;
+  type?: string;
+  severity?: string;
   message: string;
   affected_metrics?: string[];
 }
@@ -14,7 +14,7 @@ interface DataWarningsProps {
 export default function DataWarnings({ warnings }: DataWarningsProps) {
   if (!warnings || warnings.length === 0) return null;
 
-  const getSeverityIcon = (severity: string): string => {
+  const getSeverityIcon = (severity?: string): string => {
     switch (severity) {
       case "high":
         return "🔴";
@@ -27,7 +27,7 @@ export default function DataWarnings({ warnings }: DataWarningsProps) {
     }
   };
 
-  const getSeverityColor = (severity: string): string => {
+  const getSeverityColor = (severity?: string): string => {
     switch (severity) {
       case "high":
         return "bg-red-50 border-red-200 text-red-800";
@@ -40,7 +40,7 @@ export default function DataWarnings({ warnings }: DataWarningsProps) {
     }
   };
 
-  const getTypeLabel = (type: string): string => {
+  const getTypeLabel = (type?: string): string => {
     switch (type) {
       case "low_sample":
         return "Low Sample Size";
@@ -69,7 +69,7 @@ export default function DataWarnings({ warnings }: DataWarningsProps) {
             <div className="flex items-start gap-3">
               <span
                 className="flex-shrink-0 text-xl"
-                aria-label={warning.severity}
+                aria-label={warning.severity ?? "info"}
               >
                 {getSeverityIcon(warning.severity)}
               </span>
@@ -79,9 +79,11 @@ export default function DataWarnings({ warnings }: DataWarningsProps) {
                   <span className="text-xs font-semibold uppercase tracking-wide">
                     {getTypeLabel(warning.type)}
                   </span>
-                  <span className="text-xs opacity-75">
-                    ({warning.severity} priority)
-                  </span>
+                  {warning.severity && (
+                    <span className="text-xs opacity-75">
+                      ({warning.severity} priority)
+                    </span>
+                  )}
                 </div>
 
                 <p className="font-medium">{warning.message}</p>

@@ -1,5 +1,34 @@
 # BenchBot Security Fixes Implementation Guide
 
+## Recently Applied Security Fixes
+
+### P0.5: Unsubscribe Token Timing Attack Fix (Applied 2024-12)
+
+**Vulnerability**: The unsubscribe token validation used direct string comparison (`===`) which is vulnerable to timing attacks. An attacker could measure response times to gradually guess each character of a valid token.
+
+**Fix Applied**:
+1. **Token Generation**: Changed from reversible base64 encoding to HMAC-SHA256
+   - Tokens are now cryptographically signed and cannot be forged without the secret
+   - Uses `crypto.createHmac('sha256', secret)` for secure token generation
+
+2. **Token Validation**: Replaced `===` with `crypto.timingSafeEqual()`
+   - Constant-time comparison prevents timing attacks
+   - Handles different-length tokens safely
+
+3. **Fail Closed**: If `UNSUBSCRIBE_SECRET` is not set, validation fails (returns `false`)
+
+**Files Modified**:
+- `/pages/api/email/unsubscribe.ts`
+
+**Required Environment Variable**:
+```bash
+UNSUBSCRIBE_SECRET=<generate-a-strong-random-secret>
+```
+
+**Test Coverage**: `/__tests__/unit/api/email/unsubscribe.test.ts`
+
+---
+
 ## Immediate Critical Fixes (Do These First!)
 
 ### 1. Fix Authentication - CRITICAL

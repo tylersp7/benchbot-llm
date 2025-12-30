@@ -116,7 +116,7 @@ export default async function handler(
   }
   activeConnections.get(orgId)!.add(sendUpdate);
 
-  logger.info('SSE client connected', { orgId, activeClients: activeConnections.get(orgId)!.size });
+  logger.info('SSE client connected', { context: { orgId, activeClients: activeConnections.get(orgId)!.size } });
 
   // Set up periodic metrics polling
   const metricsInterval = setInterval(async () => {
@@ -183,7 +183,7 @@ export default async function handler(
       }
     }
 
-    logger.info('SSE client disconnected', { orgId, remainingClients: activeConnections.get(orgId)?.size || 0 });
+    logger.info('SSE client disconnected', { context: { orgId, remainingClients: activeConnections.get(orgId)?.size || 0 } });
   });
 }
 

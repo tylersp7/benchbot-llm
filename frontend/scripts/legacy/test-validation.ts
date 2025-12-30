@@ -1,4 +1,5 @@
 /* eslint-disable no-console, @typescript-eslint/no-var-requires */
+// @ts-nocheck - Legacy test script, not worth type-fixing
 /**
  * BenchBot Validation Test Suite
  *

@@ -80,7 +80,7 @@ export default async function handler(
           }
           const normalizedTerms = terms.map(t => String(t));
           return {
-            kind,
+            kind: kind as 'brand' | 'category',
             terms: normalizedTerms,
             geo: termGeo,
             categoryLabel,
@@ -106,8 +106,8 @@ export default async function handler(
       source: source as Source,
       weekEnd,
       termSet: termSetPayload,
-      params: params ?? undefined,
-      rawSample: rawSample ?? undefined,
+      params: params && typeof params === 'object' ? params as Record<string, unknown> : undefined,
+      rawSample: rawSample && typeof rawSample === 'object' ? rawSample as Record<string, unknown> : undefined,
       series: seriesPayload,
       signals: (signals as SignalPayload[]).map(signal => ({
         metric: signal.metric,

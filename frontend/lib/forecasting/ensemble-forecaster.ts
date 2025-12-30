@@ -250,7 +250,7 @@ export class EnsembleForecaster {
    * Calculate ensemble confidence
    */
   private calculateEnsembleConfidence(
-    results: { name: string; confidence: number }[],
+    results: { name: string; values: number[]; confidence: number }[],
     weights: ModelWeight
   ): number {
     let weightedConf = 0;
@@ -363,6 +363,9 @@ export class EnsembleForecaster {
    */
   updateAccuracy(modelName: string, actual: number[], predicted: number[]): void {
     const mape = computeMAPE(actual, predicted);
+    // Only record valid MAPE values
+    if (mape === null) return;
+
     const history = this.historicalAccuracy.get(modelName) || [];
     history.push(mape);
 

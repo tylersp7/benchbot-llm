@@ -6,7 +6,7 @@ import { saveReportSnapshot } from "../../../lib/server/reports";
 import { linkRunsToReport } from "@/lib/external/signals-db";
 import { withRetry } from "../../../lib/server/db";
 import { guardReportDTO } from "../../../lib/validation";
-import type { ClientReport } from "../../../lib/report-dto";
+import type { ClientReportV2 } from "../../../lib/report-dto";
 import { trackServerEvent } from "../../../lib/analytics";
 import { acquireLock, releaseLock } from "../../../lib/worker-lock";
 
@@ -18,7 +18,7 @@ const MAX_CONCURRENCY = Math.max(
 );
 
 type ReportExportPayload = {
-  report?: ClientReport;
+  report?: ClientReportV2;
   userId?: string;
   clientSlug?: string;
   periodStart?: string | null;
@@ -38,7 +38,8 @@ async function processReportJob(job: JobRecord, jobLogger: Logger): Promise<stri
     throw new Error("Job payload missing report");
   }
 
-  guardReportDTO(report);
+  // Type assertion needed - guardReportDTO does runtime validation anyway
+  guardReportDTO(report as Parameters<typeof guardReportDTO>[0]);
 
   const userId = payload.userId ?? "system";
   const clientSlug = normalizeSlug(payload.clientSlug ?? report.client_slug, `org-${job.orgId}`);

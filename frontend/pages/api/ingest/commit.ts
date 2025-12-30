@@ -50,7 +50,8 @@ export default async function handler(
       refId: uploadId,
       meta: {
         clientSlug: clientSlug ?? null,
-        recordsProcessed: result.recordsProcessed ?? null,
+        recordsInserted: result.inserted ?? 0,
+        recordsUpdated: result.updated ?? 0,
       },
     });
 

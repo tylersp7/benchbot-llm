@@ -40,7 +40,7 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
   const [onboarding, dataSources, recentNotes, geoMetrics, metricsSummary, latestForecast] = await Promise.all([
     loadLatestOnboardingAnswers(orgId),
     getActiveDataSources(orgId),
-    fetchLatestAnalystNotes(orgId, 3),
+    fetchLatestAnalystNotes(orgId, { limit: 3 }),
     fetchGeoMetrics(orgId, "state", 20),
     fetchLatestMetrics(orgId),
     fetchLatestForecast(orgId),
@@ -184,7 +184,7 @@ export async function generateAnalystResponse(
     return completion.choices[0]?.message?.content ?? buildFallbackResponse(safePrompt, context, mode);
   } catch (error) {
     logWarn("analyst_notes.generate_failed", {
-      orgId: context.onboarding?.orgId ?? orgId ?? "unknown",
+      orgId: orgId ?? "unknown",
       message: (error as Error).message,
     });
     return buildFallbackResponse(prompt, context, mode);

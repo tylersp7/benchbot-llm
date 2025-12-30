@@ -23,7 +23,7 @@ export async function httpRequest<T = unknown>(
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}: ${text?.slice?.(0, 200) ?? ""}`.trim());
       }
-      return { status: res.status, data, headers: res.headers };
+      return { status: res.status, data: data as T, headers: res.headers };
     } catch (error) {
       lastError = error;
       attempt += 1;

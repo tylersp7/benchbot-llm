@@ -27,7 +27,7 @@ export default defineConfig({
     ["html", { outputFolder: "playwright-report", open: "never" }],
     ["json", { outputFile: "test-results/results.json" }],
     ["junit", { outputFile: "test-results/junit.xml" }],
-    ...(process.env.CI ? [["github"]] : [["list"]]),
+    ...(process.env.CI ? [["github"] as const] : [["list"] as const]),
   ],
 
   // Shared settings for all tests
@@ -60,12 +60,8 @@ export default defineConfig({
     timeout: 10000,
 
     // Threshold for visual comparisons
-    threshold: 0.2,
-
-    // Pixel ratio for screenshots
     toHaveScreenshot: {
       threshold: 0.2,
-      mode: "actual",
     },
 
     toMatchSnapshot: {

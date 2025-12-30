@@ -393,7 +393,7 @@ export class MockLlmClient extends LlmClient {
     this.mockResponses.set(callType, response);
   }
 
-  async generateJson<T>(args: LlmCallArgs): Promise<LlmCallResult<T>> {
+  override async generateJson<T>(args: LlmCallArgs): Promise<LlmCallResult<T>> {
     const startTime = Date.now();
     const mockData = this.mockResponses.get(args.callType);
 

@@ -44,14 +44,14 @@ ${clean(report.period_label)}`, {
   // ==========================================
   // SLIDE 2: Executive Summary
   // ==========================================
-  if (report.summary) {
+  if (report.interpretation) {
     const slide2 = pptx.addSlide();
     slide2.addText("Executive Summary", {
       x: 0.5, y: 0.5, w: "90%", h: 0.5,
       fontSize: 24, color: COLOR_PRIMARY, bold: true
     });
 
-    slide2.addText(clean(report.summary), {
+    slide2.addText(clean(report.interpretation), {
       x: 0.5, y: 1.5, w: "90%", h: 5,
       fontSize: 16, color: "374151", valign: "top"
     });
@@ -66,31 +66,44 @@ ${clean(report.period_label)}`, {
     fontSize: 24, color: COLOR_PRIMARY, bold: true
   });
 
-  const kpiRows = [['Metric', 'Current', 'Previous', 'Change', 'Trend']];
+  const headerStyle = { fill: { color: COLOR_ACCENT }, color: 'FFFFFF', bold: true as const };
+  const kpiRows: PptxGenJS.TableRow[] = [
+    [
+      { text: 'Metric', options: headerStyle },
+      { text: 'Current', options: headerStyle },
+      { text: 'Previous', options: headerStyle },
+      { text: 'Change', options: headerStyle },
+      { text: 'Trend', options: headerStyle }
+    ]
+  ];
   (report.high_level ?? []).forEach(kpi => {
     const trendSymbol = kpi.trend_direction === 'up' ? '↑' : kpi.trend_direction === 'down' ? '↓' : '→';
-    const trendColor = kpi.trend_direction === 'up' ? COLOR_SUCCESS : kpi.trend_direction === 'down' ? COLOR_DANGER : COLOR_GRAY;
-    
+
     // Format numbers decently
-    const current = typeof kpi.current === 'number' 
-      ? (kpi.current % 1 !== 0 ? kpi.current.toFixed(2) : kpi.current.toString()) 
+    const current = typeof kpi.current === 'number'
+      ? (kpi.current % 1 !== 0 ? kpi.current.toFixed(2) : kpi.current.toString())
       : String(kpi.current);
-      
-    const prev = typeof kpi.previous === 'number' 
-      ? (kpi.previous % 1 !== 0 ? kpi.previous.toFixed(2) : kpi.previous.toString()) 
+
+    const prev = typeof kpi.previous === 'number'
+      ? (kpi.previous % 1 !== 0 ? kpi.previous.toFixed(2) : kpi.previous.toString())
       : String(kpi.previous);
-      
+
     const change = kpi.pct_change != null ? `${kpi.pct_change.toFixed(1)}%` : "-";
 
-    kpiRows.push([kpi.label, current, prev, change, trendSymbol]);
+    kpiRows.push([
+      { text: kpi.label },
+      { text: current },
+      { text: prev },
+      { text: change },
+      { text: trendSymbol }
+    ]);
   });
 
   slide3.addTable(kpiRows, {
     x: 0.5, y: 1.5, w: 9,
     fontSize: 14,
     border: { pt: 1, color: "E5E7EB" },
-    fill: { color: "FFFFFF" },
-    headerStyles: { fill: { color: COLOR_ACCENT }, color: "FFFFFF", bold: true }
+    fill: { color: "FFFFFF" }
   });
 
   // ==========================================
@@ -108,10 +121,10 @@ ${clean(report.period_label)}`, {
     // [{ name: "Series1", labels: ["Jan", "Feb"], values: [10, 20] }]
     
     // Extract series from the forecast blocks table if available
-    // forecast.blocks[2] is usually the table with columns: Date, P10, P50, P90
-    const tableBlock = forecast.blocks?.find(b => b.type === 'table');
-    
-    if (tableBlock && tableBlock.table) {
+    // Find a block that has a table property defined
+    const tableBlock = forecast.blocks?.find(b => b.table != null);
+
+    if (tableBlock?.table) {
       const rows = tableBlock.table.rows;
       // rows[0] is header: ["Date", "P10", "P50", "P90"]
       // rows[1+] are data

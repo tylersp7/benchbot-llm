@@ -22,6 +22,7 @@ interface ComparisonConfig {
   date_range_preset: string;
   chart_type: string;
   normalize_data: boolean;
+  is_default?: boolean;
 }
 
 interface ComparisonData {

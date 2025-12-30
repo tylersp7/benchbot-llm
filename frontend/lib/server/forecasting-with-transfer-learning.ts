@@ -58,6 +58,7 @@ export class ForecastingServiceWithTransferLearning extends ForecastingService {
   override async generateForecast(
     orgId: string,
     industry: string = "general",
+    geo: string = "global",
     periods: string[] = ["7_day", "14_day", "30_day"],
     options: ForecastingGenerateOptions = {}
   ): Promise<ForecastingResult> {
@@ -98,7 +99,7 @@ export class ForecastingServiceWithTransferLearning extends ForecastingService {
     }
 
     // Generate industry benchmarks
-    const industryBenchmarks = this.generateIndustryBenchmarks(
+    const industryBenchmarks = await this.generateIndustryBenchmarks(
       metricsData,
       industry
     );

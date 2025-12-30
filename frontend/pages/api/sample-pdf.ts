@@ -59,7 +59,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Key Metrics
     y += summaryLines.length * 5 + 10;
     doc.setFontSize(16);
-    doc.setFont(undefined, "bold");
+    doc.setFont("helvetica", "bold");
     doc.text("Key Performance Metrics", 20, y);
 
     y += 10;

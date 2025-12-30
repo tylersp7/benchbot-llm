@@ -52,10 +52,10 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     logger.info(`OAuth callback successful for provider: ${provider}`, { context: { provider } });
     // Redirect to the dashboard or a success page
-    res.redirect('/dashboard?integration_status=success');
+    return res.redirect('/dashboard?integration_status=success');
   } catch (error) {
     logger.error('Error in OAuth callback:', error instanceof Error ? error : undefined, { context: { provider, query } });
-    res.redirect(`/dashboard?integration_status=error&message=${encodeURIComponent(error instanceof Error ? error.message : 'unknown error')}`);
+    return res.redirect(`/dashboard?integration_status=error&message=${encodeURIComponent(error instanceof Error ? error.message : 'unknown error')}`);
   }
 };
 

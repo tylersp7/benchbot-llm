@@ -12,11 +12,11 @@ import { ExecutiveOverview } from "@/components/pro/ExecutiveOverview";
 import { ExternalSignalsDashboard } from "@/components/pro/ExternalSignalsDashboard";
 import { PlatformComparisonTable } from "@/components/pro/PlatformComparisonTable";
 import { AdvancedForecastPanel } from "@/components/pro/AdvancedForecastPanel";
-import type { DashboardConfig } from '../pages/api/dashboard/auto-generate'; // Use the shared type
+import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
 
 // Import Phase 1 components for consistency
 import { PlatformComparisonGrid } from '@/components/simplified/PlatformComparisonCard';
-import { EnhancedGeoMap } from '@/components/EnhancedGeoMap';
+import { EnhancedGeoMap, type GeoMetric as EnhancedGeoMetric } from '@/components/EnhancedGeoMap';
 import { ProgressiveDisclosure } from '@/components/ProgressiveDisclosure';
 import { WidgetGallery } from '@/components/simplified/WidgetGallery';
 import { PerformanceSummary } from '@/components/simplified/PerformanceSummary';
@@ -149,7 +149,7 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
         const widgetList = await widgetsRes.json();
         setWidgets(widgetList);
         if (widgetList.length && selectedWidgets.length === 0) {
-          setSelectedWidgets(widgetList.map((w: DashboardWidget) => Number(w.id)).filter((id) => !Number.isNaN(id)));
+          setSelectedWidgets(widgetList.map((w: DashboardWidget) => Number(w.id)).filter((id: number) => !Number.isNaN(id)));
         }
       }
 
@@ -643,10 +643,7 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
 
         {/* Forecasting View */}
         {currentView === "forecasting" && (
-          <AdvancedForecastPanel
-            simplifiedData={simplifiedData}
-            isLoading={isSimplifiedLoading}
-          />
+          <AdvancedForecastPanel />
         )}
 
         {/* Full Dashboard View */}
@@ -658,10 +655,10 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
                   <WidgetEditor
                     orgId={orgId as string}
                     editingWidget={editingWidget as any}
-                    onWidgetSaved={(msg) => {
+                    onWidgetSaved={() => {
                       setIsEditorOpen(false);
                       setEditingWidget(null);
-                      setActionToast(msg || "Widget saved successfully!");
+                      setActionToast("Widget saved successfully!");
                       setTimeout(() => setActionToast(null), 2000);
                       fetchDashboardConfig();
                     }}
@@ -790,7 +787,7 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
                     {/* Widget Content */}
                     <div className="p-4 sm:p-6 h-full overflow-auto">
                       {widgetDef.widget_type === "geo_map" ? (
-                        <EnhancedGeoMap mode="pro" currentLevel="state" metrics={geoMetrics} />
+                        <EnhancedGeoMap mode="pro" currentLevel="state" metrics={geoMetrics as unknown as EnhancedGeoMetric[]} />
                       ) : widgetDef.widget_type === "platform_comparison" ? (
                         <PlatformComparisonTable
                           showRawForecasts={true}
@@ -866,7 +863,7 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
                   <div className="p-4">
                     <WidgetGallery
                       availableWidgets={PRO_WIDGETS as any}
-                      addedWidgets={selectedWidgets}
+                      addedWidgets={selectedWidgets.map(String)}
                       onAddWidget={(widgetId) => {
                         handleAddWidget(widgetId);
                         setShowGallery(false);

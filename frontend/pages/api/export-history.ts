@@ -26,7 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const auth = await authenticateApiRequest(req, ['ADMIN', 'OWNER', 'MEMBER']);
+    const auth = await authenticateApiRequest(req, ['VIEWER']);
     const { orgId } = auth;
 
     const {

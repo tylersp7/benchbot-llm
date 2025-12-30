@@ -11,7 +11,7 @@ import {
   mergeWidgetSources,
 } from "./goal-widget-mapping";
 
-type Mode = "essentials" | "pro" | "simplified";
+type Mode = "essentials" | "pro" | "simplified" | "simple";
 
 type GeneratorInput = {
   industry?: string;

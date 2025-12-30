@@ -87,7 +87,7 @@ export default function SimplifiedHome() {
         setEmail("");
       }, 3000);
     } catch (err) {
-      setError(err.message || "Something went wrong");
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setLoading(false);
     }

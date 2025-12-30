@@ -130,7 +130,7 @@ export default function OnboardingPage() {
   }
 
   // Show pending invitations if user has them
-  const hasPendingInvitations = userInvitations && userInvitations.count > 0;
+  const hasPendingInvitations = userInvitations && (userInvitations.count ?? 0) > 0;
 
   return (
     <>

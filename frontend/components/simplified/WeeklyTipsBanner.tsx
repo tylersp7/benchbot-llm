@@ -4,7 +4,7 @@ import { track } from '../../lib/analytics';
 export interface WeeklyTip {
   id: string | number;
   text: string;
-  category?: 'budget' | 'creative' | 'targeting' | 'timing' | 'general';
+  category?: 'budget' | 'creative' | 'targeting' | 'timing' | 'bidding' | 'general';
   /** Optional action URL */
   actionUrl?: string;
   /** Why this tip is suggested */

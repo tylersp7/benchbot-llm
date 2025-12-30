@@ -89,8 +89,8 @@ export default async function handler(
         orgId: auth.orgId!,
         action: "telemetry.alerts_viewed",
         resource: "forecast",
-        resourceId: orgId,
-        metadata: {
+        refId: orgId,
+        meta: {
           alertCount: alerts.length,
           criticalAlerts: alerts.filter((a) => a.severity === "critical").length,
         },

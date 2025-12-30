@@ -204,7 +204,7 @@ export function reportLiveFallback(source: Source, reason: string, error?: unkno
 
   // Emit telemetry for external fetch failures (BenchBot_Fixes.md: Telemetry #1)
   emitExternalFetch({
-    orgId: null, // External fetch happens at system level; no org context
+    orgId: 'system', // External fetch happens at system level; no org context
     source,
     status: 'error',
     durationMs: 0, // Duration not tracked at this level

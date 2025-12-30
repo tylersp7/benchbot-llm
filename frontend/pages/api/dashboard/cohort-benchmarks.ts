@@ -99,10 +99,12 @@ export default async function handler(
     const benchmarks = calculateCohortBenchmarks(userMetrics, industryCategory);
 
     logger.info('Cohort benchmarks calculated', {
-      orgId,
-      industry: industryCategory,
-      metricsCount: benchmarks.metrics.length,
-      overallScore: benchmarks.overallPerformance.score,
+      context: {
+        orgId,
+        industry: industryCategory,
+        metricsCount: benchmarks.metrics.length,
+        overallScore: benchmarks.overallPerformance.score,
+      },
     });
 
     // Add caching headers for performance (60s cache, 5min stale-while-revalidate)

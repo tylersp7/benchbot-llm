@@ -100,6 +100,7 @@ function addConfidenceGradient(sheet: Worksheet, columnLetter: string, startRow:
     rules: [
       {
         type: "colorScale",
+        priority: 1,
         cfvo: [
           { type: "num", value: 0 },
           { type: "num", value: 50 },
@@ -139,7 +140,7 @@ function addLegend(sheet: Worksheet): void {
 export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  workbook.views = [{ x: 0, y: 0, width: 1600, height: 900 }];
+  workbook.views = [{ x: 0, y: 0, width: 1600, height: 900, firstSheet: 0, activeTab: 0, visibility: 'visible' as const }];
 
   const config = report.excelConfig || {};
   const headerColor = hexToArgb(config.themeColor);

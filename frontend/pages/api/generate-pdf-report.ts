@@ -920,8 +920,9 @@ export async function buildPdfBuffer(
   setFont(doc, FONTS.body);
   doc.setTextColor(...COLORS.text);
 
-  const brandColor = brandingSettings?.brand_primary_color ?? report.pdf_meta?.brandColor ?? DEFAULT_BRAND;
-  await drawHeaderBand(doc, report, brandColor, brandingSettings?.logo_url);
+  // drawHeaderBand expects hex string; use brandingSettings or fallback to default hex
+  const brandColorHex = brandingSettings?.brand_primary_color ?? '#4F46E5';
+  await drawHeaderBand(doc, report, brandColorHex, brandingSettings?.logo_url);
 
   let y = 48;
   // SPEC #3: Show global readiness banner first if data is not ready

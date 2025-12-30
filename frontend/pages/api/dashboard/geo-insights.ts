@@ -32,6 +32,12 @@ interface GeoInsightsResponse {
       keyInsight: string;
     };
     topInsights: GeoInsight[];
+    _meta?: {
+      hasGeoData: boolean;
+      hasExternalSignals: boolean;
+      noSignalsMessage?: string | null;
+      signalCount?: number;
+    };
   };
   error?: string;
 }

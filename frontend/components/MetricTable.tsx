@@ -1,35 +1,8 @@
 import React from "react";
-import type { MetricReliability, DataReadiness } from "../lib/report-dto";
-
-interface MetricDelta {
-  label: string;
-  current: number;
-  previous: number;
-  pct_change?: number;
-  definition?: string;
-  confidence?: string;
-  trend_direction?: string;
-  confidence_score?: number;
-  confidence_factors?: string[];
-  methodology?: {
-    formula: string;
-    adjustments?: string;
-    why_it_matters?: string;
-  };
-  sample_size?: number;
-  adjusted_value?: number;
-  stability_index?: number;
-  recent_change?: number;
-  anomaly_count?: number;
-  reliability?: MetricReliability;
-  // Spec #3: Zero-Lead Handling fields
-  readiness?: DataReadiness;
-  suppressed?: boolean;
-  suppressedReason?: string;
-}
+import type { MetricEntry, MetricReliability } from "../lib/report-dto";
 
 interface MetricTableProps {
-  metrics: MetricDelta[];
+  metrics: MetricEntry[];
 }
 
 // Metric formatting helpers
@@ -48,8 +21,8 @@ const formatValue = (label: string, value: number): string => {
   return value.toLocaleString();
 };
 
-const formatDelta = (pct_change?: number): string => {
-  if (!pct_change && pct_change !== 0) return "N/A";
+const formatDelta = (pct_change?: number | null): string => {
+  if (pct_change === null || pct_change === undefined) return "N/A";
   const sign = pct_change >= 0 ? "+" : "";
   return `${sign}${pct_change.toFixed(1)}%`;
 };

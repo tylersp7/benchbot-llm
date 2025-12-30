@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback } from "react";
 import { CSVUploader } from "./CSVUploader";
 import { ColumnMappingRow } from "./ColumnMappingRow";
 
@@ -153,7 +153,7 @@ export const ColumnMappingInterface: React.FC<ColumnMappingInterfaceProps> = ({
             <div>FunnelLIFT AI Metric</div>
           </div>
           <div className="space-y-2">
-            {csvHeaders.map((header, index) => (
+            {csvHeaders.map((header) => (
               <ColumnMappingRow
                 key={header}
                 csvHeader={header}

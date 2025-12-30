@@ -54,8 +54,10 @@ export default async function handler(
     const duration = Date.now() - startTime;
 
     logger.info('Simplified forecast accuracy cron job completed', {
-      ...result,
-      durationMs: duration,
+      context: {
+        ...result,
+        durationMs: duration,
+      },
     });
 
     return res.status(200).json({
@@ -70,9 +72,11 @@ export default async function handler(
     const duration = Date.now() - startTime;
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
 
-    logger.error('Simplified forecast accuracy cron job failed', {
-      error: errorMessage,
-      durationMs: duration,
+    logger.error('Simplified forecast accuracy cron job failed', error instanceof Error ? error : undefined, {
+      context: {
+        errorMessage,
+        durationMs: duration,
+      },
     });
 
     return res.status(500).json({

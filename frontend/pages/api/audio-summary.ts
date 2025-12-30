@@ -254,10 +254,12 @@ export default async function handler(
         });
 
         logger.info('Audio summary generated', {
-          orgId,
-          durationMs,
-          audioSizeBytes: audioBuffer.length,
-          textLength: summaryText.length,
+          context: {
+            orgId,
+            durationMs,
+            audioSizeBytes: audioBuffer.length,
+            textLength: summaryText.length,
+          },
         });
 
         // Return audio as base64 (for client-side playback)

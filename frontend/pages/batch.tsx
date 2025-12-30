@@ -6,7 +6,7 @@ import { useDropzone, FileRejection } from "react-dropzone";
 import JSZip from "jszip";
 import OrgRequiredModal from "../components/OrgRequiredModal";
 import OrgSwitcher from "../components/OrgSwitcher";
-import { isValidFile, isValidCSVFile, isFileSizeValid, safeJsonParse } from "../lib/type-guards";
+import { isValidFile, isValidCSVFile, isFileSizeValid } from "../lib/type-guards";
 import type { ClientReportV2 } from "../lib/report-dto";
 
 interface BatchFile {
@@ -78,7 +78,12 @@ export default function BatchPage() {
       }
 
       const text = await res.text();
-      const data = safeJsonParse(text); // Basic parse
+      let data: { report?: ClientReportV2 } | null = null;
+      try {
+        data = JSON.parse(text) as { report?: ClientReportV2 };
+      } catch {
+        data = null;
+      }
 
       if (!data || !data.report) {
         throw new Error("Invalid response format");

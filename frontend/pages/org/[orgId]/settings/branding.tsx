@@ -16,7 +16,7 @@ const OrgBrandingSettingsPage: React.FC = () => {
   const router = useRouter();
   const { orgId } = router.query;
   const { isLoaded, isSignedIn, user } = useUser();
-  const { organization } = useOrganization();
+  const { organization, membership } = useOrganization();
 
   const [settings, setSettings] = useState<BrandingSettings>({
     logo_url: null,
@@ -141,16 +141,15 @@ const OrgBrandingSettingsPage: React.FC = () => {
     );
   }
 
-  // Basic role check (can be enhanced with requireRole from server/auth)
-  const isAdmin = organization?.membershipRequests.some(
-    (member: any) => member.publicUserData.userId === user?.id && member.role === 'admin'
-  );
-  const isOwner = organization?.ownerId === user?.id;
+  // Basic role check - only admins and owners can manage branding
+  // Note: Full role checking should be done server-side with requireRole
+  const userRole = membership?.role;
+  const canManageBranding = userRole === 'admin' || userRole === 'org:admin';
 
-  if (!isAdmin && !isOwner) {
+  if (!canManageBranding) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-red-500">Access Denied: Only organization admins or owners can manage branding settings.</p>
+        <p className="text-red-500">Access Denied: Only organization admins can manage branding settings.</p>
       </div>
     );
   }

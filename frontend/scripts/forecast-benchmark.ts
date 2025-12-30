@@ -15,6 +15,7 @@ interface CliOptions {
   orgId: string;
   campaignId: string;
   industry: string;
+  geo: string;
   periods: string[];
   mode: BenchmarkMode;
   output?: string;
@@ -31,6 +32,39 @@ interface ProjectionSummary {
 }
 
 const DEFAULT_MODE: BenchmarkMode = "dev";
+
+function configureEnvironment(mode: BenchmarkMode): void {
+  // Set environment variables based on benchmark mode
+  if (mode === "foundation") {
+    process.env.FORECAST_USE_FOUNDATION_MODELS = "true";
+  } else if (mode === "traditional") {
+    process.env.FORECAST_USE_FOUNDATION_MODELS = "false";
+  }
+  // dev mode uses default settings
+}
+
+async function ensureDirectory(dir: string): Promise<void> {
+  try {
+    await fs.mkdir(dir, { recursive: true });
+  } catch {
+    // Directory already exists or other error
+  }
+}
+
+function summariseMetric(values: number[]): { mean: number; median: number; min: number; max: number } | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+  const median = sorted.length % 2 === 0
+    ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
+    : sorted[Math.floor(sorted.length / 2)];
+  return {
+    mean,
+    median,
+    min: sorted[0],
+    max: sorted[sorted.length - 1],
+  };
+}
 
 function parseArgs(): CliOptions {
   const args = process.argv.slice(2);

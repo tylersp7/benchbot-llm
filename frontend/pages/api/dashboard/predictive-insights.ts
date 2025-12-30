@@ -41,6 +41,12 @@ interface PredictiveInsightsResponse {
       }>;
       nextMajorEvent: string | null;
     };
+    _meta?: {
+      hasExternalSignals: boolean;
+      hasForecasts: boolean;
+      externalSignalCount: number;
+      forecastCount: number;
+    };
   };
   error?: string;
 }

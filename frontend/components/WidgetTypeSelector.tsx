@@ -1,6 +1,16 @@
 import React from "react";
 
-export type WidgetType = "line_chart" | "bar_chart" | "kpi_card" | "data_table";
+export type WidgetType =
+  | "line_chart"
+  | "bar_chart"
+  | "kpi_card"
+  | "data_table"
+  | "geo_map"
+  | "platform_comparison"
+  | "performance_overview"
+  | "forecast_glance"
+  | "recommendations_card"
+  | "map_widget";
 
 interface WidgetTypeOption {
   type: WidgetType;

@@ -120,10 +120,22 @@ const SalesFAQ = dynamic(() => import("../components/SalesFAQ"), {
 import {
   isObject,
   isValidCSVRow,
+  safeJsonParse,
 } from "../lib/type-guards";
 import type { ClientReportV2, BrandingSettings } from "../lib/report-dto";
-import type { ExternalSignal, Source } from "../lib/external/types";
+import type { Source } from "../lib/external/types";
 import type { CSVRow } from "../lib/type-guards";
+
+// Local type matching ClientReportV2.external.signals structure
+type ReportExternalSignal = {
+  source: string;
+  metric: string;
+  label: string;
+  value: number | null;
+  changeWk?: number | null;
+  changeYr?: number | null;
+  reliability?: string;
+};
 import { FOOTER_DISCLAIMER } from "../lib/copy";
 import { track } from "../lib/analytics";
 
@@ -163,7 +175,7 @@ type HistoryRun = {
   runId: string;
   source: Source;
   annotations: string[];
-  signals: ExternalSignal[];
+  signals: ReportExternalSignal[];
 };
 
 type ReportHistoryItem = {
@@ -630,7 +642,7 @@ export default function UnifiedHomepage() {
           });
         }
         if (Array.isArray(json.summaries)) {
-          const anyError = json.summaries.find((s: ConnectorSummary) => s.lastErrorAt);
+          const anyError = json.summaries.find((s: ConnectorSummary) => s.lastErrorMessage);
           if (anyError) {
             setSyncMessage({
               text: `Some connectors need attention (e.g., ${anyError.source}).`,
@@ -664,6 +676,7 @@ export default function UnifiedHomepage() {
       const timer = setTimeout(() => setConnectorToast(null), 3000);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [router.isReady, router.query.connector, router.query.status]);
   // Forecasting options
   const [enableForecasting, setEnableForecasting] = useState<boolean>(true);
@@ -747,16 +760,17 @@ export default function UnifiedHomepage() {
         error?: string;
       };
       if (payload.history) {
-        setReportHistory(payload.history);
+        const historyItems = payload.history;
+        setReportHistory(historyItems);
         setSelectedHistoryId(prev => {
           const currentId = reportData?.report_id ?? null;
-          if (currentId && payload.history.some(entry => entry.id === currentId)) {
+          if (currentId && historyItems.some(entry => entry.id === currentId)) {
             return currentId;
           }
-          if (prev && payload.history.some(entry => entry.id === prev)) {
+          if (prev && historyItems.some(entry => entry.id === prev)) {
             return prev;
           }
-          return payload.history[0]?.id ?? null;
+          return historyItems[0]?.id ?? null;
         });
       } else if (payload.error) {
         setHistoryError(payload.error);
@@ -971,7 +985,8 @@ export default function UnifiedHomepage() {
         const detail = data?.detail;
 
         // Check for NO_ORGANIZATION error (403 with specific code)
-        if (res.status === 403 && data?.error?.includes?.("Organization required")) {
+        const errorMsg = typeof data?.error === 'string' ? data.error : '';
+        if (res.status === 403 && errorMsg.includes("Organization required")) {
           setShowOrgModal(true);
           track("csv_upload_failed", {
             status: res.status,
@@ -1040,7 +1055,7 @@ export default function UnifiedHomepage() {
         setRawData(data.rawData);
       }
 
-      if (data?.jobId) {
+      if (data?.jobId && typeof data.jobId === 'string') {
         setActiveJobId(data.jobId);
       }
 
@@ -1068,9 +1083,9 @@ export default function UnifiedHomepage() {
 
   const currentExternalGroups = useMemo(() => {
     if (!reportData?.external?.signals) {
-      return [] as Array<{ source: Source; signals: ExternalSignal[] }>;
+      return [] as Array<{ source: Source; signals: ReportExternalSignal[] }>;
     }
-    const groupMap = new Map<Source, ExternalSignal[]>();
+    const groupMap = new Map<Source, ReportExternalSignal[]>();
     reportData.external.signals.forEach(signal => {
       const key = (signal.source ?? "curated") as Source;
       const existing = groupMap.get(key) ?? [];
@@ -1530,38 +1545,7 @@ export default function UnifiedHomepage() {
 
             {simplifiedMode && !showComparison && (
               <div className="mt-2" data-pdf-exclude>
-                <SimplifiedDashboard
-                  report={reportData}
-                  forecastNote={summary}
-                  loading={loading}
-                  normalizedCoverage={normalizedCoverage}
-                  channelCompare={reportData?.high_level?.map(m => ({ label: m.label, value: m.current }))}
-                  benchmarkNote={
-                    reportData?.confidence_summary?.note ??
-                    (dataSourceStatus.length ? "Benchmarks apply once more data is synced." : undefined)
-                  }
-                  benchmarkBadge={
-                    reportData?.confidence_summary?.adjusted_score
-                      ? {
-                          label: "Confidence",
-                          status:
-                            (reportData.confidence_summary.adjusted_score ?? 0) > 65
-                              ? "above"
-                              : (reportData.confidence_summary.adjusted_score ?? 0) < 45
-                                ? "below"
-                                : "at",
-                        }
-                      : null
-                  }
-                    baselineDeltas={reportData?.high_level
-                      ?.filter(m => m.baseline !== undefined && m.baseline !== null)
-                      ?.slice(0, 3)
-                      ?.map(m => ({
-                        metric: m.label ?? "Metric",
-                        value: m.current ?? 0,
-                        baseline: m.baseline ?? 0,
-                      })) ?? []}
-                />
+                <SimplifiedDashboard />
               </div>
             )}
 

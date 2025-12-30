@@ -205,14 +205,16 @@ function generateSimplifiedSummary(report: ClientReportV2): string {
 // Extract trend data for mini chart
 function extractTrendData(report: ClientReportV2): { x: string; y: number }[] {
   // Try to get spend or conversion trend from forecasting data
-  if (report.forecasting_data?.forecasts) {
-    const spendForecast = report.forecasting_data.forecasts.find(
-      f => f.metric.toLowerCase().includes('spend')
+  if (report.forecasting_data?.trend_projections) {
+    const spendProjection = report.forecasting_data.trend_projections.find(
+      p => p.metric_name.toLowerCase().includes('spend')
     );
-    if (spendForecast?.predictions) {
-      return spendForecast.predictions.slice(0, 7).map((p, i) => ({
+    if (spendProjection && spendProjection.projected_values.length > 0) {
+      // Use projected values array directly for the trend chart
+      const values = spendProjection.projected_values.slice(0, 7);
+      return values.map((y, i) => ({
         x: `Day ${i + 1}`,
-        y: typeof p === 'number' ? p : (p as { value: number }).value || 0,
+        y,
       }));
     }
   }

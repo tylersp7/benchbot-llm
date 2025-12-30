@@ -8,7 +8,7 @@
 import React, { useState, useEffect } from 'react';
 import { MobileWidgetCard } from '../MobileWidgetCard';
 import { CollapsibleSection } from '../CollapsibleSection';
-import type { SimplifiedDashboardData, Recommendation } from '../../../types/simplified-dashboard';
+import type { SimplifiedDashboardData, SimplifiedRecommendation } from '../../../types/simplified-dashboard';
 
 interface InsightsViewProps {
   data: SimplifiedDashboardData | null;
@@ -16,9 +16,11 @@ interface InsightsViewProps {
 }
 
 /**
- * Recommendation priority badge
+ * Recommendation priority badge - converts numeric priority to display label
  */
-const PriorityBadge: React.FC<{ priority: 'high' | 'medium' | 'low' }> = ({ priority }) => {
+const PriorityBadge: React.FC<{ priority?: number; category?: string }> = ({ priority, category }) => {
+  // Map numeric priority to labels (1 = high, 2 = medium, 3+ = low)
+  const priorityLabel = priority === 1 ? 'high' : priority === 2 ? 'medium' : 'low';
   const colors = {
     high: 'bg-red-100 text-red-700',
     medium: 'bg-amber-100 text-amber-700',
@@ -26,16 +28,16 @@ const PriorityBadge: React.FC<{ priority: 'high' | 'medium' | 'low' }> = ({ prio
   };
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full ${colors[priority]}`}>
-      {priority}
+    <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full ${colors[priorityLabel]}`}>
+      {category || priorityLabel}
     </span>
   );
 };
 
 /**
- * Recommendation card
+ * Recommendation card - uses SimplifiedRecommendation type
  */
-const RecommendationCard: React.FC<{ recommendation: Recommendation }> = ({ recommendation }) => {
+const RecommendationCard: React.FC<{ recommendation: SimplifiedRecommendation }> = ({ recommendation }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
@@ -47,10 +49,7 @@ const RecommendationCard: React.FC<{ recommendation: Recommendation }> = ({ reco
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <PriorityBadge priority={recommendation.priority} />
-              {recommendation.platform && (
-                <span className="text-xs text-gray-500">{recommendation.platform}</span>
-              )}
+              <PriorityBadge priority={recommendation.priority} category={recommendation.category} />
             </div>
             <h3 className="font-medium text-gray-900 text-sm">{recommendation.title}</h3>
           </div>
@@ -68,23 +67,16 @@ const RecommendationCard: React.FC<{ recommendation: Recommendation }> = ({ reco
 
       {isExpanded && (
         <div className="mt-3 pt-3 border-t border-gray-100">
-          <p className="text-sm text-gray-600 mb-3">{recommendation.description}</p>
-          {recommendation.impact && (
+          <p className="text-sm text-gray-600 mb-3">{recommendation.reason}</p>
+          {recommendation.estimatedImpact && (
             <p className="text-xs text-green-700 font-medium">
-              Expected impact: {recommendation.impact}
+              Expected impact: {recommendation.estimatedImpact}
             </p>
           )}
-          {recommendation.steps && recommendation.steps.length > 0 && (
-            <div className="mt-3">
-              <p className="text-xs font-medium text-gray-700 mb-2">Steps:</p>
-              <ol className="text-sm text-gray-600 space-y-1">
-                {recommendation.steps.map((step, idx) => (
-                  <li key={idx} className="flex gap-2">
-                    <span className="text-primary-brand font-medium">{idx + 1}.</span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
+          {recommendation.explainability && (
+            <div className="mt-3 p-2 bg-gray-50 rounded text-xs text-gray-600">
+              <p className="font-medium text-gray-700 mb-1">Why this recommendation:</p>
+              <p>{recommendation.explainability.dataSignal}</p>
             </div>
           )}
         </div>

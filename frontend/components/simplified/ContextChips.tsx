@@ -161,7 +161,7 @@ export function mapExternalSignalsToChips(
     // Generate user-friendly label based on signal type and metadata
     let label = '';
     let type: ContextSignal['type'] = 'trend';
-    let details = '';
+    let details: string | undefined = '';
 
     switch (signal.signalType) {
       case 'seasonality':

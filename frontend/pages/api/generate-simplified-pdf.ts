@@ -78,11 +78,10 @@ export default async function handler(
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    // Validate access
-    const access = await requireAccess(auth.userId, 'VIEWER');
-    if (!access.allowed) {
-      return res.status(403).json({ error: 'Forbidden' });
-    }
+    // Validate access - requireAccess throws if denied
+    await requireAccess(auth, "report", "download", {
+      fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"],
+    });
 
     const {
       report,
@@ -137,18 +136,22 @@ export default async function handler(
       try {
         const simplifier = new SimplifyReportContent();
 
-        // Generate simplified summary
+        // Generate simplified summary (serialize report to string for LLM)
         const summaryResult = await simplifier.simplifyReportSummary(
-          reportData,
+          JSON.stringify(reportData),
           { userExperienceLevel: 'beginner' }
         );
         if (summaryResult) {
           simplifiedSummary = summaryResult;
         }
 
-        // Generate friendly recommendations
+        // Generate friendly recommendations (convert metrics array to record)
+        const metricsRecord: Record<string, string | number> = {};
+        for (const metric of reportData.high_level) {
+          metricsRecord[metric.label] = metric.current ?? 0;
+        }
         const recsResult = await simplifier.generateFriendlyRecommendations(
-          reportData.high_level,
+          metricsRecord,
           { userExperienceLevel: 'beginner' }
         );
         if (recsResult && recsResult.length > 0) {
@@ -197,14 +200,14 @@ export default async function handler(
       simplifiedRecommendations
     );
 
-    // Log the export
+    // Log the export (orgId is required, so provide fallback)
     await logAudit({
       userId: auth.userId,
-      orgId: auth.orgId || undefined,
+      orgId: auth.orgId ?? 'unknown',
       action: 'EXPORT_SIMPLIFIED_PDF',
       resource: 'report',
-      resourceId: reportId || reportData.report_id,
-      metadata: {
+      refId: reportId || reportData.report_id,
+      meta: {
         format: 'simplified-pdf',
         aiSimplification: useAiSimplification,
         fileSize: pdfBuffer.byteLength,

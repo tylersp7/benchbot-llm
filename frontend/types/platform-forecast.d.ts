@@ -36,9 +36,11 @@ export type BenchmarkMetric = 'cpa' | 'roas' | 'ctr' | 'cvr' | 'cpc' | 'cpm';
  * Flag indicating data quality/source for a platform's forecast
  */
 export type PlatformFlag =
-  | 'validated'         // Platform has >30 days data AND forecast accuracy MAPE <20%
-  | 'industry_only'     // Platform has <30 days data, using industry benchmarks
-  | 'insufficient_data'; // Platform has <7 days data, minimal guidance only
+  | 'validated'                   // Platform has >30 days data AND forecast accuracy MAPE <20%
+  | 'industry_only'               // Platform has <30 days data, using industry benchmarks
+  | 'insufficient_data'           // Platform has <7 days data, minimal guidance only
+  | 'declining_despite_performance' // Forecast declining despite good current performance
+  | 'external_signals_applied';     // External economic signals factored into forecast
 
 /**
  * Input for running a per-platform forecast
@@ -192,6 +194,7 @@ export interface ForecastRecommendationsResponse {
   platforms: Array<{
     name: Platform;
     score: number;
+    originalScore?: number;
     forecast: {
       conversions: number;
       roas: number;
@@ -201,9 +204,30 @@ export interface ForecastRecommendationsResponse {
     industry_delta: string;
     reason: string;
     flags: PlatformFlag[];
+    action?: string;
+    actionStyle?: {
+      verb: string;
+      qualifier?: string;
+      actionable: boolean;
+    };
+    forecastTrend?: 'increasing' | 'stable' | 'declining';
+    trendMagnitude?: number;
+    rank?: number;
   }>;
   methodology: string;
   generated_at: string;
+  summary?: {
+    summaryText: string;
+    scaleCount: number;
+    optimizeCount: number;
+    monitorCount: number;
+    reduceCount: number;
+    topAction: {
+      platform: Platform;
+      action: string;
+      reason: string;
+    } | null;
+  };
 }
 
 /**

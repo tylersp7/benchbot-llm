@@ -1,6 +1,13 @@
 // src/external/fred.ts
-import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
+import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint, SignalMetric } from "./types";
 import { normalizeIndex } from "./types";
+
+// Map FRED series IDs to SignalMetric values
+const FRED_SERIES_TO_METRIC: Record<string, SignalMetric> = {
+  "ECOMPCTSA": "retail_index",
+  "CPIAUCSL": "inflation_rate",
+  "GDPC1": "gdp_growth",
+};
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
 
@@ -75,19 +82,21 @@ export async function fetchFred(
 ): Promise<ExternalSignal[]> {
   const liveConfig = resolveLiveConfig("fred", opts);
 
-  const buildSignals = (series: SeriesPoint[], metricId: string, label: string): ExternalSignal[] => {
+  const buildSignals = (series: SeriesPoint[], seriesId: string, label: string): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
+    // Map FRED series ID to SignalMetric, default to retail_index if not found
+    const metric: SignalMetric = FRED_SERIES_TO_METRIC[seriesId] ?? 'retail_index';
 
     if (series.length) {
       const n = normalizeIndex(series, 12); // Use 12 months for normalization
       signals.push({
         source: "fred",
-        metric: metricId,
+        metric,
         label: label,
         value: n.value01,
         changeWk: n.wow, // This will effectively be month-over-month for FRED monthly data
         changeYr: n.yoy,
-        raw: { seriesId: metricId },
+        raw: { seriesId },
         ts: input.weekEnd,
         reliability: "high", // FRED data is reliable
       });
@@ -119,7 +128,7 @@ export async function fetchFred(
             input.weekEnd,
             liveConfig.fetchImpl
           );
-          const signals = buildSignals(series, seriesId.toLowerCase(), fredSeriesToFetch[seriesId as keyof typeof fredSeriesToFetch]);
+          const signals = buildSignals(series, seriesId, fredSeriesToFetch[seriesId as keyof typeof fredSeriesToFetch]);
           allFredSignals.push(...signals);
         }
         if (allFredSignals.length > 0) {
@@ -180,7 +189,7 @@ export async function fetchFred(
   // Fallback to mock
   for (const seriesId in fredSeriesToFetch) {
     const series = await mockFred(seriesId, 60); // Mock 60 weeks
-    const signals = buildSignals(series, seriesId.toLowerCase(), fredSeriesToFetch[seriesId as keyof typeof fredSeriesToFetch]);
+    const signals = buildSignals(series, seriesId, fredSeriesToFetch[seriesId as keyof typeof fredSeriesToFetch]);
     allFredSignals.push(...signals);
   }
   return allFredSignals;

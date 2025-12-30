@@ -34,6 +34,7 @@ import type {
   ForecastRecommendationsResponse,
   PlatformForecastOutput,
   PlatformScore,
+  PlatformFlag,
 } from '@/types/platform-forecast';
 
 interface ApiResponse {
@@ -356,7 +357,7 @@ export default async function handler(
           confidence: rec.forecastContext.confidence,
           industry_delta: rankings.find((r) => r.platform === rec.platform)?.industryDelta ?? 'N/A',
           reason: rec.reason,
-          flags: rec.flags,
+          flags: rec.flags as PlatformFlag[],
           // New forecast-aware fields
           action: rec.action,
           actionStyle: rec.actionStyle,

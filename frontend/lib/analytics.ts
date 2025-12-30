@@ -77,7 +77,19 @@ export type AnalyticsEvent =
   | "tone_settings_viewed"
   | "tone_settings_changed"
   | "tone_preset_selected"
-  | "tone_settings_reset";
+  | "tone_settings_reset"
+  // Anomaly dashboard events
+  | "anomaly_dashboard_viewed"
+  | "anomaly_detection_triggered"
+  | "anomalies_viewed"
+  | "anomaly_detection_run"
+  // Platform comparison events
+  | "platform_comparison_viewed"
+  | "platform_comparison_sorted"
+  | "platform_comparison_exported"
+  // Platform recommendation events
+  | "platform_recommendation_viewed"
+  | "platform_recommendation_why_clicked";
 
 type AnalyticsPayload = Record<string, unknown>;
 

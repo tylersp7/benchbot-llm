@@ -25,7 +25,8 @@ export async function testForecasting(): Promise<ForecastingResult | void> {
     const forecast = await forecastingService.generateForecast(
       orgId,
       "b2b_saas",
-      undefined,
+      "global",
+      ["7_day", "14_day", "30_day"],
       {
         campaignId: "sample_campaign",
       }

@@ -28,7 +28,7 @@ import { useBrandSettings } from '../hooks/useBrandSettings';
 import { MobileDashboard } from './mobile';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
-import type { DashboardConfig } from '../pages/api/dashboard/auto-generate';
+import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
 
 type WidgetState = { loading: boolean; error?: string | null };
 
@@ -71,12 +71,6 @@ export const SimplifiedDashboard = () => {
       ad_performance_overview: simplifiedData?.performanceSummary,
       simplified_forecast: simplifiedData?.forecastBlock,
       simplified_recommendations: simplifiedData?.recommendations,
-      advanced_metrics: simplifiedData?.detailedMetrics
-        ? {
-            keyMetrics: simplifiedData.keyMetrics,
-            detailedMetrics: simplifiedData.detailedMetrics,
-          }
-        : null,
     };
   }, [simplifiedData]);
 
@@ -169,7 +163,7 @@ export const SimplifiedDashboard = () => {
   };
 
   const availableWidgets = useMemo(
-    () => DEFAULT_ESSENTIALS_WIDGETS.filter(w => w.variant === "inline"),
+    () => DEFAULT_ESSENTIALS_WIDGETS,
     []
   );
 
@@ -191,7 +185,7 @@ export const SimplifiedDashboard = () => {
       const configResult = await configResponse.json();
       const fetchedConfig: DashboardConfig = configResult.config;
       setDashboardConfig(fetchedConfig);
-      const cfg: any = fetchedConfig?.config ?? fetchedConfig;
+      const cfg = fetchedConfig as DashboardConfig & { selection?: string[]; order?: string[]; llmStrategy?: { provider?: string; model?: string; systemPrompt?: string; uiTone?: 'plain' | 'balanced' | 'analyst'; nextSteps?: string[]; recommendedDataSources?: string[] } };
       if (cfg?.selection && Array.isArray(cfg.selection)) {
         setAddedWidgets(cfg.selection.slice(0, 6));
       }
@@ -247,7 +241,6 @@ export const SimplifiedDashboard = () => {
       assign('ad_performance_overview', Boolean(simplifiedData.performanceSummary));
       assign('simplified_forecast', Boolean(simplifiedData.forecastBlock));
       assign('simplified_recommendations', Boolean(simplifiedData.recommendations));
-      assign('advanced_metrics', Boolean(simplifiedData.keyMetrics && simplifiedData.detailedMetrics));
       return next;
     });
   }, [simplifiedData]);
@@ -525,43 +518,7 @@ export const SimplifiedDashboard = () => {
     }
 
     if (widgetId === 'advanced_metrics') {
-      return simplifiedData.keyMetrics && simplifiedData.detailedMetrics ? (
-        chrome(
-          <ProgressiveDisclosure
-            basicContent={
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {simplifiedData.keyMetrics?.map((metric, idx) => (
-                  <div key={idx} className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-xs sm:text-sm text-gray-600 font-medium">{metric.label}</p>
-                    <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-2">{metric.value}</p>
-                    {metric.trend && (
-                      <div className="mt-2">
-                        <TrendArrow direction={metric.trend} percentage={metric.percentageChange} inline />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            }
-            advancedContent={
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {simplifiedData.detailedMetrics?.map((metric, idx) => (
-                  <div key={idx} className="border border-gray-200 p-4 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="font-medium text-gray-900">{metric.label}</p>
-                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Advanced</span>
-                    </div>
-                    <p className="text-lg sm:text-2xl font-bold text-gray-900">{metric.value}</p>
-                    <p className="text-xs text-gray-600 mt-2">{metric.description}</p>
-                  </div>
-                ))}
-              </div>
-            }
-            toggleLabel="See detailed analysis"
-            persistKey="essentials.showAdvancedMetrics"
-          />
-        )
-      ) : (
+      return (
         <WidgetFallback
           title="Advanced metrics"
           message="Advanced metrics will appear after you've connected more channels."

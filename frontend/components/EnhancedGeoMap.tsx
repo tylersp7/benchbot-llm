@@ -104,8 +104,8 @@ export const EnhancedGeoMap: React.FC<EnhancedGeoMapProps> = ({
 
     // Sort by ROI to find top and bottom
     const sorted = [...metrics].sort((a, b) => (b.roi ?? 0) - (a.roi ?? 0));
-    const topRegion = sorted[0] || null;
-    const bottomRegion = sorted.length > 1 ? sorted[sorted.length - 1] : null;
+    const topRegion = sorted[0] ?? null;
+    const bottomRegion = sorted.length > 1 ? (sorted[sorted.length - 1] ?? null) : null;
 
     return getEssentialsGeoRecommendation(topRegion, bottomRegion, metrics);
   }, [mode, metrics]);

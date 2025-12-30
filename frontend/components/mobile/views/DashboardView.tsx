@@ -189,14 +189,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
             <p className="font-medium text-gray-900 mb-2">
-              {data.turboRecommendation.headline}
+              {data.turboRecommendation.title}
             </p>
             <p className="text-sm text-gray-700 mb-3">
-              {data.turboRecommendation.explanation}
+              {data.turboRecommendation.reason}
             </p>
-            {data.turboRecommendation.expectedImpact && (
+            {data.turboRecommendation.estimatedImpact && (
               <p className="text-xs text-amber-700 font-medium">
-                Expected impact: {data.turboRecommendation.expectedImpact}
+                Expected impact: {data.turboRecommendation.estimatedImpact}
               </p>
             )}
           </div>

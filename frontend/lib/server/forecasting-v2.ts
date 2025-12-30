@@ -71,7 +71,7 @@ const simpleSmoothForecast = (
   alpha = 0.4
 ) => {
   const values = series.map(p => p.value);
-  if (!values.length) return { base: 0, residuals: [] as number[] };
+  if (!values.length) return { points: [] as ForecastV2Result["points"], residuals: [] as number[], fallbackUsed: true };
 
   let smooth = values[0];
   const residuals: number[] = [];
@@ -100,7 +100,7 @@ const simpleSmoothForecast = (
     });
   }
 
-  return { points, residuals };
+  return { points, residuals, fallbackUsed: false };
 };
 
 const naiveForecast = (series: HistoricalPoint[], horizonDays: number) => {
@@ -177,14 +177,15 @@ async function computeExternalSignalAdjustment(
         if (run.source === 'gtrends') {
           // demand_index and category_interest influence demand forecasts
           if (signal.metric === 'demand_index' || signal.metric === 'category_interest') {
-            if (signal.changeWk !== null) {
+            if (signal.changeWk != null) {
               // WoW change > 5% is significant
-              if (signal.changeWk > 0.05) {
+              const changeWk = signal.changeWk;
+              if (changeWk > 0.05) {
                 impact = 'positive';
-                adjustment = Math.min(signal.changeWk * 0.5, 0.1); // Cap at 10% boost
-              } else if (signal.changeWk < -0.05) {
+                adjustment = Math.min(changeWk * 0.5, 0.1); // Cap at 10% boost
+              } else if (changeWk < -0.05) {
                 impact = 'negative';
-                adjustment = Math.max(signal.changeWk * 0.5, -0.1); // Cap at 10% reduction
+                adjustment = Math.max(changeWk * 0.5, -0.1); // Cap at 10% reduction
               }
             } else if (signal.value > 0.7) {
               // High absolute interest is positive
@@ -198,14 +199,15 @@ async function computeExternalSignalAdjustment(
           }
 
           // Seasonality signal
-          if (signal.metric === 'seasonality' && signal.changeYr !== null) {
+          if (signal.metric === 'seasonality' && signal.changeYr != null) {
             // Year-over-year comparison for seasonality
-            if (signal.changeYr > 0.1) {
+            const changeYr = signal.changeYr;
+            if (changeYr > 0.1) {
               impact = 'positive';
-              adjustment = Math.min(signal.changeYr * 0.3, 0.08);
-            } else if (signal.changeYr < -0.1) {
+              adjustment = Math.min(changeYr * 0.3, 0.08);
+            } else if (changeYr < -0.1) {
               impact = 'negative';
-              adjustment = Math.max(signal.changeYr * 0.3, -0.08);
+              adjustment = Math.max(changeYr * 0.3, -0.08);
             }
           }
         }
@@ -213,7 +215,7 @@ async function computeExternalSignalAdjustment(
         // FRED economic signals (consumer confidence, inflation, etc.)
         if (run.source === 'fred') {
           // Economic indicators affect all metrics
-          if (signal.changeWk !== null) {
+          if (signal.changeWk != null) {
             // Consumer sentiment up → positive for ad spending
             if (signal.changeWk > 0.02) {
               impact = 'positive';

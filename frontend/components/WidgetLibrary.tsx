@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useCallback } from "react";
+import type { WidgetType } from "./WidgetTypeSelector";
+import type { WidgetConfig } from "./WidgetConfigurator";
 
 interface DashboardWidget {
   id: number;
   org_id: string;
   widget_name: string;
-  widget_type: string;
-  config: Record<string, any>;
+  widget_type: WidgetType;
+  config: WidgetConfig;
   created_at: string;
   updated_at: string;
 }

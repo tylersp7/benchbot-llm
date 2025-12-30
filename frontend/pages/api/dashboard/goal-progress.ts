@@ -186,9 +186,11 @@ export default async function handler(
     const summary = getOverallProgressSummary(goalProgress);
 
     logger.info('Goal progress calculated', {
-      orgId,
-      goalCount: userGoals.length,
-      overallStatus: summary.overallStatus,
+      context: {
+        orgId,
+        goalCount: userGoals.length,
+        overallStatus: summary.overallStatus,
+      },
     });
 
     // Add caching headers for performance (60s cache, 5min stale-while-revalidate)

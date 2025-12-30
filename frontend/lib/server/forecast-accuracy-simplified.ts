@@ -79,7 +79,7 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
           // Get actual values from normalized_metrics_unified for the forecast period
           const metricColumn = getMetricColumn(snapshot.metric_key);
           if (!metricColumn) {
-            logger.warn('Unknown metric key', { metricKey: snapshot.metric_key });
+            logger.warn('Unknown metric key', { context: { metricKey: snapshot.metric_key } });
             skipped++;
             continue;
           }
@@ -140,30 +140,35 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
 
           completed++;
           logger.debug('Processed forecast accuracy', {
-            snapshotId: snapshot.id,
-            orgId: snapshot.org_id,
-            metric: snapshot.metric_key,
-            predicted: predictedValue,
-            actual: actualValue,
-            errorPct: errorPercentage.toFixed(2),
+            context: {
+              snapshotId: snapshot.id,
+              orgId: snapshot.org_id,
+              metric: snapshot.metric_key,
+              predicted: predictedValue,
+              actual: actualValue,
+              errorPct: errorPercentage.toFixed(2),
+            }
           });
 
         } catch (err) {
           errors++;
-          logger.error('Error processing forecast snapshot', {
-            snapshotId: snapshot.id,
-            error: err instanceof Error ? err.message : String(err),
-          });
+          logger.error(
+            'Error processing forecast snapshot',
+            err instanceof Error ? err : new Error(String(err)),
+            { context: { snapshotId: snapshot.id } }
+          );
         }
       }
 
       await client.query('COMMIT');
 
       logger.info('Forecast accuracy processing complete', {
-        processed: snapshots.rows.length,
-        completed,
-        skipped,
-        errors,
+        context: {
+          processed: snapshots.rows.length,
+          completed,
+          skipped,
+          errors,
+        }
       });
 
       return {

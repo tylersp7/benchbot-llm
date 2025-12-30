@@ -51,7 +51,7 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
     if (editingWidget) {
       setWidgetName(editingWidget.widget_name || "");
       setSelectedType(editingWidget.widget_type as WidgetType);
-      setConfig({ title: editingWidget.config?.title || "", metric: editingWidget.config?.metric || "", ...editingWidget.config });
+      setConfig({ ...editingWidget.config, title: editingWidget.config?.title || "", metric: editingWidget.config?.metric || "" });
     } else {
       setWidgetName("");
       setSelectedType(null);
@@ -134,7 +134,7 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
       const successText = editingWidget ? "Widget updated successfully!" : "Widget saved successfully!";
       setSuccessMessage(successText);
       // allow the success message to render before closing
-      setTimeout(() => onWidgetSaved(successText), 50);
+      setTimeout(() => onWidgetSaved(), 50);
       // Reset state for next widget
       setSelectedType(null);
       setConfig({ title: "", metric: "" });

@@ -15,7 +15,7 @@ const sharedProjectConfig = {
   moduleNameMapper: {
     "^@/lib/prisma$": "<rootDir>/test/mocks/prismaModule.ts",
     "^@/(.*)$": "<rootDir>/$1",
-    "^react-chartjs-2$": "<rootDir>/test/mocks/react-chartjs-2.ts",
+    "^react-chartjs-2$": "<rootDir>/test/mocks/react-chartjs-2.tsx",
     "^chart.js$": "<rootDir>/test/mocks/chartjs.ts",
     "\\.(css|less|scss|sass)$": "<rootDir>/test/mocks/styleMock.ts",
   },

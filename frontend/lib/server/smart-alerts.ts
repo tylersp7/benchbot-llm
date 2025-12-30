@@ -292,17 +292,20 @@ export function generateExternalSignalAlerts(
   // Analyze demand signals (Google Trends)
   const demandSignals = signalsByMetric.get('demand_index') ?? [];
   for (const signal of demandSignals) {
+    // Skip signals with null values
+    if (signal.value === null) continue;
+    const signalValue = signal.value;
     // Check for significant demand changes
-    if (Math.abs(signal.value - 50) > config.externalSignalChangeThreshold) {
-      const isHigh = signal.value > 60;
+    if (Math.abs(signalValue - 50) > config.externalSignalChangeThreshold) {
+      const isHigh = signalValue > 60;
       alerts.push({
         id: generateAlertId('external_signal', `demand_${signal.source}`),
         category: 'external_signal',
         severity: isHigh ? 'positive' : 'warning',
         title: isHigh ? 'Market demand surge detected' : 'Market demand softening',
         message: isHigh
-          ? `Category interest is elevated (${signal.value.toFixed(0)}/100). Good time to capture increased demand.`
-          : `Category interest is below average (${signal.value.toFixed(0)}/100). Consider tightening targeting.`,
+          ? `Category interest is elevated (${signalValue.toFixed(0)}/100). Good time to capture increased demand.`
+          : `Category interest is below average (${signalValue.toFixed(0)}/100). Consider tightening targeting.`,
         action: {
           label: isHigh ? 'Capitalize on Demand' : 'Adjust Strategy',
           type: 'link',
@@ -310,7 +313,7 @@ export function generateExternalSignalAlerts(
         },
         context: {
           metric: 'demand_index',
-          currentValue: signal.value,
+          currentValue: signalValue,
           threshold: 50,
         },
         createdAt: now,
@@ -321,14 +324,17 @@ export function generateExternalSignalAlerts(
   // Analyze consumer confidence (FRED)
   const confidenceSignals = signalsByMetric.get('consumer_confidence') ?? signalsByMetric.get('consumer_sentiment') ?? [];
   for (const signal of confidenceSignals) {
+    // Skip signals with null values
+    if (signal.value === null) continue;
+    const confValue = signal.value;
     // Consumer confidence below 95 is concerning
-    if (signal.value < 95 && signal.reliability === 'high') {
+    if (confValue < 95 && signal.reliability === 'high') {
       alerts.push({
         id: generateAlertId('external_signal', 'consumer_confidence'),
         category: 'external_signal',
-        severity: signal.value < 85 ? 'warning' : 'info',
+        severity: confValue < 85 ? 'warning' : 'info',
         title: 'Economic headwinds detected',
-        message: `Consumer confidence at ${signal.value.toFixed(0)} (neutral: 100). Conversion rates may be affected.`,
+        message: `Consumer confidence at ${confValue.toFixed(0)} (neutral: 100). Conversion rates may be affected.`,
         action: {
           label: 'Review Performance',
           type: 'link',
@@ -336,21 +342,21 @@ export function generateExternalSignalAlerts(
         },
         context: {
           metric: 'consumer_confidence',
-          currentValue: signal.value,
+          currentValue: confValue,
           threshold: 100,
         },
         createdAt: now,
       });
-    } else if (signal.value > 105 && signal.reliability === 'high') {
+    } else if (confValue > 105 && signal.reliability === 'high') {
       alerts.push({
         id: generateAlertId('external_signal', 'consumer_confidence_positive'),
         category: 'opportunity',
         severity: 'positive',
         title: 'Economic tailwinds favorable',
-        message: `Consumer confidence elevated at ${signal.value.toFixed(0)}. Market conditions support scaling.`,
+        message: `Consumer confidence elevated at ${confValue.toFixed(0)}. Market conditions support scaling.`,
         context: {
           metric: 'consumer_confidence',
-          currentValue: signal.value,
+          currentValue: confValue,
           threshold: 100,
         },
         createdAt: now,
@@ -361,13 +367,16 @@ export function generateExternalSignalAlerts(
   // Analyze seasonality signals
   const seasonalitySignals = signalsByMetric.get('seasonality') ?? [];
   for (const signal of seasonalitySignals) {
-    if (signal.value > 120) {
+    // Skip signals with null values
+    if (signal.value === null) continue;
+    const seasonValue = signal.value;
+    if (seasonValue > 120) {
       alerts.push({
         id: generateAlertId('external_signal', 'seasonality_peak'),
         category: 'opportunity',
         severity: 'positive',
         title: 'Peak season approaching',
-        message: `Seasonal demand index at ${signal.value.toFixed(0)}. Prepare campaigns for increased activity.`,
+        message: `Seasonal demand index at ${seasonValue.toFixed(0)}. Prepare campaigns for increased activity.`,
         action: {
           label: 'Plan Campaign',
           type: 'link',
@@ -375,7 +384,7 @@ export function generateExternalSignalAlerts(
         },
         context: {
           metric: 'seasonality',
-          currentValue: signal.value,
+          currentValue: seasonValue,
           threshold: 100,
         },
         createdAt: now,

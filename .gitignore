@@ -14,11 +14,16 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Next.js build output
-frontend/test-results/
 frontend/.next/
 frontend/out/
 .next/
 out/
+
+# Playwright test artifacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/playwright-artifacts/
+frontend/playwright/.auth/
 
 # Next.js cache and production files
 frontend/.swc/
@@ -40,6 +45,7 @@ yarn.lock.backup
 .env.local
 .env.test.local
 .env.production.local
+.env.development.local
 .env.test
 .env.development
 
@@ -87,6 +93,7 @@ frontend/logs/
 
 # OS Files
 .DS_Store
+Thumbs.db
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -280,6 +287,13 @@ cython_debug/
 !.vscode/extensions.json
 *.code-workspace
 
+# JetBrains IDEs (IntelliJ, WebStorm, PyCharm)
+.idea/
+
+# Vim swap files
+*.swp
+*.swo
+
 # Ruff stuff:
 .ruff_cache/
 
@@ -359,8 +373,6 @@ temp/
 # ================================
 test_data.csv
 sample_data.csv
-frontend/test-results/
-frontend/coverage/
 
 # ================================
 # End BenchBot .gitignore
@@ -368,4 +380,3 @@ frontend/coverage/
 
 # Sentry Config File
 .env.sentry-build-plugin
-frontend/test-results/junit.xml

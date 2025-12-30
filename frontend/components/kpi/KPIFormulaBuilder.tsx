@@ -145,8 +145,8 @@ export function KPIFormulaBuilder() {
     return () => clearTimeout(timer);
   }, [formData.formula]);
 
-  // Use template
-  const useTemplate = (template: KPITemplate) => {
+  // Apply template to form
+  const applyTemplate = (template: KPITemplate) => {
     setFormData({
       name: template.name,
       displayName: template.displayName,
@@ -293,7 +293,7 @@ export function KPIFormulaBuilder() {
             {templates.map((template) => (
               <button
                 key={template.name}
-                onClick={() => useTemplate(template)}
+                onClick={() => applyTemplate(template)}
                 className="p-3 bg-white dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 text-left transition-colors"
               >
                 <div className="font-medium text-gray-900 dark:text-white text-sm">

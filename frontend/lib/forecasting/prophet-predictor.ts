@@ -131,7 +131,8 @@ export class ProphetPredictor {
 
       // Confidence based on MAPE and data quantity
       const dataQualityFactor = Math.min(1, values.length / 90); // Max at 90 days of data
-      const accuracyFactor = 1 - Math.min(mape / 100, 1);
+      // Default to 50% accuracy factor if MAPE is null (insufficient data)
+      const accuracyFactor = mape !== null ? 1 - Math.min(mape / 100, 1) : 0.5;
       const confidence = 0.5 * dataQualityFactor + 0.5 * accuracyFactor;
 
       return {
@@ -142,7 +143,7 @@ export class ProphetPredictor {
         holiday: holidayComponent,
         confidence,
         confidenceIntervals,
-        mape,
+        mape: mape ?? undefined,
       };
     } catch (error) {
       console.error('Prophet prediction failed:', error);

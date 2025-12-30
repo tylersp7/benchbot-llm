@@ -35,7 +35,7 @@ import {
   fetchGscData,
   fetchGbpData,
 } from "./provider-fetchers";
-import { computeDataQualityIssues, saveFactsDaily, type UnifiedFact, persistFactsDaily } from "./etl";
+import { computeDataQualityIssues, type UnifiedFact } from "./etl";
 import { saveRawAndNormalizedMetrics, persistRawAndNormalizedMetrics } from "./normalization";
 import {
   markDataSourceError,
@@ -239,8 +239,8 @@ async function syncAndSave(
 
   return withPgClient(async client => {
     try {
-      const baseCreds = metadata_json?.credentials ?? {};
-      let creds = baseCreds;
+      const baseCreds: Record<string, unknown> = (metadata_json?.credentials ?? {}) as Record<string, unknown>;
+      let creds: Record<string, unknown> = baseCreds;
 
       const refreshFn = TOKEN_REFRESHERS[source_type];
       if (refreshFn && isExpired(baseCreds)) {
@@ -256,7 +256,7 @@ async function syncAndSave(
       const issueReasons = issues.map(issue => issue.reason).filter(Boolean);
       issueReasons.forEach(reason => qualityWarnings.add(reason));
 
-      const { rawInserted, normalizedInserted } = await persistRawAndNormalizedMetrics(client, source_type, facts, orgId, mappingId);
+      const { rawInserted, normalizedInserted } = await persistRawAndNormalizedMetrics(client, source_type, facts);
 
       await logProviderSync(client, orgId, source_type, "sync_success", {
         source: source_type,

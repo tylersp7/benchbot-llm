@@ -50,7 +50,7 @@ export default async function handler(
         const commentId = await addNoteComment(auth.orgId, {
           noteId,
           authorId: auth.userId,
-          authorName: authorName || auth.userName,
+          authorName: authorName || "Unknown User",
           content,
           parentCommentId,
         });

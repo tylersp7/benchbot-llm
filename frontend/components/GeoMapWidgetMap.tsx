@@ -10,6 +10,8 @@ type GeoMetric = {
   metric: string;
   value: number;
   date: string;
+  lat?: number;
+  lng?: number;
 };
 
 type PublicOverlay = {
@@ -49,7 +51,8 @@ const OVERLAY_COLORS: Record<string, { color: string; fillColor: string; emoji: 
 // Get overlay styling based on category
 function getOverlayStyle(category: string): { color: string; fillColor: string; emoji: string } {
   const key = category?.toLowerCase().replace(/[^a-z]/g, "");
-  return OVERLAY_COLORS[key] ?? OVERLAY_COLORS.default;
+  // Default is always defined in OVERLAY_COLORS
+  return OVERLAY_COLORS[key] ?? OVERLAY_COLORS["default"]!;
 }
 
 export default function GeoMapWidgetMap({
@@ -115,7 +118,8 @@ export default function GeoMapWidgetMap({
   }, []);
 
   useEffect(() => {
-    const map = L.map(MAP_ID, {
+    // Cast to any for tap/tapTolerance which are valid Leaflet options but not in types
+    const mapOptions = {
       zoomControl: mode === "pro",
       scrollWheelZoom: mode === "pro",
       doubleClickZoom: mode === "pro",
@@ -126,7 +130,8 @@ export default function GeoMapWidgetMap({
       // Mobile-friendly touch handling
       tap: true,
       tapTolerance: 15, // Larger touch tolerance for mobile
-    }).setView([37.8, -96], 4);
+    } as L.MapOptions;
+    const map = L.map(MAP_ID, mapOptions).setView([37.8, -96], 4);
 
     // Enable two-finger touch gestures on mobile for Pro mode
     if (mode === "pro" && "ontouchstart" in window) {
@@ -228,7 +233,7 @@ export default function GeoMapWidgetMap({
       });
 
     if (bounds.length > 0) {
-      map.fitBounds(bounds as L.LatLngExpression[], { padding: [20, 20] });
+      map.fitBounds(L.latLngBounds(bounds), { padding: [20, 20] });
     }
 
     return () => {
@@ -241,7 +246,7 @@ export default function GeoMapWidgetMap({
 
 function computeCentroid(geometry: { coordinates?: unknown } | null | undefined): { lat: number; lng: number } | null {
   const coords = geometry?.coordinates;
-  if (!coords) return null;
+  if (!coords || !Array.isArray(coords)) return null;
   const flatten = (arr: unknown[]): number[][] =>
     arr.length > 0 && Array.isArray(arr[0]) && typeof (arr[0] as unknown[])[0] === "number"
       ? (arr as number[][])

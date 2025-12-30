@@ -36,7 +36,7 @@ export default async function handler(
       action: "forecast.accuracy.process",
       resource: "forecast",
       meta: {
-        samplesProcessed: result.samplesProcessed ?? null,
+        samplesProcessed: result.processed ?? null,
       },
     });
 

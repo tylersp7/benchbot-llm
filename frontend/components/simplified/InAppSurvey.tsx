@@ -65,6 +65,7 @@ export const InAppSurvey = ({
 
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [surveyId, minDaysActive, maxDisplays, type]);
 
   const handleDismiss = () => {

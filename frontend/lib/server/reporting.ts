@@ -433,6 +433,7 @@ async function generateSimplifiedInsights(
         sevenDay: { metric: "N/A", projection: "N/A", trend: "neutral" },
         thirtyDay: { metric: "N/A", projection: "N/A", trend: "neutral" },
         explanation: "Could not generate forecast insights.",
+        isReady: false,
       },
       recommendations: [],
     };
@@ -501,9 +502,18 @@ export async function runReportGeneration(
 
   const anomalies = detectAnomalies(kCur, kPrev);
   const spendChangeAnalysis = analyzeSpendChange(kCur, kPrev);
-  
-  const external = await buildExternalContextPack(orgId);
-  const { onboarding, geoLabel } = await loadLatestOnboardingAnswers(orgId);
+
+  const onboardingAnswers = await loadLatestOnboardingAnswers(orgId);
+  const geoLabel = typeof onboardingAnswers?.geography === 'string'
+    ? onboardingAnswers.geography
+    : (onboardingAnswers?.geography as { label?: string })?.label;
+  const external = await buildExternalContextPack({
+    orgId,
+    weekEnd: new Date().toISOString().split('T')[0],
+    brandTerms: [],
+    categoryTerms: [],
+    ...(geoLabel ? { geo: geoLabel } : {}),
+  });
 
   const dateRange = {
     startDate: daily[0].Date,
@@ -515,24 +525,27 @@ export async function runReportGeneration(
     publicData = await fetchPublicData(orgId, geoLabel, dateRange);
   }
 
-  const llmExternalContext = toLLMExternalContext(external);
-  if (publicData.length > 0) {
-    llmExternalContext.public_data = publicData.map(d => ({
-      key: d.key,
-      name: d.name,
-      value: d.value,
-      date: d.date,
-      geo_code: d.geo_code,
-      source: d.source,
-    }));
-  }
+  const baseLlmContext = toLLMExternalContext(external);
+  const llmExternalContext: typeof baseLlmContext & { public_data?: Array<{ key: string; name: string; value: number; date: string; geo_code: string; source: string }> } = {
+    ...baseLlmContext,
+    ...(publicData.length > 0 ? {
+      public_data: publicData.map(d => ({
+        key: d.key,
+        name: d.name,
+        value: d.value,
+        date: d.date,
+        geo_code: d.geo_code,
+        source: d.source,
+      })),
+    } : {}),
+  };
 
   const reliability = assessReliability(
     kCur,
     daily,
     anomalies,
     DEFAULT_RELIABILITY_CONFIG,
-    external?.events
+    external?.annotations ?? []
   );
 
   const qualityFlags = [
@@ -562,8 +575,12 @@ export async function runReportGeneration(
     readinessConfig
   );
 
-  const globalReadiness = calculateGlobalReadiness(highLevelMetricsUnsuppressed);
-  const zeroLeadGuidance = buildZeroLeadGuidance(globalReadiness);
+  const globalReadiness = calculateGlobalReadiness(reliability.globalWarnings ?? []);
+  const zeroLeadGuidance = buildZeroLeadGuidance({
+    kpis: kCur,
+    readiness: globalReadiness,
+    reliabilityWarnings: reliability.globalWarnings ?? [],
+  });
 
   const confidenceDetails = calculateConfidenceDetails(
     daily,
@@ -582,9 +599,10 @@ export async function runReportGeneration(
   highLevelMetrics.forEach(metric => {
     if (metric.suppressed) {
       emitMetricSuppressed({
-        reportId,
-        clientSlug,
+        orgId,
         metric: metric.label,
+        periodStart: daily[0]?.Date ?? new Date().toISOString().slice(0, 10),
+        periodEnd: daily[daily.length - 1]?.Date ?? new Date().toISOString().slice(0, 10),
         reason: metric.suppressedReason || 'Unknown',
       });
     }
@@ -598,23 +616,26 @@ export async function runReportGeneration(
   let hasAccuracyData = false;
 
   if (enableForecasting) {
-    const { onboarding, geoLabel } = await loadLatestOnboardingAnswers(orgId);
+    const onboardingForForecast = await loadLatestOnboardingAnswers(orgId);
+    const geoLabelForForecast = typeof onboardingForForecast?.geography === 'string'
+      ? onboardingForForecast.geography
+      : (onboardingForForecast?.geography as { label?: string })?.label;
     const forecastingService = createForecastingService();
     forecastingData = await forecastingService.generateForecast(
-      daily,
-      onboarding,
-      geoLabel
+      orgId,
+      onboardingForForecast?.industry ?? industry,
+      geoLabelForForecast ?? "global"
     );
 
     const intervalTuning = await fetchIntervalTuning(orgId);
     if (forecastingData && intervalTuning) {
-      forecastingData = applyIntervalTuningToForecast(forecastingData, intervalTuning);
+      applyIntervalTuningToForecast(forecastingData, intervalTuning);
     }
     
     if (forecastingData) {
-      const { hasData } = await integrateAccuracyTracking(forecastingData);
-      hasAccuracyData = hasData;
-      forecastSummary = buildForecastSummariesFromResult(forecastingData);
+      const forecastWithAccuracy = await integrateAccuracyTracking(clientSlug, forecastingData, reliability.metrics);
+      hasAccuracyData = Object.keys(forecastWithAccuracy.accuracy_summaries ?? {}).length > 0;
+      forecastSummary = buildForecastSummariesFromResult(forecastWithAccuracy);
       
       const baseline = await getIndustryBaselines(orgId, industry);
       if (baseline) {
@@ -690,7 +711,7 @@ export async function runReportGeneration(
     confidence_summary: confidenceSummary,
     global_readiness: globalReadiness,
     zero_lead_guidance: zeroLeadGuidance,
-    disclaimers: buildDisclaimers(globalReadiness, enableForecasting, hasAccuracyData, external?.events),
+    disclaimers: buildDisclaimers(globalReadiness, enableForecasting, hasAccuracyData, external?.annotations ?? []),
     salesFAQ: SALES_FAQ,
     external: external,
     forecasting_data: forecastingData,

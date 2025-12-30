@@ -246,7 +246,7 @@ export function formatGenericWebhook(
       currentMae: alert.currentMae,
       baselineMae: alert.baselineMae,
       degradationPercent: alert.degradationPercent,
-      detectedAt: alert.detectedAt,
+      detectedAt: alert.detectedAt instanceof Date ? alert.detectedAt.toISOString() : alert.detectedAt,
     },
     orgId,
     timestamp: new Date().toISOString(),

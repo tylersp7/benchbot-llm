@@ -19,7 +19,7 @@ export const runForecastAccuracyJob = async () => {
       jobId: job.id,
       orgId: "maintenance",
       status: "success",
-      payloadPatch: result,
+      payloadPatch: { ...result },
     });
 
     return { jobId: job.id, result };

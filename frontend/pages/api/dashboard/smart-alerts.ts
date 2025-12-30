@@ -27,8 +27,39 @@ import {
   type GoalProgress,
   type PrimaryGoal,
 } from '@/lib/server/goal-progress';
-import { loadExternalSignals } from '@/lib/server/external-signals-service';
+import { loadExternalSignals, type StoredExternalSignal } from '@/lib/server/external-signals-service';
 import type { ExternalSignal } from '@/lib/external/types';
+
+/**
+ * Convert stored external signals to the format expected by alert generation
+ */
+function mapStoredSignalsToExternalSignals(
+  stored: StoredExternalSignal[]
+): ExternalSignal[] {
+  const signalTypeToSource: Record<string, ExternalSignal['source']> = {
+    google_trends: 'gtrends',
+    bls: 'bls',
+    census: 'census',
+    fred: 'fred',
+    seasonality: 'calendar',
+  };
+
+  const signalTypeToMetric: Record<string, ExternalSignal['metric']> = {
+    google_trends: 'demand_index',
+    bls: 'unemployment_rate',
+    census: 'retail_sales',
+    fred: 'consumer_confidence',
+    seasonality: 'seasonality',
+  };
+
+  return stored.map((s) => ({
+    source: signalTypeToSource[s.signalType] || 'internal',
+    metric: signalTypeToMetric[s.signalType] || 'demand_index',
+    label: s.category || s.signalType,
+    value: s.signalValue,
+    ts: s.signalDate,
+  }));
+}
 
 interface SmartAlertsResponse {
   ok: boolean;
@@ -61,12 +92,15 @@ export default async function handler(
     const { orgId } = await authenticateApiRequest(req);
 
     // Fetch all data sources in parallel
-    const [forecastData, goalData, onboardingData, externalSignals] = await Promise.all([
+    const [forecastData, goalData, onboardingData, storedSignals] = await Promise.all([
       fetchForecastData(orgId),
       fetchGoalProgressData(orgId),
       fetchOnboardingData(orgId),
-      loadExternalSignals(orgId).catch(() => [] as ExternalSignal[]),
+      loadExternalSignals(orgId).catch(() => [] as StoredExternalSignal[]),
     ]);
+
+    // Convert stored signals to the format expected by alert generation
+    const externalSignals = mapStoredSignalsToExternalSignals(storedSignals);
 
     // Generate forecast alerts
     const forecastAlerts = generateForecastAlerts(forecastData);
@@ -87,11 +121,13 @@ export default async function handler(
     const summary = getAlertSummary(allAlerts);
 
     logger.info('Smart alerts generated', {
-      orgId,
-      totalAlerts: allAlerts.length,
-      critical: summary.critical,
-      warnings: summary.warnings,
-      opportunities: summary.opportunities,
+      context: {
+        orgId,
+        totalAlerts: allAlerts.length,
+        critical: summary.critical,
+        warnings: summary.warnings,
+        opportunities: summary.opportunities,
+      },
     });
 
     // Add caching headers for performance (60s cache, 5min stale-while-revalidate)

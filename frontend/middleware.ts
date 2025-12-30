@@ -62,8 +62,8 @@ const isPublicRoute = createRouteMatcher([
   "/favicon.ico",
 ]);
 
-export default clerkMiddleware((auth, req) => {
-  const { userId } = auth();
+export default clerkMiddleware(async (auth, req) => {
+  const { userId } = await auth();
   const pathname = req.nextUrl.pathname;
 
   // 1. If user is signed in and trying to access sign-in/sign-up, redirect to destination

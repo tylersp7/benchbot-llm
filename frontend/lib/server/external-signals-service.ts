@@ -397,7 +397,8 @@ export async function fetchEconomicIndicators(date: string): Promise<ExternalSig
     });
 
   } catch (error) {
-    logger.warn('Failed to fetch economic indicators', { error });
+    const err = error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : undefined;
+    logger.warn('Failed to fetch economic indicators', { error: err });
   }
 
   return signals;

@@ -206,11 +206,11 @@ async function generateReportContent(
         });
 
         const tableData = [
-          ['Metric', 'Value'],
-          ['Total Spend', `$${(parseFloat(dashboardData?.total_spend) || 0).toLocaleString()}`],
-          ['Total Leads', (parseInt(dashboardData?.total_leads) || 0).toLocaleString()],
-          ['Cost Per Lead', `$${(parseFloat(dashboardData?.avg_cpl) || 0).toFixed(2)}`],
-          ['ROAS', `${(parseFloat(dashboardData?.avg_roas) || 0).toFixed(2)}x`],
+          [{ text: 'Metric' }, { text: 'Value' }],
+          [{ text: 'Total Spend' }, { text: `$${(parseFloat(dashboardData?.total_spend) || 0).toLocaleString()}` }],
+          [{ text: 'Total Leads' }, { text: (parseInt(dashboardData?.total_leads) || 0).toLocaleString() }],
+          [{ text: 'Cost Per Lead' }, { text: `$${(parseFloat(dashboardData?.avg_cpl) || 0).toFixed(2)}` }],
+          [{ text: 'ROAS' }, { text: `${(parseFloat(dashboardData?.avg_roas) || 0).toFixed(2)}x` }],
         ];
 
         slide.addTable(tableData, {
@@ -337,7 +337,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return result.rows;
     });
 
-    logger.info('Processing schedules', { total: schedules.length });
+    logger.info('Processing schedules', { context: { total: schedules.length } });
 
     for (const schedule of schedules) {
       processed++;
@@ -492,7 +492,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         });
 
         sent++;
-        logger.info('Report sent', { scheduleId: schedule.id, recipients: schedule.recipients.length });
+        logger.info('Report sent', { context: { scheduleId: schedule.id, recipients: schedule.recipients.length } });
 
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : 'Unknown error';
@@ -516,7 +516,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           errorMessage: errorMsg,
         });
 
-        logger.error('Schedule processing failed', error as Error, { scheduleId: schedule.id });
+        logger.error('Schedule processing failed', error as Error, { context: { scheduleId: schedule.id } });
       }
     }
 
