@@ -78,7 +78,7 @@ export const SimpleNarrative: React.FC<SimpleNarrativeProps> = ({
   if (variant === 'inline') {
     return (
       <p className={`${styles.text} text-sm`}>
-        {icon && <span className={`${styles.icon} mr-2`}>{icon}</span>}
+        {icon && <span className={`${styles.icon} mr-2`} aria-hidden="true">{icon}</span>}
         {text}
         {detail && <span className="block text-xs mt-1 opacity-75">{detail}</span>}
       </p>
@@ -89,7 +89,7 @@ export const SimpleNarrative: React.FC<SimpleNarrativeProps> = ({
     return (
       <div className={`${styles.bg} border ${styles.border} rounded-lg p-4`}>
         <div className="flex items-start gap-3">
-          {icon && <span className={`${styles.icon} text-xl flex-shrink-0`}>{icon}</span>}
+          {icon && <span className={`${styles.icon} text-xl flex-shrink-0`} aria-hidden="true">{icon}</span>}
           <div>
             <p className={`${styles.text} text-sm font-medium leading-relaxed`}>
               {text}
@@ -109,7 +109,7 @@ export const SimpleNarrative: React.FC<SimpleNarrativeProps> = ({
   return (
     <div className={`${styles.bg} border-l-4 ${styles.border} pl-4 py-3`}>
       <div className="flex items-start gap-2">
-        {icon && <span className={`${styles.icon} text-lg flex-shrink-0`}>{icon}</span>}
+        {icon && <span className={`${styles.icon} text-lg flex-shrink-0`} aria-hidden="true">{icon}</span>}
         <div>
           <p className={`${styles.text} text-sm leading-relaxed`}>
             {text}

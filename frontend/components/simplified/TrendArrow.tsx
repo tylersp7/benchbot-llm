@@ -87,11 +87,22 @@ export const TrendArrow: React.FC<TrendArrowProps> = ({
     neutral: '→',
   };
 
+  // Screen reader friendly description
+  const srDescription = () => {
+    const directionText = direction === 'up' ? 'increasing' : direction === 'down' ? 'decreasing' : 'stable';
+    const percentText = percentage !== undefined ? `${Math.abs(percentage).toFixed(1)} percent` : '';
+    const labelText = label ? ` for ${label}` : '';
+    return `${directionText}${percentText ? ` by ${percentText}` : ''}${labelText}`;
+  };
+
   const badgeContent = (
-    <span className={`font-semibold ${colorClasses[determinedSeverity]} ${sizeClasses[size]}`}>
-      {arrow[direction]}
-      {percentage !== undefined && ` ${Math.abs(percentage).toFixed(1)}%`}
-    </span>
+    <>
+      <span className={`font-semibold ${colorClasses[determinedSeverity]} ${sizeClasses[size]}`} aria-hidden="true">
+        {arrow[direction]}
+        {percentage !== undefined && ` ${Math.abs(percentage).toFixed(1)}%`}
+      </span>
+      <span className="sr-only">{srDescription()}</span>
+    </>
   );
 
   const isInline = inline || variant === 'inline';

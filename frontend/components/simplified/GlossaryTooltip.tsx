@@ -51,9 +51,10 @@ export const GlossaryTooltip: React.FC<GlossaryTooltipProps> = ({
   position = 'top',
 }) => {
   const [isVisible, setIsVisible] = useState(false);
+  const tooltipId = `glossary-tooltip-${definition.term.replace(/\s+/g, '-').toLowerCase()}`;
 
-  const displayText = mode === 'simple' 
-    ? definition.simpleDefinition 
+  const displayText = mode === 'simple'
+    ? definition.simpleDefinition
     : definition.technicalDefinition || definition.simpleDefinition;
 
   const positionClasses = {
@@ -63,23 +64,37 @@ export const GlossaryTooltip: React.FC<GlossaryTooltipProps> = ({
     right: 'left-full ml-2',
   };
 
+  // Handle keyboard events for accessibility
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && isVisible) {
+      setIsVisible(false);
+    }
+  };
+
   return (
     <div className="relative inline-block">
       {/* Trigger text */}
       <button
         onMouseEnter={() => setIsVisible(true)}
         onMouseLeave={() => setIsVisible(false)}
+        onFocus={() => setIsVisible(true)}
+        onBlur={() => setIsVisible(false)}
         onClick={() => setIsVisible(!isVisible)}
-        className="text-blue-600 hover:text-blue-800 hover:underline cursor-help font-medium"
-        title={`Click or hover for definition of ${definition.term}`}
+        onKeyDown={handleKeyDown}
+        className="text-blue-600 hover:text-blue-800 hover:underline cursor-help font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 rounded"
+        aria-describedby={isVisible ? tooltipId : undefined}
+        aria-expanded={isVisible}
       >
         {term}
-        <span className="ml-1 text-xs">?</span>
+        <span className="ml-1 text-xs" aria-hidden="true">?</span>
+        <span className="sr-only">, click for definition</span>
       </button>
 
       {/* Tooltip */}
       {isVisible && (
         <div
+          id={tooltipId}
+          role="tooltip"
           className={`absolute ${positionClasses[position]} left-1/2 transform -translate-x-1/2 z-50 bg-gray-900 text-white rounded-lg shadow-lg p-3 text-sm max-w-xs pointer-events-none`}
         >
           {/* Term Name */}

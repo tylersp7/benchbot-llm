@@ -83,7 +83,7 @@ export default function SalesFAQ({ faqs, filterTag, title = 'Frequently Asked Qu
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="font-semibold text-gray-900">{faq.q}</span>
+                    <span id={`faq-question-${index}`} className="font-semibold text-gray-900">{faq.q}</span>
                     {faq.tag && (
                       <span
                         className={`text-xs px-2 py-1 rounded-full ${getTagColor(faq.tag)}`}
@@ -107,8 +107,9 @@ export default function SalesFAQ({ faqs, filterTag, title = 'Frequently Asked Qu
                   id={`faq-answer-${index}`}
                   className="px-4 pb-4 text-gray-700 leading-relaxed"
                   role="region"
+                  aria-labelledby={`faq-question-${index}`}
                 >
-                  {faq.a}
+                  <p>{faq.a}</p>
                 </div>
               )}
             </div>
