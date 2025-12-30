@@ -7,7 +7,7 @@
  * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #6
  */
 
-import React from 'react';
+import React, { memo } from 'react';
 import useSWR from 'swr';
 import { formatGoalValue, type GoalProgress } from '@/lib/server/goal-progress';
 
@@ -69,12 +69,15 @@ const OVERALL_STATUS_CONFIG = {
 };
 
 /**
- * Progress bar component
+ * Progress bar component - memoized to prevent unnecessary re-renders
  */
-const ProgressBar: React.FC<{ percent: number | null; status: GoalProgress['status'] }> = ({
+const ProgressBar = memo(function ProgressBar({
   percent,
   status,
-}) => {
+}: {
+  percent: number | null;
+  status: GoalProgress['status'];
+}) {
   if (percent === null) return null;
 
   const cappedPercent = Math.min(percent, 100);
@@ -95,12 +98,12 @@ const ProgressBar: React.FC<{ percent: number | null; status: GoalProgress['stat
       />
     </div>
   );
-};
+});
 
 /**
- * Single goal progress item
+ * Single goal progress item - memoized to prevent unnecessary re-renders
  */
-const GoalProgressItem: React.FC<{ goal: GoalProgress }> = ({ goal }) => {
+const GoalProgressItem = memo(function GoalProgressItem({ goal }: { goal: GoalProgress }) {
   const statusConfig = STATUS_CONFIG[goal.status];
   const trendIcon =
     goal.trend === 'improving' ? '↑' : goal.trend === 'declining' ? '↓' : '→';
@@ -154,7 +157,7 @@ const GoalProgressItem: React.FC<{ goal: GoalProgress }> = ({ goal }) => {
       )}
     </div>
   );
-};
+});
 
 /**
  * Main Goal Progress Card component

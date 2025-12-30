@@ -9,6 +9,8 @@
 
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import type { Stream } from 'openai/streaming';
+import type { ChatCompletionChunk } from 'openai/resources/chat/completions';
 import type { LlmCallPurpose } from './contracts';
 
 // ============================================================================
@@ -59,6 +61,26 @@ export interface LlmLogEntry {
   success: boolean;
   error?: string;
   timestamp: string;
+}
+
+export interface LlmStreamCallArgs {
+  callType: LlmCallPurpose;
+  promptVersion: string;
+  systemPrompt: string;
+  userPrompt: string;
+  maxTokens?: number;
+  temperature?: number;
+}
+
+export interface StreamChunk {
+  type: 'content' | 'done' | 'error';
+  content?: string;
+  error?: string;
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  };
 }
 
 // ============================================================================
@@ -135,6 +157,106 @@ export class LlmClient {
         model: this.config.model,
         cached: false,
       };
+    }
+  }
+
+  /**
+   * Generate a streaming response from the LLM.
+   * Yields chunks as they arrive for real-time display.
+   *
+   * @returns AsyncGenerator yielding StreamChunk objects
+   */
+  async *generateStream(args: LlmStreamCallArgs): AsyncGenerator<StreamChunk> {
+    const startTime = Date.now();
+    const maxTokens = args.maxTokens ?? this.config.defaultMaxTokens;
+    const temperature = args.temperature ?? this.config.temperature;
+
+    try {
+      if (this.config.provider !== 'openai') {
+        // For non-OpenAI providers, fall back to non-streaming
+        const result = await this.generateJson({
+          ...args,
+          maxTokens,
+          temperature,
+        });
+
+        if (result.success && result.data) {
+          yield { type: 'content', content: JSON.stringify(result.data) };
+          yield { type: 'done', usage: result.usage };
+        } else {
+          yield { type: 'error', error: result.error || 'Unknown error' };
+        }
+        return;
+      }
+
+      if (!this.openai) {
+        throw new Error('OpenAI client not initialized. Check OPENAI_API_KEY.');
+      }
+
+      const messages: ChatCompletionMessageParam[] = [
+        { role: 'system', content: args.systemPrompt },
+        { role: 'user', content: args.userPrompt },
+      ];
+
+      const stream = await this.openai.chat.completions.create({
+        model: this.config.model,
+        messages,
+        max_tokens: maxTokens,
+        temperature,
+        stream: true,
+      });
+
+      let fullContent = '';
+      let usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content;
+        if (content) {
+          fullContent += content;
+          yield { type: 'content', content };
+        }
+
+        // Capture usage from final chunk
+        if (chunk.usage) {
+          usage = {
+            promptTokens: chunk.usage.prompt_tokens,
+            completionTokens: chunk.usage.completion_tokens,
+            totalTokens: chunk.usage.total_tokens,
+          };
+        }
+      }
+
+      const latencyMs = Date.now() - startTime;
+
+      this.log({
+        callType: args.callType,
+        promptVersion: args.promptVersion,
+        model: this.config.model,
+        tokensIn: usage.promptTokens,
+        tokensOut: usage.completionTokens,
+        latencyMs,
+        success: true,
+        timestamp: new Date().toISOString(),
+      });
+
+      yield { type: 'done', usage };
+    } catch (error) {
+      const latencyMs = Date.now() - startTime;
+      const errorMessage = error instanceof Error ? error.message : String(error);
+
+      this.log({
+        callType: args.callType,
+        promptVersion: args.promptVersion,
+        model: this.config.model,
+        tokensIn: 0,
+        tokensOut: 0,
+        latencyMs,
+        success: false,
+        error: errorMessage,
+        timestamp: new Date().toISOString(),
+      });
+
+      yield { type: 'error', error: errorMessage };
     }
   }
 

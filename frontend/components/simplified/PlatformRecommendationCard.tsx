@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { CostDeltaBadge } from '../shared/IndustryDeltaBadge';
 import { track } from '../../lib/analytics';
 import type { Platform, PlatformFlag } from '../../types/platform-forecast';
@@ -86,17 +86,19 @@ export const PlatformRecommendationCard = ({
     }
   };
 
-  const handleWhyClick = (platform: PlatformRecommendation) => {
-    const isExpanding = expandedPlatform !== platform.name;
-    setExpandedPlatform(isExpanding ? platform.name : null);
-
-    if (isExpanding) {
-      track('platform_recommendation_why_clicked', {
-        platform: platform.name,
-        rank: platforms.indexOf(platform) + 1,
-      });
-    }
-  };
+  // Memoize event handler to prevent child re-renders
+  const handleWhyClick = useCallback((platform: PlatformRecommendation) => {
+    setExpandedPlatform((prev) => {
+      const isExpanding = prev !== platform.name;
+      if (isExpanding) {
+        track('platform_recommendation_why_clicked', {
+          platform: platform.name,
+          rank: platforms.indexOf(platform) + 1,
+        });
+      }
+      return isExpanding ? platform.name : null;
+    });
+  }, [platforms]);
 
   const getPlatformIcon = (platform: Platform): string => {
     const icons: Record<Platform, string> = {

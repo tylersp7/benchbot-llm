@@ -26,6 +26,7 @@ import { track } from '../lib/analytics';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useBrandSettings } from '../hooks/useBrandSettings';
 import { MobileDashboard } from './mobile';
+import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
 
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
@@ -732,7 +733,9 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
 
         {/* Smart Alerts - Enhancement #7: Proactive notifications */}
         <div className="mb-6">
-          <SmartAlertsCard maxDisplay={3} />
+          <WidgetErrorBoundary widgetName="Smart Alerts">
+            <SmartAlertsCard maxDisplay={3} />
+          </WidgetErrorBoundary>
         </div>
 
         {/* LLM-Generated Next Steps - Personalized onboarding guidance */}
@@ -771,27 +774,37 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
 
         {/* Platform Recommendations - Per spec: Ranked platform comparison */}
         <div className="mb-6">
-          <PlatformRecommendationCard maxDisplay={3} showExplainability={true} />
+          <WidgetErrorBoundary widgetName="Platform Recommendations">
+            <PlatformRecommendationCard maxDisplay={3} showExplainability={true} />
+          </WidgetErrorBoundary>
         </div>
 
         {/* Goal Progress - Enhancement #6: Track progress toward user-stated goals */}
         <div className="mb-6">
-          <GoalProgressCard />
+          <WidgetErrorBoundary widgetName="Goal Progress">
+            <GoalProgressCard />
+          </WidgetErrorBoundary>
         </div>
 
         {/* Cohort Benchmarks - Enhancement #8: Anonymized peer comparison */}
         <div className="mb-6">
-          <CohortBenchmarkCard displayMode="compact" />
+          <WidgetErrorBoundary widgetName="Cohort Benchmarks">
+            <CohortBenchmarkCard displayMode="compact" />
+          </WidgetErrorBoundary>
         </div>
 
         {/* Geo + Economic Insights - Enhancement #4: Regional performance with BLS/Census/FRED data */}
         <div className="mb-6">
-          <GeoInsightsCard maxInsights={3} />
+          <WidgetErrorBoundary widgetName="Geo Insights">
+            <GeoInsightsCard maxInsights={3} />
+          </WidgetErrorBoundary>
         </div>
 
         {/* Predictive Insights - Enhancement #5: Forward-looking with Trends + FRED + Seasonal */}
         <div className="mb-6">
-          <PredictiveInsightsCard maxDisplay={3} />
+          <WidgetErrorBoundary widgetName="Predictive Insights">
+            <PredictiveInsightsCard maxDisplay={3} />
+          </WidgetErrorBoundary>
         </div>
 
         <div className="space-y-6">

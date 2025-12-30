@@ -113,6 +113,8 @@ export {
   type LlmCallArgs,
   type LlmCallResult,
   type LlmLogEntry,
+  type LlmStreamCallArgs,
+  type StreamChunk,
 } from './client';
 
 // Cache

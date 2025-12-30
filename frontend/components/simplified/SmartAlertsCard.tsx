@@ -7,7 +7,7 @@
  * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #7
  */
 
-import React, { useState } from 'react';
+import React, { useState, useCallback, useMemo, memo } from 'react';
 import useSWR from 'swr';
 import {
   type SmartAlert,
@@ -55,12 +55,15 @@ const STATUS_CONFIG = {
 };
 
 /**
- * Single alert item component
+ * Single alert item component - memoized to prevent unnecessary re-renders
  */
-const AlertItem: React.FC<{
+const AlertItem = memo(function AlertItem({
+  alert,
+  onDismiss,
+}: {
   alert: SmartAlert;
   onDismiss?: (id: string) => void;
-}> = ({ alert, onDismiss }) => {
+}) {
   const colors = getAlertColors(alert.severity);
   const icon = getAlertIcon(alert.severity);
 
@@ -153,7 +156,7 @@ const AlertItem: React.FC<{
       </div>
     </div>
   );
-};
+});
 
 /**
  * Main Smart Alerts Card component
@@ -171,9 +174,10 @@ export const SmartAlertsCard: React.FC<{
     { refreshInterval: 120000 } // Refresh every 2 minutes
   );
 
-  const handleDismiss = (id: string) => {
+  // Memoize dismiss handler to prevent AlertItem re-renders
+  const handleDismiss = useCallback((id: string) => {
     setDismissedIds((prev) => new Set([...prev, id]));
-  };
+  }, []);
 
   if (isLoading) {
     return (
@@ -202,9 +206,17 @@ export const SmartAlertsCard: React.FC<{
   const { alerts, summary } = data.data;
   const statusConfig = STATUS_CONFIG[summary.overallStatus];
 
-  // Filter out dismissed alerts
-  const visibleAlerts = alerts.filter((a) => !dismissedIds.has(a.id));
-  const displayAlerts = expanded ? visibleAlerts : visibleAlerts.slice(0, maxDisplay);
+  // Memoize filtered alerts to prevent recalculation on every render
+  const visibleAlerts = useMemo(
+    () => alerts.filter((a) => !dismissedIds.has(a.id)),
+    [alerts, dismissedIds]
+  );
+
+  const displayAlerts = useMemo(
+    () => (expanded ? visibleAlerts : visibleAlerts.slice(0, maxDisplay)),
+    [expanded, visibleAlerts, maxDisplay]
+  );
+
   const hasMore = visibleAlerts.length > maxDisplay;
 
   // If no alerts, show a positive message

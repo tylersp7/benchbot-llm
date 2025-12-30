@@ -25,6 +25,7 @@ import { Recommendations } from '@/components/simplified/Recommendations';
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import { createDataUrl, createExportJson, createShareUrl } from '@/lib/dashboard/share';
 import { Toast } from "./Toast";
+import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
 
 type ProDashboardProps = {
   defaultEditMode?: boolean;
@@ -642,17 +643,23 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
 
         {/* Executive Overview View */}
         {currentView === "executive" && (
-          <ExecutiveOverview />
+          <DashboardSectionBoundary sectionName="Executive Overview">
+            <ExecutiveOverview />
+          </DashboardSectionBoundary>
         )}
 
         {/* Market Context View */}
         {currentView === "market" && (
-          <ExternalSignalsDashboard />
+          <DashboardSectionBoundary sectionName="External Signals">
+            <ExternalSignalsDashboard />
+          </DashboardSectionBoundary>
         )}
 
         {/* Forecasting View */}
         {currentView === "forecasting" && (
-          <AdvancedForecastPanel />
+          <DashboardSectionBoundary sectionName="Advanced Forecasting">
+            <AdvancedForecastPanel />
+          </DashboardSectionBoundary>
         )}
 
         {/* Full Dashboard View */}
