@@ -13,6 +13,7 @@ export interface MockApiRequest extends Partial<NextApiRequest> {
   headers: Record<string, string>;
   query: Record<string, string | string[]>;
   cookies: Record<string, string>;
+  env: Record<string, string | undefined>;
 }
 
 export interface MockApiResponse extends Partial<NextApiResponse> {
@@ -45,6 +46,7 @@ export function createMockApiRequest(
     },
     query: {},
     cookies: {},
+    env: process.env as Record<string, string | undefined>,
   };
 }
 

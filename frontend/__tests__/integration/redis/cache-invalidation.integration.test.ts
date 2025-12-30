@@ -56,7 +56,7 @@ describe('Redis Cache Invalidation Integration', () => {
       mockRedisSet.mockResolvedValue({ success: true, latencyMs: 1 });
       mockRedisIncr.mockImplementation(async () => {
         currentVersion++;
-        return { data: currentVersion, latencyMs: 1 };
+        return { value: currentVersion, latencyMs: 1 };
       });
 
       // First call - compute and cache
@@ -100,7 +100,7 @@ describe('Redis Cache Invalidation Integration', () => {
       let version = 5;
       mockRedisIncr.mockImplementation(async () => {
         version++;
-        return { data: version, latencyMs: 1 };
+        return { value: version, latencyMs: 1 };
       });
 
       await invalidateOrgCache(TEST_ORG_ID);
@@ -149,13 +149,13 @@ describe('Redis Cache Invalidation Integration', () => {
       mockRedisIncr.mockImplementation(async (key: string) => {
         if (key.includes(ORG_A)) {
           versions[ORG_A]++;
-          return { data: versions[ORG_A], latencyMs: 1 };
+          return { value: versions[ORG_A], latencyMs: 1 };
         }
         if (key.includes(ORG_B)) {
           versions[ORG_B]++;
-          return { data: versions[ORG_B], latencyMs: 1 };
+          return { value: versions[ORG_B], latencyMs: 1 };
         }
-        return { data: 1, latencyMs: 1 };
+        return { value: 1, latencyMs: 1 };
       });
 
       // Invalidate only Org A

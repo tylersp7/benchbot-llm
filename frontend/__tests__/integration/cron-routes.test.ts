@@ -48,7 +48,7 @@ const runHandler = async (
   } = {}
 ) => {
   const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
-    method: options.method ?? ("GET" as RequestMethod),
+    method: (options.method ?? "GET") as RequestMethod,
     headers: options.headers || {},
   });
 

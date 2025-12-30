@@ -26,7 +26,7 @@ describe("Deployment Health Checks Integration", () => {
   const originalUptime = process.uptime;
 
   beforeAll(() => {
-    process.memoryUsage = jest.fn(() => ({
+    (process as any).memoryUsage = jest.fn(() => ({
       rss: 100 * 1024 * 1024,
       heapTotal: 100 * 1024 * 1024,
       heapUsed: 50 * 1024 * 1024, // 50% usage (healthy)
@@ -34,7 +34,7 @@ describe("Deployment Health Checks Integration", () => {
       arrayBuffers: 0,
     }));
 
-    process.uptime = jest.fn(() => 12345); // Healthy uptime in seconds
+    (process as any).uptime = jest.fn(() => 12345); // Healthy uptime in seconds
 
     // Set required environment variables
     process.env.OPENAI_API_KEY = "test-key";
@@ -90,14 +90,14 @@ describe("Deployment Health Checks Integration", () => {
 
     it("returns degraded status when memory usage is high", async () => {
       // Temporarily mock high memory usage (>90%)
-      const memoryUsageMock = process.memoryUsage as jest.Mock;
+      const memoryUsageMock = (process as any).memoryUsage as jest.Mock;
       memoryUsageMock.mockReturnValueOnce({
         rss: 100_000_000,
         heapTotal: 100_000_000,
         heapUsed: 95_000_000, // 95% memory usage
         external: 0,
         arrayBuffers: 0,
-      } as NodeJS.MemoryUsage);
+      });
 
       const { req, res } = createMocks({
         method: "GET",

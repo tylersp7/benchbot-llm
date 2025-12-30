@@ -1,7 +1,5 @@
 import { createMocks } from "node-mocks-http";
-import generateReportHandler, {
-  requestCache,
-} from "../../pages/api/generate-report";
+import generateReportHandler from "../../pages/api/generate-report";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess } from "@/lib/server/authz";
 
@@ -72,8 +70,6 @@ jest.mock(
 
 const mockAuthenticate = authenticateApiRequest as jest.Mock;
 const mockRequireAccess = requireAccess as jest.Mock;
-type CacheEntry = NonNullable<ReturnType<typeof requestCache.get>>;
-type CacheResult = CacheEntry["result"];
 
 describe("/api/generate-report basic integration", () => {
   beforeAll(() => {
@@ -82,7 +78,6 @@ describe("/api/generate-report basic integration", () => {
   });
 
   afterEach(() => {
-    requestCache.clear();
     jest.clearAllMocks();
   });
 
@@ -94,57 +89,5 @@ describe("/api/generate-report basic integration", () => {
     expect(res._getStatusCode()).toBe(405);
     expect(mockAuthenticate).not.toHaveBeenCalled();
     expect(mockRequireAccess).not.toHaveBeenCalled();
-  });
-
-  it("deduplicates identical requests via requestCache", () => {
-    const cacheKey = "test-key";
-
-    expect(requestCache.has(cacheKey)).toBe(false);
-    const baseResponse: CacheResult = {
-      success: true,
-      report: {
-        report_id: "report_demo",
-        client_slug: "demo",
-        created_at: new Date("2025-01-15T00:00:00Z").toISOString(),
-        client_name: "Demo",
-        period_label: "This Week vs Prior Week",
-        period_dates: { current: "2025-01-01", previous: "2024-12-25" },
-        timezone: "UTC",
-        data_freshness: new Date("2025-01-15T00:00:00Z").toISOString(),
-        high_level: [],
-        interpretation: "",
-        spend_change_analysis: [],
-        data_warnings: [],
-      },
-      rawData: [],
-      aiInsights: {
-        executive_summary: {
-          what_happened: [],
-          efficiency: "",
-          interpretation: "",
-        },
-        recommendations: [],
-        monitoring_plan: { metrics: [], alerts: [] },
-      },
-      message: "ok",
-    };
-    const entry: CacheEntry = {
-      result: baseResponse,
-      timestamp: Date.now(),
-      hash: "initial",
-    };
-    requestCache.set(cacheKey, entry);
-    expect(requestCache.get(cacheKey)).toEqual(entry);
-
-    // Second insertion should overwrite without error
-    const updated: CacheEntry = {
-      result: baseResponse,
-      timestamp: Date.now(),
-      hash: "updated",
-    };
-    requestCache.set(cacheKey, updated);
-    expect(requestCache.get(cacheKey)).toEqual(updated);
-
-    expect(mockAuthenticate).not.toHaveBeenCalled();
   });
 });

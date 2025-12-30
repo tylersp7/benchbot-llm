@@ -13,7 +13,7 @@ import {
   AuditLogInput,
 } from "../shared/types"; // Import from shared types
 
-export type { Role };
+export type { Role, AuthContext };
 
 const createAuthLogger = () => {
   const logger = createLogger();

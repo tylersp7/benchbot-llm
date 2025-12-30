@@ -20,9 +20,9 @@ export type SignalMetric =
   | 'seasonality'
   // Economic indicators (BLS, Census, FRED)
   | 'unemployment_rate' | 'job_growth'
-  | 'retail_sales' | 'retail_index'
+  | 'retail_sales' | 'retail_index' | 'retail_sales_index'
   | 'consumer_confidence' | 'consumer_sentiment'
-  | 'gdp_growth' | 'inflation_rate';
+  | 'gdp_growth' | 'inflation_rate' | 'cpi_all_items';
 
 export type Reliability = 'high' | 'medium' | 'low';
 
