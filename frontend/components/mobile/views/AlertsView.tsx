@@ -149,8 +149,8 @@ export const AlertsView: React.FC<AlertsViewProps> = ({ onAlertCountChange }) =>
 
         setAlerts(transformedAlerts);
         onAlertCountChange?.(transformedAlerts.filter(a => !a.isRead).length);
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       } finally {
         setIsLoading(false);
       }

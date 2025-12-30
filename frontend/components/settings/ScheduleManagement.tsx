@@ -165,8 +165,8 @@ const ScheduleFormModal = ({
     try {
       await onSave(formData);
       onClose();
-    } catch (err: any) {
-      setError(err.message || "Failed to save schedule");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save schedule');
     } finally {
       setIsSaving(false);
     }
@@ -426,8 +426,8 @@ export const ScheduleManagement = () => {
       if (!response.ok) throw new Error("Failed to fetch schedules");
       const data = await response.json();
       setSchedules(data.schedules || []);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setIsLoading(false);
     }
@@ -476,8 +476,8 @@ export const ScheduleManagement = () => {
       if (!response.ok) throw new Error("Failed to toggle schedule");
       setSuccess(`Schedule ${schedule.is_active ? "paused" : "resumed"}`);
       await fetchSchedules();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     }
   };
 
@@ -490,8 +490,8 @@ export const ScheduleManagement = () => {
       if (!response.ok) throw new Error("Failed to delete schedule");
       setSuccess("Schedule deleted");
       await fetchSchedules();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     }
   };
 

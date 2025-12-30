@@ -167,7 +167,7 @@ export async function buildExternalContextPack(
   ) => {
     const message =
       error instanceof Error
-        ? error.message
+        ? error instanceof Error ? error.message : 'An unexpected error occurred'
         : typeof error === "string"
         ? error
         : "unknown error";

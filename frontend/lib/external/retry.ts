@@ -18,7 +18,7 @@ const TRANSIENT_MESSAGES = [
 const isTransientError = (error: unknown): boolean => {
   const message =
     error instanceof Error
-      ? error.message
+      ? error instanceof Error ? error.message : 'An unexpected error occurred'
       : typeof error === "string"
       ? error
       : "";

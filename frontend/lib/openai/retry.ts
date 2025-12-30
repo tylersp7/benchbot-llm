@@ -28,7 +28,7 @@ const getStatusCode = (error: unknown): number | undefined => {
 };
 
 const getMessage = (error: unknown): string => {
-  if (error instanceof Error) return error.message;
+  if (error instanceof Error) return error instanceof Error ? error.message : 'An unexpected error occurred';
   if (typeof error === "string") return error;
   return "";
 };

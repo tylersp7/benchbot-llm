@@ -258,8 +258,8 @@ export const SeasonalityConfig = () => {
       const data = await response.json();
       setEvents(data.events);
       setIsDefault(data.isDefault);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setIsLoading(false);
     }
@@ -277,8 +277,8 @@ export const SeasonalityConfig = () => {
       if (!response.ok) throw new Error("Failed to save settings");
       setEvents(updatedEvents);
       setIsDefault(false);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setIsSaving(false);
     }
@@ -326,8 +326,8 @@ export const SeasonalityConfig = () => {
         body: JSON.stringify({ events: [] }),
       });
       fetchEvents();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     }
   };
 

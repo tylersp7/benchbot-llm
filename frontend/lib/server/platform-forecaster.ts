@@ -171,6 +171,178 @@ export async function queryPlatformMetricSeries(
 }
 
 /**
+ * Batch query for multiple platforms and metrics - reduces N+1 queries
+ *
+ * Instead of querying for each platform/metric combination separately,
+ * this function fetches all data in a single query and groups results.
+ */
+export async function queryBatchPlatformMetrics(
+  orgId: string,
+  platforms: Platform[],
+  metrics: ForecastMetric[],
+  dateRange: { start: string; end: string }
+): Promise<Map<string, HistoricalPoint[]>> {
+  if (platforms.length === 0 || metrics.length === 0) {
+    return new Map();
+  }
+
+  return withPgClient(async (client) => {
+    const platformToChannel: Record<Platform, string> = {
+      google_ads: 'google_ads',
+      meta_ads: 'meta',
+      linkedin_ads: 'linkedin_ads',
+      tiktok_ads: 'tiktok_ads',
+      microsoft_ads: 'microsoft_ads',
+      amazon_ads: 'amazon_ads',
+      pinterest_ads: 'pinterest_ads',
+      snapchat_ads: 'snapchat_ads',
+      reddit_ads: 'reddit_ads',
+    };
+
+    const channelToplatform: Record<string, Platform> = Object.fromEntries(
+      Object.entries(platformToChannel).map(([p, c]) => [c, p as Platform])
+    );
+
+    const channels = platforms.map((p) => platformToChannel[p]);
+
+    const result = await client.query(
+      `SELECT
+         CASE
+           WHEN channel IN ($1:csv) THEN channel
+           WHEN platform IN ($1:csv) THEN platform
+         END as channel,
+         metric_type,
+         date::text,
+         metric_value as value
+       FROM normalized_metrics_unified
+       WHERE org_id = $2
+         AND (channel = ANY($1) OR platform = ANY($1))
+         AND metric_type = ANY($3)
+         AND date >= $4::date
+         AND date <= $5::date
+       ORDER BY channel, metric_type, date ASC`,
+      [channels, orgId, metrics, dateRange.start, dateRange.end]
+    );
+
+    // Group results by platform:metric key
+    const grouped = new Map<string, HistoricalPoint[]>();
+
+    for (const row of result.rows) {
+      const platform = channelToplatform[row.channel] || row.channel;
+      const key = `${platform}:${row.metric_type}`;
+
+      if (!grouped.has(key)) {
+        grouped.set(key, []);
+      }
+
+      grouped.get(key)!.push({
+        date: row.date,
+        value: Number(row.value) || 0,
+      });
+    }
+
+    return grouped;
+  });
+}
+
+/**
+ * Batch check data sufficiency for multiple platforms - reduces N+1 queries
+ */
+export async function batchCheckPlatformDataSufficiency(
+  orgId: string,
+  platforms: Platform[]
+): Promise<Map<Platform, {
+  sufficient: boolean;
+  dataPoints: number;
+  conversionVolume: number;
+  status: 'validated' | 'industry_only' | 'insufficient_data';
+}>> {
+  if (platforms.length === 0) {
+    return new Map();
+  }
+
+  return withPgClient(async (client) => {
+    const platformToChannel: Record<Platform, string> = {
+      google_ads: 'google_ads',
+      meta_ads: 'meta',
+      linkedin_ads: 'linkedin_ads',
+      tiktok_ads: 'tiktok_ads',
+      microsoft_ads: 'microsoft_ads',
+      amazon_ads: 'amazon_ads',
+      pinterest_ads: 'pinterest_ads',
+      snapchat_ads: 'snapchat_ads',
+      reddit_ads: 'reddit_ads',
+    };
+
+    const channelToplatform: Record<string, Platform> = Object.fromEntries(
+      Object.entries(platformToChannel).map(([p, c]) => [c, p as Platform])
+    );
+
+    const channels = platforms.map((p) => platformToChannel[p]);
+    const endDate = new Date();
+    const startDate = subDays(endDate, 90);
+
+    const result = await client.query(
+      `SELECT
+         COALESCE(channel, platform) as channel,
+         COUNT(DISTINCT date) as data_points,
+         COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value ELSE 0 END), 0) as conversion_volume
+       FROM normalized_metrics_unified
+       WHERE org_id = $1
+         AND (channel = ANY($2) OR platform = ANY($2))
+         AND date >= $3::date
+         AND date <= $4::date
+       GROUP BY COALESCE(channel, platform)`,
+      [orgId, channels, format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')]
+    );
+
+    const resultMap = new Map<Platform, {
+      sufficient: boolean;
+      dataPoints: number;
+      conversionVolume: number;
+      status: 'validated' | 'industry_only' | 'insufficient_data';
+    }>();
+
+    // Initialize all platforms with default insufficient status
+    for (const platform of platforms) {
+      resultMap.set(platform, {
+        sufficient: false,
+        dataPoints: 0,
+        conversionVolume: 0,
+        status: 'insufficient_data',
+      });
+    }
+
+    // Update with actual data
+    for (const row of result.rows) {
+      const platform = channelToplatform[row.channel] || (row.channel as Platform);
+      if (!platforms.includes(platform)) continue;
+
+      const dataPoints = Number(row.data_points);
+      const conversionVolume = Number(row.conversion_volume);
+
+      let status: 'validated' | 'industry_only' | 'insufficient_data';
+      if (dataPoints >= 30 && conversionVolume >= 10) {
+        status = 'validated';
+      } else if (dataPoints >= 7) {
+        status = 'industry_only';
+      } else {
+        status = 'insufficient_data';
+      }
+
+      resultMap.set(platform, {
+        sufficient: status === 'validated',
+        dataPoints,
+        conversionVolume,
+        status,
+      });
+    }
+
+    return resultMap;
+  });
+}
+
+/**
  * Load external signal adjustment factor for forecast enhancement
  */
 async function loadExternalSignalAdjustment(

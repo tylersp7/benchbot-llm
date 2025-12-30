@@ -25,10 +25,28 @@ interface DashboardConfigData {
   positions?: Array<{ id: string; row: number; col: number; width?: number; height?: number }>;
 }
 
-interface ApiResponse<T = any> {
+interface WidgetPosition {
+  id: string | number;
+  row?: number;
+  col?: number;
+  width?: number;
+  height?: number;
+}
+
+type WidgetInput = string | number | WidgetPosition;
+
+interface DatabaseError extends Error {
+  code?: string;
+}
+
+interface ApiResponse<T = Record<string, unknown>> {
   success: boolean;
   data?: T;
   error?: string;
+}
+
+function isWidgetPosition(w: WidgetInput): w is WidgetPosition {
+  return typeof w === 'object' && w !== null && 'id' in w;
 }
 
 export default async function handler(
@@ -67,14 +85,14 @@ export default async function handler(
     const pool = getPool();
 
     const normalizedWidgets = (widgets || [])
-      .map((w, idx) => {
-        const widgetId = typeof w === 'object' ? (w as any).id : w;
+      .map((w: WidgetInput, idx) => {
+        const widgetId = isWidgetPosition(w) ? w.id : w;
         const resolvedId = widgetId !== undefined && widgetId !== null ? String(widgetId) : undefined;
         if (!resolvedId) return null;
-        const row = typeof w === 'object' && typeof (w as any).row === 'number' ? (w as any).row : Math.floor(idx / 3);
-        const col = typeof w === 'object' && typeof (w as any).col === 'number' ? (w as any).col : idx % 3;
-        const width = typeof w === 'object' && typeof (w as any).width === 'number' ? (w as any).width : 400;
-        const height = typeof w === 'object' && typeof (w as any).height === 'number' ? (w as any).height : 300;
+        const row = isWidgetPosition(w) && typeof w.row === 'number' ? w.row : Math.floor(idx / 3);
+        const col = isWidgetPosition(w) && typeof w.col === 'number' ? w.col : idx % 3;
+        const width = isWidgetPosition(w) && typeof w.width === 'number' ? w.width : 400;
+        const height = isWidgetPosition(w) && typeof w.height === 'number' ? w.height : 300;
         return { widgetId: resolvedId, row, col, width, height };
       })
       .filter(Boolean) as { widgetId: string; row: number; col: number; width: number; height: number }[];
@@ -129,12 +147,13 @@ export default async function handler(
           widgetsCount: normalizedWidgets.length,
         },
       });
-    } catch (dbError: any) {
+    } catch (dbErr) {
       await pool.query('ROLLBACK');
+      const dbError = dbErr as DatabaseError;
       console.error('Database error saving config:', dbError);
 
       // Handle transient errors with retry logic
-      if (['40001', '40P01', '08003', '08006', '57P03'].includes(dbError.code)) {
+      if (dbError.code && ['40001', '40P01', '08003', '08006', '57P03'].includes(dbError.code)) {
         return res.status(503).json({
           success: false,
           error: 'Database temporarily unavailable. Please try again.',
@@ -146,7 +165,7 @@ export default async function handler(
         error: 'Failed to save dashboard configuration',
       });
     }
-  } catch (err: any) {
+  } catch (err) {
     console.error('Unexpected error in config save API:', err);
     return res.status(500).json({
       success: false,

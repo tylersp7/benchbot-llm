@@ -66,12 +66,12 @@ export default async function handler(
       errors: result.errors.length > 0 ? result.errors : undefined,
       duration_ms: duration,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('[platform-forecast-accuracy] Error:', error);
 
     return res.status(500).json({
       success: false,
-      error: error.message || 'Internal server error',
+      error: error instanceof Error ? error.message : 'Internal server error',
       duration_ms: Date.now() - startTime,
     });
   }

@@ -157,8 +157,8 @@ export const AnomalyDashboard = () => {
       setAnomalies(data.data.anomalies);
       setSummary(data.data.summary);
       track("anomaly_dashboard_viewed", { count: data.data.summary.total });
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setIsLoading(false);
     }
@@ -177,8 +177,8 @@ export const AnomalyDashboard = () => {
 
       await fetchAnomalies();
       track("anomaly_detection_triggered");
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setIsRunning(false);
     }

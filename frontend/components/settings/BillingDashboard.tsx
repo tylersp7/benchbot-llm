@@ -188,8 +188,8 @@ export const BillingDashboard = () => {
       if (!response.ok) throw new Error("Failed to load billing data");
       const data = await response.json();
       setBillingData(data.data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setIsLoading(false);
     }
@@ -214,8 +214,8 @@ export const BillingDashboard = () => {
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
       }
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     }
   };
 
@@ -233,8 +233,8 @@ export const BillingDashboard = () => {
       if (data.portalUrl) {
         window.location.href = data.portalUrl;
       }
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     }
   };
 

@@ -35,8 +35,8 @@ export const MappingManager: React.FC<MappingManagerProps> = ({
       }
       const data: ColumnMapping[] = await response.json();
       setMappings(data);
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       console.error("Error fetching mappings:", err);
     } finally {
       setIsLoading(false);
@@ -62,8 +62,8 @@ export const MappingManager: React.FC<MappingManagerProps> = ({
 
       setMappings((prev) => prev.filter((mapping) => mapping.id !== id));
       setDeleteConfirmationId(null);
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       console.error("Error deleting mapping:", err);
     } finally {
       setIsLoading(false);

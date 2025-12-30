@@ -83,8 +83,8 @@ export const SimplifiedDashboard = () => {
         const json = await response.json();
         setSimplifiedData(json.data);
         setWidgetStatus(prev => ({ ...prev, [widgetId]: { loading: false, error: null } }));
-      } catch (err: any) {
-        setWidgetStatus(prev => ({ ...prev, [widgetId]: { loading: false, error: err?.message ?? "Failed to refresh widget" } }));
+      } catch (err) {
+        setWidgetStatus(prev => ({ ...prev, [widgetId]: { loading: false, error: err instanceof Error ? err.message : "Failed to refresh widget" } }));
       }
     },
     []
@@ -216,13 +216,13 @@ export const SimplifiedDashboard = () => {
         });
         return next;
       });
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       console.error('Dashboard fetch error:', err);
       setWidgetStatus(prev => {
         const next = { ...prev };
         layoutOrder.forEach(id => {
-          next[id] = { loading: false, error: err?.message ?? "Error loading widget" };
+          next[id] = { loading: false, error: err instanceof Error ? err.message : "Error loading widget" };
         });
         return next;
       });

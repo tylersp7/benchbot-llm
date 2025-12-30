@@ -33,7 +33,7 @@ export const CSVUploader: React.FC<CSVUploaderProps> = ({
 
         const { headers, sampleData } = await response.json();
         onFileProcessed(headers, sampleData);
-      } catch (err: any) {
+      } catch (err) {
         console.error("CSV upload error:", err);
         // Error handling should ideally be done in the parent component that passes 'error' prop
       }

@@ -155,7 +155,7 @@ export async function requireAccess(
   } catch (error) {
     // Graceful degradation if auth_policies table doesn't exist yet
     // This allows the app to function while migrations are pending
-    if (error instanceof Error && error.message.includes('relation "auth_policies" does not exist')) {
+    if (error instanceof Error && error instanceof Error ? error.message : 'An unexpected error occurred'.includes('relation "auth_policies" does not exist')) {
       console.warn('[authz] auth_policies table not found - falling back to role-based authorization. Run migrations: postgres/migrations/006_auth_policies_audit_log.sql');
       // Fall through to fallback logic below
       policy = null;
@@ -218,7 +218,7 @@ function logAuditFallback(entry: AuditLogInput, error: unknown): void {
     },
     error: error instanceof Error ? {
       name: error.name,
-      message: error.message,
+      message: error instanceof Error ? error.message : 'An unexpected error occurred',
       // Don't log full stack trace in production
       ...(process.env.NODE_ENV !== "production" && { stack: error.stack })
     } : String(error),
@@ -255,7 +255,7 @@ export async function logAudit(entry: AuditLogInput): Promise<void> {
     });
   } catch (error) {
     // Check if audit_log table doesn't exist yet
-    if (error instanceof Error && error.message.includes('relation "audit_log" does not exist')) {
+    if (error instanceof Error && error instanceof Error ? error.message : 'An unexpected error occurred'.includes('relation "audit_log" does not exist')) {
       console.warn('[authz] audit_log table not found - using fallback logging. Run migrations: postgres/migrations/006_auth_policies_audit_log.sql');
     }
 

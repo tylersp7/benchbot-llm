@@ -52,8 +52,8 @@ const SimplifiedReportPage = () => {
       } else {
         throw new Error("Failed to get simplified report data from the response.");
       }
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setIsLoading(false);
     }

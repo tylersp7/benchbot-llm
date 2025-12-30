@@ -111,7 +111,7 @@ export default async function handler(
           );
 
           return result.rows[0];
-        } catch (err: any) {
+        } catch (err) {
           console.error(`Error updating position for widget ${pos.widget_id}:`, err);
           throw err;
         }
@@ -125,7 +125,7 @@ export default async function handler(
         positions: updates,
       },
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Error in widget reorder API:', err);
     return res.status(500).json({
       success: false,

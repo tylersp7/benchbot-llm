@@ -48,8 +48,9 @@ export default async function handler(
           [orgId, provider_connection_id, mapping_name, column_mapping]
         );
         return res.status(201).json(result.rows[0]);
-      } catch (error: any) {
-        if (error.code === "23505") { // Unique violation
+      } catch (error) {
+        const dbErr = error as { code?: string };
+        if (dbErr.code === "23505") { // Unique violation
           return res.status(409).json({ error: "Mapping with this name already exists for your organization." });
         }
         console.error("Error creating column mapping:", error);

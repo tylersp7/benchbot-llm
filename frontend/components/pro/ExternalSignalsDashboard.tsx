@@ -157,8 +157,8 @@ export const ExternalSignalsDashboard = () => {
         const result = await response.json();
         setData(result.data);
         track("dashboard_viewed", { view: "external_signals" });
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       } finally {
         setIsLoading(false);
       }

@@ -157,7 +157,7 @@ export class ChronosProvider implements IFoundationModelProvider {
         // Special handling for model loading
         if (
           error instanceof FoundationModelError &&
-          error.message.includes("loading")
+          error instanceof Error ? error.message : 'An unexpected error occurred'.includes("loading")
         ) {
           // Model is cold-starting, wait longer
           if (attempt < this.config.maxRetries - 1) {

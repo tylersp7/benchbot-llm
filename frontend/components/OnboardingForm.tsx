@@ -530,9 +530,9 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
       setMessage("Dashboard generated successfully!");
       router.push("/dashboard");
 
-    } catch (err: any) {
+    } catch (err) {
       setStatus("error");
-      setMessage(err.message);
+      setMessage(err instanceof Error ? err.message : 'An unexpected error occurred');
     }
   };
 

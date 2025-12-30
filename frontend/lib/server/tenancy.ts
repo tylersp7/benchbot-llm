@@ -9,7 +9,7 @@ export function resolveOrgContext(req: NextApiRequest) {
   return { userId, orgId };
 }
 
-export function handleOrgContextError(error: any, res: NextApiResponse) {
+export function handleOrgContextError(error: unknown, res: NextApiResponse) {
   console.error("Org context error:", error);
   res.status(401).json({ error: "Unauthorized" });
 }

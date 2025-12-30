@@ -199,8 +199,9 @@ export const TeamManagement = () => {
       setShowInviteForm(false);
       // Refresh invitations list
       invitations?.revalidate?.();
-    } catch (err: any) {
-      setError(err.errors?.[0]?.message || err.message || "Failed to send invitation");
+    } catch (err) {
+      const clerkErr = err as { errors?: Array<{ message?: string }> };
+      setError(clerkErr.errors?.[0]?.message || (err instanceof Error ? err.message : 'Internal server error'));
     } finally {
       setIsInviting(false);
     }
@@ -215,8 +216,8 @@ export const TeamManagement = () => {
         role: newRole as "org:admin" | "org:member",
       });
       memberships?.revalidate?.();
-    } catch (err: any) {
-      setError(err.message || "Failed to update role");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Internal server error');
     }
   };
 
@@ -228,8 +229,8 @@ export const TeamManagement = () => {
       await organization.removeMember(memberId);
       memberships?.revalidate?.();
       setSuccess("Member removed successfully");
-    } catch (err: any) {
-      setError(err.message || "Failed to remove member");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Internal server error');
     }
   };
 
@@ -241,8 +242,8 @@ export const TeamManagement = () => {
       await invitation?.revoke();
       invitations?.revalidate?.();
       setSuccess("Invitation revoked");
-    } catch (err: any) {
-      setError(err.message || "Failed to revoke invitation");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Internal server error');
     }
   };
 

@@ -16,6 +16,7 @@ import { withPgClient } from '@/lib/server/db';
 import {
   runMultiMetricPlatformForecast,
   checkPlatformDataSufficiency,
+  batchCheckPlatformDataSufficiency,
 } from '@/lib/server/platform-forecaster';
 import { comparePlatforms, getLatestRanking } from '@/lib/server/platform-comparator';
 import {
@@ -249,13 +250,18 @@ export default async function handler(
       }
     }
 
-    // Check data sufficiency for each platform
-    const sufficiencyResults = await Promise.all(
-      platforms.map(async (platform) => {
-        const result = await checkPlatformDataSufficiency(orgId, platform);
-        return { platform, ...result };
-      })
-    );
+    // Check data sufficiency for all platforms in a single batch query
+    // This reduces N+1 queries (1 query per platform) to a single query
+    const sufficiencyMap = await batchCheckPlatformDataSufficiency(orgId, platforms);
+    const sufficiencyResults = platforms.map((platform) => ({
+      platform,
+      ...(sufficiencyMap.get(platform) || {
+        sufficient: false,
+        dataPoints: 0,
+        conversionVolume: 0,
+        status: 'insufficient_data' as const,
+      }),
+    }));
 
     // Run forecasts for platforms with sufficient data
     const forecasts: PlatformForecastOutput[] = [];

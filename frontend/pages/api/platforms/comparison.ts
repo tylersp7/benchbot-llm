@@ -137,14 +137,14 @@ export default async function handler(
           },
         },
       });
-    } catch (dbError: any) {
+    } catch (dbError) {
       console.error('Database error fetching platform comparison:', dbError);
       return res.status(500).json({
         success: false,
         error: 'Failed to fetch platform comparison data',
       });
     }
-  } catch (err: any) {
+  } catch (err) {
     console.error('Unexpected error in platform comparison API:', err);
     return res.status(500).json({
       success: false,

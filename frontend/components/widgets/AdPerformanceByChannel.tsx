@@ -31,8 +31,8 @@ export const AdPerformanceByChannel = () => {
         // Simulate API call
         await new Promise(resolve => setTimeout(resolve, 500));
         setData(mockAdPerformanceByChannelData);
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       } finally {
         setIsLoading(false);
       }

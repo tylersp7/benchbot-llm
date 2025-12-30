@@ -136,8 +136,8 @@ export const AskAnalyst = ({
       
       // Focus back on textarea
       textareaRef.current?.focus();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       // Remove the user message if request failed
       setMessages(prev => prev.filter(m => m.id !== userMessage.id));
     } finally {

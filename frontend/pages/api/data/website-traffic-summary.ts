@@ -38,9 +38,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     await authenticateApiRequest(req);
     // In a real implementation, fetch GA4 data from DB
     res.status(200).json({ ok: true, data: mockWebsiteTrafficData });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching website traffic data:', error);
-    res.status(500).json({ ok: false, error: error.message || 'An unexpected error occurred' });
+    res.status(500).json({ ok: false, error: error instanceof Error ? error.message : 'Internal server error' });
   }
 };
 

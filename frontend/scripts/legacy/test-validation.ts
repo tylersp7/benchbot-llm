@@ -104,9 +104,9 @@ async function test(name, fn) {
     testResults.push({ name, status: "passed" });
   } catch (error) {
     console.log(`${colors.red}✗${colors.reset}`);
-    console.log(`  Error: ${error.message}`);
+    console.log(`  Error: ${error instanceof Error ? error.message : 'An unexpected error occurred'}`);
     failedTests++;
-    testResults.push({ name, status: "failed", error: error.message });
+    testResults.push({ name, status: "failed", error: error instanceof Error ? error.message : 'An unexpected error occurred' });
   }
 }
 

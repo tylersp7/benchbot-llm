@@ -22,8 +22,8 @@ const DashboardPage = () => {
         }
         const data = await response.json();
         setPlanTier(data.planTier);
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       } finally {
         setIsLoading(false);
       }

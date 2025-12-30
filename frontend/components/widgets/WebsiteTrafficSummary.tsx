@@ -43,8 +43,8 @@ export const WebsiteTrafficSummary = () => {
         // Simulate API call
         await new Promise(resolve => setTimeout(resolve, 500));
         setData(mockWebsiteTrafficData);
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       } finally {
         setIsLoading(false);
       }

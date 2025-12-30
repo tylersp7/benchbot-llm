@@ -37,8 +37,8 @@ export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidge
       }
       const data: DashboardWidget[] = await response.json();
       setWidgets(data);
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       console.error("Error fetching widgets:", err);
     } finally {
       setIsRefreshing(false);
@@ -66,8 +66,8 @@ export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidge
       setWidgets((prev) => prev.filter((widget) => widget.id !== id));
       onDeleteWidget?.(id);
       setDeleteConfirmationId(null);
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       console.error("Error deleting widget:", err);
     } finally {
       setDeletingId(null);

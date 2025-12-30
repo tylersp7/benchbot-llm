@@ -78,8 +78,9 @@ export default async function handler(
           return res.status(404).json({ error: "Widget not found or not authorized" });
         }
         return res.status(200).json(result.rows[0]);
-      } catch (error: any) {
-        if (error.code === "23505") { // Unique violation
+      } catch (error) {
+        const dbErr = error as { code?: string };
+        if (dbErr.code === "23505") { // Unique violation
           return res.status(409).json({ error: "A widget with this name already exists for your organization." });
         }
         console.error("Error updating dashboard widget:", error);

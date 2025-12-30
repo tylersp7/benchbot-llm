@@ -121,8 +121,8 @@ export const ColumnMappingInterface: React.FC<ColumnMappingInterfaceProps> = ({
       setSampleData([]);
       setCurrentMapping({});
       setMappingName("");
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
       console.error("Error saving mapping:", err);
     } finally {
       setIsLoading(false);

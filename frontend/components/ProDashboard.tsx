@@ -53,6 +53,14 @@ interface WidgetPosition {
   height: number;
 }
 
+interface ApiWidgetPosition {
+  widget_id: number;
+  row: number;
+  col: number;
+  width: number;
+  height: number;
+}
+
 type PlatformMetrics = {
   platform: string;
   totalSpend: number;
@@ -181,7 +189,8 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
       if (positionsRes.ok) {
         const posData = await positionsRes.json();
         if (posData?.data?.positions) {
-          const normalized = (posData.data.positions as any[]).reduce((acc, pos) => {
+          const positions = posData.data.positions as ApiWidgetPosition[];
+          const normalized = positions.reduce<Record<number, WidgetPosition>>((acc, pos) => {
             acc[pos.widget_id] = {
               widgetId: pos.widget_id,
               row: pos.row,
@@ -190,13 +199,13 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
               height: pos.height,
             };
             return acc;
-          }, {} as Record<number, WidgetPosition>);
+          }, {});
           setWidgetPositions(normalized);
           setSelectedWidgets(Object.keys(normalized).map(id => Number(id)));
         }
       }
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load data');
     } finally {
       setIsLoading(false);
     }
@@ -225,7 +234,7 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
       setWidgetPositions(positions);
       setHasUnsavedLayout(false);
       return true;
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error saving widget positions:", err);
       return false;
     } finally {

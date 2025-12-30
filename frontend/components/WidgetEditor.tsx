@@ -139,8 +139,8 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
       setSelectedType(null);
       setConfig({ title: "", metric: "" });
       setWidgetName("");
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
       console.error("Error saving widget:", err);
     } finally {
       setIsLoading(false);

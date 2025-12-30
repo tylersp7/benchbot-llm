@@ -71,7 +71,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   } catch (error) {
     console.error('Error saving onboarding profile:', error);
     // @ts-ignore
-    const message = error.message || 'An unexpected error occurred';
+    const message = error instanceof Error ? error.message : 'Internal server error'
     res.status(500).json({ ok: false, error: message });
   }
 };

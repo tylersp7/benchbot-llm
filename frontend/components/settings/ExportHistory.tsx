@@ -220,8 +220,8 @@ export const ExportHistory = () => {
       const data = await response.json();
       setExports(data.exports || []);
       setTotal(data.total || 0);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
     } finally {
       setIsLoading(false);
     }

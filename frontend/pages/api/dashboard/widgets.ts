@@ -1,11 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getPool } from '@/lib/server/db';
 import { resolveOrgContext, handleOrgContextError } from '@/lib/server/tenancy';
+import { isConfigObject, type ApiResponse, type DatabaseError } from '@/lib/server/api-types';
 
 /**
  * API Route: /api/dashboard/widgets
  * CRUD operations for dashboard widgets
- * 
+ *
  * Methods:
  * - GET: List all widgets for the organization
  * - POST: Create a new widget
@@ -17,21 +18,28 @@ interface WidgetData {
   id?: number;
   widget_name: string;
   widget_type: string;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
 }
 
-interface ApiResponse<T = any> {
-  success: boolean;
-  data?: T;
-  error?: string;
+// Widget database row type
+interface WidgetRow {
+  id: number;
+  org_id: string;
+  widget_name: string;
+  widget_type: string;
+  config: Record<string, unknown>;
+  created_at: Date;
+  updated_at: Date;
 }
 
-const isConfigObject = (value: any) =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
+// Response types for different operations
+type WidgetsListResponse = ApiResponse<WidgetRow[]>;
+type WidgetResponse = ApiResponse<WidgetRow>;
+type DeleteResponse = ApiResponse<{ deleted: boolean }>;
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<ApiResponse>
+  res: NextApiResponse<WidgetsListResponse | WidgetResponse | DeleteResponse>
 ) {
   let orgId: string;
   try {
@@ -58,8 +66,8 @@ export default async function handler(
           success: true,
           data: result.rows,
         });
-      } catch (dbError: any) {
-        console.error('Database error fetching widgets:', dbError);
+      } catch (dbErr) {
+        console.error('Database error fetching widgets:', dbErr);
         return res.status(500).json({
           success: false,
           error: 'Failed to fetch widgets',
@@ -97,14 +105,15 @@ export default async function handler(
           success: true,
           data: result.rows[0],
         });
-      } catch (dbError: any) {
+      } catch (dbErr) {
+        const dbError = dbErr as DatabaseError;
         if (dbError.code === '23505') {
           return res.status(409).json({
             success: false,
             error: 'A widget with that name already exists.',
           });
         }
-        console.error('Database error creating widget:', dbError);
+        console.error('Database error creating widget:', dbErr);
         return res.status(500).json({
           success: false,
           error: 'Failed to create widget',
@@ -144,7 +153,7 @@ export default async function handler(
 
       try {
         const result = await pool.query(
-          `UPDATE dashboard_widgets 
+          `UPDATE dashboard_widgets
            SET widget_name = COALESCE($1, widget_name),
                widget_type = COALESCE($2, widget_type),
                config = COALESCE($3, config),
@@ -171,8 +180,8 @@ export default async function handler(
           success: true,
           data: result.rows[0],
         });
-      } catch (dbError: any) {
-        console.error('Database error updating widget:', dbError);
+      } catch (dbErr) {
+        console.error('Database error updating widget:', dbErr);
         return res.status(500).json({
           success: false,
           error: 'Failed to update widget',
@@ -217,8 +226,8 @@ export default async function handler(
           success: true,
           data: { id: result.rows[0].id, deleted: true },
         });
-      } catch (dbError: any) {
-        console.error('Database error deleting widget:', dbError);
+      } catch (dbErr) {
+        console.error('Database error deleting widget:', dbErr);
         return res.status(500).json({
           success: false,
           error: 'Failed to delete widget',
@@ -230,7 +239,7 @@ export default async function handler(
       success: false,
       error: `Method ${req.method} not allowed`,
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Unexpected error in widgets API:', err);
     return res.status(500).json({
       success: false,
