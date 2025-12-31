@@ -1,3 +1,40 @@
+/**
+ * Wikipedia Pageviews Adapter (Daily Granularity)
+ *
+ * STATUS: RESERVED FOR FUTURE USE
+ * This module is intentionally not used in the current implementation.
+ * It is kept for potential future enhancements requiring daily-level data.
+ *
+ * DIFFERENCE FROM lib/external/wikipedia.ts:
+ * - This version: Uses DAILY granularity (56 days of data)
+ * - Root version: Uses MONTHLY granularity (12 months of data)
+ *
+ * WHY IT EXISTS:
+ * Daily pageview data provides higher-resolution trend detection for:
+ * - Short-term viral events or news spikes
+ * - Week-over-week pattern analysis
+ * - Real-time brand monitoring use cases
+ *
+ * The root wikipedia.ts was chosen for production because:
+ * - Monthly data is more stable for forecasting
+ * - Lower API call volume (fewer data points)
+ * - Better alignment with marketing campaign cycles
+ *
+ * TO ACTIVATE:
+ * In buildContextPack.ts, change the import from:
+ *   import { fetchWikipediaSignals as _fetchWikipediaSignals } from "./cheap/wikipedia";
+ * To:
+ *   import { fetchWikipediaSignals } from "./cheap/wikipedia";
+ * And update the wantsSource() check to use "wikipedia_daily" as the source key.
+ *
+ * API DOCUMENTATION:
+ * https://wikimedia.org/api/rest_v1/#/Pageviews%20data
+ *
+ * @module lib/external/cheap/wikipedia
+ * @status reserved
+ * @see lib/external/wikipedia.ts - Active monthly-granularity version
+ */
+
 import { subDays, formatISO, parseISO } from "date-fns";
 import type { ExternalSignal, FetcherOpts, SeriesPoint } from "../types";
 import { normalizeIndex } from "../types";

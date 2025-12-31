@@ -16,7 +16,8 @@ import { fetchFred } from "./fred"; // Import new FRED fetcher
 import { fetchBLS } from "./bls"; // Import new BLS fetcher
 import { fetchCensus } from "./census"; // Import new Census fetcher
 import { computeCalendarFlags } from "./calendar";
-// fetchWikipediaSignals intentionally unused - kept for future use
+// Daily-granularity Wikipedia adapter - reserved for future high-resolution trend detection
+// See cheap/wikipedia.ts header for activation instructions and use cases
 import { fetchWikipediaSignals as _fetchWikipediaSignals } from "./cheap/wikipedia";
 import { fetchGdeltSignals } from "./cheap/gdelt";
 import { fetchInternalSignals } from "./internal-proxy";
