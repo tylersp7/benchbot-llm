@@ -51,6 +51,9 @@ export type AnalyticsEvent =
   | "turbo_recommendation_why_clicked"
   | "turbo_recommendation_action_clicked"
   | "turbo_recommendation_dismissed"
+  | "turbo_recommendation_upgrade_clicked"
+  // Recommendation upgrade events (V2)
+  | "recommendation_upgrade_clicked"
   // Weekly tips events
   | "weekly_tips_viewed"
   | "weekly_tips_dismissed"

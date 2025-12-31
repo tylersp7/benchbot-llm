@@ -73,6 +73,34 @@ export interface SimplifiedRecommendation {
     type: 'link' | 'button';
     url?: string;
   };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // V2 Fields (Phase 3: Enhanced Ranking & Locking)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /** Impact score 1-5 (5 = highest potential impact) */
+  impactScore?: 1 | 2 | 3 | 4 | 5;
+  /** Confidence score 1-5 (5 = highest confidence in recommendation) */
+  confidenceScore?: 1 | 2 | 3 | 4 | 5;
+  /** Urgency level for time-sensitive recommendations */
+  urgency?: 'low' | 'medium' | 'high';
+  /** Risk level of implementing this recommendation */
+  riskLevel?: 'low' | 'medium' | 'high';
+  /** Whether this recommendation's details are locked (free tier) */
+  locked?: boolean;
+  /** Evidence points supporting this recommendation */
+  evidence?: string[];
+  /** Expected outcome with quantified impact range */
+  expectedOutcome?: {
+    /** Which metric will be affected */
+    metric: 'CPA' | 'ROAS' | 'Spend' | 'Conversions' | 'CTR';
+    /** Direction of expected change */
+    direction: 'improve' | 'reduce_waste' | 'increase' | 'decrease';
+    /** Expected percentage change range [min, max] */
+    rangePct: [number, number];
+  };
+  /** Computed rank score for sorting (impactScore * confidenceScore) */
+  rankScore?: number;
 }
 
 /** External context signal for display as chips */

@@ -548,3 +548,284 @@ export async function simplifyReportSummary(
   const service = new SimplifyReportContent();
   return service.simplifyReportSummary(fullReport, context);
 }
+
+// ============================================================================
+// V2 Recommendation Enhancement (Phase 3)
+// ============================================================================
+
+type ImpactScore = 1 | 2 | 3 | 4 | 5;
+type ConfidenceScore = 1 | 2 | 3 | 4 | 5;
+type Urgency = 'low' | 'medium' | 'high';
+type RiskLevel = 'low' | 'medium' | 'high';
+type Tier = 'free' | 'essentials' | 'pro';
+
+/**
+ * Convert text impact description to 1-5 score.
+ */
+export function calculateImpactScore(estimatedImpact: string): ImpactScore {
+  const lower = estimatedImpact.toLowerCase();
+  if (lower.includes('very high') || lower.includes('significant') || lower.includes('major')) {
+    return 5;
+  }
+  if (lower.includes('high')) {
+    return 4;
+  }
+  if (lower.includes('medium') || lower.includes('moderate')) {
+    return 3;
+  }
+  if (lower.includes('low') || lower.includes('minor')) {
+    return 2;
+  }
+  return 1;
+}
+
+/**
+ * Convert confidence percentage (0-100) to 1-5 score.
+ */
+export function calculateConfidenceScore(confidencePct: number): ConfidenceScore {
+  if (confidencePct >= 90) return 5;
+  if (confidencePct >= 75) return 4;
+  if (confidencePct >= 60) return 3;
+  if (confidencePct >= 40) return 2;
+  return 1;
+}
+
+/**
+ * Infer urgency from metrics and recommendation category.
+ */
+export function inferUrgency(
+  rec: SimplifiedRecommendation,
+  metrics?: MetricsData
+): Urgency {
+  // High urgency for budget issues or declining ROAS
+  if (rec.category === 'budget') {
+    const roas = metrics?.roas;
+    if (typeof roas === 'number' && roas < 1) return 'high';
+  }
+
+  // High urgency if CPA is very high
+  if (rec.category === 'budget' || rec.category === 'bidding') {
+    const cpa = metrics?.cpa;
+    if (typeof cpa === 'number' && cpa > 100) return 'high';
+  }
+
+  // Medium urgency for targeting or creative issues
+  if (rec.category === 'targeting' || rec.category === 'creative') {
+    return 'medium';
+  }
+
+  // Low urgency for timing or general recommendations
+  if (rec.category === 'timing' || rec.category === 'general') {
+    return 'low';
+  }
+
+  // Default based on priority
+  if (rec.priority && rec.priority <= 1) return 'high';
+  if (rec.priority && rec.priority <= 2) return 'medium';
+  return 'low';
+}
+
+/**
+ * Infer risk level from recommendation category and impact.
+ */
+export function inferRiskLevel(rec: SimplifiedRecommendation): RiskLevel {
+  // Budget changes are medium risk (spend impact)
+  if (rec.category === 'budget') return 'medium';
+
+  // Bidding changes are higher risk (can affect costs quickly)
+  if (rec.category === 'bidding') return 'medium';
+
+  // Targeting changes are medium risk (can affect volume)
+  if (rec.category === 'targeting') return 'medium';
+
+  // Creative changes are low risk (easy to test/revert)
+  if (rec.category === 'creative') return 'low';
+
+  // Timing changes are low risk
+  if (rec.category === 'timing') return 'low';
+
+  // Default
+  return 'low';
+}
+
+/**
+ * Generate expected outcome based on category and metrics.
+ */
+export function generateExpectedOutcome(
+  rec: SimplifiedRecommendation,
+  metrics?: MetricsData
+): SimplifiedRecommendation['expectedOutcome'] {
+  const impact = rec.estimatedImpact?.toLowerCase() || '';
+
+  // Parse impact range from text if available
+  const rangeMatch = impact.match(/(\d+)[-%]?\s*(?:to|-)\s*(\d+)[-%]?/);
+  let rangePct: [number, number] = [5, 15]; // Default range
+
+  if (rangeMatch) {
+    rangePct = [parseInt(rangeMatch[1], 10), parseInt(rangeMatch[2], 10)];
+  } else if (impact.includes('high')) {
+    rangePct = [15, 30];
+  } else if (impact.includes('medium')) {
+    rangePct = [8, 20];
+  } else if (impact.includes('low')) {
+    rangePct = [2, 10];
+  }
+
+  // Determine metric and direction based on category
+  switch (rec.category) {
+    case 'budget':
+      if (impact.includes('scale') || impact.includes('grow')) {
+        return { metric: 'Conversions', direction: 'increase', rangePct };
+      }
+      if (impact.includes('waste') || impact.includes('cut')) {
+        return { metric: 'Spend', direction: 'reduce_waste', rangePct };
+      }
+      return { metric: 'CPA', direction: 'improve', rangePct };
+
+    case 'bidding':
+      return { metric: 'CPA', direction: 'improve', rangePct };
+
+    case 'targeting':
+      return { metric: 'CTR', direction: 'improve', rangePct };
+
+    case 'creative':
+      return { metric: 'CTR', direction: 'improve', rangePct };
+
+    case 'timing':
+      return { metric: 'ROAS', direction: 'improve', rangePct };
+
+    default:
+      return { metric: 'ROAS', direction: 'improve', rangePct };
+  }
+}
+
+/**
+ * Generate evidence points from explainability data.
+ */
+export function generateEvidence(rec: SimplifiedRecommendation): string[] {
+  const evidence: string[] = [];
+
+  if (rec.explainability?.dataSignal) {
+    evidence.push(rec.explainability.dataSignal);
+  }
+
+  if (rec.explainability?.supportingMetrics) {
+    rec.explainability.supportingMetrics.forEach((m) => {
+      const trend = m.trend === 'up' ? '↑' : m.trend === 'down' ? '↓' : '→';
+      evidence.push(`${m.name}: ${m.value} ${trend}`);
+    });
+  }
+
+  // Ensure at least one evidence point
+  if (evidence.length === 0) {
+    evidence.push('Based on performance analysis');
+  }
+
+  return evidence.slice(0, 3); // Max 3 evidence points
+}
+
+/**
+ * Apply content locking based on subscription tier.
+ * Free tier sees titles and summaries, but action details are locked.
+ */
+export function applyRecommendationLocking(
+  recommendations: SimplifiedRecommendation[],
+  tier: Tier
+): SimplifiedRecommendation[] {
+  if (tier === 'pro') {
+    // Pro users see everything unlocked
+    return recommendations.map((rec) => ({ ...rec, locked: false }));
+  }
+
+  if (tier === 'essentials') {
+    // Essentials: first recommendation unlocked, rest locked
+    return recommendations.map((rec, index) => ({
+      ...rec,
+      locked: index > 0,
+    }));
+  }
+
+  // Free: all locked except first
+  return recommendations.map((rec, index) => ({
+    ...rec,
+    locked: index > 0,
+  }));
+}
+
+/**
+ * Enhance recommendations with V2 fields and sort by rank score.
+ *
+ * @param recommendations - Original recommendations
+ * @param tier - User's subscription tier
+ * @param metrics - Current metrics data (optional, for context)
+ * @returns Enhanced recommendations sorted by rank score
+ */
+export function enhanceRecommendationsV2(
+  recommendations: SimplifiedRecommendation[],
+  tier: Tier = 'free',
+  metrics?: MetricsData
+): SimplifiedRecommendation[] {
+  // Enhance each recommendation with V2 fields
+  const enhanced = recommendations.map((rec) => {
+    const impactScore = calculateImpactScore(rec.estimatedImpact || 'medium');
+    const confidenceScore = calculateConfidenceScore(
+      rec.explainability?.confidence ?? 70
+    );
+    const rankScore = impactScore * confidenceScore;
+
+    return {
+      ...rec,
+      impactScore,
+      confidenceScore,
+      urgency: inferUrgency(rec, metrics),
+      riskLevel: inferRiskLevel(rec),
+      evidence: generateEvidence(rec),
+      expectedOutcome: generateExpectedOutcome(rec, metrics),
+      rankScore,
+    };
+  });
+
+  // Sort by rank score (highest first)
+  const sorted = enhanced.sort((a, b) => (b.rankScore ?? 0) - (a.rankScore ?? 0));
+
+  // Update priority based on new rank
+  sorted.forEach((rec, index) => {
+    rec.priority = index + 1;
+  });
+
+  // Apply locking based on tier
+  return applyRecommendationLocking(sorted, tier);
+}
+
+/**
+ * Get top N recommendations after V2 enhancement.
+ */
+export function getTopRecommendations(
+  recommendations: SimplifiedRecommendation[],
+  tier: Tier = 'free',
+  metrics?: MetricsData,
+  limit: number = 3
+): SimplifiedRecommendation[] {
+  const enhanced = enhanceRecommendationsV2(recommendations, tier, metrics);
+  return enhanced.slice(0, limit);
+}
+
+/**
+ * Filter recommendations by category.
+ */
+export function filterRecommendationsByCategory(
+  recommendations: SimplifiedRecommendation[],
+  category: SimplifiedRecommendation['category']
+): SimplifiedRecommendation[] {
+  return recommendations.filter((rec) => rec.category === category);
+}
+
+/**
+ * Filter recommendations by urgency level.
+ */
+export function filterRecommendationsByUrgency(
+  recommendations: SimplifiedRecommendation[],
+  urgency: Urgency
+): SimplifiedRecommendation[] {
+  return recommendations.filter((rec) => rec.urgency === urgency);
+}
