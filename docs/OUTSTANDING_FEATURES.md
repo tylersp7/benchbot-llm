@@ -1,12 +1,78 @@
 # Outstanding Features & Tasks - BenchBot/FunnelLift
 
-**Last Updated**: December 30, 2025 (All testing tasks complete - #21-26)
-**Phase**: Phase 1 Complete - Core Components Done & Verified
-**Status**: All 31 features and tasks completed!
+**Last Updated**: December 31, 2025 (Pro Dashboard D1-D2 Complete)
+**Phase**: Phase 2 Pro Features - D1 Attribution & D2 Simulator Complete
+**Status**: 33 features and tasks completed!
 
 ---
 
 ## 🆕 Recently Completed (This Session)
+
+### D1: Cross-Platform Attribution Engine ✅ COMPLETED
+- **Purpose**: Multi-touch attribution modeling across advertising platforms
+- **Done**:
+  - [x] Database migration `077_attribution_engine.sql` with `attribution_touchpoints` and `attribution_journeys` tables
+  - [x] TypeScript types `types/attribution.d.ts` - Touchpoint, Journey, AttributionModel interfaces
+  - [x] Attribution engine `lib/server/attribution-engine.ts` with 5 attribution models:
+    - Last Touch: 100% credit to final touchpoint
+    - First Touch: 100% credit to first touchpoint
+    - Linear: Equal credit distribution
+    - Time Decay: Exponential decay with 7-day half-life
+    - Position-Based (U-Shape): 40% first, 40% last, 20% middle
+  - [x] Attribution API endpoints:
+    - `GET /api/attribution` - Fetch attribution data
+    - `POST /api/attribution` - Run attribution calculation
+    - `GET /api/attribution/journeys/[journeyId]` - Journey details
+  - [x] `AttributionTable` component with model comparison, platform breakdown, journey analysis
+  - [x] Integration into ProDashboard as "Attribution" tab
+- **Files Created**:
+  - `postgres/migrations/077_attribution_engine.sql`
+  - `types/attribution.d.ts`
+  - `lib/server/attribution-engine.ts`
+  - `pages/api/attribution/index.ts`
+  - `pages/api/attribution/journeys/[journeyId].ts`
+  - `components/pro/AttributionTable.tsx`
+- **Completed**: December 31, 2025
+
+### D2: Budget Reallocation Simulator ✅ COMPLETED
+- **Purpose**: What-if budget reallocation across platforms with projected impact
+- **Done**:
+  - [x] Database migration `078_budget_simulator.sql` with `budget_scenarios` table
+  - [x] TypeScript types `types/budget-simulator.d.ts` - PlatformBudget, SimulationResult interfaces
+  - [x] Simulation engine `lib/server/budget-simulator-engine.ts` with 3 models:
+    - Linear: Simple budget scaling
+    - Efficiency Curve: Diminishing returns with platform-specific decay rates
+    - Forecast-Integrated: ML-enhanced projections (future)
+  - [x] Platform-specific decay rates (Google 0.15, LinkedIn 0.25, Amazon 0.12)
+  - [x] Simulator API endpoints:
+    - `GET/POST /api/simulator` - Current allocation & run simulation
+    - `GET/POST /api/simulator/scenarios` - Save/list scenarios
+    - `GET/PATCH/DELETE /api/simulator/[scenarioId]` - Scenario CRUD
+  - [x] `BudgetSimulator` main component with:
+    - Real-time projections (500ms debounce)
+    - Zero-sum budget mode
+    - CSV export
+  - [x] Sub-components:
+    - `AllocationSlider` - Per-platform budget slider with visual share bar
+    - `OutcomeCard` - Platform projection with confidence indicator
+    - `ComparisonSummary` - Before/after totals dashboard
+    - `ScenarioManager` - Save/load/delete modal
+  - [x] Integration into ProDashboard as "Simulator" tab
+- **Files Created**:
+  - `postgres/migrations/078_budget_simulator.sql`
+  - `types/budget-simulator.d.ts`
+  - `lib/server/budget-simulator-engine.ts`
+  - `pages/api/simulator/index.ts`
+  - `pages/api/simulator/scenarios.ts`
+  - `pages/api/simulator/[scenarioId].ts`
+  - `components/pro/BudgetSimulator.tsx`
+  - `components/pro/simulator/AllocationSlider.tsx`
+  - `components/pro/simulator/OutcomeCard.tsx`
+  - `components/pro/simulator/ComparisonSummary.tsx`
+  - `components/pro/simulator/ScenarioManager.tsx`
+- **Completed**: December 31, 2025
+
+---
 
 ### Extended Priority-Based Guidance System ✅ COMPLETED
 - **Purpose**: Accuracy-aware guidance system with 6-tier priority actions
@@ -519,7 +585,8 @@
 | Lower Priority | 7/7 ✅ | 0 | - | 🟢 DONE |
 | Testing | 6/6 ✅ | 0 | - | 🟡 DONE |
 | Tech Debt | 4/4 ✅ | 0 | - | 🟠 DONE |
-| **TOTAL** | **31/31** | **0** | **-** | ✅ COMPLETE |
+| Pro Features (D1-D2) | 2/2 ✅ | 0 | - | 🔵 DONE |
+| **TOTAL** | **33/33** | **0** | **-** | ✅ COMPLETE |
 
 ---
 
