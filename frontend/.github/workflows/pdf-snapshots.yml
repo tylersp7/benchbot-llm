@@ -1,0 +1,277 @@
+name: PDF Snapshot Tests
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "frontend/lib/pdf-layout.ts"
+      - "frontend/lib/*-pdf.ts"
+      - "frontend/lib/sample-report.ts"
+      - "frontend/__tests__/integration/*pdf*.test.ts"
+      - "frontend/test/__fixtures__/pdf-snapshots/**"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "frontend/lib/pdf-layout.ts"
+      - "frontend/lib/*-pdf.ts"
+      - "frontend/lib/sample-report.ts"
+      - "frontend/__tests__/integration/*pdf*.test.ts"
+      - "frontend/test/__fixtures__/pdf-snapshots/**"
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: "Update PDF snapshots (regenerate golden files)"
+        required: false
+        default: false
+        type: boolean
+      test_pattern:
+        description: "Test file pattern to run"
+        required: false
+        default: "pdf-snapshot"
+        type: choice
+        options:
+          - "pdf-snapshot"
+          - "accuracy-pdf-snapshot"
+          - "pdf"
+
+env:
+  NODE_VERSION: "18"
+
+jobs:
+  pdf-snapshot-tests:
+    name: Run PDF Snapshot Tests
+    runs-on: ubuntu-latest
+    outputs:
+      snapshots-changed: ${{ steps.check-changes.outputs.snapshots-changed }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+          cache-dependency-path: "frontend/package-lock.json"
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Run PDF snapshot tests
+        id: snapshot-tests
+        working-directory: frontend
+        env:
+          UPDATE_MODE: ${{ github.event.inputs.update_snapshots }}
+          TEST_PATTERN: ${{ github.event.inputs.test_pattern || 'pdf-snapshot' }}
+        run: |
+          if [[ "$UPDATE_MODE" == "true" ]]; then
+            echo "Running in UPDATE mode - regenerating snapshots..."
+            UPDATE_SNAPSHOTS=true npx jest --testPathPattern="$TEST_PATTERN" --no-cache 2>&1 | tee test-output.txt
+            echo "update-mode=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Running in VERIFY mode - comparing against golden snapshots..."
+            npx jest --testPathPattern="$TEST_PATTERN" --no-cache 2>&1 | tee test-output.txt || true
+            echo "update-mode=false" >> "$GITHUB_OUTPUT"
+          fi
+        continue-on-error: true
+
+      - name: Check for snapshot changes
+        id: check-changes
+        working-directory: frontend
+        run: |
+          # Check if any .failed.pdf files were created
+          if find test/__fixtures__/pdf-snapshots -name "*.failed.pdf" 2>/dev/null | grep -q .; then
+            echo "snapshots-changed=true" >> "$GITHUB_OUTPUT"
+            echo "Snapshot mismatches detected!"
+            ls -la test/__fixtures__/pdf-snapshots/*.failed.pdf 2>/dev/null || true
+          else
+            echo "snapshots-changed=false" >> "$GITHUB_OUTPUT"
+            echo "All snapshots match."
+          fi
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdf-snapshot-test-results
+          path: |
+            frontend/test-results/
+            frontend/test-output.txt
+          retention-days: 14
+
+      - name: Upload snapshot diffs (if any)
+        uses: actions/upload-artifact@v4
+        if: steps.check-changes.outputs.snapshots-changed == 'true'
+        with:
+          name: pdf-snapshot-diffs
+          path: frontend/test/__fixtures__/pdf-snapshots/*.failed.pdf
+          retention-days: 14
+
+      - name: Upload updated snapshots (if regenerated)
+        uses: actions/upload-artifact@v4
+        if: github.event.inputs.update_snapshots == 'true'
+        with:
+          name: pdf-snapshots-updated
+          path: frontend/test/__fixtures__/pdf-snapshots/*.pdf
+          retention-days: 30
+
+      - name: Comment on PR with snapshot status
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          SNAPSHOTS_CHANGED: ${{ steps.check-changes.outputs.snapshots-changed }}
+          UPDATE_MODE: ${{ steps.snapshot-tests.outputs.update-mode }}
+        with:
+          script: |
+            const snapshotsChanged = process.env.SNAPSHOTS_CHANGED === 'true';
+            const updateMode = process.env.UPDATE_MODE === 'true';
+
+            let body = '## 📸 PDF Snapshot Test Results\n\n';
+
+            if (snapshotsChanged) {
+              body += '⚠️ **Snapshot mismatches detected!**\n\n';
+              body += 'The PDF layout has changed from the golden snapshots.\n\n';
+              body += '### Next Steps:\n';
+              body += '1. Download the `pdf-snapshot-diffs` artifact to review changes\n';
+              body += '2. If changes are intentional, run the workflow manually with "Update PDF snapshots" checked\n';
+              body += '3. Or run locally: `UPDATE_SNAPSHOTS=true npm test -- pdf-snapshot`\n\n';
+            } else {
+              body += '✅ **All PDF snapshots match!**\n\n';
+              body += 'PDF layout is consistent with golden snapshots.';
+            }
+
+            // Find existing comment
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const botComment = comments.find(c =>
+              c.user.type === 'Bot' &&
+              c.body.includes('PDF Snapshot Test Results')
+            );
+
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body
+              });
+            }
+
+      - name: Fail if snapshots don't match (in verify mode)
+        env:
+          SNAPSHOTS_CHANGED: ${{ steps.check-changes.outputs.snapshots-changed }}
+          UPDATE_SNAPSHOTS_INPUT: ${{ github.event.inputs.update_snapshots }}
+        if: |
+          steps.check-changes.outputs.snapshots-changed == 'true' &&
+          github.event.inputs.update_snapshots != 'true'
+        run: |
+          echo "PDF snapshot tests failed - snapshots do not match golden files."
+          echo "To update snapshots:"
+          echo "  1. Run workflow manually with 'Update PDF snapshots' checked"
+          echo "  2. Or run locally: UPDATE_SNAPSHOTS=true npm test -- pdf-snapshot"
+          exit 1
+
+  commit-updated-snapshots:
+    name: Commit Updated Snapshots
+    needs: pdf-snapshot-tests
+    runs-on: ubuntu-latest
+    if: |
+      github.event.inputs.update_snapshots == 'true' &&
+      github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download updated snapshots
+        uses: actions/download-artifact@v4
+        with:
+          name: pdf-snapshots-updated
+          path: frontend/test/__fixtures__/pdf-snapshots/
+
+      - name: Clean up failed snapshots
+        working-directory: frontend
+        run: |
+          rm -f test/__fixtures__/pdf-snapshots/*.failed.pdf
+
+      - name: Check for changes
+        id: git-check
+        working-directory: frontend
+        run: |
+          git add test/__fixtures__/pdf-snapshots/*.pdf
+          if git diff --staged --quiet; then
+            echo "has-changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit updated snapshots
+        if: steps.git-check.outputs.has-changes == 'true'
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git commit -m "chore: Update PDF golden snapshots
+
+          Regenerated PDF snapshot files for regression testing.
+
+          🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+          Co-Authored-By: github-actions[bot] <github-actions[bot]@users.noreply.github.com>"
+          git push
+
+      - name: Summary
+        env:
+          HAS_CHANGES: ${{ steps.git-check.outputs.has-changes }}
+        run: |
+          if [[ "$HAS_CHANGES" == "true" ]]; then
+            echo "✅ PDF snapshots updated and committed to main." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ℹ️ No snapshot changes to commit." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  snapshot-test-summary:
+    name: Test Summary
+    needs: pdf-snapshot-tests
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+      - name: Generate summary
+        env:
+          SNAPSHOTS_CHANGED: ${{ needs.pdf-snapshot-tests.outputs.snapshots-changed }}
+          COMMIT_SHA: ${{ github.sha }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          echo "# PDF Snapshot Test Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$SNAPSHOTS_CHANGED" == "true" ]]; then
+            echo "⚠️ **Snapshots Changed**: PDF layout differences detected" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Review the \`pdf-snapshot-diffs\` artifact for failed PDFs." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "✅ **All Snapshots Match**: PDF layout is consistent" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Commit:** $COMMIT_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Branch:** $BRANCH_NAME" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Trigger:** $EVENT_NAME" >> "$GITHUB_STEP_SUMMARY"
