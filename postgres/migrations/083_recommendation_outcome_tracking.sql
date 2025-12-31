@@ -83,10 +83,12 @@ CREATE TABLE IF NOT EXISTS recommendation_effectiveness (
   -- Confidence in the success rate (based on sample size)
   confidence_score NUMERIC(5,4),  -- Higher with more samples
 
-  last_calculated_at TIMESTAMPTZ DEFAULT NOW(),
-
-  UNIQUE (recommendation_type, COALESCE(industry, ''), COALESCE(platform, ''))
+  last_calculated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Unique index with COALESCE for nullable columns
+CREATE UNIQUE INDEX IF NOT EXISTS idx_rec_effectiveness_unique
+  ON recommendation_effectiveness(recommendation_type, COALESCE(industry, ''), COALESCE(platform, ''));
 
 CREATE INDEX IF NOT EXISTS idx_rec_effectiveness_lookup
   ON recommendation_effectiveness(recommendation_type, industry, platform);

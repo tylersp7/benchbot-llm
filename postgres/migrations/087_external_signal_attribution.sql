@@ -46,10 +46,12 @@ CREATE TABLE IF NOT EXISTS signal_performance_correlations (
   -- Examples for explanation
   example_explanation TEXT,  -- "When consumer confidence rises 5%, CPA typically drops 3%"
 
-  last_calculated_at TIMESTAMPTZ DEFAULT NOW(),
-
-  UNIQUE (signal_source, signal_metric, performance_metric, COALESCE(industry, ''), COALESCE(platform, ''), lag_days)
+  last_calculated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Unique index with COALESCE for nullable columns
+CREATE UNIQUE INDEX IF NOT EXISTS idx_signal_corr_unique
+  ON signal_performance_correlations(signal_source, signal_metric, performance_metric, COALESCE(industry, ''), COALESCE(platform, ''), lag_days);
 
 CREATE INDEX IF NOT EXISTS idx_signal_corr_lookup
   ON signal_performance_correlations(performance_metric, industry, platform)

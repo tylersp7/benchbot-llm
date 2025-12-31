@@ -43,9 +43,10 @@ CREATE TABLE IF NOT EXISTS forecast_predictions (
 CREATE INDEX IF NOT EXISTS idx_forecast_pred_org
   ON forecast_predictions(org_id, prediction_date DESC);
 
+-- Note: Using partial index without CURRENT_DATE since predicates must be immutable
 CREATE INDEX IF NOT EXISTS idx_forecast_pred_pending
   ON forecast_predictions(prediction_date)
-  WHERE actual_value IS NULL AND prediction_date < CURRENT_DATE;
+  WHERE actual_value IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_forecast_pred_model
   ON forecast_predictions(model_type, metric_type, outcome_recorded_at)
@@ -83,10 +84,12 @@ CREATE TABLE IF NOT EXISTS forecast_model_performance (
   -- Rank for this industry/metric combo (1 = best)
   performance_rank INTEGER,
 
-  last_calculated_at TIMESTAMPTZ DEFAULT NOW(),
-
-  UNIQUE (model_type, metric_type, COALESCE(industry, ''), COALESCE(platform, ''), horizon_bucket)
+  last_calculated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Unique index with COALESCE for nullable columns
+CREATE UNIQUE INDEX IF NOT EXISTS idx_forecast_perf_unique
+  ON forecast_model_performance(model_type, metric_type, COALESCE(industry, ''), COALESCE(platform, ''), horizon_bucket);
 
 CREATE INDEX IF NOT EXISTS idx_forecast_perf_lookup
   ON forecast_model_performance(metric_type, industry, platform, horizon_bucket);
