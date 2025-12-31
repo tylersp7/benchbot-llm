@@ -5,7 +5,7 @@
  * PDF export, and email delivery capabilities.
  */
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -13,7 +13,6 @@ import { useOrganization } from "@clerk/nextjs";
 import useSWR from "swr";
 import type {
   AccuracyMetric,
-  AccuracyReportData,
   AccuracyDetailedResponse,
 } from "@/types/accuracy-report";
 import {

@@ -86,14 +86,14 @@ function getReadinessInfo(readiness?: DataReadiness): { label: string; color: st
 
 // Get confidence badge info
 function getConfidenceBadge(score?: number): { label: string; color: string } {
-  if (score == null) return { label: "N/A", color: DEFAULT_THEME.muted };
+  if (score === null || score === undefined) return { label: "N/A", color: DEFAULT_THEME.muted };
   if (score >= 80) return { label: "High", color: DEFAULT_THEME.success };
   if (score >= 60) return { label: "Medium", color: DEFAULT_THEME.warning };
   return { label: "Low", color: DEFAULT_THEME.danger };
 }
 
-// Get trend symbol and color
-function getTrendInfo(direction?: "up" | "down" | "flat", isPositiveGood = true): { symbol: string; color: string } {
+// Get trend symbol and color (reserved for future use)
+function _getTrendInfo(direction?: "up" | "down" | "flat", isPositiveGood = true): { symbol: string; color: string } {
   if (direction === "up") {
     return { symbol: "24px", color: isPositiveGood ? DEFAULT_THEME.success : DEFAULT_THEME.danger };
   }
@@ -113,7 +113,7 @@ function addMasterFooter(slide: PptxGenJS.Slide, theme: SlideTheme, pageNum?: nu
     fontSize: 9, color: theme.muted
   });
 
-  if (pageNum != null) {
+  if (pageNum !== null && pageNum !== undefined) {
     slide.addText(`${pageNum}`, {
       x: 9, y: 7.0, w: 0.5, h: 0.3,
       fontSize: 9, color: theme.muted, align: "right"
@@ -350,7 +350,7 @@ function buildForecastSlides(ctx: SlideContext): number {
     }
 
     // Chart from table data
-    const tableBlock = forecast.blocks?.find(b => b.table != null);
+    const tableBlock = forecast.blocks?.find(b => b.table !== null && b.table !== undefined);
     if (tableBlock?.table?.rows?.length) {
       const rows = tableBlock.table.rows;
       const labels = rows.map(r => String(r[0]));
@@ -417,7 +417,7 @@ function buildRecommendationsSlide(ctx: SlideContext): number {
   const maxRecs = 4;
 
   report.recommendations.slice(0, maxRecs).forEach((rec, idx) => {
-    const confidence = getConfidenceBadge(rec.confidence != null ? rec.confidence * 100 : undefined);
+    const confidence = getConfidenceBadge(rec.confidence !== null && rec.confidence !== undefined ? rec.confidence * 100 : undefined);
 
     // Recommendation number badge
     recsSlide.addShape(pptx.ShapeType.ellipse, {

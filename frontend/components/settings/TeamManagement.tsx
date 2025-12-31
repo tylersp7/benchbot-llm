@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   useOrganization,
-  useOrganizationList,
   useUser,
 } from "@clerk/nextjs";
 

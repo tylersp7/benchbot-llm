@@ -49,7 +49,7 @@ export default function IntegrationsModal({ isOpen, onClose }: IntegrationsModal
         body: JSON.stringify({ type, config: { mock: true } }),
       });
       await fetchSources();
-    } catch (err) {
+    } catch {
       alert('Failed to connect');
     } finally {
       setLoading(false);
@@ -66,7 +66,7 @@ export default function IntegrationsModal({ isOpen, onClose }: IntegrationsModal
         body: JSON.stringify({ type }),
       });
       await fetchSources();
-    } catch (err) {
+    } catch {
       alert('Failed to disconnect');
     } finally {
       setLoading(false);

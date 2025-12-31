@@ -21,7 +21,7 @@
 
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { isRedisAvailable, getIdempotencyTtl, REDIS_CONFIG } from './config';
-import { redisGet, redisSet, redisSetNx } from './client';
+import { redisGet, redisSet } from './client';
 import { buildIdempotencyKey, hashRequest, stableHash } from './keys';
 
 // ============================================================================
@@ -170,7 +170,7 @@ export async function executeWithIdempotency<T>(
     });
 
     return { data: result, cached: false, key };
-  } catch (err) {
+  } catch {
     // On Redis error, execute handler anyway (fail-open)
     const data = await handler();
     return { data, cached: false, key };
@@ -405,7 +405,7 @@ export function generateIdempotencyKey(
   return buildIdempotencyKey(requestHash);
 }
 
-export default {
+const idempotencyApi = {
   executeWithIdempotency,
   checkIdempotency,
   setIdempotencyHeaders,
@@ -414,3 +414,5 @@ export default {
   getConfiguredIdempotencyEndpoints,
   generateIdempotencyKey,
 };
+
+export default idempotencyApi;

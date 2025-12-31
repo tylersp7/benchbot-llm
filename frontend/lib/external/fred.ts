@@ -35,7 +35,7 @@ async function fetchDirectFred(
   const FRED_API_BASE = "https://api.stlouisfed.org/fred/series/observations";
   const observationStart = "2020-01-01"; // Fetch data from a fixed start date
   const frequency = "m"; // Monthly frequency for most series
-  const units = "pc1"; // Percent Change from Year Ago (for some series) or "lin" for levels
+  const _units = "pc1"; // Percent Change from Year Ago (for some series) or "lin" for levels
   const fileType = "json";
 
   const params = new URLSearchParams({

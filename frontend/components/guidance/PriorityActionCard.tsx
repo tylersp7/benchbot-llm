@@ -8,7 +8,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import type { PriorityAction } from "@/lib/priority-types";
-import { getTierDisplay, PRIORITY_ORDER } from "@/lib/priority-types";
+import { getTierDisplay } from "@/lib/priority-types";
 import { AccuracyGatingBadge } from "./AccuracyGatingBadge";
 
 interface PriorityActionCardProps {

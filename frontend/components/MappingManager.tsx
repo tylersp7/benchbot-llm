@@ -16,7 +16,7 @@ interface MappingManagerProps {
 }
 
 export const MappingManager: React.FC<MappingManagerProps> = ({
-  orgId,
+  orgId: _orgId,
   onEditMapping,
 }) => {
   const [mappings, setMappings] = useState<ColumnMapping[]>([]);

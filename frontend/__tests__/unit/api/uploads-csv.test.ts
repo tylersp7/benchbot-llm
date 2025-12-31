@@ -41,6 +41,21 @@ jest.mock("formidable", () => {
   };
 });
 
+// Helper to set up the parse mock with callback pattern
+const setupParseMock = (fields: Record<string, unknown>, files: any, error?: Error) => {
+  const { __parseMock: parseMock } = jest.requireMock("formidable");
+  parseMock.mockImplementation((_req: any, callback: (err: Error | null, fields: any, files: any) => void) => {
+    // Use setImmediate to make it async like the real implementation
+    setImmediate(() => {
+      if (error) {
+        callback(error, {}, {});
+      } else {
+        callback(null, fields, files);
+      }
+    });
+  });
+};
+
 jest.mock("fs", () => ({
   promises: {
     readFile: jest.fn(),
@@ -62,7 +77,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   fsPromises.readFile.mockResolvedValue(csvContent);
 
-  parseMock.mockResolvedValue([
+  // Use callback-based mock (formidable uses callbacks, not promises)
+  setupParseMock(
     { source: "manual_csv" },
     {
       file: {
@@ -70,8 +86,8 @@ beforeEach(() => {
         size: csvContent.length,
         originalFilename: "upload.csv",
       },
-    },
-  ]);
+    }
+  );
 
   ensureOrgAndUser.mockResolvedValue(undefined);
 

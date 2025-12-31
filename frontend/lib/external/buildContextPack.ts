@@ -16,7 +16,8 @@ import { fetchFred } from "./fred"; // Import new FRED fetcher
 import { fetchBLS } from "./bls"; // Import new BLS fetcher
 import { fetchCensus } from "./census"; // Import new Census fetcher
 import { computeCalendarFlags } from "./calendar";
-import { fetchWikipediaSignals } from "./cheap/wikipedia";
+// fetchWikipediaSignals intentionally unused - kept for future use
+import { fetchWikipediaSignals as _fetchWikipediaSignals } from "./cheap/wikipedia";
 import { fetchGdeltSignals } from "./cheap/gdelt";
 import { fetchInternalSignals } from "./internal-proxy";
 import { withExternalRetry } from "./retry";

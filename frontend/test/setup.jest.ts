@@ -78,6 +78,11 @@ if (typeof (global as any).PerformanceObserver === "undefined") {
   }));
 }
 
+// Mock scrollIntoView for jsdom (not implemented natively)
+if (typeof window !== "undefined" && typeof Element !== "undefined") {
+  Element.prototype.scrollIntoView = jest.fn();
+}
+
 if (typeof window !== "undefined" && typeof HTMLElement !== "undefined") {
   Object.defineProperty(window, "HTMLCanvasElement", {
     value: class HTMLCanvasElement extends HTMLElement {
@@ -96,6 +101,44 @@ if (typeof window !== "undefined" && typeof HTMLElement !== "undefined") {
 }
 
 jest.setTimeout(30000);
+
+// Mock EventSource for SSE tests (jsdom doesn't provide it)
+if (typeof (global as any).EventSource === "undefined") {
+  class MockEventSource {
+    static readonly CONNECTING = 0;
+    static readonly OPEN = 1;
+    static readonly CLOSED = 2;
+    readonly CONNECTING = 0;
+    readonly OPEN = 1;
+    readonly CLOSED = 2;
+    readyState = MockEventSource.CONNECTING;
+    url: string;
+    withCredentials = false;
+    onopen: ((event: Event) => void) | null = null;
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    onerror: ((event: Event) => void) | null = null;
+
+    constructor(url: string) {
+      this.url = url;
+      // Simulate connection opening
+      setTimeout(() => {
+        this.readyState = MockEventSource.OPEN;
+        if (this.onopen) {
+          this.onopen(new Event("open"));
+        }
+      }, 0);
+    }
+
+    close() {
+      this.readyState = MockEventSource.CLOSED;
+    }
+
+    addEventListener(_type: string, _listener: EventListener) {}
+    removeEventListener(_type: string, _listener: EventListener) {}
+    dispatchEvent(_event: Event) { return true; }
+  }
+  (global as any).EventSource = MockEventSource;
+}
 
 process.env.OPENAI_API_KEY =
   process.env.OPENAI_API_KEY || "sk-test-openai-key-1234567890";

@@ -332,7 +332,7 @@ export function getConfiguredEndpoints(): string[] {
   return Object.keys(REDIS_CONFIG.rateLimits);
 }
 
-export default {
+const rateLimitApi = {
   checkRateLimit,
   setRateLimitHeaders,
   sendRateLimitResponse,
@@ -341,3 +341,5 @@ export default {
   hasRateLimitConfig,
   getConfiguredEndpoints,
 };
+
+export default rateLimitApi;

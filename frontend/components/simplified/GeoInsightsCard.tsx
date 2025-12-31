@@ -201,7 +201,7 @@ export const GeoInsightsCard: React.FC<{
   // Empty state
   if (regions.length === 0) {
     return (
-      <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
+      <div data-testid="geo-insights-card" className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
         <div className="px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
             <span className="text-2xl">🌍</span>
@@ -218,7 +218,7 @@ export const GeoInsightsCard: React.FC<{
   const displayInsights = topInsights.slice(0, maxInsights);
 
   return (
-    <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
+    <div data-testid="geo-insights-card" className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
       {/* Header */}
       <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-xl">
         <div className="flex items-center justify-between">

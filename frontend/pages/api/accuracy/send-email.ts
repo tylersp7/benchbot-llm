@@ -94,7 +94,7 @@ async function fetchDetailedSamples(
       WHERE fr.metric = $1
         AND fr.org_id = $2
         AND fas.status = 'complete'
-        AND fas.computed_at >= NOW() - INTERVAL '${windowDays} days'
+        AND fas.computed_at >= NOW() - make_interval(days => $3)
       GROUP BY DATE(fas.computed_at)
       ORDER BY sample_date ASC
     `;
@@ -106,7 +106,7 @@ async function fetchDetailedSamples(
       interval_coverage: number | null;
       pinball_loss: number | null;
       sample_count: number;
-    }>(query, [metric, orgId]);
+    }>(query, [metric, orgId, windowDays]);
 
     return result.rows
       .filter((row) => row.smape !== null && row.interval_coverage !== null)

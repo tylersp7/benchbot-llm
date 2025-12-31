@@ -64,9 +64,9 @@ describe("Unsubscribe Page", () => {
       render(<UnsubscribePage />);
 
       await waitFor(() => {
+        // Validation fetch includes both org and token in query params
         expect(fetchMock).toHaveBeenCalledWith(
-          expect.stringContaining("/api/email/unsubscribe?org=org_test123"),
-          undefined
+          expect.stringContaining("/api/email/unsubscribe?org=org_test123&token=token_abc")
         );
       });
     });
@@ -80,7 +80,8 @@ describe("Unsubscribe Page", () => {
       render(<UnsubscribePage />);
 
       await waitFor(() => {
-        expect(screen.getByText(/Invalid/i)).toBeInTheDocument();
+        // "Invalid" appears in both heading and message, use getAllByText
+        expect(screen.getAllByText(/Invalid/i).length).toBeGreaterThan(0);
       });
     });
   });
@@ -135,7 +136,8 @@ describe("Unsubscribe Page", () => {
       await user.click(unsubscribeButton);
 
       await waitFor(() => {
-        expect(screen.getByText(/Unsubscribed/i)).toBeInTheDocument();
+        // "Unsubscribed" appears in multiple places (heading and message), use getAllByText
+        expect(screen.getAllByText(/Unsubscribed/i).length).toBeGreaterThan(0);
       });
     });
   });

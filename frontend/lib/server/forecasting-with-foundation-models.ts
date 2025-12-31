@@ -12,7 +12,7 @@
  * - Transparent to existing API consumers
  */
 
-import type { CSVRow } from "../type-guards";
+import type { CSVRow as _CSVRow } from "../type-guards";
 import type {
   TrendProjection,
   ForecastingResult,

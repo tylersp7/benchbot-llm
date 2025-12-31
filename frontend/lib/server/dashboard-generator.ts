@@ -6,7 +6,6 @@ import { PROVIDERS, type ProviderCategory } from "../providers-registry";
 import type { NormalizedCoverage } from "./coverage";
 import { inferKPIs } from "./kpi-inference";
 import {
-  pickGoalWidgets,
   pickMultiGoalWidgets,
   mergeWidgetSources,
 } from "./goal-widget-mapping";

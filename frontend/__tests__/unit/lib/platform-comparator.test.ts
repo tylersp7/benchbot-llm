@@ -53,7 +53,8 @@ describe('platform-comparator', () => {
 
     it('should handle exact match', () => {
       const delta = calculateIndustryDelta(45, mockBenchmark, 'cpa');
-      expect(delta).toBe('+0%');
+      // Zero delta doesn't get a + sign (only positive deltas do)
+      expect(delta).toBe('0%');
     });
   });
 

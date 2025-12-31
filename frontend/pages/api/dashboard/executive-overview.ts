@@ -254,12 +254,12 @@ export default async function handler(
 
       const spendDelta = calcDelta(spend, spendPrev);
       const conversionDelta = calcDelta(conversions, conversionsPrev);
-      const clickDelta = calcDelta(clicks, clicksPrev);
-      const revenueDelta = calcDelta(revenue, revenuePrev);
+      const _clickDelta = calcDelta(clicks, clicksPrev);
+      const _revenueDelta = calcDelta(revenue, revenuePrev);
 
       // Calculate derived metrics
-      const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
-      const cvr = clicks > 0 ? (conversions / clicks) * 100 : 0;
+      const _ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
+      const _cvr = clicks > 0 ? (conversions / clicks) * 100 : 0;
       const cpa = conversions > 0 ? spend / conversions : 0;
       const roas = spend > 0 ? revenue / spend : 0;
 

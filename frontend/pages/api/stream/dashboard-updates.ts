@@ -88,7 +88,7 @@ export default async function handler(
   try {
     const auth = await requireAuthOrg(req);
     orgId = auth.orgId;
-  } catch (error) {
+  } catch {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -105,7 +105,7 @@ export default async function handler(
   const sendUpdate = (update: StreamUpdate) => {
     try {
       res.write(`event: ${update.type}\ndata: ${JSON.stringify(update)}\n\n`);
-    } catch (e) {
+    } catch {
       // Client disconnected
     }
   };
@@ -164,7 +164,7 @@ export default async function handler(
   const pingInterval = setInterval(() => {
     try {
       res.write(`: ping\n\n`);
-    } catch (e) {
+    } catch {
       // Client disconnected
     }
   }, 15000);

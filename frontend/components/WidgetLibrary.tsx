@@ -18,7 +18,7 @@ interface WidgetLibraryProps {
   onDeleteWidget?: (id: number) => void;
 }
 
-export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId, onEditWidget, onDeleteWidget }) => {
+export const WidgetLibrary: React.FC<WidgetLibraryProps> = ({ orgId: _orgId, onEditWidget, onDeleteWidget }) => {
   const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);

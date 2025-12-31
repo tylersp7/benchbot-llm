@@ -251,7 +251,7 @@ export default async function handler(
 }
 
 // Mock functions - would integrate with Stripe in production
-async function fetchStripeInvoices(customerId: string): Promise<
+async function fetchStripeInvoices(_customerId: string): Promise<
   {
     id: string;
     amount: number;

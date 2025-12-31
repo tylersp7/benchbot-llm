@@ -9,7 +9,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import OrgRequiredModal from '../../../components/OrgRequiredModal';
 
-// Mock Clerk's CreateOrganization component and useOrganization hook
+// Mock Clerk's CreateOrganization component and hooks
 jest.mock('@clerk/nextjs', () => ({
   CreateOrganization: jest.fn(({ skipInvitationScreen, appearance }) => (
     <div data-testid="clerk-create-org">
@@ -19,6 +19,11 @@ jest.mock('@clerk/nextjs', () => ({
   )),
   useOrganization: jest.fn(() => ({
     organization: null,
+  })),
+  useOrganizationList: jest.fn(() => ({
+    userInvitations: { data: [] },
+    setActive: jest.fn(),
+    isLoaded: true,
   })),
 }));
 
@@ -35,7 +40,7 @@ describe('OrgRequiredModal', () => {
 
     it('should render when isOpen is true', () => {
       render(<OrgRequiredModal isOpen={true} />);
-      expect(screen.getByText(/Organization Required/i)).toBeInTheDocument();
+      expect(screen.getByText(/Create Your Organization/i)).toBeInTheDocument();
     });
   });
 
@@ -49,7 +54,7 @@ describe('OrgRequiredModal', () => {
     });
 
     it('should display the main heading', () => {
-      expect(screen.getByText('Organization Required')).toBeInTheDocument();
+      expect(screen.getByText(/Create Your Organization/i)).toBeInTheDocument();
     });
 
     it('should display explanatory text', () => {
@@ -77,10 +82,10 @@ describe('OrgRequiredModal', () => {
       expect(screen.getByTestId('clerk-create-org')).toBeInTheDocument();
     });
 
-    it('should allow invitation screen (skipInvitationScreen=false)', () => {
+    it('should skip invitation screen (skipInvitationScreen=true)', () => {
       render(<OrgRequiredModal isOpen={true} />);
       const skipElement = screen.getByTestId('skip-invitation');
-      expect(skipElement).toHaveTextContent('false');
+      expect(skipElement).toHaveTextContent('true');
     });
 
     it('should pass custom appearance configuration', () => {
@@ -151,12 +156,12 @@ describe('OrgRequiredModal', () => {
 
     it('should have semantic HTML structure', () => {
       // Check for proper heading hierarchy
-      const heading = screen.getByRole('heading', { name: /Organization Required/i });
+      const heading = screen.getByRole('heading', { name: /Create Your Organization/i });
       expect(heading).toBeInTheDocument();
     });
 
     it('should provide clear instructional text', () => {
-      const instruction = screen.getByText(/Create your organization to continue/i);
+      const instruction = screen.getByText(/FunnelLIFT AI requires an organization/i);
       expect(instruction).toBeInTheDocument();
     });
   });

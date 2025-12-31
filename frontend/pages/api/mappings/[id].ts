@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
+import { authenticateApiRequest } from "@/lib/server/auth";
 import { withPgClient } from "@/lib/server/db";
 
 interface ColumnMapping {

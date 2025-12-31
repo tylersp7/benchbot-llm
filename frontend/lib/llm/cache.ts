@@ -11,7 +11,7 @@
  */
 
 import * as crypto from 'crypto';
-import type { OrgContext, LlmCallPurpose, CACHE_TTLS } from './contracts';
+import type { OrgContext, LlmCallPurpose } from './contracts';
 
 // ============================================================================
 // Types

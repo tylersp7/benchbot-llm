@@ -109,7 +109,8 @@ describe("/api/ingest/commit", () => {
 
   it("successfully ingests data and logs audit", async () => {
     mockIngest.mockResolvedValueOnce({
-      recordsProcessed: 150,
+      inserted: 100,
+      updated: 50,
       forecastRun: { id: "fr_123" },
     });
 
@@ -139,12 +140,14 @@ describe("/api/ingest/commit", () => {
       refId: "upload_123",
       meta: {
         clientSlug: "acme-corp",
-        recordsProcessed: 150,
+        recordsInserted: 100,
+        recordsUpdated: 50,
       },
     });
 
     const response = JSON.parse(res._getData());
-    expect(response.recordsProcessed).toBe(150);
+    expect(response.inserted).toBe(100);
+    expect(response.updated).toBe(50);
   });
 
   it("handles ingestion errors gracefully", async () => {

@@ -44,8 +44,6 @@ const RequestSchema = z.object({
   accuracy: z.array(AccuracyMetricSchema),
 });
 
-type RequestBody = z.infer<typeof RequestSchema>;
-
 // ============================================================================
 // Response Types
 // ============================================================================

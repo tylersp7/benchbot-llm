@@ -7,7 +7,6 @@
 
 import React from 'react';
 import { MobileWidgetCard } from '../MobileWidgetCard';
-import { CollapsibleSection } from '../CollapsibleSection';
 import type { SimplifiedDashboardData } from '../../../types/simplified-dashboard';
 
 interface DashboardViewProps {

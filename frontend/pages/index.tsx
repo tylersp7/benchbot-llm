@@ -476,7 +476,7 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
   return lines.join("\n");
 }
 
-const RANK_OPTIONS = [
+const _RANK_OPTIONS = [
   { value: "spend", label: "Spend (desc)" },
   { value: "conversions", label: "Conversions (desc)" },
   { value: "leads", label: "Leads (desc)" },
@@ -512,23 +512,23 @@ export default function UnifiedHomepage() {
   // Landing page state
   const [showDemo, setShowDemo] = useState(false);
 
-  // Upload functionality state (from upload.tsx)
-  const [file, setFile] = useState<File | null>(null);
-  const [topChannels, setTopChannels] = useState<number>(3);
-  const [rankBy, setRankBy] = useState<string>("spend");
-  const [analystNotes, setAnalystNotes] = useState<string>("");
+  // Upload functionality state (from upload.tsx) - unused but preserved for future use
+  const [file, _setFile] = useState<File | null>(null);
+  const [_topChannels, _setTopChannels] = useState<number>(3);
+  const [_rankBy, _setRankBy] = useState<string>("spend");
+  const [analystNotes, _setAnalystNotes] = useState<string>("");
   const [syncSources, setSyncSources] = useState<string[]>([]);
   const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
   const [dataSourceStatus, setDataSourceStatus] = useState<{ sourceType: string; status: string }[]>(
     []
   );
-  const [syncLogs, setSyncLogs] = useState<
+  const [_syncLogs, setSyncLogs] = useState<
     Array<{ org_provider_connection_id: string; event_type: string; details: Record<string, unknown> | null; timestamp: string }>
   >([]);
-  const [connectorToast, setConnectorToast] = useState<{ text: string; kind: "success" | "error" } | null>(
+  const [_connectorToast, setConnectorToast] = useState<{ text: string; kind: "success" | "error" } | null>(
     null
   );
-  const [dirty, setDirty] = useState(false);
+  const [_dirty, setDirty] = useState(false);
   const [syncMessage, setSyncMessage] = useState<{
     text: string;
     kind: "success" | "error";
@@ -537,12 +537,12 @@ export default function UnifiedHomepage() {
   } | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const syncMessageTimer = useRef<NodeJS.Timeout | null>(null);
-  const [mapResolution, setMapResolution] = useState<'regions' | 'states'>('states');
-  const [geoPrefix, setGeoPrefix] = useState<string>("");
-  const [loading, setLoading] = useState(false);
+  const [_mapResolution, _setMapResolution] = useState<'regions' | 'states'>('states');
+  const [_geoPrefix, _setGeoPrefix] = useState<string>("");
+  const [_loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
   const [debug, setDebug] = useState<DebugInfo | null>(null);
-  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [_uploadProgress, setUploadProgress] = useState<number>(0);
   const [errors, setErrors] = useState<string[]>([]);
   const [reportData, setReportData] = useState<ClientReportV2 | null>(null); // Full enhanced report data
   const [rawData, setRawData] = useState<CSVRow[]>([]); // Raw CSV data for charts
@@ -560,7 +560,7 @@ export default function UnifiedHomepage() {
     requiredFields?: string[];
   };
   const [connectorSummaries, setConnectorSummaries] = useState<ConnectorSummary[]>([]);
-  const [normalizedCoverage, setNormalizedCoverage] = useState<{ channels: string[]; metrics: string[] }>({
+  const [_normalizedCoverage, setNormalizedCoverage] = useState<{ channels: string[]; metrics: string[] }>({
     channels: [],
     metrics: [],
   });
@@ -679,8 +679,8 @@ export default function UnifiedHomepage() {
     return undefined;
   }, [router.isReady, router.query.connector, router.query.status]);
   // Forecasting options
-  const [enableForecasting, setEnableForecasting] = useState<boolean>(true);
-  const [industry, setIndustry] = useState<string>("b2b_saas");
+  const [enableForecasting, _setEnableForecasting] = useState<boolean>(true);
+  const [industry, _setIndustry] = useState<string>("b2b_saas");
 
   // UI State for progressive disclosure
   // Show landing page by default for unauthenticated users, upload for signed-in users
@@ -928,8 +928,8 @@ export default function UnifiedHomepage() {
     }
   };
 
-  // Enhanced upload handler from upload.tsx
-  const handleUpload = async () => {
+  // Enhanced upload handler from upload.tsx (unused - preserved for future use)
+  const _handleUpload = async () => {
     if (!file) return;
 
     setActiveJobId(null);

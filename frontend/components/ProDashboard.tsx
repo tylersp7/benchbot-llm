@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from 'next/dynamic';
-import { CustomWidgetRenderer } from "@/components/CustomWidgetRenderer";
+import Link from 'next/link';
 import { WidgetLibrary } from "@/components/WidgetLibrary";
 import { WidgetEditor } from "@/components/WidgetEditor";
 import type { WidgetType } from "@/components/WidgetTypeSelector";
@@ -12,7 +12,6 @@ import { PlatformComparisonTable } from "@/components/pro/PlatformComparisonTabl
 import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
 
 // Import Phase 1 components for consistency
-import { PlatformComparisonGrid } from '@/components/simplified/PlatformComparisonCard';
 import { ProgressiveDisclosure } from '@/components/ProgressiveDisclosure';
 import { WidgetGallery } from '@/components/simplified/WidgetGallery';
 import { PerformanceSummary } from '@/components/simplified/PerformanceSummary';
@@ -21,7 +20,7 @@ import { Recommendations } from '@/components/simplified/Recommendations';
 import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
 import { createDataUrl, createExportJson, createShareUrl } from '@/lib/dashboard/share';
 import { Toast } from "./Toast";
-import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
+import { DashboardSectionBoundary } from './ErrorBoundary';
 import { AudioSummaryPlayer } from '@/components/audio';
 import { LiveUpdatesIndicator } from '@/components/live/LiveUpdatesIndicator';
 import AccuracySparkline from '@/components/analytics/AccuracySparkline';
@@ -31,10 +30,6 @@ import type { GeoMetric as EnhancedGeoMetric } from '@/components/EnhancedGeoMap
 export type { EnhancedGeoMetric };
 
 // Lazy-loaded heavy components for better initial bundle size
-const GeographicMap = dynamic(() => import('@/components/widgets/GeographicMap').then(mod => mod.GeographicMap), {
-  loading: () => <div className="animate-pulse h-64 bg-gray-200 rounded-lg" />,
-  ssr: false,
-});
 const EnhancedGeoMap = dynamic(() => import('@/components/EnhancedGeoMap').then(mod => mod.EnhancedGeoMap), {
   loading: () => <div className="animate-pulse h-64 bg-gray-200 rounded-lg" />,
   ssr: false,
@@ -138,13 +133,13 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
   const [editMode, setEditMode] = useState<boolean>(defaultEditMode);
   const [showGallery, setShowGallery] = useState<boolean>(false);
   const [selectedWidgets, setSelectedWidgets] = useState<number[]>([]);
-  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [_isSaving, setIsSaving] = useState<boolean>(false);
   const [isPersistingLayout, setIsPersistingLayout] = useState<boolean>(false);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [hasUnsavedLayout, setHasUnsavedLayout] = useState<boolean>(false);
   const [layoutRecentlySaved, setLayoutRecentlySaved] = useState<boolean>(false);
-  const [resizingWidget, setResizingWidget] = useState<number | null>(null);
+  const [_resizingWidget, setResizingWidget] = useState<number | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
   const dragPositionRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
   const resizeDataRef = useRef<{ widgetId: number; startX: number; startY: number; original: WidgetPosition } | null>(null);
@@ -153,7 +148,7 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
   const orgReady = Boolean(orgId);
   const [actionToast, setActionToast] = useState<string | null>(null);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const [platformsData, setPlatformsData] = useState<PlatformMetrics[]>([]);
+  const [_platformsData, setPlatformsData] = useState<PlatformMetrics[]>([]);
   const [geoMetrics, setGeoMetrics] = useState<GeoMetric[]>([]);
 
   const showToast = useCallback((msg: string, duration = 2000) => {
@@ -451,14 +446,14 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
     };
   }, []);
 
-  const handleWidgetSaved = (message = "Widget saved successfully!") => {
+  const _handleWidgetSaved = (message = "Widget saved successfully!") => {
     setIsEditorOpen(false);
     setEditingWidget(null);
     showToast(message, 2500);
     fetchDashboardConfig(); // Refresh the dashboard config
   };
 
-  const handleEditWidget = (widget: DashboardWidget) => {
+  const _handleEditWidget = (widget: DashboardWidget) => {
     setEditingWidget(widget);
     setIsEditorOpen(true);
   };
@@ -493,7 +488,7 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
           <p className="text-gray-600 mb-6">
             Complete your onboarding to unlock powerful analytics, custom widgets, and AI-powered insights.
           </p>
-          <a
+          <Link
             href="/onboarding"
             className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
           >
@@ -501,9 +496,9 @@ export const ProDashboard = ({ defaultEditMode = false }: ProDashboardProps) => 
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
-          </a>
+          </Link>
           <p className="text-sm text-gray-500 mt-4">
-            Already completed? <a href="/dashboard" className="text-blue-600 hover:underline">Go to Essentials Dashboard</a>
+            Already completed? <Link href="/dashboard" className="text-blue-600 hover:underline">Go to Essentials Dashboard</Link>
           </p>
         </div>
       </div>

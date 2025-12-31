@@ -294,7 +294,7 @@ export const MultiClientComparison: React.FC<MultiClientComparisonProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {comparisonData.accounts.map((account, idx) => (
+                {comparisonData.accounts.map((account, _idx) => (
                   <tr key={account.account_id} className="hover:bg-gray-50">
                     <td className="py-3 px-2">
                       <div className="flex items-center gap-2">

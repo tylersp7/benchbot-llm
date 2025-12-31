@@ -17,7 +17,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 
   try {
-    const { orgId, userId } = await authenticateApiRequest(req);
+    const { orgId } = await authenticateApiRequest(req);
 
     const { providerId, connectionType, apiKey } = req.body as ConnectRequestBody;
 

@@ -33,6 +33,9 @@ describe("ProDashboard share/export feedback", () => {
       if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder")) {
         return Promise.resolve({ ok: true, json: async () => ({ data: { positions: [] } }) } as any);
       }
+      if (typeof url === "string" && url.includes("/api/accuracy/summary")) {
+        return Promise.resolve({ ok: true, json: async () => ({ points: [], count: 0 }) } as any);
+      }
       return Promise.resolve({ ok: true, json: async () => ({}) } as any);
     });
   });

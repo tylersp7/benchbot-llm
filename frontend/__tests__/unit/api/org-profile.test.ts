@@ -50,7 +50,7 @@ describe("/api/org/profile", () => {
   it("returns 404 when org record is missing", async () => {
     mockAuth.mockResolvedValueOnce({ orgId: "org_123" });
     mockWithPgClient.mockImplementationOnce(async (cb: any) => {
-      await cb({ query: jest.fn().mockResolvedValue({ rows: [] }) });
+      return cb({ query: jest.fn().mockResolvedValue({ rows: [] }) });
     });
 
     const res = await invoke();
@@ -66,7 +66,7 @@ describe("/api/org/profile", () => {
     mockAuth.mockResolvedValueOnce({ orgId: "org_123" });
     let capturedQuery = "";
     mockWithPgClient.mockImplementationOnce(async (cb: any) => {
-      await cb({
+      return cb({
         query: jest.fn(async (text: string) => {
           capturedQuery = text;
           return { rows: [{ plan_tier: "pro" }] };

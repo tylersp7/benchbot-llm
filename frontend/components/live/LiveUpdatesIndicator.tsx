@@ -48,7 +48,7 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
   const formatCurrency = (value: number) =>
     `$${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 
-  const formatDelta = (value: number) => {
+  const _formatDelta = (value: number) => {
     const sign = value > 0 ? '+' : '';
     return `${sign}${value.toFixed(1)}%`;
   };

@@ -63,7 +63,7 @@ export default function OnboardingPage() {
   }, [orgLoaded, organization, modeParam]);
 
   // Handle essentials onboarding completion
-  const handleEssentialsComplete = useCallback((response: OnboardingResponse) => {
+  const handleEssentialsComplete = useCallback((_response: OnboardingResponse) => {
     // Navigate to dashboard after completion
     router.push('/dashboard');
   }, [router]);

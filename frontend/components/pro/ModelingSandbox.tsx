@@ -10,7 +10,7 @@
  * - Export sandbox scenario as "shareable insight"
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { track } from "@/lib/analytics";
 
 interface ScenarioParameters {

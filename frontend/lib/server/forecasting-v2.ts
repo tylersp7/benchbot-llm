@@ -2,8 +2,7 @@ import { randomUUID } from "crypto";
 import { addDays, subDays, format } from "date-fns";
 import { getIndustryBaselines } from "./industry-baselines";
 import { withPgClient } from "@/lib/server/db";
-import { loadSignalsForWeek, type StoredExternalRun } from "@/lib/external/signals-db";
-import type { ExternalSignal, SignalMetric } from "@/lib/external/types";
+import { loadSignalsForWeek } from "@/lib/external/signals-db";
 
 export type HistoricalPoint = { date: string; value: number };
 
@@ -177,7 +176,7 @@ async function computeExternalSignalAdjustment(
         if (run.source === 'gtrends') {
           // demand_index and category_interest influence demand forecasts
           if (signal.metric === 'demand_index' || signal.metric === 'category_interest') {
-            if (signal.changeWk != null) {
+            if (signal.changeWk !== null && signal.changeWk !== undefined) {
               // WoW change > 5% is significant
               const changeWk = signal.changeWk;
               if (changeWk > 0.05) {
@@ -199,7 +198,7 @@ async function computeExternalSignalAdjustment(
           }
 
           // Seasonality signal
-          if (signal.metric === 'seasonality' && signal.changeYr != null) {
+          if (signal.metric === 'seasonality' && signal.changeYr !== null && signal.changeYr !== undefined) {
             // Year-over-year comparison for seasonality
             const changeYr = signal.changeYr;
             if (changeYr > 0.1) {
@@ -215,7 +214,7 @@ async function computeExternalSignalAdjustment(
         // FRED economic signals (consumer confidence, inflation, etc.)
         if (run.source === 'fred') {
           // Economic indicators affect all metrics
-          if (signal.changeWk != null) {
+          if (signal.changeWk !== null && signal.changeWk !== undefined) {
             // Consumer sentiment up → positive for ad spending
             if (signal.changeWk > 0.02) {
               impact = 'positive';

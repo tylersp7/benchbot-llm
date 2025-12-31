@@ -371,7 +371,7 @@ export async function redisHealthCheck(): Promise<{
   }
 }
 
-export default {
+const redisClientApi = {
   get: redisGet,
   set: redisSet,
   del: redisDel,
@@ -382,3 +382,5 @@ export default {
   setNx: redisSetNx,
   healthCheck: redisHealthCheck,
 };
+
+export default redisClientApi;

@@ -55,7 +55,7 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
         body: JSON.stringify({ excel_config: config }),
       });
       onClose();
-    } catch (err) {
+    } catch {
       alert('Failed to save settings');
     } finally {
       setLoading(false);

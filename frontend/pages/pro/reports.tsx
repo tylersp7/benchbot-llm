@@ -5,6 +5,7 @@
  */
 
 import Head from "next/head";
+import Link from "next/link";
 import { useUser, useOrganization, SignInButton } from "@clerk/nextjs";
 import { ProSidebar } from "@/components/pro/ProSidebar";
 import { ReportBuilder } from "@/components/pro/ReportBuilder";
@@ -61,12 +62,12 @@ export default function ReportsPage() {
             <p className="mb-6 text-gray-600">
               Please select or create an organization to use the Report Builder.
             </p>
-            <a
+            <Link
               href="/onboarding"
               className="rounded-lg bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-700 inline-block"
             >
               Go to Onboarding
-            </a>
+            </Link>
           </div>
         </div>
       </>

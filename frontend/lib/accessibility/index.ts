@@ -91,7 +91,7 @@ export function useKeyboardNavigation<T extends HTMLElement>(
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       const isVertical = orientation === 'vertical';
-      const isHorizontal = orientation === 'horizontal';
+      const _isHorizontal = orientation === 'horizontal';
       const prevKey = isVertical ? 'ArrowUp' : 'ArrowLeft';
       const nextKey = isVertical ? 'ArrowDown' : 'ArrowRight';
 
@@ -158,7 +158,7 @@ export function announce(message: string, priority: 'polite' | 'assertive' = 'po
 /**
  * Hook for managing live region announcements
  */
-export function useLiveRegion(priority: 'polite' | 'assertive' = 'polite') {
+export function useLiveRegion(_priority: 'polite' | 'assertive' = 'polite') {
   const announce = useCallback(
     (message: string) => {
       const region = document.getElementById('a11y-live-region');

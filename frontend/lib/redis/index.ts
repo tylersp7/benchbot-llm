@@ -156,7 +156,7 @@ import { executeWithIdempotency, withIdempotencyHandler } from './idempotency';
 /**
  * Redis module default export with commonly used functions
  */
-export default {
+const redisApi = {
   // Config
   config: REDIS_CONFIG,
   isAvailable: isRedisAvailable,
@@ -183,3 +183,5 @@ export default {
   executeWithIdempotency,
   withIdempotencyHandler,
 };
+
+export default redisApi;

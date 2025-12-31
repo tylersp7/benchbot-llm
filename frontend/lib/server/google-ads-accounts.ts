@@ -114,7 +114,7 @@ export async function getMultipleCustomerDetails(
           descriptiveName: `Account ${formatCustomerId(customerId)}`,
         });
       }
-    } catch (error) {
+    } catch {
       // Include account even if we can't get details
       results.push({
         resourceName: `customers/${customerId}`,

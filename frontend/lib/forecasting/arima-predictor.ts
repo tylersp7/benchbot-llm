@@ -13,7 +13,7 @@
 import { computeMAPE } from "../accuracy-metrics";
 
 // Interface for the arima library (partial)
-interface ARIMAOptions {
+interface _ARIMAOptions {
   p: number;
   d: number;
   q: number;
@@ -29,7 +29,7 @@ interface ARIMAModel {
 let ARIMALib: any;
 try {
   ARIMALib = require("arima");
-} catch (e) {
+} catch {
   console.warn("ARIMA library not found. Using fallback or mock.");
 }
 
@@ -132,7 +132,7 @@ export class ARIMAPredictor {
       
       const mape = computeMAPE(test, predicted);
       return mape || 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   }

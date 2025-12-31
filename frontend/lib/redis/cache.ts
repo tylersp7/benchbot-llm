@@ -374,7 +374,7 @@ export async function checkCacheStatus(
   };
 }
 
-export default {
+const cacheApi = {
   get: cacheGet,
   set: cacheSet,
   getOrCompute: cacheGetOrCompute,
@@ -383,3 +383,5 @@ export default {
   withCache,
   withCacheInvalidation,
 };
+
+export default cacheApi;

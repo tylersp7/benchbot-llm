@@ -11,7 +11,6 @@ import {
   loadExternalSignals,
   computeSeasonalitySignals,
   fetchEconomicIndicators,
-  type SignalType,
   type StoredExternalSignal,
 } from "@/lib/server/external-signals-service";
 import { loadLatestOnboardingAnswers } from "@/lib/server/onboarding-config";

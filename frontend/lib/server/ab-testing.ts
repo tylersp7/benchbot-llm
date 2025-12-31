@@ -438,7 +438,13 @@ export async function addObservation(
 ): Promise<void> {
   await withPgClient(async (client) => {
     // Use accumulation on conflict to prevent data loss from multiple observations
-    // Visitors and conversions are summed; revenue is summed; additionalMetrics is merged
+    // Visitors, conversions, and revenue are summed
+    // additionalMetrics: numeric values are summed, non-numeric values use COALESCE (new takes precedence)
+    //
+    // FIX for observation accumulation bug:
+    // Previously used `||` which overwrites duplicate keys, causing data loss when
+    // multiple observations occur on the same (experiment_id, date, variant) tuple.
+    // Now we properly accumulate numeric values in additionalMetrics using jsonb_object_agg.
     await client.query(
       `INSERT INTO ab_experiment_observations
        (experiment_id, org_id, date, variant, visitors, conversions, revenue, additional_metrics)
@@ -447,7 +453,29 @@ export async function addObservation(
          visitors = ab_experiment_observations.visitors + EXCLUDED.visitors,
          conversions = ab_experiment_observations.conversions + EXCLUDED.conversions,
          revenue = ab_experiment_observations.revenue + EXCLUDED.revenue,
-         additional_metrics = ab_experiment_observations.additional_metrics || EXCLUDED.additional_metrics`,
+         additional_metrics = (
+           SELECT COALESCE(
+             jsonb_object_agg(
+               key,
+               CASE
+                 -- Both values are numeric: sum them
+                 WHEN jsonb_typeof(existing.value) = 'number' AND jsonb_typeof(incoming.value) = 'number'
+                 THEN to_jsonb((existing.value::text)::numeric + (incoming.value::text)::numeric)
+                 -- Only incoming is numeric or both are non-numeric: use incoming (EXCLUDED takes precedence)
+                 WHEN incoming.value IS NOT NULL THEN incoming.value
+                 -- Only existing has value: keep it
+                 ELSE existing.value
+               END
+             ),
+             '{}'::jsonb
+           )
+           FROM (
+             SELECT key, value FROM jsonb_each(ab_experiment_observations.additional_metrics)
+           ) AS existing
+           FULL OUTER JOIN (
+             SELECT key, value FROM jsonb_each(EXCLUDED.additional_metrics)
+           ) AS incoming USING (key)
+         )`,
       [
         experimentId,
         orgId,

@@ -13,7 +13,7 @@
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
+import { authenticateApiRequest } from "@/lib/server/auth";
 import { createLogger } from "@/lib/logger";
 import { formatZendutyAlert } from "@/lib/server/notification-integrations";
 

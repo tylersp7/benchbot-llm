@@ -15,7 +15,7 @@ interface BrandingSettings {
 const OrgBrandingSettingsPage: React.FC = () => {
   const router = useRouter();
   const { orgId } = router.query;
-  const { isLoaded, isSignedIn, user } = useUser();
+  const { isLoaded, isSignedIn } = useUser();
   const { organization, membership } = useOrganization();
 
   const [settings, setSettings] = useState<BrandingSettings>({

@@ -51,7 +51,7 @@ export default async function handler(
 
     // Query parameters
     const days = parseInt(req.query.days as string) || 30;
-    const metric = (req.query.metric as string) || 'leads';
+    const _metric = (req.query.metric as string) || 'leads';
 
     // Try to get geo data from normalized_metrics_unified if region column exists
     // For now, generate sample data based on actual metrics
@@ -82,12 +82,12 @@ export default async function handler(
              COALESCE(SUM(revenue), 0) as revenue
            FROM normalized_metrics_unified
            WHERE org_id = $1
-             AND day >= CURRENT_DATE - INTERVAL '${days} days'
+             AND day >= CURRENT_DATE - make_interval(days => $2)
              AND ${geoColumn} IS NOT NULL
            GROUP BY ${geoColumn}
            ORDER BY SUM(conversions) DESC
            LIMIT 20`,
-          [orgId]
+          [orgId, days]
         );
 
         return geoData.rows;

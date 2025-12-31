@@ -286,7 +286,7 @@ export function shortKey(key: string): string {
   return parts.join('/');
 }
 
-export default {
+const keysApi = {
   buildKey,
   buildRateLimitKey,
   buildIdempotencyKey,
@@ -298,3 +298,5 @@ export default {
   hashRequest,
   shortKey,
 };
+
+export default keysApi;

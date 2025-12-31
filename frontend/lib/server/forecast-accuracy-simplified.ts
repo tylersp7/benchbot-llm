@@ -229,7 +229,9 @@ export async function getForecastAccuracyStats(
     }
 
     if (options.daysBack) {
-      whereClause += ` AND computed_at >= CURRENT_DATE - INTERVAL '${options.daysBack} days'`;
+      whereClause += ` AND computed_at >= CURRENT_DATE - make_interval(days => $${paramIndex})`;
+      params.push(options.daysBack);
+      paramIndex++;
     }
 
     const result = await client.query<{

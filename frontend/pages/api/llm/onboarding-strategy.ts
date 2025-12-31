@@ -47,8 +47,6 @@ const RequestSchema = z.object({
     .optional(),
 });
 
-type RequestBody = z.infer<typeof RequestSchema>;
-
 // ============================================================================
 // Response Types
 // ============================================================================

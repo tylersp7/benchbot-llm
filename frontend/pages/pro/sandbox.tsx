@@ -5,6 +5,7 @@
  */
 
 import Head from "next/head";
+import Link from "next/link";
 import { useUser, useOrganization, SignInButton } from "@clerk/nextjs";
 import { ProSidebar } from "@/components/pro/ProSidebar";
 import { ModelingSandbox } from "@/components/pro/ModelingSandbox";
@@ -61,12 +62,12 @@ export default function SandboxPage() {
             <p className="mb-6 text-gray-600">
               Please select or create an organization to use the Modeling Sandbox.
             </p>
-            <a
+            <Link
               href="/onboarding"
               className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 inline-block"
             >
               Go to Onboarding
-            </a>
+            </Link>
           </div>
         </div>
       </>

@@ -44,8 +44,8 @@ export function ProSidebar({
   });
 
   const [orgStats, setOrgStats] = useState<Map<string, OrgQuickStats>>(new Map());
-  const [loadingStats, setLoadingStats] = useState(false);
-  const [showCreateOrgModal, setShowCreateOrgModal] = useState(false);
+  const [_loadingStats, setLoadingStats] = useState(false);
+  const [_showCreateOrgModal, setShowCreateOrgModal] = useState(false);
 
   // Fetch quick stats for all orgs
   const fetchOrgStats = useCallback(async () => {

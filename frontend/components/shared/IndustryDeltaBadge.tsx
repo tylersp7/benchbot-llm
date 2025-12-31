@@ -32,6 +32,7 @@ export const IndustryDeltaBadge = ({
   const isPositive = delta.startsWith('+') || (!delta.startsWith('-') && numericValue > 0);
   const isNegative = delta.startsWith('-') || numericValue < 0;
   const isNeutral = delta === 'N/A' || (Math.abs(numericValue) <= 5);
+  // Note: isNegative is used implicitly in the else branch
 
   // Determine colors and arrow
   let bgColor: string;
@@ -89,6 +90,7 @@ export const CostDeltaBadge = ({
   const isNegative = delta.startsWith('-') || numericValue < 0;
   const isPositive = delta.startsWith('+') || (!delta.startsWith('-') && numericValue > 0);
   const isNeutral = delta === 'N/A' || (Math.abs(numericValue) <= 5);
+  // Note: isPositive is used implicitly in the else branch
 
   let bgColor: string;
   let textColor: string;

@@ -11,7 +11,7 @@
  * - Feature flag controlled (FORECAST_TRANSFER_LEARNING env var)
  */
 
-import type { CSVRow } from "../type-guards";
+import type { CSVRow as _CSVRow } from "../type-guards";
 import type {
   TrendProjection,
   ForecastingResult,

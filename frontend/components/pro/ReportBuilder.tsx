@@ -9,7 +9,7 @@
  * - Export PDF, Excel, JSON
  */
 
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
 import { track } from "@/lib/analytics";
 
 type SectionType =

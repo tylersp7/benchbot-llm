@@ -28,7 +28,6 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     res.status(200).json({ ok: true, planTier: result.plan_tier });
   } catch (error) {
     console.error('Error fetching org profile:', error);
-    // @ts-ignore
     const message = error instanceof Error ? error.message : 'Internal server error'
     res.status(500).json({ ok: false, error: message });
   }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Head from "next/head";
+import Link from "next/link";
 import { useUser, useOrganization, SignInButton } from "@clerk/nextjs";
 import { ColumnMappingInterface } from "@/components/ColumnMappingInterface";
 import { MappingManager } from "@/components/MappingManager";
@@ -58,12 +59,12 @@ export default function MappingsPage() {
             <p className="mb-6 text-gray-600">
               Please select or create an organization to manage column mappings.
             </p>
-            <a
+            <Link
               href="/onboarding"
               className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 inline-block"
             >
               Go to Onboarding
-            </a>
+            </Link>
           </div>
         </div>
       </>
@@ -81,7 +82,7 @@ export default function MappingsPage() {
     setActiveTab("manage");
   };
 
-  const handleEditMapping = (mapping: any) => {
+  const handleEditMapping = (_mapping: any) => {
     // For now, switch to create tab - in the future we could pre-populate the form
     setActiveTab("create");
   };
@@ -176,12 +177,12 @@ export default function MappingsPage() {
 
           {/* Back to Dashboard Link */}
           <div className="mt-6 text-center">
-            <a
+            <Link
               href="/"
               className="text-sm text-gray-500 hover:text-gray-700"
             >
               &larr; Back to Dashboard
-            </a>
+            </Link>
           </div>
         </div>
       </div>

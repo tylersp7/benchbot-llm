@@ -450,7 +450,7 @@ export function generateEnrichedGeoRecommendations(
   const recommendations = generateAllGeoRecommendations(regions, industry, limit);
 
   // Enrich each recommendation with external signals
-  return recommendations.map((rec, idx) => {
+  return recommendations.map((rec, _idx) => {
     const region = regions.find(r => r.geoCode === rec.geoCode);
     if (!region) return rec;
     return enrichRegionRecommendation(rec, region, externalSignals);

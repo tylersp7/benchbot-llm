@@ -36,10 +36,9 @@ import {
   fetchGbpData,
 } from "./provider-fetchers";
 import { computeDataQualityIssues, type UnifiedFact } from "./etl";
-import { saveRawAndNormalizedMetrics, persistRawAndNormalizedMetrics } from "./normalization";
+import { persistRawAndNormalizedMetrics } from "./normalization";
 import {
   markDataSourceError,
-  setDataSourceCredentials,
   updateDataSourceCredentials,
 } from "./onboarding-config";
 import {

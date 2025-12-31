@@ -436,10 +436,10 @@ export async function loadMetricsForAnomalyDetection(
       `SELECT day, ${metric} as value
        FROM facts_daily
        WHERE org_id = $1
-         AND day >= CURRENT_DATE - INTERVAL '${days} days'
+         AND day >= CURRENT_DATE - make_interval(days => $2)
          AND ${metric} IS NOT NULL
        ORDER BY day ASC`,
-      [orgId]
+      [orgId, days]
     );
 
     return result.rows.map((row) => ({

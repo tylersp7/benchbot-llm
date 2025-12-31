@@ -1,4 +1,3 @@
-import type { PoolClient } from "pg";
 import { withPgClient } from "./db";
 
 type Severity = "info" | "warn" | "block";

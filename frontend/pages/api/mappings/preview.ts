@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { IncomingForm } from "formidable";
 import { promises as fs } from "fs";
 import Papa from "papaparse";
-import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
+import { authenticateApiRequest } from "@/lib/server/auth";
 
 // Disable body parsing for file uploads
 export const config = {
@@ -15,7 +15,7 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  const authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER", "ANALYST"]);
+  await authenticateApiRequest(req, ["ADMIN", "OWNER", "ANALYST"]);
 
 
   if (req.method !== "POST") {
@@ -25,7 +25,7 @@ export default async function handler(
 
   try {
     const form = new IncomingForm();
-    const [fields, files] = await form.parse(req);
+    const [, files] = await form.parse(req);
 
     const file = Array.isArray(files.file) ? files.file[0] : files.file;
     if (!file) {

@@ -201,11 +201,18 @@ describe("ProDashboard basic layout wiring", () => {
         return buildResponse({ data: {} });
       }
       if (typeof url === "string" && url.includes("/api/platforms/comparison")) {
+        return buildResponse({ data: { platforms: [] } });
+      }
+      // PlatformComparisonTable fetches from /api/forecast/recommendations
+      if (typeof url === "string" && url.includes("/api/forecast/recommendations")) {
         return buildResponse({
+          success: true,
           data: {
             platforms: [
-              { platform: "google", roas: 3.1, costPerLead: 42, totalSpend: 1000, totalLeads: 24, clicks: 1000, conversions: 50, impressions: 10000, status: "excellent" },
+              { name: "google", score: 85, forecast: { conversions: 50, roas: 3.1, spend: 1000 }, confidence: 0.9, industry_delta: "+5%", reason: "Strong performance", flags: [] },
             ],
+            methodology: "test",
+            generated_at: "2025-01-01",
           },
         });
       }
@@ -223,9 +230,11 @@ describe("ProDashboard basic layout wiring", () => {
 
     render(<ProDashboard defaultEditMode />);
 
-    expect(await screen.findByText(/Platform Comparison/i)).toBeInTheDocument();
+    // Use getAllByText since "Platform Comparison" appears in multiple places (widget header, widget badge)
+    expect((await screen.findAllByText(/Platform Comparison/i)).length).toBeGreaterThan(0);
     expect(await screen.findByText(/google/i)).toBeInTheDocument();
-    expect(await screen.findByText(/ROAS 3\.10x/i)).toBeInTheDocument();
+    // ROAS value is rendered without the "ROAS" prefix in table cells
+    expect(await screen.findByText(/3\.10x/)).toBeInTheDocument();
   });
 
   it("renders geo map metrics with ROI labels from API data", async () => {
@@ -290,8 +299,9 @@ describe("ProDashboard basic layout wiring", () => {
     await waitFor(() => expect(screen.queryByText(/Loading Pro Dashboard/i)).not.toBeInTheDocument());
 
     expect(await screen.findByText(/Geographic Performance/i)).toBeInTheDocument();
-    expect(await screen.findByText(/California/i)).toBeInTheDocument();
-    expect(await screen.findByText(/3\.5x/)).toBeInTheDocument();
-    expect(await screen.findByText(/New York/i)).toBeInTheDocument();
+    // Use getAllByText since geoName appears in multiple places (table row, recommendations)
+    expect((await screen.findAllByText(/California/i)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/3\.5x/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/New York/i)).length).toBeGreaterThan(0);
   });
 });

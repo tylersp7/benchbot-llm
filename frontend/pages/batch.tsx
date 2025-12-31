@@ -1,8 +1,8 @@
 import React, { useState, useCallback, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { useUser, useOrganization, UserButton, SignInButton } from "@clerk/nextjs";
-import { useDropzone, FileRejection } from "react-dropzone";
+import { useUser, useOrganization, UserButton } from "@clerk/nextjs";
+import { useDropzone } from "react-dropzone";
 import JSZip from "jszip";
 import OrgRequiredModal from "../components/OrgRequiredModal";
 import OrgSwitcher from "../components/OrgSwitcher";

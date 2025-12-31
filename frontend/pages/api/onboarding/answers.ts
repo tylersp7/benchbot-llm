@@ -62,7 +62,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       } = req.body || {};
 
       // Geography must be JSON stringified since it's a JSONB column
-      const geographyJson = geography != null ? JSON.stringify(geography) : null;
+      const geographyJson = geography !== null && geography !== undefined ? JSON.stringify(geography) : null;
 
       // Check if record exists first (avoids dependency on unique constraint)
       const { rows: existing } = await pool.query(

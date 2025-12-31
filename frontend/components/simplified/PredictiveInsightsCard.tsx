@@ -242,7 +242,7 @@ export const PredictiveInsightsCard: React.FC<{
 
   if (error || !data?.ok || !data?.data) {
     return (
-      <div className={`bg-white rounded-xl border border-gray-200 p-6 ${className}`}>
+      <div data-testid="predictive-insights-card" className={`bg-white rounded-xl border border-gray-200 p-6 ${className}`}>
         <div className="text-center text-gray-500">
           <span className="text-2xl mb-2 block">🔮</span>
           <p>Unable to load predictive insights</p>
@@ -258,7 +258,7 @@ export const PredictiveInsightsCard: React.FC<{
   // Empty state
   if (recommendations.length === 0) {
     return (
-      <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
+      <div data-testid="predictive-insights-card" className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
         <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-pink-50 rounded-t-xl">
           <div className="flex items-center gap-3">
             <span className="text-2xl">🔮</span>
@@ -288,7 +288,7 @@ export const PredictiveInsightsCard: React.FC<{
   const hasMore = recommendations.length > maxDisplay;
 
   return (
-    <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
+    <div data-testid="predictive-insights-card" className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
       {/* Header */}
       <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-pink-50 rounded-t-xl">
         <div className="flex items-center justify-between">

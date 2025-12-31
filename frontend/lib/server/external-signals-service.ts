@@ -223,7 +223,7 @@ export async function computeSeasonalitySignalsWithCustom(
       return computeSeasonalitySignals(date, region);
     }
 
-  } catch (error) {
+  } catch {
     // Fall back to default if database query fails
     return computeSeasonalitySignals(date, region);
   }

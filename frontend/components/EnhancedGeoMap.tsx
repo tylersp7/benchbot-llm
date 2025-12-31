@@ -1,10 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
-  generateGeoRecommendation,
   generateAllGeoRecommendations,
   getEssentialsGeoRecommendation,
-  type RegionRecommendation,
-  type GeoRecommendation,
 } from '@/lib/server/geo-recommendations';
 
 export type GeoLevel = 'national' | 'state' | 'county' | 'zip';
@@ -94,7 +91,7 @@ export const EnhancedGeoMap: React.FC<EnhancedGeoMapProps> = ({
   onGoBack,
   selectedMetric = 'spend',
 }) => {
-  const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
+  const [_hoveredRegion, setHoveredRegion] = useState<string | null>(null);
   const [showOverlay, setShowOverlay] = useState(false);
   const [overlayType, setOverlayType] = useState<PublicDataOverlay['category']>('income');
 
@@ -184,7 +181,7 @@ export const EnhancedGeoMap: React.FC<EnhancedGeoMapProps> = ({
         <div className="mt-6 bg-gray-50 rounded-lg p-4">
           <h3 className="font-semibold text-gray-900 mb-3">All Regions</h3>
           <div className="space-y-2 max-h-64 overflow-y-auto">
-            {metrics.map((region, idx) => (
+            {metrics.map((region, _idx) => (
               <div key={region.geoCode} className="flex items-center justify-between p-2 bg-white rounded">
                 <div>
                   <p className="font-medium text-gray-900">{region.geoName}</p>
@@ -297,7 +294,7 @@ export const EnhancedGeoMap: React.FC<EnhancedGeoMapProps> = ({
               </tr>
             </thead>
             <tbody>
-              {metrics.map((metric, idx) => {
+              {metrics.map((metric, _idx) => {
                 const overlayData = publicData?.find(
                   od => od.geoCode === metric.geoCode && od.category === overlayType
                 );

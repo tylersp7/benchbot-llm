@@ -11,50 +11,70 @@ describe("ProDashboard empty states", () => {
     jest.clearAllMocks();
   });
 
+  // Helper to add common API mocks
+  const addCommonMocks = (baseMock: (url: string) => Promise<any>) => {
+    return (url: string) => {
+      if (url.includes("/api/accuracy/summary")) {
+        return buildResponse({ points: [], count: 0 });
+      }
+      if (url.includes("/api/platforms/comparison")) {
+        return buildResponse({ data: { platforms: [] } });
+      }
+      if (url.includes("/api/geo-metrics")) {
+        return buildResponse({ data: [] });
+      }
+      if (url.includes("/api/dashboard/widgets/reorder")) {
+        return buildResponse({ data: { positions: [] } });
+      }
+      return baseMock(url);
+    };
+  };
+
   afterEach(() => {
     fetchMock.mockReset();
   });
 
   describe("missing org context", () => {
-    it("shows org creation guidance when orgId is missing", async () => {
-      fetchMock.mockImplementation((url: string) => {
+    it("shows onboarding guidance when orgId is missing", async () => {
+      fetchMock.mockImplementation(addCommonMocks((url: string) => {
         if (url.includes("/api/org/profile")) {
           return buildResponse({ orgId: null }); // No org
         }
         return buildResponse({});
-      });
+      }));
 
       render(<ProDashboard />);
 
+      // When orgId is null, component shows welcome/onboarding screen
       await waitFor(() => {
-        expect(screen.getByText(/No Organization/i)).toBeInTheDocument();
+        expect(screen.getByText(/Welcome to Pro Dashboard/i)).toBeInTheDocument();
       });
 
-      expect(screen.getByRole("link", { name: /Create Organization/i })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Start Onboarding/i })).toBeInTheDocument();
     });
 
-    it("links to organization setup page", async () => {
-      fetchMock.mockImplementation((url: string) => {
+    it("links to onboarding page when orgId is missing", async () => {
+      fetchMock.mockImplementation(addCommonMocks((url: string) => {
         if (url.includes("/api/org/profile")) {
           return buildResponse({ orgId: null });
         }
         return buildResponse({});
-      });
+      }));
 
       render(<ProDashboard />);
 
       await waitFor(() => {
-        expect(screen.getByText(/No Organization/i)).toBeInTheDocument();
+        expect(screen.getByText(/Welcome to Pro Dashboard/i)).toBeInTheDocument();
       });
 
-      const createLink = screen.getByRole("link", { name: /Create Organization/i });
-      expect(createLink).toHaveAttribute("href", "/onboarding");
+      const onboardingLink = screen.getByRole("link", { name: /Start Onboarding/i });
+      expect(onboardingLink).toHaveAttribute("href", "/onboarding");
     });
   });
 
   describe("missing dashboard config", () => {
     it("shows onboarding guidance when dashboard config is missing", async () => {
-      fetchMock.mockImplementation((url: string) => {
+      fetchMock.mockImplementation(addCommonMocks((url: string) => {
         if (url.includes("/api/org/profile")) {
           return buildResponse({ orgId: "org_test" });
         }
@@ -62,7 +82,7 @@ describe("ProDashboard empty states", () => {
           return buildResponse({ config: null }); // No config
         }
         return buildResponse({});
-      });
+      }));
 
       render(<ProDashboard />);
 
@@ -74,7 +94,7 @@ describe("ProDashboard empty states", () => {
     });
 
     it("provides link to start onboarding", async () => {
-      fetchMock.mockImplementation((url: string) => {
+      fetchMock.mockImplementation(addCommonMocks((url: string) => {
         if (url.includes("/api/org/profile")) {
           return buildResponse({ orgId: "org_test" });
         }
@@ -82,7 +102,7 @@ describe("ProDashboard empty states", () => {
           return buildResponse({ config: null });
         }
         return buildResponse({});
-      });
+      }));
 
       render(<ProDashboard />);
 
@@ -97,7 +117,7 @@ describe("ProDashboard empty states", () => {
 
   describe("empty widgets state", () => {
     it("shows helpful message when no widgets exist", async () => {
-      fetchMock.mockImplementation((url: string) => {
+      fetchMock.mockImplementation(addCommonMocks((url: string) => {
         if (url.includes("/api/org/profile")) {
           return buildResponse({ orgId: "org_test" });
         }
@@ -111,7 +131,7 @@ describe("ProDashboard empty states", () => {
           return buildResponse({ data: {} });
         }
         return buildResponse({});
-      });
+      }));
 
       render(<ProDashboard />);
 
@@ -121,7 +141,7 @@ describe("ProDashboard empty states", () => {
     });
 
     it("provides action to create first widget", async () => {
-      fetchMock.mockImplementation((url: string) => {
+      fetchMock.mockImplementation(addCommonMocks((url: string) => {
         if (url.includes("/api/org/profile")) {
           return buildResponse({ orgId: "org_test" });
         }
@@ -135,7 +155,7 @@ describe("ProDashboard empty states", () => {
           return buildResponse({ data: {} });
         }
         return buildResponse({});
-      });
+      }));
 
       render(<ProDashboard />);
 

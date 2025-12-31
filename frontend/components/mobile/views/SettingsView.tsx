@@ -6,7 +6,6 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { MobileWidgetCard } from '../MobileWidgetCard';
 import { CollapsibleSection } from '../CollapsibleSection';
 
 interface SettingsViewProps {

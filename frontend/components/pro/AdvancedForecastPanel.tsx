@@ -11,7 +11,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  LineChart,
   Line,
   XAxis,
   YAxis,
@@ -321,7 +320,7 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
       }
 
       setComparisonData(results);
-    } catch (err) {
+    } catch {
       setError('Failed to compare models');
     } finally {
       setIsLoading(false);

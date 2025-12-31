@@ -14,7 +14,7 @@
 let tf: any;
 try {
   tf = require("@tensorflow/tfjs-node");
-} catch (e) {
+} catch {
   // Optional dependency
 }
 

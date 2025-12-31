@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { CostDeltaBadge } from '../shared/IndustryDeltaBadge';
 import { track } from '../../lib/analytics';
 import type { Platform, PlatformFlag } from '../../types/platform-forecast';

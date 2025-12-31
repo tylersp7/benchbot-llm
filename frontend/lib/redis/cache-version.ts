@@ -198,7 +198,7 @@ export function getMemoryVersions(): Map<string, number> {
   return new Map(memoryVersions);
 }
 
-export default {
+const cacheVersionApi = {
   getCacheVersion,
   bumpCacheVersion,
   resetCacheVersion,
@@ -208,3 +208,5 @@ export default {
   clearMemoryVersions,
   getMemoryVersions,
 };
+
+export default cacheVersionApi;

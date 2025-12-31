@@ -18,8 +18,8 @@
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { authenticateApiRequest, requireRole } from "@/lib/server/auth";
-import { requireAccess, logAudit } from "@/lib/server/authz";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { logAudit } from "@/lib/server/authz";
 import { withPgClient } from "@/lib/server/db";
 import { createLogger } from "@/lib/logger";
 

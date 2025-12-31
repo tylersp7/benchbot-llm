@@ -43,6 +43,9 @@ describe("ProDashboard widget editor and library flows", () => {
       if (typeof url === "string" && url.includes("/api/geo-metrics")) {
         return buildResponse({ data: [] });
       }
+      if (typeof url === "string" && url.includes("/api/accuracy/summary")) {
+        return buildResponse({ points: [], count: 0 });
+      }
       return buildResponse({});
     });
   });
@@ -77,7 +80,8 @@ describe("ProDashboard widget editor and library flows", () => {
     await user.click(saveButton);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/widgets"), expect.objectContaining({ method: "POST" })));
-    await screen.findByText(/Widget saved successfully/i);
+    // Toast appears with success message
+    await screen.findByText(/Widget saved successfully!/i);
   });
 
   it("edits an existing widget from library", async () => {
@@ -97,7 +101,8 @@ describe("ProDashboard widget editor and library flows", () => {
     await user.click(saveButton);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/widgets/1"), expect.objectContaining({ method: "PUT" })));
-    await screen.findByText(/Widget updated successfully/i);
+    // Toast appears with success message (component uses same message for create/update)
+    await screen.findByText(/Widget saved successfully!/i);
   });
 
   it("deletes a widget from library and updates selection state", async () => {

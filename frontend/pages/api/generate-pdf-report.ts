@@ -31,7 +31,6 @@ import {
   adaptReportToV2,
   formatMetricValue,
   ClientReportV2,
-  DEFAULT_BRAND,
   ForecastDTO,
   ReliabilityWarning,
 } from "../../lib/report-dto";

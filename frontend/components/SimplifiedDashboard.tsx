@@ -2,14 +2,12 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 
-import { PerformanceSummary } from './simplified/PerformanceSummary';
-import { ForecastBlock } from './simplified/ForecastBlock';
 import { Recommendations } from './simplified/Recommendations';
 import { TrendArrow } from './simplified/TrendArrow';
 import { SimpleNarrative } from './simplified/SimpleNarrative';
 import { GlossaryTooltip } from './simplified/GlossaryTooltip';
-import { ProgressiveDisclosure } from './ProgressiveDisclosure';
 import { WidgetGallery, DEFAULT_ESSENTIALS_WIDGETS } from './simplified/WidgetGallery';
 import { InAppSurvey } from './simplified/InAppSurvey';
 import { TurboRecommendation } from './simplified/TurboRecommendation';
@@ -24,7 +22,7 @@ import { track } from '../lib/analytics';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useBrandSettings } from '../hooks/useBrandSettings';
 import { MobileDashboard } from './mobile';
-import { WidgetErrorBoundary, DashboardSectionBoundary } from './ErrorBoundary';
+import { WidgetErrorBoundary } from './ErrorBoundary';
 import { AudioSummaryPlayer } from '@/components/audio';
 import { LiveUpdatesIndicator } from '@/components/live/LiveUpdatesIndicator';
 import AccuracySparkline from '@/components/analytics/AccuracySparkline';
@@ -75,14 +73,14 @@ export const SimplifiedDashboard = () => {
   const [addedWidgets, setAddedWidgets] = useState<string[]>(DEFAULT_WIDGETS);
   const [layoutOrder, setLayoutOrder] = useState<string[]>(DEFAULT_WIDGETS);
   const [showWidgetGallery, setShowWidgetGallery] = useState(false);
-  const [showWidgetDrawer, setShowWidgetDrawer] = useState(false);
+  const [_showWidgetDrawer, _setShowWidgetDrawer] = useState(false);
   const [showCSVUploadModal, setShowCSVUploadModal] = useState(false);
   const [showIntegrationsModal, setShowIntegrationsModal] = useState(false);
   const [widgetStatus, setWidgetStatus] = useState<Record<string, WidgetState>>({});
   const [isSyncing, setIsSyncing] = useState(false);
   const persistTimer = useRef<NodeJS.Timeout | null>(null);
 
-  const widgetData = useMemo(() => {
+  const _widgetData = useMemo(() => {
     return {
       ad_performance_overview: simplifiedData?.performanceSummary,
       simplified_forecast: simplifiedData?.forecastBlock,
@@ -166,7 +164,7 @@ export const SimplifiedDashboard = () => {
     });
   };
 
-  const moveWidget = (widgetId: string, direction: 'up' | 'down') => {
+  const _moveWidget = (widgetId: string, direction: 'up' | 'down') => {
     setLayoutOrder(prev => {
       const idx = prev.indexOf(widgetId);
       if (idx === -1) return prev;
@@ -720,7 +718,7 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
               </svg>
               Upload CSV
             </button>
-            <a
+            <Link
               href="/batch"
               className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-colors shadow-sm"
             >
@@ -728,7 +726,7 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               Export Report
-            </a>
+            </Link>
             {/* Audio Summary - listen to performance overview */}
             <AudioSummaryPlayer compact />
             {/* Live Updates Indicator */}

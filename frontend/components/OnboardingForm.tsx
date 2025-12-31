@@ -180,7 +180,7 @@ const TIER_3_SOURCES = [ // Park until later
 ];
 
 // Default connectors to show when none are connected (most popular)
-const DEFAULT_DATA_SOURCES = [
+const _DEFAULT_DATA_SOURCES = [
   "google_ads",
   "meta_ads",
   "ga4",
@@ -377,7 +377,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
         setMessage(data.error || "Failed to disconnect");
         setStatus("error");
       }
-    } catch (error) {
+    } catch {
       setMessage("Failed to disconnect");
       setStatus("error");
     } finally {
@@ -1107,7 +1107,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
             // Render a single source card
             const renderSourceCard = (source: string, isRecommended: boolean = false) => {
               const displayStatus = getDisplayStatus(source);
-              const sourceStatus = getSourceStatus(source);
+              const _sourceStatus = getSourceStatus(source);
               const isConnected = displayStatus.color === 'green' || displayStatus.color === 'blue';
               const hasError = displayStatus.color === 'red';
               const isPending = displayStatus.color === 'yellow';

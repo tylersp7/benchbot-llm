@@ -5,7 +5,7 @@
  */
 
 import React from "react";
-import type { PriorityAction, ConfidenceLevel } from "@/lib/priority-types";
+import type { PriorityAction } from "@/lib/priority-types";
 import { groupByTier, sortByPriority } from "@/lib/priority-types";
 import type { AccuracyContext } from "@/lib/accuracy-context";
 import { getAccuracyDescription, getAccuracyWarning } from "@/lib/accuracy-context";

@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { resolveOrgContext, handleOrgContextError } from "@/lib/server/tenancy";
+import { handleOrgContextError } from "@/lib/server/tenancy";
 import { withPgClient } from "@/lib/server/db";
 import { requireAuthOrg, requireRole } from "@/lib/server/auth";
 
@@ -49,12 +49,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // POST: Require admin/owner role
-  let userId: string;
   let orgId: string;
 
   try {
     const ctx = await requireRole(req, ["ADMIN", "OWNER"]);
-    userId = ctx.userId;
     orgId = ctx.orgId;
   } catch (error) {
     handleOrgContextError(error, res);

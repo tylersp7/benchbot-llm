@@ -9,8 +9,8 @@
 
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import type { Stream } from 'openai/streaming';
-import type { ChatCompletionChunk } from 'openai/resources/chat/completions';
+import type { Stream as _Stream } from 'openai/streaming';
+import type { ChatCompletionChunk as _ChatCompletionChunk } from 'openai/resources/chat/completions';
 import type { LlmCallPurpose } from './contracts';
 
 // ============================================================================
@@ -206,13 +206,14 @@ export class LlmClient {
         stream: true,
       });
 
-      let fullContent = '';
+      // Track full content for potential future use (e.g., logging, caching)
+      let _fullContent = '';
       let usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
 
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content;
         if (content) {
-          fullContent += content;
+          _fullContent += content;
           yield { type: 'content', content };
         }
 

@@ -73,8 +73,6 @@ const RequestSchema = z.object({
   globalWarnings: z.array(z.string()).optional(),
 });
 
-type RequestBody = z.infer<typeof RequestSchema>;
-
 // ============================================================================
 // Response Types
 // ============================================================================
