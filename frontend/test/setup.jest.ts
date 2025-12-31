@@ -83,6 +83,33 @@ if (typeof window !== "undefined" && typeof Element !== "undefined") {
   Element.prototype.scrollIntoView = jest.fn();
 }
 
+// Mock navigator.clipboard for @testing-library/user-event v14+
+// This prevents "Cannot read properties of undefined (reading 'navigator')" errors
+if (typeof window !== "undefined") {
+  // Ensure navigator exists
+  if (!window.navigator) {
+    Object.defineProperty(window, "navigator", {
+      value: {},
+      writable: true,
+      configurable: true,
+    });
+  }
+
+  // Mock clipboard API
+  if (!window.navigator.clipboard) {
+    Object.defineProperty(window.navigator, "clipboard", {
+      value: {
+        writeText: jest.fn().mockResolvedValue(undefined),
+        readText: jest.fn().mockResolvedValue(""),
+        write: jest.fn().mockResolvedValue(undefined),
+        read: jest.fn().mockResolvedValue([]),
+      },
+      writable: true,
+      configurable: true,
+    });
+  }
+}
+
 if (typeof window !== "undefined" && typeof HTMLElement !== "undefined") {
   Object.defineProperty(window, "HTMLCanvasElement", {
     value: class HTMLCanvasElement extends HTMLElement {

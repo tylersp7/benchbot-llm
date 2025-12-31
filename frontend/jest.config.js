@@ -18,7 +18,12 @@ const sharedProjectConfig = {
     "^react-chartjs-2$": "<rootDir>/test/mocks/react-chartjs-2.tsx",
     "^chart.js$": "<rootDir>/test/mocks/chartjs.ts",
     "\\.(css|less|scss|sass)$": "<rootDir>/test/mocks/styleMock.ts",
+    // Mock user-event clipboard to prevent navigator errors during module load
+    "@testing-library/user-event/dist/cjs/utils/dataTransfer/Clipboard":
+      "<rootDir>/test/mocks/user-event-clipboard.js",
   },
+  // setupFiles runs BEFORE test files are loaded - critical for user-event v14+ clipboard init
+  setupFiles: ["<rootDir>/test/setup.env.js"],
   setupFilesAfterEnv: ["<rootDir>/test/setup.jest.ts"],
   transformIgnorePatterns: ["/node_modules/(?!exceljs|uuid|node-fetch)/"],
   testPathIgnorePatterns: ["/node_modules/", "/.next/", "/__tests__/e2e/"],
@@ -28,23 +33,23 @@ const nodeProject = {
   ...sharedProjectConfig,
   displayName: "node",
   testEnvironment: "node",
+  // Only match API and lib tests - exclude browser/component tests
   testMatch: [
-    "<rootDir>/__tests__/**/*.(test|spec).[tj]s?(x)",
+    "<rootDir>/__tests__/unit/api/**/*.(test|spec).[tj]s?(x)",
+    "<rootDir>/__tests__/unit/lib/**/*.(test|spec).[tj]s?(x)",
+    "<rootDir>/__tests__/unit/*.test.[tj]s?(x)",
+    "<rootDir>/__tests__/production/**/*.(test|spec).[tj]s?(x)",
   ],
   testPathIgnorePatterns: [
     ...sharedProjectConfig.testPathIgnorePatterns,
-    "/__tests__/unit/components/",
-    "/__tests__/integration-jsdom/",
-    "/__tests__/accessibility/",
-    "/__tests__/performance/",
-    "/__tests__/unit/pages/",
   ],
 };
 
 const jsdomProject = {
   ...sharedProjectConfig,
   displayName: "jsdom",
-  testEnvironment: "jest-environment-jsdom",
+  // Custom environment adds clipboard mock before modules load (fixes user-event v14+)
+  testEnvironment: "<rootDir>/test/jest-environment-jsdom-clipboard.js",
   testMatch: [
     "<rootDir>/__tests__/unit/components/**/*.(test|spec).[tj]s?(x)",
     "<rootDir>/__tests__/integration-jsdom/**/*.(test|spec).[tj]s?(x)",
