@@ -53,6 +53,9 @@ function createSSEMocks() {
     return true;
   });
 
+  // Mock setHeader for SSE headers test
+  res.setHeader = jest.fn();
+
   return { req, res, emitter, writtenData };
 }
 
@@ -60,7 +63,8 @@ describe('GET /api/stream/dashboard-updates', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDbResults.length = 0;
-    jest.useFakeTimers();
+    // Fake timers but keep setImmediate real for async flushing
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     mockRequireAuthOrg.mockResolvedValue({
       orgId: 'test-org-123',
       userId: 'test-user-456',
@@ -77,17 +81,20 @@ describe('GET /api/stream/dashboard-updates', () => {
       { rows: [{ spend: '900', leads: '18' }] }
     );
 
-    const { req, res } = createSSEMocks();
+    const { req, res, emitter } = createSSEMocks();
 
     // Don't await - SSE handler doesn't return until disconnect
     handler(req, res);
 
     // Allow initial async operations to complete
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
 
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/event-stream');
     expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-cache, no-transform');
     expect(res.setHeader).toHaveBeenCalledWith('Connection', 'keep-alive');
+
+    // Clean up
+    emitter.emit('close');
   });
 
   it('sends connected event on connection', async () => {
@@ -96,14 +103,17 @@ describe('GET /api/stream/dashboard-updates', () => {
       { rows: [{ spend: '900', leads: '18' }] }
     );
 
-    const { req, res, writtenData } = createSSEMocks();
+    const { req, res, emitter, writtenData } = createSSEMocks();
 
     handler(req, res);
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
 
     const connectedEvent = writtenData.find(d => d.includes('event: connected'));
     expect(connectedEvent).toBeDefined();
     expect(connectedEvent).toContain('test-org-123');
+
+    // Clean up
+    emitter.emit('close');
   });
 
   it('sends initial metrics on connection', async () => {
@@ -112,15 +122,19 @@ describe('GET /api/stream/dashboard-updates', () => {
       { rows: [{ spend: '4500', leads: '90' }] }
     );
 
-    const { req, res, writtenData } = createSSEMocks();
+    const { req, res, emitter, writtenData } = createSSEMocks();
 
+    // Start the handler (does not await - SSE is persistent)
     handler(req, res);
+    // Allow async operations to complete (setImmediate runs after I/O)
     await new Promise(resolve => setImmediate(resolve));
-    await Promise.resolve();
 
     const metricsEvent = writtenData.find(d => d.includes('event: metrics'));
     expect(metricsEvent).toBeDefined();
     expect(metricsEvent).toContain('"spend":5000');
+
+    // Clean up - disconnect client to stop intervals
+    emitter.emit('close');
   });
 
   it('sends periodic ping for keep-alive', async () => {
@@ -129,17 +143,21 @@ describe('GET /api/stream/dashboard-updates', () => {
       { rows: [{ spend: '900', leads: '18' }] }
     );
 
-    const { req, res, writtenData } = createSSEMocks();
+    const { req, res, emitter, writtenData } = createSSEMocks();
 
+    // Start the handler
     handler(req, res);
-    await Promise.resolve();
+    // Let initial setup complete
+    await new Promise(resolve => setImmediate(resolve));
 
     // Advance 15 seconds for ping
     jest.advanceTimersByTime(15000);
-    await Promise.resolve();
 
     const pingComment = writtenData.find(d => d.includes(': ping'));
     expect(pingComment).toBeDefined();
+
+    // Clean up - disconnect client to stop intervals
+    emitter.emit('close');
   });
 
   it('rejects non-GET methods', async () => {
@@ -175,7 +193,7 @@ describe('GET /api/stream/dashboard-updates', () => {
     const { req, res, emitter } = createSSEMocks();
 
     handler(req, res);
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
 
     // Simulate disconnect
     emitter.emit('close');
@@ -191,10 +209,15 @@ describe('broadcastToOrg', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDbResults.length = 0;
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     mockRequireAuthOrg.mockResolvedValue({
       orgId: 'test-org-broadcast',
       userId: 'test-user',
     });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('broadcasts to all connected clients for an org', async () => {
@@ -227,6 +250,10 @@ describe('broadcastToOrg', () => {
 
     expect(client1.writtenData.some(d => d.includes('event: refresh'))).toBe(true);
     expect(client2.writtenData.some(d => d.includes('event: refresh'))).toBe(true);
+
+    // Clean up both clients
+    client1.emitter.emit('close');
+    client2.emitter.emit('close');
   });
 
   it('does nothing for org with no connections', () => {
@@ -249,10 +276,15 @@ describe('Metrics fetching', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDbResults.length = 0;
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     mockRequireAuthOrg.mockResolvedValue({
       orgId: 'test-org-metrics',
       userId: 'test-user',
     });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('calculates delta from last hour correctly', async () => {
@@ -263,7 +295,7 @@ describe('Metrics fetching', () => {
       { rows: [{ spend: '8000', leads: '160' }] }
     );
 
-    const { req, res, writtenData } = createSSEMocks();
+    const { req, res, emitter, writtenData } = createSSEMocks();
 
     handler(req, res);
     await new Promise(resolve => setImmediate(resolve));
@@ -278,6 +310,9 @@ describe('Metrics fetching', () => {
       expect(parsed.data.deltaFromLastHour.spend).toBe(25); // (10000-8000)/8000 * 100
       expect(parsed.data.deltaFromLastHour.leads).toBe(25); // (200-160)/160 * 100
     }
+
+    // Clean up
+    emitter.emit('close');
   });
 
   it('handles zero previous values gracefully', async () => {
@@ -286,7 +321,7 @@ describe('Metrics fetching', () => {
       { rows: [{ spend: '0', leads: '0' }] } // Zero previous
     );
 
-    const { req, res, writtenData } = createSSEMocks();
+    const { req, res, emitter, writtenData } = createSSEMocks();
 
     handler(req, res);
     await new Promise(resolve => setImmediate(resolve));
@@ -299,5 +334,8 @@ describe('Metrics fetching', () => {
       const parsed = JSON.parse(dataMatch[1]);
       expect(parsed.data.deltaFromLastHour.spend).toBe(0); // Avoid division by zero
     }
+
+    // Clean up
+    emitter.emit('close');
   });
 });

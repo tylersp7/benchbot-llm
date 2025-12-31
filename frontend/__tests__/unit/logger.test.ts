@@ -232,7 +232,9 @@ describe("Logger", () => {
       expect(consoleSpy).toHaveBeenCalled();
       const call = consoleSpy.mock.calls[0];
       expect(call[0]).toContain("[INFO]");
-      expect(call[1]).toBe("");
+      expect(call[0]).toContain("Development message");
+      // In development mode, extras are only passed when present
+      expect(call.length).toBe(1);
     });
   });
 

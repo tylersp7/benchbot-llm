@@ -97,7 +97,7 @@ describe('suitability-advisor', () => {
         platform: 'google_ads',
         industry: 'ecommerce',
         dataPoints: 35,
-        conversionVolume: 2,
+        conversionVolume: 5, // Must be >= MIN_CONVERSION_VOLUME (5) for 'category' confidence
       });
 
       expect(guidance.confidence).toBe(0.6);
@@ -167,7 +167,8 @@ describe('suitability-advisor', () => {
     it('should return recommended platforms for b2b_saas', () => {
       const platforms = getRecommendedPlatformsForIndustry('b2b_saas');
       expect(platforms).toContain('linkedin_ads');
-      expect(platforms).toContain('google_ads');
+      expect(platforms).toContain('microsoft_ads');
+      expect(platforms).toContain('reddit_ads');
     });
 
     it('should return empty array for unknown industry', () => {

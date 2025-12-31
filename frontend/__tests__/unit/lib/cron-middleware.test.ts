@@ -1,6 +1,12 @@
 import { validateCronRequest, createCronTimer, validateCronMethod } from "../../../lib/cron-middleware";
 import type { NextApiRequest } from "next";
 
+// Mock telemetry to prevent secondary console.log calls
+jest.mock("../../../lib/telemetry", () => ({
+  emitCronRun: jest.fn(),
+  emitCronError: jest.fn(),
+}));
+
 describe("cron-middleware", () => {
   describe("validateCronRequest", () => {
     const createMockRequest = (headers: Record<string, string | string[] | undefined>): NextApiRequest => {

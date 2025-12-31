@@ -3,6 +3,60 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ProDashboard } from "@/components/ProDashboard";
 
+// Mock EventSource for live updates hook
+class MockEventSource {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSED = 2;
+  readyState = MockEventSource.CLOSED;
+  onopen: (() => void) | null = null;
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  onerror: ((event: Event) => void) | null = null;
+  close = jest.fn();
+  addEventListener = jest.fn();
+  removeEventListener = jest.fn();
+  dispatchEvent = jest.fn();
+}
+(global as unknown as { EventSource: typeof MockEventSource }).EventSource = MockEventSource;
+
+// Mock AccuracySparkline to avoid data fetching
+jest.mock('@/components/analytics/AccuracySparkline', () => ({
+  __esModule: true,
+  default: () => <div data-testid="mock-accuracy-sparkline" />,
+}));
+
+// Mock window.matchMedia for media query hooks
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: jest.fn().mockImplementation((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+  })),
+});
+
+// Mock Clerk to avoid ESM import issues
+jest.mock('@clerk/nextjs', () => ({
+  useOrganization: () => ({
+    organization: { id: 'test-org', name: 'Test Organization' },
+    isLoaded: true,
+  }),
+  useUser: () => ({
+    user: { id: 'test-user' },
+    isLoaded: true,
+  }),
+  useAuth: () => ({
+    userId: 'test-user',
+    orgId: 'test-org',
+    isLoaded: true,
+  }),
+}));
+
 describe("ProDashboard basic layout wiring", () => {
   const fetchMock = jest.spyOn(global, "fetch" as any);
   const buildResponse = (body: any) => Promise.resolve({ ok: true, json: async () => body });

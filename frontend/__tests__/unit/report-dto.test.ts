@@ -82,6 +82,7 @@ describe('adaptReportToV2', () => {
       headline: "Gathering data",
       bullets: ["No leads yet"],
       actions: ["Verify tracking"],
+      readinessState: "gathering",
       variant: "gathering",
     });
   });

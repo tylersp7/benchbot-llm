@@ -89,12 +89,17 @@ const withForecastWidget = (
   hasForecastData?: boolean,
   qualityWarnings: string[] = []
 ): string[] => {
-  if (widgets.includes("w_forecast")) return widgets;
+  const hasBlocker = hasForecastData === false || qualityWarnings.some(w => QUALITY_BLOCKERS.has(w));
 
-  if (hasForecastData === false || qualityWarnings.some(w => QUALITY_BLOCKERS.has(w))) {
-    return widgets; // skip if forecast not viable
+  // If blockers exist, remove any existing w_forecast widget
+  if (hasBlocker) {
+    return widgets.filter(w => w !== "w_forecast");
   }
 
+  // If forecast already present, keep as-is
+  if (widgets.includes("w_forecast")) return widgets;
+
+  // Otherwise add forecast widget
   return [...widgets, "w_forecast"];
 };
 

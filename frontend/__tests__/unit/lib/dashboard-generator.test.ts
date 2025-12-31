@@ -22,7 +22,7 @@ describe("dashboard-generator", () => {
     );
   });
 
-  it("caps widgets in essentials mode and preserves defaults when no sources provided", () => {
+  it("caps widgets in essentials mode and uses goal-based widgets", () => {
     const config = buildDashboardConfig({
       goals: ["leads"],
       experienceLevel: "beginner",
@@ -32,7 +32,9 @@ describe("dashboard-generator", () => {
     expect(config.mode).toBe("essentials");
     expect(config.widgets.length).toBeLessThanOrEqual(7);
     const widgetIds = config.widgets.map(w => w.id);
-    expect(widgetIds).toEqual(expect.arrayContaining(["w_revenue_trend", "w_top_channels"]));
+    // Leads goal prioritizes lead-focused widgets over defaults
+    expect(widgetIds).toEqual(expect.arrayContaining(["w_leads", "w_top_channels"]));
+    expect(widgetIds).toContain("w_forecast");
   });
 
   it("hides widgets without coverage when normalized metrics are missing", () => {

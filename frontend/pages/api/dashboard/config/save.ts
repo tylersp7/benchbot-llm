@@ -86,7 +86,14 @@ export default async function handler(
 
     const normalizedWidgets = (widgets || [])
       .map((w: WidgetInput, idx) => {
-        const widgetId = isWidgetPosition(w) ? w.id : w;
+        let widgetId: string | number | undefined;
+        if (typeof w === 'object' && w !== null) {
+          // Objects must have 'id' field - otherwise they're invalid
+          widgetId = 'id' in w ? w.id : undefined;
+        } else {
+          // Strings and numbers are used directly as IDs
+          widgetId = w;
+        }
         const resolvedId = widgetId !== undefined && widgetId !== null ? String(widgetId) : undefined;
         if (!resolvedId) return null;
         const row = isWidgetPosition(w) && typeof w.row === 'number' ? w.row : Math.floor(idx / 3);

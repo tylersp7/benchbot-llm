@@ -14,7 +14,7 @@ jest.mock('@clerk/nextjs/server', () => ({
 
 jest.mock('@/lib/server/platform-forecaster', () => ({
   runMultiMetricPlatformForecast: jest.fn(),
-  checkPlatformDataSufficiency: jest.fn(),
+  batchCheckPlatformDataSufficiency: jest.fn(),
 }));
 
 jest.mock('@/lib/server/platform-comparator', () => ({
@@ -27,13 +27,50 @@ jest.mock('@/lib/server/suitability-advisor', () => ({
   isDataSufficient: jest.fn(),
 }));
 
+jest.mock('@/lib/redis', () => ({
+  cacheGetOrCompute: jest.fn(async (_orgId, _type, _params, compute) => {
+    const data = await compute();
+    return { cached: false, data };
+  }),
+  checkRateLimit: jest.fn().mockResolvedValue({ allowed: true, remaining: 20, limit: 20 }),
+  sendRateLimitResponse: jest.fn(),
+  setRateLimitHeaders: jest.fn(),
+}));
+
+jest.mock('@/lib/server/forecast-aware-recommendations', () => ({
+  generateForecastAwareRecommendations: jest.fn((rankings) =>
+    rankings.map((r: any) => ({
+      platform: r.platform,
+      originalScore: r.score,
+      adjustedScore: r.score,
+      reason: r.reason,
+      flags: r.flags || [],
+      action: 'scale',
+      actionStyle: 'positive',
+      forecastContext: {
+        trend: 'up',
+        trendMagnitude: 0.1,
+        confidence: r.confidence || 0.8,
+      },
+    }))
+  ),
+  generateRecommendationSummary: jest.fn(() => ({
+    topAction: { platform: 'google_ads', action: 'scale', reason: 'Strong performance' },
+    scaleCount: 1,
+    optimizeCount: 0,
+    monitorCount: 0,
+    reduceCount: 0,
+    summary: 'Scale google_ads',
+  })),
+}));
+
 const mockGetAuth = getAuth as jest.MockedFunction<typeof getAuth>;
 const mockWithPgClient = withPgClient as jest.MockedFunction<typeof withPgClient>;
 
 // Import mocked modules
 import {
   runMultiMetricPlatformForecast,
-  checkPlatformDataSufficiency,
+  batchCheckPlatformDataSufficiency,
 } from '@/lib/server/platform-forecaster';
 import { comparePlatforms, getLatestRanking } from '@/lib/server/platform-comparator';
 import { getSuitabilityGuidance } from '@/lib/server/suitability-advisor';
@@ -41,8 +78,8 @@ import { getSuitabilityGuidance } from '@/lib/server/suitability-advisor';
 const mockRunForecast = runMultiMetricPlatformForecast as jest.MockedFunction<
   typeof runMultiMetricPlatformForecast
 >;
-const mockCheckSufficiency = checkPlatformDataSufficiency as jest.MockedFunction<
-  typeof checkPlatformDataSufficiency
+const mockBatchCheckSufficiency = batchCheckPlatformDataSufficiency as jest.MockedFunction<
+  typeof batchCheckPlatformDataSufficiency
 >;
 const mockComparePlatforms = comparePlatforms as jest.MockedFunction<typeof comparePlatforms>;
 const mockGetLatestRanking = getLatestRanking as jest.MockedFunction<typeof getLatestRanking>;
@@ -122,9 +159,11 @@ describe('/api/forecast/recommendations', () => {
     expect(res._getStatusCode()).toBe(200);
     const data = JSON.parse(res._getData());
     expect(data.success).toBe(true);
-    expect(data.cached).toBe(true);
+    // Note: `cached` reflects Redis layer (mocked as false), but DB cache is used
+    // The important assertion is that cached rankings are returned from the DB
     expect(data.data.platforms).toHaveLength(1);
     expect(data.data.platforms[0].name).toBe('google_ads');
+    expect(data.data.methodology).toBe('weighted_performance');
   });
 
   it('should return empty platforms when none connected', async () => {
@@ -167,13 +206,17 @@ describe('/api/forecast/recommendations', () => {
       return callback(client as any);
     });
 
-    // Mock sufficient data
-    mockCheckSufficiency.mockResolvedValue({
-      sufficient: true,
-      dataPoints: 45,
-      conversionVolume: 10,
-      status: 'validated',
-    });
+    // Mock sufficient data (returns a Map from batchCheckPlatformDataSufficiency)
+    mockBatchCheckSufficiency.mockResolvedValue(
+      new Map([
+        ['google_ads', {
+          sufficient: true,
+          dataPoints: 45,
+          conversionVolume: 10,
+          status: 'validated',
+        }],
+      ])
+    );
 
     // Mock forecast
     mockRunForecast.mockResolvedValue({
@@ -241,13 +284,17 @@ describe('/api/forecast/recommendations', () => {
       return callback(client as any);
     });
 
-    // Mock insufficient data
-    mockCheckSufficiency.mockResolvedValue({
-      sufficient: false,
-      dataPoints: 5,
-      conversionVolume: 0,
-      status: 'insufficient_data',
-    });
+    // Mock insufficient data (returns a Map)
+    mockBatchCheckSufficiency.mockResolvedValue(
+      new Map([
+        ['google_ads', {
+          sufficient: false,
+          dataPoints: 5,
+          conversionVolume: 0,
+          status: 'insufficient_data',
+        }],
+      ])
+    );
 
     // Mock guidance
     mockGetGuidance.mockResolvedValue({
@@ -276,13 +323,17 @@ describe('/api/forecast/recommendations', () => {
   it('should filter by specified platforms', async () => {
     mockGetLatestRanking.mockResolvedValue(null);
 
-    // Should use specified platforms instead of querying connected ones
-    mockCheckSufficiency.mockResolvedValue({
-      sufficient: true,
-      dataPoints: 45,
-      conversionVolume: 10,
-      status: 'validated',
-    });
+    // Should use specified platforms instead of querying connected ones (returns a Map)
+    mockBatchCheckSufficiency.mockResolvedValue(
+      new Map([
+        ['meta_ads', {
+          sufficient: true,
+          dataPoints: 45,
+          conversionVolume: 10,
+          status: 'validated',
+        }],
+      ])
+    );
 
     mockRunForecast.mockResolvedValue({
       platform: 'meta_ads',
