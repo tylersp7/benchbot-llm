@@ -37,6 +37,7 @@ import {
 import { authenticateApiRequest, validateOrgScopedRequest } from "../../lib/server/auth";
 import { requireAccess, logAudit } from "../../lib/server/authz";
 import { withPgClient } from "../../lib/server/db";
+import { canAccessFeature, getUpgradeCTA } from "../../lib/server/tier-limits";
 
 const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
 const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
@@ -963,6 +964,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
+    // Check if org can export reports
+    const { allowed, reason } = await canAccessFeature(auth.orgId, "reports");
+    if (!allowed) {
+      const cta = getUpgradeCTA("reports");
+      return res.status(403).json({
+        error: reason,
+        upgrade: {
+          title: cta.title,
+          description: cta.description,
+          targetTier: cta.targetTier,
+        },
+      });
+    }
+
     const { report } = req.body || {};
     if (!report) {
       return res.status(400).json({ error: "Report data required" });

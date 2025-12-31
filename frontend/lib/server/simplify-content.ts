@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import type { SimplifiedRecommendation } from '@/types/simplified-dashboard';
+import { withPgClient } from '@/lib/server/db';
 
 export interface ContentSimplificationResult {
   simplified: string;
@@ -828,4 +829,220 @@ export function filterRecommendationsByUrgency(
   urgency: Urgency
 ): SimplifiedRecommendation[] {
   return recommendations.filter((rec) => rec.urgency === urgency);
+}
+
+// ============================================================================
+// Effectiveness-Based Ranking (Enhancement: Recommendation Outcome Tracking)
+// ============================================================================
+
+/**
+ * Recommendation effectiveness data from historical outcomes
+ */
+export interface RecommendationEffectivenessData {
+  recommendationType: string;
+  successRate: number | null;
+  avgImprovement: number | null;
+  confidenceScore: number;
+  sampleSize: number;
+}
+
+/**
+ * Fetches historical effectiveness data for recommendation types.
+ * Uses industry and platform context when available.
+ */
+export async function getRecommendationEffectiveness(
+  recommendationTypes: string[],
+  context?: { industry?: string; platform?: string }
+): Promise<Map<string, RecommendationEffectivenessData>> {
+  const effectivenessMap = new Map<string, RecommendationEffectivenessData>();
+
+  if (recommendationTypes.length === 0) {
+    return effectivenessMap;
+  }
+
+  try {
+    await withPgClient(async (client) => {
+      // Query effectiveness data, preferring industry/platform-specific data
+      const result = await client.query<{
+        recommendation_type: string;
+        industry: string | null;
+        platform: string | null;
+        success_rate: string | null;
+        avg_metric_improvement: string | null;
+        confidence_score: string;
+        total_measured: string;
+      }>(
+        `SELECT
+          recommendation_type,
+          industry,
+          platform,
+          success_rate,
+          avg_metric_improvement,
+          confidence_score,
+          total_measured
+        FROM recommendation_effectiveness
+        WHERE recommendation_type = ANY($1)
+        ORDER BY
+          -- Prefer exact industry match, then platform match, then global
+          CASE
+            WHEN industry = $2 AND platform = $3 THEN 1
+            WHEN industry = $2 AND platform IS NULL THEN 2
+            WHEN industry IS NULL AND platform = $3 THEN 3
+            WHEN industry IS NULL AND platform IS NULL THEN 4
+            ELSE 5
+          END,
+          confidence_score DESC`,
+        [recommendationTypes, context?.industry ?? null, context?.platform ?? null]
+      );
+
+      // Group by recommendation type, keeping the best match
+      for (const row of result.rows) {
+        if (!effectivenessMap.has(row.recommendation_type)) {
+          effectivenessMap.set(row.recommendation_type, {
+            recommendationType: row.recommendation_type,
+            successRate: row.success_rate ? parseFloat(row.success_rate) : null,
+            avgImprovement: row.avg_metric_improvement ? parseFloat(row.avg_metric_improvement) : null,
+            confidenceScore: parseFloat(row.confidence_score || '0'),
+            sampleSize: parseInt(row.total_measured || '0', 10),
+          });
+        }
+      }
+    });
+  } catch (error) {
+    console.error('[getRecommendationEffectiveness] Error:', error);
+    // Return empty map on error - ranking will proceed without effectiveness data
+  }
+
+  return effectivenessMap;
+}
+
+/**
+ * Calculate an effectiveness boost factor for ranking.
+ * Higher success rate + more confidence = higher boost.
+ *
+ * @returns A multiplier between 1.0 (no boost) and 1.5 (max boost)
+ */
+export function calculateEffectivenessBoost(
+  effectiveness: RecommendationEffectivenessData | undefined
+): number {
+  if (!effectiveness || effectiveness.successRate === null) {
+    return 1.0; // No data = no boost
+  }
+
+  // Base boost from success rate (0-50% boost based on 0-100% success rate)
+  const successBoost = effectiveness.successRate * 0.5;
+
+  // Scale by confidence (don't fully trust low sample sizes)
+  const confidenceMultiplier = effectiveness.confidenceScore;
+
+  return 1.0 + (successBoost * confidenceMultiplier);
+}
+
+/**
+ * Map recommendation category to expected recommendation_type in database.
+ * Used to look up effectiveness data.
+ */
+function categoryToRecommendationType(
+  category: SimplifiedRecommendation['category'],
+  title?: string
+): string {
+  // Try to infer more specific type from title
+  const lowerTitle = (title || '').toLowerCase();
+
+  if (lowerTitle.includes('pause')) return 'pause_campaign';
+  if (lowerTitle.includes('increase budget') || lowerTitle.includes('scale')) return 'increase_budget';
+  if (lowerTitle.includes('decrease budget') || lowerTitle.includes('cut')) return 'decrease_budget';
+  if (lowerTitle.includes('reallocat')) return 'budget_reallocation';
+  if (lowerTitle.includes('increase bid')) return 'increase_bid';
+  if (lowerTitle.includes('decrease bid') || lowerTitle.includes('lower bid')) return 'decrease_bid';
+  if (lowerTitle.includes('expand') || lowerTitle.includes('broaden')) return 'expand_audience';
+  if (lowerTitle.includes('narrow') || lowerTitle.includes('refine')) return 'narrow_audience';
+  if (lowerTitle.includes('negative')) return 'add_negative_keywords';
+  if (lowerTitle.includes('schedule') || lowerTitle.includes('timing')) return 'optimize_schedule';
+  if (lowerTitle.includes('creative') || lowerTitle.includes('refresh')) return 'refresh_creative';
+
+  // Fall back to category-based mapping
+  switch (category) {
+    case 'budget':
+      return 'budget_reallocation';
+    case 'bidding':
+      return 'increase_bid';
+    case 'targeting':
+      return 'narrow_audience';
+    case 'creative':
+      return 'refresh_creative';
+    case 'timing':
+      return 'optimize_schedule';
+    default:
+      return 'general';
+  }
+}
+
+/**
+ * Enhanced V2 recommendations with effectiveness-based ranking.
+ *
+ * This is the async version that fetches historical effectiveness data
+ * and uses it to boost recommendations that have worked well in the past.
+ *
+ * @param recommendations - Original recommendations
+ * @param tier - User's subscription tier
+ * @param metrics - Current metrics data (optional)
+ * @param context - Industry and platform context for effectiveness lookup
+ * @returns Enhanced recommendations sorted by effectiveness-weighted rank score
+ */
+export async function enhanceRecommendationsWithEffectiveness(
+  recommendations: SimplifiedRecommendation[],
+  tier: Tier = 'free',
+  metrics?: MetricsData,
+  context?: { industry?: string; platform?: string }
+): Promise<SimplifiedRecommendation[]> {
+  // Get recommendation types for effectiveness lookup
+  const recTypes = recommendations.map((rec) =>
+    categoryToRecommendationType(rec.category, rec.title)
+  );
+  const uniqueTypes = [...new Set(recTypes)];
+
+  // Fetch effectiveness data
+  const effectivenessData = await getRecommendationEffectiveness(uniqueTypes, context);
+
+  // Enhance each recommendation with V2 fields + effectiveness
+  const enhanced = recommendations.map((rec) => {
+    const impactScore = calculateImpactScore(rec.estimatedImpact || 'medium');
+    const confidenceScore = calculateConfidenceScore(
+      rec.explainability?.confidence ?? 70
+    );
+
+    // Get effectiveness boost for this recommendation type
+    const recType = categoryToRecommendationType(rec.category, rec.title);
+    const effectiveness = effectivenessData.get(recType);
+    const effectivenessBoost = calculateEffectivenessBoost(effectiveness);
+
+    // Enhanced rank score with effectiveness
+    const rankScore = impactScore * confidenceScore * effectivenessBoost;
+
+    return {
+      ...rec,
+      impactScore,
+      confidenceScore,
+      urgency: inferUrgency(rec, metrics),
+      riskLevel: inferRiskLevel(rec),
+      evidence: generateEvidence(rec),
+      expectedOutcome: generateExpectedOutcome(rec, metrics),
+      rankScore,
+      // Add effectiveness metadata for transparency
+      historicalSuccessRate: effectiveness?.successRate ?? undefined,
+      historicalSampleSize: effectiveness?.sampleSize ?? undefined,
+    };
+  });
+
+  // Sort by rank score (highest first)
+  const sorted = enhanced.sort((a, b) => (b.rankScore ?? 0) - (a.rankScore ?? 0));
+
+  // Update priority based on new rank
+  sorted.forEach((rec, index) => {
+    rec.priority = index + 1;
+  });
+
+  // Apply locking based on tier
+  return applyRecommendationLocking(sorted, tier);
 }

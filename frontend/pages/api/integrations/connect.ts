@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { authenticateApiRequest } from '@/lib/server/auth';
 import { withPgClient } from '@/lib/server/db';
 import { createLogger } from '@/lib/logger';
+import { canAddDataSource, getUpgradeCTA } from '@/lib/server/tier-limits';
 
 const logger = createLogger('integrations-connect');
 
@@ -23,6 +24,21 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     if (!providerId || !connectionType) {
       return res.status(400).json({ ok: false, error: 'Missing providerId or connectionType' });
+    }
+
+    // Check tier limits before allowing connection
+    const { allowed, reason } = await canAddDataSource(orgId);
+    if (!allowed) {
+      const cta = getUpgradeCTA('data_sources');
+      return res.status(403).json({
+        ok: false,
+        error: reason,
+        upgrade: {
+          title: cta.title,
+          description: cta.description,
+          targetTier: cta.targetTier,
+        },
+      });
     }
 
     logger.info(`Attempting to connect to provider: ${providerId} (${connectionType}) for org: ${orgId}`);

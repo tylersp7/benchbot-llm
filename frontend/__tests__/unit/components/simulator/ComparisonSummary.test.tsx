@@ -2,10 +2,11 @@
  * ComparisonSummary Component Tests
  *
  * Tests for the before/after simulation summary component.
+ * Includes Phase 5 polish features: risk indicator, assumptions tooltip, baseline comparison.
  */
 
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { ComparisonSummary } from '../../../../components/pro/simulator/ComparisonSummary';
 import type { SimulationResult } from '../../../../types/budget-simulator';
@@ -50,8 +51,9 @@ describe('ComparisonSummary Component', () => {
     it('displays all five metric cards', () => {
       render(<ComparisonSummary result={createMockResult()} />);
 
-      expect(screen.getByText('Conversions')).toBeInTheDocument();
-      expect(screen.getByText('Revenue')).toBeInTheDocument();
+      // Use getAllByText since some labels appear in both cards and baseline section
+      expect(screen.getAllByText('Conversions').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Revenue').length).toBeGreaterThan(0);
       expect(screen.getByText('Spend')).toBeInTheDocument();
       expect(screen.getByText('Blended CPA')).toBeInTheDocument();
       expect(screen.getByText('Blended ROAS')).toBeInTheDocument();
@@ -147,10 +149,20 @@ describe('ComparisonSummary Component', () => {
     });
 
     it('shows red for low confidence (<0.4)', () => {
-      const { container } = render(<ComparisonSummary result={createMockResult({ confidence: 0.3 })} />);
-      const badge = container.querySelector('.bg-red-100');
-      expect(badge).toBeInTheDocument();
-      expect(badge?.textContent).toContain('30');
+      // Use low spend change to avoid red risk badge interference
+      const { container } = render(
+        <ComparisonSummary
+          result={createMockResult({
+            confidence: 0.3,
+            totalSpend: { current: 10000, projected: 10500, delta: 500, deltaPercent: 5 },
+          })}
+        />
+      );
+      // Find the confidence badge specifically (contains "confidence" text)
+      const badges = container.querySelectorAll('.bg-red-100');
+      const confidenceBadge = Array.from(badges).find((b) => b.textContent?.includes('confidence'));
+      expect(confidenceBadge).toBeInTheDocument();
+      expect(confidenceBadge?.textContent).toContain('30');
     });
   });
 
@@ -249,6 +261,176 @@ describe('ComparisonSummary Component', () => {
         />
       );
       expect(screen.getByText('0')).toBeInTheDocument();
+    });
+  });
+
+  // ============================================================
+  // Phase 5 Polish Features
+  // ============================================================
+
+  describe('Risk Indicator Badge', () => {
+    it('shows Low Risk for small budget changes (<=15%)', () => {
+      render(
+        <ComparisonSummary
+          result={createMockResult({
+            totalSpend: { current: 10000, projected: 11000, delta: 1000, deltaPercent: 10 },
+          })}
+        />
+      );
+      expect(screen.getByText('Low Risk')).toBeInTheDocument();
+    });
+
+    it('shows Moderate Risk for medium budget changes (15-30%)', () => {
+      render(
+        <ComparisonSummary
+          result={createMockResult({
+            totalSpend: { current: 10000, projected: 12500, delta: 2500, deltaPercent: 25 },
+          })}
+        />
+      );
+      expect(screen.getByText('Moderate Risk')).toBeInTheDocument();
+    });
+
+    it('shows High Risk for large budget changes (>30%)', () => {
+      render(
+        <ComparisonSummary
+          result={createMockResult({
+            totalSpend: { current: 10000, projected: 15000, delta: 5000, deltaPercent: 50 },
+          })}
+        />
+      );
+      expect(screen.getByText('High Risk')).toBeInTheDocument();
+    });
+
+    it('shows High Risk warning banner for high risk scenarios', () => {
+      render(
+        <ComparisonSummary
+          result={createMockResult({
+            totalSpend: { current: 10000, projected: 15000, delta: 5000, deltaPercent: 50 },
+          })}
+        />
+      );
+      expect(screen.getByText(/Budget changes exceeding 30%/)).toBeInTheDocument();
+    });
+  });
+
+  describe('Model Assumptions Tooltip', () => {
+    it('displays info icon next to model name', () => {
+      render(<ComparisonSummary result={createMockResult()} />);
+      expect(screen.getByText('ⓘ')).toBeInTheDocument();
+    });
+
+    it('shows assumptions tooltip when clicked', () => {
+      render(<ComparisonSummary result={createMockResult({ modelUsed: 'efficiency_curve' })} />);
+
+      // Click the model button to show tooltip
+      const modelButton = screen.getByLabelText('View model assumptions');
+      fireEvent.click(modelButton);
+
+      expect(screen.getByText('Efficiency Curve Model')).toBeInTheDocument();
+      expect(screen.getByText('Assumptions:')).toBeInTheDocument();
+      expect(screen.getByText(/Diminishing returns apply/)).toBeInTheDocument();
+    });
+
+    it('shows correct assumptions for linear model', () => {
+      render(<ComparisonSummary result={createMockResult({ modelUsed: 'linear' })} />);
+
+      const modelButton = screen.getByLabelText('View model assumptions');
+      fireEvent.click(modelButton);
+
+      expect(screen.getByText('Linear Scaling Model')).toBeInTheDocument();
+      expect(screen.getByText(/Conversions scale proportionally/)).toBeInTheDocument();
+    });
+
+    it('shows correct assumptions for ML forecast model', () => {
+      render(<ComparisonSummary result={createMockResult({ modelUsed: 'forecast_integrated' })} />);
+
+      const modelButton = screen.getByLabelText('View model assumptions');
+      fireEvent.click(modelButton);
+
+      expect(screen.getByText('ML Forecast Model')).toBeInTheDocument();
+      expect(screen.getByText(/historical seasonality patterns/)).toBeInTheDocument();
+    });
+
+    it('closes tooltip when close button clicked', () => {
+      render(<ComparisonSummary result={createMockResult()} />);
+
+      // Open tooltip
+      fireEvent.click(screen.getByLabelText('View model assumptions'));
+      expect(screen.getByText('Efficiency Curve Model')).toBeInTheDocument();
+
+      // Close tooltip
+      fireEvent.click(screen.getByText('Close'));
+      expect(screen.queryByText('Efficiency Curve Model')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Baseline Comparison Section', () => {
+    it('displays baseline comparison header', () => {
+      render(<ComparisonSummary result={createMockResult()} />);
+      expect(screen.getByText(/vs. "Do Nothing" Baseline/)).toBeInTheDocument();
+    });
+
+    it('shows conversion delta in baseline comparison', () => {
+      render(
+        <ComparisonSummary
+          result={createMockResult({
+            totalConversions: { current: 100, projected: 150, delta: 50, deltaPercent: 50 },
+          })}
+        />
+      );
+      // Find in baseline section
+      const baselineSection = screen.getByText(/vs. "Do Nothing" Baseline/).closest('div');
+      expect(baselineSection).toHaveTextContent('+50');
+    });
+
+    it('shows revenue delta in baseline comparison', () => {
+      render(
+        <ComparisonSummary
+          result={createMockResult({
+            totalRevenue: { current: 30000, projected: 45000, delta: 15000, deltaPercent: 50 },
+          })}
+        />
+      );
+      const baselineSection = screen.getByText(/vs. "Do Nothing" Baseline/).closest('div');
+      expect(baselineSection).toHaveTextContent('+$15000');
+    });
+
+    it('shows CPA change with correct coloring for improvement', () => {
+      render(
+        <ComparisonSummary
+          result={createMockResult({
+            blendedCPA: { current: 100, projected: 80, delta: -20, deltaPercent: -20 },
+          })}
+        />
+      );
+      // Find the baseline section and check CPA change within it
+      const baselineSection = screen.getByText(/vs. \"Do Nothing\" Baseline/).closest('div');
+      const cpaSection = baselineSection?.querySelector('.text-green-600');
+      // CPA decrease should be green (improvement) - format is "$-20.00"
+      expect(cpaSection).toBeInTheDocument();
+      expect(cpaSection?.textContent).toContain('$-20');
+    });
+
+    it('shows CPA change with correct coloring for worsening', () => {
+      render(
+        <ComparisonSummary
+          result={createMockResult({
+            blendedCPA: { current: 100, projected: 120, delta: 20, deltaPercent: 20 },
+          })}
+        />
+      );
+      // Find the baseline section and check CPA change within it
+      const baselineSection = screen.getByText(/vs. \"Do Nothing\" Baseline/).closest('div');
+      const cpaSection = baselineSection?.querySelector('.text-red-600');
+      // CPA increase should be red (worse)
+      expect(cpaSection).toBeInTheDocument();
+      expect(cpaSection?.textContent).toContain('+$20');
+    });
+
+    it('shows baseline explanation text', () => {
+      render(<ComparisonSummary result={createMockResult()} />);
+      expect(screen.getByText(/Compared to maintaining current allocation/)).toBeInTheDocument();
     });
   });
 });

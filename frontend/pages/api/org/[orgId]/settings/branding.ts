@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { handleOrgContextError } from "@/lib/server/tenancy";
 import { withPgClient } from "@/lib/server/db";
 import { requireAuthOrg, requireRole } from "@/lib/server/auth";
+import { canAccessFeature, getUpgradeCTA } from "@/lib/server/tier-limits";
 
 // Disable body parsing for file uploads if needed, but for now we expect JSON
 export const config = {
@@ -66,6 +67,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === "POST") {
+    // Check if org can use white-labeling features
+    const { allowed, reason } = await canAccessFeature(orgId, "white_label");
+    if (!allowed) {
+      const cta = getUpgradeCTA("data_sources"); // Use generic upgrade CTA
+      return res.status(403).json({
+        error: reason,
+        upgrade: {
+          title: "Unlock White-Label Branding",
+          description: "Customize your branding with your logo, colors, and email settings.",
+          targetTier: cta.targetTier,
+        },
+      });
+    }
+
     const {
       logo_url,
       brand_primary_color,

@@ -9,10 +9,16 @@
  * 2. Efficiency Curve: Applies diminishing returns based on spend increase
  * 3. Forecast Integrated: Uses ML forecasting infrastructure for projections
  *
+ * Data-Driven Enhancement:
+ * - Decay rates are learned from actual simulation outcomes when available
+ * - Falls back to industry heuristics when insufficient data
+ * - Continuously improves as more outcomes are recorded
+ *
  * @module lib/server/budget-simulator-engine
  */
 
 import { withPgClient } from './db';
+import { getPlatformEfficiencyData } from './industry-benchmarks';
 import type { Platform } from '@/types/platform-forecast';
 import type {
   PlatformBudget,
@@ -24,15 +30,13 @@ import type {
 } from '@/types/budget-simulator';
 
 /**
- * Platform-specific efficiency decay rates.
+ * Default platform-specific efficiency decay rates (fallback).
  * Higher values = faster diminishing returns as spend increases.
  *
- * These are industry heuristics based on:
- * - Audience pool size (larger = slower decay)
- * - Intent level (higher intent = slower decay)
- * - Competition dynamics
+ * These are industry heuristics used when insufficient learned data exists.
+ * Once enough simulation outcomes are recorded, learned rates take precedence.
  */
-const PLATFORM_DECAY_RATES: Record<string, number> = {
+const DEFAULT_PLATFORM_DECAY_RATES: Record<string, number> = {
   google_ads: 0.15,      // Search intent = slower decay
   meta_ads: 0.20,        // Broad reach = medium decay
   facebook_ads: 0.20,    // Alias for meta
@@ -49,6 +53,48 @@ const PLATFORM_DECAY_RATES: Record<string, number> = {
 };
 
 const DEFAULT_DECAY_RATE = 0.20;
+
+// Cache for learned decay rates (refresh every hour)
+let learnedDecayRatesCache: Map<string, { avgDecayRate: number; sampleSize: number }> | null = null;
+let learnedDecayRatesCacheExpiry = 0;
+const LEARNED_RATES_CACHE_TTL = 60 * 60 * 1000; // 1 hour
+
+/**
+ * Get platform decay rate, preferring learned rates from actual outcomes
+ * Falls back to default heuristics if insufficient data
+ */
+async function getPlatformDecayRate(platform: string): Promise<number> {
+  const now = Date.now();
+
+  // Refresh cache if expired
+  if (!learnedDecayRatesCache || now > learnedDecayRatesCacheExpiry) {
+    try {
+      learnedDecayRatesCache = await getPlatformEfficiencyData();
+      learnedDecayRatesCacheExpiry = now + LEARNED_RATES_CACHE_TTL;
+    } catch (error) {
+      console.warn('[budget-simulator] Failed to fetch learned decay rates:', error);
+      learnedDecayRatesCache = new Map();
+    }
+  }
+
+  // Check for learned rate with sufficient sample size (min 5 outcomes)
+  const learnedData = learnedDecayRatesCache?.get(platform);
+  if (learnedData && learnedData.sampleSize >= 5) {
+    return learnedData.avgDecayRate;
+  }
+
+  // Fall back to default heuristics
+  return DEFAULT_PLATFORM_DECAY_RATES[platform] ?? DEFAULT_DECAY_RATE;
+}
+
+// Synchronous version for backward compatibility (uses cached values)
+function getPlatformDecayRateSync(platform: string): number {
+  const learnedData = learnedDecayRatesCache?.get(platform);
+  if (learnedData && learnedData.sampleSize >= 5) {
+    return learnedData.avgDecayRate;
+  }
+  return DEFAULT_PLATFORM_DECAY_RATES[platform] ?? DEFAULT_DECAY_RATE;
+}
 
 /**
  * Get current platform allocation from historical data
@@ -109,6 +155,9 @@ export async function getCurrentAllocation(
  *
  * Formula: 1 - (percentIncrease * decayRate)
  * Capped at 0.3 minimum (can't lose more than 70% efficiency)
+ *
+ * Uses learned decay rates from actual simulation outcomes when available,
+ * falling back to industry heuristics when insufficient data.
  */
 export function calculateEfficiencyFactor(
   platform: string,
@@ -121,13 +170,22 @@ export function calculateEfficiencyFactor(
   }
 
   const percentIncrease = (proposedBudget - currentBudget) / currentBudget;
-  const decayRate = PLATFORM_DECAY_RATES[platform] || DEFAULT_DECAY_RATE;
+  // Use learned decay rate if available, otherwise fall back to defaults
+  const decayRate = getPlatformDecayRateSync(platform);
 
   // Apply diminishing returns only on the increase portion
   const efficiencyFactor = 1 - (percentIncrease * decayRate);
 
   // Cap at minimum 0.3 (don't lose more than 70% efficiency)
   return Math.max(0.3, Math.min(1.0, efficiencyFactor));
+}
+
+/**
+ * Pre-warm the learned decay rates cache
+ * Call this at simulation start to ensure rates are loaded
+ */
+export async function warmDecayRatesCache(): Promise<void> {
+  await getPlatformDecayRate('google_ads'); // Triggers cache load
 }
 
 /**
@@ -279,6 +337,11 @@ export async function runBudgetSimulation(
   input: SimulationInput
 ): Promise<SimulationResult> {
   const { currentAllocation, proposedAllocation, model } = input;
+
+  // Pre-warm learned decay rates cache for efficiency curve models
+  if (model === 'efficiency_curve' || model === 'forecast_integrated') {
+    await warmDecayRatesCache();
+  }
 
   // Run simulation based on model
   let outcomes: ProjectedOutcome[];

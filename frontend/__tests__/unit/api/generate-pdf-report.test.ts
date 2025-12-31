@@ -5,6 +5,7 @@ import {
   validateOrgScopedRequest,
 } from "../../../lib/server/auth";
 import { requireAccess, logAudit } from "../../../lib/server/authz";
+import { canAccessFeature, getUpgradeCTA } from "../../../lib/server/tier-limits";
 
 jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
@@ -14,6 +15,15 @@ jest.mock("../../../lib/server/auth", () => ({
 jest.mock("../../../lib/server/authz", () => ({
   requireAccess: jest.fn(),
   logAudit: jest.fn(),
+}));
+
+jest.mock("../../../lib/server/tier-limits", () => ({
+  canAccessFeature: jest.fn(),
+  getUpgradeCTA: jest.fn(),
+}));
+
+jest.mock("../../../lib/server/db", () => ({
+  withPgClient: jest.fn((cb) => cb({ query: jest.fn().mockResolvedValue({ rows: [] }) })),
 }));
 
 describe("API /generate-pdf-report", () => {
@@ -71,6 +81,12 @@ describe("API /generate-pdf-report", () => {
     (requireAccess as jest.Mock).mockResolvedValue(undefined);
     (validateOrgScopedRequest as jest.Mock).mockReturnValue(undefined);
     (logAudit as jest.Mock).mockResolvedValue(undefined);
+    (canAccessFeature as jest.Mock).mockResolvedValue({ allowed: true });
+    (getUpgradeCTA as jest.Mock).mockReturnValue({
+      title: "Upgrade",
+      description: "Upgrade to access this feature",
+      targetTier: "pro",
+    });
   });
 
   afterEach(() => {

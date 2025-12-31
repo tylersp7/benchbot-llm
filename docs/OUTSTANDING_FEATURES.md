@@ -1,8 +1,8 @@
 # Outstanding Features & Tasks - BenchBot/FunnelLift
 
-**Last Updated**: December 31, 2025 (Pro Dashboard D1-D2 Complete)
-**Phase**: Phase 2 Pro Features - D1 Attribution & D2 Simulator Complete
-**Status**: 33 features and tasks completed!
+**Last Updated**: December 31, 2025 (D1-D3 Complete, Free Tier Added)
+**Phase**: Phase 2 Pro Features - D1 Attribution, D2 Simulator & D3 Data Feedback Complete
+**Status**: 33+ features completed, comprehensive test coverage added!
 
 ---
 
@@ -70,6 +70,60 @@
   - `components/pro/simulator/OutcomeCard.tsx`
   - `components/pro/simulator/ComparisonSummary.tsx`
   - `components/pro/simulator/ScenarioManager.tsx`
+- **Completed**: December 31, 2025
+
+### D3: Data Feedback Systems ✅ COMPLETED
+- **Purpose**: Self-improving data flywheel that learns from user interactions and outcomes
+- **Done**:
+  - [x] **Recommendation Outcome Tracking** (Migration 083)
+    - Track user interactions (viewed, clicked, dismissed, acted_upon)
+    - Measure outcomes 7 days after action
+    - Calculate success rates by recommendation type
+    - Effectiveness-based ranking boost for recommendations
+  - [x] **Health Check to Conversion Funnel** (Migration 084)
+    - Extended funnel tracking (signup → login → paid conversion)
+    - Segment value scoring based on LTV and conversion rates
+    - Lead scoring by health check attributes
+  - [x] **Forecast Model Performance Feedback** (Migration 085)
+    - Record predictions with model type metadata
+    - Compare against actuals for MAPE calculation
+    - Auto-select best model per industry/metric/horizon
+  - [x] **Similar Org Cohort Intelligence** (Migration 086)
+    - Group orgs by industry/spend/platform/goal
+    - Calculate cohort benchmarks (p25/p50/p75/p90)
+    - Show users their percentile position vs peers
+  - [x] **External Signal Attribution** (Migration 087)
+    - Correlate external signals with performance changes
+    - Attribute performance changes to factors
+    - Generate natural language explanations
+- **Files Created**:
+  - `postgres/migrations/083_recommendation_outcome_tracking.sql`
+  - `postgres/migrations/084_health_check_funnel_analytics.sql`
+  - `postgres/migrations/085_forecast_model_performance.sql`
+  - `postgres/migrations/086_similar_org_cohorts.sql`
+  - `postgres/migrations/087_external_signal_attribution.sql`
+  - `pages/api/recommendations/interactions.ts`
+  - `pages/api/attribution/link-health-check.ts`
+  - `pages/api/attribution/performance-explanation.ts`
+  - `pages/api/benchmarks/cohort.ts`
+  - `pages/api/scenarios/[id]/outcome.ts`
+  - `pages/api/cron/measure-recommendation-outcomes.ts`
+  - `pages/api/cron/calculate-health-check-analytics.ts`
+  - `pages/api/cron/measure-forecast-accuracy.ts`
+  - `pages/api/cron/update-cohort-benchmarks.ts`
+  - `pages/api/cron/calculate-signal-correlations.ts`
+  - `pages/api/cron/sync-simulation-outcomes.ts`
+  - `lib/server/forecast-model-selector.ts`
+  - `lib/server/simplify-content.ts` (enhanced with effectiveness ranking)
+  - `lib/server/budget-simulator-engine.ts` (enhanced with learned decay rates)
+  - `lib/server/benchmarks.ts` (enhanced with health check data merging)
+- **Cron Schedule**:
+  - `04:00` - update-cohort-benchmarks
+  - `04:30` - calculate-signal-correlations
+  - `05:00` - sync-simulation-outcomes
+  - `05:30` - measure-forecast-accuracy
+  - `06:00` - measure-recommendation-outcomes
+  - `07:00` - calculate-health-check-analytics
 - **Completed**: December 31, 2025
 
 ---
@@ -667,5 +721,5 @@ npm run lint
 ---
 
 **Document Status**: ✅ Complete
-**Last Review**: December 30, 2025
-**Next Review**: After Testing Phase (items #21-26)
+**Last Review**: December 31, 2025
+**Next Review**: After Production Deployment
