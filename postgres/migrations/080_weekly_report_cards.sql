@@ -10,7 +10,7 @@
 
 CREATE TABLE IF NOT EXISTS weekly_report_cards (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  org_id UUID NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
+  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Time period
   week_start DATE NOT NULL,
@@ -86,7 +86,7 @@ CREATE INDEX IF NOT EXISTS idx_report_cards_org_date
 -- HELPER FUNCTION: Get latest grade for an org
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION get_latest_report_card(p_org_id UUID)
+CREATE OR REPLACE FUNCTION get_latest_report_card(p_org_id TEXT)
 RETURNS weekly_report_cards AS $$
   SELECT *
   FROM weekly_report_cards
@@ -99,7 +99,7 @@ $$ LANGUAGE sql STABLE;
 -- HELPER FUNCTION: Get grade trend (last 4 weeks)
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION get_grade_trend(p_org_id UUID)
+CREATE OR REPLACE FUNCTION get_grade_trend(p_org_id TEXT)
 RETURNS TABLE (
   week_start DATE,
   grade CHAR(1),
