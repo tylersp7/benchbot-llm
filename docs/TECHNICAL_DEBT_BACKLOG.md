@@ -390,11 +390,12 @@ jobs:
 
 These items are from `SESSION_SUMMARY.md` next steps (Week 2-4 and Month 2+):
 
-### Short-Term (Week 2-4)
+### Short-Term (Week 2-4) - ALL COMPLETE ✅
 
-1. **Add More PDF Snapshot Tests**
-   - Edge cases: zero leads, high anomaly rate, missing data
-   - Time: 2-3 hours
+1. **Add More PDF Snapshot Tests** ✅ COMPLETE (Session 25)
+   - Created `__tests__/integration/accuracy-pdf-snapshot.test.ts` with 14 tests
+   - 7 golden snapshots: good/fair/poor accuracy, improving trend, minimal/large data, unknown badge
+   - Deterministic data generation for reproducible CI runs
 
 2. **Extend Priority-Based Guidance** ✅ COMPLETE (Session 24)
    - Extended with 6-tier system, accuracy gating, signal contributions
@@ -408,29 +409,34 @@ These items are from `SESSION_SUMMARY.md` next steps (Week 2-4 and Month 2+):
      - `log-queries.md` - CloudWatch, Datadog, Loki queries
    - Dashboards: Cron health, data quality, forecast accuracy, external signals
 
-4. **Add Accuracy Sparkline to More Views**
-   - Report header, dashboard, settings page
-   - Time: 2-3 hours
+4. **Add Accuracy Sparkline to More Views** ✅ COMPLETE (Session 24-25)
+   - Added to ExecutiveOverview header, ProDashboard, SimplifiedDashboard, exports settings
+   - Navigation links added to ProSidebar and MobileDrawer
 
 ### Long-Term (Month 2+)
 
-1. **Automate PDF Snapshot Updates**
-   - CI/CD workflow to update snapshots on approved changes
-   - Time: 3-4 hours
+1. **Automate PDF Snapshot Updates** ✅ COMPLETE (Session 25)
+   - Created `.github/workflows/pdf-snapshots.yml`
+   - Path-based triggers for PDF-related file changes
+   - Manual dispatch option to regenerate snapshots
+   - PR comments with status and artifact links
+   - Auto-commit updated snapshots on main branch
 
-2. **A/B Test Zero-Lead Guidance**
+2. **A/B Test Zero-Lead Guidance** ⏳ PENDING
    - User surveys to measure effectiveness
    - Track conversion from guidance to action
    - Time: 8-10 hours (requires user tracking setup)
 
-3. **Implement Adaptive Interval Tuning**
-   - CRPS-based confidence band adjustment (part of External Signals Advanced)
-   - Time: 6-8 hours
+3. **Implement Adaptive Interval Tuning** ✅ COMPLETE (Session 23)
+   - CRPS-based confidence band adjustment included in External Signals Advanced
+   - Migration 073 added for advanced features table
 
-4. **Create User-Facing Accuracy Reports**
-   - Expose forecast accuracy trends to clients
-   - PDF/email delivery of accuracy summary
-   - Time: 8-12 hours
+4. **Create User-Facing Accuracy Reports** ✅ COMPLETE (Session 24-25)
+   - Full page at `pages/org/[orgId]/accuracy.tsx`
+   - APIs: `/api/accuracy/detailed`, `/api/accuracy/export-pdf`, `/api/accuracy/send-email`
+   - Components: AccuracyReportHeader, AccuracyTrendChart, MetricBreakdownTable
+   - PDF generation and email delivery with attachments
+   - Navigation wired up in ProSidebar and MobileDrawer
 
 ---
 
@@ -464,33 +470,35 @@ From `frontend/SESSION_SUMMARY.md`:
 | 🔴 **HIGH** | ~~Live External Adapters~~, ~~Auth/Audit DB~~, ~~Telemetry~~ | ~~18-26 hours~~ | ✅ All Complete |
 | 🟡 **MEDIUM** | ~~Playwright E2E~~, ~~Workflow Consolidation~~, ~~External Advanced~~ | ~~16-24 hours~~ | ✅ All Complete |
 | 🟢 **LOW** | ~~External Cron Service~~, ~~Deployment Health Checks~~ | ~~5-8 hours~~ | ✅ All Complete |
-| 📅 **LONG-TERM** | Dashboards, A/B Testing, Adaptive Tuning | 30-40 hours | ⏳ Backlog |
+| 📅 **LONG-TERM** | ~~Most items complete~~, A/B Testing remaining | ~~30-40 hours~~ | 🎉 Nearly Complete |
 
-**Total Pending Work**: Long-term roadmap items only (all priority backlog complete!)
+**Total Pending Work**: A/B Test Zero-Lead Guidance only (~8-10 hours)
 
-### Recommended Next Steps
+### Completed in Session 25 ✅
 
-**Completed** ✅:
-- ~~Auth/Audit DB Hardening~~ (Session 21)
-- ~~Telemetry Event Emission~~ (Session 20)
-- ~~Live External Adapters~~ (Session 22)
-- ~~Playwright E2E~~ (discovered Session 23 - already implemented)
-- ~~Workflow Consolidation~~ (discovered Session 23 - already implemented)
-- ~~Deployment Health Checks~~ (discovered Session 23 - already implemented)
-- ~~External Signals Advanced~~ (Session 23 - code existed, added migration 073)
+- **PDF Snapshot Tests**: 14 new tests for accuracy reports, 7 golden snapshots
+- **PDF Snapshot CI Workflow**: Automated testing and regeneration
+- **User-Facing Accuracy Reports**: Verified complete (page, APIs, components, navigation)
+- **Accuracy Sparkline Integration**: Added to all major dashboard views
+- **Documentation Updates**: All items marked as complete
 
-**All Priority Backlog Complete** 🎉
+### Remaining Work
 
-Session 23 completed:
-- ~~Fix Failing API Tests~~ - Mock alignment fix in forecast-accuracy.test.ts
-- ~~External Cron Service~~ - GitHub Actions scheduler implemented
+**A/B Test Zero-Lead Guidance** (~8-10 hours):
+- User surveys to measure effectiveness
+- Track conversion from guidance to action
+- Requires user tracking infrastructure setup
 
-**Month 2+** (Long-term):
-- Grafana/Datadog Dashboards
-- A/B Testing and User-Facing Accuracy Reports
+### Session History
+
+- **Session 25**: PDF snapshots, CI workflow, documentation updates
+- **Session 24**: Extended Priority Guidance, Accuracy Reports
+- **Session 23**: Grafana/Datadog, External Signals Advanced, API fixes
+- **Session 22**: Live External Adapters
+- **Session 21**: Auth/Audit DB Hardening
 
 ---
 
-**Last Updated**: 2025-12-30
+**Last Updated**: 2025-12-30 (Session 25)
 **Maintainer**: Claude Code
 **Source Files**: `BenchBot_Fixes.md`, `BenchBot_NTH_Spec.md`, `SESSION_SUMMARY.md`
