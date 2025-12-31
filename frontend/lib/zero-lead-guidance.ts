@@ -5,12 +5,31 @@ import {
 } from "./data-readiness";
 import type { ReliabilityWarning } from "./report-dto";
 import type { AccuracyContext } from "./accuracy-context";
-import type { PriorityAction, SignalContribution } from "./priority-types";
+import type { PriorityAction, PriorityTier, SignalContribution } from "./priority-types";
 import { applyAccuracyGating } from "./accuracy-gating";
 import type { GuidanceVariant } from "./guidance-experiment";
 import { VARIANT_MESSAGING } from "./guidance-experiment";
 
 type KPIMap = Record<string, number | null | undefined>;
+
+// ============ Extracted Types ============
+
+/** Normalized KPI metrics for guidance logic */
+interface KPIMetrics {
+  leads: number;
+  conversions: number;
+  clicks: number;
+  spend: number;
+}
+
+/** State object passed to action creators */
+interface GuidanceState {
+  metrics: KPIMetrics;
+  config: ReadinessConfig;
+  signals: SignalContribution[];
+  trackingLikelyIssue: boolean;
+  accuracyContext?: AccuracyContext;
+}
 
 export interface ZeroLeadGuidanceParams {
   kpis: KPIMap;
@@ -180,7 +199,8 @@ export function buildZeroLeadGuidance({
     headline,
     bullets: Array.from(new Set(bullets)).slice(0, 5),
     actions: Array.from(new Set(sortedActions)).slice(0, 4),
-    variant,
+    readinessState: variant,
+    variant, // Backwards compatibility
   };
 }
 
@@ -189,6 +209,9 @@ export function buildZeroLeadGuidance({
  *
  * This is the new entry point that returns fully-typed actions
  * with accuracy gating applied.
+ *
+ * REFACTORED: Decomposed from CC=22 monolith into focused helper functions.
+ * Each step is now testable independently.
  */
 export function buildEnhancedGuidance(
   params: ZeroLeadGuidanceParams
@@ -198,47 +221,24 @@ export function buildEnhancedGuidance(
   confidenceAdjusted: boolean;
   experimentVariant: GuidanceVariant;
 } {
-  const { kpis, readiness, thresholds, reliabilityWarnings = [], accuracyContext, experimentVariant = "control" } = params;
+  const {
+    kpis,
+    readiness,
+    thresholds,
+    reliabilityWarnings = [],
+    accuracyContext,
+    experimentVariant = "control",
+  } = params;
+
+  // Step 1: Extract and normalize inputs
   const config = { ...DEFAULT_READINESS_CONFIG, ...thresholds };
+  const metrics = extractKPIMetrics(kpis);
+  const trackingLikelyIssue = hasTrackingIssues(reliabilityWarnings);
 
-  const leads = getNumber(kpis, "Leads", "leads");
-  const conversions = getNumber(kpis, "Conversions", "conversions");
-  const clicks = getNumber(kpis, "Clicks", "clicks");
-  const spend = getNumber(kpis, "Spend", "spend");
+  // Step 2: Determine data readiness
+  const inferredReadiness = inferReadiness(metrics, config, readiness);
 
-  const inferredReadiness: DataReadiness =
-    readiness ||
-    (leads === 0
-      ? "gathering"
-      : leads < config.minLeadsForCPL
-      ? "limited"
-      : "ready");
-
-  // Build signals for context
-  const signals: SignalContribution[] = [
-    { source: "leads_count", value: leads, impact: leads === 0 ? "negative" : "neutral", weight: 1.0 },
-    { source: "conversions_count", value: conversions, impact: conversions === 0 ? "negative" : "neutral", weight: 0.8 },
-    { source: "clicks_count", value: clicks, impact: clicks < config.minClicksForCVR ? "negative" : "neutral", weight: 0.6 },
-    { source: "spend_amount", value: spend, impact: spend < config.minSpendForEfficiency ? "negative" : "neutral", weight: 0.4 },
-  ];
-
-  if (accuracyContext) {
-    signals.push(
-      { source: "forecast_confidence", value: accuracyContext.confidenceLevel, impact: accuracyContext.confidenceLevel === "low" ? "negative" : "positive", weight: 0.7 },
-      { source: "forecast_trend", value: accuracyContext.trend, impact: accuracyContext.trend === "declining" ? "negative" : "neutral", weight: 0.5 },
-      { source: "smape_badge", value: accuracyContext.smapeBadge, impact: accuracyContext.smapeBadge === "poor" ? "negative" : "positive", weight: 0.6 }
-    );
-  }
-
-  const trackingLikelyIssue = reliabilityWarnings.some(warning =>
-    TRACKING_WARNING_CODES.has(warning.code)
-  );
-
-  if (trackingLikelyIssue) {
-    signals.push({ source: "reliability_warnings", value: true, impact: "negative", weight: 1.0 });
-  }
-
-  // If ready, return empty actions
+  // Step 3: Early return if data is ready (no guidance needed)
   if (inferredReadiness === "ready") {
     return {
       guidance: null,
@@ -248,130 +248,39 @@ export function buildEnhancedGuidance(
     };
   }
 
-  // Build priority actions (enhanced format)
-  const actions: PriorityAction[] = [];
+  // Step 4: Build context signals
+  const signals = buildSignals(metrics, config, accuracyContext, trackingLikelyIssue);
 
-  // CRITICAL: Tracking issues (priority 1)
-  if (trackingLikelyIssue) {
-    actions.push({
-      id: "tracking_issue",
-      tier: "CRITICAL",
-      title: "Verify conversion tracking",
-      description: "Tracking health warnings detected. Verify conversion tags fire by submitting a test lead (Tag Assistant or browser devtools).",
-      actionUrl: "/settings/tracking",
-      signals: signals.filter(s => s.source === "reliability_warnings"),
-      confidenceLevel: accuracyContext?.confidenceLevel || "unknown",
-      accuracyGated: false,
-    });
-  } else if (conversions === 0 && clicks > 0) {
-    actions.push({
-      id: "pixel_verification",
-      tier: "CRITICAL",
-      title: "Test conversion tracking",
-      description: "Submit a test lead to verify tags are firing correctly. Clicks are registering but no conversions recorded.",
-      actionUrl: "/settings/tracking",
-      signals: signals.filter(s => s.source === "conversions_count" || s.source === "clicks_count"),
-      confidenceLevel: accuracyContext?.confidenceLevel || "unknown",
-      accuracyGated: false,
-    });
-  }
+  // Step 5: Create guidance state for action builders
+  const state: GuidanceState = {
+    metrics,
+    config,
+    signals,
+    trackingLikelyIssue,
+    accuracyContext,
+  };
 
-  // URGENT: Zero leads (priority 2)
-  if (leads === 0 && !trackingLikelyIssue) {
-    actions.push({
-      id: "zero_leads_targeting",
-      tier: "URGENT",
-      title: "Review campaign targeting",
-      description: "No verified leads captured. Review campaign targeting and ensure forms/CTAs are active and accessible.",
-      signals: signals.filter(s => s.source === "leads_count"),
-      confidenceLevel: accuracyContext?.confidenceLevel || "unknown",
-      accuracyGated: false,
-    });
+  // Step 6: Build priority actions
+  const actions = buildPriorityActions(state);
 
-    if (clicks > 0) {
-      actions.push({
-        id: "landing_page_check",
-        tier: "URGENT",
-        title: "Check landing page experience",
-        description: "Clicks are coming through but not converting to leads. Review landing page for friction points.",
-        signals: signals.filter(s => s.source === "clicks_count" || s.source === "leads_count"),
-        confidenceLevel: accuracyContext?.confidenceLevel || "unknown",
-        accuracyGated: false,
-      });
-    }
-  }
+  // Step 7: Apply accuracy gating
+  const { gatedActions, confidenceAdjusted } = applyGatingToActions(actions, accuracyContext);
 
-  // HIGH: Volume issues (priority 3)
-  if (clicks < config.minClicksForCVR) {
-    actions.push({
-      id: "increase_traffic",
-      tier: "HIGH",
-      title: "Increase traffic volume",
-      description: `Increase daily budget or broaden targeting to drive at least ${config.minClicksForCVR} clicks this week.`,
-      signals: signals.filter(s => s.source === "clicks_count"),
-      confidenceLevel: accuracyContext?.confidenceLevel || "unknown",
-      accuracyGated: false,
-    });
-  }
-
-  // MEDIUM: Maintenance (priority 4)
-  if (leads > 0 && leads < config.minLeadsForCPL) {
-    actions.push({
-      id: "maintain_campaigns",
-      tier: "MEDIUM",
-      title: "Continue data collection",
-      description: "Keep campaigns running. CPL metrics unlock automatically once minimum lead volume is reached.",
-      signals: signals.filter(s => s.source === "leads_count"),
-      confidenceLevel: accuracyContext?.confidenceLevel || "unknown",
-      accuracyGated: false,
-    });
-  }
-
-  // LOW: Default monitoring (priority 5)
-  if (actions.length === 0) {
-    actions.push({
-      id: "monitor_performance",
-      tier: "LOW",
-      title: "Monitor campaign performance",
-      description: "Monitor campaign performance over the next few days. This guidance clears automatically as data accumulates.",
-      signals,
-      confidenceLevel: accuracyContext?.confidenceLevel || "unknown",
-      accuracyGated: false,
-    });
-  }
-
-  // Apply accuracy gating if context available
-  let gatedActions = actions;
-  let confidenceAdjusted = false;
-
-  if (accuracyContext) {
-    gatedActions = actions.map(action => applyAccuracyGating(action, accuracyContext));
-    confidenceAdjusted = gatedActions.some(a => a.accuracyGated);
-  }
-
-  // Build legacy guidance format for backwards compatibility
+  // Step 8: Build legacy format for backwards compatibility
   const variant: "gathering" | "limited" =
     inferredReadiness === "gathering" ? "gathering" : "limited";
 
-  // Use experiment variant-specific messaging
-  const messaging = VARIANT_MESSAGING[experimentVariant];
-  const headline = messaging.headlines[variant];
-
-  // Build bullets with variant-specific styling
-  const bullets = buildBullets(leads, conversions, clicks, spend, trackingLikelyIssue, config);
-
-  // Apply action prefix for variant styling
-  const legacyActions = gatedActions.map(a =>
-    messaging.actionPrefix ? `${messaging.actionPrefix}${a.description}` : a.description
+  const guidance = buildLegacyGuidance(
+    variant,
+    experimentVariant,
+    gatedActions,
+    metrics,
+    config,
+    trackingLikelyIssue
   );
 
   return {
-    guidance: {
-      headline,
-      bullets: Array.from(new Set(bullets)).slice(0, 5),
-      actions: Array.from(new Set(legacyActions)).slice(0, 4),
-      variant,
-    },
+    guidance,
     actions: gatedActions,
     confidenceAdjusted,
     experimentVariant,
@@ -425,4 +334,343 @@ function buildBullets(
   }
 
   return bullets;
+}
+
+// ============ Extracted Helper Functions ============
+
+/**
+ * Extract and normalize KPI metrics from raw kpi map
+ */
+function extractKPIMetrics(kpis: KPIMap): KPIMetrics {
+  return {
+    leads: getNumber(kpis, "Leads", "leads"),
+    conversions: getNumber(kpis, "Conversions", "conversions"),
+    clicks: getNumber(kpis, "Clicks", "clicks"),
+    spend: getNumber(kpis, "Spend", "spend"),
+  };
+}
+
+/**
+ * Infer data readiness from metrics
+ */
+function inferReadiness(
+  metrics: KPIMetrics,
+  config: ReadinessConfig,
+  explicitReadiness?: DataReadiness
+): DataReadiness {
+  if (explicitReadiness) return explicitReadiness;
+
+  if (metrics.leads === 0) return "gathering";
+  if (metrics.leads < config.minLeadsForCPL) return "limited";
+  return "ready";
+}
+
+/**
+ * Check if reliability warnings indicate tracking issues
+ */
+function hasTrackingIssues(reliabilityWarnings: ReliabilityWarning[]): boolean {
+  return reliabilityWarnings.some(warning =>
+    TRACKING_WARNING_CODES.has(warning.code)
+  );
+}
+
+/**
+ * Build signal contributions from metrics and context
+ */
+function buildSignals(
+  metrics: KPIMetrics,
+  config: ReadinessConfig,
+  accuracyContext?: AccuracyContext,
+  trackingLikelyIssue?: boolean
+): SignalContribution[] {
+  const signals: SignalContribution[] = [
+    {
+      source: "leads_count",
+      value: metrics.leads,
+      impact: metrics.leads === 0 ? "negative" : "neutral",
+      weight: 1.0,
+    },
+    {
+      source: "conversions_count",
+      value: metrics.conversions,
+      impact: metrics.conversions === 0 ? "negative" : "neutral",
+      weight: 0.8,
+    },
+    {
+      source: "clicks_count",
+      value: metrics.clicks,
+      impact: metrics.clicks < config.minClicksForCVR ? "negative" : "neutral",
+      weight: 0.6,
+    },
+    {
+      source: "spend_amount",
+      value: metrics.spend,
+      impact: metrics.spend < config.minSpendForEfficiency ? "negative" : "neutral",
+      weight: 0.4,
+    },
+  ];
+
+  if (accuracyContext) {
+    signals.push(
+      {
+        source: "forecast_confidence",
+        value: accuracyContext.confidenceLevel,
+        impact: accuracyContext.confidenceLevel === "low" ? "negative" : "positive",
+        weight: 0.7,
+      },
+      {
+        source: "forecast_trend",
+        value: accuracyContext.trend,
+        impact: accuracyContext.trend === "declining" ? "negative" : "neutral",
+        weight: 0.5,
+      },
+      {
+        source: "smape_badge",
+        value: accuracyContext.smapeBadge,
+        impact: accuracyContext.smapeBadge === "poor" ? "negative" : "positive",
+        weight: 0.6,
+      }
+    );
+  }
+
+  if (trackingLikelyIssue) {
+    signals.push({
+      source: "reliability_warnings",
+      value: true,
+      impact: "negative",
+      weight: 1.0,
+    });
+  }
+
+  return signals;
+}
+
+/**
+ * Create a priority action with common defaults
+ */
+function createAction(
+  id: string,
+  tier: PriorityTier,
+  title: string,
+  description: string,
+  signals: SignalContribution[],
+  accuracyContext?: AccuracyContext,
+  actionUrl?: string
+): PriorityAction {
+  return {
+    id,
+    tier,
+    title,
+    description,
+    actionUrl,
+    signals,
+    confidenceLevel: accuracyContext?.confidenceLevel || "unknown",
+    accuracyGated: false,
+  };
+}
+
+/**
+ * Create tracking-related actions (CRITICAL tier)
+ */
+function createTrackingActions(state: GuidanceState): PriorityAction[] {
+  const { metrics, signals, trackingLikelyIssue, accuracyContext } = state;
+  const actions: PriorityAction[] = [];
+
+  if (trackingLikelyIssue) {
+    actions.push(
+      createAction(
+        "tracking_issue",
+        "CRITICAL",
+        "Verify conversion tracking",
+        "Tracking health warnings detected. Verify conversion tags fire by submitting a test lead (Tag Assistant or browser devtools).",
+        signals.filter(s => s.source === "reliability_warnings"),
+        accuracyContext,
+        "/settings/tracking"
+      )
+    );
+  } else if (metrics.conversions === 0 && metrics.clicks > 0) {
+    actions.push(
+      createAction(
+        "pixel_verification",
+        "CRITICAL",
+        "Test conversion tracking",
+        "Submit a test lead to verify tags are firing correctly. Clicks are registering but no conversions recorded.",
+        signals.filter(s => s.source === "conversions_count" || s.source === "clicks_count"),
+        accuracyContext,
+        "/settings/tracking"
+      )
+    );
+  }
+
+  return actions;
+}
+
+/**
+ * Create zero-leads actions (URGENT tier)
+ */
+function createZeroLeadsActions(state: GuidanceState): PriorityAction[] {
+  const { metrics, signals, trackingLikelyIssue, accuracyContext } = state;
+  const actions: PriorityAction[] = [];
+
+  if (metrics.leads === 0 && !trackingLikelyIssue) {
+    actions.push(
+      createAction(
+        "zero_leads_targeting",
+        "URGENT",
+        "Review campaign targeting",
+        "No verified leads captured. Review campaign targeting and ensure forms/CTAs are active and accessible.",
+        signals.filter(s => s.source === "leads_count"),
+        accuracyContext
+      )
+    );
+
+    if (metrics.clicks > 0) {
+      actions.push(
+        createAction(
+          "landing_page_check",
+          "URGENT",
+          "Check landing page experience",
+          "Clicks are coming through but not converting to leads. Review landing page for friction points.",
+          signals.filter(s => s.source === "clicks_count" || s.source === "leads_count"),
+          accuracyContext
+        )
+      );
+    }
+  }
+
+  return actions;
+}
+
+/**
+ * Create volume-related actions (HIGH tier)
+ */
+function createVolumeActions(state: GuidanceState): PriorityAction[] {
+  const { metrics, config, signals, accuracyContext } = state;
+  const actions: PriorityAction[] = [];
+
+  if (metrics.clicks < config.minClicksForCVR) {
+    actions.push(
+      createAction(
+        "increase_traffic",
+        "HIGH",
+        "Increase traffic volume",
+        `Increase daily budget or broaden targeting to drive at least ${config.minClicksForCVR} clicks this week.`,
+        signals.filter(s => s.source === "clicks_count"),
+        accuracyContext
+      )
+    );
+  }
+
+  return actions;
+}
+
+/**
+ * Create maintenance actions (MEDIUM tier)
+ */
+function createMaintenanceActions(state: GuidanceState): PriorityAction[] {
+  const { metrics, config, signals, accuracyContext } = state;
+  const actions: PriorityAction[] = [];
+
+  if (metrics.leads > 0 && metrics.leads < config.minLeadsForCPL) {
+    actions.push(
+      createAction(
+        "maintain_campaigns",
+        "MEDIUM",
+        "Continue data collection",
+        "Keep campaigns running. CPL metrics unlock automatically once minimum lead volume is reached.",
+        signals.filter(s => s.source === "leads_count"),
+        accuracyContext
+      )
+    );
+  }
+
+  return actions;
+}
+
+/**
+ * Create default monitoring action (LOW tier)
+ */
+function createDefaultAction(state: GuidanceState): PriorityAction {
+  const { signals, accuracyContext } = state;
+
+  return createAction(
+    "monitor_performance",
+    "LOW",
+    "Monitor campaign performance",
+    "Monitor campaign performance over the next few days. This guidance clears automatically as data accumulates.",
+    signals,
+    accuracyContext
+  );
+}
+
+/**
+ * Build all priority actions based on guidance state
+ */
+function buildPriorityActions(state: GuidanceState): PriorityAction[] {
+  const actions: PriorityAction[] = [
+    ...createTrackingActions(state),
+    ...createZeroLeadsActions(state),
+    ...createVolumeActions(state),
+    ...createMaintenanceActions(state),
+  ];
+
+  // Add default action if no specific actions were created
+  if (actions.length === 0) {
+    actions.push(createDefaultAction(state));
+  }
+
+  return actions;
+}
+
+/**
+ * Apply accuracy gating to actions if context is available
+ */
+function applyGatingToActions(
+  actions: PriorityAction[],
+  accuracyContext?: AccuracyContext
+): { gatedActions: PriorityAction[]; confidenceAdjusted: boolean } {
+  if (!accuracyContext) {
+    return { gatedActions: actions, confidenceAdjusted: false };
+  }
+
+  const gatedActions = actions.map(action => applyAccuracyGating(action, accuracyContext));
+  const confidenceAdjusted = gatedActions.some(a => a.accuracyGated);
+
+  return { gatedActions, confidenceAdjusted };
+}
+
+/**
+ * Build legacy guidance format with variant-specific messaging
+ */
+function buildLegacyGuidance(
+  variant: "gathering" | "limited",
+  experimentVariant: GuidanceVariant,
+  gatedActions: PriorityAction[],
+  metrics: KPIMetrics,
+  config: ReadinessConfig,
+  trackingLikelyIssue: boolean
+): ZeroLeadGuidance {
+  const messaging = VARIANT_MESSAGING[experimentVariant];
+  const headline = messaging.headlines[variant];
+
+  const bullets = buildBullets(
+    metrics.leads,
+    metrics.conversions,
+    metrics.clicks,
+    metrics.spend,
+    trackingLikelyIssue,
+    config
+  );
+
+  const legacyActions = gatedActions.map(a =>
+    messaging.actionPrefix ? `${messaging.actionPrefix}${a.description}` : a.description
+  );
+
+  return {
+    headline,
+    bullets: Array.from(new Set(bullets)).slice(0, 5),
+    actions: Array.from(new Set(legacyActions)).slice(0, 4),
+    readinessState: variant,
+    variant, // Backwards compatibility
+  };
 }

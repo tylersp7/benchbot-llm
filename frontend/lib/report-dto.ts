@@ -72,7 +72,14 @@ export interface ZeroLeadGuidance {
   headline: string;
   bullets: string[];
   actions: string[];
-  variant: ZeroLeadGuidanceVariant;
+  /**
+   * Data readiness state (renamed from 'variant' to avoid confusion with A/B experimentVariant)
+   * - "gathering": No leads captured, actively collecting data
+   * - "limited": Some leads but below threshold for reliable KPIs
+   */
+  readinessState: ZeroLeadGuidanceVariant;
+  /** @deprecated Use readinessState instead. Kept for backwards compatibility. */
+  variant?: ZeroLeadGuidanceVariant;
 }
 
 export type ReliabilityCode =
@@ -431,15 +438,17 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
     input.zero_lead_guidance ??
     null;
 
+  // Normalize readinessState from variant (backwards compatibility)
+  const inferredState: ZeroLeadGuidanceVariant =
+    rawGuidance?.readinessState ??
+    rawGuidance?.variant ??
+    (rawGuidance?.headline?.toLowerCase().includes("limited") ? "limited" : "gathering");
+
   const normalizedGuidance: ZeroLeadGuidance | null = rawGuidance
     ? {
         ...rawGuidance,
-        variant:
-          rawGuidance.variant === "limited" || rawGuidance.variant === "gathering"
-            ? rawGuidance.variant
-            : rawGuidance.headline?.toLowerCase().includes("limited")
-            ? "limited"
-            : "gathering",
+        readinessState: inferredState,
+        variant: inferredState, // Keep for backwards compatibility
       }
     : null;
 

@@ -44,7 +44,8 @@ interface ZeroLeadGuidanceProps {
   onFeedbackSubmit?: (helpful: boolean) => void;
 }
 
-const VARIANT_STYLES = {
+/** Styles indexed by readinessState (not to be confused with experimentVariant) */
+const READINESS_STYLES = {
   gathering: {
     container:
       "bg-gradient-to-br from-amber-50 to-amber-100 border-amber-500 text-amber-950",
@@ -70,7 +71,9 @@ export default function ZeroLeadGuidance({
   showFeedback = false,
   onFeedbackSubmit,
 }: ZeroLeadGuidanceProps) {
-  const styles = VARIANT_STYLES[guidance.variant] ?? VARIANT_STYLES.gathering;
+  // Use readinessState (with fallback to deprecated variant for backwards compatibility)
+  const readinessState = guidance.readinessState ?? guidance.variant ?? "gathering";
+  const styles = READINESS_STYLES[readinessState] ?? READINESS_STYLES.gathering;
   const mountTimeRef = useRef<number>(Date.now());
   const hasTrackedViewRef = useRef(false);
 
@@ -78,7 +81,7 @@ export default function ZeroLeadGuidance({
   useEffect(() => {
     if (!hasTrackedViewRef.current) {
       track("guidance_viewed", {
-        variant: guidance.variant,
+        readinessState,
         experimentVariant,
         bulletsCount: guidance.bullets.length,
         actionsCount: guidance.actions.length,
@@ -91,38 +94,38 @@ export default function ZeroLeadGuidance({
     return () => {
       if (hasTrackedViewRef.current) {
         track("guidance_dismissed", {
-          variant: guidance.variant,
+          readinessState,
           experimentVariant,
           timeVisibleMs: Date.now() - mountTimeRef.current,
         });
       }
     };
-  }, [guidance.variant, guidance.bullets.length, guidance.actions.length, experimentVariant]);
+  }, [readinessState, guidance.bullets.length, guidance.actions.length, experimentVariant]);
 
   // Handle action click with tracking
   const handleActionClick = useCallback(
     (actionText: string, actionIndex: number) => {
       track("guidance_action_clicked", {
-        variant: guidance.variant,
+        readinessState,
         experimentVariant,
         actionText,
         actionIndex,
       });
     },
-    [guidance.variant, experimentVariant]
+    [readinessState, experimentVariant]
   );
 
   // Handle feedback submission
   const handleFeedback = useCallback(
     (helpful: boolean) => {
       track("guidance_feedback_submitted", {
-        variant: guidance.variant,
+        readinessState,
         experimentVariant,
         helpful,
       });
       onFeedbackSubmit?.(helpful);
     },
-    [guidance.variant, experimentVariant, onFeedbackSubmit]
+    [readinessState, experimentVariant, onFeedbackSubmit]
   );
 
   return (
@@ -140,7 +143,7 @@ export default function ZeroLeadGuidance({
             className="flex-shrink-0 text-2xl md:text-3xl"
             role="img"
             aria-label={
-              guidance.variant === "gathering"
+              readinessState === "gathering"
                 ? "Traffic light icon"
                 : "Hourglass icon"
             }
@@ -165,9 +168,9 @@ export default function ZeroLeadGuidance({
         <span
           className={`self-start whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold ${styles.badge}`}
           role="status"
-          aria-label={`Status: ${guidance.variant === "gathering" ? "Gathering data" : "Limited data"}`}
+          aria-label={`Status: ${readinessState === "gathering" ? "Gathering data" : "Limited data"}`}
         >
-          {guidance.variant === "gathering" ? "Gathering data" : "Limited data"}
+          {readinessState === "gathering" ? "Gathering data" : "Limited data"}
         </span>
       </header>
 

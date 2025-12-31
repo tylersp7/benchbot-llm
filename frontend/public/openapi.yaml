@@ -41,6 +41,10 @@ tags:
     description: External data enrichment
   - name: Forecasting
     description: Forecasting utilities and summaries
+  - name: Guidance
+    description: Zero-lead guidance and priority actions
+  - name: Experiments
+    description: A/B testing and experiment management
   - name: Maintenance
     description: System maintenance endpoints (requires API key)
   - name: Cron
@@ -1130,6 +1134,122 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+# ==================== GUIDANCE & A/B TESTING ====================
+  /guidance/enhanced:
+    get:
+      tags: [Guidance]
+      summary: Get enhanced zero-lead guidance with A/B testing
+      description: |
+        Returns priority-based guidance actions with accuracy context and experiment variant assignment.
+
+        Features:
+        - 6-tier priority system (CRITICAL → INFORMATIONAL)
+        - Accuracy-based confidence gating
+        - A/B testing variant assignment (control/actionable/educational)
+        - Redis caching for performance (KPIs 60s, Warnings 120s, Accuracy 300s)
+        - Rate limited: 30 requests/minute per user
+      operationId: getEnhancedGuidance
+      security:
+        - ClerkAuth: []
+      parameters:
+        - name: metric
+          in: query
+          description: Primary metric for accuracy context
+          schema:
+            type: string
+            enum: [leads, conversions, revenue]
+            default: leads
+        - name: includeAccuracy
+          in: query
+          description: Include forecast accuracy context
+          schema:
+            type: boolean
+            default: true
+        - name: windowDays
+          in: query
+          description: Accuracy window in days (7-365)
+          schema:
+            type: integer
+            minimum: 7
+            maximum: 365
+            default: 30
+      responses:
+        '200':
+          description: Enhanced guidance with priority actions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnhancedGuidanceResponse'
+          headers:
+            X-RateLimit-Limit:
+              description: Request limit per window
+              schema:
+                type: integer
+            X-RateLimit-Remaining:
+              description: Remaining requests in window
+              schema:
+                type: integer
+            X-RateLimit-Reset:
+              description: Unix timestamp when limit resets
+              schema:
+                type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds until rate limit resets
+              schema:
+                type: integer
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /experiments/guidance-ab:
+    get:
+      tags: [Experiments]
+      summary: Get A/B testing experiment results
+      description: |
+        Returns statistical analysis results for the zero-lead guidance A/B test.
+
+        Includes:
+        - Per-variant conversion rates and visitor counts
+        - Statistical significance (z-test, p-values)
+        - Confidence intervals for conversion rates
+        - Experiment status and duration
+      operationId: getGuidanceExperimentResults
+      security:
+        - ClerkAuth: []
+      responses:
+        '200':
+          description: Experiment results with statistical analysis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentResults'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Experiment not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Experiment not found
+        '500':
+          $ref: '#/components/responses/ServerError'
+
 # ==================== COMPONENTS ====================
 components:
   securitySchemes:
@@ -1509,6 +1629,258 @@ components:
             type: string
         duration_ms:
           type: integer
+
+    # ==================== A/B TESTING SCHEMAS ====================
+    EnhancedGuidanceResponse:
+      type: object
+      description: Enhanced guidance response with priority actions and A/B testing variant
+      properties:
+        guidance:
+          $ref: '#/components/schemas/ZeroLeadGuidance'
+          nullable: true
+        actions:
+          type: array
+          description: Priority-ordered actions with accuracy gating
+          items:
+            $ref: '#/components/schemas/PriorityAction'
+        accuracyContext:
+          $ref: '#/components/schemas/AccuracyContext'
+        experimentVariant:
+          type: string
+          enum: [control, actionable, educational]
+          description: Assigned A/B testing variant
+          example: actionable
+        metadata:
+          type: object
+          properties:
+            generatedAt:
+              type: string
+              format: date-time
+            confidenceAdjusted:
+              type: boolean
+              description: Whether accuracy gating was applied
+            metric:
+              type: string
+              enum: [leads, conversions, revenue]
+            windowDays:
+              type: integer
+            experimentActive:
+              type: boolean
+              description: Whether the experiment is currently running
+
+    ZeroLeadGuidance:
+      type: object
+      description: Legacy guidance format for backwards compatibility
+      properties:
+        headline:
+          type: string
+          description: Main guidance headline
+          example: Gathering data — derived KPIs are temporarily hidden.
+        bullets:
+          type: array
+          description: Explanatory bullet points
+          items:
+            type: string
+        actions:
+          type: array
+          description: Recommended actions (legacy format)
+          items:
+            type: string
+        readinessState:
+          type: string
+          enum: [gathering, limited]
+          description: Data readiness state (renamed from variant to avoid confusion with experimentVariant)
+        variant:
+          type: string
+          enum: [gathering, limited]
+          description: Deprecated - use readinessState instead
+          deprecated: true
+
+    PriorityAction:
+      type: object
+      description: A prioritized action with accuracy gating
+      properties:
+        id:
+          type: string
+          description: Unique action identifier
+          example: tracking_issue
+        tier:
+          type: string
+          enum: [CRITICAL, URGENT, HIGH, MEDIUM, LOW, INFORMATIONAL]
+          description: Priority tier (higher = more urgent)
+          example: CRITICAL
+        title:
+          type: string
+          description: Short action title
+          example: Verify conversion tracking
+        description:
+          type: string
+          description: Detailed action description
+          example: Tracking health warnings detected. Verify conversion tags fire by submitting a test lead.
+        actionUrl:
+          type: string
+          nullable: true
+          description: Optional deep link URL
+          example: /settings/tracking
+        signals:
+          type: array
+          description: Data signals that contributed to this action
+          items:
+            $ref: '#/components/schemas/SignalContribution'
+        confidenceLevel:
+          type: string
+          enum: [high, medium, low, unknown]
+          description: Confidence level from accuracy context
+        accuracyGated:
+          type: boolean
+          description: Whether this action was demoted due to low confidence
+
+    SignalContribution:
+      type: object
+      description: A data signal that contributed to a priority action
+      properties:
+        source:
+          type: string
+          description: Signal source identifier
+          example: leads_count
+        value:
+          description: Current signal value (number, string, or boolean)
+        impact:
+          type: string
+          enum: [positive, negative, neutral]
+          description: Impact direction on priority
+        weight:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: Relative importance weight
+          example: 1.0
+
+    AccuracyContext:
+      type: object
+      description: Forecast accuracy context for confidence-based gating
+      properties:
+        metric:
+          type: string
+          enum: [leads, conversions, revenue]
+          example: leads
+        smapeBadge:
+          type: string
+          enum: [good, fair, poor, unknown]
+          description: Qualitative accuracy badge
+          example: good
+        currentSmape:
+          type: number
+          format: float
+          description: Current sMAPE percentage (lower is better)
+          example: 15.2
+        avgCoverage:
+          type: number
+          format: float
+          description: Average interval coverage percentage
+          example: 85.5
+        trend:
+          type: string
+          enum: [improving, stable, declining]
+          description: Accuracy trend direction
+          example: stable
+        confidenceLevel:
+          type: string
+          enum: [high, medium, low, unknown]
+          description: Overall confidence level
+          example: high
+        sampleCount:
+          type: integer
+          description: Number of accuracy samples
+          example: 100
+        windowDays:
+          type: integer
+          description: Time window for accuracy calculation
+          example: 30
+        computedAt:
+          type: string
+          format: date-time
+          description: When the context was computed
+
+    ExperimentResults:
+      type: object
+      description: A/B testing experiment results with statistical analysis
+      properties:
+        experimentKey:
+          type: string
+          description: Unique experiment identifier
+          example: zero-lead-guidance-v1
+        status:
+          type: string
+          enum: [draft, running, paused, completed]
+          description: Current experiment status
+          example: running
+        variants:
+          type: array
+          description: Per-variant statistics
+          items:
+            type: object
+            properties:
+              variant:
+                type: string
+                enum: [control, variant]
+              visitors:
+                type: integer
+                description: Total visitors in this variant
+                example: 1500
+              conversions:
+                type: integer
+                description: Total conversions in this variant
+                example: 225
+              conversionRate:
+                type: number
+                format: float
+                description: Conversion rate (conversions / visitors)
+                example: 0.15
+              confidenceInterval:
+                type: object
+                properties:
+                  lower:
+                    type: number
+                    format: float
+                  upper:
+                    type: number
+                    format: float
+        analysis:
+          type: object
+          description: Statistical analysis results
+          properties:
+            zScore:
+              type: number
+              format: float
+              description: Z-score for the difference
+              example: 2.34
+            pValue:
+              type: number
+              format: float
+              description: Two-tailed p-value
+              example: 0.019
+            significantAtAlpha:
+              type: number
+              format: float
+              description: Significance level (typically 0.05)
+              example: 0.05
+            isSignificant:
+              type: boolean
+              description: Whether the result is statistically significant
+              example: true
+            relativeLift:
+              type: number
+              format: float
+              description: Percentage lift of variant over control
+              example: 12.5
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
 
   responses:
     BadRequest:
