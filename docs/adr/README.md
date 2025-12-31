@@ -55,6 +55,7 @@ What becomes easier or more difficult to do because of this change?
 | [ADR-003](./ADR-003-sentry-trackjs-observability.md) | Implement Sentry and TrackJS for Observability | Accepted | 2025-10-21 |
 | [ADR-004](./ADR-004-external-signals-three-mode-architecture.md) | Three-Mode External Signals Architecture | Accepted | 2025-10-18 |
 | [ADR-005](./ADR-005-materialized-views-performance.md) | Use Materialized Views for Dashboard Performance | Accepted | 2025-10-17 |
+| [ADR-006](./ADR-006-ab-testing-guidance-experiment.md) | A/B Testing Infrastructure for Zero-Lead Guidance | Accepted | 2025-12-30 |
 
 ## When to Create an ADR
 
@@ -74,4 +75,4 @@ Create an ADR when making a decision that:
 
 ---
 
-**Last Updated**: October 21, 2025
+**Last Updated**: December 30, 2025

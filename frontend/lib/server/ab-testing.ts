@@ -437,15 +437,17 @@ export async function addObservation(
   }
 ): Promise<void> {
   await withPgClient(async (client) => {
+    // Use accumulation on conflict to prevent data loss from multiple observations
+    // Visitors and conversions are summed; revenue is summed; additionalMetrics is merged
     await client.query(
       `INSERT INTO ab_experiment_observations
        (experiment_id, org_id, date, variant, visitors, conversions, revenue, additional_metrics)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
-         visitors = EXCLUDED.visitors,
-         conversions = EXCLUDED.conversions,
-         revenue = EXCLUDED.revenue,
-         additional_metrics = EXCLUDED.additional_metrics`,
+         visitors = ab_experiment_observations.visitors + EXCLUDED.visitors,
+         conversions = ab_experiment_observations.conversions + EXCLUDED.conversions,
+         revenue = ab_experiment_observations.revenue + EXCLUDED.revenue,
+         additional_metrics = ab_experiment_observations.additional_metrics || EXCLUDED.additional_metrics`,
       [
         experimentId,
         orgId,

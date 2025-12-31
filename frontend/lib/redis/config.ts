@@ -73,6 +73,11 @@ export const REDIS_CONFIG: RedisConfig = {
       ttl: 30,
       description: 'Dashboard metrics and summaries',
     },
+    // Guidance API data - short TTL for KPIs, slightly longer for derived data
+    guidance: {
+      ttl: 60,
+      description: 'Zero-lead guidance KPIs and context',
+    },
     // Goal progress updates less frequently
     goals: {
       ttl: 60,
@@ -115,6 +120,12 @@ export const REDIS_CONFIG: RedisConfig = {
     // Export endpoints are resource-intensive
     'api/export': {
       limit: 5,
+      windowSec: 60,
+    },
+    // Guidance endpoints (A/B testing, enhanced guidance)
+    // Higher limit since it's frequently polled by dashboard
+    'api/guidance': {
+      limit: 30,
       windowSec: 60,
     },
   },

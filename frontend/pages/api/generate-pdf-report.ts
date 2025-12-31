@@ -386,7 +386,7 @@ function renderZeroLeadGuidance(
     },
   };
 
-  const styles = variantStyles[guidance.variant] ?? variantStyles.gathering;
+  const styles = variantStyles[guidance.readinessState] ?? variantStyles.gathering;
 
   const footnote =
     guidance.actions.length > 0
