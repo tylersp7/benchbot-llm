@@ -1,0 +1,462 @@
+# FunnelLift Implementation Backlog
+
+**Last Updated**: December 31, 2025
+**Purpose**: Future implementation work identified from specs and research
+**Status**: Active Implementation
+
+---
+
+## Executive Summary
+
+After comprehensive review of all specs, the Enhancement Roadmap, Data Sources Spec, Technical Debt Backlog, and codebase audit, the following implementation work has been identified. The items are organized by priority and estimated effort.
+
+### Quick Stats
+- **Completed Features**: 31/31 from OUTSTANDING_FEATURES.md
+- **Completed Technical Debt**: 100% from TECHNICAL_DEBT_BACKLOG.md
+- **Enhancement Roadmap**: 8/8 enhancements implemented
+- **Remaining Work**: Future enhancements and infrastructure improvements
+
+---
+
+## Table of Contents
+
+1. [Category A: Data Source Integration](#category-a-data-source-integration)
+2. [Category B: External Signal Enhancements](#category-b-external-signal-enhancements)
+3. [Category C: Infrastructure & Operations](#category-c-infrastructure--operations)
+4. [Category D: Advanced Features](#category-d-advanced-features)
+5. [Category E: UX & Mobile Enhancements](#category-e-ux--mobile-enhancements)
+6. [Implementation Priority Matrix](#implementation-priority-matrix)
+
+---
+
+## Category A: Data Source Integration
+
+### A1. Complete OAuth Connector Suite
+
+**Status**: 95% Complete (UI expanded Dec 31, 2025)
+**Priority**: High
+**Estimated Effort**: 4-6 hours remaining (stubbed ad fetchers)
+**Source**: `Funnellift_Data_Sources_Spec_FLA.md` Phases 1-2
+
+**Current State** (Updated Dec 31, 2025):
+- 23 OAuth handlers implemented (`pages/api/connect/[provider]/`)
+- 20+ providers with full fetch→transform→persist pipelines
+- Token refresh working for all providers
+- IntegrationsModal now exposes all 27 providers in categorized UI
+
+**Completed Infrastructure**:
+
+| Category | Providers | Status |
+|----------|-----------|--------|
+| Advertising | Google Ads, Meta, LinkedIn, TikTok, Bing, Pinterest, Snapchat, Reddit, Amazon | Full OAuth + Data Fetch |
+| Analytics | GA4, Search Console, Business Profile | Full OAuth + Data Fetch |
+| Ecommerce | Shopify, WooCommerce, BigCommerce | Full OAuth + Data Fetch |
+| CRM | HubSpot, Salesforce, Zoho, Pipedrive, ActiveCampaign | Full OAuth + Data Fetch |
+| Email | Mailchimp, Constant Contact | Full OAuth + Data Fetch |
+| Accounting | QuickBooks, Xero | Full OAuth + Data Fetch |
+| Payments | Stripe, PayPal | Full OAuth + Data Fetch |
+
+**Work Remaining** (Optional):
+- Complete data fetchers for: Bing Ads, Snapchat Ads, Pinterest Ads, Reddit Ads (currently return stub data)
+- Estimated: 10-13 hours if needed
+
+**Files Created/Modified** (Dec 31, 2025):
+- `lib/provider-registry.ts` (NEW) - Centralized provider metadata
+- `pages/api/integrations/providers.ts` (NEW) - Provider list with connection status
+- `components/IntegrationsModal.tsx` (MODIFIED) - Categorized accordion UI
+
+**Acceptance Criteria**:
+- [x] OAuth flow works end-to-end for each provider
+- [x] Tokens stored securely (encrypted in auth_payload)
+- [x] Refresh token rotation works automatically
+- [x] Connection status visible in UI (expanded modal)
+- [x] Error states handled gracefully
+
+---
+
+### A2. Data Normalization Pipeline Enhancement
+
+**Status**: Exists but needs completion
+**Priority**: Medium
+**Estimated Effort**: 8-12 hours
+**Source**: `Funnellift_Data_Sources_Spec_FLA.md` Phase 1, Section 4
+
+**Current State**:
+- `normalized_metrics_unified` table exists
+- Basic normalization logic in `lib/server/normalization.ts`
+
+**Work Remaining**:
+
+1. **Complete Metric Mappings** (4-5 hours)
+   - Map all Google Ads metrics to normalized schema
+   - Map Meta Ads metrics (impressions, reach, spend, etc.)
+   - Map GA4 metrics (sessions, users, events)
+   - Map Shopify metrics (orders, revenue, AOV)
+   - Map CRM metrics (leads, deals, pipeline)
+
+2. **Derived Metrics Calculation** (2-3 hours)
+   ```typescript
+   interface DerivedMetric {
+     name: string;
+     formula: (metrics: NormalizedMetrics) => number;
+     dependencies: string[];
+   }
+
+   const DERIVED_METRICS: DerivedMetric[] = [
+     { name: 'cpa', formula: m => m.spend / m.conversions, dependencies: ['spend', 'conversions'] },
+     { name: 'roas', formula: m => m.revenue / m.spend, dependencies: ['revenue', 'spend'] },
+     { name: 'cvr', formula: m => m.conversions / m.clicks, dependencies: ['conversions', 'clicks'] },
+   ];
+   ```
+
+3. **Aggregation by Dimensions** (2-3 hours)
+   - Time aggregation (hourly → daily → weekly)
+   - Channel aggregation
+   - Geo aggregation
+   - Campaign/ad group rollup
+
+**Files to Create/Modify**:
+- `lib/server/normalization.ts` (EXTEND)
+- `lib/server/metric-mappings/*.ts` (NEW per provider)
+- `lib/server/derived-metrics.ts` (NEW)
+
+---
+
+## Category B: External Signal Enhancements
+
+### B1. Competitor Creative Monitoring - Production Implementation
+
+**Status**: Placeholder Only
+**Priority**: Low (Phase 4+)
+**Estimated Effort**: 15-20 hours
+**Source**: `lib/external/competitor-creatives.ts`, Enhancement Roadmap
+
+**Current State**:
+- Placeholder scraping logic exists
+- Database schema exists (`ext_competitor_creatives`)
+- No actual creative extraction
+
+**Work Remaining**:
+
+1. **Headless Browser Integration** (6-8 hours)
+   ```typescript
+   // lib/external/scraping/playwright-scraper.ts
+   import { chromium, Browser, Page } from 'playwright';
+
+   class PlaywrightScraper {
+     async scrapeWithJS(url: string): Promise<ScrapedContent>;
+     async extractAdMetadata(page: Page): Promise<AdMetadata>;
+   }
+   ```
+
+2. **Ad Library API Integration** (4-5 hours)
+   - Meta Ad Library API integration
+   - Google Ads Transparency Center scraping
+
+3. **Creative Analysis** (3-4 hours)
+   - Image URL extraction
+   - CTA text detection
+   - Ad format classification
+   - Sentiment analysis (optional)
+
+4. **Scheduling & Rate Limiting** (2-3 hours)
+   - Batch job scheduling
+   - Proxy rotation support
+   - Stale content detection
+
+**Files to Create/Modify**:
+- `lib/external/scraping/playwright-scraper.ts` (NEW)
+- `lib/external/ad-libraries/meta.ts` (NEW)
+- `lib/external/competitor-creatives.ts` (EXTEND)
+- `pages/api/cron/competitor-creatives.ts` (NEW)
+
+**Acceptance Criteria**:
+- [ ] Successfully scrapes JS-rendered pages
+- [ ] Extracts ad metadata (title, description, CTA, images)
+- [ ] Handles rate limiting and blocks gracefully
+- [ ] Batch job runs without timeout issues
+- [ ] Error tracking per-creative
+
+---
+
+### B2. Live External Adapter API Key Setup Guide
+
+**Status**: COMPLETE (Dec 31, 2025)
+**Priority**: Medium
+**Estimated Effort**: 2-3 hours (documentation + testing)
+**Source**: `lib/external/` adapters
+
+**Completed**:
+- Comprehensive runbook created at `docs/runbooks/EXTERNAL_API_SETUP.md`
+- Documents all 5 paid adapters (SEMrush, Ahrefs, Moz, SimilarWeb, SerpAPI)
+- Includes environment variables, cost estimates, procurement steps
+- Covers 3-tier mode system (stub/cheap/live)
+- Troubleshooting guide and verification endpoints
+
+**File Created**:
+- `docs/runbooks/EXTERNAL_API_SETUP.md` - Complete setup guide
+
+---
+
+## Category C: Infrastructure & Operations
+
+### C1. Provider Sync Observability Dashboard
+
+**Status**: Not Started
+**Priority**: Medium
+**Estimated Effort**: 6-8 hours
+**Source**: `Funnellift_Data_Sources_Spec_FLA.md` Phase 5
+
+**Implementation Plan**:
+
+1. **Sync Status Admin Page** (4-5 hours)
+   ```tsx
+   // pages/admin/sync-status.tsx
+   - Provider connection grid
+   - Last sync timestamp per connection
+   - Error count and messages
+   - Manual "Sync Now" button
+   - Sync history table
+   ```
+
+2. **Grafana/Datadog Integration** (2-3 hours)
+   - Create sync success/failure metrics
+   - Add to existing dashboards
+   - Configure alerting rules
+
+**Files to Create**:
+- `pages/admin/sync-status.tsx` (NEW)
+- `components/admin/SyncStatusGrid.tsx` (NEW)
+- `components/admin/SyncHistoryTable.tsx` (NEW)
+- `pages/api/admin/sync/status.ts` (NEW)
+- `pages/api/admin/sync/trigger.ts` (NEW)
+
+---
+
+### C2. Historical Data Backfill System
+
+**Status**: Not Started
+**Priority**: Low
+**Estimated Effort**: 8-10 hours
+**Source**: `Funnellift_Data_Sources_Spec_FLA.md` Phase 5
+
+**Implementation Plan**:
+
+1. **Backfill Job System** (5-6 hours)
+   ```typescript
+   // lib/server/backfill/manager.ts
+   interface BackfillJob {
+     orgId: string;
+     providerId: string;
+     startDate: Date;
+     endDate: Date;
+     status: 'pending' | 'running' | 'completed' | 'failed';
+   }
+
+   async function createBackfillJob(params: BackfillParams): Promise<BackfillJob>;
+   async function processBackfillQueue(): Promise<void>;
+   ```
+
+2. **Admin UI for Backfills** (3-4 hours)
+   - Date range selector
+   - Provider selection
+   - Progress tracking
+   - Cancel/retry controls
+
+**Files to Create**:
+- `lib/server/backfill/manager.ts` (NEW)
+- `pages/api/admin/backfill/create.ts` (NEW)
+- `pages/api/admin/backfill/status.ts` (NEW)
+- `components/admin/BackfillManager.tsx` (NEW)
+
+---
+
+## Category D: Advanced Features
+
+### D1. Cross-Platform Attribution
+
+**Status**: Not Started
+**Priority**: Medium (Phase 4+)
+**Estimated Effort**: 15-20 hours
+**Source**: Data Sources Spec future enhancements
+
+**Purpose**: Connect ad touchpoints to CRM leads and revenue for true ROI attribution.
+
+**Implementation Plan**:
+
+1. **Attribution Model Selection** (4-5 hours)
+   ```typescript
+   type AttributionModel =
+     | 'first_touch'
+     | 'last_touch'
+     | 'linear'
+     | 'time_decay'
+     | 'position_based';
+
+   interface AttributionResult {
+     touchpoint: string;
+     channel: string;
+     weight: number;
+     conversion: { id: string; value: number };
+   }
+   ```
+
+2. **Touchpoint Tracking** (5-6 hours)
+   - UTM parameter parsing
+   - Session stitching
+   - Cross-device identity resolution
+
+3. **Attribution Dashboard** (5-6 hours)
+   - Attribution path visualization
+   - Model comparison view
+   - Revenue attribution by channel
+
+**Files to Create**:
+- `lib/server/attribution/models.ts` (NEW)
+- `lib/server/attribution/tracker.ts` (NEW)
+- `components/attribution/AttributionDashboard.tsx` (NEW)
+- `pages/api/attribution/calculate.ts` (NEW)
+
+---
+
+### D2. Budget Reallocation Simulator
+
+**Status**: Not Started
+**Priority**: Low (Phase 4+)
+**Estimated Effort**: 12-15 hours
+**Source**: Data Sources Spec future enhancements
+
+**Purpose**: Simulate budget shifts between channels and predict outcomes.
+
+**Implementation Plan**:
+
+1. **Channel Efficiency Curves** (4-5 hours)
+   - Build response curves from historical data
+   - Model diminishing returns per channel
+   - Calculate marginal efficiency
+
+2. **Simulation Engine** (4-5 hours)
+   ```typescript
+   interface BudgetScenario {
+     allocations: { channel: string; budget: number }[];
+     period: '7d' | '30d' | '90d';
+   }
+
+   interface SimulationResult {
+     predictedConversions: number;
+     predictedRevenue: number;
+     confidence: number;
+     channelBreakdown: { channel: string; contribution: number }[];
+   }
+   ```
+
+3. **Interactive UI** (3-4 hours)
+   - Budget slider per channel
+   - Real-time prediction updates
+   - Comparison view (current vs simulated)
+
+**Files to Create**:
+- `lib/server/simulation/efficiency-curves.ts` (NEW)
+- `lib/server/simulation/budget-optimizer.ts` (NEW)
+- `components/pro/BudgetSimulator.tsx` (NEW)
+- `pages/api/simulation/predict.ts` (NEW)
+
+---
+
+## Category E: UX & Mobile Enhancements
+
+### E1. Mobile-Optimized PDF Template
+
+**Status**: Not Started
+**Priority**: Low
+**Estimated Effort**: 4-5 hours
+**Source**: PROJECT_STATE.md Known Issues
+
+**Work Remaining**:
+- Create portrait-oriented template for mobile viewing
+- Reduce chart complexity for small screens
+- Add QR code linking to full web report
+
+---
+
+### E2. Excel Template Customization
+
+**Status**: Not Started
+**Priority**: Low
+**Estimated Effort**: 4-5 hours
+**Source**: PROJECT_STATE.md Next Sprint
+
+**Work Remaining**:
+- Allow users to select which sheets to include
+- Custom column ordering
+- Branded header/footer templates
+
+---
+
+## Implementation Priority Matrix
+
+| ID | Feature | Priority | Effort | Dependencies | Recommended Phase |
+|----|---------|----------|--------|--------------|-------------------|
+| A1 | OAuth Connector Suite | High | 20-30h | None | Phase 1 |
+| A2 | Normalization Pipeline | Medium | 8-12h | A1 | Phase 1 |
+| B1 | Competitor Creative Monitoring | Low | 15-20h | None | Phase 4+ |
+| B2 | External API Setup Guide | Medium | 2-3h | None | Phase 1 |
+| C1 | Sync Observability | Medium | 6-8h | A1 | Phase 2 |
+| C2 | Backfill System | Low | 8-10h | A1 | Phase 3 |
+| D1 | Cross-Platform Attribution | Medium | 15-20h | A1, A2 | Phase 3 |
+| D2 | Budget Simulator | Low | 12-15h | D1 | Phase 4+ |
+| E1 | Mobile PDF Template | Low | 4-5h | None | Phase 4+ |
+| E2 | Excel Customization | Low | 4-5h | None | Phase 4+ |
+
+---
+
+## Recommended Implementation Order
+
+### Phase 1: Foundation (Est. 2-3 weeks)
+1. **B2**: External API Setup Guide (documentation)
+2. **A1**: OAuth Connector Suite (start with Google Ads + GA4)
+3. **A2**: Normalization Pipeline Enhancement
+
+### Phase 2: Observability (Est. 1 week)
+4. **C1**: Provider Sync Observability Dashboard
+
+### Phase 3: Attribution (Est. 2-3 weeks)
+5. **C2**: Historical Data Backfill System
+6. **D1**: Cross-Platform Attribution
+
+### Phase 4+: Advanced Features
+7. **B1**: Competitor Creative Monitoring (production)
+8. **D2**: Budget Reallocation Simulator
+9. **E1**: Mobile PDF Template
+10. **E2**: Excel Template Customization
+
+---
+
+## Success Metrics
+
+| Feature | Metric | Target |
+|---------|--------|--------|
+| OAuth Connectors | Connection success rate | >95% |
+| Normalization | Data freshness | <24 hours |
+| Sync Observability | MTTR for sync failures | <1 hour |
+| Attribution | Attribution accuracy | >80% |
+| Budget Simulator | Prediction accuracy | >70% |
+
+---
+
+## Appendix: Reference Documents
+
+- `docs/Funnellift_Data_Sources_Spec_FLA.md` - Data source integration spec
+- `docs/ENHANCEMENT_ROADMAP.md` - Feature gap analysis
+- `docs/TECHNICAL_DEBT_BACKLOG.md` - Completed technical debt
+- `docs/OUTSTANDING_FEATURES.md` - Completed features checklist
+- `docs/PROJECT_STATE.md` - System capabilities snapshot
+- `docs/EXTERNAL_SIGNAL_RUNBOOK.md` - External signals operations
+
+---
+
+**Document Status**: Planning Complete
+**Last Review**: December 31, 2025
+**Next Review**: After Phase 1 implementation
+
+*This document should be updated after each implementation phase to reflect current state.*

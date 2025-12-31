@@ -1,5 +1,15 @@
 import type { UnifiedFact } from "./etl";
 import { httpRequest, type HttpResponse } from "./http-client";
+
+/**
+ * Optional date range for backfill operations.
+ * When provided, fetchers should use these dates instead of the default 30-day window.
+ */
+export interface FetcherDateRange {
+  startDate: string;  // YYYY-MM-DD
+  endDate: string;    // YYYY-MM-DD
+}
+
 import type {
   GoogleAdsChunk,
   GA4Response,
@@ -159,11 +169,17 @@ const buildRevenueFacts = async (
 
 export async function fetchGoogleAdsData(
   orgId: string,
-  credentials: Record<string, unknown>
+  credentials: Record<string, unknown>,
+  dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> {
   const accessToken = requireToken(credentials);
   const customerId = (credentials.customer_id as string | undefined)?.replace(/-/g, "");
   if (!customerId) throw new Error("Missing Google Ads customer_id");
+
+  // Use custom date range or default to last 30 days
+  const dateClause = dateRange
+    ? `segments.date BETWEEN '${dateRange.startDate}' AND '${dateRange.endDate}'`
+    : "segments.date DURING LAST_30_DAYS";
 
   const query = `
     SELECT
@@ -174,7 +190,7 @@ export async function fetchGoogleAdsData(
       metrics.conversions,
       metrics.conversions_value
     FROM customer
-    WHERE segments.date DURING LAST_30_DAYS
+    WHERE ${dateClause}
   `;
 
   try {
@@ -220,11 +236,17 @@ export async function fetchGoogleAdsData(
 
 export async function fetchGA4Data(
   orgId: string,
-  credentials: Record<string, unknown>
+  credentials: Record<string, unknown>,
+  dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> {
   const accessToken = requireToken(credentials);
   const propertyId = credentials.property_id as string | undefined;
   if (!propertyId) throw new Error("Missing GA4 property_id");
+
+  // Use custom date range or default to last 30 days
+  const dateRanges = dateRange
+    ? [{ startDate: dateRange.startDate, endDate: dateRange.endDate }]
+    : [{ startDate: "30daysAgo", endDate: "yesterday" }];
 
   try {
     const res = await httpRequest<GA4Response>(
@@ -236,7 +258,7 @@ export async function fetchGA4Data(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          dateRanges: [{ startDate: "30daysAgo", endDate: "yesterday" }],
+          dateRanges,
           dimensions: [{ name: "date" }],
           metrics: [
             { name: "adCost" },
@@ -271,15 +293,21 @@ export async function fetchGA4Data(
 
 export async function fetchMetaAdsData(
   orgId: string,
-  credentials: Record<string, unknown>
+  credentials: Record<string, unknown>,
+  dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> {
   const accessToken = requireToken(credentials);
   const accountId = credentials.ad_account_id as string | undefined;
   if (!accountId) throw new Error("Missing Meta ad_account_id");
 
+  // Use custom date range or default to last 30 days
+  const timeRange = dateRange
+    ? { since: dateRange.startDate, until: dateRange.endDate }
+    : { since: thirtyDaysAgo, until: today };
+
   try {
     const url = `https://graph.facebook.com/v18.0/act_${accountId}/insights?fields=spend,impressions,clicks,actions,action_values,date_start,date_stop&time_range=${encodeURIComponent(
-      JSON.stringify({ since: thirtyDaysAgo, until: today })
+      JSON.stringify(timeRange)
     )}`;
     const res = await httpRequest<MetaAdsResponse>(url, {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -408,7 +436,8 @@ const dateOnly = (value: string) => new Date(value).toISOString().slice(0, 10);
 
 export const fetchShopifyData = async (
   orgId: string,
-  credentials: Record<string, unknown>
+  credentials: Record<string, unknown>,
+  dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> => {
   const accessToken = credentials?.access_token as string | undefined;
   const shopDomain =
@@ -416,10 +445,20 @@ export const fetchShopifyData = async (
   if (!accessToken) throw new Error("Missing Shopify access_token");
   if (!shopDomain) throw new Error("Missing Shopify shop_domain");
 
-  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
-  const url = `https://${shopDomain}/admin/api/2023-10/orders.json?status=any&created_at_min=${encodeURIComponent(
+  // Use custom date range or default to last 30 days
+  const since = dateRange
+    ? new Date(dateRange.startDate).toISOString()
+    : new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const until = dateRange
+    ? new Date(dateRange.endDate + "T23:59:59Z").toISOString()
+    : undefined;
+
+  let url = `https://${shopDomain}/admin/api/2023-10/orders.json?status=any&created_at_min=${encodeURIComponent(
     since
   )}&fields=created_at,total_price,currency,order_number,line_items`;
+  if (until) {
+    url += `&created_at_max=${encodeURIComponent(until)}`;
+  }
 
   try {
     const res = await httpRequest<ShopifyOrdersResponse>(url, {

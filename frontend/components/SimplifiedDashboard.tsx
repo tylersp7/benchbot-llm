@@ -18,6 +18,7 @@ import { SmartAlertsCard } from './simplified/SmartAlertsCard';
 import { CohortBenchmarkCard } from './simplified/CohortBenchmarkCard';
 import { GeoInsightsCard } from './simplified/GeoInsightsCard';
 import { PredictiveInsightsCard } from './simplified/PredictiveInsightsCard';
+import { AttributionCard } from './simplified/AttributionCard';
 import { track } from '../lib/analytics';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useBrandSettings } from '../hooks/useBrandSettings';
@@ -830,6 +831,13 @@ const showGlobalSkeleton = isLoading && !simplifiedData;
         <div className="mb-6">
           <WidgetErrorBoundary widgetName="Predictive Insights">
             <PredictiveInsightsCard maxDisplay={3} />
+          </WidgetErrorBoundary>
+        </div>
+
+        {/* Cross-Platform Attribution - D1: How platforms contribute to conversions */}
+        <div className="mb-6">
+          <WidgetErrorBoundary widgetName="Platform Attribution">
+            <AttributionCard compact={false} />
           </WidgetErrorBoundary>
         </div>
 
