@@ -1,7 +1,7 @@
 # Technical Debt & Implementation Backlog
 
-**Last Updated**: 2025-12-30 (Session 24 - Extended Priority Guidance)
-**Status**: ALL HIGH AND MEDIUM PRIORITY ITEMS COMPLETE
+**Last Updated**: 2025-12-30 (Session 24 - A/B Testing Complete)
+**Status**: 🎉 ALL TECHNICAL DEBT ITEMS COMPLETE
 
 ---
 
@@ -22,11 +22,12 @@
 This document tracks all pending implementation work for BenchBot, organized by priority level with time estimates, dependencies, and implementation status.
 
 **Quick Stats**:
+- ✅ **Completed (Session 24)**: A/B Test Zero-Lead Guidance, Extended Priority Guidance
 - ✅ **Completed (Session 23)**: External Signals Advanced, Workflow Consolidation, Playwright E2E, Deployment Health Checks
 - ✅ **Completed (Session 22)**: Live External Adapters
 - ✅ **Completed (Session 21)**: Auth/Audit DB Hardening, Telemetry Event Emission
 - ✅ **Completed (Session 17)**: 4 Quick-Wins (PDF snapshots, cron observability, zero-lead guidance, accuracy sparkline docs)
-- ⏳ **Pending**: 1 feature group (~3-5 hours total)
+- 🎉 **All Items Complete**: Technical debt backlog cleared!
 - 🔍 **Test Coverage**: 84% API tests passing (see [Known Issues](#known-issues))
 
 ---
@@ -422,10 +423,15 @@ These items are from `SESSION_SUMMARY.md` next steps (Week 2-4 and Month 2+):
    - PR comments with status and artifact links
    - Auto-commit updated snapshots on main branch
 
-2. **A/B Test Zero-Lead Guidance** ⏳ PENDING
-   - User surveys to measure effectiveness
-   - Track conversion from guidance to action
-   - Time: 8-10 hours (requires user tracking setup)
+2. **A/B Test Zero-Lead Guidance** ✅ COMPLETE (Session 24)
+   - 3-variant experiment: control (34%), actionable (33%), educational (33%)
+   - Deterministic variant assignment via org ID hash
+   - Client tracking: guidance_viewed, guidance_action_clicked, guidance_dismissed, guidance_feedback_submitted
+   - Server-side observation recording via existing A/B framework
+   - Variant-specific messaging (headlines, action prefixes, bullet styles)
+   - Results endpoint: `/api/experiments/guidance-ab`
+   - Database migration: `075_guidance_experiment_seed.sql`
+   - Unit tests: 20 tests covering variant assignment, messaging, configuration
 
 3. **Implement Adaptive Interval Tuning** ✅ COMPLETE (Session 23)
    - CRPS-based confidence band adjustment included in External Signals Advanced
@@ -470,9 +476,9 @@ From `frontend/SESSION_SUMMARY.md`:
 | 🔴 **HIGH** | ~~Live External Adapters~~, ~~Auth/Audit DB~~, ~~Telemetry~~ | ~~18-26 hours~~ | ✅ All Complete |
 | 🟡 **MEDIUM** | ~~Playwright E2E~~, ~~Workflow Consolidation~~, ~~External Advanced~~ | ~~16-24 hours~~ | ✅ All Complete |
 | 🟢 **LOW** | ~~External Cron Service~~, ~~Deployment Health Checks~~ | ~~5-8 hours~~ | ✅ All Complete |
-| 📅 **LONG-TERM** | ~~Most items complete~~, A/B Testing remaining | ~~30-40 hours~~ | 🎉 Nearly Complete |
+| 📅 **LONG-TERM** | ~~Most items complete~~, ~~A/B Testing~~ | ~~30-40 hours~~ | 🎉 **ALL COMPLETE** |
 
-**Total Pending Work**: A/B Test Zero-Lead Guidance only (~8-10 hours)
+**Total Pending Work**: ✅ None - All technical debt items complete!
 
 ### Completed in Session 25 ✅
 
@@ -484,10 +490,19 @@ From `frontend/SESSION_SUMMARY.md`:
 
 ### Remaining Work
 
-**A/B Test Zero-Lead Guidance** (~8-10 hours):
-- User surveys to measure effectiveness
-- Track conversion from guidance to action
-- Requires user tracking infrastructure setup
+✅ **All technical debt items complete!** No remaining work in backlog.
+
+### Completed in Session 24 (A/B Testing)
+
+**A/B Test Zero-Lead Guidance** ✅:
+- `lib/guidance-experiment.ts` - Experiment config, variant assignment, messaging
+- `lib/analytics.ts` - 4 new tracking events (guidance_viewed, action_clicked, dismissed, feedback)
+- `lib/zero-lead-guidance.ts` - Variant-aware buildEnhancedGuidance()
+- `components/ZeroLeadGuidance.tsx` - Client tracking, feedback UI
+- `pages/api/guidance/enhanced.ts` - Server observation recording
+- `pages/api/experiments/guidance-ab.ts` - Results endpoint
+- `postgres/migrations/075_guidance_experiment_seed.sql` - Database migration
+- `__tests__/unit/lib/guidance-experiment.test.ts` - 20 unit tests
 
 ### Session History
 

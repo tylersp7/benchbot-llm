@@ -4,6 +4,11 @@
  * Unified endpoint that combines Zero Lead Guidance with accuracy context
  * for confidence-based priority adjustment.
  *
+ * ENHANCEMENTS (Session 24 - A/B Testing):
+ * - Assigns experiment variant based on org ID
+ * - Returns experimentVariant in response for client tracking
+ * - Records observation for A/B testing framework (when enabled)
+ *
  * USAGE:
  * ```
  * GET /api/guidance/enhanced?metric=leads&includeAccuracy=true
@@ -19,6 +24,13 @@ import { buildAccuracyContext, createEmptyAccuracyContext } from "@/lib/accuracy
 import type { AccuracyContext } from "@/lib/accuracy-context";
 import type { PriorityAction } from "@/lib/priority-types";
 import type { ZeroLeadGuidance, ReliabilityWarning } from "@/lib/report-dto";
+import {
+  assignGuidanceVariant,
+  isExperimentActive,
+  GUIDANCE_EXPERIMENT_KEY,
+  type GuidanceVariant,
+} from "@/lib/guidance-experiment";
+import { addObservation } from "@/lib/server/ab-testing";
 
 type AccuracyMetric = "leads" | "conversions" | "revenue";
 
@@ -26,11 +38,13 @@ interface EnhancedGuidanceResponse {
   guidance: ZeroLeadGuidance | null;
   actions: PriorityAction[];
   accuracyContext?: AccuracyContext;
+  experimentVariant: GuidanceVariant;
   metadata: {
     generatedAt: string;
     confidenceAdjusted: boolean;
     metric: AccuracyMetric;
     windowDays: number;
+    experimentActive: boolean;
   };
 }
 
@@ -235,6 +249,10 @@ export default async function handler(
   const windowDays = parseInt(req.query.windowDays as string, 10) || DEFAULT_WINDOW_DAYS;
 
   try {
+    // Assign experiment variant (deterministic based on org ID)
+    const experimentActive = isExperimentActive();
+    const experimentVariant = assignGuidanceVariant(orgId);
+
     // Fetch data in parallel
     const [kpis, reliabilityWarnings, accuracyContext] = await Promise.all([
       fetchKpis(orgId),
@@ -244,22 +262,49 @@ export default async function handler(
         : Promise.resolve(null),
     ]);
 
-    // Build enhanced guidance with accuracy gating
+    // Build enhanced guidance with accuracy gating and experiment variant
     const { guidance, actions, confidenceAdjusted } = buildEnhancedGuidance({
       kpis,
       reliabilityWarnings,
       accuracyContext: accuracyContext ?? undefined,
+      experimentVariant,
     });
+
+    // Record observation for A/B testing (fire-and-forget, don't block response)
+    if (experimentActive && guidance !== null) {
+      // Map 3-variant to 2-variant for existing A/B framework
+      // control stays as "control", actionable/educational are both "variant"
+      const abVariant = experimentVariant === "control" ? "control" : "variant";
+
+      // Map experiment variant to numeric index for additionalMetrics
+      const variantIndex = { control: 0, actionable: 1, educational: 2 }[experimentVariant];
+
+      addObservation(orgId, GUIDANCE_EXPERIMENT_KEY, {
+        date: new Date().toISOString().split("T")[0],
+        variant: abVariant,
+        visitors: 1,
+        conversions: 0, // Will be updated when action is clicked
+        additionalMetrics: {
+          variantIndex,
+          actionsCount: actions.length,
+          hasGuidance: guidance !== null ? 1 : 0,
+        },
+      }).catch((err) => {
+        console.error("Failed to record guidance observation:", err);
+      });
+    }
 
     return res.status(200).json({
       guidance,
       actions,
       accuracyContext: accuracyContext ?? createEmptyAccuracyContext(metric),
+      experimentVariant,
       metadata: {
         generatedAt: new Date().toISOString(),
         confidenceAdjusted,
         metric,
         windowDays,
+        experimentActive,
       },
     });
   } catch (error) {

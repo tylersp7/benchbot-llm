@@ -7,6 +7,8 @@ import type { ReliabilityWarning } from "./report-dto";
 import type { AccuracyContext } from "./accuracy-context";
 import type { PriorityAction, SignalContribution } from "./priority-types";
 import { applyAccuracyGating } from "./accuracy-gating";
+import type { GuidanceVariant } from "./guidance-experiment";
+import { VARIANT_MESSAGING } from "./guidance-experiment";
 
 type KPIMap = Record<string, number | null | undefined>;
 
@@ -17,6 +19,8 @@ export interface ZeroLeadGuidanceParams {
   reliabilityWarnings?: ReliabilityWarning[];
   /** Optional accuracy context for confidence-based priority adjustment */
   accuracyContext?: AccuracyContext;
+  /** Optional experiment variant for A/B testing different messaging */
+  experimentVariant?: GuidanceVariant;
 }
 
 const TRACKING_WARNING_CODES = new Set<ReliabilityWarning["code"]>([
@@ -192,8 +196,9 @@ export function buildEnhancedGuidance(
   guidance: ZeroLeadGuidance | null;
   actions: PriorityAction[];
   confidenceAdjusted: boolean;
+  experimentVariant: GuidanceVariant;
 } {
-  const { kpis, readiness, thresholds, reliabilityWarnings = [], accuracyContext } = params;
+  const { kpis, readiness, thresholds, reliabilityWarnings = [], accuracyContext, experimentVariant = "control" } = params;
   const config = { ...DEFAULT_READINESS_CONFIG, ...thresholds };
 
   const leads = getNumber(kpis, "Leads", "leads");
@@ -239,6 +244,7 @@ export function buildEnhancedGuidance(
       guidance: null,
       actions: [],
       confidenceAdjusted: false,
+      experimentVariant,
     };
   }
 
@@ -347,13 +353,17 @@ export function buildEnhancedGuidance(
   const variant: "gathering" | "limited" =
     inferredReadiness === "gathering" ? "gathering" : "limited";
 
-  const headline =
-    variant === "gathering"
-      ? "Gathering data — derived KPIs are temporarily hidden."
-      : "Limited sample — keep traffic flowing to firm up CPL/CVR.";
+  // Use experiment variant-specific messaging
+  const messaging = VARIANT_MESSAGING[experimentVariant];
+  const headline = messaging.headlines[variant];
 
+  // Build bullets with variant-specific styling
   const bullets = buildBullets(leads, conversions, clicks, spend, trackingLikelyIssue, config);
-  const legacyActions = gatedActions.map(a => a.description);
+
+  // Apply action prefix for variant styling
+  const legacyActions = gatedActions.map(a =>
+    messaging.actionPrefix ? `${messaging.actionPrefix}${a.description}` : a.description
+  );
 
   return {
     guidance: {
@@ -364,6 +374,7 @@ export function buildEnhancedGuidance(
     },
     actions: gatedActions,
     confidenceAdjusted,
+    experimentVariant,
   };
 }
 

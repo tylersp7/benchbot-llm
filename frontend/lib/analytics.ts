@@ -89,7 +89,12 @@ export type AnalyticsEvent =
   | "platform_comparison_exported"
   // Platform recommendation events
   | "platform_recommendation_viewed"
-  | "platform_recommendation_why_clicked";
+  | "platform_recommendation_why_clicked"
+  // Guidance A/B experiment events
+  | "guidance_viewed"
+  | "guidance_action_clicked"
+  | "guidance_dismissed"
+  | "guidance_feedback_submitted";
 
 type AnalyticsPayload = Record<string, unknown>;
 

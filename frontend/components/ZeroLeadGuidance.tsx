@@ -12,20 +12,36 @@
  * - Better color contrast for readability
  * - Responsive design for mobile/desktop
  *
+ * ENHANCEMENTS (Session 24 - A/B Testing):
+ * - Added experiment variant tracking for A/B testing
+ * - Tracks: guidance_viewed, guidance_action_clicked, guidance_dismissed
+ * - Supports feedback collection via optional survey
+ *
  * USAGE:
  * ```tsx
  * {report.zeroLeadGuidance && (
- *   <ZeroLeadGuidance guidance={report.zeroLeadGuidance} />
+ *   <ZeroLeadGuidance
+ *     guidance={report.zeroLeadGuidance}
+ *     experimentVariant="control"
+ *   />
  * )}
  * ```
  */
 
-import React from "react";
+import React, { useEffect, useRef, useCallback } from "react";
 import type { ZeroLeadGuidance as ZeroLeadGuidanceType } from "../lib/report-dto";
+import type { GuidanceVariant } from "../lib/guidance-experiment";
+import { track } from "../lib/analytics";
 
 interface ZeroLeadGuidanceProps {
   guidance: ZeroLeadGuidanceType;
   className?: string;
+  /** Experiment variant for A/B testing (default: control) */
+  experimentVariant?: GuidanceVariant;
+  /** Whether to show the feedback survey (default: false) */
+  showFeedback?: boolean;
+  /** Callback when feedback is submitted */
+  onFeedbackSubmit?: (helpful: boolean) => void;
 }
 
 const VARIANT_STYLES = {
@@ -50,8 +66,64 @@ const VARIANT_STYLES = {
 export default function ZeroLeadGuidance({
   guidance,
   className,
+  experimentVariant = "control",
+  showFeedback = false,
+  onFeedbackSubmit,
 }: ZeroLeadGuidanceProps) {
   const styles = VARIANT_STYLES[guidance.variant] ?? VARIANT_STYLES.gathering;
+  const mountTimeRef = useRef<number>(Date.now());
+  const hasTrackedViewRef = useRef(false);
+
+  // Track guidance viewed on mount
+  useEffect(() => {
+    if (!hasTrackedViewRef.current) {
+      track("guidance_viewed", {
+        variant: guidance.variant,
+        experimentVariant,
+        bulletsCount: guidance.bullets.length,
+        actionsCount: guidance.actions.length,
+      });
+      hasTrackedViewRef.current = true;
+      mountTimeRef.current = Date.now();
+    }
+
+    // Track dismiss on unmount
+    return () => {
+      if (hasTrackedViewRef.current) {
+        track("guidance_dismissed", {
+          variant: guidance.variant,
+          experimentVariant,
+          timeVisibleMs: Date.now() - mountTimeRef.current,
+        });
+      }
+    };
+  }, [guidance.variant, guidance.bullets.length, guidance.actions.length, experimentVariant]);
+
+  // Handle action click with tracking
+  const handleActionClick = useCallback(
+    (actionText: string, actionIndex: number) => {
+      track("guidance_action_clicked", {
+        variant: guidance.variant,
+        experimentVariant,
+        actionText,
+        actionIndex,
+      });
+    },
+    [guidance.variant, experimentVariant]
+  );
+
+  // Handle feedback submission
+  const handleFeedback = useCallback(
+    (helpful: boolean) => {
+      track("guidance_feedback_submitted", {
+        variant: guidance.variant,
+        experimentVariant,
+        helpful,
+      });
+      onFeedbackSubmit?.(helpful);
+    },
+    [guidance.variant, experimentVariant, onFeedbackSubmit]
+  );
 
   return (
     <section
@@ -157,11 +229,43 @@ export default function ZeroLeadGuidance({
                   >
                     {index + 1}.
                   </span>
-                  <span className="flex-1">{action}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleActionClick(action, index)}
+                    className="flex-1 text-left hover:underline focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1 rounded"
+                    aria-label={`Action ${index + 1}: ${action}`}
+                  >
+                    {action}
+                  </button>
                 </li>
               );
             })}
           </ol>
+        </div>
+      )}
+
+      {/* Feedback section for A/B testing */}
+      {showFeedback && (
+        <div className="mt-4 pt-4 border-t border-amber-200/50 flex items-center justify-between">
+          <span className="text-sm text-amber-800">Was this guidance helpful?</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => handleFeedback(true)}
+              className="px-3 py-1.5 text-sm bg-green-100 hover:bg-green-200 text-green-800 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500"
+              aria-label="Yes, this was helpful"
+            >
+              👍 Yes
+            </button>
+            <button
+              type="button"
+              onClick={() => handleFeedback(false)}
+              className="px-3 py-1.5 text-sm bg-red-100 hover:bg-red-200 text-red-800 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
+              aria-label="No, this was not helpful"
+            >
+              👎 No
+            </button>
+          </div>
         </div>
       )}
     </section>
