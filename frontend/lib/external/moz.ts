@@ -1,4 +1,53 @@
-// src/external/moz.ts  
+/**
+ * Moz External Data Adapter
+ *
+ * STATUS: ACTIVE (Live Mode Only)
+ * This adapter is only active when EXTERNAL_MODE=live.
+ * Requires paid Moz API subscription.
+ *
+ * PURPOSE:
+ * Fetches domain authority and SEO metrics from Moz's Mozscape API
+ * to enrich forecasting with organic visibility signals.
+ *
+ * METRICS PROVIDED:
+ * - visibility: Domain Authority (DA) normalized to 0-1 scale
+ * - competitiveness: Keyword Difficulty (KD) when available
+ *
+ * API INTEGRATION:
+ * - Uses Mozscape v2 URL Metrics API
+ * - HMAC-SHA1 signed requests for authentication
+ * - API key format: "AccessID:SecretKey"
+ *
+ * COST:
+ * - Moz API is paid; pricing varies by plan
+ * - Free tier: Limited requests per month
+ * - Conservative rate limit: 1 req/s
+ *
+ * AUTHENTICATION:
+ * - MOZ_API_KEY: Format "AccessID:SecretKey"
+ * - MOZ_LIVE_ENDPOINT: Optional proxy URL
+ *
+ * DATA PROVIDED:
+ * - pda (Page Domain Authority): 0-100 score
+ * - Keyword difficulty requires separate endpoint (not implemented)
+ *
+ * FALLBACK:
+ * When API unavailable or in stub/cheap mode, returns mock data
+ * for development and testing purposes.
+ *
+ * USED BY:
+ * - buildContextPack.ts (when mode === 'live')
+ *
+ * API DOCUMENTATION:
+ * - https://moz.com/help/links-api/making-calls
+ * - https://moz.com/help/links-api/url-metrics
+ *
+ * @module lib/external/moz
+ * @status active
+ * @mode live
+ * @cost paid
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts } from "./types";
 import { scale01 } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";

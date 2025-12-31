@@ -1,4 +1,47 @@
-// src/external/census.ts
+/**
+ * US Census Bureau Economic Data Adapter
+ *
+ * STATUS: ACTIVE (Cheap Mode)
+ * This adapter is active in cheap mode (free public API).
+ * Included in DEFAULT_CHEAP_SOURCES.
+ *
+ * PURPOSE:
+ * Fetches retail sales and economic indicators from Census Bureau
+ * to provide industry-specific demand signals for forecasting.
+ *
+ * METRICS PROVIDED:
+ * - retail_sales: Monthly retail sales by NAICS category
+ * - ecommerce_sales: Online retail performance
+ * - industry_trend: Category-specific economic trends
+ *
+ * NAICS CATEGORIES SUPPORTED:
+ * - Total Retail (44X45)
+ * - E-commerce (454)
+ * - Motor Vehicles (441)
+ * - Electronics (443)
+ * - Clothing (448)
+ * - And more (see RETAIL_NAICS constant)
+ *
+ * COST:
+ * - FREE: Census API is publicly available
+ * - Optional API key for higher rate limits
+ *
+ * DATA FRESHNESS:
+ * - Monthly Retail Trade Survey: Released ~2 weeks after month end
+ *
+ * USED BY:
+ * - buildContextPack.ts (when 'census' in enabledCheapSources())
+ *
+ * API DOCUMENTATION:
+ * - https://www.census.gov/data/developers/data-sets.html
+ * - https://api.census.gov/data/timeseries/eits.html
+ *
+ * @module lib/external/census
+ * @status active
+ * @mode cheap
+ * @cost free
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";

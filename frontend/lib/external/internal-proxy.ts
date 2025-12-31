@@ -1,5 +1,45 @@
 // TEMP FIX: Disabled server-only causing Vercel runtime errors
 // import 'server-only';
+/**
+ * Internal Signals Adapter
+ *
+ * STATUS: ACTIVE (Always Available)
+ * This adapter is always active as it uses internal database data.
+ * No external API calls required.
+ *
+ * PURPOSE:
+ * Fetches signals from the organization's own historical campaign data
+ * (facts_daily table) to provide internal demand and performance metrics
+ * that complement external signals.
+ *
+ * METRICS PROVIDED:
+ * - demand_index: Normalized spend trend indicating internal demand
+ * - brand_interest: Lead momentum as a proxy for brand interest
+ * - competitiveness: Auction pressure measured by CPC trends
+ *
+ * DATA SOURCE:
+ * - facts_daily table: Daily campaign metrics (spend, clicks, leads, conversions)
+ * - Aggregated to weekly periods for 12-week lookback
+ *
+ * NORMALIZATION:
+ * - All metrics normalized to 0-1 scale based on historical max
+ * - Change values (changeWk, changeYr) bounded to -1 to +1
+ *
+ * COST:
+ * - FREE: Uses internal database, no external API calls
+ *
+ * DATABASE QUERIES:
+ * - Requires facts_daily table with columns: org_id, day, spend, clicks, leads, conversions
+ *
+ * USED BY:
+ * - buildContextPack.ts (always included for 'internal' source)
+ *
+ * @module lib/external/internal-proxy
+ * @status active
+ * @mode always
+ * @cost free
+ */
+
 import { parseISO, subWeeks } from "date-fns";
 import { withPgClient } from "@/lib/server/db";
 import type { ExternalSignal } from "./types";

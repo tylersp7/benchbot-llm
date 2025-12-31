@@ -1,17 +1,58 @@
 // TEMP FIX: Disabled server-only causing Vercel runtime errors
 // import 'server-only';
 /**
- * Competitor Creative Monitoring
+ * Competitor Creative Monitoring Module
  *
+ * STATUS: PLACEHOLDER (Requires Implementation)
+ * This module provides the structure for competitor creative monitoring
+ * but uses placeholder scraping logic. Production use requires:
+ * - Headless browser (Puppeteer/Playwright) for JS-rendered content
+ * - Ad library APIs (Meta Ad Library, Google Ads Transparency Center)
+ * - Third-party scraping service (Apify, ScrapingBee)
+ * - Proxy rotation for large-scale scraping
+ *
+ * PURPOSE:
  * Scrapes and monitors competitor ad creatives for competitive intelligence.
- * Extracts metadata like landing pages, ad copy, CTAs, and images.
+ * Extracts metadata like landing pages, ad copy, CTAs, and images to
+ * inform advertising strategy and creative development.
  *
- * Flow:
+ * FEATURES:
+ * - Competitor domain management (ext_competitors table)
+ * - Landing page scraping with status tracking
+ * - Creative metadata extraction (title, description, CTA, images)
+ * - Stale content detection and re-scraping
+ * - Error tracking per-creative for debugging
+ *
+ * FLOW:
  * 1. Fetch competitor domains from ext_competitors table
  * 2. Scrape landing pages and ad metadata (placeholder adapters)
  * 3. Extract structured creative data (title, description, CTA, images)
  * 4. Store in ext_competitor_creatives with status tracking
- * 5. Update stale creatives (re-fetch after N days)
+ * 5. Mark stale creatives for re-scraping after N days
+ *
+ * DATABASE TABLES REQUIRED:
+ * - ext_competitors: List of competitor domains per org
+ * - ext_competitor_creatives: Scraped creative data with status
+ *
+ * COST:
+ * - FREE (placeholder): Current implementation uses basic fetch
+ * - PAID (production): Headless browser hosting, scraping APIs
+ *
+ * LIMITATIONS:
+ * - Current scraping is basic (no JS rendering)
+ * - No actual metadata extraction implemented
+ * - Rate limiting is minimal (1 req/second)
+ * - No proxy support for avoiding blocks
+ *
+ * USED BY:
+ * - Not called by buildContextPack.ts
+ * - Intended for scheduled batch jobs
+ * - Manual triggering via admin UI
+ *
+ * @module lib/external/competitor-creatives
+ * @status placeholder
+ * @mode batch
+ * @cost free (placeholder) / paid (production)
  */
 
 import { withPgClient } from "../../lib/server/db";

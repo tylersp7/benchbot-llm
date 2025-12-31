@@ -1,3 +1,59 @@
+/**
+ * GDELT News Volume External Data Adapter
+ *
+ * STATUS: ACTIVE (Cheap Mode)
+ * This adapter is active in cheap mode (free public API).
+ * Included in DEFAULT_CHEAP_SOURCES.
+ *
+ * PURPOSE:
+ * Fetches news article counts from the GDELT Project's Global Knowledge
+ * Graph to measure media coverage and public interest in category topics.
+ *
+ * METRICS PROVIDED:
+ * - category_interest: Normalized news volume (0-1 scale)
+ *
+ * API INTEGRATION:
+ * - Uses GDELT DOC 2.0 API (Document API)
+ * - Searches English-language news sources
+ * - 4-week lookback window from weekEnd
+ * - Returns up to 250 articles per query
+ *
+ * DATA CHARACTERISTICS:
+ * - Media attention proxy (not direct consumer intent)
+ * - Good for detecting trending topics and events
+ * - Can spike during news events, controversies
+ * - Best used alongside other signals
+ *
+ * NORMALIZATION:
+ * - Article count normalized to 0-1 scale
+ * - Baseline: 50 articles = 1.0 (adjustable)
+ * - changeWk/changeYr approximated from current value
+ *
+ * COST:
+ * - FREE: GDELT is publicly available
+ * - No authentication required
+ *
+ * LIMITATIONS:
+ * - Only uses primary term (first in categoryTerms)
+ * - Approximate WoW/YoY (not computed from actual history)
+ * - Falls back to deterministic stub on API errors
+ *
+ * FALLBACK:
+ * - On API error, generates deterministic stub value from term+weekEnd
+ * - Ensures consistent mock data for testing
+ *
+ * USED BY:
+ * - buildContextPack.ts (when 'gdelt' in enabledCheapSources())
+ *
+ * API DOCUMENTATION:
+ * - https://blog.gdeltproject.org/gdelt-doc-2-0-api-documentation/
+ *
+ * @module lib/external/cheap/gdelt
+ * @status active
+ * @mode cheap
+ * @cost free
+ */
+
 import { subWeeks, parseISO, formatISO } from "date-fns";
 import type { ExternalSignal, FetcherOpts } from "../types";
 import { reportLiveFallback } from "../live-config";

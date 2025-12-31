@@ -1,4 +1,59 @@
-// src/external/types.ts  
+/**
+ * External Signals Type Definitions
+ *
+ * STATUS: ACTIVE (Core Types)
+ * This module defines all TypeScript types used by the external
+ * signals pipeline. These types ensure consistency across all adapters.
+ *
+ * PURPOSE:
+ * Provides type definitions for:
+ * - Data sources (Source)
+ * - Signal metrics (SignalMetric)
+ * - Signal payloads (ExternalSignal)
+ * - Context pack inputs (ContextPackInput)
+ * - Fetcher options (FetcherOpts)
+ *
+ * KEY TYPES:
+ *
+ * Source: Identifier for data provider
+ * - semrush, gtrends, moz, ahrefs, similarweb (SEO/marketing)
+ * - fred, bls, census (economic data)
+ * - wikipedia, gdelt (public interest)
+ * - calendar (seasonality)
+ * - internal (org data)
+ *
+ * SignalMetric: Type of signal measurement
+ * - demand_index, category_interest, brand_interest
+ * - competitiveness, visibility, traffic_share
+ * - seasonality
+ * - unemployment_rate, retail_sales, gdp_growth, etc.
+ *
+ * ExternalSignal: Single signal payload
+ * - source, metric, label, value (0-1 normalized)
+ * - changeWk, changeYr (deltas)
+ * - raw (source-specific data)
+ * - ts, reliability
+ *
+ * UTILITY FUNCTIONS:
+ * - normalizeIndex(): Normalize time series to 0-1 scale
+ * - scale01(): Linear scale a scalar to 0-1
+ * - clamp01(): Clamp value to 0-1 range
+ *
+ * NORMALIZATION WINDOW:
+ * - Default: 52 points (1 year of weekly data)
+ * - Computes min/max within window for scaling
+ *
+ * USED BY:
+ * - All external adapters
+ * - buildContextPack.ts
+ * - signals-db.ts
+ * - API routes
+ *
+ * @module lib/external/types
+ * @status active
+ * @mode core-types
+ */
+
 export type Source =
   | "semrush"
   | "gtrends"

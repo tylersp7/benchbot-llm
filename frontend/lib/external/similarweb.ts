@@ -1,4 +1,54 @@
-// src/external/similarweb.ts
+/**
+ * SimilarWeb External Data Adapter
+ *
+ * STATUS: ACTIVE (Live Mode Only)
+ * This adapter is only active when EXTERNAL_MODE=live.
+ * Requires paid SimilarWeb API subscription.
+ *
+ * PURPOSE:
+ * Fetches website traffic and engagement metrics from SimilarWeb
+ * to provide category traffic share signals for forecasting.
+ *
+ * METRICS PROVIDED:
+ * - traffic_share: Normalized category traffic index (0-1)
+ *
+ * API INTEGRATION:
+ * - Uses SimilarWeb Total Traffic & Engagement endpoint
+ * - Returns monthly visit data over 12-month period
+ * - Values normalized to millions for scaling
+ *
+ * COST:
+ * - SimilarWeb API is paid; pricing varies by plan
+ * - Conservative rate limit: 0.5 QPS (30 req/min)
+ *
+ * AUTHENTICATION:
+ * - SIMILARWEB_API_KEY: API key from SimilarWeb account
+ * - SIMILARWEB_LIVE_ENDPOINT: Optional proxy URL
+ *
+ * DATA PROVIDED:
+ * - Monthly visits for a domain
+ * - Global traffic (country=world)
+ * - Main domain only or including subdomains
+ *
+ * RESPONSE FORMAT:
+ * - { visits: [{ date: "2024-01", visits: 12345678 }, ...] }
+ *
+ * FALLBACK:
+ * When API unavailable or in stub/cheap mode, returns mock data
+ * for development and testing purposes.
+ *
+ * USED BY:
+ * - buildContextPack.ts (when mode === 'live')
+ *
+ * API DOCUMENTATION:
+ * - https://developer.similarweb.com/docs/web/total-traffic-and-engagement
+ *
+ * @module lib/external/similarweb
+ * @status active
+ * @mode live
+ * @cost paid
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";

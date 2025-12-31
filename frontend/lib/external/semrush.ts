@@ -1,4 +1,56 @@
-// src/external/semrush.ts  
+/**
+ * SEMrush External Data Adapter
+ *
+ * STATUS: ACTIVE (Live Mode Only)
+ * This adapter is only active when EXTERNAL_MODE=live.
+ * Requires paid SEMrush API subscription.
+ *
+ * PURPOSE:
+ * Fetches keyword search volume and competition metrics from SEMrush
+ * to measure search demand for category terms and competitive intensity.
+ *
+ * METRICS PROVIDED:
+ * - demand_index: Normalized search volume trend for category terms
+ * - competitiveness: Keyword competition score (0-100)
+ *
+ * API INTEGRATION:
+ * - Uses SEMrush Keyword Overview API (phrase_this report)
+ * - Supports up to 5 terms per request (to avoid quota explosion)
+ * - Returns 12-month trend data and competition scores
+ *
+ * DATA AGGREGATION:
+ * - Multiple terms: Averaged index-wise
+ * - Competition: Averaged across all terms
+ * - Trend: 12-month historical series
+ *
+ * COST:
+ * - SEMrush API is paid; pricing varies by plan
+ * - Rate limited to 2 QPS (conservative)
+ *
+ * AUTHENTICATION:
+ * - SEMRUSH_API_KEY: API key from SEMrush account
+ * - SEMRUSH_LIVE_ENDPOINT: Optional proxy URL
+ *
+ * RESPONSE FORMAT (CSV):
+ * - Header: Keyword;Search Volume;Competition;Trend
+ * - Trend is comma-separated 12-month values
+ *
+ * FALLBACK:
+ * When API unavailable or in stub/cheap mode, returns mock data
+ * for development and testing purposes.
+ *
+ * USED BY:
+ * - buildContextPack.ts (when mode === 'live')
+ *
+ * API DOCUMENTATION:
+ * - https://developer.semrush.com/api/v3/keyword-reports/keyword-overview/
+ *
+ * @module lib/external/semrush
+ * @status active
+ * @mode live
+ * @cost paid
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex, scale01 } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";

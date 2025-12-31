@@ -1,4 +1,55 @@
-// src/external/wikipedia.ts
+/**
+ * Wikipedia Pageviews External Data Adapter
+ *
+ * STATUS: ACTIVE (Cheap Mode)
+ * This adapter is active in cheap mode (free public API).
+ * Included in DEFAULT_CHEAP_SOURCES.
+ *
+ * PURPOSE:
+ * Fetches Wikipedia article pageview data to measure public interest
+ * in category topics as a proxy for consumer demand signals.
+ *
+ * METRICS PROVIDED:
+ * - category_interest: Normalized pageview trend for category terms
+ *
+ * API INTEGRATION:
+ * - Uses Wikimedia Pageviews REST API
+ * - Monthly granularity (daily not supported for aggregation)
+ * - English Wikipedia (en.wikipedia.org)
+ * - All access types (desktop, mobile)
+ *
+ * DATA CHARACTERISTICS:
+ * - Public interest proxy (not direct purchase intent)
+ * - Can be noisy (events, controversies affect pageviews)
+ * - Useful for broad category trends
+ *
+ * COST:
+ * - FREE: Wikimedia API is publicly available
+ * - Conservative rate limit: 5 QPS
+ *
+ * ARTICLE TITLE MAPPING:
+ * - Spaces converted to underscores
+ * - URL encoded for API compatibility
+ *
+ * AGGREGATION:
+ * - Multiple terms: Pageviews summed by date
+ * - 12-month historical window
+ *
+ * FALLBACK:
+ * When API unavailable, returns mock data for development.
+ *
+ * USED BY:
+ * - buildContextPack.ts (when 'wikipedia' in enabledCheapSources())
+ *
+ * API DOCUMENTATION:
+ * - https://wikimedia.org/api/rest_v1/metrics/pageviews/
+ *
+ * @module lib/external/wikipedia
+ * @status active
+ * @mode cheap
+ * @cost free
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";

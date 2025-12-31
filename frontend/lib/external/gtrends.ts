@@ -1,19 +1,60 @@
-// src/external/gtrends.ts
+/**
+ * Google Trends External Data Adapter
+ *
+ * STATUS: ACTIVE (Live Mode)
+ * This adapter is active when EXTERNAL_MODE=live.
+ * Supports multiple data sources for flexibility.
+ *
+ * PURPOSE:
+ * Fetches search interest trends from Google Trends to measure
+ * brand awareness and category demand signals for forecasting.
+ *
+ * METRICS PROVIDED:
+ * - category_interest: Search interest for category terms (0-100 normalized)
+ * - brand_interest: Search interest for brand terms (0-100 normalized)
+ *
+ * DATA SOURCES (in priority order):
+ * 1. Custom proxy endpoint (GTRENDS_LIVE_ENDPOINT) - Self-hosted scraper
+ * 2. SerpAPI Google Trends (SERPAPI_API_KEY) - Third-party API
+ * 3. Mock data - For development/testing
+ *
+ * COST:
+ * - SerpAPI: $50/month for 5,000 searches (most common)
+ * - Custom proxy: Self-hosted costs vary
+ * - Mock: FREE
+ *
+ * RATE LIMITS:
+ * - SerpAPI: Depends on plan (100 free/month, then paid)
+ * - Custom proxy: As configured
+ * - Conservative default: 0.5 QPS (30 req/min)
+ *
+ * FEATURES:
+ * - Multi-term comparison (up to 5 terms)
+ * - Geographic filtering (country, state)
+ * - Real-time trending topics discovery
+ * - 12-month historical data
+ *
+ * AUTHENTICATION:
+ * - GTRENDS_LIVE_ENDPOINT: Custom proxy URL (optional auth via headers)
+ * - SERPAPI_API_KEY: SerpAPI authentication key
+ *
+ * USED BY:
+ * - buildContextPack.ts (when 'gtrends' in enabledLiveSources())
+ *
+ * API DOCUMENTATION:
+ * - SerpAPI: https://serpapi.com/google-trends-api
+ * - Google Trends (unofficial): https://trends.google.com/trends/
+ *
+ * @module lib/external/gtrends
+ * @status active
+ * @mode live
+ * @cost variable (free mock, paid SerpAPI)
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
-
-/**
- * Google Trends Integration
- *
- * Supports multiple data sources:
- * 1. Custom proxy endpoint (GTRENDS_LIVE_ENDPOINT)
- * 2. SerpAPI Google Trends (SERPAPI_API_KEY)
- * 3. Mock data for development/testing
- *
- * SerpAPI Docs: https://serpapi.com/google-trends-api
- */
 
 const SERPAPI_TRENDS_BASE = "https://serpapi.com/search.json";
 

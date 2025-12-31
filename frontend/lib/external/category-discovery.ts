@@ -1,17 +1,49 @@
 // TEMP FIX: Disabled server-only causing Vercel runtime errors
 // import 'server-only';
 /**
- * Category Auto-Discovery
+ * Category Auto-Discovery Module
  *
- * Uses OpenAI embeddings and similarity search to discover new category opportunities
- * from campaign data, product descriptions, and existing categories.
+ * STATUS: ACTIVE (AI-Powered)
+ * This module uses OpenAI APIs for embedding generation and term extraction.
+ * Requires OPENAI_API_KEY environment variable.
  *
- * Flow:
+ * PURPOSE:
+ * Uses vector embeddings and similarity search to automatically discover
+ * new category opportunities from campaign data, product descriptions,
+ * and existing category labels. Helps identify expansion opportunities
+ * that humans might miss.
+ *
+ * FEATURES:
+ * - Embedding generation using OpenAI ada-002 (1536 dimensions)
+ * - Cosine similarity search via pgvector extension
+ * - AI-powered term extraction using GPT-4o-mini
+ * - Proposal storage with confidence scoring
+ * - Adoption workflow for accepted proposals
+ *
+ * FLOW:
  * 1. Extract text from campaigns (ad copy, keywords, descriptions)
  * 2. Generate embeddings using OpenAI ada-002 (1536 dimensions)
- * 3. Similarity search against existing embeddings
- * 4. Generate AI proposals for new category term sets
- * 5. Store proposals with confidence scores
+ * 3. Similarity search against existing embeddings (pgvector)
+ * 4. For novel texts (low similarity), extract search terms via AI
+ * 5. Store proposals with confidence scores for review
+ *
+ * DATABASE TABLES REQUIRED:
+ * - category_embeddings: Stores text + vector embeddings per org
+ * - ext_category_proposals: Stores AI-generated category proposals
+ *
+ * COST:
+ * - OpenAI ada-002 embeddings: ~$0.0001 per 1K tokens
+ * - GPT-4o-mini for extraction: ~$0.00015 per 1K input tokens
+ *
+ * USED BY:
+ * - Not directly called by buildContextPack.ts
+ * - Intended for batch processing / scheduled jobs
+ * - Called from API routes for on-demand discovery
+ *
+ * @module lib/external/category-discovery
+ * @status active
+ * @mode ai-powered
+ * @cost variable (OpenAI API)
  */
 
 import OpenAI from "openai";

@@ -1,4 +1,48 @@
-// src/external/fred.ts
+/**
+ * Federal Reserve Economic Data (FRED) Adapter
+ *
+ * STATUS: ACTIVE (Cheap Mode)
+ * This adapter is active in cheap mode (free API with registration).
+ * Included in DEFAULT_CHEAP_SOURCES.
+ *
+ * PURPOSE:
+ * Fetches macroeconomic indicators from the St. Louis Federal Reserve's
+ * FRED database to provide economic context for marketing forecasts.
+ *
+ * METRICS PROVIDED:
+ * - retail_index: E-Commerce Retail Sales (ECOMPCTSA)
+ * - inflation_rate: Consumer Price Index - All Items (CPIAUCSL)
+ *
+ * SERIES IDS SUPPORTED:
+ * - ECOMPCTSA: E-Commerce Retail Sales as Percent of Total
+ * - CPIAUCSL: Consumer Price Index for All Urban Consumers
+ * - GDPC1: Real Gross Domestic Product (mapped but not fetched by default)
+ *
+ * COST:
+ * - FREE: FRED API requires registration but is free to use
+ * - Rate limit: 120 requests/minute with API key
+ *
+ * DATA FRESHNESS:
+ * - Most series are monthly, released 2-4 weeks after period end
+ * - GDPC1 is quarterly
+ *
+ * AUTHENTICATION:
+ * - Requires FRED_API_KEY environment variable
+ * - Get key at: https://fred.stlouisfed.org/docs/api/api_key.html
+ *
+ * USED BY:
+ * - buildContextPack.ts (when 'fred' in enabledCheapSources())
+ *
+ * API DOCUMENTATION:
+ * - https://fred.stlouisfed.org/docs/api/fred/
+ * - Series observations: https://fred.stlouisfed.org/docs/api/fred/series_observations.html
+ *
+ * @module lib/external/fred
+ * @status active
+ * @mode cheap
+ * @cost free (with registration)
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint, SignalMetric } from "./types";
 import { normalizeIndex } from "./types";
 

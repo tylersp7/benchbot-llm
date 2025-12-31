@@ -1,5 +1,52 @@
 // TEMP FIX: Disabled server-only causing Vercel runtime errors
 // import 'server-only';
+/**
+ * External Signals Database Layer
+ *
+ * STATUS: ACTIVE (Core Infrastructure)
+ * This module provides database persistence for external signals,
+ * enabling historical analysis and report generation.
+ *
+ * PURPOSE:
+ * Manages storage and retrieval of external signals in PostgreSQL,
+ * including term sets, fetch runs, time series data, and annotations.
+ *
+ * DATABASE SCHEMA:
+ * - ext_term_sets: Brand/category term sets with SHA256 hash for deduplication
+ * - ext_fetch_runs: Fetch execution records (source, week, status)
+ * - ext_series_points: Time series data points per run
+ * - ext_signals: Individual signal values (metric, label, value, changes)
+ * - ext_annotations: Textual annotations attached to runs
+ * - report_signal_links: Links signals to forecast reports
+ *
+ * KEY OPERATIONS:
+ * - saveExternalSignals(): Upsert signals with term set and series data
+ * - loadSignalsForWeek(): Load all signals for a specific week
+ * - loadSignalsForRuns(): Load signals by run IDs
+ * - linkRunsToReport(): Associate signals with forecast reports
+ *
+ * FEATURES:
+ * - Term set deduplication via SHA256 hash
+ * - Conflict resolution via upsert (ON CONFLICT DO UPDATE)
+ * - Transaction support for atomic saves
+ * - Annotation support for signal context
+ * - Report linking for traceability
+ *
+ * TERM SET NORMALIZATION:
+ * - Terms lowercased and trimmed
+ * - Sorted alphabetically for consistent hashing
+ * - Hash includes: kind, terms, geo, categoryLabel
+ *
+ * USED BY:
+ * - buildContextPack.ts (for persisting fetched signals)
+ * - API routes for signal retrieval
+ * - Report generation for historical data
+ *
+ * @module lib/external/signals-db
+ * @status active
+ * @mode infrastructure
+ */
+
 import { createHash } from "crypto";
 import type { PoolClient } from "pg";
 import { withPgClient } from "@/lib/server/db";

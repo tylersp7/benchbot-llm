@@ -1,3 +1,49 @@
+/**
+ * External Fetch Retry Utility
+ *
+ * STATUS: ACTIVE (Core Utility)
+ * This module provides retry logic for external API calls
+ * to handle transient network and service errors gracefully.
+ *
+ * PURPOSE:
+ * Wraps async functions with automatic retry on transient errors,
+ * using exponential backoff to avoid overwhelming failing services.
+ *
+ * RETRY BEHAVIOR:
+ * - Only retries on transient errors (timeout, network, overloaded)
+ * - Exponential backoff with configurable initial and max delay
+ * - Non-transient errors (auth, validation) fail immediately
+ *
+ * TRANSIENT ERROR DETECTION:
+ * Retries on errors containing:
+ * - "timeout"
+ * - "temporarily unavailable"
+ * - "overloaded"
+ * - "socket hang up"
+ * - "network"
+ *
+ * CONFIGURATION:
+ * - EXTERNAL_RETRY_ATTEMPTS: Default retry count (default: 3)
+ * - initialDelayMs: Starting delay between retries (default: 300ms)
+ * - maxDelayMs: Maximum delay cap (default: 2500ms)
+ *
+ * USAGE:
+ * ```typescript
+ * const result = await withExternalRetry(
+ *   () => fetchExternalData(),
+ *   { retries: 3, onRetry: (meta) => console.log(meta) }
+ * );
+ * ```
+ *
+ * USED BY:
+ * - External adapters for resilient API calls
+ * - buildContextPack.ts for batch fetching
+ *
+ * @module lib/external/retry
+ * @status active
+ * @mode utility
+ */
+
 type RetryOptions = {
   retries?: number;
   initialDelayMs?: number;

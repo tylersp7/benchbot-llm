@@ -1,3 +1,46 @@
+/**
+ * Live Configuration Resolver
+ *
+ * STATUS: ACTIVE (Core Utility)
+ * This module is a core utility used by all external adapters
+ * to determine whether live fetching is enabled and configured.
+ *
+ * PURPOSE:
+ * Resolves configuration for live data fetching based on:
+ * - EXTERNAL_MODE environment variable (stub/cheap/live)
+ * - Per-source environment variables (endpoints, API keys, rate limits)
+ * - Runtime options passed to fetchers
+ *
+ * FUNCTIONALITY:
+ * - Maps source names to environment variable names
+ * - Resolves whether live fetching is enabled for a source
+ * - Returns endpoint URL, API key, fetch implementation
+ * - Handles rate limit configuration (per-minute or QPS)
+ * - Reports fallback events for telemetry
+ *
+ * ENVIRONMENT VARIABLES PER SOURCE:
+ * - {SOURCE}_LIVE_ENDPOINT: Proxy URL for live fetching
+ * - {SOURCE}_API_KEY: API key for direct vendor calls
+ * - {SOURCE}_RATE_LIMIT_PER_MIN: Rate limit in requests per minute
+ * - {SOURCE}_QPS: Rate limit in queries per second
+ *
+ * MODES:
+ * - stub: All sources return mock data
+ * - cheap: Only free/low-cost sources enabled (bls, fred, census, calendar)
+ * - live: All configured sources enabled
+ *
+ * TELEMETRY:
+ * - Reports fallback events via emitExternalFetch()
+ * - Logs warnings for debugging
+ *
+ * USED BY:
+ * - All external adapters (ahrefs, bls, census, fred, gtrends, moz, semrush, similarweb, wikipedia)
+ *
+ * @module lib/external/live-config
+ * @status active
+ * @mode utility
+ */
+
 import type { FetchImplementation, FetcherOpts, Source } from "./types";
 import { enabledCheapSources, resolveExternalMode } from "./mode";
 import { emitExternalFetch } from "../telemetry";

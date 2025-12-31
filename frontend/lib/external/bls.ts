@@ -1,4 +1,42 @@
-// src/external/bls.ts
+/**
+ * Bureau of Labor Statistics (BLS) External Data Adapter
+ *
+ * STATUS: ACTIVE (Cheap Mode)
+ * This adapter is active in cheap mode (free API, no cost).
+ * Included in DEFAULT_CHEAP_SOURCES.
+ *
+ * PURPOSE:
+ * Fetches employment and economic indicators from the BLS public API
+ * to provide macroeconomic context for marketing forecasts.
+ *
+ * METRICS PROVIDED:
+ * - unemployment_rate: National/state unemployment rate
+ * - employment_level: Total employment numbers
+ * - cpi_inflation: Consumer Price Index (inflation proxy)
+ * - nonfarm_payrolls: Job market health indicator
+ *
+ * COST:
+ * - FREE: BLS API v2 is publicly available
+ * - Rate limited to prevent abuse
+ * - Optional API key for higher limits (25 req/day without, 500 with)
+ *
+ * DATA FRESHNESS:
+ * - Unemployment: Monthly, released first Friday of month
+ * - CPI: Monthly, mid-month release
+ * - Employment: Monthly
+ *
+ * USED BY:
+ * - buildContextPack.ts (when 'bls' in enabledCheapSources())
+ *
+ * API DOCUMENTATION:
+ * https://www.bls.gov/developers/api_signature_v2.htm
+ *
+ * @module lib/external/bls
+ * @status active
+ * @mode cheap
+ * @cost free
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";

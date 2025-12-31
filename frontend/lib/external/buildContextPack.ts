@@ -1,4 +1,96 @@
-// src/external/buildContextPack.ts  
+/**
+ * External Context Pack Builder (Central Orchestrator)
+ *
+ * STATUS: ACTIVE (Core Orchestrator)
+ * This module is the central entry point for fetching external signals.
+ * It coordinates all external adapters based on the configured mode.
+ *
+ * PURPOSE:
+ * Orchestrates fetching signals from multiple external data sources,
+ * aggregates them into a unified ExternalContextPack, persists to database,
+ * and generates contextual annotations for LLM consumption.
+ *
+ * ARCHITECTURE:
+ * ```
+ * buildExternalContext(input)
+ *   ├── resolveExternalMode() → stub | cheap | live
+ *   ├── loadSignalsForWeek() → Check cache
+ *   ├── Parallel fetch from enabled adapters:
+ *   │   ├── Cheap mode: bls, fred, census, calendar, wikipedia, gdelt
+ *   │   └── Live mode: + semrush, gtrends, moz, ahrefs, similarweb
+ *   ├── fetchInternalSignals() → Always enabled
+ *   ├── computeCalendarFlags() → Seasonality
+ *   ├── saveExternalSignals() → Persist to DB
+ *   ├── deriveAnnotationsForSignals() → Generate notes
+ *   └── Return ExternalContextPack
+ * ```
+ *
+ * MODE HIERARCHY:
+ * - stub: All mocks, no external calls (development)
+ * - cheap: Free APIs only (BLS, FRED, Census, Wikipedia, GDELT, Calendar)
+ * - live: All sources enabled (includes paid: SEMrush, Ahrefs, Moz, SimilarWeb)
+ *
+ * DEFAULT_CHEAP_SOURCES:
+ * - bls: Bureau of Labor Statistics (unemployment, CPI)
+ * - fred: Federal Reserve Economic Data (retail, GDP)
+ * - census: US Census Bureau (retail sales)
+ * - calendar: Seasonality flags (holidays, events)
+ * - wikipedia: Article pageviews (public interest)
+ * - gdelt: News volume (media attention)
+ *
+ * LIVE_ONLY_SOURCES:
+ * - semrush: Keyword demand and competition
+ * - gtrends: Google search trends
+ * - moz: Domain authority
+ * - ahrefs: Domain rating, backlinks
+ * - similarweb: Traffic share
+ *
+ * ALWAYS_ENABLED:
+ * - internal: Org's own campaign data from facts_daily
+ *
+ * CACHING:
+ * - Checks ext_fetch_runs for existing data before fetching
+ * - Stores all fetched signals in ext_signals table
+ * - Supports term set deduplication via hashing
+ *
+ * RETRY BEHAVIOR:
+ * - Uses withExternalRetry() for transient error handling
+ * - Exponential backoff on timeout/network errors
+ *
+ * ANNOTATIONS:
+ * - Auto-generated notes for LLM prompts
+ * - Highlights significant WoW/YoY changes
+ * - Calls out competitive pressure changes
+ *
+ * OUTPUT (ExternalContextPack):
+ * ```typescript
+ * {
+ *   weekEnd: string,
+ *   geo?: string,
+ *   category?: string,
+ *   brandTerms: string[],
+ *   categoryTerms: string[],
+ *   signals: ExternalSignal[],
+ *   annotations: string[],
+ *   runs: ExternalRunRef[]
+ * }
+ * ```
+ *
+ * USED BY:
+ * - Forecast generation pipeline
+ * - Dashboard data refresh
+ * - LLM context injection (via toLLMExternalContext)
+ *
+ * ENVIRONMENT VARIABLES:
+ * - EXTERNAL_MODE: stub | cheap | live
+ * - EXTERNAL_LIVE_FETCH: "1" to force live mode
+ * - Per-source keys: SEMRUSH_API_KEY, FRED_API_KEY, etc.
+ *
+ * @module lib/external/buildContextPack
+ * @status active
+ * @mode orchestrator
+ */
+
 import type {
   ContextPackInput,
   ExternalRunRef,

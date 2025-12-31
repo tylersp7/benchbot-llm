@@ -1,4 +1,38 @@
-// src/external/ahrefs.ts
+/**
+ * Ahrefs External Data Adapter
+ *
+ * STATUS: ACTIVE (Live Mode Only)
+ * This adapter is only active when EXTERNAL_MODE=live.
+ * Requires paid Ahrefs API subscription.
+ *
+ * PURPOSE:
+ * Fetches domain authority and backlink metrics from Ahrefs to enrich
+ * forecasting with competitive intelligence signals.
+ *
+ * METRICS PROVIDED:
+ * - domain_rating: Ahrefs Domain Rating (0-100 scale)
+ * - competition_index: Derived competition intensity metric
+ *
+ * COST:
+ * - Ahrefs API is paid; costs vary by plan
+ * - Rate limited to 1 req/s to respect API limits
+ *
+ * FALLBACK:
+ * When API unavailable or in stub/cheap mode, returns mock data
+ * for development and testing purposes.
+ *
+ * USED BY:
+ * - buildContextPack.ts (when mode === 'live')
+ *
+ * API DOCUMENTATION:
+ * https://docs.ahrefs.com/api/site-explorer/domain-rating
+ *
+ * @module lib/external/ahrefs
+ * @status active
+ * @mode live
+ * @see lib/external/mode.ts - Mode configuration
+ */
+
 import type { ContextPackInput, ExternalSignal, FetcherOpts } from "./types";
 import { scale01 } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
