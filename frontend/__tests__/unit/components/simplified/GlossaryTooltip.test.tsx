@@ -28,12 +28,10 @@ describe('GlossaryTooltip Component', () => {
       expect(screen.getByRole('button')).toHaveTextContent('?');
     });
 
-    it('has appropriate title attribute', () => {
+    it('has screen reader text for accessibility', () => {
       render(<GlossaryTooltip {...defaultProps} />);
-      expect(screen.getByRole('button')).toHaveAttribute(
-        'title',
-        'Click or hover for definition of CTR'
-      );
+      // Component uses sr-only text instead of title attribute
+      expect(screen.getByText(', click for definition')).toBeInTheDocument();
     });
   });
 
