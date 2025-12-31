@@ -1,0 +1,167 @@
+/**
+ * Health Check Form Page
+ *
+ * Public landing page for the ad spend health check tool.
+ * No authentication required - designed for lead capture.
+ */
+
+import React, { useState } from 'react';
+import Head from 'next/head';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { HealthCheckForm } from '@/components/free';
+import type { HealthCheckInput, UTMParams } from '@/types/health-check';
+
+export default function HealthCheckPage() {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Extract UTM params from URL
+  const getUTMParams = (): UTMParams => ({
+    utmSource: router.query.utm_source as string | undefined,
+    utmMedium: router.query.utm_medium as string | undefined,
+    utmCampaign: router.query.utm_campaign as string | undefined,
+    utmContent: router.query.utm_content as string | undefined,
+    referrer: typeof document !== 'undefined' ? document.referrer : undefined,
+  });
+
+  const handleSubmit = async (input: HealthCheckInput) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/free/health-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...input,
+          utm: getUTMParams(),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || 'Failed to analyze');
+      }
+
+      // Redirect to results page
+      router.push(`/free/health-check/results/${data.result.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <>
+      <Head>
+        <title>Free Ad Spend Health Check | BenchBot</title>
+        <meta
+          name="description"
+          content="Get a free analysis of your ad spend in 60 seconds. See how your campaigns compare to industry benchmarks."
+        />
+        <meta property="og:title" content="Free Ad Spend Health Check | BenchBot" />
+        <meta
+          property="og:description"
+          content="Get a free analysis of your ad spend in 60 seconds. See how your campaigns compare to industry benchmarks."
+        />
+        <meta property="og:type" content="website" />
+      </Head>
+
+      <div className="min-h-screen bg-gradient-to-b from-blue-50 via-white to-white">
+        {/* Header */}
+        <header className="px-4 py-4 border-b border-gray-100">
+          <div className="max-w-3xl mx-auto flex justify-between items-center">
+            <Link href="/" className="flex items-center gap-2">
+              <span className="text-2xl">🤖</span>
+              <span className="font-bold text-xl text-gray-900">BenchBot</span>
+            </Link>
+            <Link
+              href="/sign-in"
+              className="text-sm font-medium text-gray-600 hover:text-gray-900"
+            >
+              Sign in
+            </Link>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="px-4 py-8 md:py-12">
+          <div className="max-w-2xl mx-auto">
+            {/* Hero */}
+            <div className="text-center mb-10">
+              <span className="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium mb-4">
+                Free Tool
+              </span>
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+                Ad Spend Health Check
+              </h1>
+              <p className="text-lg text-gray-600 max-w-lg mx-auto">
+                Get personalized insights on your ad spend in 60 seconds.
+                No login required.
+              </p>
+            </div>
+
+            {/* Benefits */}
+            <div className="grid grid-cols-3 gap-4 mb-10">
+              {[
+                { icon: '⚡', text: '60 second analysis' },
+                { icon: '🎯', text: 'Industry benchmarks' },
+                { icon: '📊', text: '3 actionable insights' },
+              ].map((benefit) => (
+                <div
+                  key={benefit.text}
+                  className="text-center py-3 px-2 bg-white rounded-xl border border-gray-100"
+                >
+                  <span className="text-2xl block mb-1">{benefit.icon}</span>
+                  <span className="text-sm text-gray-600">{benefit.text}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Form Card */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
+              {error && (
+                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700">
+                  {error}
+                </div>
+              )}
+
+              <HealthCheckForm onSubmit={handleSubmit} isLoading={isLoading} />
+            </div>
+
+            {/* Trust Signals */}
+            <div className="mt-8 text-center">
+              <p className="text-sm text-gray-500 mb-4">
+                Used by 1,000+ advertisers to optimize their spend
+              </p>
+              <div className="flex justify-center gap-8 opacity-50">
+                {/* Placeholder for trust logos */}
+                <div className="h-6 w-20 bg-gray-200 rounded" />
+                <div className="h-6 w-20 bg-gray-200 rounded" />
+                <div className="h-6 w-20 bg-gray-200 rounded" />
+              </div>
+            </div>
+          </div>
+        </main>
+
+        {/* Footer */}
+        <footer className="px-4 py-8 border-t border-gray-100 mt-12">
+          <div className="max-w-3xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500">
+            <p>&copy; {new Date().getFullYear()} BenchBot. All rights reserved.</p>
+            <div className="flex gap-6">
+              <Link href="/privacy" className="hover:text-gray-700">
+                Privacy
+              </Link>
+              <Link href="/terms" className="hover:text-gray-700">
+                Terms
+              </Link>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </>
+  );
+}

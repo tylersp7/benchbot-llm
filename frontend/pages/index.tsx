@@ -43,6 +43,12 @@ const ReactMarkdown = dynamic(() => import("react-markdown"), {
 });
 
 import remarkGfm from "remark-gfm";
+import {
+  HOMEPAGE_HERO,
+  HOW_IT_WORKS_CARDS,
+  COMPARISON_POINTS,
+  HEALTH_CHECK_CTA,
+} from "../lib/copy";
 import MetricTable from "../components/MetricTable";
 import DataWarnings from "../components/DataWarnings";
 import ReliabilityWarnings from "../components/ReliabilityWarnings";
@@ -1270,86 +1276,111 @@ export default function UnifiedHomepage() {
         )}
 
         {/* Landing Section - Show when not signed in */}
-        {/* Per spec: OAuth-first flow with clear value proposition */}
+        {/* Phase 1B: Outcome-driven messaging for competitive enhancement */}
         {!isSignedIn && isLoaded && currentSection === 'landing' && (
-          <section className="mx-auto max-w-4xl px-6 py-16 text-center">
-          {/* Headline per spec: "Forecast your Ad ROI in 60 seconds" */}
-          <h1 className="mb-6 text-5xl font-bold text-gray-900">
-            Forecast your Ad ROI
-            <br />
-            <span className="bg-gradient-to-r from-[var(--color-brand-primary)] to-[color-mix(in_srgb,_var(--color-brand-primary),_black_20%)] bg-clip-text text-transparent">
-              in 60 seconds
-            </span>
-          </h1>
-          <p className="mb-8 text-xl text-gray-600">
-            Connect your ad accounts. Get AI-powered forecasts instantly.
-            <br />
-            No spreadsheets. No waiting. Just answers.
-          </p>
+          <section className="mx-auto max-w-4xl px-6 py-16">
+            {/* Hero Section */}
+            <div className="text-center mb-16">
+              <h1 className="mb-6 text-4xl md:text-5xl font-bold text-gray-900 leading-tight">
+                {HOMEPAGE_HERO.headline}
+                <br />
+                <span className="bg-gradient-to-r from-[var(--color-brand-primary)] to-[color-mix(in_srgb,_var(--color-brand-primary),_black_20%)] bg-clip-text text-transparent">
+                  {HOMEPAGE_HERO.headlineAccent}
+                </span>
+              </h1>
+              <p className="mb-4 text-xl text-gray-600 max-w-2xl mx-auto">
+                {HOMEPAGE_HERO.subheadline}
+              </p>
+              <div className="flex flex-wrap justify-center gap-4 text-sm text-gray-500">
+                {HOMEPAGE_HERO.taglines.map((tagline, i) => (
+                  <span key={i} className="flex items-center gap-1">
+                    <span className="text-green-500">✓</span> {tagline}
+                  </span>
+                ))}
+              </div>
+            </div>
 
-          {/* 3 Bullet outcomes per spec */}
-          <div className="mb-10 grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div className="rounded-xl bg-white p-6 shadow-sm border border-gray-100">
-              <div className="mb-3 text-3xl">📊</div>
-              <h3 className="mb-2 font-semibold text-gray-900">See what&apos;s coming</h3>
-              <p className="text-sm text-gray-600">
-                7-day and 30-day forecasts based on your actual data
+            {/* Primary CTA */}
+            <div className="mx-auto max-w-md mb-16 text-center">
+              <SignInButton mode="modal">
+                <button
+                  onClick={() => track("landing_cta_clicked", { cta: "get_started" })}
+                  className="w-full rounded-lg py-4 px-8 text-lg font-semibold text-white transition-all hover:scale-[1.02] bg-primary-brand hover:bg-primary-brand-dark shadow-lg"
+                >
+                  Get started — it&apos;s free
+                </button>
+              </SignInButton>
+              <p className="mt-3 text-sm text-gray-500">
+                Connect Google Ads, Meta, TikTok, or LinkedIn in under a minute
               </p>
             </div>
-            <div className="rounded-xl bg-white p-6 shadow-sm border border-gray-100">
-              <div className="mb-3 text-3xl">💡</div>
-              <h3 className="mb-2 font-semibold text-gray-900">Know what to do</h3>
-              <p className="text-sm text-gray-600">
-                AI recommendations ranked by impact on your ROI
-              </p>
-            </div>
-            <div className="rounded-xl bg-white p-6 shadow-sm border border-gray-100">
-              <div className="mb-3 text-3xl">⚡</div>
-              <h3 className="mb-2 font-semibold text-gray-900">Skip the guesswork</h3>
-              <p className="text-sm text-gray-600">
-                One dashboard. All your ad platforms. Real insights.
-              </p>
-            </div>
-          </div>
 
-          {/* Primary CTA per spec: "Get started" */}
-          <div className="mx-auto max-w-md mb-8">
-            <SignInButton mode="modal">
-              <button
-                onClick={() => track("landing_cta_clicked", { cta: "get_started" })}
-                className="w-full rounded-lg py-4 px-8 text-lg font-semibold text-white transition-all hover:scale-[1.02] bg-primary-brand hover:bg-primary-brand-dark shadow-lg"
+            {/* How BenchBot Thinks Section */}
+            <div className="mb-16">
+              <h2 className="text-center text-2xl font-bold text-gray-900 mb-8">
+                How BenchBot Thinks
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {HOW_IT_WORKS_CARDS.map((card, i) => (
+                  <div
+                    key={card.title}
+                    className="relative rounded-xl bg-white p-6 shadow-sm border border-gray-100 text-center"
+                  >
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
+                      {i + 1}
+                    </div>
+                    <div className="mb-3 text-4xl">{card.icon}</div>
+                    <h3 className="mb-2 text-lg font-semibold text-gray-900">{card.title}</h3>
+                    <p className="text-sm text-gray-600">{card.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Why BenchBot Comparison Table */}
+            <div className="mb-16">
+              <h2 className="text-center text-2xl font-bold text-gray-900 mb-8">
+                Why BenchBot?
+              </h2>
+              <div className="mx-auto max-w-2xl rounded-xl border border-gray-200 overflow-hidden">
+                <div className="grid grid-cols-2 text-sm font-semibold bg-gray-50 border-b border-gray-200">
+                  <div className="p-4 text-gray-500">Traditional Dashboards</div>
+                  <div className="p-4 text-blue-700 border-l border-gray-200">BenchBot</div>
+                </div>
+                {COMPARISON_POINTS.map((point, i) => (
+                  <div
+                    key={i}
+                    className={`grid grid-cols-2 text-sm ${i < COMPARISON_POINTS.length - 1 ? 'border-b border-gray-100' : ''}`}
+                  >
+                    <div className="p-4 text-gray-500 flex items-center gap-2">
+                      <span className="text-red-400">✗</span>
+                      {point.traditional}
+                    </div>
+                    <div className="p-4 text-gray-900 border-l border-gray-100 flex items-center gap-2">
+                      <span className="text-green-500">✓</span>
+                      {point.benchbot}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Health Check CTA */}
+            <div className="mx-auto max-w-xl rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 p-6 border border-blue-100 text-center">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                {HEALTH_CHECK_CTA.title}
+              </h3>
+              <p className="text-sm text-gray-600 mb-4">
+                {HEALTH_CHECK_CTA.description}
+              </p>
+              <Link
+                href={HEALTH_CHECK_CTA.link}
+                onClick={() => track("landing_cta_clicked", { cta: "health_check" })}
+                className="inline-block rounded-lg py-3 px-6 text-sm font-semibold text-blue-700 bg-white border border-blue-200 hover:border-blue-300 hover:bg-blue-50 transition-all"
               >
-                Get started — it&apos;s free
-              </button>
-            </SignInButton>
-            <p className="mt-3 text-sm text-gray-500">
-              Connect Google Ads, Meta, TikTok, or LinkedIn in under a minute
-            </p>
-          </div>
-
-          {/* Trust cues per spec: data readiness and confidence scoring */}
-          <div className="mx-auto max-w-2xl rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 p-6 border border-blue-100">
-            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">
-              How it works
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-              <div className="flex flex-col items-center">
-                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mb-2">1</div>
-                <p className="text-gray-700 font-medium">Connect your ads</p>
-                <p className="text-gray-500 text-xs">OAuth sign-in, no passwords shared</p>
-              </div>
-              <div className="flex flex-col items-center">
-                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mb-2">2</div>
-                <p className="text-gray-700 font-medium">We gather data</p>
-                <p className="text-gray-500 text-xs">7+ days needed for reliable forecasts</p>
-              </div>
-              <div className="flex flex-col items-center">
-                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mb-2">3</div>
-                <p className="text-gray-700 font-medium">See your forecast</p>
-                <p className="text-gray-500 text-xs">With confidence scores you can trust</p>
-              </div>
+                {HEALTH_CHECK_CTA.buttonText}
+              </Link>
             </div>
-          </div>
           </section>
         )}
 

@@ -138,3 +138,77 @@ export function getReadinessDisclaimer(readiness: 'gathering' | 'limited'): Disc
 export function formatAccuracyChip(weeks: number, smape: number, coverage: number): string {
   return `Accuracy (${weeks}w): sMAPE ${smape.toFixed(0)}% • Coverage ${coverage.toFixed(2)}`;
 }
+
+// ============================================================================
+// HOMEPAGE COPY (Phase 1B - Competitive Enhancement)
+// ============================================================================
+
+/**
+ * Homepage hero section copy.
+ * Outcome-driven messaging focused on value, not features.
+ */
+export const HOMEPAGE_HERO = {
+  headline: 'Know where to spend your next ad dollar',
+  headlineAccent: 'before you waste it',
+  subheadline:
+    'BenchBot monitors your ads, forecasts outcomes, and tells you exactly what to change.',
+  taglines: [
+    'Built for founders, not media buyers',
+    'Multi-platform. Plain English. Actionable.',
+  ],
+} as const;
+
+/**
+ * "How BenchBot Thinks" explainer cards.
+ * Shows the 3-step process in simple terms.
+ */
+export const HOW_IT_WORKS_CARDS = [
+  {
+    icon: '📊',
+    title: 'Ingest',
+    description: 'We pull performance data across your ad platforms',
+  },
+  {
+    icon: '🔍',
+    title: 'Analyze',
+    description: 'BenchBot detects inefficiencies, saturation, and spend decay',
+  },
+  {
+    icon: '✅',
+    title: 'Recommend',
+    description: 'You get specific, ranked actions tied to expected impact',
+  },
+] as const;
+
+/**
+ * "Why BenchBot?" comparison points.
+ * Differentiators vs. traditional dashboards.
+ */
+export const COMPARISON_POINTS = [
+  {
+    traditional: 'Dashboards only',
+    benchbot: 'Plain-English recommendations',
+  },
+  {
+    traditional: 'Manual analysis',
+    benchbot: 'Forecasting included',
+  },
+  {
+    traditional: 'Built for agencies',
+    benchbot: 'Built for founders',
+  },
+  {
+    traditional: 'Single platform',
+    benchbot: 'Multi-platform unified',
+  },
+] as const;
+
+/**
+ * Health check CTA copy.
+ */
+export const HEALTH_CHECK_CTA = {
+  title: 'Not ready to connect?',
+  description: 'Get a free health check on your ad spend in 60 seconds.',
+  buttonText: 'Run Free Health Check',
+  link: '/free/health-check',
+} as const;
