@@ -16,7 +16,7 @@
 
 CREATE TABLE IF NOT EXISTS recommendation_interactions (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  org_id UUID NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
+  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Recommendation identification
   recommendation_id TEXT NOT NULL,  -- Unique ID from recommendation engine

@@ -14,7 +14,7 @@
 
 CREATE TABLE IF NOT EXISTS forecast_predictions (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  org_id UUID NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
+  org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Prediction metadata
   model_type TEXT NOT NULL,  -- 'arima', 'lstm', 'prophet', 'foundation', 'ensemble'

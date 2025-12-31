@@ -13,7 +13,7 @@
 -- Pre-computed cohort membership for each org
 
 CREATE TABLE IF NOT EXISTS org_cohort_attributes (
-  org_id UUID PRIMARY KEY REFERENCES orgs(id) ON DELETE CASCADE,
+  org_id TEXT PRIMARY KEY REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Industry and geography
   industry TEXT,

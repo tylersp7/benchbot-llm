@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS public_health_checks (
   -- Conversion tracking
   converted_to_signup BOOLEAN DEFAULT false,
   converted_at TIMESTAMPTZ DEFAULT NULL,
-  converted_org_id UUID DEFAULT NULL REFERENCES orgs(id) ON DELETE SET NULL,
+  converted_org_id TEXT DEFAULT NULL REFERENCES orgs(org_id) ON DELETE SET NULL,
 
   -- Timestamps
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
