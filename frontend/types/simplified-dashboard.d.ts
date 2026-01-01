@@ -101,6 +101,8 @@ export interface SimplifiedRecommendation {
   };
   /** Computed rank score for sorting (impactScore * confidenceScore) */
   rankScore?: number;
+  /** Target platform for this recommendation (e.g., 'google_ads', 'meta_ads') */
+  platform?: string;
 }
 
 /** External context signal for display as chips */

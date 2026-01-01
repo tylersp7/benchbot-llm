@@ -2,7 +2,41 @@
 
 **Last Updated**: December 31, 2025
 **Purpose**: Future implementation work identified from specs and research
-**Status**: Active Implementation
+**Status**: Active Implementation - Widget APIs in progress
+
+---
+
+## 🔥 Current Sprint: Stubbed Widget APIs
+
+Widget APIs status after Dec 31, 2025 implementation:
+
+| API Endpoint | Status | Notes |
+|-------------|--------|-------|
+| `/api/data/product-performance` | 🔴 Mock | Needs Shopify product sync (product table doesn't exist) |
+| `/api/data/ecommerce-sales-trend` | 🟢 Done | Wired to `normalized_metrics_unified` (revenue + conversions) |
+| `/api/data/ad-performance-by-channel` | 🟢 Done | Groups by channel, calculates CPA/ROAS/CTR per channel |
+| `/api/data/ad-performance-overview` | 🟢 Done | Uses `runReportGeneration` for full metrics |
+| `/api/data/detailed-forecast` | 🟢 Done | Uses `runForecastV2` with confidence bands and model selection |
+| `/api/data/website-traffic-summary` | 🟢 Done | Checks for GA4 data in raw_imported_metrics, falls back to impressions proxy |
+
+**Implementation Notes**:
+- All "Done" APIs query `normalized_metrics_unified` with org_id scoping
+- `detailed-forecast` integrates with D3 model selection for accuracy tracking
+- `website-traffic-summary` has graceful degradation when GA4 not connected
+- `product-performance` blocked on Shopify product catalog sync infrastructure
+
+---
+
+## Coming Soon Providers
+
+Providers marked `comingSoon: true` in `lib/providers-registry.ts`:
+
+| Provider | Category | Auth | Effort | Priority |
+|----------|----------|------|--------|----------|
+| Amazon Seller Central | Ecommerce | OAuth | 4-6h | Medium |
+| Square POS | Ecommerce | OAuth | 3-4h | Low |
+| Clover POS | Ecommerce | OAuth | 3-4h | Low |
+| SendinBlue | Email | OAuth | 3-4h | Low |
 
 ---
 
