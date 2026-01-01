@@ -1,6 +1,8 @@
 import { PROVIDERS, type ProviderCategory } from "@/lib/providers-registry";
 import { withPgClient } from "./db";
 import type { UnifiedFact } from "./etl";
+import type { EnhancedFact } from "./etl-enhanced";
+import { persistDerivedMetrics } from "./derived-metrics";
 import type { PoolClient } from "pg";
 
 export interface ColumnMappingDB {
@@ -365,4 +367,236 @@ export const saveRawAndNormalizedMetrics = async (
     return persistRawAndNormalizedMetrics(client, sourceType, processedFacts);
   }
   return withPgClient(pgClient => persistRawAndNormalizedMetrics(pgClient, sourceType, processedFacts));
+};
+
+/**
+ * Build normalized metrics from enhanced facts (with dimension support)
+ */
+export const buildNormalizedMetricsFromEnhancedFacts = (
+  facts: EnhancedFact[],
+  providerId: string,
+  category: ProviderCategory,
+  rawMetricIdsByFact: Record<number, Record<string, number>>
+): NormalizedMetricInsert[] => {
+  const platform = PLATFORM_BY_CATEGORY[category];
+  const channel = (code: string) => code;
+  const normalized: NormalizedMetricInsert[] = [];
+
+  facts.forEach((fact, factIndex) => {
+    metricFields.forEach(metricType => {
+      const metricValue = coerceNumber(fact[metricType]);
+      if (metricValue === null) return;
+
+      const rawId = rawMetricIdsByFact[factIndex]?.[metricType];
+      normalized.push({
+        orgId: fact.orgId,
+        date: fact.date,
+        channel: channel(fact.source),
+        metricType,
+        metricValue,
+        campaign: fact.campaignId ? fact.campaignId.toString() : "",
+        adGroup: fact.adGroupId ?? "",
+        geoCode: fact.geoCode ?? "",
+        device: fact.device ?? "",
+        platform,
+        sourceProviderId: providerId,
+        rawMetricIds: rawId ? [rawId] : null,
+      });
+    });
+  });
+
+  return normalized;
+};
+
+/**
+ * Persist enhanced facts with full dimension support
+ */
+export const persistEnhancedFacts = async (
+  client: PoolClient,
+  sourceType: string,
+  facts: EnhancedFact[]
+): Promise<{ rawInserted: number; normalizedInserted: number }> => {
+  if (!facts.length) return { rawInserted: 0, normalizedInserted: 0 };
+
+  const providerId = await getProviderIdByCode(sourceType, client);
+  const descriptor = getProviderMeta(sourceType);
+
+  // Build and persist raw metrics (same as before)
+  const preparedRaw = buildRawMetricsFromFacts(facts, providerId);
+  const rawIds = await persistRawMetrics(client, preparedRaw);
+
+  const rawMetricIdsByFact = preparedRaw.reduce<Record<number, Record<string, number>>>((acc, row, index) => {
+    const rawId = rawIds[index];
+    if (!rawId) return acc;
+    acc[row.factIndex] = acc[row.factIndex] ?? {};
+    acc[row.factIndex][row.metricName] = rawId;
+    return acc;
+  }, {});
+
+  // Use enhanced builder for normalized metrics with dimensions
+  const normalizedRows = buildNormalizedMetricsFromEnhancedFacts(
+    facts,
+    providerId,
+    descriptor.category,
+    rawMetricIdsByFact
+  );
+  const normalizedInserted = await persistNormalizedMetrics(client, normalizedRows);
+
+  return { rawInserted: rawIds.length, normalizedInserted };
+};
+
+/**
+ * Full normalization pipeline with derived metrics calculation
+ *
+ * 1. Persists raw and normalized base metrics
+ * 2. Calculates and persists derived metrics (CTR, CVR, CPA, etc.)
+ */
+export const normalizeWithDerivedMetrics = async (
+  sourceType: string,
+  facts: EnhancedFact[],
+  options?: {
+    calculateDerived?: boolean;
+    lookbackDays?: number;
+  }
+): Promise<{
+  rawInserted: number;
+  normalizedInserted: number;
+  derivedCalculated: number;
+  derivedInserted: number;
+}> => {
+  const { calculateDerived = true, lookbackDays = 7 } = options ?? {};
+
+  return withPgClient(async (client) => {
+    // Step 1: Persist base metrics
+    const baseResult = await persistEnhancedFacts(client, sourceType, facts);
+
+    // Step 2: Calculate derived metrics if enabled
+    let derivedResult = { calculated: 0, inserted: 0 };
+    if (calculateDerived && facts.length > 0) {
+      // Determine date range from facts
+      const dates = facts.map(f => f.date).sort();
+      const minDate = dates[0];
+      const maxDate = dates[dates.length - 1];
+
+      // Extend range slightly to ensure we recalculate affected periods
+      const startDate = new Date(new Date(minDate).getTime() - lookbackDays * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+
+      // Get unique org IDs
+      const orgIds = [...new Set(facts.map(f => f.orgId))];
+
+      for (const orgId of orgIds) {
+        const result = await persistDerivedMetrics(orgId, startDate, maxDate, client);
+        derivedResult.calculated += result.calculated;
+        derivedResult.inserted += result.inserted;
+      }
+    }
+
+    return {
+      rawInserted: baseResult.rawInserted,
+      normalizedInserted: baseResult.normalizedInserted,
+      derivedCalculated: derivedResult.calculated,
+      derivedInserted: derivedResult.inserted,
+    };
+  });
+};
+
+/**
+ * Get date range of normalized data for an org
+ */
+export const getNormalizedDataRange = async (
+  orgId: string,
+  client?: PoolClient
+): Promise<{ minDate: string | null; maxDate: string | null; rowCount: number }> => {
+  const execute = async (pgClient: PoolClient) => {
+    const result = await pgClient.query<{
+      min_date: string | null;
+      max_date: string | null;
+      row_count: string;
+    }>(
+      `SELECT
+        MIN(date)::text as min_date,
+        MAX(date)::text as max_date,
+        COUNT(*)::text as row_count
+       FROM normalized_metrics_unified
+       WHERE org_id = $1`,
+      [orgId]
+    );
+
+    const row = result.rows[0];
+    return {
+      minDate: row?.min_date ?? null,
+      maxDate: row?.max_date ?? null,
+      rowCount: parseInt(row?.row_count ?? "0", 10),
+    };
+  };
+
+  return client ? execute(client) : withPgClient(execute);
+};
+
+/**
+ * Get available channels for an org
+ */
+export const getOrgChannels = async (
+  orgId: string,
+  client?: PoolClient
+): Promise<string[]> => {
+  const execute = async (pgClient: PoolClient) => {
+    const result = await pgClient.query<{ channel: string }>(
+      `SELECT DISTINCT channel
+       FROM normalized_metrics_unified
+       WHERE org_id = $1 AND channel != ''
+       ORDER BY channel`,
+      [orgId]
+    );
+    return result.rows.map(r => r.channel);
+  };
+
+  return client ? execute(client) : withPgClient(execute);
+};
+
+/**
+ * Get dimension coverage statistics for an org
+ */
+export const getDimensionCoverage = async (
+  orgId: string,
+  client?: PoolClient
+): Promise<{
+  totalRows: number;
+  withCampaign: number;
+  withAdGroup: number;
+  withGeoCode: number;
+  withDevice: number;
+}> => {
+  const execute = async (pgClient: PoolClient) => {
+    const result = await pgClient.query<{
+      total_rows: string;
+      with_campaign: string;
+      with_ad_group: string;
+      with_geo_code: string;
+      with_device: string;
+    }>(
+      `SELECT
+        COUNT(*)::text as total_rows,
+        COUNT(CASE WHEN campaign != '' THEN 1 END)::text as with_campaign,
+        COUNT(CASE WHEN ad_group != '' THEN 1 END)::text as with_ad_group,
+        COUNT(CASE WHEN geo_code != '' THEN 1 END)::text as with_geo_code,
+        COUNT(CASE WHEN device != '' THEN 1 END)::text as with_device
+       FROM normalized_metrics_unified
+       WHERE org_id = $1`,
+      [orgId]
+    );
+
+    const row = result.rows[0];
+    return {
+      totalRows: parseInt(row?.total_rows ?? "0", 10),
+      withCampaign: parseInt(row?.with_campaign ?? "0", 10),
+      withAdGroup: parseInt(row?.with_ad_group ?? "0", 10),
+      withGeoCode: parseInt(row?.with_geo_code ?? "0", 10),
+      withDevice: parseInt(row?.with_device ?? "0", 10),
+    };
+  };
+
+  return client ? execute(client) : withPgClient(execute);
 };

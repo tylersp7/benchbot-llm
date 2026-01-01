@@ -110,49 +110,58 @@ After comprehensive review of all specs, the Enhancement Roadmap, Data Sources S
 
 ### A2. Data Normalization Pipeline Enhancement
 
-**Status**: Exists but needs completion
+**Status**: 🟢 COMPLETE (Dec 31, 2025)
 **Priority**: Medium
-**Estimated Effort**: 8-12 hours
+**Estimated Effort**: 8-12 hours (originally); completed
 **Source**: `Funnellift_Data_Sources_Spec_FLA.md` Phase 1, Section 4
 
-**Current State**:
-- `normalized_metrics_unified` table exists
-- Basic normalization logic in `lib/server/normalization.ts`
+**Implementation Complete**:
 
-**Work Remaining**:
+1. **Metric Mapping Registry** (`lib/server/metric-mappings/index.ts`)
+   - Centralized provider-to-metric field mappings for 10 providers
+   - Field extraction with nested path support (e.g., `segments.date`)
+   - Automatic transforms (micros→dollars, action arrays for Meta)
+   - Geo code normalization (country, state, ZIP)
+   - Device type normalization (mobile, tablet, desktop, connected_tv)
 
-1. **Complete Metric Mappings** (4-5 hours)
-   - Map all Google Ads metrics to normalized schema
-   - Map Meta Ads metrics (impressions, reach, spend, etc.)
-   - Map GA4 metrics (sessions, users, events)
-   - Map Shopify metrics (orders, revenue, AOV)
-   - Map CRM metrics (leads, deals, pipeline)
+2. **Derived Metrics Engine** (`lib/server/derived-metrics.ts`)
+   - 8 derived metrics: CTR, CVR, CPC, CPA, CPL, CPM, ROAS, AOV
+   - `persistDerivedMetrics()` calculates and stores derived values
+   - `calculateDerivedMetricsInMemory()` for real-time display
+   - Integration with normalization pipeline
 
-2. **Derived Metrics Calculation** (2-3 hours)
-   ```typescript
-   interface DerivedMetric {
-     name: string;
-     formula: (metrics: NormalizedMetrics) => number;
-     dependencies: string[];
-   }
+3. **Aggregation Utilities** (`lib/server/metric-aggregation.ts`)
+   - Time-based aggregation (daily, weekly, monthly, quarterly, yearly)
+   - Dimension-based aggregation (channel, campaign, ad_group, geo, device)
+   - Channel time series with derived metrics
+   - Geo-level aggregation for map visualization
+   - Period comparison with change calculations
 
-   const DERIVED_METRICS: DerivedMetric[] = [
-     { name: 'cpa', formula: m => m.spend / m.conversions, dependencies: ['spend', 'conversions'] },
-     { name: 'roas', formula: m => m.revenue / m.spend, dependencies: ['revenue', 'spend'] },
-     { name: 'cvr', formula: m => m.conversions / m.clicks, dependencies: ['conversions', 'clicks'] },
-   ];
-   ```
+4. **Enhanced ETL** (`lib/server/etl-enhanced.ts`)
+   - `transformWithMappings()` uses registry for unified transformation
+   - `EnhancedFact` type with geo/device/adGroup dimensions
+   - Fact aggregation, filtering, and validation utilities
 
-3. **Aggregation by Dimensions** (2-3 hours)
-   - Time aggregation (hourly → daily → weekly)
-   - Channel aggregation
-   - Geo aggregation
-   - Campaign/ad group rollup
+5. **Normalization Extensions** (`lib/server/normalization.ts`)
+   - `normalizeWithDerivedMetrics()` full pipeline with derived calc
+   - `getDimensionCoverage()` for data quality reporting
+   - Enhanced fact builders with dimension support
 
-**Files to Create/Modify**:
-- `lib/server/normalization.ts` (EXTEND)
-- `lib/server/metric-mappings/*.ts` (NEW per provider)
+**Files Created**:
+- `lib/server/metric-mappings/index.ts` (NEW)
 - `lib/server/derived-metrics.ts` (NEW)
+- `lib/server/metric-aggregation.ts` (NEW)
+- `lib/server/etl-enhanced.ts` (NEW)
+- `__tests__/unit/lib/server/derived-metrics.test.ts` (NEW)
+- `__tests__/unit/lib/server/metric-mappings.test.ts` (NEW)
+
+**Acceptance Criteria** (all met):
+- [x] Provider-specific metric field mappings
+- [x] Derived metrics calculation (CTR, CVR, CPA, ROAS, etc.)
+- [x] Time aggregation (daily → weekly → monthly)
+- [x] Channel and geo aggregation
+- [x] Dimension extraction (geo, device, ad_group)
+- [x] Test coverage for new modules (37 tests)
 
 ---
 
@@ -448,7 +457,7 @@ The backfill system was largely implemented; added the missing chunk processor:
 | ID | Feature | Priority | Effort | Dependencies | Recommended Phase |
 |----|---------|----------|--------|--------------|-------------------|
 | A1 | OAuth Connector Suite | High | 20-30h | None | Phase 1 |
-| A2 | Normalization Pipeline | Medium | 8-12h | A1 | Phase 1 |
+| A2 | Normalization Pipeline | Medium | 🟢 Done | A1 | Phase 1 |
 | B1 | Competitor Creative Monitoring | Low | 15-20h | None | Phase 4+ |
 | B2 | External API Setup Guide | Medium | 2-3h | None | Phase 1 |
 | C1 | Sync Observability | Medium | 🟢 Done | A1 | Phase 2 |
@@ -465,7 +474,7 @@ The backfill system was largely implemented; added the missing chunk processor:
 ### Phase 1: Foundation (Est. 2-3 weeks)
 1. **B2**: External API Setup Guide (documentation)
 2. **A1**: OAuth Connector Suite (start with Google Ads + GA4)
-3. **A2**: Normalization Pipeline Enhancement
+3. ~~**A2**: Normalization Pipeline Enhancement~~ ✅ Complete
 
 ### Phase 2: Observability (Est. 1 week)
 4. ~~**C1**: Provider Sync Observability Dashboard~~ ✅ Complete
