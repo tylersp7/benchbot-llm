@@ -93,12 +93,24 @@ export interface TikTokReportResponse {
 
 // ============ Shopify APIs ============
 
+export interface ShopifyLineItem {
+  id?: number;
+  product_id?: number;
+  variant_id?: number;
+  title?: string;
+  name?: string;  // Full variant name (e.g., "T-Shirt - Large / Blue")
+  sku?: string;
+  quantity?: number;
+  price?: string | number;
+  total_discount?: string | number;
+}
+
 export interface ShopifyOrder {
   created_at?: string;
   total_price?: string | number;
   currency?: string;
   order_number?: number;
-  line_items?: unknown[];
+  line_items?: ShopifyLineItem[];
 }
 
 export interface ShopifyOrdersResponse {

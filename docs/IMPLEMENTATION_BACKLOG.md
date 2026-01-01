@@ -12,7 +12,7 @@ Widget APIs status after Dec 31, 2025 implementation:
 
 | API Endpoint | Status | Notes |
 |-------------|--------|-------|
-| `/api/data/product-performance` | 🔴 Mock | Needs Shopify product sync (product table doesn't exist) |
+| `/api/data/product-performance` | 🟢 Done | Uses `ecommerce_products` + `ecommerce_product_metrics` tables (Shopify sync) |
 | `/api/data/ecommerce-sales-trend` | 🟢 Done | Wired to `normalized_metrics_unified` (revenue + conversions) |
 | `/api/data/ad-performance-by-channel` | 🟢 Done | Groups by channel, calculates CPA/ROAS/CTR per channel |
 | `/api/data/ad-performance-overview` | 🟢 Done | Uses `runReportGeneration` for full metrics |
@@ -23,7 +23,7 @@ Widget APIs status after Dec 31, 2025 implementation:
 - All "Done" APIs query `normalized_metrics_unified` with org_id scoping
 - `detailed-forecast` integrates with D3 model selection for accuracy tracking
 - `website-traffic-summary` has graceful degradation when GA4 not connected
-- `product-performance` blocked on Shopify product catalog sync infrastructure
+- `product-performance` syncs line-item data from Shopify orders during data source sync
 
 ---
 

@@ -49,6 +49,7 @@ import {
 } from "./token-refresh";
 import { decryptCredentials } from "./crypto-utils";
 import { isObject } from "@/lib/type-guards";
+import { syncShopifyProducts } from "./product-sync";
 
 export type SyncResult = {
   source: string;
@@ -256,6 +257,13 @@ async function syncAndSave(
       issueReasons.forEach(reason => qualityWarnings.add(reason));
 
       const { rawInserted, normalizedInserted } = await persistRawAndNormalizedMetrics(client, source_type, facts);
+
+      // Sync product-level data for ecommerce sources (async, non-blocking)
+      if (source_type === "shopify") {
+        syncShopifyProducts(orgId, creds).catch((err) => {
+          console.warn("[data-source-sync] Product sync failed (non-blocking):", err);
+        });
+      }
 
       await logProviderSync(client, orgId, source_type, "sync_success", {
         source: source_type,
