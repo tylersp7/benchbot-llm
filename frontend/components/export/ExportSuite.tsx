@@ -70,44 +70,7 @@ export function ExportSuite({
   const [recentExports, setRecentExports] = useState<{ format: string; time: Date }[]>([]);
   const { canExportReports, getUpgradeCTA, loading: tierLoading } = useTierAccess();
 
-  // Tier gate: show upgrade CTA if user cannot export reports
-  if (tierLoading) {
-    return (
-      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <div className="animate-pulse flex flex-col items-center py-8">
-          <div className="h-8 w-8 bg-gray-200 dark:bg-gray-700 rounded-full mb-4" />
-          <div className="h-4 w-32 bg-gray-200 dark:bg-gray-700 rounded" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!canExportReports) {
-    const cta = getUpgradeCTA("reports");
-    return (
-      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <div className="text-center py-8">
-          <span className="text-4xl mb-4 block">📥</span>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-            Export Reports
-          </h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            Download your reports in PowerPoint, Excel, CSV, and JSON formats
-          </p>
-          {cta && (
-            <UpgradeCTA
-              feature="reports"
-              title={cta.title}
-              description={cta.description}
-              targetTier={cta.targetTier}
-              variant="card"
-            />
-          )}
-        </div>
-      </div>
-    );
-  }
-
+  // Hook must be defined before any conditional returns (Rules of Hooks)
   const handleExport = useCallback(
     async (format: ExportFormat) => {
       setExporting(format.id);
@@ -155,6 +118,44 @@ export function ExportSuite({
     },
     [report, clientName, onExportStart, onExportComplete, onExportError]
   );
+
+  // Tier gate: show upgrade CTA if user cannot export reports
+  if (tierLoading) {
+    return (
+      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+        <div className="animate-pulse flex flex-col items-center py-8">
+          <div className="h-8 w-8 bg-gray-200 dark:bg-gray-700 rounded-full mb-4" />
+          <div className="h-4 w-32 bg-gray-200 dark:bg-gray-700 rounded" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!canExportReports) {
+    const cta = getUpgradeCTA("reports");
+    return (
+      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+        <div className="text-center py-8">
+          <span className="text-4xl mb-4 block">📥</span>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Export Reports
+          </h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+            Download your reports in PowerPoint, Excel, CSV, and JSON formats
+          </p>
+          {cta && (
+            <UpgradeCTA
+              feature="reports"
+              title={cta.title}
+              description={cta.description}
+              targetTier={cta.targetTier}
+              variant="card"
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
