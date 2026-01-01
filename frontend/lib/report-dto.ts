@@ -172,6 +172,59 @@ export interface BrandingSettings {
   brand_primary_color: string | null;
 }
 
+/**
+ * Column configuration for Excel sheets.
+ * Allows users to specify which columns to include and in what order.
+ */
+export interface ExcelColumnConfig {
+  /** Column key (matches the internal key in xlsx-export) */
+  key: string;
+  /** Whether to include this column */
+  visible: boolean;
+  /** Custom width override (in Excel units) */
+  width?: number;
+}
+
+/**
+ * Branded header configuration for Excel exports.
+ */
+export interface ExcelBrandedHeader {
+  /** Show organization logo in header */
+  showLogo?: boolean;
+  /** Custom title text (defaults to "Report - {client_name}") */
+  title?: string;
+  /** Custom subtitle text (defaults to period label) */
+  subtitle?: string;
+  /** Show generation date in header */
+  showDate?: boolean;
+}
+
+/**
+ * Branded footer configuration for Excel exports.
+ */
+export interface ExcelBrandedFooter {
+  /** Custom tagline (defaults to "Powered by FunnelLift") */
+  tagline?: string;
+  /** Show page numbers */
+  showPageNumbers?: boolean;
+  /** Include confidentiality notice */
+  confidential?: boolean;
+}
+
+/**
+ * Per-sheet column ordering configuration.
+ */
+export interface ExcelSheetColumnConfig {
+  /** KPIs sheet column order and visibility */
+  kpis?: ExcelColumnConfig[];
+  /** Forecasts sheet column order and visibility */
+  forecasts?: ExcelColumnConfig[];
+  /** Recommendations sheet column order and visibility */
+  recommendations?: ExcelColumnConfig[];
+  /** Quality sheet column order and visibility */
+  quality?: ExcelColumnConfig[];
+}
+
 export interface ExcelConfig {
   themeColor?: string;
   showLogo?: boolean;
@@ -182,6 +235,12 @@ export interface ExcelConfig {
     recommendations?: boolean;
     quality?: boolean;
   };
+  /** Column ordering and visibility per sheet */
+  columnConfig?: ExcelSheetColumnConfig;
+  /** Branded header settings */
+  brandedHeader?: ExcelBrandedHeader;
+  /** Branded footer settings */
+  brandedFooter?: ExcelBrandedFooter;
 }
 
 export interface ClientReportV2 {

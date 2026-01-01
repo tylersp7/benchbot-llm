@@ -1,5 +1,10 @@
-import type { Worksheet } from "exceljs";
-import { ClientReportV2 } from "./report-dto";
+import type { Worksheet, Workbook } from "exceljs";
+import {
+  ClientReportV2,
+  ExcelColumnConfig,
+  ExcelBrandedHeader,
+  ExcelBrandedFooter,
+} from "./report-dto";
 
 type NumberFormat = "currency" | "integer" | "percent" | "decimal" | "text";
 
@@ -123,11 +128,11 @@ function addLegend(sheet: Worksheet): void {
   legendTitle.font = { bold: true };
 
   const entries = [
-    "↑ Green = positive change",
-    "↓ Red = negative change",
-    "→ Gray = neutral change",
+    "Up arrow (Green) = positive change",
+    "Down arrow (Red) = negative change",
+    "Right arrow (Gray) = neutral change",
     "Highlighted row = Low confidence",
-    "Confidence score gradient: Red (Low) → Yellow (Medium) → Green (High)",
+    "Confidence score gradient: Red (Low) - Yellow (Medium) - Green (High)",
   ];
 
   entries.forEach((text, index) => {
@@ -135,6 +140,145 @@ function addLegend(sheet: Worksheet): void {
     cell.value = text;
     cell.alignment = { wrapText: true };
   });
+}
+
+/**
+ * Filter and reorder columns based on user configuration.
+ * Returns columns in the order specified by config, excluding hidden columns.
+ */
+function filterColumns(
+  allColumns: ColumnConfig[],
+  columnConfig?: ExcelColumnConfig[]
+): ColumnConfig[] {
+  if (!columnConfig || columnConfig.length === 0) {
+    return allColumns;
+  }
+
+  // Create a map of all available columns by key
+  const columnMap = new Map(allColumns.map(col => [col.key, col]));
+
+  // Build filtered list in config order
+  const filteredColumns: ColumnConfig[] = [];
+  for (const configItem of columnConfig) {
+    if (configItem.visible && columnMap.has(configItem.key)) {
+      const col = { ...columnMap.get(configItem.key)! };
+      // Apply custom width if specified
+      if (configItem.width) {
+        col.width = configItem.width;
+      }
+      filteredColumns.push(col);
+    }
+  }
+
+  // If config doesn't cover all columns, add remaining visible ones
+  // (This handles backward compatibility when new columns are added)
+  const configKeys = new Set(columnConfig.map(c => c.key));
+  for (const col of allColumns) {
+    if (!configKeys.has(col.key)) {
+      filteredColumns.push(col);
+    }
+  }
+
+  return filteredColumns;
+}
+
+/**
+ * Add branded header row to a worksheet.
+ * Creates a merged header area with logo placeholder, title, and date.
+ */
+function addBrandedHeader(
+  sheet: Worksheet,
+  headerConfig: ExcelBrandedHeader,
+  report: ClientReportV2,
+  headerColor: string
+): number {
+  const title = headerConfig.title || `Report - ${report.client_name}`;
+  const subtitle = headerConfig.subtitle || report.period_label;
+
+  // Row 1: Main title (merged across columns)
+  const titleCell = sheet.getCell("A1");
+  titleCell.value = title;
+  titleCell.font = { bold: true, size: 16 };
+  titleCell.alignment = { vertical: "middle", horizontal: "left" };
+  sheet.getRow(1).height = 24;
+  sheet.mergeCells("A1:D1");
+
+  // Row 2: Subtitle and date
+  const subtitleCell = sheet.getCell("A2");
+  subtitleCell.value = subtitle;
+  subtitleCell.font = { size: 11, color: { argb: "FF666666" } };
+  sheet.mergeCells("A2:C2");
+
+  if (headerConfig.showDate) {
+    const dateCell = sheet.getCell("D2");
+    dateCell.value = `Generated: ${new Date().toLocaleDateString()}`;
+    dateCell.font = { size: 10, color: { argb: "FF888888" } };
+    dateCell.alignment = { horizontal: "right" };
+  }
+
+  // Row 3: Empty spacer row
+  sheet.getRow(3).height = 8;
+
+  // Add subtle background to header area
+  for (let row = 1; row <= 2; row++) {
+    sheet.getRow(row).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: headerColor },
+    };
+  }
+
+  // Return the row number where data should start (after header)
+  return 4;
+}
+
+/**
+ * Add branded footer to worksheet.
+ * Adds tagline and optional confidentiality notice at the bottom.
+ */
+function addBrandedFooter(
+  sheet: Worksheet,
+  footerConfig: ExcelBrandedFooter,
+  headerColor: string
+): void {
+  const startRow = sheet.rowCount + 2;
+
+  // Divider line
+  const dividerRow = sheet.getRow(startRow);
+  dividerRow.height = 2;
+
+  // Tagline
+  const tagline = footerConfig.tagline || "Powered by FunnelLift";
+  const taglineCell = sheet.getCell(`A${startRow + 1}`);
+  taglineCell.value = tagline;
+  taglineCell.font = { size: 9, color: { argb: "FF888888" }, italic: true };
+  sheet.mergeCells(`A${startRow + 1}:C${startRow + 1}`);
+
+  // Confidentiality notice
+  if (footerConfig.confidential) {
+    const confRow = startRow + 2;
+    const confCell = sheet.getCell(`A${confRow}`);
+    confCell.value = "CONFIDENTIAL - For internal use only. Do not distribute.";
+    confCell.font = { size: 8, color: { argb: "FFCC0000" }, bold: true };
+    sheet.mergeCells(`A${confRow}:D${confRow}`);
+  }
+}
+
+/**
+ * Apply print settings for branded footer (page numbers, etc.)
+ */
+function applyPrintSettings(
+  sheet: Worksheet,
+  footerConfig?: ExcelBrandedFooter
+): void {
+  if (!footerConfig) return;
+
+  // Set up print header/footer
+  if (footerConfig.showPageNumbers) {
+    sheet.headerFooter = {
+      oddFooter: `&L${footerConfig.tagline || "Powered by FunnelLift"}&RPage &P of &N`,
+    };
+  }
 }
 
 export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
@@ -145,6 +289,9 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
   const config = report.excelConfig || {};
   const headerColor = hexToArgb(config.themeColor);
   const sections = config.sections || {};
+  const columnConfig = config.columnConfig || {};
+  const brandedHeader = config.brandedHeader;
+  const brandedFooter = config.brandedFooter;
 
   // Default to showing all if sections not specified, but respect explicit false
   const showMeta = sections.meta !== false;
@@ -181,11 +328,24 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
 
     metaSheet.addRows(metaRows);
     metaSheet.getColumn(2).alignment = { wrapText: true, vertical: "top" };
+
+    // Add branded footer if configured
+    if (brandedFooter) {
+      addBrandedFooter(metaSheet, brandedFooter, headerColor);
+      applyPrintSettings(metaSheet, brandedFooter);
+    }
   }
 
   if (showKpis) {
     const kpiSheet = workbook.addWorksheet("KPIs");
-    const kpiColumns: ColumnConfig[] = [
+
+    // Add branded header if configured
+    let dataStartRow = 1;
+    if (brandedHeader) {
+      dataStartRow = addBrandedHeader(kpiSheet, brandedHeader, report, headerColor);
+    }
+
+    const allKpiColumns: ColumnConfig[] = [
       { header: "report_id", key: "report_id", width: 22 },
       { header: "metric", key: "metric", width: 22 },
       { header: "current_value", key: "current_value", format: "decimal" },
@@ -206,6 +366,9 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
       { header: "reliability_levels", key: "reliability_levels", width: 28, wrap: true },
       { header: "reliability_note", key: "reliability_note", width: 36, wrap: true },
     ];
+
+    // Apply column filtering based on user config
+    const kpiColumns = filterColumns(allKpiColumns, columnConfig.kpis);
     formatSheet(kpiSheet, kpiColumns, headerColor);
 
     const kpiRows = (report.high_level ?? []).map(metric => {
@@ -241,14 +404,30 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
 
     kpiSheet.addRows(kpiRows);
     zebraFill(kpiSheet, 2);
-    highlightLowConfidence(kpiSheet, "I");
-    addConfidenceGradient(kpiSheet, "H", 2);
+
+    // Find confidence column index dynamically based on filtered columns
+    const confLevelIdx = kpiColumns.findIndex(c => c.key === "confidence_level");
+    const confScoreIdx = kpiColumns.findIndex(c => c.key === "confidence_score");
+    if (confLevelIdx >= 0) {
+      highlightLowConfidence(kpiSheet, String.fromCharCode(65 + confLevelIdx));
+    }
+    if (confScoreIdx >= 0) {
+      addConfidenceGradient(kpiSheet, String.fromCharCode(65 + confScoreIdx), 2);
+    }
+
     addLegend(kpiSheet);
+
+    // Add branded footer if configured
+    if (brandedFooter) {
+      addBrandedFooter(kpiSheet, brandedFooter, headerColor);
+      applyPrintSettings(kpiSheet, brandedFooter);
+    }
   }
 
   if (showForecasts) {
     const forecastSheet = workbook.addWorksheet("Forecasts");
-    const forecastColumns: ColumnConfig[] = [
+
+    const allForecastColumns: ColumnConfig[] = [
       { header: "report_id", key: "report_id", width: 22 },
       { header: "metric", key: "metric", width: 18 },
       { header: "horizon_days", key: "horizon_days", format: "integer" },
@@ -265,6 +444,9 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
       { header: "reliability_codes", key: "reliability_codes", width: 32, wrap: true },
       { header: "reliability_levels", key: "reliability_levels", width: 28, wrap: true },
     ];
+
+    // Apply column filtering
+    const forecastColumns = filterColumns(allForecastColumns, columnConfig.forecasts);
     formatSheet(forecastSheet, forecastColumns, headerColor);
 
     (report.forecasts ?? []).forEach(forecast => {
@@ -295,11 +477,18 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     });
 
     zebraFill(forecastSheet, 2);
+
+    // Add branded footer if configured
+    if (brandedFooter) {
+      addBrandedFooter(forecastSheet, brandedFooter, headerColor);
+      applyPrintSettings(forecastSheet, brandedFooter);
+    }
   }
 
   if (showRecs) {
     const recSheet = workbook.addWorksheet("Recommendations");
-    const recColumns: ColumnConfig[] = [
+
+    const allRecColumns: ColumnConfig[] = [
       { header: "report_id", key: "report_id", width: 22 },
       { header: "horizon", key: "horizon", width: 14 },
       { header: "title", key: "title", width: 40, wrap: true },
@@ -308,6 +497,9 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
       { header: "confidence_score", key: "confidence_score", format: "integer" },
       { header: "confidence_level", key: "confidence_level" },
     ];
+
+    // Apply column filtering
+    const recColumns = filterColumns(allRecColumns, columnConfig.recommendations);
     formatSheet(recSheet, recColumns, headerColor);
 
     (report.recommendations ?? []).forEach(rec => {
@@ -323,11 +515,18 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     });
 
     zebraFill(recSheet, 2);
+
+    // Add branded footer if configured
+    if (brandedFooter) {
+      addBrandedFooter(recSheet, brandedFooter, headerColor);
+      applyPrintSettings(recSheet, brandedFooter);
+    }
   }
 
   if (showQuality) {
     const qualitySheet = workbook.addWorksheet("Quality & Methodology");
-    const qualityColumns: ColumnConfig[] = [
+
+    const allQualityColumns: ColumnConfig[] = [
       { header: "report_id", key: "report_id", width: 22 },
       { header: "type", key: "type", width: 20 },
       { header: "date", key: "date", width: 16 },
@@ -336,6 +535,9 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
       { header: "message", key: "message", width: 50, wrap: true },
       { header: "details", key: "details", width: 50, wrap: true },
     ];
+
+    // Apply column filtering
+    const qualityColumns = filterColumns(allQualityColumns, columnConfig.quality);
     formatSheet(qualitySheet, qualityColumns, headerColor);
 
     (report.data_warnings ?? []).forEach(warning => {
@@ -363,6 +565,12 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     });
 
     zebraFill(qualitySheet, 2);
+
+    // Add branded footer if configured
+    if (brandedFooter) {
+      addBrandedFooter(qualitySheet, brandedFooter, headerColor);
+      applyPrintSettings(qualitySheet, brandedFooter);
+    }
   }
 
   const buffer = await workbook.xlsx.writeBuffer();
