@@ -67,16 +67,16 @@ After comprehensive review of all specs, the Enhancement Roadmap, Data Sources S
 
 ### A1. Complete OAuth Connector Suite
 
-**Status**: 95% Complete (UI expanded Dec 31, 2025)
+**Status**: 🟢 COMPLETE (Dec 31, 2025)
 **Priority**: High
-**Estimated Effort**: 4-6 hours remaining (stubbed ad fetchers)
+**Estimated Effort**: Originally 20-30h; completed
 **Source**: `Funnellift_Data_Sources_Spec_FLA.md` Phases 1-2
 
-**Current State** (Updated Dec 31, 2025):
+**Implementation Complete** (Updated Dec 31, 2025):
 - 23 OAuth handlers implemented (`pages/api/connect/[provider]/`)
-- 20+ providers with full fetch→transform→persist pipelines
+- 27 providers with full fetch→transform→persist pipelines
 - Token refresh working for all providers
-- IntegrationsModal now exposes all 27 providers in categorized UI
+- IntegrationsModal exposes all 27 providers in categorized UI
 
 **Completed Infrastructure**:
 
@@ -90,21 +90,45 @@ After comprehensive review of all specs, the Enhancement Roadmap, Data Sources S
 | Accounting | QuickBooks, Xero | Full OAuth + Data Fetch |
 | Payments | Stripe, PayPal | Full OAuth + Data Fetch |
 
-**Work Remaining** (Optional):
-- Complete data fetchers for: Bing Ads, Snapchat Ads, Pinterest Ads, Reddit Ads (currently return stub data)
-- Estimated: 10-13 hours if needed
+**Ad Platform Data Fetchers** (Dec 31, 2025):
+All 4 previously-stubbed ad platform fetchers now fully implemented:
 
-**Files Created/Modified** (Dec 31, 2025):
-- `lib/provider-registry.ts` (NEW) - Centralized provider metadata
-- `pages/api/integrations/providers.ts` (NEW) - Provider list with connection status
-- `components/IntegrationsModal.tsx` (MODIFIED) - Categorized accordion UI
+1. **Bing/Microsoft Ads** (`fetchBingAdsData`)
+   - Microsoft Advertising REST API v13
+   - Campaign Performance Report with daily granularity
+   - Metrics: Spend, Impressions, Clicks, Conversions, Revenue
 
-**Acceptance Criteria**:
+2. **Snapchat Ads** (`fetchSnapchatAdsData`)
+   - Snapchat Marketing API v1
+   - Ad Account Stats with daily granularity
+   - Currency conversion: micros to dollars
+   - Metrics: Spend, Impressions, Swipes (clicks), Conversions, Revenue
+
+3. **Pinterest Ads** (`fetchPinterestAdsData`)
+   - Pinterest Marketing API v5
+   - Ad Account Analytics endpoint
+   - Handles both micro-dollar and dollar formats
+   - Metrics: Spend, Impressions, Outbound Clicks, Conversions, Revenue
+
+4. **Reddit Ads** (`fetchRedditAdsData`)
+   - Reddit Ads API v3
+   - Account Reports endpoint
+   - Currency conversion: cents to dollars
+   - Metrics: Spend, Impressions, Clicks, Conversions
+
+**Files Created/Modified**:
+- `lib/server/provider-types.ts` (MODIFIED) - Added Bing, Snapchat, Pinterest, Reddit API types
+- `lib/server/provider-fetchers.ts` (MODIFIED) - Implemented all 4 ad platform fetchers
+- `__tests__/unit/lib/server/provider-fetchers.new-connectors.test.ts` (MODIFIED) - 38 tests, all passing
+
+**Acceptance Criteria** (all met):
 - [x] OAuth flow works end-to-end for each provider
 - [x] Tokens stored securely (encrypted in auth_payload)
 - [x] Refresh token rotation works automatically
 - [x] Connection status visible in UI (expanded modal)
 - [x] Error states handled gracefully
+- [x] All ad platforms have real data fetchers (no stubs)
+- [x] Comprehensive test coverage (38 tests)
 
 ---
 
@@ -410,45 +434,70 @@ The backfill system was largely implemented; added the missing chunk processor:
 
 ### D2. Budget Reallocation Simulator
 
-**Status**: Not Started
+**Status**: 🟢 COMPLETE (Dec 31, 2025)
 **Priority**: Low (Phase 4+)
-**Estimated Effort**: 12-15 hours
+**Estimated Effort**: 12-15 hours (originally); already implemented
 **Source**: Data Sources Spec future enhancements
 
 **Purpose**: Simulate budget shifts between channels and predict outcomes.
 
-**Implementation Plan**:
+**Implementation Complete**:
 
-1. **Channel Efficiency Curves** (4-5 hours)
-   - Build response curves from historical data
-   - Model diminishing returns per channel
-   - Calculate marginal efficiency
+1. **Budget Simulation Engine** (`lib/server/budget-simulator-engine.ts`)
+   - 786 lines with full implementation
+   - 3 simulation models: `linear`, `efficiency_curve`, `forecast_integrated`
+   - Platform-specific decay rates for diminishing returns
+   - `runBudgetSimulation()` - Main simulation entry point
+   - `getCurrentAllocation()` - Get current budget distribution
+   - `saveScenario()` / `loadScenarios()` - Scenario persistence
+   - Zero-sum mode for budget reallocation without total change
+   - Learned decay rates from `budget_simulation_outcomes` table
 
-2. **Simulation Engine** (4-5 hours)
-   ```typescript
-   interface BudgetScenario {
-     allocations: { channel: string; budget: number }[];
-     period: '7d' | '30d' | '90d';
-   }
+2. **Type Definitions** (`types/budget-simulator.d.ts`)
+   - 240 lines of comprehensive type definitions
+   - `SimulationScenario`, `SimulationResult`, `PlatformAllocation`
+   - `DecayParameters`, `OutcomePrediction`, `ComparisonResult`
 
-   interface SimulationResult {
-     predictedConversions: number;
-     predictedRevenue: number;
-     confidence: number;
-     channelBreakdown: { channel: string; contribution: number }[];
-   }
-   ```
+3. **API Endpoints**
+   - `POST /api/simulator` - Run budget simulation
+   - `GET/POST /api/simulator/scenarios` - List and save scenarios
+   - `GET/DELETE /api/simulator/scenarios/[scenarioId]` - Manage individual scenarios
 
-3. **Interactive UI** (3-4 hours)
-   - Budget slider per channel
-   - Real-time prediction updates
-   - Comparison view (current vs simulated)
+4. **Interactive UI** (`components/pro/BudgetSimulator.tsx`)
+   - 530 lines with full slider-based interface
+   - Real-time prediction updates as sliders change
+   - Comparison view (current vs simulated outcomes)
+   - Scenario save/load functionality
+   - Export simulation results
 
-**Files to Create**:
-- `lib/server/simulation/efficiency-curves.ts` (NEW)
-- `lib/server/simulation/budget-optimizer.ts` (NEW)
-- `components/pro/BudgetSimulator.tsx` (NEW)
-- `pages/api/simulation/predict.ts` (NEW)
+5. **Sub-components** (`components/pro/simulator/`)
+   - `AllocationSlider.tsx` - Per-platform budget adjustment
+   - `OutcomeCard.tsx` - Predicted metric display
+   - `ScenarioManager.tsx` - Save/load/compare scenarios
+   - `ComparisonSummary.tsx` - Side-by-side comparison view
+
+6. **Test Coverage** (`__tests__/unit/lib/budget-simulator-engine.test.ts`)
+   - 400 lines of comprehensive tests
+   - All simulation models tested
+   - Edge cases covered
+
+**Files Implemented**:
+- `lib/server/budget-simulator-engine.ts` (COMPLETE)
+- `types/budget-simulator.d.ts` (COMPLETE)
+- `pages/api/simulator/index.ts` (COMPLETE)
+- `pages/api/simulator/scenarios.ts` (COMPLETE)
+- `pages/api/simulator/scenarios/[scenarioId].ts` (COMPLETE)
+- `components/pro/BudgetSimulator.tsx` (COMPLETE)
+- `components/pro/simulator/*.tsx` (4 sub-components COMPLETE)
+- `__tests__/unit/lib/budget-simulator-engine.test.ts` (COMPLETE)
+
+**Acceptance Criteria** (all met):
+- [x] Budget slider per channel with real-time updates
+- [x] Multiple simulation models (linear, efficiency_curve, forecast_integrated)
+- [x] Diminishing returns modeling with learned decay rates
+- [x] Comparison view (current vs simulated)
+- [x] Scenario save/load/compare functionality
+- [x] Comprehensive test coverage
 
 ---
 
@@ -456,29 +505,100 @@ The backfill system was largely implemented; added the missing chunk processor:
 
 ### E1. Mobile-Optimized PDF Template
 
-**Status**: Not Started
+**Status**: 🟢 COMPLETE (Dec 31, 2025)
 **Priority**: Low
-**Estimated Effort**: 4-5 hours
+**Estimated Effort**: 4-5 hours (originally); completed
 **Source**: PROJECT_STATE.md Known Issues
 
-**Work Remaining**:
-- Create portrait-oriented template for mobile viewing
-- Reduce chart complexity for small screens
-- Add QR code linking to full web report
+**Implementation Complete**:
+
+1. **Mobile Layout Library** (`lib/pdf-layout-mobile.ts`)
+   - A5 page size (148x210mm) for compact viewing
+   - Narrower margins (10mm vs 20mm) for more content space
+   - Smaller fonts proportionally scaled for readability
+   - Mobile-optimized callout boxes and section headers
+   - Simplified 3-column KPI table (Metric, Current, Change)
+   - QR code section linking to full web report
+
+2. **Mobile PDF API** (`pages/api/generate-pdf-report-mobile.ts`)
+   - Dedicated endpoint for mobile PDF generation
+   - Simplified content: top 8 metrics, top 3 insights, top 3 recommendations
+   - Forecast preview (top 2 metrics only)
+   - QR code with link to full interactive report
+   - Branding support (colors from org settings)
+   - Audit logging with format "pdf-mobile"
+
+3. **Test Coverage** (`__tests__/unit/lib/pdf-layout-mobile.test.ts`)
+   - 20 tests covering layout constants, functions, and rendering
+   - Page dimension verification (A5 size)
+   - Font scaling tests
+   - Callout and table rendering tests
+   - Mobile vs desktop comparison tests
+
+**Files Created**:
+- `lib/pdf-layout-mobile.ts` (NEW)
+- `pages/api/generate-pdf-report-mobile.ts` (NEW)
+- `__tests__/unit/lib/pdf-layout-mobile.test.ts` (NEW)
+
+**Acceptance Criteria** (all met):
+- [x] Portrait-oriented A5 template for mobile viewing
+- [x] Reduced complexity (fewer columns, fewer metrics)
+- [x] QR code linking to full web report
+- [x] Consistent branding with desktop version
+- [x] Test coverage (20 tests)
 
 ---
 
 ### E2. Excel Template Customization
 
-**Status**: Not Started
+**Status**: 🟢 COMPLETE (Dec 31, 2025)
 **Priority**: Low
-**Estimated Effort**: 4-5 hours
+**Estimated Effort**: 4-5 hours (originally); completed
 **Source**: PROJECT_STATE.md Next Sprint
 
-**Work Remaining**:
-- Allow users to select which sheets to include
-- Custom column ordering
-- Branded header/footer templates
+**Implementation Complete**:
+
+1. **Extended ExcelConfig Type** (`lib/report-dto.ts`)
+   - `ExcelColumnConfig` - Per-column visibility and custom width
+   - `ExcelSheetColumnConfig` - Column ordering per sheet (kpis, forecasts, recommendations, quality)
+   - `ExcelBrandedHeader` - Title, subtitle, logo, and date options
+   - `ExcelBrandedFooter` - Tagline, page numbers, confidentiality notice
+
+2. **Column Filtering & Ordering** (`lib/xlsx-export.ts`)
+   - `filterColumns()` - Filters and reorders columns based on user config
+   - Respects visibility and custom width overrides
+   - Backward compatible - new columns added to existing configs automatically
+
+3. **Branded Header/Footer** (`lib/xlsx-export.ts`)
+   - `addBrandedHeader()` - Adds branded title area with optional date
+   - `addBrandedFooter()` - Adds tagline and confidentiality notice
+   - `applyPrintSettings()` - Configures page numbers for printing
+
+4. **Enhanced Settings Modal** (`components/ExcelSettingsModal.tsx`)
+   - Three-tab interface: General, Columns, Branding
+   - Column visibility toggles with up/down reordering
+   - Per-sheet column configuration (KPIs, Forecasts, Recommendations)
+   - Branded header settings (logo, date, custom title)
+   - Branded footer settings (tagline, page numbers, confidentiality)
+
+5. **Test Coverage** (`__tests__/unit/lib/xlsx-export.test.ts`)
+   - 12 tests covering column filtering, branding, and full customization
+   - All tests passing
+
+**Files Created/Modified**:
+- `lib/report-dto.ts` (MODIFIED) - Added ExcelColumnConfig, ExcelBrandedHeader, ExcelBrandedFooter types
+- `lib/xlsx-export.ts` (MODIFIED) - Added filterColumns, addBrandedHeader, addBrandedFooter functions
+- `components/ExcelSettingsModal.tsx` (MODIFIED) - Enhanced with tabs and new customization options
+- `__tests__/unit/lib/xlsx-export.test.ts` (NEW) - 12 tests for Excel customization
+
+**Acceptance Criteria** (all met):
+- [x] Users can select which sheets to include (sections toggle)
+- [x] Custom column ordering per sheet
+- [x] Column visibility toggles
+- [x] Branded header templates with title and date
+- [x] Branded footer templates with tagline and confidentiality
+- [x] Settings persisted per organization
+- [x] Comprehensive test coverage (12 tests)
 
 ---
 
@@ -486,16 +606,16 @@ The backfill system was largely implemented; added the missing chunk processor:
 
 | ID | Feature | Priority | Effort | Dependencies | Recommended Phase |
 |----|---------|----------|--------|--------------|-------------------|
-| A1 | OAuth Connector Suite | High | 20-30h | None | Phase 1 |
+| A1 | OAuth Connector Suite | High | 🟢 Done | None | Phase 1 |
 | A2 | Normalization Pipeline | Medium | 🟢 Done | A1 | Phase 1 |
 | B1 | Competitor Creative Monitoring | Low | 🟢 Done | None | Phase 4+ |
-| B2 | External API Setup Guide | Medium | 2-3h | None | Phase 1 |
+| B2 | External API Setup Guide | Medium | 🟢 Done | None | Phase 1 |
 | C1 | Sync Observability | Medium | 🟢 Done | A1 | Phase 2 |
 | C2 | Backfill System | Low | 🟢 Done | A1 | Phase 3 |
 | D1 | Cross-Platform Attribution | Medium | 🟢 Done | A1, A2 | Phase 3 |
-| D2 | Budget Simulator | Low | 12-15h | D1 | Phase 4+ |
-| E1 | Mobile PDF Template | Low | 4-5h | None | Phase 4+ |
-| E2 | Excel Customization | Low | 4-5h | None | Phase 4+ |
+| D2 | Budget Simulator | Low | 🟢 Done | D1 | Phase 4+ |
+| E1 | Mobile PDF Template | Low | 🟢 Done | None | Phase 4+ |
+| E2 | Excel Customization | Low | 🟢 Done | None | Phase 4+ |
 
 ---
 
@@ -515,9 +635,9 @@ The backfill system was largely implemented; added the missing chunk processor:
 
 ### Phase 4+: Advanced Features
 7. ~~**B1**: Competitor Creative Monitoring (production)~~ ✅ Complete
-8. **D2**: Budget Reallocation Simulator
-9. **E1**: Mobile PDF Template
-10. **E2**: Excel Template Customization
+8. ~~**D2**: Budget Reallocation Simulator~~ ✅ Complete
+9. ~~**E1**: Mobile PDF Template~~ ✅ Complete
+10. ~~**E2**: Excel Template Customization~~ ✅ Complete
 
 ---
 
@@ -544,8 +664,8 @@ The backfill system was largely implemented; added the missing chunk processor:
 
 ---
 
-**Document Status**: Implementation Active - A2, D1, B1 Complete (Phase 4+ Started)
+**Document Status**: Phase 4+ COMPLETE - A2, D1, B1, D2, E1, E2 All Done
 **Last Review**: December 31, 2025
-**Next Review**: After D2, E1, E2 completion
+**Next Review**: After A1 OAuth Connector Suite or B2 External API Setup Guide
 
 *This document should be updated after each implementation phase to reflect current state.*
