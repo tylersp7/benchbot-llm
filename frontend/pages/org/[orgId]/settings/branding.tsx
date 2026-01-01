@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import { useUser, useOrganization } from "@clerk/nextjs";
+import { useTierAccess } from "@/hooks/useTierAccess";
+import { UpgradeCTA } from "@/components/UpgradeCTA";
 
 interface BrandingSettings {
   logo_url: string | null;
@@ -17,6 +19,7 @@ const OrgBrandingSettingsPage: React.FC = () => {
   const { orgId } = router.query;
   const { isLoaded, isSignedIn } = useUser();
   const { organization, membership } = useOrganization();
+  const { canWhiteLabel, getUpgradeCTA, loading: tierLoading } = useTierAccess();
 
   const [settings, setSettings] = useState<BrandingSettings>({
     logo_url: null,
@@ -133,10 +136,41 @@ const OrgBrandingSettingsPage: React.FC = () => {
     }
   };
 
-  if (loading) {
+  if (loading || tierLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+      </div>
+    );
+  }
+
+  // Tier gate: show upgrade CTA if user cannot access white-label branding
+  if (!canWhiteLabel) {
+    const cta = getUpgradeCTA("dataSources"); // Use dataSources as closest proxy for enterprise
+    return (
+      <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+        <Head>
+          <title>Branding Settings - {organization?.name || "BenchBot"}</title>
+        </Head>
+        <div className="max-w-3xl mx-auto">
+          <div className="bg-white rounded-lg shadow-lg p-8 text-center">
+            <span className="text-5xl mb-4 block">🎨</span>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              White-Label Branding
+            </h2>
+            <p className="text-gray-500 mb-6 max-w-md mx-auto">
+              Customize your reports with your organization's logo, brand colors,
+              and custom email sender information.
+            </p>
+            <UpgradeCTA
+              feature="whiteLabel"
+              title="White-Label Branding"
+              description="Customize reports with your brand identity for a seamless client experience"
+              targetTier="enterprise"
+              variant="card"
+            />
+          </div>
+        </div>
       </div>
     );
   }

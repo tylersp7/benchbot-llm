@@ -107,7 +107,200 @@ async function fetchOrgIndustry(orgId: string): Promise<string | undefined> {
 }
 
 /**
+ * D3 cohort benchmark row from database
+ */
+interface D3CohortRow {
+  cohort_key: string;
+  org_count: number;
+  cpa_p25: string | null;
+  cpa_p50: string | null;
+  cpa_p75: string | null;
+  cpa_p90: string | null;
+  roas_p25: string | null;
+  roas_p50: string | null;
+  roas_p75: string | null;
+  roas_p90: string | null;
+  ctr_p25: string | null;
+  ctr_p50: string | null;
+  ctr_p75: string | null;
+  ctr_p90: string | null;
+  cvr_p25: string | null;
+  cvr_p50: string | null;
+  cvr_p75: string | null;
+  cvr_p90: string | null;
+  your_cpa_percentile: number | null;
+  your_roas_percentile: number | null;
+}
+
+/**
+ * Try to fetch D3 cohort benchmarks from similar_org_cohorts
+ */
+async function fetchD3CohortBenchmarks(orgId: string): Promise<D3CohortRow | null> {
+  try {
+    const result = await withPgClient(async (client) => {
+      // Check if the get_cohort_benchmark function exists and returns data
+      return client.query<D3CohortRow>(
+        `SELECT * FROM get_cohort_benchmark($1)`,
+        [orgId]
+      );
+    });
+
+    return result.rows[0] || null;
+  } catch {
+    // Function may not exist or no cohort data - fall back to static
+    logger.info('D3 cohort data not available, using static benchmarks', { context: { orgId } });
+    return null;
+  }
+}
+
+/**
+ * Transform D3 cohort data to CohortBenchmark format
+ */
+function transformD3ToCohortBenchmark(
+  d3Row: D3CohortRow,
+  userMetrics: UserMetrics,
+  industryCategory: IndustryCategory
+): CohortBenchmark {
+  const parseFloat = (val: string | null) => (val ? Number(val) : 0);
+
+  // Build metrics array from D3 data
+  const metrics: CohortBenchmark['metrics'] = [];
+
+  // CPA metric
+  if (userMetrics.cpa !== undefined) {
+    const median = parseFloat(d3Row.cpa_p50);
+    const userValue = userMetrics.cpa;
+    const delta = userValue - median;
+    // For CPA, lower is better - invert percentile for display
+    const rawPercentile = d3Row.your_cpa_percentile ?? 50;
+    const displayPercentile = 100 - rawPercentile; // Lower CPA = higher percentile
+
+    metrics.push({
+      metric: 'cpa',
+      userValue,
+      industryMedian: median,
+      industryP25: parseFloat(d3Row.cpa_p25),
+      industryP75: parseFloat(d3Row.cpa_p75),
+      industryP90: parseFloat(d3Row.cpa_p90),
+      percentile: displayPercentile,
+      trend: delta < 0 ? 'above' : delta > 0 ? 'below' : 'at',
+      delta,
+      deltaPercent: median > 0 ? (delta / median) * 100 : 0,
+    });
+  }
+
+  // ROAS metric
+  if (userMetrics.roas !== undefined) {
+    const median = parseFloat(d3Row.roas_p50);
+    const userValue = userMetrics.roas;
+    const delta = userValue - median;
+
+    metrics.push({
+      metric: 'roas',
+      userValue,
+      industryMedian: median,
+      industryP25: parseFloat(d3Row.roas_p25),
+      industryP75: parseFloat(d3Row.roas_p75),
+      industryP90: parseFloat(d3Row.roas_p90),
+      percentile: d3Row.your_roas_percentile ?? 50,
+      trend: delta > 0 ? 'above' : delta < 0 ? 'below' : 'at',
+      delta,
+      deltaPercent: median > 0 ? (delta / median) * 100 : 0,
+    });
+  }
+
+  // CTR metric
+  if (userMetrics.ctr !== undefined) {
+    const median = parseFloat(d3Row.ctr_p50);
+    const userValue = userMetrics.ctr;
+    const delta = userValue - median;
+    const percentile = median > 0 ? Math.min(100, Math.max(0, (userValue / median) * 50)) : 50;
+
+    metrics.push({
+      metric: 'ctr',
+      userValue,
+      industryMedian: median,
+      industryP25: parseFloat(d3Row.ctr_p25),
+      industryP75: parseFloat(d3Row.ctr_p75),
+      industryP90: parseFloat(d3Row.ctr_p90),
+      percentile,
+      trend: delta > 0 ? 'above' : delta < 0 ? 'below' : 'at',
+      delta,
+      deltaPercent: median > 0 ? (delta / median) * 100 : 0,
+    });
+  }
+
+  // CVR metric
+  if (userMetrics.cvr !== undefined) {
+    const median = parseFloat(d3Row.cvr_p50);
+    const userValue = userMetrics.cvr;
+    const delta = userValue - median;
+    const percentile = median > 0 ? Math.min(100, Math.max(0, (userValue / median) * 50)) : 50;
+
+    metrics.push({
+      metric: 'cvr',
+      userValue,
+      industryMedian: median,
+      industryP25: parseFloat(d3Row.cvr_p25),
+      industryP75: parseFloat(d3Row.cvr_p75),
+      industryP90: parseFloat(d3Row.cvr_p90),
+      percentile,
+      trend: delta > 0 ? 'above' : delta < 0 ? 'below' : 'at',
+      delta,
+      deltaPercent: median > 0 ? (delta / median) * 100 : 0,
+    });
+  }
+
+  // Calculate overall performance score
+  const avgPercentile = metrics.length > 0
+    ? metrics.reduce((sum, m) => sum + m.percentile, 0) / metrics.length
+    : 50;
+
+  const overallLabel = avgPercentile >= 80 ? 'Top Performer'
+    : avgPercentile >= 60 ? 'Above Average'
+    : avgPercentile >= 40 ? 'Average'
+    : avgPercentile >= 20 ? 'Below Average'
+    : 'Needs Improvement';
+
+  // Generate strengths and opportunities
+  const strengths: string[] = [];
+  const opportunities: string[] = [];
+
+  metrics.forEach(m => {
+    if (m.percentile >= 70) {
+      strengths.push(`Strong ${m.metric.toUpperCase()} performance vs. similar orgs`);
+    } else if (m.percentile <= 30) {
+      opportunities.push(`${m.metric.toUpperCase()} is below cohort average`);
+    }
+  });
+
+  // Parse cohort key for description
+  const [industry, spendBucket] = d3Row.cohort_key.split('|');
+  const cohortDescription = industry && industry !== 'unknown'
+    ? `${industry.replace(/_/g, ' ')} businesses${spendBucket && spendBucket !== 'unknown' ? ` with similar spend` : ''}`
+    : 'Similar organizations';
+
+  return {
+    industry: industryCategory,
+    industryLabel: cohortDescription,
+    sampleSize: d3Row.org_count,
+    lastUpdated: new Date().toLocaleDateString(),
+    metrics,
+    overallPerformance: {
+      score: Math.round(avgPercentile),
+      label: overallLabel,
+      summary: `You're performing ${overallLabel.toLowerCase()} compared to ${d3Row.org_count} similar organizations.`,
+    },
+    strengths: strengths.slice(0, 3),
+    opportunities: opportunities.slice(0, 3),
+  };
+}
+
+/**
  * Compute cohort benchmarks (extracted for caching)
+ *
+ * First tries D3 database-driven cohort data from similar_org_cohorts,
+ * then falls back to static industry benchmarks if no D3 data available.
  */
 async function computeCohortBenchmarks(
   orgId: string,
@@ -154,6 +347,19 @@ async function computeCohortBenchmarks(
     cpm: impressions > 0 ? (spend / impressions) * 1000 : undefined,
   };
 
-  // Calculate and return cohort benchmarks
+  // Try D3 cohort data first (data-driven from similar orgs)
+  const d3Data = await fetchD3CohortBenchmarks(orgId);
+
+  if (d3Data && d3Data.org_count >= 3) {
+    logger.info('Using D3 cohort benchmarks', {
+      context: { orgId, cohortKey: d3Data.cohort_key, orgCount: d3Data.org_count },
+    });
+    return transformD3ToCohortBenchmark(d3Data, userMetrics, industryCategory);
+  }
+
+  // Fall back to static industry benchmarks
+  logger.info('Using static industry benchmarks', {
+    context: { orgId, industry: industryCategory },
+  });
   return calculateCohortBenchmarks(userMetrics, industryCategory);
 }

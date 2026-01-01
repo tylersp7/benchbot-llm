@@ -3,6 +3,7 @@ import { addDays, subDays, format } from "date-fns";
 import { getIndustryBaselines } from "./industry-baselines";
 import { withPgClient } from "@/lib/server/db";
 import { loadSignalsForWeek } from "@/lib/external/signals-db";
+import { recordPredictions, getBestModel, type ForecastModel } from "./forecast-model-selector";
 
 export type HistoricalPoint = { date: string; value: number };
 
@@ -44,6 +45,25 @@ export type ForecastV2Result = {
 
 type ModelChoice = "holt_winters" | "arima_auto" | "regression" | "ses" | "naive";
 
+/**
+ * Map internal model choice to D3 forecast model type for prediction tracking.
+ * This enables the feedback loop to measure model accuracy over time.
+ */
+const mapToForecastModel = (modelChoice: ModelChoice): ForecastModel => {
+  switch (modelChoice) {
+    case "arima_auto":
+      return "arima";
+    case "holt_winters":
+    case "ses":
+    case "regression":
+      return "arima"; // Group statistical methods under arima
+    case "naive":
+      return "ensemble"; // Fallback model
+    default:
+      return "ensemble";
+  }
+};
+
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
@@ -56,13 +76,76 @@ const computeVolatility = (values: number[]): number => {
   return mean !== 0 ? Math.abs(stddev / mean) : 0;
 };
 
-const selectModel = (len: number, volatility: number): ModelChoice => {
+/**
+ * Heuristic model selection based on data characteristics.
+ * Used as fallback when no historical performance data is available.
+ */
+const selectModelHeuristic = (len: number, volatility: number): ModelChoice => {
   if (len < 5) return "naive";
   if (len < 14) return "ses";
   if (volatility > 0.6) return "holt_winters";
   if (volatility > 0.3) return "arima_auto";
   return "regression";
 };
+
+/**
+ * Map from D3 ForecastModel back to internal ModelChoice.
+ * This allows us to use learned model preferences from getBestModel().
+ */
+const mapFromForecastModel = (model: ForecastModel): ModelChoice => {
+  switch (model) {
+    case "arima":
+      return "arima_auto";
+    case "lstm":
+    case "prophet":
+    case "foundation":
+      return "holt_winters"; // Advanced models → use our best statistical method
+    case "ensemble":
+    default:
+      return "regression"; // Default to regression for ensemble
+  }
+};
+
+/**
+ * Smart model selection that prefers learned performance data when available,
+ * falling back to heuristics for new metrics or insufficient data.
+ */
+async function selectModel(
+  len: number,
+  volatility: number,
+  metric: string,
+  industry?: string,
+  horizonDays: number = 7
+): Promise<{ model: ModelChoice; usedLearnedModel: boolean }> {
+  // If we don't have enough data, use heuristics
+  if (len < 14) {
+    return {
+      model: selectModelHeuristic(len, volatility),
+      usedLearnedModel: false,
+    };
+  }
+
+  // Try to get the best model from historical performance data
+  try {
+    const bestModel = await getBestModel(metric, industry, undefined, horizonDays);
+    // If we got a non-default response, use it
+    if (bestModel !== "ensemble") {
+      return {
+        model: mapFromForecastModel(bestModel),
+        usedLearnedModel: true,
+      };
+    }
+  } catch (error) {
+    // Fall through to heuristics on error
+    console.warn("[forecasting-v2] getBestModel failed, using heuristics:", error);
+  }
+
+  // Fall back to heuristics
+  return {
+    model: selectModelHeuristic(len, volatility),
+    usedLearnedModel: false,
+  };
+}
 
 const simpleSmoothForecast = (
   series: HistoricalPoint[],
@@ -290,7 +373,15 @@ export async function runForecastV2(
 
   const values = sorted.map(p => p.value).filter(v => Number.isFinite(v));
   const volatility = computeVolatility(values);
-  const modelChoice = selectModel(values.length, volatility);
+
+  // D3 Enhancement: Use learned model selection when we have enough data
+  const { model: modelChoice, usedLearnedModel } = await selectModel(
+    values.length,
+    volatility,
+    metric,
+    industry,
+    horizonDays
+  );
 
   const usingFallback = modelChoice === "naive" || modelChoice === "ses";
   const {
@@ -379,14 +470,46 @@ export async function runForecastV2(
     }
   });
 
-  // Build rationale including external signal info
-  let rationale = usingFallback
-    ? "Low data volume or unstable series; applied smoothing/naive fallback."
-    : "Applied smoothed baseline with mild trend decay.";
+  // Build rationale including model selection and external signal info
+  let rationale: string;
+  if (usingFallback) {
+    rationale = "Low data volume or unstable series; applied smoothing/naive fallback.";
+  } else if (usedLearnedModel) {
+    rationale = `Model selected based on historical accuracy data (${modelChoice}). Applied optimized forecast.`;
+  } else {
+    rationale = "Applied smoothed baseline with mild trend decay.";
+  }
 
   if (externalSignalAdjustment) {
     rationale += ` ${externalSignalAdjustment.rationale}`;
   }
+
+  // D3 Feedback Loop: Record predictions for accuracy measurement
+  // This enables the cron job to compare predictions vs actuals and improve model selection
+  const forecastModelType = mapToForecastModel(modelChoice);
+  const predictions = adjustedPoints.map((point, index) => ({
+    orgId,
+    modelType: forecastModelType,
+    metricType: metric,
+    platform: undefined, // Metric-level forecast, not platform-specific
+    predictionDate: new Date(point.date),
+    predictedValue: point.forecast,
+    confidenceLower: point.lower,
+    confidenceUpper: point.upper,
+    horizonDays: index + 1, // Days from now
+    context: {
+      runId,
+      mode,
+      volatility,
+      usedLearnedModel,
+      externalSignalFactor: externalSignalAdjustment?.factor ?? 1,
+    },
+  }));
+
+  // Fire and forget - don't block on prediction recording
+  recordPredictions(predictions).catch((err) => {
+    console.warn('[forecast-v2] Failed to record predictions for D3 feedback:', err);
+  });
 
   return {
     runId,

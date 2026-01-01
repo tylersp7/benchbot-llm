@@ -17,6 +17,8 @@ import { AllocationSlider } from './simulator/AllocationSlider';
 import { OutcomeCard } from './simulator/OutcomeCard';
 import { ComparisonSummary } from './simulator/ComparisonSummary';
 import { ScenarioManager } from './simulator/ScenarioManager';
+import { UpgradeCTA } from '@/components/UpgradeCTA';
+import { useTierAccess } from '@/hooks/useTierAccess';
 import type {
   PlatformBudget,
   ProjectedOutcome,
@@ -36,6 +38,9 @@ const MODEL_OPTIONS: { id: SimulationModel; label: string; description: string }
 ];
 
 export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
+  // Tier access check
+  const { canAccessSimulator, getUpgradeCTA, loading: tierLoading } = useTierAccess();
+
   // State
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -283,8 +288,8 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
     URL.revokeObjectURL(url);
   }, [simulationResult, currentAllocation, proposedAllocation]);
 
-  // Loading state
-  if (isLoading) {
+  // Loading state (both tier and data)
+  if (tierLoading || isLoading) {
     return (
       <div className={`bg-white rounded-lg shadow p-6 ${className}`}>
         <div className="animate-pulse">
@@ -294,6 +299,32 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
               <div key={i} className="h-16 bg-gray-100 rounded" />
             ))}
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Tier gate: Show upgrade CTA if user doesn't have simulator access
+  if (!canAccessSimulator) {
+    const cta = getUpgradeCTA('simulator');
+    return (
+      <div className={`bg-white rounded-lg shadow p-6 ${className}`}>
+        <div className="text-center py-8">
+          <span className="text-4xl mb-4 block">📊</span>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">Budget Simulator</h2>
+          <p className="text-gray-600 max-w-md mx-auto mb-6">
+            Run what-if scenarios to optimize your marketing budget allocation
+            across platforms and forecast the impact on conversions and ROI.
+          </p>
+          {cta && (
+            <UpgradeCTA
+              feature="simulator"
+              title={cta.title}
+              description={cta.description}
+              targetTier={cta.targetTier}
+              variant="card"
+            />
+          )}
         </div>
       </div>
     );

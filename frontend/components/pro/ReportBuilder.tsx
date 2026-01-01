@@ -11,6 +11,8 @@
 
 import React, { useState } from "react";
 import { track } from "@/lib/analytics";
+import { useTierAccess } from "@/hooks/useTierAccess";
+import { UpgradeCTA } from "@/components/UpgradeCTA";
 
 type SectionType =
   | "header"
@@ -69,6 +71,8 @@ const DEFAULT_SECTIONS: ReportSection[] = [
 ];
 
 export function ReportBuilder({ orgName = "Client", onExport }: ReportBuilderProps) {
+  const { canExportReports, getUpgradeCTA, loading: tierLoading } = useTierAccess();
+
   const [config, setConfig] = useState<ReportConfig>({
     title: `${orgName} Performance Report`,
     subtitle: "Weekly Marketing Analytics",
@@ -82,6 +86,44 @@ export function ReportBuilder({ orgName = "Client", onExport }: ReportBuilderPro
   const [showAddSection, setShowAddSection] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [exportFormat, setExportFormat] = useState<"pdf" | "xlsx" | "json" | null>(null);
+
+  // Tier gate: show upgrade CTA if user cannot access report builder
+  if (tierLoading) {
+    return (
+      <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+        <div className="animate-pulse flex flex-col items-center py-12">
+          <div className="h-10 w-10 bg-gray-200 rounded-full mb-4" />
+          <div className="h-4 w-40 bg-gray-200 rounded mb-2" />
+          <div className="h-3 w-32 bg-gray-200 rounded" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!canExportReports) {
+    const cta = getUpgradeCTA("reports");
+    return (
+      <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+        <div className="text-center py-12">
+          <span className="text-5xl mb-4 block">📝</span>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">Report Builder</h2>
+          <p className="text-gray-500 mb-6 max-w-md mx-auto">
+            Create custom, branded reports with drag-and-drop sections, client logos,
+            and export to PDF, Excel, or JSON.
+          </p>
+          {cta && (
+            <UpgradeCTA
+              feature="reports"
+              title={cta.title}
+              description={cta.description}
+              targetTier={cta.targetTier}
+              variant="card"
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const handleDragStart = (sectionId: string) => {
     setDraggedSection(sectionId);
