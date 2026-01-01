@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { SimplifiedRecommendation } from '../../types/simplified-dashboard';
 import { track } from '../../lib/analytics';
+import { useRecommendationTracking } from '../../hooks/useRecommendationTracking';
 
 interface TurboRecommendationProps {
   /** The highest-priority recommendation to display */
@@ -28,6 +29,21 @@ export const TurboRecommendation = ({
   const [showExplainer, setShowExplainer] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
 
+  // D3 Data Feedback: Track interactions to improve recommendation ranking
+  const {
+    trackView,
+    trackClick,
+    trackDismiss: trackDismissInteraction,
+    trackAction,
+  } = useRecommendationTracking();
+
+  // Track view when recommendation is displayed
+  useEffect(() => {
+    if (recommendation && !isDismissed) {
+      trackView(recommendation);
+    }
+  }, [recommendation, isDismissed, trackView]);
+
   if (!recommendation || isDismissed) return null;
 
   const isLocked = recommendation.locked ?? false;
@@ -44,19 +60,26 @@ export const TurboRecommendation = ({
   };
 
   const handleActionClick = () => {
+    // Client-side analytics
     track("turbo_recommendation_action_clicked", {
       recommendationId: recommendation.id,
       title: recommendation.title,
       category: recommendation.category ?? 'general',
       actionLabel: recommendation.action?.label,
     });
+    // D3 feedback loop: record click and action in database
+    trackClick(recommendation);
+    trackAction(recommendation);
   };
 
   const handleDismiss = () => {
+    // Client-side analytics
     track("turbo_recommendation_dismissed", {
       recommendationId: recommendation.id,
       title: recommendation.title,
     });
+    // D3 feedback loop: record dismissal in database
+    trackDismissInteraction(recommendation);
     setIsDismissed(true);
     onDismiss?.();
   };

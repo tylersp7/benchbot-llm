@@ -52,6 +52,7 @@ const jsdomProject = {
   testEnvironment: "<rootDir>/test/jest-environment-jsdom-clipboard.js",
   testMatch: [
     "<rootDir>/__tests__/unit/components/**/*.(test|spec).[tj]s?(x)",
+    "<rootDir>/__tests__/unit/hooks/**/*.(test|spec).[tj]s?(x)",
     "<rootDir>/__tests__/integration-jsdom/**/*.(test|spec).[tj]s?(x)",
     "<rootDir>/__tests__/accessibility/**/*.(test|spec).[tj]s?(x)",
     "<rootDir>/__tests__/performance/**/*.(test|spec).[tj]s?(x)",

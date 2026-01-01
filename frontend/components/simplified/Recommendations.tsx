@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import type { SimplifiedRecommendation } from '../../types/simplified-dashboard';
 import { track } from '../../lib/analytics';
+import { useRecommendationTracking } from '../../hooks/useRecommendationTracking';
 
 type SortOption = 'priority' | 'impact' | 'confidence' | 'urgency';
 type CategoryFilter = SimplifiedRecommendation['category'] | 'all';
@@ -155,16 +156,22 @@ export const Recommendations = ({
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>('all');
 
-  // Track recommendations viewed on mount
+  // D3 Data Feedback: Track interactions to improve recommendation ranking
+  const { trackViewBatch, trackClick, trackDismiss, trackAction } = useRecommendationTracking();
+
+  // Track recommendations viewed on mount (both analytics and D3 feedback)
   useEffect(() => {
     if (data && data.length > 0) {
+      // Client-side analytics
       track("recommendation_viewed", {
         count: data.length,
         layout,
         industry: industry ?? 'all',
       });
+      // D3 feedback loop: record views in database
+      trackViewBatch(data);
     }
-  }, [data, layout, industry]);
+  }, [data, layout, industry, trackViewBatch]);
 
   // Handler for toggling explainability panel with tracking
   const handleExplainabilityToggle = (rec: SimplifiedRecommendation, isCurrentlyExpanded: boolean) => {
@@ -180,12 +187,16 @@ export const Recommendations = ({
 
   // Handler for recommendation action clicks
   const handleActionClick = (rec: SimplifiedRecommendation) => {
+    // Client-side analytics
     track("recommendation_clicked", {
       recommendationId: rec.id,
       title: rec.title,
       category: rec.category ?? 'general',
       actionLabel: rec.action?.label,
     });
+    // D3 feedback loop: record click and action in database
+    trackClick(rec);
+    trackAction(rec);
   };
 
   // Handler for upgrade clicks
