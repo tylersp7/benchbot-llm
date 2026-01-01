@@ -1,8 +1,8 @@
 # Outstanding Features & Tasks - BenchBot/FunnelLift
 
-**Last Updated**: December 31, 2025 (D1-D3 Complete, Free Tier Added)
-**Phase**: Phase 2 Pro Features - D1 Attribution, D2 Simulator & D3 Data Feedback Complete
-**Status**: 33+ features completed, comprehensive test coverage added!
+**Last Updated**: December 31, 2025 (D1-D3 Complete, Free Tier + Tier-Gating Added)
+**Phase**: Phase 2 Pro Features - D1 Attribution, D2 Simulator, D3 Data Feedback & Tier System Complete
+**Status**: 35 features completed, comprehensive test coverage, full tier-gating implemented!
 
 ---
 
@@ -124,6 +124,42 @@
   - `05:30` - measure-forecast-accuracy
   - `06:00` - measure-recommendation-outcomes
   - `07:00` - calculate-health-check-analytics
+- **Completed**: December 31, 2025
+
+### Subscription Tier System & Feature Gating ✅ COMPLETED
+- **Purpose**: Enforce subscription tier limits and show upgrade prompts for locked features
+- **Done**:
+  - [x] **Free Tier Migration** (Migration 081)
+    - 3 data sources limit
+    - 1 saved scenario limit
+    - No simulator access, no report exports, no white-label branding
+  - [x] **Tier Access API** (`/api/org/tier-access`)
+    - Returns org tier, limits, and feature access flags
+    - Includes upgrade CTA information per feature
+  - [x] **useTierAccess Hook** (`hooks/useTierAccess.ts`)
+    - Client-side hook with SWR caching
+    - Feature flags: canAccessSimulator, canExportReports, canWhiteLabel
+    - getUpgradeCTA() for consistent upgrade messaging
+  - [x] **UpgradeCTA Component** (`components/UpgradeCTA.tsx`)
+    - Card and inline variants for different contexts
+    - LockedFeatureOverlay for modal-style gating
+    - Tier-specific messaging and upgrade links
+  - [x] **Tier-Gated Components**:
+    - BudgetSimulator.tsx - Shows upgrade CTA for non-Pro users
+    - ReportBuilder.tsx - Shows upgrade CTA for non-Pro users
+    - ExportSuite.tsx - Shows upgrade CTA for non-Pro users
+    - branding.tsx - Shows upgrade CTA for non-Enterprise users
+  - [x] **Server-Side Enforcement**:
+    - `/api/integrations/connect` - Enforces data source limits
+    - `/api/generate-pdf-report` - Enforces export limits
+    - `/api/org/[orgId]/settings/branding` - Enforces white-label limits
+- **Files Created**:
+  - `postgres/migrations/081_add_free_tier.sql`
+  - `hooks/useTierAccess.ts`
+  - `components/UpgradeCTA.tsx`
+  - `pages/api/org/tier-access.ts`
+  - `lib/server/tier-limits.ts`
+- **Tests**: `__tests__/unit/hooks/useTierAccess.test.ts`, `__tests__/unit/components/UpgradeCTA.test.tsx`
 - **Completed**: December 31, 2025
 
 ---
@@ -639,8 +675,9 @@
 | Lower Priority | 7/7 ✅ | 0 | - | 🟢 DONE |
 | Testing | 6/6 ✅ | 0 | - | 🟡 DONE |
 | Tech Debt | 4/4 ✅ | 0 | - | 🟠 DONE |
-| Pro Features (D1-D2) | 2/2 ✅ | 0 | - | 🔵 DONE |
-| **TOTAL** | **33/33** | **0** | **-** | ✅ COMPLETE |
+| Pro Features (D1-D3) | 3/3 ✅ | 0 | - | 🔵 DONE |
+| Tier System | 1/1 ✅ | 0 | - | 🔵 DONE |
+| **TOTAL** | **35/35** | **0** | **-** | ✅ COMPLETE |
 
 ---
 
