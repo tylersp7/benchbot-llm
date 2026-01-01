@@ -119,47 +119,203 @@ describe("new connectors", () => {
     });
   });
 
-  const stubConnectors = [
-    {
-      name: "Bing Ads",
-      fn: fetchBingAdsData,
-      creds: { access_token: "token", customer_id: "cid" },
-      missing: "customer_id",
-      source: "bing_ads",
-    },
-    {
-      name: "Snapchat Ads",
-      fn: fetchSnapchatAdsData,
-      creds: { access_token: "token", advertiser_id: "adv-1" },
-      missing: "advertiser_id",
-      source: "snapchat_ads",
-    },
-    {
-      name: "Pinterest Ads",
-      fn: fetchPinterestAdsData,
-      creds: { access_token: "token", advertiser_id: "adv-2" },
-      missing: "advertiser_id",
-      source: "pinterest_ads",
-    },
-    {
-      name: "Reddit Ads",
-      fn: fetchRedditAdsData,
-      creds: { access_token: "token", ad_account_id: "acct-9" },
-      missing: "ad_account_id",
-      source: "reddit_ads",
-    },
-  ];
+  // Ad Platform connectors - now with real API implementations
+  describe("Bing Ads", () => {
+    it("throws when customer_id is missing", async () => {
+      await expect(fetchBingAdsData("org", { access_token: "token" })).rejects.toThrow("Missing Bing Ads customer_id");
+    });
 
-  stubConnectors.forEach(connector => {
-    describe(connector.name, () => {
-      it("throws when required metadata is missing", async () => {
-        await expect(connector.fn("org", { access_token: "token" })).rejects.toThrow();
+    it("throws when account_id is missing", async () => {
+      await expect(fetchBingAdsData("org", { access_token: "token", customer_id: "cid" })).rejects.toThrow("Missing Bing Ads account_id");
+    });
+
+    it("returns aggregated facts when the API responds", async () => {
+      httpClient.mockResolvedValueOnce({
+        data: {
+          ReportRows: [
+            { TimePeriod: "2025-01-15", Spend: 150, Impressions: 5000, Clicks: 120, Conversions: 8, Revenue: 800 },
+            { TimePeriod: "2025-01-16", Spend: 175, Impressions: 5500, Clicks: 135, Conversions: 10, Revenue: 1000 },
+          ],
+        },
+      } as any);
+
+      const facts = await fetchBingAdsData("org", {
+        access_token: "token",
+        customer_id: "cid-123",
+        account_id: "acc-456",
       });
 
-      it("returns stub data when credentials are provided", async () => {
-        const facts = await connector.fn("org", connector.creds as Record<string, unknown>);
-        expect(facts[0].source).toBe(connector.source);
+      expect(facts).toHaveLength(2);
+      expect(facts[0].source).toBe("bing_ads");
+      expect(facts[0].spend).toBe(150);
+      expect(facts[0].impressions).toBe(5000);
+      expect(facts[0].clicks).toBe(120);
+      expect(facts[0].conversions).toBe(8);
+      expect(facts[0].revenue).toBe(800);
+    });
+
+    it("falls back to stub when the API fails", async () => {
+      httpClient.mockRejectedValueOnce(new Error("API failure"));
+      const facts = await fetchBingAdsData("org", {
+        access_token: "token",
+        customer_id: "cid-123",
+        account_id: "acc-456",
       });
+      expect(facts[0].source).toBe("bing_ads");
+    });
+  });
+
+  describe("Snapchat Ads", () => {
+    it("throws when ad_account_id is missing", async () => {
+      await expect(fetchSnapchatAdsData("org", { access_token: "token" })).rejects.toThrow("Missing Snapchat ad_account_id");
+    });
+
+    it("returns aggregated facts from timeseries format", async () => {
+      httpClient.mockResolvedValueOnce({
+        data: {
+          timeseries_stats: [
+            {
+              timeseries: [
+                {
+                  start_time: "2025-01-15T00:00:00Z",
+                  stats: { spend: 5000000, impressions: 10000, swipes: 250, total_conversions: 15, conversion_purchases_value: 1500000 },
+                },
+              ],
+            },
+          ],
+        },
+      } as any);
+
+      const facts = await fetchSnapchatAdsData("org", {
+        access_token: "token",
+        ad_account_id: "snap-123",
+      });
+
+      expect(facts).toHaveLength(1);
+      expect(facts[0].source).toBe("snapchat_ads");
+      expect(facts[0].spend).toBe(5); // 5000000 micros = $5
+      expect(facts[0].impressions).toBe(10000);
+      expect(facts[0].clicks).toBe(250); // swipes
+      expect(facts[0].conversions).toBe(15);
+      expect(facts[0].revenue).toBe(1.5); // 1500000 micros = $1.50
+    });
+
+    it("falls back to stub when the API fails", async () => {
+      httpClient.mockRejectedValueOnce(new Error("API failure"));
+      const facts = await fetchSnapchatAdsData("org", {
+        access_token: "token",
+        ad_account_id: "snap-123",
+      });
+      expect(facts[0].source).toBe("snapchat_ads");
+    });
+  });
+
+  describe("Pinterest Ads", () => {
+    it("throws when ad_account_id is missing", async () => {
+      await expect(fetchPinterestAdsData("org", { access_token: "token" })).rejects.toThrow("Missing Pinterest ad_account_id");
+    });
+
+    it("returns aggregated facts when the API responds", async () => {
+      httpClient.mockResolvedValueOnce({
+        data: {
+          data: [
+            {
+              DATE: "2025-01-15",
+              SPEND_IN_MICRO_DOLLAR: 8500000,
+              IMPRESSION_1: 15000,
+              OUTBOUND_CLICK_1: 320,
+              TOTAL_CONVERSION: 22,
+              TOTAL_CONVERSION_VALUE: 2200,
+            },
+          ],
+        },
+      } as any);
+
+      const facts = await fetchPinterestAdsData("org", {
+        access_token: "token",
+        ad_account_id: "pin-789",
+      });
+
+      expect(facts).toHaveLength(1);
+      expect(facts[0].source).toBe("pinterest_ads");
+      expect(facts[0].spend).toBe(8.5); // 8500000 micros = $8.50
+      expect(facts[0].impressions).toBe(15000);
+      expect(facts[0].clicks).toBe(320);
+      expect(facts[0].conversions).toBe(22);
+      expect(facts[0].revenue).toBe(2200);
+    });
+
+    it("handles SPEND_IN_DOLLAR format", async () => {
+      httpClient.mockResolvedValueOnce({
+        data: {
+          items: [
+            {
+              DATE: "2025-01-16",
+              SPEND_IN_DOLLAR: 12.75,
+              IMPRESSION_2: 8000,
+              OUTBOUND_CLICK_2: 180,
+              CHECKOUT: 10,
+              CHECKOUT_VALUE: 1500,
+            },
+          ],
+        },
+      } as any);
+
+      const facts = await fetchPinterestAdsData("org", {
+        access_token: "token",
+        advertiser_id: "adv-123", // Also accepts advertiser_id
+      });
+
+      expect(facts).toHaveLength(1);
+      expect(facts[0].spend).toBe(12.75);
+    });
+
+    it("falls back to stub when the API fails", async () => {
+      httpClient.mockRejectedValueOnce(new Error("API failure"));
+      const facts = await fetchPinterestAdsData("org", {
+        access_token: "token",
+        ad_account_id: "pin-789",
+      });
+      expect(facts[0].source).toBe("pinterest_ads");
+    });
+  });
+
+  describe("Reddit Ads", () => {
+    it("throws when ad_account_id is missing", async () => {
+      await expect(fetchRedditAdsData("org", { access_token: "token" })).rejects.toThrow("Missing Reddit ad_account_id");
+    });
+
+    it("returns aggregated facts when the API responds", async () => {
+      httpClient.mockResolvedValueOnce({
+        data: {
+          data: [
+            { date: "2025-01-15", impressions: 25000, clicks: 450, spend: 7500, conversions: 18 },
+            { date: "2025-01-16", impressions: 28000, clicks: 520, spend: 8200, conversions: 22 },
+          ],
+        },
+      } as any);
+
+      const facts = await fetchRedditAdsData("org", {
+        access_token: "token",
+        ad_account_id: "reddit-acct",
+      });
+
+      expect(facts).toHaveLength(2);
+      expect(facts[0].source).toBe("reddit_ads");
+      expect(facts[0].spend).toBe(75); // 7500 cents = $75
+      expect(facts[0].impressions).toBe(25000);
+      expect(facts[0].clicks).toBe(450);
+      expect(facts[0].conversions).toBe(18);
+      expect(facts[0].revenue).toBe(0); // Reddit doesn't provide revenue
+    });
+
+    it("falls back to stub when the API fails", async () => {
+      httpClient.mockRejectedValueOnce(new Error("API failure"));
+      const facts = await fetchRedditAdsData("org", {
+        access_token: "token",
+        ad_account_id: "reddit-acct",
+      });
+      expect(facts[0].source).toBe("reddit_ads");
     });
   });
 });

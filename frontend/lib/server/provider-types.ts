@@ -257,3 +257,100 @@ export interface GBPLocationMetric {
 export interface GBPInsightsResponse {
   locationMetrics?: GBPLocationMetric[];
 }
+
+// ============ Bing/Microsoft Ads APIs ============
+
+export interface BingAdsReportRow {
+  TimePeriod?: string;
+  Date?: string;
+  Spend?: string | number;
+  Impressions?: string | number;
+  Clicks?: string | number;
+  Conversions?: string | number;
+  Revenue?: string | number;
+  ConversionsQualified?: string | number;
+}
+
+export interface BingAdsReportResponse {
+  ReportRows?: BingAdsReportRow[];
+  // REST API v13 format
+  value?: BingAdsReportRow[];
+}
+
+// ============ Snapchat Ads APIs ============
+
+export interface SnapchatStatsRow {
+  start_time?: string;
+  end_time?: string;
+  type?: string;
+  id?: string;
+  stats?: {
+    impressions?: number;
+    swipes?: number; // clicks
+    spend?: number; // in micros
+    total_conversions?: number;
+    conversion_purchases_value?: number;
+  };
+}
+
+export interface SnapchatStatsResponse {
+  request_status?: string;
+  timeseries_stats?: Array<{
+    timeseries_stat?: {
+      start_time?: string;
+      end_time?: string;
+      id?: string;
+      type?: string;
+    };
+    timeseries?: SnapchatStatsRow[];
+  }>;
+  // Simplified summary format
+  total_stats?: SnapchatStatsRow[];
+}
+
+// ============ Pinterest Ads APIs ============
+
+export interface PinterestAnalyticsRow {
+  DATE?: string;
+  AD_ACCOUNT_ID?: string;
+  SPEND_IN_MICRO_DOLLAR?: number;
+  SPEND_IN_DOLLAR?: number;
+  IMPRESSION_1?: number;
+  IMPRESSION_2?: number;
+  OUTBOUND_CLICK_1?: number;
+  OUTBOUND_CLICK_2?: number;
+  TOTAL_CLICKTHROUGH?: number;
+  TOTAL_CONVERSION?: number;
+  TOTAL_CONVERSION_VALUE?: number;
+  CHECKOUT?: number;
+  CHECKOUT_VALUE?: number;
+}
+
+export interface PinterestAnalyticsResponse {
+  // v5 API format
+  data?: PinterestAnalyticsRow[];
+  // Paginated format
+  items?: PinterestAnalyticsRow[];
+}
+
+// ============ Reddit Ads APIs ============
+
+export interface RedditAdsReportRow {
+  date?: string;
+  impressions?: number;
+  clicks?: number;
+  spend?: number; // in cents
+  conversions?: number;
+  video_starts?: number;
+  ecpm?: number;
+  ctr?: number;
+  cpc?: number;
+}
+
+export interface RedditAdsReportResponse {
+  data?: RedditAdsReportRow[];
+  // v3 API format with pagination
+  items?: RedditAdsReportRow[];
+  // Report status
+  status?: string;
+}

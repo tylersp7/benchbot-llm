@@ -32,6 +32,10 @@ import type {
   PayPalResponse,
   GBPInsightsResponse,
   GBPMetricValue,
+  BingAdsReportResponse,
+  SnapchatStatsResponse,
+  PinterestAnalyticsResponse,
+  RedditAdsReportResponse,
 } from "./provider-types";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -1009,38 +1013,307 @@ export const fetchPaypalData = async (
 
 export const fetchBingAdsData = async (
   orgId: string,
-  credentials: Record<string, unknown>
+  credentials: Record<string, unknown>,
+  dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> => {
-  requireToken(credentials);
-  if (!credentials?.customer_id) throw new Error("Missing Bing Ads customer_id");
-  return stubFetch(orgId, "bing_ads");
+  const accessToken = requireToken(credentials);
+  const customerId = credentials?.customer_id as string | undefined;
+  const accountId = credentials?.account_id as string | undefined;
+  const developerToken = credentials?.developer_token as string | undefined;
+
+  if (!customerId) throw new Error("Missing Bing Ads customer_id");
+  if (!accountId) throw new Error("Missing Bing Ads account_id");
+
+  // Use custom date range or default to last 30 days
+  const startDate = dateRange?.startDate ?? thirtyDaysAgo;
+  const endDate = dateRange?.endDate ?? today;
+
+  // Microsoft Advertising REST API v13 - Campaign Performance Report
+  const reportUrl = "https://reporting.api.bingads.microsoft.com/Reporting/v13/GenerateReport";
+
+  try {
+    // Request a synchronous report
+    const reportRequest = {
+      ReportRequest: {
+        Type: "CampaignPerformanceReportRequest",
+        Format: "Json",
+        ExcludeColumnHeaders: false,
+        ExcludeReportFooter: true,
+        ExcludeReportHeader: true,
+        ReportName: "DailyPerformance",
+        Aggregation: "Daily",
+        Time: {
+          CustomDateRangeStart: { Day: parseInt(startDate.slice(8)), Month: parseInt(startDate.slice(5, 7)), Year: parseInt(startDate.slice(0, 4)) },
+          CustomDateRangeEnd: { Day: parseInt(endDate.slice(8)), Month: parseInt(endDate.slice(5, 7)), Year: parseInt(endDate.slice(0, 4)) },
+        },
+        Columns: ["TimePeriod", "Spend", "Impressions", "Clicks", "Conversions", "Revenue"],
+        Scope: {
+          AccountIds: [accountId],
+        },
+      },
+    };
+
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      CustomerAccountId: accountId,
+      CustomerId: customerId,
+    };
+
+    if (developerToken) {
+      headers.DeveloperToken = developerToken;
+    }
+
+    const res = await httpRequest<BingAdsReportResponse>(reportUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(reportRequest),
+      retries: 1,
+    });
+
+    const rows = res.data?.ReportRows ?? res.data?.value ?? [];
+    const facts: UnifiedFact[] = [];
+
+    for (const row of rows) {
+      const date = row.TimePeriod ?? row.Date ?? today;
+      const spend = Number(row.Spend ?? 0);
+      const impressions = Number(row.Impressions ?? 0);
+      const clicks = Number(row.Clicks ?? 0);
+      const conversions = Number(row.Conversions ?? row.ConversionsQualified ?? 0);
+      const revenue = Number(row.Revenue ?? 0);
+
+      facts.push({
+        orgId,
+        date,
+        source: "bing_ads",
+        spend,
+        impressions,
+        clicks,
+        conversions,
+        revenue,
+      });
+    }
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "bing_ads");
+  } catch (error) {
+    console.error("[fetchBingAdsData]", (error as Error).message);
+    return await stubFetch(orgId, "bing_ads");
+  }
 };
 
 export const fetchSnapchatAdsData = async (
   orgId: string,
-  credentials: Record<string, unknown>
+  credentials: Record<string, unknown>,
+  dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> => {
-  requireToken(credentials);
-  if (!credentials?.advertiser_id) throw new Error("Missing Snapchat advertiser_id");
-  return stubFetch(orgId, "snapchat_ads");
+  const accessToken = requireToken(credentials);
+  const adAccountId = credentials?.ad_account_id as string | undefined ?? credentials?.advertiser_id as string | undefined;
+
+  if (!adAccountId) throw new Error("Missing Snapchat ad_account_id or advertiser_id");
+
+  // Use custom date range or default to last 30 days
+  const startTime = dateRange
+    ? new Date(dateRange.startDate).toISOString()
+    : new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const endTime = dateRange
+    ? new Date(dateRange.endDate + "T23:59:59Z").toISOString()
+    : new Date().toISOString();
+
+  // Snapchat Marketing API - Ad Account Stats
+  const statsUrl = `https://adsapi.snapchat.com/v1/adaccounts/${encodeURIComponent(adAccountId)}/stats?granularity=DAY&start_time=${encodeURIComponent(startTime)}&end_time=${encodeURIComponent(endTime)}&fields=impressions,swipes,spend,total_conversions,conversion_purchases_value`;
+
+  try {
+    const res = await httpRequest<SnapchatStatsResponse>(statsUrl, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      retries: 1,
+    });
+
+    const facts: UnifiedFact[] = [];
+
+    // Handle timeseries format
+    const timeseriesStats = res.data?.timeseries_stats ?? [];
+    for (const ts of timeseriesStats) {
+      for (const row of ts.timeseries ?? []) {
+        const dateStr = row.start_time ?? row.end_time ?? today;
+        const date = new Date(dateStr).toISOString().slice(0, 10);
+        const stats = row.stats ?? {};
+
+        // Snapchat spend is in micros (millionths of the currency)
+        const spend = Number(stats.spend ?? 0) / 1_000_000;
+        const impressions = Number(stats.impressions ?? 0);
+        const clicks = Number(stats.swipes ?? 0); // Snapchat calls clicks "swipes"
+        const conversions = Number(stats.total_conversions ?? 0);
+        const revenue = Number(stats.conversion_purchases_value ?? 0) / 1_000_000;
+
+        facts.push({
+          orgId,
+          date,
+          source: "snapchat_ads",
+          spend,
+          impressions,
+          clicks,
+          conversions,
+          revenue,
+        });
+      }
+    }
+
+    // Handle total_stats format (fallback)
+    if (facts.length === 0) {
+      for (const row of res.data?.total_stats ?? []) {
+        const dateStr = row.start_time ?? row.end_time ?? today;
+        const date = new Date(dateStr).toISOString().slice(0, 10);
+        const stats = row.stats ?? {};
+
+        const spend = Number(stats.spend ?? 0) / 1_000_000;
+        const impressions = Number(stats.impressions ?? 0);
+        const clicks = Number(stats.swipes ?? 0);
+        const conversions = Number(stats.total_conversions ?? 0);
+        const revenue = Number(stats.conversion_purchases_value ?? 0) / 1_000_000;
+
+        facts.push({
+          orgId,
+          date,
+          source: "snapchat_ads",
+          spend,
+          impressions,
+          clicks,
+          conversions,
+          revenue,
+        });
+      }
+    }
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "snapchat_ads");
+  } catch (error) {
+    console.error("[fetchSnapchatAdsData]", (error as Error).message);
+    return await stubFetch(orgId, "snapchat_ads");
+  }
 };
 
 export const fetchPinterestAdsData = async (
   orgId: string,
-  credentials: Record<string, unknown>
+  credentials: Record<string, unknown>,
+  dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> => {
-  requireToken(credentials);
-  if (!credentials?.advertiser_id) throw new Error("Missing Pinterest advertiser_id");
-  return stubFetch(orgId, "pinterest_ads");
+  const accessToken = requireToken(credentials);
+  const adAccountId = credentials?.ad_account_id as string | undefined ?? credentials?.advertiser_id as string | undefined;
+
+  if (!adAccountId) throw new Error("Missing Pinterest ad_account_id or advertiser_id");
+
+  // Use custom date range or default to last 30 days
+  const startDate = dateRange?.startDate ?? thirtyDaysAgo;
+  const endDate = dateRange?.endDate ?? today;
+
+  // Pinterest Marketing API v5 - Ad Account Analytics
+  const analyticsUrl = `https://api.pinterest.com/v5/ad_accounts/${encodeURIComponent(adAccountId)}/analytics?start_date=${startDate}&end_date=${endDate}&granularity=DAY&columns=SPEND_IN_MICRO_DOLLAR,IMPRESSION_1,OUTBOUND_CLICK_1,TOTAL_CONVERSION,TOTAL_CONVERSION_VALUE`;
+
+  try {
+    const res = await httpRequest<PinterestAnalyticsResponse>(analyticsUrl, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      retries: 1,
+    });
+
+    const rows = res.data?.data ?? res.data?.items ?? [];
+    const facts: UnifiedFact[] = [];
+
+    for (const row of rows) {
+      const date = row.DATE ?? today;
+
+      // Pinterest spend is in micro dollars (millionths of a dollar)
+      const spendMicro = Number(row.SPEND_IN_MICRO_DOLLAR ?? 0);
+      const spend = row.SPEND_IN_DOLLAR !== undefined
+        ? Number(row.SPEND_IN_DOLLAR)
+        : spendMicro / 1_000_000;
+
+      const impressions = Number(row.IMPRESSION_1 ?? row.IMPRESSION_2 ?? 0);
+      const clicks = Number(row.OUTBOUND_CLICK_1 ?? row.OUTBOUND_CLICK_2 ?? row.TOTAL_CLICKTHROUGH ?? 0);
+      const conversions = Number(row.TOTAL_CONVERSION ?? row.CHECKOUT ?? 0);
+      const revenue = Number(row.TOTAL_CONVERSION_VALUE ?? row.CHECKOUT_VALUE ?? 0);
+
+      facts.push({
+        orgId,
+        date,
+        source: "pinterest_ads",
+        spend,
+        impressions,
+        clicks,
+        conversions,
+        revenue,
+      });
+    }
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "pinterest_ads");
+  } catch (error) {
+    console.error("[fetchPinterestAdsData]", (error as Error).message);
+    return await stubFetch(orgId, "pinterest_ads");
+  }
 };
 
 export const fetchRedditAdsData = async (
   orgId: string,
-  credentials: Record<string, unknown>
+  credentials: Record<string, unknown>,
+  dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> => {
-  requireToken(credentials);
-  if (!credentials?.ad_account_id) throw new Error("Missing Reddit ad_account_id");
-  return stubFetch(orgId, "reddit_ads");
+  const accessToken = requireToken(credentials);
+  const adAccountId = credentials?.ad_account_id as string | undefined;
+
+  if (!adAccountId) throw new Error("Missing Reddit ad_account_id");
+
+  // Use custom date range or default to last 30 days
+  const startDate = dateRange?.startDate ?? thirtyDaysAgo;
+  const endDate = dateRange?.endDate ?? today;
+
+  // Reddit Ads API v3 - Account Reports
+  const reportUrl = `https://ads-api.reddit.com/api/v3/ad_accounts/${encodeURIComponent(adAccountId)}/reports?start_date=${startDate}&end_date=${endDate}&granularity=DAY&metrics=impressions,clicks,spend,conversions`;
+
+  try {
+    const res = await httpRequest<RedditAdsReportResponse>(reportUrl, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        "User-Agent": "FunnelLift/1.0",
+      },
+      retries: 1,
+    });
+
+    const rows = res.data?.data ?? res.data?.items ?? [];
+    const facts: UnifiedFact[] = [];
+
+    for (const row of rows) {
+      const date = row.date ?? today;
+
+      // Reddit spend is in cents
+      const spendCents = Number(row.spend ?? 0);
+      const spend = spendCents / 100;
+
+      const impressions = Number(row.impressions ?? 0);
+      const clicks = Number(row.clicks ?? 0);
+      const conversions = Number(row.conversions ?? 0);
+
+      facts.push({
+        orgId,
+        date,
+        source: "reddit_ads",
+        spend,
+        impressions,
+        clicks,
+        conversions,
+        revenue: 0, // Reddit API doesn't provide revenue directly
+      });
+    }
+
+    return facts.length > 0 ? facts : await stubFetch(orgId, "reddit_ads");
+  } catch (error) {
+    console.error("[fetchRedditAdsData]", (error as Error).message);
+    return await stubFetch(orgId, "reddit_ads");
+  }
 };
 
 export const fetchGoogleTrendsData = async (orgId: string) => stubFetch(orgId, "google_trends");
