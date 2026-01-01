@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://funnellift.com/schemas/widgets/map-widget.schema.json",
+  "title": "Map Widget",
+  "description": "Geographic heatmap with drill-down capabilities",
+  "allOf": [
+    { "$ref": "widget-base.schema.json" }
+  ],
+  "properties": {
+    "type": {
+      "enum": ["map_widget", "geo_map"]
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "mapLevel": {
+          "type": "string",
+          "description": "Geographic level for initial view",
+          "enum": ["country", "state", "county", "zip", "dma"],
+          "default": "state"
+        },
+        "region": {
+          "type": "string",
+          "description": "Initial region focus",
+          "default": "US"
+        },
+        "colorMetric": {
+          "type": "string",
+          "description": "Metric used for heatmap coloring",
+          "enum": ["spend", "conversions", "revenue", "ctr", "cvr", "roas"],
+          "default": "spend"
+        },
+        "colorScale": {
+          "type": "string",
+          "description": "Color scale type",
+          "enum": ["sequential", "diverging", "categorical"],
+          "default": "sequential"
+        },
+        "enableDrillDown": {
+          "type": "boolean",
+          "description": "Allow click-to-zoom drill-down",
+          "default": true
+        },
+        "showTooltip": {
+          "type": "boolean",
+          "description": "Show metric tooltip on hover",
+          "default": true
+        },
+        "showLegend": {
+          "type": "boolean",
+          "description": "Display color legend",
+          "default": true
+        },
+        "overlays": {
+          "type": "array",
+          "description": "Public data overlays",
+          "items": {
+            "type": "string",
+            "enum": ["income", "density", "unemployment", "retail_sales"]
+          }
+        },
+        "comparison": {
+          "type": "object",
+          "description": "Enable split-view comparison",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "compareMetric": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "geo_performance",
+      "type": "map_widget",
+      "title": "Geographic Performance",
+      "metrics": ["spend", "conversions"],
+      "config": {
+        "mapLevel": "state",
+        "region": "US",
+        "colorMetric": "conversions",
+        "enableDrillDown": true,
+        "overlays": ["income"]
+      }
+    }
+  ]
+}

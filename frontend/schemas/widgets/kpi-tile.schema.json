@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://funnellift.com/schemas/widgets/kpi-tile.schema.json",
+  "title": "KPI Tile Widget",
+  "description": "Single metric KPI tile with delta comparison",
+  "allOf": [
+    { "$ref": "widget-base.schema.json" }
+  ],
+  "properties": {
+    "type": {
+      "const": "kpi_tile"
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "showDelta": {
+          "type": "boolean",
+          "description": "Show percentage change indicator",
+          "default": true
+        },
+        "deltaCompare": {
+          "type": "string",
+          "description": "Comparison period for delta calculation",
+          "enum": ["1d", "7d", "14d", "30d", "90d", "yoy"],
+          "default": "7d"
+        },
+        "lowerIsBetter": {
+          "type": "boolean",
+          "description": "Invert color coding (green for decrease)",
+          "default": false
+        },
+        "format": {
+          "type": "string",
+          "description": "Value format type",
+          "enum": ["number", "currency", "percent", "decimal"],
+          "default": "number"
+        },
+        "precision": {
+          "type": "integer",
+          "description": "Decimal places for display",
+          "minimum": 0,
+          "maximum": 4,
+          "default": 0
+        },
+        "threshold": {
+          "type": "object",
+          "description": "Color thresholds for the value",
+          "properties": {
+            "warning": { "type": "number" },
+            "critical": { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "spend_kpi",
+      "type": "kpi_tile",
+      "title": "Total Spend",
+      "metrics": ["spend"],
+      "config": {
+        "showDelta": true,
+        "deltaCompare": "7d",
+        "format": "currency"
+      }
+    },
+    {
+      "id": "cpl_kpi",
+      "type": "kpi_tile",
+      "title": "Cost per Lead",
+      "metrics": ["cpl"],
+      "config": {
+        "showDelta": true,
+        "deltaCompare": "7d",
+        "lowerIsBetter": true,
+        "format": "currency",
+        "precision": 2
+      }
+    }
+  ]
+}

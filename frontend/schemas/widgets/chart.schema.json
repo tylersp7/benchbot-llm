@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://funnellift.com/schemas/widgets/chart.schema.json",
+  "title": "Chart Widget",
+  "description": "Line or bar chart for time series and comparisons",
+  "allOf": [
+    { "$ref": "widget-base.schema.json" }
+  ],
+  "properties": {
+    "type": {
+      "enum": ["line_chart", "bar_chart", "trend_line"]
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "chartType": {
+          "type": "string",
+          "description": "Visual chart type",
+          "enum": ["line", "bar", "area", "stacked_bar"],
+          "default": "line"
+        },
+        "timeRange": {
+          "type": "string",
+          "description": "Default time range for data",
+          "enum": ["7d", "14d", "30d", "60d", "90d", "ytd", "all"],
+          "default": "30d"
+        },
+        "granularity": {
+          "type": "string",
+          "description": "Data point granularity",
+          "enum": ["daily", "weekly", "monthly"],
+          "default": "daily"
+        },
+        "showForecast": {
+          "type": "boolean",
+          "description": "Overlay forecast projection",
+          "default": false
+        },
+        "showConfidenceInterval": {
+          "type": "boolean",
+          "description": "Show forecast confidence bands",
+          "default": false
+        },
+        "showTrendLine": {
+          "type": "boolean",
+          "description": "Show linear trend line",
+          "default": false
+        },
+        "stacked": {
+          "type": "boolean",
+          "description": "Stack multiple series",
+          "default": false
+        },
+        "colors": {
+          "type": "array",
+          "description": "Custom color palette",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          }
+        },
+        "yAxisMin": {
+          "type": "number",
+          "description": "Fixed minimum Y-axis value"
+        },
+        "yAxisMax": {
+          "type": "number",
+          "description": "Fixed maximum Y-axis value"
+        },
+        "annotations": {
+          "type": "array",
+          "description": "Chart annotations (holidays, events)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string", "format": "date" },
+              "label": { "type": "string" },
+              "color": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "spend_trend",
+      "type": "line_chart",
+      "title": "Spend Trend",
+      "metrics": ["spend"],
+      "config": {
+        "chartType": "area",
+        "timeRange": "30d",
+        "showForecast": true,
+        "showConfidenceInterval": true
+      }
+    },
+    {
+      "id": "channel_comparison",
+      "type": "bar_chart",
+      "title": "Spend by Channel",
+      "metrics": ["spend"],
+      "config": {
+        "chartType": "bar",
+        "stacked": false,
+        "granularity": "weekly"
+      }
+    }
+  ]
+}

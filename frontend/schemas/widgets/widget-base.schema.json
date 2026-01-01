@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://funnellift.com/schemas/widgets/widget-base.schema.json",
+  "title": "Widget Base Schema",
+  "description": "Base schema for all FunnelLift dashboard widgets",
+  "type": "object",
+  "required": ["id", "type", "title"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique identifier for the widget instance",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "type": {
+      "type": "string",
+      "description": "Widget type identifier",
+      "enum": [
+        "kpi_tile",
+        "kpi_strip",
+        "line_chart",
+        "bar_chart",
+        "trend_line",
+        "forecast_card",
+        "recommendations",
+        "platform_recs",
+        "map_widget",
+        "geo_map",
+        "funnel_overview",
+        "top_campaigns",
+        "audience_insights",
+        "warnings_panel",
+        "analyst_notes",
+        "turbo_recommendation",
+        "weekly_tips",
+        "external_signals",
+        "custom"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "description": "Display title for the widget",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional description shown as tooltip or subtitle"
+    },
+    "metrics": {
+      "type": "array",
+      "description": "List of metric keys this widget displays",
+      "items": {
+        "type": "string",
+        "enum": [
+          "spend",
+          "impressions",
+          "clicks",
+          "conversions",
+          "leads",
+          "revenue",
+          "orders",
+          "sessions",
+          "ctr",
+          "cvr",
+          "cpc",
+          "cpl",
+          "cpa",
+          "cpm",
+          "roas",
+          "calls"
+        ]
+      }
+    },
+    "position": {
+      "type": "object",
+      "description": "Grid position for the widget",
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 },
+        "w": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "h": { "type": "integer", "minimum": 1, "maximum": 12 }
+      }
+    },
+    "defaultFilters": {
+      "type": "object",
+      "description": "Default filter values for the widget",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string" },
+          { "type": "number" },
+          { "type": "boolean" }
+        ]
+      }
+    },
+    "config": {
+      "type": "object",
+      "description": "Widget-specific configuration options"
+    }
+  }
+}

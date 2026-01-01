@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://funnellift.com/schemas/widgets/forecast-card.schema.json",
+  "title": "Forecast Card Widget",
+  "description": "AI-powered forecast projection with confidence indicators",
+  "allOf": [
+    { "$ref": "widget-base.schema.json" }
+  ],
+  "properties": {
+    "type": {
+      "const": "forecast_card"
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "horizon": {
+          "type": "string",
+          "description": "Forecast time horizon",
+          "enum": ["7d", "14d", "30d", "60d", "90d"],
+          "default": "30d"
+        },
+        "showConfidence": {
+          "type": "boolean",
+          "description": "Display confidence level badge",
+          "default": true
+        },
+        "showExplanation": {
+          "type": "boolean",
+          "description": "Show AI-generated forecast explanation",
+          "default": true
+        },
+        "showModelInfo": {
+          "type": "boolean",
+          "description": "Display model type used (Pro mode)",
+          "default": false
+        },
+        "showAccuracy": {
+          "type": "boolean",
+          "description": "Show historical accuracy metrics",
+          "default": false
+        },
+        "compactMode": {
+          "type": "boolean",
+          "description": "Use compact single-line display",
+          "default": false
+        },
+        "highlightThreshold": {
+          "type": "number",
+          "description": "Percentage change to highlight",
+          "default": 10
+        },
+        "externalSignals": {
+          "type": "boolean",
+          "description": "Include external signal adjustments",
+          "default": true
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "leads_forecast",
+      "type": "forecast_card",
+      "title": "Leads Forecast",
+      "metrics": ["conversions"],
+      "config": {
+        "horizon": "30d",
+        "showConfidence": true,
+        "showExplanation": true,
+        "externalSignals": true
+      }
+    }
+  ]
+}

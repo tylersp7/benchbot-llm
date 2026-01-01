@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://funnellift.com/schemas/widgets/dashboard-config.schema.json",
+  "title": "Dashboard Configuration",
+  "description": "Complete dashboard configuration with widgets and layout",
+  "type": "object",
+  "required": ["version", "widgets"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Schema version for migration support",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "default": "1.0.0"
+    },
+    "templateId": {
+      "type": "string",
+      "description": "Base template identifier"
+    },
+    "tier": {
+      "type": "string",
+      "description": "User tier for feature gating",
+      "enum": ["free", "essentials", "pro", "enterprise"],
+      "default": "essentials"
+    },
+    "layout": {
+      "type": "object",
+      "description": "Grid layout configuration",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "description": "Number of grid columns",
+          "minimum": 1,
+          "maximum": 12,
+          "default": 12
+        },
+        "rowHeight": {
+          "type": "integer",
+          "description": "Height of each row in pixels",
+          "minimum": 50,
+          "maximum": 200,
+          "default": 100
+        },
+        "gap": {
+          "type": "integer",
+          "description": "Gap between widgets in pixels",
+          "minimum": 0,
+          "maximum": 32,
+          "default": 16
+        },
+        "breakpoints": {
+          "type": "object",
+          "description": "Responsive breakpoints",
+          "properties": {
+            "lg": { "type": "integer", "default": 1200 },
+            "md": { "type": "integer", "default": 996 },
+            "sm": { "type": "integer", "default": 768 },
+            "xs": { "type": "integer", "default": 480 }
+          }
+        }
+      }
+    },
+    "widgets": {
+      "type": "array",
+      "description": "List of widget configurations",
+      "items": {
+        "$ref": "widget-base.schema.json"
+      },
+      "minItems": 1,
+      "maxItems": 50
+    },
+    "sections": {
+      "type": "array",
+      "description": "Dashboard sections for grouping widgets",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "collapsed": { "type": "boolean", "default": false },
+          "widgetIds": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "description": "Visual theme overrides",
+      "properties": {
+        "primaryColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "darkMode": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "filters": {
+      "type": "object",
+      "description": "Global dashboard filters",
+      "properties": {
+        "dateRange": {
+          "type": "object",
+          "properties": {
+            "preset": {
+              "type": "string",
+              "enum": ["7d", "14d", "30d", "60d", "90d", "ytd", "custom"]
+            },
+            "start": { "type": "string", "format": "date" },
+            "end": { "type": "string", "format": "date" }
+          }
+        },
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["google_ads", "meta", "linkedin", "tiktok", "bing", "pinterest", "snapchat", "reddit"]
+          }
+        },
+        "campaigns": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "preferences": {
+      "type": "object",
+      "description": "User display preferences",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "default": "USD"
+        },
+        "timezone": {
+          "type": "string",
+          "default": "America/New_York"
+        },
+        "numberFormat": {
+          "type": "string",
+          "enum": ["en-US", "en-GB", "de-DE", "fr-FR"],
+          "default": "en-US"
+        },
+        "compactNumbers": {
+          "type": "boolean",
+          "description": "Use K/M/B suffixes",
+          "default": true
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Configuration metadata",
+      "properties": {
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" },
+        "llmGenerated": { "type": "boolean" }
+      }
+    }
+  },
+  "examples": [
+    {
+      "version": "1.0.0",
+      "templateId": "ecommerce_standard",
+      "tier": "pro",
+      "layout": {
+        "columns": 12,
+        "rowHeight": 100,
+        "gap": 16
+      },
+      "widgets": [
+        {
+          "id": "revenue_kpi",
+          "type": "kpi_tile",
+          "title": "Revenue",
+          "metrics": ["revenue"],
+          "position": { "x": 0, "y": 0, "w": 3, "h": 2 },
+          "config": { "showDelta": true, "format": "currency" }
+        },
+        {
+          "id": "roas_kpi",
+          "type": "kpi_tile",
+          "title": "ROAS",
+          "metrics": ["roas"],
+          "position": { "x": 3, "y": 0, "w": 3, "h": 2 },
+          "config": { "showDelta": true, "format": "decimal", "precision": 2 }
+        }
+      ],
+      "preferences": {
+        "currency": "USD",
+        "compactNumbers": true
+      }
+    }
+  ]
+}

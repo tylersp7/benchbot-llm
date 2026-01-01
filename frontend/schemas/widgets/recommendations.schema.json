@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://funnellift.com/schemas/widgets/recommendations.schema.json",
+  "title": "Recommendations Widget",
+  "description": "AI-generated actionable recommendations",
+  "allOf": [
+    { "$ref": "widget-base.schema.json" }
+  ],
+  "properties": {
+    "type": {
+      "enum": ["recommendations", "platform_recs", "turbo_recommendation", "weekly_tips"]
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "maxItems": {
+          "type": "integer",
+          "description": "Maximum recommendations to display",
+          "minimum": 1,
+          "maximum": 10,
+          "default": 3
+        },
+        "variant": {
+          "type": "string",
+          "description": "Display variant",
+          "enum": ["full", "compact", "hero", "banner"],
+          "default": "full"
+        },
+        "showPriority": {
+          "type": "boolean",
+          "description": "Show priority indicator",
+          "default": true
+        },
+        "showImpact": {
+          "type": "boolean",
+          "description": "Show estimated impact",
+          "default": true
+        },
+        "showExplanation": {
+          "type": "boolean",
+          "description": "Show 'Why this?' explanation",
+          "default": true
+        },
+        "categories": {
+          "type": "array",
+          "description": "Filter by recommendation categories",
+          "items": {
+            "type": "string",
+            "enum": [
+              "budget",
+              "targeting",
+              "creative",
+              "bidding",
+              "timing",
+              "platform",
+              "audience"
+            ]
+          }
+        },
+        "actionable": {
+          "type": "boolean",
+          "description": "Only show actionable recommendations",
+          "default": true
+        },
+        "refreshInterval": {
+          "type": "integer",
+          "description": "Auto-refresh interval in seconds",
+          "minimum": 60
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "turbo_rec",
+      "type": "turbo_recommendation",
+      "title": "Top Priority Action",
+      "config": {
+        "maxItems": 1,
+        "variant": "hero",
+        "showExplanation": true,
+        "showImpact": true
+      }
+    },
+    {
+      "id": "weekly_tips",
+      "type": "weekly_tips",
+      "title": "Quick Wins This Week",
+      "config": {
+        "maxItems": 3,
+        "variant": "banner",
+        "categories": ["budget", "targeting"]
+      }
+    }
+  ]
+}
