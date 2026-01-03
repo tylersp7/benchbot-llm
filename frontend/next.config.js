@@ -269,14 +269,46 @@ const nextConfig = {
   },
 };
 
+/**
+ * Generate release version for Sentry.
+ * Uses Vercel's git SHA environment variable for deployment correlation.
+ */
+const getSentryRelease = () => {
+  // Vercel provides this at build time
+  if (process.env.VERCEL_GIT_COMMIT_SHA) {
+    return `benchbot@${process.env.VERCEL_GIT_COMMIT_SHA.substring(0, 8)}`;
+  }
+
+  // Fallback to version or dev
+  return `benchbot@${process.env.npm_package_version || "dev"}`;
+};
+
 const sentryWebpackPluginOptions = {
   // For all available options, see:
   // https://github.com/getsentry/sentry-webpack-plugin#options
 
   // Suppresses source map uploading logs during build
   silent: true,
-  org: "sparks-business-solutions-llc",
-  project: "javascript-nextjs",
+  org: process.env.SENTRY_ORG || "sparks-business-solutions-llc",
+  project: process.env.SENTRY_PROJECT || "javascript-nextjs",
+
+  // Release tracking - correlate errors with deployments
+  release: getSentryRelease(),
+
+  // Only upload source maps when auth token is available
+  ...(process.env.SENTRY_AUTH_TOKEN
+    ? {
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+        // Include source maps for better stack traces
+        include: ".next",
+        ignore: ["node_modules"],
+        // Set commits for release association
+        setCommits: {
+          auto: true,
+          ignoreMissing: true,
+        },
+      }
+    : {}),
 };
 
 const sentryNextConfigOptions = {

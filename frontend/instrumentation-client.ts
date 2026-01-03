@@ -1,9 +1,35 @@
+/**
+ * Client-side Sentry Instrumentation
+ *
+ * FEATURES:
+ * - Release tracking: Tags errors with git SHA for deployment correlation
+ * - Session replay: Captures user sessions on errors
+ * - Tunnel mode: Bypasses ad blockers via /api/monitoring proxy
+ */
 import * as Sentry from "@sentry/nextjs";
 
 declare global {
   interface Window {
     Sentry?: typeof Sentry;
   }
+}
+
+/**
+ * Get the current release version for Sentry (client-side).
+ * Uses NEXT_PUBLIC_ prefixed vars that are available at build time.
+ */
+function getRelease(): string | undefined {
+  // Vercel injects this at build time
+  if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA) {
+    return `benchbot@${process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.substring(0, 8)}`;
+  }
+
+  // Fallback to app version
+  if (process.env.NEXT_PUBLIC_APP_VERSION) {
+    return `benchbot@${process.env.NEXT_PUBLIC_APP_VERSION}`;
+  }
+
+  return undefined;
 }
 
 const clampRate = (value: string | undefined, fallback: number): number => {
@@ -18,6 +44,7 @@ const pickRate = (key: string, fallback: number): number =>
   clampRate(process.env[key], fallback);
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+const release = getRelease();
 const tracesSampleRate = pickRate("NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE", 0.1);
 const replaysSessionSampleRate = pickRate(
   "NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE",
@@ -41,6 +68,7 @@ const isReplayEnabled =
 Sentry.init({
   ...(dsn ? { dsn } : {}),
   enabled: Boolean(dsn),
+  release,
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.NODE_ENV,
   tracesSampleRate,
   replaysSessionSampleRate,
@@ -55,6 +83,17 @@ Sentry.init({
       ]
     : [],
   tunnel: "/api/monitoring",
+
+  // Set deployment context tags
+  initialScope: (scope) => {
+    if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA) {
+      scope.setTag("commit", process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.substring(0, 8));
+    }
+    if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF) {
+      scope.setTag("branch", process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF);
+    }
+    return scope;
+  },
 });
 
 if (typeof window !== "undefined") {
