@@ -15,7 +15,7 @@
 -- Tracks user interactions with recommendations (view, click, dismiss, act)
 
 CREATE TABLE IF NOT EXISTS recommendation_interactions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Recommendation identification
@@ -58,7 +58,7 @@ CREATE INDEX IF NOT EXISTS idx_rec_interactions_pending_outcome
 -- Pre-aggregated success rates for fast recommendation ranking
 
 CREATE TABLE IF NOT EXISTS recommendation_effectiveness (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   -- Grouping dimensions
   recommendation_type TEXT NOT NULL,

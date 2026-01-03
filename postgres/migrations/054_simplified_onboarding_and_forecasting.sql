@@ -46,7 +46,7 @@ ADD CONSTRAINT dashboard_configs_mode_check CHECK (mode IN ('essentials', 'pro',
 
 -- Forecast Snapshots: Stores weekly forecast snapshots for accuracy tracking
 CREATE TABLE IF NOT EXISTS forecast_snapshots (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   metric_key TEXT NOT NULL,
   source_type TEXT NOT NULL,
@@ -66,7 +66,7 @@ CREATE INDEX IF NOT EXISTS idx_forecast_snapshots_lookup ON forecast_snapshots(o
 
 -- Forecast Accuracy: Tracks forecast vs actual for confidence adjustment
 CREATE TABLE IF NOT EXISTS forecast_accuracy (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   metric_key TEXT NOT NULL,
   source_type TEXT NOT NULL,
@@ -88,7 +88,7 @@ CREATE INDEX IF NOT EXISTS idx_forecast_accuracy_recent ON forecast_accuracy(org
 
 -- External Signals: Stores public data signals (Google Trends, BLS, etc.)
 CREATE TABLE IF NOT EXISTS external_signals (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   signal_type TEXT NOT NULL CHECK (signal_type IN ('google_trends', 'bls', 'census', 'fred', 'seasonality')),
   category TEXT,
@@ -106,7 +106,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_external_signals_unique ON external_signal
 
 -- Recommendations: Stores generated recommendations per org
 CREATE TABLE IF NOT EXISTS recommendations (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   title TEXT NOT NULL,
   action_text TEXT NOT NULL,

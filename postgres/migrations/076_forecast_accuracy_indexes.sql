@@ -11,7 +11,7 @@
 -- Pattern: WHERE fr.metric = $1 AND fr.org_id = $2
 -- Used by: fetchAccuracyMetrics for joining with forecast_accuracy_samples
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_forecast_runs_org_metric
+CREATE INDEX IF NOT EXISTS idx_forecast_runs_org_metric
 ON forecast_runs (org_id, metric);
 
 COMMENT ON INDEX idx_forecast_runs_org_metric IS
@@ -24,7 +24,7 @@ COMMENT ON INDEX idx_forecast_runs_org_metric IS
 -- Used by: fetchAccuracyMetrics for recent accuracy samples
 -- Partial index on status='complete' reduces index size significantly
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_fas_status_computed
+CREATE INDEX IF NOT EXISTS idx_fas_status_computed
 ON forecast_accuracy_samples (status, computed_at DESC)
 WHERE status = 'complete';
 
@@ -37,7 +37,7 @@ COMMENT ON INDEX idx_fas_status_computed IS
 -- Pattern: JOIN forecast_runs fr ON fr.id = fas.run_id
 -- Ensures efficient joins between accuracy samples and runs
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_fas_run_id
+CREATE INDEX IF NOT EXISTS idx_fas_run_id
 ON forecast_accuracy_samples (run_id);
 
 COMMENT ON INDEX idx_fas_run_id IS
@@ -49,7 +49,7 @@ COMMENT ON INDEX idx_fas_run_id IS
 -- Pattern: INSERT ... ON CONFLICT (experiment_id, date, variant)
 -- Used by: addObservation for A/B test data recording
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ab_observations_experiment_date_variant
+CREATE INDEX IF NOT EXISTS idx_ab_observations_experiment_date_variant
 ON ab_experiment_observations (experiment_id, date, variant);
 
 COMMENT ON INDEX idx_ab_observations_experiment_date_variant IS
@@ -61,7 +61,7 @@ COMMENT ON INDEX idx_ab_observations_experiment_date_variant IS
 -- Pattern: WHERE org_id = $1 AND resolved_at IS NULL AND created_at >= ...
 -- Used by: fetchReliabilityWarnings for tracking issue detection
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_reliability_warnings_org_active
+CREATE INDEX IF NOT EXISTS idx_reliability_warnings_org_active
 ON reliability_warnings (org_id, created_at DESC)
 WHERE resolved_at IS NULL;
 

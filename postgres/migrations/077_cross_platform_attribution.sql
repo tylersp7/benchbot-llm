@@ -4,7 +4,7 @@
 
 -- Store computed attribution results
 CREATE TABLE IF NOT EXISTS attribution_results (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   model_name TEXT NOT NULL CHECK (model_name IN (
     'proportional_spend',
@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS idx_attribution_results_recent
 -- Store overlap estimates between platforms
 -- Used to estimate double-counting of conversions
 CREATE TABLE IF NOT EXISTS attribution_overlap_estimates (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   platform_a TEXT NOT NULL,
   platform_b TEXT NOT NULL,

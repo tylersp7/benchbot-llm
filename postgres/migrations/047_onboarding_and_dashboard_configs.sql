@@ -1,7 +1,7 @@
 -- Migration 047: Onboarding answers + dashboard configs
 
 CREATE TABLE IF NOT EXISTS user_onboarding_answers (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
   industry TEXT,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS user_onboarding_answers (
 );
 
 CREATE TABLE IF NOT EXISTS dashboard_configs (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   user_id TEXT,
   layout JSONB NOT NULL DEFAULT '[]'::jsonb,

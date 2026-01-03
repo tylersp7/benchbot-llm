@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS auth_policies (
   CONSTRAINT auth_policies_unique UNIQUE (org_id, role, resource, action)
 );
 
+-- Drop FK constraint if it exists (migration 006 created it, but we need '*' for defaults)
+ALTER TABLE auth_policies DROP CONSTRAINT IF EXISTS auth_policies_org_id_fkey;
+
 -- Index for fast policy lookups (the most common query pattern)
 CREATE INDEX IF NOT EXISTS idx_auth_policies_lookup
 ON auth_policies (org_id, role, resource, action);
@@ -77,6 +80,10 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Add missing columns if table already exists from older migration
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS ip_address INET;
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS user_agent TEXT;
+
 -- Index for querying by org (most common pattern)
 CREATE INDEX IF NOT EXISTS idx_audit_log_org
 ON audit_log (org_id, created_at DESC);
@@ -93,10 +100,9 @@ ON audit_log (action, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_log_resource
 ON audit_log (resource, ref_id) WHERE resource IS NOT NULL;
 
--- Partial index for recent logs (common query: "last 7 days")
+-- Index for recent logs queries (full index, as partial with NOW() is not possible)
 CREATE INDEX IF NOT EXISTS idx_audit_log_recent
-ON audit_log (created_at DESC)
-WHERE created_at > NOW() - INTERVAL '7 days';
+ON audit_log (created_at DESC);
 
 COMMENT ON TABLE audit_log IS 'Persistent audit trail for security and compliance';
 COMMENT ON COLUMN audit_log.org_id IS 'Organization ID for multi-tenant isolation';

@@ -8,7 +8,7 @@
 -- with platform granularity for cross-platform comparison
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS platform_forecast_runs (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   platform TEXT NOT NULL CHECK (platform IN (
     'google_ads', 'meta_ads', 'linkedin_ads', 'tiktok_ads',
@@ -46,7 +46,7 @@ CREATE INDEX IF NOT EXISTS idx_platform_forecast_runs_org_recent
 -- Enables historical tracking of platform performance over time
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS platform_rankings (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   metric TEXT NOT NULL CHECK (metric IN ('conversions', 'roas', 'efficiency')),
   issued_at TIMESTAMPTZ DEFAULT now(),

@@ -60,7 +60,7 @@ CREATE INDEX IF NOT EXISTS idx_org_cohort_industry
 -- Pre-aggregated metrics for each cohort
 
 CREATE TABLE IF NOT EXISTS cohort_benchmarks (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   -- Cohort definition
   cohort_key TEXT NOT NULL,

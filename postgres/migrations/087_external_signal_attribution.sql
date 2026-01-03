@@ -15,7 +15,7 @@
 -- Tracks correlation between external signals and performance metrics
 
 CREATE TABLE IF NOT EXISTS signal_performance_correlations (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   -- Signal identification
   signal_source TEXT NOT NULL,  -- 'fred', 'gtrends', 'calendar', etc.
@@ -66,7 +66,7 @@ CREATE INDEX IF NOT EXISTS idx_signal_corr_source
 -- Records attribution explanations for performance changes
 
 CREATE TABLE IF NOT EXISTS performance_attributions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Time period

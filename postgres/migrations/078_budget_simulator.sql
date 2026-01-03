@@ -9,7 +9,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- Budget scenarios table
 CREATE TABLE IF NOT EXISTS budget_scenarios (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
   name TEXT NOT NULL,

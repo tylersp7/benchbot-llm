@@ -9,7 +9,7 @@
 -- Uses fingerprint/cookie for session continuity
 
 CREATE TABLE IF NOT EXISTS visitor_sessions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Anonymous identifier (from cookie/fingerprint)
@@ -73,7 +73,7 @@ CREATE INDEX IF NOT EXISTS idx_visitor_sessions_fbclid
 -- Individual ad impressions/clicks that form the customer journey
 
 CREATE TABLE IF NOT EXISTS ad_touchpoints (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Link to session
@@ -126,7 +126,7 @@ CREATE INDEX IF NOT EXISTS idx_ad_touchpoints_click_id
 -- Reconstructed paths from first touch to conversion
 
 CREATE TABLE IF NOT EXISTS customer_journeys (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Visitor/customer identification
@@ -183,7 +183,7 @@ CREATE INDEX IF NOT EXISTS idx_customer_journeys_lead
 -- Store attribution calculations for each touchpoint in a converted journey
 
 CREATE TABLE IF NOT EXISTS touch_attribution (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Links
@@ -233,7 +233,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_touch_attribution_unique
 -- Track when anonymous visitors are identified
 
 CREATE TABLE IF NOT EXISTS identity_stitches (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Before and after

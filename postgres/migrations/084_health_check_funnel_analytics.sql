@@ -35,7 +35,7 @@ ALTER TABLE public_health_checks
 -- Pre-aggregated conversion rates by health check attributes
 
 CREATE TABLE IF NOT EXISTS health_check_conversion_analytics (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   -- Grouping dimensions
   industry TEXT NOT NULL,

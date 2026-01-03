@@ -13,7 +13,7 @@
 -- Records individual predictions for later accuracy measurement
 
 CREATE TABLE IF NOT EXISTS forecast_predictions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Prediction metadata
@@ -58,7 +58,7 @@ CREATE INDEX IF NOT EXISTS idx_forecast_pred_model
 -- Pre-aggregated accuracy metrics for model selection
 
 CREATE TABLE IF NOT EXISTS forecast_model_performance (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   -- Grouping dimensions
   model_type TEXT NOT NULL,

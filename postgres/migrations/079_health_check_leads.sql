@@ -9,7 +9,7 @@
 -- This is a PUBLIC table - no org_id required, no RLS policies.
 
 CREATE TABLE IF NOT EXISTS public_health_checks (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   -- Core inputs (required)
   monthly_ad_spend NUMERIC(18,2) NOT NULL,

@@ -9,7 +9,7 @@
 -- Used to track performance over time and power the weekly email.
 
 CREATE TABLE IF NOT EXISTS weekly_report_cards (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id TEXT NOT NULL REFERENCES orgs(org_id) ON DELETE CASCADE,
 
   -- Time period
