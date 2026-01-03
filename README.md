@@ -364,7 +364,17 @@ npm run test:ci
 ## 🚀 Deployment
 The application is deployed on **Vercel**. Pushing to the `main` branch will automatically trigger a new deployment.
 
-## 📊 Latest Updates (December 31, 2025)
+## 📊 Latest Updates (January 2, 2026)
+
+### Session 23: System Reliability & Cron Consolidation ✅
+- **Alerts Table**: Added migration 091 for smart alert system (anomaly detection, forecast warnings, goal tracking)
+- **Cron Consolidation**: Reduced 13 cron jobs → 2 orchestrators for Vercel Hobby plan compatibility
+  - `orchestrator-daily`: Runs all daily jobs sequentially at 2 AM UTC
+  - `orchestrator-frequent`: Hourly jobs (scheduled reports, backfill processing)
+- **Health Check**: Enhanced `/api/health/db` with query timeout protection, pool statistics, Postgres version
+- **Environment Docs**: Comprehensive `.env.local.example` with 276 lines documenting 80+ variables
+- **Sentry Releases**: Git SHA tagging for deployment-to-error correlation with commit/branch/region tags
+- **Migration Fixes**: Improved idempotency with `gen_random_uuid()`, conditional DDL, and FK constraint handling
 
 ### Session 22: Widget Schemas & Report Templates ✅
 - **JSON Schema Validation**: Added comprehensive JSON Schema validation for all dashboard widgets (KPI tiles, charts, maps, forecasts, recommendations)
