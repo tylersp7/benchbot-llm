@@ -326,29 +326,73 @@ The application will be available at `http://localhost:3000`.
 - **NEVER** commit `.env.local` to version control (already in `.gitignore`)
 - **ROTATE** maintenance and cron secrets regularly in production
 
+## 🧑‍💻 Development
+The following scripts are available for development:
+```bash
+# Start the development server
+npm run dev
+
+# Build the project
+npm run build
+
+# Start the production server
+npm run start
+
+# Lint the code
+npm run lint
+
+# Format the code
+npm run format
+
+# Run all quality checks
+npm run quality
+
+# Clean the project
+npm run clean
+```
+
 ## 🧪 Running Tests
 To run the test suite, use the following commands from the `frontend` directory:
 ```bash
-# Run all tests
+# Run all tests in watch mode
 npm test
 
-# Run tests with coverage
+# Run all tests for CI
 npm run test:ci
-
-# Run unit tests
-npm run test:unit
-
-# Run integration tests
-npm run test:integration
-
-# Run end-to-end tests
-npm run test:e2e
 ```
 
 ## 🚀 Deployment
 The application is deployed on **Vercel**. Pushing to the `main` branch will automatically trigger a new deployment.
 
-## 📊 Latest Updates (December 12, 2025)
+## 📊 Latest Updates (December 31, 2025)
+
+### Session 22: Widget Schemas & Report Templates ✅
+- **JSON Schema Validation**: Added comprehensive JSON Schema validation for all dashboard widgets (KPI tiles, charts, maps, forecasts, recommendations)
+- **Widget Type Registry**: Centralized schema registry with 14 widget types and aliases for consistent validation
+- **Dashboard Config Validation**: Full schema validation for dashboard configurations including layout, sections, themes, and filters
+- **Mobile PDF Template**: A5-optimized PDF layout with compact fonts, narrower margins, and QR code linking to web report
+- **Excel Customization**: Column visibility toggles, custom ordering, branded headers/footers, per-sheet configuration
+
+### Session 21: OAuth Connector Suite Completion ✅
+- **Ad Platform Fetchers**: Completed all 4 previously-stubbed ad platform fetchers with real API integrations:
+  - Bing/Microsoft Ads (REST API v13) - campaign reports with daily metrics
+  - Snapchat Ads (Marketing API v1) - account stats with currency conversion
+  - Pinterest Ads (Marketing API v5) - ad account analytics
+  - Reddit Ads (API v3) - account reports
+- **38 New Tests**: Comprehensive test coverage for all ad platform fetchers
+
+### Session 20: Competitor Creative Monitoring ✅
+- **HTML Scraper**: Lightweight Cheerio-based scraper for competitor landing pages (CTA extraction, metadata, structured data)
+- **Meta Ad Library API**: Full integration with Facebook/Instagram Ad Library (search, page ads, competitor tracking)
+- **Cron Job**: Daily scheduled scraping with rate limiting and error tracking per-creative
+- **Database Enhancements**: Migration 090 adds meta_page_id, source tracking, and creative summary view
+- **25 New Tests**: Full coverage for scraper and Meta Ad Library adapter
+
+### Session 19: Sentry Instrumentation Modernization ✅
+- **Client Instrumentation**: New `instrumentation-client.ts` with modern Sentry SDK patterns
+- **Configurable Sampling**: Environment-controlled trace/replay sample rates with safe clamping
+- **Session Replay**: Privacy-first configuration with text/media masking
+- **Route Transitions**: Automatic performance tracing for Next.js route changes
 
 ### Session 18: Dashboard Polish & Persistence ✅
 - **Dashboard Persistence**: Implemented robust server-side syncing for simplified widget layouts and configurations

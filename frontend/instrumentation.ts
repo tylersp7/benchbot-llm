@@ -38,3 +38,9 @@ export async function register() {
     console.log('[Instrumentation] Sentry initialized for server runtime');
   }
 }
+
+export function onRequestError(error: any) {
+  // You can implement your custom error handling here. This is a good place to log
+  // the error, or send it to your observability tool.
+  console.error(error);
+}

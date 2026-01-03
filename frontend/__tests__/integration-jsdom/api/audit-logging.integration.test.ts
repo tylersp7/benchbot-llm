@@ -24,11 +24,11 @@ jest.mock("../../../lib/server/authz", () => ({
 
 // Mock database operations
 jest.mock("../../../lib/ingest/orchestrator", () => ({
-  ingestForecastReport: jest.fn(async () => ({ recordsProcessed: 100 })),
+  ingestForecastReport: jest.fn(async () => ({ inserted: 100, updated: 0 })),
 }));
 
 jest.mock("../../../lib/ingest/accuracy", () => ({
-  processForecastAccuracy: jest.fn(async () => ({ samplesProcessed: 10 })),
+  processForecastAccuracy: jest.fn(async () => ({ processed: 10 })),
 }));
 
 jest.mock("../../../lib/external/signals-db", () => ({
@@ -73,7 +73,8 @@ describe("Audit Logging Integration", () => {
         refId: "upload_123",
         meta: {
           clientSlug: "client_a",
-          recordsProcessed: 100,
+          recordsInserted: 100,
+          recordsUpdated: 0,
         },
       });
     });
@@ -219,7 +220,8 @@ describe("Audit Logging Integration", () => {
         expect.objectContaining({
           meta: expect.objectContaining({
             clientSlug: null,
-            recordsProcessed: 100,
+            recordsInserted: 100,
+            recordsUpdated: 0,
           }),
         })
       );
@@ -309,7 +311,7 @@ describe("Audit Logging Integration", () => {
       ingestForecastReport.mockImplementation(async () => {
         await new Promise(resolve => setTimeout(resolve, 10));
         operationCompleted = true;
-        return { recordsProcessed: 100 };
+        return { inserted: 100, updated: 0 };
       });
 
       const { req, res } = createMocks({
@@ -328,7 +330,7 @@ describe("Audit Logging Integration", () => {
 
       ingestForecastReport.mockImplementation(async () => {
         expect(mockLogAudit).not.toHaveBeenCalled();
-        return { recordsProcessed: 100 };
+        return { inserted: 100, updated: 0 };
       });
 
       const { req, res } = createMocks({

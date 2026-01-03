@@ -37,36 +37,21 @@ jobs:
 
       - name: Install dependencies
         working-directory: frontend
-        run: npm ci
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
 
-      - name: Install Playwright browsers
-        working-directory: frontend
-        run: npx playwright install --with-deps chromium
-
-      - name: Lint
+      - name: Quality checks
         working-directory: frontend
         env:
           CI: "1"
-        run: npm run lint
+        run: npm run quality
 
-      - name: Fast lane (ingest/alerts/migrations)
-        if: always()
+      - name: Run tests
         working-directory: frontend
         env:
           CI: "1"
-        run: npm run test:fast
-
-      - name: Unit tests
-        working-directory: frontend
-        env:
-          CI: "1"
-        run: npm run test:unit -- --runInBand
-
-      - name: Integration tests
-        working-directory: frontend
-        env:
-          CI: "1"
-        run: npm run test:integration -- --runInBand
+        run: npm run test:ci
 
       - name: Playwright smoke (chromium)
         working-directory: frontend

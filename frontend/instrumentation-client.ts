@@ -60,3 +60,5 @@ Sentry.init({
 if (typeof window !== "undefined") {
   window.Sentry = Sentry;
 }
+
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

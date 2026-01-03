@@ -31,6 +31,8 @@ const nextConfig = {
   // Enable React strict mode for better error detection
   reactStrictMode: true,
 
+  outputFileTracingRoot: __dirname,
+
   // Optimize production builds
   productionBrowserSourceMaps: false,
 
