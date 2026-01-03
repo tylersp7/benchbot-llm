@@ -656,11 +656,4 @@ expect.extend({
   },
 });
 
-export {
-  ReportDataGenerator,
-  PerformanceTestUtils,
-  EmailTestUtils,
-  DataValidationUtils,
-  MonitoringTestUtils,
-  AssertionHelpers,
-};
+// Classes are exported in-place with `export class` - no need for re-export

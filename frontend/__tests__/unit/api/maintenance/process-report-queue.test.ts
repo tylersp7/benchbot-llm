@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { createMocks } from "node-mocks-http";
+import { createMocks, RequestMethod } from "node-mocks-http";
 
 jest.mock("../../../../lib/server/job-ledger", () => ({
   takeQueuedJob: jest.fn(),
@@ -31,7 +31,7 @@ jest.mock("../../../../lib/logger", () => ({
 }));
 
 jest.mock("../../../../lib/worker-lock", () => ({
-  acquireLock: jest.fn().mockResolvedValue(true),
+  acquireLock: jest.fn(),
   releaseLock: jest.fn(),
 }));
 
@@ -71,7 +71,7 @@ const buildJob = (overrides: Partial<JobRecord> = {}): JobRecord => ({
   ...overrides,
 });
 
-const invoke = async (method = "POST", headers: Record<string, string> = {}) => {
+const invoke = async (method: RequestMethod = "POST", headers: Record<string, string> = {}) => {
   const { req, res } = createMocks({ method, headers });
   await handler(req, res);
   return res;
@@ -82,6 +82,7 @@ describe("/api/maintenance/process-report-queue", () => {
 
   beforeEach(() => {
     process.env.MAINTENANCE_API_KEY = "secret";
+    mockAcquireLock.mockResolvedValue(true);
   });
 
   afterEach(() => {

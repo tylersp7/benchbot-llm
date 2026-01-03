@@ -9,7 +9,7 @@
 jest.mock("@/lib/server/db");
 
 import { assessReliability } from '@/lib/server/analytics/reliability';
-import { DEFAULT_RELIABILITY_CONFIG, ReliabilityConfig } from '@/lib/server/analytics/types';
+import { DEFAULT_RELIABILITY_CONFIG, ReliabilityConfig, DailyAggregatedRow } from '@/lib/server/analytics/types';
 import { MetricReliability, ReliabilityWarning } from '../../lib/report-dto';
 
 // Helper types for testing
@@ -19,21 +19,6 @@ interface DataWarning {
   message: string;
   affected_metrics?: string[];
 }
-
-type DailyAggregatedRow = {
-  Date: string;
-  Spend: number;
-  Impressions: number;
-  Clicks: number;
-  Leads: number;
-  Conversions: number;
-  CTR: number;
-  CVR: number;
-  CPL: number;
-  CPA: number;
-  CPC: number;
-  CPM: number;
-};
 
 // Helper function to create daily data
 function createDailyData(days: number, baseValues: Partial<DailyAggregatedRow> = {}): DailyAggregatedRow[] {
@@ -51,6 +36,7 @@ function createDailyData(days: number, baseValues: Partial<DailyAggregatedRow> =
       Clicks: baseValues.Clicks ?? 250,
       Leads: baseValues.Leads ?? 20,
       Conversions: baseValues.Conversions ?? 10,
+      Revenue: baseValues.Revenue ?? 1000,
       CTR: baseValues.CTR ?? 0.025,
       CVR: baseValues.CVR ?? 0.04,
       CPL: baseValues.CPL ?? 50,
