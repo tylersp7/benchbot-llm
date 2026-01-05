@@ -1,5 +1,3 @@
-import { randomUUID } from "crypto";
-
 export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR" | "FATAL";
 
 export interface LogEntry {
@@ -32,8 +30,14 @@ export class Logger {
   private startTime: number;
 
   constructor(correlationId?: string) {
+    const uuid =
+      typeof globalThis !== "undefined" &&
+      "crypto" in globalThis &&
+      typeof globalThis.crypto?.randomUUID === "function"
+        ? globalThis.crypto.randomUUID()
+        : null;
     this.correlationId =
-      correlationId || `req_${Date.now()}_${randomUUID().slice(0, 8)}`;
+      correlationId || `req_${Date.now()}_${(uuid || Math.random().toString(36).slice(2, 10))}`;
     this.startTime = Date.now();
   }
 

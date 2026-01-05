@@ -12,17 +12,15 @@
  * - Complete bypass possible by inspecting code
  */
 
-import React, { useState, useEffect } from "react";
-import dynamic from "next/dynamic";
-import "swagger-ui-react/swagger-ui.css";
-
-const SwaggerUI = dynamic(() => import("swagger-ui-react"), { ssr: false });
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import Script from "next/script";
 
 const ApiDocsProtected = () => {
   const [password, setPassword] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const swaggerReady = useRef(false);
 
   // Check if already authenticated via cookie on mount
   useEffect(() => {
@@ -75,16 +73,51 @@ const ApiDocsProtected = () => {
     }
   };
 
+  const initSwagger = useCallback(() => {
+    if (swaggerReady.current || typeof window === "undefined") return;
+    const swagger = (window as typeof window & {
+      SwaggerUIBundle?: ((config: {
+        url: string;
+        dom_id: string;
+        presets: unknown[];
+        layout: string;
+      }) => void) & { presets: { apis: unknown } };
+    }).SwaggerUIBundle;
+    if (!swagger) return;
+    swagger({
+      url: "/openapi.yaml",
+      dom_id: "#swagger-ui",
+      presets: [swagger.presets.apis],
+      layout: "BaseLayout",
+    });
+    swaggerReady.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      initSwagger();
+    }
+  }, [isAuthenticated, initSwagger]);
+
   if (isAuthenticated) {
     return (
       <div>
+        <link
+          rel="stylesheet"
+          href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"
+        />
         <div style={{ padding: "20px", borderBottom: "1px solid #e5e7eb" }}>
           <h1 style={{ margin: 0 }}>FunnelLIFT AI API Documentation</h1>
           <p style={{ color: "#6b7280", marginTop: "8px" }}>
             Authenticated access • Session expires in 1 hour
           </p>
         </div>
-        <SwaggerUI url="/openapi.yaml" />
+        <div id="swagger-ui" />
+        <Script
+          src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"
+          strategy="afterInteractive"
+          onLoad={initSwagger}
+        />
       </div>
     );
   }

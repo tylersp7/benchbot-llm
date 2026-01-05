@@ -69,8 +69,6 @@ import QualityFlags from "../components/QualityFlags";
 import JobActivity, { JobEntry } from "../components/JobActivity";
 import { useJobPoll } from "../hooks/useJobPoll";
 import { DataSourceSyncButton } from "../components/DataSourceSyncButton";
-import { SimplifiedDashboard } from "../components/SimplifiedDashboard";
-
 // Lazy load heavy components to reduce initial bundle size
 const SpendChangeAnalysis = dynamic(
   () => import("../components/SpendChangeAnalysis"),
@@ -117,6 +115,19 @@ const ExcelSettingsModal = dynamic(
   () => import("../components/ExcelSettingsModal"),
   {
     ssr: false,
+  }
+);
+
+const SimplifiedDashboard = dynamic(
+  () =>
+    import("../components/SimplifiedDashboard").then(
+      module => module.SimplifiedDashboard
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-64 animate-pulse rounded bg-gray-100" />
+    ),
   }
 );
 
