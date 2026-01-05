@@ -181,25 +181,25 @@ export const HOW_IT_WORKS_CARDS = [
 ] as const;
 
 /**
- * "Why BenchBot?" comparison points.
+ * "Why FunnelLIFT?" comparison points.
  * Differentiators vs. traditional dashboards.
  */
 export const COMPARISON_POINTS = [
   {
     traditional: 'Dashboards only',
-    benchbot: 'Plain-English recommendations',
+    funnellift: 'Plain-English recommendations',
   },
   {
     traditional: 'Manual analysis',
-    benchbot: 'Forecasting included',
+    funnellift: 'Forecasting included',
   },
   {
     traditional: 'Built for agencies',
-    benchbot: 'Built for founders',
+    funnellift: 'Built for founders',
   },
   {
     traditional: 'Single platform',
-    benchbot: 'Multi-platform unified',
+    funnellift: 'Multi-platform unified',
   },
 ] as const;
 

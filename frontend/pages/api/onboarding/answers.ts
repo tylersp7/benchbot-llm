@@ -10,6 +10,29 @@ interface ApiResponse {
   code?: string;
 }
 
+/**
+ * Ensures the org and user exist in the database before onboarding.
+ * This handles the race condition where a user completes onboarding
+ * before the Clerk webhook has synced the org/user to the database.
+ */
+async function ensureOrgAndUserExist(pool: ReturnType<typeof getPool>, orgId: string, userId: string): Promise<void> {
+  // Ensure org exists (minimal record - webhook will update with full details)
+  await pool.query(
+    `INSERT INTO orgs (org_id, name, slug)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (org_id) DO NOTHING`,
+    [orgId, `Organization ${orgId.slice(-6)}`, `org-${orgId.slice(-8)}`]
+  );
+
+  // Ensure user exists (minimal record - webhook will update with full details)
+  await pool.query(
+    `INSERT INTO user_profiles (user_id, email, name)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (user_id) DO NOTHING`,
+    [userId, null, null]
+  );
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ApiResponse>) {
   const { orgId, userId } = getAuth(req);
 
@@ -60,6 +83,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         competitors = [],
         successMeasure = null,
       } = req.body || {};
+
+      // Ensure org and user exist before inserting onboarding answers
+      // This handles race conditions with Clerk webhooks
+      await ensureOrgAndUserExist(pool, orgId, userId);
 
       // Geography must be JSON stringified since it's a JSONB column
       const geographyJson = geography !== null && geography !== undefined ? JSON.stringify(geography) : null;

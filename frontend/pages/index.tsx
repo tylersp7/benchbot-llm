@@ -306,7 +306,7 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
   };
 
   // Title and header
-  lines.push(`# BenchBot Report for ${report.client_name}`);
+  lines.push(`# FunnelLIFT AI Report for ${report.client_name}`);
   lines.push("");
   lines.push(`**Period:** ${report.period_label}`);
 
@@ -495,7 +495,7 @@ const _RANK_OPTIONS = [
 ];
 
 /**
- * Unified BenchBot Homepage
+ * Unified FunnelLIFT AI Homepage
  *
  * REASONING:
  * Combines landing page marketing with full upload functionality
@@ -1315,10 +1315,10 @@ export default function UnifiedHomepage() {
               </p>
             </div>
 
-            {/* How BenchBot Thinks Section */}
+            {/* How FunnelLIFT Thinks Section */}
             <div className="mb-16">
               <h2 className="text-center text-2xl font-bold text-gray-900 mb-8">
-                How BenchBot Thinks
+                How FunnelLIFT Thinks
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {HOW_IT_WORKS_CARDS.map((card, i) => (
@@ -1337,15 +1337,15 @@ export default function UnifiedHomepage() {
               </div>
             </div>
 
-            {/* Why BenchBot Comparison Table */}
+            {/* Why FunnelLIFT Comparison Table */}
             <div className="mb-16">
               <h2 className="text-center text-2xl font-bold text-gray-900 mb-8">
-                Why BenchBot?
+                Why FunnelLIFT?
               </h2>
               <div className="mx-auto max-w-2xl rounded-xl border border-gray-200 overflow-hidden">
                 <div className="grid grid-cols-2 text-sm font-semibold bg-gray-50 border-b border-gray-200">
                   <div className="p-4 text-gray-500">Traditional Dashboards</div>
-                  <div className="p-4 text-blue-700 border-l border-gray-200">BenchBot</div>
+                  <div className="p-4 text-blue-700 border-l border-gray-200">FunnelLIFT</div>
                 </div>
                 {COMPARISON_POINTS.map((point, i) => (
                   <div
@@ -1358,7 +1358,7 @@ export default function UnifiedHomepage() {
                     </div>
                     <div className="p-4 text-gray-900 border-l border-gray-100 flex items-center gap-2">
                       <span className="text-green-500">✓</span>
-                      {point.benchbot}
+                      {point.funnellift}
                     </div>
                   </div>
                 ))}
@@ -2145,16 +2145,30 @@ export default function UnifiedHomepage() {
                 support@benchbotreportingai.com
               </a>
             </p>
-            <p className="mb-4">
+            <p className="mb-4 space-x-4">
               <Link
                 href="/user-guide"
                 className="text-primary-brand hover:text-primary-brand-dark"
               >
                 User Guide
               </Link>
+              <span className="text-gray-400">|</span>
+              <Link
+                href="/terms"
+                className="text-primary-brand hover:text-primary-brand-dark"
+              >
+                Terms of Service
+              </Link>
+              <span className="text-gray-400">|</span>
+              <Link
+                href="/privacy"
+                className="text-primary-brand hover:text-primary-brand-dark"
+              >
+                Privacy Policy
+              </Link>
             </p>
             <p className="text-sm mb-4">
-              © 2025 FunnelLIFT AI. AI-powered ads forecasting for smarter campaigns.
+              © 2026 FunnelLIFT AI. AI-powered ads forecasting for smarter campaigns.
             </p>
             {/* SPEC #4: Footer disclaimer */}
             <p className="text-xs text-gray-500 italic">

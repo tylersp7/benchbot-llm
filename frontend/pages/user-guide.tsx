@@ -6,7 +6,7 @@ import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
  * User Guide Page
  *
  * REASONING:
- * Provides a comprehensive user guide for BenchBot users with clean,
+ * Provides a comprehensive user guide for FunnelLIFT AI users with clean,
  * accessible design and navigation.
  *
  * DESIGN DECISIONS:
@@ -22,10 +22,10 @@ export default function UserGuidePage() {
   return (
     <>
       <Head>
-        <title>User Guide - BenchBot</title>
+        <title>User Guide - FunnelLIFT AI</title>
         <meta
           name="description"
-          content="Learn how to use BenchBot to generate AI-powered marketing reports from your CSV data"
+          content="Learn how to use FunnelLIFT AI to generate AI-powered marketing reports from your CSV data"
         />
         <link rel="icon" href="/favicon.ico" />
       </Head>
@@ -37,7 +37,7 @@ export default function UserGuidePage() {
             <div className="flex items-center justify-between">
               <Link href="/" className="flex items-center space-x-2">
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
-                <span className="text-2xl font-bold text-gray-900">BenchBot</span>
+                <span className="text-2xl font-bold text-gray-900">FunnelLIFT AI</span>
               </Link>
               <nav className="flex items-center space-x-6">
                 <Link
@@ -78,10 +78,10 @@ export default function UserGuidePage() {
             {/* Title */}
             <div className="mb-8 border-b border-gray-200 pb-6">
               <h1 className="mb-2 text-4xl font-bold text-gray-900">
-                BenchBot User Guide
+                FunnelLIFT AI User Guide
               </h1>
               <p className="text-lg text-gray-600">
-                Learn how to get the most out of BenchBot's AI-powered marketing analytics
+                Learn how to get the most out of FunnelLIFT AI's AI-powered marketing analytics
               </p>
             </div>
 
@@ -135,7 +135,7 @@ export default function UserGuidePage() {
                 Introduction
               </h2>
               <p className="mb-4 text-gray-700">
-                BenchBot is designed to help you quickly and easily analyze your marketing data. Simply upload a CSV file with your marketing data, and BenchBot will generate a comprehensive report with key performance indicators (KPIs), AI-powered insights, forecasts, and more.
+                FunnelLIFT AI is designed to help you quickly and easily analyze your marketing data. Simply upload a CSV file with your marketing data, and FunnelLIFT AI will generate a comprehensive report with key performance indicators (KPIs), AI-powered insights, forecasts, and more.
               </p>
             </section>
 
@@ -150,7 +150,7 @@ export default function UserGuidePage() {
                     1
                   </div>
                   <div>
-                    <h3 className="font-semibold text-gray-900">Navigate to the BenchBot application</h3>
+                    <h3 className="font-semibold text-gray-900">Navigate to the FunnelLIFT AI application</h3>
                     <p className="text-gray-700">
                       {isSignedIn ? (
                         <Link href="/" className="text-indigo-600 hover:underline">
@@ -331,7 +331,7 @@ export default function UserGuidePage() {
                 API Documentation
               </h2>
               <p className="mb-4 text-gray-700">
-                BenchBot provides an interactive API documentation page where you can explore the available endpoints and their parameters.
+                FunnelLIFT AI provides an interactive API documentation page where you can explore the available endpoints and their parameters.
               </p>
               <Link
                 href="/api-docs"
@@ -374,7 +374,7 @@ export default function UserGuidePage() {
                     Authentication issues
                   </h3>
                   <p className="text-blue-800">
-                    Make sure you're signed in to BenchBot. If you're having trouble signing in, try clearing your browser cache or using an incognito/private window.
+                    Make sure you're signed in to FunnelLIFT AI. If you're having trouble signing in, try clearing your browser cache or using an incognito/private window.
                   </p>
                 </div>
               </div>
@@ -389,10 +389,10 @@ export default function UserGuidePage() {
               <div className="space-y-6">
                 <div>
                   <h3 className="mb-2 text-lg font-semibold text-gray-900">
-                    What is BenchBot?
+                    What is FunnelLIFT AI?
                   </h3>
                   <p className="text-gray-700">
-                    BenchBot is an AI-powered business intelligence tool that helps you analyze your marketing data and generate reports with insights and forecasts in about 60 seconds.
+                    FunnelLIFT AI is an AI-powered business intelligence tool that helps you analyze your marketing data and generate reports with insights and forecasts in about 60 seconds.
                   </p>
                 </div>
 

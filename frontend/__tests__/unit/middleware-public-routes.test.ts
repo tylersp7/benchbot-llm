@@ -17,11 +17,16 @@ jest.mock("@clerk/nextjs/server", () => ({
   },
 }));
 
-import middleware from "../../../middleware";
+import middleware from "../../middleware";
 
 const publicRoutes = [
   "/api/reports/history",
   "/api/jobs/recent",
+  "/batch",
+  "/mappings",
+  "/onboarding",
+  "/terms",
+  "/privacy",
 ];
 
 describe("middleware public route configuration", () => {

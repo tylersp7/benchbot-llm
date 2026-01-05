@@ -364,7 +364,16 @@ npm run test:ci
 ## 🚀 Deployment
 The application is deployed on **Vercel**. Pushing to the `main` branch will automatically trigger a new deployment.
 
-## 📊 Latest Updates (January 2, 2026)
+## 📊 Latest Updates (January 4, 2026)
+
+### Session 24: Bug Fixes, Auth Improvements & Legal Pages ✅
+- **Onboarding Fix**: Added defensive `ensureOrgAndUserExist()` for webhook race conditions (FK constraint error)
+- **Auth Redirect**: Client-side auth handling for `/batch` and `/mappings` pages with proper loading states
+- **React Hooks Fix**: Restructured `batch.tsx` to call all hooks before conditional returns
+- **Legal Pages**: Added Terms of Service (`/terms`) and Privacy Policy (`/privacy`) with GDPR/CCPA compliance
+- **Branding**: Updated BenchBot → FunnelLIFT AI across user-facing pages
+- **Migration 092**: Drop orphan FK constraints for improved webhook handling
+- **Clerk Update**: Upgraded to @clerk/nextjs 6.36.5
 
 ### Session 23: System Reliability & Cron Consolidation ✅
 - **Alerts Table**: Added migration 091 for smart alert system (anomaly detection, forecast warnings, goal tracking)

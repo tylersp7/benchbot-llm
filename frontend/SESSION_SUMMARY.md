@@ -1,4 +1,100 @@
-# BenchBot Session Summary
+# FunnelLIFT AI Session Summary
+
+---
+
+## **Session 24: Bug Fixes, Auth Improvements & Legal Pages** ✅
+
+**Date:** 2026-01-04
+**Focus:** Fix bugs identified by Chrome Extension testing, add legal pages, improve auth handling
+**Status:** ✅ **COMPLETED** – All critical issues resolved, build passing
+
+### Summary
+
+Addressed multiple bugs identified through automated Chrome Extension testing, including authentication issues, database constraint errors, and missing legal pages. Updated branding from BenchBot to FunnelLIFT AI across user-facing pages.
+
+### Bugs Fixed
+
+#### 1. **Onboarding FK Constraint Error** (HIGH - `answers.ts:50-75`)
+
+**Problem:** `insert or update on table "user_onboarding_answers" violates foreign key constraint "user_onboarding_answers_user_id_fkey"`
+
+**Root Cause:** Race condition between Clerk webhook processing and user completing onboarding.
+
+**Solution:** Added defensive `ensureOrgAndUserExist()` function that creates minimal placeholder records:
+
+```typescript
+async function ensureOrgAndUserExist(pool, orgId, userId): Promise<void> {
+  await pool.query(
+    `INSERT INTO orgs (org_id, name, slug) VALUES ($1, $2, $3)
+     ON CONFLICT (org_id) DO NOTHING`,
+    [orgId, `Organization ${orgId.slice(-6)}`, `org-${orgId.slice(-8)}`]
+  );
+  await pool.query(
+    `INSERT INTO user_profiles (user_id, email, name) VALUES ($1, $2, $3)
+     ON CONFLICT (user_id) DO NOTHING`,
+    [userId, null, null]
+  );
+}
+```
+
+#### 2. **Auth Redirect for /batch and /mappings** (HIGH)
+
+**Solution:** Two-part fix:
+1. Added routes to middleware public list
+2. Client-side auth check with loading state
+
+#### 3. **React Hooks Violation** (`batch.tsx`)
+
+**Problem:** `useCallback` and `useDropzone` called after early return.
+
+**Solution:** Moved all hooks before conditional return.
+
+### Database Migration
+
+**Migration 092:** `092_drop_orphan_fk_constraints.sql` - Drops FK constraint causing race condition issues.
+
+### New Pages
+
+- **Terms of Service** (`pages/terms.tsx`) - 15-section legal document
+- **Privacy Policy** (`pages/privacy.tsx`) - 14-section with GDPR/CCPA compliance
+
+### Branding Updates
+
+Updated "BenchBot" → "FunnelLIFT AI" in 7+ files including index, batch, user-guide, admin, health-check pages.
+
+### Package Updates
+
+- `@clerk/nextjs`: 6.33.4 → 6.36.5
+
+### Files Modified
+
+- `frontend/pages/api/onboarding/answers.ts` - Defensive DB operations
+- `frontend/middleware.ts` - Public route configuration
+- `frontend/pages/batch.tsx` - Auth handling + hooks fix
+- `frontend/lib/copy.ts` - Branding property rename
+- `frontend/pages/*.tsx` - Branding updates (7 files)
+
+### Files Created
+
+- `frontend/pages/terms.tsx`
+- `frontend/pages/privacy.tsx`
+- `postgres/migrations/092_drop_orphan_fk_constraints.sql`
+
+---
+
+## **Session 23: System Reliability & Cron Consolidation** ✅
+
+**Date:** 2025-12-28
+**Focus:** Alert system, cron consolidation, health checks, environment documentation
+**Status:** ✅ **COMPLETED** – See README.md for full details
+
+### Summary
+
+- Added alerts table (migration 091) for smart alert system
+- Consolidated 13 cron jobs → 2 orchestrators for Vercel Hobby plan
+- Enhanced `/api/health/db` with query timeout and pool stats
+- Comprehensive `.env.local.example` with 80+ variables documented
+- Sentry release tagging with Git SHA
 
 ---
 

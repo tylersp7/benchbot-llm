@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { useUser, useOrganization, UserButton } from "@clerk/nextjs";
 import { useDropzone } from "react-dropzone";
 import JSZip from "jszip";
@@ -21,6 +22,7 @@ interface BatchFile {
 }
 
 export default function BatchPage() {
+  const router = useRouter();
   const { isSignedIn, isLoaded } = useUser();
   const { organization } = useOrganization();
   const [showOrgModal, setShowOrgModal] = useState(false);
@@ -28,12 +30,7 @@ export default function BatchPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [analystNotes, setAnalystNotes] = useState("");
 
-  useEffect(() => {
-    if (isLoaded && isSignedIn && !organization) {
-      setShowOrgModal(true);
-    }
-  }, [isLoaded, isSignedIn, organization]);
-
+  // All hooks must be called unconditionally (before any early returns)
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const newFiles = acceptedFiles
       .filter(file => isValidFile(file) && isValidCSVFile(file) && isFileSizeValid(file))
@@ -45,6 +42,20 @@ export default function BatchPage() {
       }));
     setFiles(prev => [...prev, ...newFiles]);
   }, []);
+
+  // Redirect unauthenticated users to sign-in
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push("/sign-in?redirect_url=/batch");
+    }
+  }, [isLoaded, isSignedIn, router]);
+
+  // Show org modal if signed in but no org selected
+  useEffect(() => {
+    if (isLoaded && isSignedIn && !organization) {
+      setShowOrgModal(true);
+    }
+  }, [isLoaded, isSignedIn, organization]);
 
   const processFile = async (batchFile: BatchFile) => {
     // Update status to processing
@@ -159,7 +170,7 @@ export default function BatchPage() {
     const url = URL.createObjectURL(content);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `benchbot_batch_${new Date().toISOString().split('T')[0]}.zip`;
+    link.download = `funnellift_batch_${new Date().toISOString().split('T')[0]}.zip`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -172,17 +183,29 @@ export default function BatchPage() {
     maxSize: 10 * 1024 * 1024,
   });
 
+  // Show loading state while checking auth (after all hooks are called)
+  if (!isLoaded || !isSignedIn) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Head>
-        <title>Batch Processing - BenchBot</title>
+        <title>Batch Processing - FunnelLIFT AI</title>
       </Head>
 
       <header className="bg-white shadow-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <div className="flex items-center space-x-4">
             <Link href="/" className="text-xl font-bold text-indigo-600 hover:text-indigo-700">
-              BenchBot
+              FunnelLIFT AI
             </Link>
             <span className="text-gray-300">/</span>
             <span className="font-medium text-gray-900">Batch Processing</span>

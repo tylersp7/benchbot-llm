@@ -39,7 +39,7 @@
   },
   "dependencies": {
     "@babel/plugin-transform-private-methods": "^7.27.1",
-    "@clerk/nextjs": "^6.33.4",
+    "@clerk/nextjs": "^6.36.5",
     "@fontsource/noto-sans": "^5.0.16",
     "@playwright/test": "^1.56.0",
     "@sentry/nextjs": "^10.29.0",

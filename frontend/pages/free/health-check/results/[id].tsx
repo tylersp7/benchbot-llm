@@ -86,8 +86,8 @@ export default function HealthCheckResultsPage() {
       <Head>
         <title>
           {result
-            ? `Score: ${result.score}/100 - Ad Spend Health Check | BenchBot`
-            : 'Health Check Results | BenchBot'}
+            ? `Score: ${result.score}/100 - Ad Spend Health Check | FunnelLIFT AI`
+            : 'Health Check Results | FunnelLIFT AI'}
         </title>
         <meta name="description" content={getMetaDescription()} />
         <meta name="robots" content="noindex" />
@@ -99,7 +99,7 @@ export default function HealthCheckResultsPage() {
           <div className="max-w-3xl mx-auto flex justify-between items-center">
             <Link href="/" className="flex items-center gap-2">
               <span className="text-2xl">🤖</span>
-              <span className="font-bold text-xl text-gray-900">BenchBot</span>
+              <span className="font-bold text-xl text-gray-900">FunnelLIFT AI</span>
             </Link>
             <Link
               href="/free/health-check"
@@ -169,7 +169,7 @@ export default function HealthCheckResultsPage() {
         {/* Footer */}
         <footer className="px-4 py-8 border-t border-gray-100 mt-12">
           <div className="max-w-3xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500">
-            <p>&copy; {new Date().getFullYear()} BenchBot. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} FunnelLIFT AI. All rights reserved.</p>
             <div className="flex gap-6">
               <Link href="/privacy" className="hover:text-gray-700">
                 Privacy

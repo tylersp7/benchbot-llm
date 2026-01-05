@@ -33,7 +33,11 @@ const isPublicRoute = createRouteMatcher([
   "/api-docs-protected",
   "/api/verify-docs-password",
   "/user-guide",
+  "/terms", // Public legal page
+  "/privacy", // Public legal page
   "/onboarding", // Onboarding page handles its own auth
+  "/batch", // Batch page handles its own auth
+  "/mappings", // Column mappings page handles its own auth
   "/api/webhooks/clerk",
   // Report generation (handles auth internally)
   "/api/generate-report",
@@ -44,6 +48,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/sample-report",
   "/api/sample-report.pdf",
   "/api/sample-report.xlsx",
+  "/api/create-sample-pdf", // Public sample PDF download
   "/api/reports/history",
   "/api/jobs/recent",
   "/api/test-minimal",

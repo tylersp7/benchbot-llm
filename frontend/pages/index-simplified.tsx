@@ -3,7 +3,7 @@ import Head from "next/head";
 import Papa from "papaparse";
 
 /**
- * Simplified BenchBot Landing Page
+ * Simplified FunnelLIFT AI Landing Page
  *
  * REASONING:
  * Complete redesign focusing on the core value proposition:
@@ -110,7 +110,7 @@ export default function SimplifiedHome() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
-              <span className="text-2xl font-bold text-gray-900">BenchBot</span>
+              <span className="text-2xl font-bold text-gray-900">FunnelLIFT AI</span>
             </div>
             <nav className="flex items-center space-x-6">
               <button

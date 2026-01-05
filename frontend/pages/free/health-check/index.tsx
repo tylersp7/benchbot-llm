@@ -57,12 +57,12 @@ export default function HealthCheckPage() {
   return (
     <>
       <Head>
-        <title>Free Ad Spend Health Check | BenchBot</title>
+        <title>Free Ad Spend Health Check | FunnelLIFT AI</title>
         <meta
           name="description"
           content="Get a free analysis of your ad spend in 60 seconds. See how your campaigns compare to industry benchmarks."
         />
-        <meta property="og:title" content="Free Ad Spend Health Check | BenchBot" />
+        <meta property="og:title" content="Free Ad Spend Health Check | FunnelLIFT AI" />
         <meta
           property="og:description"
           content="Get a free analysis of your ad spend in 60 seconds. See how your campaigns compare to industry benchmarks."
@@ -76,7 +76,7 @@ export default function HealthCheckPage() {
           <div className="max-w-3xl mx-auto flex justify-between items-center">
             <Link href="/" className="flex items-center gap-2">
               <span className="text-2xl">🤖</span>
-              <span className="font-bold text-xl text-gray-900">BenchBot</span>
+              <span className="font-bold text-xl text-gray-900">FunnelLIFT AI</span>
             </Link>
             <Link
               href="/sign-in"
@@ -150,7 +150,7 @@ export default function HealthCheckPage() {
         {/* Footer */}
         <footer className="px-4 py-8 border-t border-gray-100 mt-12">
           <div className="max-w-3xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500">
-            <p>&copy; {new Date().getFullYear()} BenchBot. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} FunnelLIFT AI. All rights reserved.</p>
             <div className="flex gap-6">
               <Link href="/privacy" className="hover:text-gray-700">
                 Privacy
