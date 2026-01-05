@@ -495,5 +495,5 @@ export function getZipFilename(report: ClientReportV2): string {
     report.client_slug || toClientSlug(report.client_name ?? "client");
   const currentDates = parseDateRange(report.period_dates?.current);
   const date = currentDates.end ?? new Date().toISOString().slice(0, 10);
-  return `${slug}_${date}_BenchBot_Report.zip`;
+  return `${slug}_${date}_FunnelLIFT_AI_Report.zip`;
 }

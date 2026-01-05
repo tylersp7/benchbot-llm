@@ -553,7 +553,7 @@ export async function drawHeaderBand(
   doc.setTextColor(255, 255, 255);
   setFont(doc, FONTS.h1, "bold");
   doc.text(
-    "BenchBot Performance Report",
+    "FunnelLIFT AI Performance Report",
     startX + (PAGE.width - startX - PAGE.marginX) / 2,
     startY,
     { align: "center" }
@@ -590,7 +590,8 @@ export function applyFooter(doc: jsPDF, tagline?: string) {
     doc.setTextColor(...COLORS.muted);
 
     const footerY = PAGE.height - 10;
-    const tag = tagline ?? "BenchBot • Data-driven marketing intelligence";
+    const tag =
+      tagline ?? "FunnelLIFT AI • Data-driven marketing intelligence";
     doc.text(tag, PAGE.marginX, footerY);
     doc.text(
       `Page ${page} / ${totalPages}`,

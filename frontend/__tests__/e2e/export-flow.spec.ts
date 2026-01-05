@@ -40,7 +40,7 @@ test.describe("PDF Export", () => {
         contentType: "application/pdf",
         headers: {
           "Content-Disposition":
-            'attachment; filename="BenchBot_Report_PDF_Co.pdf"',
+            'attachment; filename="FunnelLIFT_AI_Report_PDF_Co.pdf"',
         },
         body: pdfBuffer,
       });
@@ -75,7 +75,7 @@ test.describe("PDF Export", () => {
     // Verify download started
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
-    expect(download.suggestedFilename()).toContain("BenchBot");
+    expect(download.suggestedFilename()).toContain("FunnelLIFT_AI");
 
     // Verify file can be saved
     const path = await download.path();
@@ -166,7 +166,7 @@ test.describe("Excel Export", () => {
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers: {
           "Content-Disposition":
-            'attachment; filename="BenchBot_Report_Excel_Co.xlsx"',
+            'attachment; filename="FunnelLIFT_AI_Report_Excel_Co.xlsx"',
         },
         body: xlsxBuffer,
       });
@@ -197,7 +197,7 @@ test.describe("Excel Export", () => {
 
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
-    expect(download.suggestedFilename()).toContain("BenchBot");
+    expect(download.suggestedFilename()).toContain("FunnelLIFT_AI");
   });
 
   test("Excel export includes all worksheets", async ({ page }) => {
@@ -289,7 +289,7 @@ Clicks,2000,+8%`;
         contentType: "text/csv",
         headers: {
           "Content-Disposition":
-            'attachment; filename="BenchBot_Report_CSV_Co.csv"',
+            'attachment; filename="FunnelLIFT_AI_Report_CSV_Co.csv"',
         },
         body: csvData,
       });
@@ -398,7 +398,7 @@ test.describe("Export Error Handling", () => {
         contentType: "application/pdf",
         headers: {
           "Content-Disposition":
-            'attachment; filename="BenchBot_Report_Large_Data_Co.pdf"',
+            'attachment; filename="FunnelLIFT_AI_Report_Large_Data_Co.pdf"',
         },
         body: pdfBuffer,
       });

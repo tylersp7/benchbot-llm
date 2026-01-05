@@ -1,5 +1,5 @@
 /**
- * BenchBot Messaging & Sales Readiness Copy (Spec #4)
+ * FunnelLIFT AI Messaging & Sales Readiness Copy (Spec #4)
  *
  * Centralized copy tokens for disclaimers and sales objection handling.
  * Used by both web UI and PDF generation to ensure consistent messaging.
@@ -38,7 +38,7 @@ export interface FAQItem {
 export const DISCLAIMERS = {
   forecasts_are_projections: {
     title: "Forecasts are projections",
-    body: "BenchBot uses historical performance and current trends to project likely outcomes. Actual results can vary due to market conditions, competition, or tracking changes. We monitor accuracy weekly and auto-adjust confidence accordingly.",
+    body: "FunnelLIFT AI uses historical performance and current trends to project likely outcomes. Actual results can vary due to market conditions, competition, or tracking changes. We monitor accuracy weekly and auto-adjust confidence accordingly.",
     style: "info" as DisclaimerStyle,
   },
   data_readiness_gathering: {
@@ -53,12 +53,12 @@ export const DISCLAIMERS = {
   },
   confidence_adjusts: {
     title: "Confidence adapts to recent accuracy",
-    body: "If recent forecasts were off, BenchBot lowers confidence. If accuracy improves, confidence recovers. You can view accuracy and interval coverage for transparency.",
+    body: "If recent forecasts were off, FunnelLIFT AI lowers confidence. If accuracy improves, confidence recovers. You can view accuracy and interval coverage for transparency.",
     style: "info" as DisclaimerStyle,
   },
   external_factors: {
     title: "External factors may skew results",
-    body: "Seasonality, competitor actions, or promotions can affect performance. Where detected, BenchBot annotates the report.",
+    body: "Seasonality, competitor actions, or promotions can affect performance. Where detected, FunnelLIFT AI annotates the report.",
     style: "info" as DisclaimerStyle,
   },
   methodology_summary: {
@@ -79,12 +79,12 @@ export const DISCLAIMERS = {
 export const SALES_FAQ: FAQItem[] = [
   {
     q: "Your forecast was wrong — why trust it?",
-    a: "BenchBot shows both accuracy and confidence. If recent error increases, confidence decreases automatically and intervals widen. We also flag low-data periods. That transparency helps decide when to act and when to wait.",
+    a: "FunnelLIFT AI shows both accuracy and confidence. If recent error increases, confidence decreases automatically and intervals widen. We also flag low-data periods. That transparency helps decide when to act and when to wait.",
     tag: "forecast",
   },
   {
     q: "We had zero leads — is the tracking broken?",
-    a: 'The report marks zero-lead periods as "Gathering data" and suppresses derived metrics like CPL. BenchBot also checks for anomalies and missing days to catch tracking issues early.',
+    a: 'The report marks zero-lead periods as "Gathering data" and suppresses derived metrics like CPL. FunnelLIFT AI also checks for anomalies and missing days to catch tracking issues early.',
     tag: "tracking",
   },
   {
@@ -166,7 +166,7 @@ export const HOMEPAGE_HERO = {
 } as const;
 
 /**
- * "How BenchBot Thinks" explainer cards.
+ * "How FunnelLIFT Thinks" explainer cards.
  * Shows the 3-step process in simple terms.
  */
 export const HOW_IT_WORKS_CARDS = [

@@ -46,7 +46,7 @@ export default function UploadPageRedirect() {
         </div>
 
         <h1 className="mb-4 text-2xl font-bold text-gray-900">
-          Redirecting to BenchBot
+          Redirecting to FunnelLIFT AI
         </h1>
 
         <p className="mb-6 text-gray-600">

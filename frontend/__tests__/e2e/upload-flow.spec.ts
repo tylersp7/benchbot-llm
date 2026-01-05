@@ -16,7 +16,7 @@ test.describe("CSV Upload Flow", () => {
     await page.goto("/");
 
     // Wait for page to load
-    await expect(page.locator("h1")).toContainText(/BenchBot|Marketing/i);
+    await expect(page.locator("h1")).toContainText(/FunnelLIFT|Marketing/i);
 
     // Mock the upload API response
     await page.route("/api/generate-report", async route => {

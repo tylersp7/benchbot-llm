@@ -215,7 +215,7 @@ describe("Messaging Components - Accessibility (WCAG 2.1 AA)", () => {
     const mockFaqs: SalesFAQType[] = [
       {
         q: "Your forecast was wrong — why trust it?",
-        a: "BenchBot shows both accuracy and confidence.",
+        a: "FunnelLIFT AI shows both accuracy and confidence.",
         tag: "forecast",
       },
       {

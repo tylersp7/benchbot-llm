@@ -657,7 +657,7 @@ describe("Accessibility", () => {
   test("should have proper heading hierarchy", () => {
     const AccessibleReport = ({ report }: { report: any }) => (
       <article>
-        <h1>BenchBot Report</h1>
+        <h1>FunnelLIFT AI Report</h1>
         <h2>{report.client_name}</h2>
         <section>
           <h3>Key Performance Indicators</h3>
@@ -672,7 +672,7 @@ describe("Accessibility", () => {
     render(<AccessibleReport report={mockReport} />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "BenchBot Report"
+      "FunnelLIFT AI Report"
     );
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
       "Test Client"

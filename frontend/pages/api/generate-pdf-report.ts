@@ -1083,7 +1083,7 @@ export default async function handler(
 
     const reportV2 = adaptReportToV2(report);
     const buffer = await buildPdfBuffer(reportV2, brandingSettings);
-    const filename = `${(reportV2.client_name ?? "BenchBot")
+    const filename = `${(reportV2.client_name ?? "FunnelLIFT AI")
       .replace(/\s+/g, "_")
       .replace(/[^A-Za-z0-9_]/g, "")}_Report_${
       new Date().toISOString().split("T")[0]

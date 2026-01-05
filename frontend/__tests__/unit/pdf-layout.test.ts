@@ -26,7 +26,7 @@ describe("pdf-layout helpers", () => {
   it("applies footer across pages", () => {
     const doc = new jsPDF();
     doc.addPage();
-    applyFooter(doc, "BenchBot PDF Test");
+    applyFooter(doc, "FunnelLIFT AI PDF Test");
     expect(doc.getNumberOfPages()).toBe(2);
   });
 

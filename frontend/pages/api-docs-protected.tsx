@@ -79,7 +79,7 @@ const ApiDocsProtected = () => {
     return (
       <div>
         <div style={{ padding: "20px", borderBottom: "1px solid #e5e7eb" }}>
-          <h1 style={{ margin: 0 }}>BenchBot API Documentation</h1>
+          <h1 style={{ margin: 0 }}>FunnelLIFT AI API Documentation</h1>
           <p style={{ color: "#6b7280", marginTop: "8px" }}>
             Authenticated access • Session expires in 1 hour
           </p>
