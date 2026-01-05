@@ -115,9 +115,12 @@ export function __resetCacheForTesting(): void {
  * }
  * ```
  */
-export function useTierAccess(): UseTierAccessResult {
+export function useTierAccess(
+  options: { enabled?: boolean } = {}
+): UseTierAccessResult {
+  const { enabled = true } = options;
   const [data, setData] = useState<TierAccessResponse | null>(cachedData);
-  const [loading, setLoading] = useState(!cachedData);
+  const [loading, setLoading] = useState(enabled ? !cachedData : false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchTierAccess = useCallback(async () => {
@@ -177,8 +180,12 @@ export function useTierAccess(): UseTierAccessResult {
 
   // Initial fetch
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     fetchTierAccess();
-  }, [fetchTierAccess]);
+  }, [fetchTierAccess, enabled]);
 
   // Helper: Check if recommendation is locked
   const isRecommendationLocked = useCallback(

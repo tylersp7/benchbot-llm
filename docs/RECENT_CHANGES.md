@@ -10,6 +10,7 @@ This document summarizes the most important recent changes to the BenchBot proje
 - **CI test runner**: Switched `npm run test:ci` to use `http-get://localhost:3000` for a more reliable readiness check.
 - **Migration hardening**: Added guards for existing RLS policies/triggers and conditional public-data FK creation to make re-runs idempotent.
 - **Public data UUIDs**: Added a migration to standardize public data category IDs on UUIDs and enforce the points FK.
+- **Pro-only batch tools**: Gated Batch Mode/Column Mappings navigation to Pro+ tiers and added tooltips in the UI.
 
 ## Pro Dashboard UX & Widget Workflows
 

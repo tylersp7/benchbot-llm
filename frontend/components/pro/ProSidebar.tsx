@@ -14,6 +14,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useOrganization, useOrganizationList, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { track } from "@/lib/analytics";
+import { useTierAccess } from "@/hooks/useTierAccess";
 
 interface OrgQuickStats {
   orgId: string;
@@ -38,6 +39,8 @@ export function ProSidebar({
   activePage,
 }: ProSidebarProps) {
   const { user } = useUser();
+  const { isTierAtLeast, ready: tierReady } = useTierAccess();
+  const canUseBatchTools = tierReady && isTierAtLeast("pro");
   const { organization: currentOrg, isLoaded: orgLoaded } = useOrganization();
   const {
     userMemberships,
@@ -415,29 +418,32 @@ export function ProSidebar({
                 </svg>
                 Data Sources
               </Link>
-              <Link
-                href="/mappings"
-                className={`flex items-center rounded-lg px-3 py-2 text-sm transition-colors ${
-                  activePage === "mappings"
-                    ? "bg-gray-700 text-white"
-                    : "text-gray-300 hover:bg-gray-700 hover:text-white"
-                }`}
-              >
-                <svg
-                  className="mr-3 h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+              {canUseBatchTools && (
+                <Link
+                  href="/mappings"
+                  className={`flex items-center rounded-lg px-3 py-2 text-sm transition-colors ${
+                    activePage === "mappings"
+                      ? "bg-gray-700 text-white"
+                      : "text-gray-300 hover:bg-gray-700 hover:text-white"
+                  }`}
+                  title="Column Mappings (Pro tier)"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"
-                  />
-                </svg>
-                Column Mappings
-              </Link>
+                  <svg
+                    className="mr-3 h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"
+                    />
+                  </svg>
+                  Column Mappings
+                </Link>
+              )}
               <Link
                 href={
                   currentOrg ? `/org/${currentOrg.id}/accuracy` : "/dashboard"

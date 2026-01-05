@@ -17,6 +17,7 @@ import {
 } from "@clerk/nextjs";
 import { useRouter } from "next/router";
 import OrgRequiredModal from "../components/OrgRequiredModal";
+import { useTierAccess } from "../hooks/useTierAccess";
 
 const AlertOnboardingModal = dynamic(
   () => import("../components/admin/AlertOnboardingModal"),
@@ -600,6 +601,10 @@ export default function UnifiedHomepage() {
   const { isSignedIn, user, isLoaded } = useUser();
   const { organization } = useOrganization();
   const router = useRouter();
+  const { isTierAtLeast, ready: tierReady } = useTierAccess({
+    enabled: isSignedIn,
+  });
+  const canUseBatchTools = tierReady && isTierAtLeast("pro");
 
   // Landing page state
   const [showDemo, setShowDemo] = useState(false);
@@ -1411,18 +1416,24 @@ export default function UnifiedHomepage() {
               )}
               {isSignedIn ? (
                 <>
-                  <Link
-                    href="/batch"
-                    className="text-sm font-medium text-gray-700 hover:text-indigo-600"
-                  >
-                    Batch Mode
-                  </Link>
-                  <Link
-                    href="/mappings"
-                    className="text-sm font-medium text-gray-700 hover:text-indigo-600"
-                  >
-                    Column Mappings
-                  </Link>
+                  {canUseBatchTools && (
+                    <>
+                      <Link
+                        href="/batch"
+                        className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+                        title="Batch Mode (Pro tier) — process multiple CSVs at once."
+                      >
+                        Batch Mode
+                      </Link>
+                      <Link
+                        href="/mappings"
+                        className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+                        title="Column Mappings (Pro tier) — save reusable CSV mappings."
+                      >
+                        Column Mappings
+                      </Link>
+                    </>
+                  )}
                   <UserButton afterSignOutUrl="/">
                     <UserButton.MenuItems>
                       <UserButton.Link

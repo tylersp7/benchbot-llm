@@ -17,6 +17,7 @@
 - Executed production migrations; initial run hit policy/schema warnings, then reran successfully after hardening.
 - Hardened migrations to guard existing RLS policies/triggers and avoid public-data FK type mismatches on reruns.
 - Added a UUID standardization migration for public data categories/points and enforced the FK.
+- Gated Batch Mode and Column Mappings nav links to Pro+ tiers and added tooltip hints.
 
 ### Checks & Ops
 
