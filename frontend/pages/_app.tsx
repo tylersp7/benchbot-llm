@@ -6,7 +6,7 @@
  * Maintains existing scroll behavior while adding auth layer.
  *
  * DESIGN DECISIONS:
- * - ClerkProvider at root level for global auth context
+ * - SafeClerkProvider for CI-compatible auth (handles placeholder keys)
  * - Preserves existing scroll restoration behavior
  * - No layout shifts during auth state changes
  */
@@ -14,18 +14,18 @@
 import { useEffect } from "react";
 import Router from "next/router";
 import type { AppProps } from "next/app";
-import { ClerkProvider, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
 import { ensureTrackJS, syncTrackJSUser } from "@/lib/trackjs";
 import { BrandThemeProvider } from "@/components/BrandThemeProvider";
+import { SafeClerkProvider, useClerkAvailable } from "@/components/SafeClerkProvider";
 import "@/styles/globals.css";
 
-const TrackJSInitializer = () => {
+/**
+ * TrackJS user sync component - only runs when Clerk is available
+ */
+const TrackJSWithClerk = () => {
   const { user } = useUser();
-
-  useEffect(() => {
-    ensureTrackJS();
-  }, []);
 
   useEffect(() => {
     syncTrackJSUser({
@@ -37,6 +37,24 @@ const TrackJSInitializer = () => {
       syncTrackJSUser(undefined);
     };
   }, [user?.id, user?.primaryEmailAddress?.emailAddress]);
+
+  return null;
+};
+
+/**
+ * TrackJS initializer that's safe for CI builds without Clerk
+ */
+const TrackJSInitializer = () => {
+  const clerkAvailable = useClerkAvailable();
+
+  useEffect(() => {
+    ensureTrackJS();
+  }, []);
+
+  // Only sync user when Clerk is available
+  if (clerkAvailable) {
+    return <TrackJSWithClerk />;
+  }
 
   return null;
 };
@@ -88,12 +106,12 @@ export default function MyApp({ Component, pageProps }: AppProps) {
   }, []);
 
   return (
-    <ClerkProvider {...pageProps}>
+    <SafeClerkProvider {...pageProps}>
       <BrandThemeProvider>
         <TrackJSInitializer />
         <Component {...pageProps} />
         <Analytics />
       </BrandThemeProvider>
-    </ClerkProvider>
+    </SafeClerkProvider>
   );
 }
