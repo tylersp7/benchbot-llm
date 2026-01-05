@@ -86,7 +86,56 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState<Partial<OnboardingResponse>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingAnswers, setIsLoadingAnswers] = useState(true);
   const [connectionStatus, setConnectionStatus] = useState<Record<string, ConnectionStatus>>({});
+
+  // Fetch existing onboarding answers on mount (so returning users see their previous answers)
+  useEffect(() => {
+    const fetchSavedAnswers = async () => {
+      try {
+        const res = await fetch('/api/onboarding/answers');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.data) {
+            const saved = data.data;
+            // Map database fields to component's formData structure
+            const restoredData: Partial<OnboardingResponse> = {};
+
+            if (saved.industry) {
+              restoredData.industryProfile = saved.industry;
+            }
+            if (saved.geography?.type) {
+              restoredData.geographyType = saved.geography.type;
+            }
+            if (saved.goals && saved.goals.length > 0) {
+              restoredData.primaryGoal = saved.goals[0];
+            }
+            if (saved.experience_level) {
+              restoredData.analyticsComfortLevel = saved.experience_level as OnboardingResponse['analyticsComfortLevel'];
+            }
+            if (saved.budget_range) {
+              // Parse budget range to approximate monthly budget
+              const budgetMatch = saved.budget_range.match(/\d+/);
+              if (budgetMatch) {
+                restoredData.monthlyBudget = parseInt(budgetMatch[0], 10);
+              }
+            }
+            // Note: businessName and businessType may come from org settings
+            // and adPlatforms from connection status, so we don't restore those here
+
+            if (Object.keys(restoredData).length > 0) {
+              setFormData(prev => ({ ...prev, ...restoredData }));
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch saved onboarding answers:', err);
+      } finally {
+        setIsLoadingAnswers(false);
+      }
+    };
+    fetchSavedAnswers();
+  }, []);
 
   // Fetch existing connection status on mount
   useEffect(() => {
@@ -321,6 +370,18 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   // Progress indicator
   const totalSteps = 5;
   const progress = ((step + 1) / totalSteps) * 100;
+
+  // Show loading while fetching saved answers
+  if (isLoadingAnswers) {
+    return (
+      <div className={`bg-white rounded-lg ${compact ? 'p-4' : 'p-8'} ${!compact ? 'shadow-lg max-w-2xl' : ''}`}>
+        <div className="flex items-center justify-center py-12">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+          <span className="ml-3 text-gray-600">Loading your settings...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`bg-white rounded-lg ${compact ? 'p-4' : 'p-8'} ${!compact ? 'shadow-lg max-w-2xl' : ''}`}>

@@ -38,6 +38,7 @@ const isPublicRoute = createRouteMatcher([
   "/onboarding", // Onboarding page handles its own auth
   "/batch", // Batch page handles its own auth
   "/mappings", // Column mappings page handles its own auth
+  "/dashboard", // Dashboard page handles its own auth
   "/api/webhooks/clerk",
   // Report generation (handles auth internally)
   "/api/generate-report",

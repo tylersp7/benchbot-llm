@@ -25,6 +25,7 @@ const publicRoutes = [
   "/batch",
   "/mappings",
   "/onboarding",
+  "/dashboard",
   "/terms",
   "/privacy",
 ];

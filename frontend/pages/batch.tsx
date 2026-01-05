@@ -1,8 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { useRouter } from "next/router";
-import { useUser, useOrganization, UserButton } from "@clerk/nextjs";
+import { useUser, useOrganization, UserButton, SignInButton } from "@clerk/nextjs";
 import { useDropzone } from "react-dropzone";
 import JSZip from "jszip";
 import OrgRequiredModal from "../components/OrgRequiredModal";
@@ -22,9 +21,8 @@ interface BatchFile {
 }
 
 export default function BatchPage() {
-  const router = useRouter();
-  const { isSignedIn, isLoaded } = useUser();
-  const { organization } = useOrganization();
+  const { isSignedIn, isLoaded: userLoaded } = useUser();
+  const { organization, isLoaded: orgLoaded } = useOrganization();
   const [showOrgModal, setShowOrgModal] = useState(false);
   const [files, setFiles] = useState<BatchFile[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -43,19 +41,12 @@ export default function BatchPage() {
     setFiles(prev => [...prev, ...newFiles]);
   }, []);
 
-  // Redirect unauthenticated users to sign-in
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      router.push("/sign-in?redirect_url=/batch");
-    }
-  }, [isLoaded, isSignedIn, router]);
-
   // Show org modal if signed in but no org selected
   useEffect(() => {
-    if (isLoaded && isSignedIn && !organization) {
+    if (userLoaded && orgLoaded && isSignedIn && !organization) {
       setShowOrgModal(true);
     }
-  }, [isLoaded, isSignedIn, organization]);
+  }, [userLoaded, orgLoaded, isSignedIn, organization]);
 
   const processFile = async (batchFile: BatchFile) => {
     // Update status to processing
@@ -183,8 +174,8 @@ export default function BatchPage() {
     maxSize: 10 * 1024 * 1024,
   });
 
-  // Show loading state while checking auth (after all hooks are called)
-  if (!isLoaded || !isSignedIn) {
+  // Show loading state while Clerk loads
+  if (!userLoaded || !orgLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
@@ -192,6 +183,30 @@ export default function BatchPage() {
           <p className="text-gray-600">Loading...</p>
         </div>
       </div>
+    );
+  }
+
+  // Show sign-in prompt if not authenticated
+  if (!isSignedIn) {
+    return (
+      <>
+        <Head>
+          <title>Sign In Required | FunnelLIFT</title>
+        </Head>
+        <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
+          <div className="text-center">
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">Sign In Required</h1>
+            <p className="mb-6 text-gray-600">
+              Please sign in to access Batch Processing.
+            </p>
+            <SignInButton mode="modal">
+              <button className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700">
+                Sign In to Continue
+              </button>
+            </SignInButton>
+          </div>
+        </div>
+      </>
     );
   }
 

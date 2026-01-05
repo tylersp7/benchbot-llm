@@ -1,5 +1,5 @@
 /**
- * BenchBot App Root (Spec #5: Auth Integration)
+ * FunnelLIFT AI App Root (Spec #5: Auth Integration)
  *
  * REASONING:
  * Wraps entire app with ClerkProvider for authentication.

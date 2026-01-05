@@ -1,17 +1,26 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
+import Head from "next/head";
+import { useUser, useOrganization, SignInButton } from "@clerk/nextjs";
 import { SimplifiedDashboard } from "@/components/SimplifiedDashboard";
 import { ProDashboard } from "@/components/ProDashboard";
+import Link from "next/link";
 
 type PlanTier = 'essentials' | 'pro' | null;
 
 const DashboardPage = () => {
+  const { isSignedIn, isLoaded: userLoaded } = useUser();
+  const { organization, isLoaded: orgLoaded } = useOrganization();
   const [planTier, setPlanTier] = useState<PlanTier>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Fetch org profile once auth is ready
   useEffect(() => {
+    // Only fetch if user is signed in and org is loaded
+    if (!userLoaded || !orgLoaded || !isSignedIn) {
+      return;
+    }
+
     const fetchOrgProfile = async () => {
       setIsLoading(true);
       setError(null);
@@ -30,12 +39,73 @@ const DashboardPage = () => {
     };
 
     fetchOrgProfile();
-  }, []);
+  }, [userLoaded, orgLoaded, isSignedIn]);
+
+  // Show loading while Clerk loads
+  if (!userLoaded || !orgLoaded) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
+      </div>
+    );
+  }
+
+  // Show sign-in prompt if not authenticated
+  if (!isSignedIn) {
+    return (
+      <>
+        <Head>
+          <title>Sign In Required | FunnelLIFT</title>
+        </Head>
+        <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
+          <div className="text-center">
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">Sign In Required</h1>
+            <p className="mb-6 text-gray-600">
+              Please sign in to access your dashboard.
+            </p>
+            <SignInButton mode="modal">
+              <button className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700">
+                Sign In to Continue
+              </button>
+            </SignInButton>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Require organization context
+  if (!organization) {
+    return (
+      <>
+        <Head>
+          <title>Organization Required | FunnelLIFT</title>
+        </Head>
+        <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
+          <div className="text-center">
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">Organization Required</h1>
+            <p className="mb-6 text-gray-600">
+              Please complete onboarding to create an organization and access your dashboard.
+            </p>
+            <Link
+              href="/onboarding"
+              className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 inline-block"
+            >
+              Complete Onboarding
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p>Loading dashboard...</p>
+        <div className="text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading dashboard...</p>
+        </div>
       </div>
     );
   }

@@ -918,14 +918,17 @@ export default function UnifiedHomepage() {
           setSelectedHistoryId(data.report.report_id);
         }
         setSummary(generateMarkdownFromReport(data.report));
+        // Only switch to results section if we have report data
+        setCurrentSection('results');
+        fetchReportHistory();
+      } else {
+        // No report data - stay on upload section with error message
+        setErrors(["No data available. Please ensure your data sources are connected and have data."]);
       }
 
       if (data.rawData) {
         setRawData(data.rawData);
       }
-
-      setCurrentSection('results');
-      fetchReportHistory();
     } catch (e) {
       console.error(e);
       setErrors([e instanceof Error ? e.message : "Error generating dashboard"]);
@@ -1175,6 +1178,9 @@ export default function UnifiedHomepage() {
           // }, 300);
         }}
       />
+
+      {/* Data Sources / Integrations Modal - Available from any section */}
+      <IntegrationsModal isOpen={showIntegrations} onClose={() => setShowIntegrations(false)} />
 
       {/* Alert Onboarding Modal */}
       <AlertOnboardingModal
@@ -1621,7 +1627,6 @@ export default function UnifiedHomepage() {
                   </button>
                   <ScheduleReportModal isOpen={showScheduleModal} onClose={() => setShowScheduleModal(false)} />
                   <ExcelSettingsModal isOpen={showExcelSettings} onClose={() => setShowExcelSettings(false)} />
-                  <IntegrationsModal isOpen={showIntegrations} onClose={() => setShowIntegrations(false)} />
                 </div>
 
                 {summary && (
