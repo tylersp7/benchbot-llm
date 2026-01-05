@@ -238,7 +238,7 @@ const sanitizedData = data.map(row =>
 
 ```bash
 # Update vulnerable dependencies
-npm update jspdf@3.0.2
+npm update jspdf@4.0.0
 npm audit fix --force
 
 # Add security scanning to CI/CD

@@ -154,7 +154,7 @@ async function validateFile(file: File): Promise<boolean> {
 ```bash
 # Update jsPDF to fix vulnerabilities
 npm uninstall jspdf
-npm install jspdf@3.0.2
+npm install jspdf@4.0.0
 
 # Install DOMPurify for sanitization
 npm install dompurify isomorphic-dompurify

@@ -93,7 +93,7 @@ papaparse@^5.4.1        ✅ CSV parsing
 formidable@^3.5.1       ✅ File upload handling in API routes
 
 recharts                ✅ Interactive charts (client-side)
-jspdf@^2.5.1            ✅ PDF generation (client-side)
+jspdf@^4.0.0            ✅ PDF generation (client-side)
 exceljs@^4.4.0          ✅ Excel workbook generation
 react-markdown@^8.0.7   ✅ Markdown rendering
 

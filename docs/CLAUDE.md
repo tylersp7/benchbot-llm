@@ -950,7 +950,7 @@ NEXT_PUBLIC_STRIPE_PAYMENT_LINK=https://buy.stripe.com/...
 - `next@14.2.32`, `react@18.2.0`, `typescript`, `tailwindcss` - Core framework
 - `openai@^4.20.0` - AI integration (95% cost reduction with GPT-4o-mini)
 - `papaparse@^5.4.1` - CSV parsing
-- `jspdf@^2.5.1`, `exceljs@^4.4.0` - Export generation
+- `jspdf@^4.0.0`, `exceljs@^4.4.0` - Export generation
 - `recharts` - Interactive charts
 - `@sentry/nextjs@^8.46.0` - **NEW**: Full-stack error tracking and performance monitoring
 - `trackjs@^3.17.0` - **NEW**: Client-side error monitoring with user tracking
