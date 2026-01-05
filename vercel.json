@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/orchestrator-daily",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/orchestrator-frequent",
+      "schedule": "0 * * * *"
+    }
+  ]
+}
