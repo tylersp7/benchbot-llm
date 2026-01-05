@@ -42,6 +42,7 @@
     "@clerk/nextjs": "^6.36.5",
     "@fontsource/noto-sans": "^5.0.16",
     "@sentry/nextjs": "^10.29.0",
+    "@sentry/replay": "^7.116.0",
     "@types/dompurify": "^3.0.5",
     "@types/formidable": "^3.4.5",
     "@types/leaflet": "^1.9.21",

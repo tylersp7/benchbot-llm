@@ -65,42 +65,58 @@ if (!dsn && process.env.NODE_ENV !== "production") {
 const isReplayEnabled =
   replaysSessionSampleRate > 0 || replaysOnErrorSampleRate > 0;
 
-Sentry.init({
-  ...(dsn ? { dsn } : {}),
-  enabled: Boolean(dsn),
-  release,
-  environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.NODE_ENV,
-  tracesSampleRate,
-  replaysSessionSampleRate,
-  replaysOnErrorSampleRate,
-  debug: process.env.NEXT_PUBLIC_SENTRY_DEBUG === "true",
-  integrations: isReplayEnabled
-    ? [
-        Sentry.replayIntegration({
+const initSentry = async () => {
+  const integrations: unknown[] = [];
+
+  if (dsn && isReplayEnabled) {
+    try {
+      const { replayIntegration } = await import("@sentry/replay");
+      integrations.push(
+        replayIntegration({
           maskAllText: true,
           blockAllMedia: true,
-        }),
-      ]
-    : [],
-  tunnel: "/api/monitoring",
-
-  // Set deployment context tags
-  initialScope: scope => {
-    if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA) {
-      scope.setTag(
-        "commit",
-        process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.substring(0, 8)
+        })
       );
+    } catch (error) {
+      if (process.env.NODE_ENV !== "production") {
+        // eslint-disable-next-line no-console -- surfaced only for observability configuration feedback
+        console.warn("[observability] Sentry replay disabled.", error);
+      }
     }
-    if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF) {
-      scope.setTag("branch", process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF);
-    }
-    return scope;
-  },
-});
+  }
 
-if (typeof window !== "undefined") {
-  window.Sentry = Sentry;
-}
+  Sentry.init({
+    ...(dsn ? { dsn } : {}),
+    enabled: Boolean(dsn),
+    release,
+    environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.NODE_ENV,
+    tracesSampleRate,
+    replaysSessionSampleRate,
+    replaysOnErrorSampleRate,
+    debug: process.env.NEXT_PUBLIC_SENTRY_DEBUG === "true",
+    integrations,
+    tunnel: "/api/monitoring",
+
+    // Set deployment context tags
+    initialScope: scope => {
+      if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA) {
+        scope.setTag(
+          "commit",
+          process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.substring(0, 8)
+        );
+      }
+      if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF) {
+        scope.setTag("branch", process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF);
+      }
+      return scope;
+    },
+  });
+
+  if (typeof window !== "undefined") {
+    window.Sentry = Sentry;
+  }
+};
+
+void initSentry();
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

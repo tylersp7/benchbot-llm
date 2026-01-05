@@ -61,12 +61,7 @@ import {
   COMPARISON_POINTS,
   HEALTH_CHECK_CTA,
 } from "../lib/copy";
-import MetricTable from "../components/MetricTable";
-import DataWarnings from "../components/DataWarnings";
-import ReliabilityWarnings from "../components/ReliabilityWarnings";
-import ConfidenceInsights from "../components/ConfidenceInsights";
-import QualityFlags from "../components/QualityFlags";
-import JobActivity, { JobEntry } from "../components/JobActivity";
+import type { JobEntry } from "../components/JobActivity";
 import { useJobPoll } from "../hooks/useJobPoll";
 import { DataSourceSyncButton } from "../components/DataSourceSyncButton";
 // Lazy load heavy components to reduce initial bundle size
@@ -188,6 +183,40 @@ const DisclaimerCallout = dynamic(
 
 const SalesFAQ = dynamic(() => import("../components/SalesFAQ"), {
   loading: () => <div className="h-48 animate-pulse rounded bg-gray-200"></div>,
+});
+
+const MetricTable = dynamic(() => import("../components/MetricTable"), {
+  loading: () => <div className="h-48 animate-pulse rounded bg-gray-200"></div>,
+});
+
+const DataWarnings = dynamic(() => import("../components/DataWarnings"), {
+  loading: () => <div className="h-20 animate-pulse rounded bg-gray-100"></div>,
+});
+
+const ReliabilityWarnings = dynamic(
+  () => import("../components/ReliabilityWarnings"),
+  {
+    loading: () => (
+      <div className="h-20 animate-pulse rounded bg-gray-100"></div>
+    ),
+  }
+);
+
+const ConfidenceInsights = dynamic(
+  () => import("../components/ConfidenceInsights"),
+  {
+    loading: () => (
+      <div className="h-24 animate-pulse rounded bg-gray-100"></div>
+    ),
+  }
+);
+
+const QualityFlags = dynamic(() => import("../components/QualityFlags"), {
+  loading: () => <div className="h-24 animate-pulse rounded bg-gray-100"></div>,
+});
+
+const JobActivity = dynamic(() => import("../components/JobActivity"), {
+  loading: () => <div className="h-32 animate-pulse rounded bg-gray-100"></div>,
 });
 
 import { isObject, isValidCSVRow, safeJsonParse } from "../lib/type-guards";
