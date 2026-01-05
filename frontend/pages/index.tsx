@@ -9,6 +9,7 @@ import { Toast } from "../components/Toast";
 import Head from "next/head";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import Image from "next/image";
 import {
   useUser,
   SignInButton,
@@ -1395,10 +1396,13 @@ export default function UnifiedHomepage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               {brandingSettings.logo_url ? (
-                <img
+                <Image
                   src={brandingSettings.logo_url}
                   alt={`${organization?.name || "FunnelLIFT AI"} Logo`}
                   className="h-10 w-auto object-contain"
+                  width={160}
+                  height={40}
+                  unoptimized
                 />
               ) : (
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>

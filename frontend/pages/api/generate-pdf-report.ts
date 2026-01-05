@@ -42,10 +42,33 @@ import { requireAccess, logAudit } from "../../lib/server/authz";
 import { withPgClient } from "../../lib/server/db";
 import { canAccessFeature, getUpgradeCTA } from "../../lib/server/tier-limits";
 
-const FONT_REGULAR_PATH =
-  "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
-const FONT_BOLD_PATH =
-  "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
+const FONT_REGULAR_MODULE = path.join(
+  process.cwd(),
+  "node_modules",
+  "@fontsource",
+  "noto-sans",
+  "files",
+  "noto-sans-latin-400-normal.ttf"
+);
+const FONT_BOLD_MODULE = path.join(
+  process.cwd(),
+  "node_modules",
+  "@fontsource",
+  "noto-sans",
+  "files",
+  "noto-sans-latin-700-normal.ttf"
+);
+const FONT_REGULAR_FALLBACK_MODULE = path.join(
+  process.cwd(),
+  "node_modules",
+  "next",
+  "dist",
+  "compiled",
+  "@vercel",
+  "og",
+  "noto-sans-v27-latin-regular.ttf"
+);
+
 const FONT_REGULAR_PUBLIC = path.join(
   process.cwd(),
   "public",
@@ -58,8 +81,6 @@ const FONT_BOLD_PUBLIC = path.join(
   "fonts",
   "NotoSans-Bold.ttf"
 );
-const FONT_REGULAR_FALLBACK =
-  "next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf";
 
 function loadFontSource(candidates: string[]): string {
   for (const candidate of candidates) {
@@ -67,9 +88,6 @@ function loadFontSource(candidates: string[]): string {
       if (candidate.endsWith(".ttf") && existsSync(candidate)) {
         return readFileSync(candidate, "base64");
       }
-
-      const resolved = require.resolve(candidate);
-      return readFileSync(path.resolve(resolved), "base64");
     } catch {
       // try next candidate
     }
@@ -85,17 +103,17 @@ const cachedFonts: { regular?: string; bold?: string } = {};
 function registerNotoSans(doc: jsPDF) {
   if (!cachedFonts.regular) {
     cachedFonts.regular = loadFontSource([
-      FONT_REGULAR_PATH,
+      FONT_REGULAR_MODULE,
       FONT_REGULAR_PUBLIC,
-      FONT_REGULAR_FALLBACK,
+      FONT_REGULAR_FALLBACK_MODULE,
     ]);
   }
 
   if (!cachedFonts.bold) {
     cachedFonts.bold = loadFontSource([
-      FONT_BOLD_PATH,
+      FONT_BOLD_MODULE,
       FONT_BOLD_PUBLIC,
-      FONT_REGULAR_FALLBACK,
+      FONT_REGULAR_FALLBACK_MODULE,
     ]);
   }
 
@@ -205,8 +223,9 @@ const tidySentence = (input?: string | null) =>
     .trim();
 
 const fmtPercent = (value?: number | null) => {
-  if (value === null || value === undefined || !Number.isFinite(value))
+  if (value === null || value === undefined || !Number.isFinite(value)) {
     return "—";
+  }
   const normalized = normalizeZero(value);
   if (normalized === 0) return "0.0%";
   const sign = normalized > 0 ? "+" : "−";
