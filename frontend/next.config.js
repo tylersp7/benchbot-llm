@@ -127,6 +127,7 @@ const nextConfig = {
       // Configure split chunks for better caching
       config.optimization.splitChunks = {
         chunks: "all",
+        maxSize: 200000,
         cacheGroups: {
           default: false,
           vendors: false,
@@ -319,8 +320,8 @@ const sentryNextConfigOptions = {
   // Upload a larger set of source maps for prettier stack traces (increases build time)
   widenClientFileUpload: true,
 
-  // Transpiles SDK to be compatible with IE11 (increases bundle size)
-  transpileClientSDK: true,
+  // Avoid IE11 transpilation to keep client bundles smaller.
+  transpileClientSDK: false,
 
   // Hides source maps from generated client bundles
   hideSourceMaps: true,
