@@ -47,6 +47,10 @@ jest.mock("@clerk/nextjs", () => ({
     organization: { id: "test-org", name: "Test Organization" },
     isLoaded: true,
   }),
+  useOrganizationList: () => ({
+    userMemberships: [],
+    isLoaded: true,
+  }),
   useUser: () => ({
     user: { id: "test-user" },
     isLoaded: true,

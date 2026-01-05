@@ -87,6 +87,7 @@ describe("Anomaly Detection Service", () => {
     });
 
     it("respects sensitivity level - high", () => {
+      const randomSpy = jest.spyOn(Math, "random").mockReturnValue(0.5);
       const data = generateTestData(100, 30, [{ day: 15, multiplier: 1.5 }]);
 
       const highSensitivity = detectAnomalies(data, "clicks", {
@@ -100,6 +101,7 @@ describe("Anomaly Detection Service", () => {
       expect(highSensitivity.length).toBeGreaterThanOrEqual(
         lowSensitivity.length
       );
+      randomSpy.mockRestore();
     });
 
     it("returns anomalies sorted by date descending", () => {
