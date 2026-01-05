@@ -1,4 +1,8 @@
-import { createDataUrl, createExportJson, createShareUrl } from "@/lib/dashboard/share";
+import {
+  createDataUrl,
+  createExportJson,
+  createShareUrl,
+} from "@/lib/dashboard/share";
 
 describe("dashboard share/export helpers", () => {
   const positions = {
@@ -25,7 +29,9 @@ describe("dashboard share/export helpers", () => {
     const url = createShareUrl("https://example.com", positions);
     expect(url.startsWith("https://example.com/dashboard?config=")).toBe(true);
     const encoded = url.split("config=")[1];
-    const decoded = JSON.parse(Buffer.from(encoded, "base64").toString("utf-8"));
+    const decoded = JSON.parse(
+      Buffer.from(encoded, "base64").toString("utf-8")
+    );
     expect(decoded[1].widgetId).toBe(1);
   });
 });

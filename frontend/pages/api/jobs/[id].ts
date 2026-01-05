@@ -11,7 +11,10 @@ type ReportArtifact = {
   createdAt: string;
 };
 
-const loadReportArtifact = async (reportId: string, orgId: string): Promise<ReportArtifact | null> => {
+const loadReportArtifact = async (
+  reportId: string,
+  orgId: string
+): Promise<ReportArtifact | null> => {
   return withPgClient(async client => {
     const result = await client.query<{
       id: string;
@@ -39,7 +42,10 @@ const loadReportArtifact = async (reportId: string, orgId: string): Promise<Repo
   });
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -48,7 +54,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Authenticate and authorize
   let authContext;
   try {
-    authContext = await authenticateApiRequest(req, ["VIEWER", "ANALYST", "ADMIN", "OWNER"]);
+    authContext = await authenticateApiRequest(req, [
+      "VIEWER",
+      "ANALYST",
+      "ADMIN",
+      "OWNER",
+    ]);
     await requireAccess(authContext, "job", "read", {
       fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"],
     });
@@ -71,7 +82,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   let artifacts: ReportArtifact | null = null;
-  if (job.kind === "report_export" && typeof job.refId === "string" && job.refId.startsWith("report:")) {
+  if (
+    job.kind === "report_export" &&
+    typeof job.refId === "string" &&
+    job.refId.startsWith("report:")
+  ) {
     const reportId = job.refId.slice("report:".length);
     if (reportId) {
       artifacts = await loadReportArtifact(reportId, orgId);

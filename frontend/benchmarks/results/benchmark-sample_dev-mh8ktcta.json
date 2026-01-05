@@ -5,10 +5,7 @@
     "orgId": "org_demo",
     "campaignId": "sample_dev",
     "industry": "b2b_saas",
-    "periods": [
-      "7_day",
-      "14_day"
-    ],
+    "periods": ["7_day", "14_day"],
     "mode": "dev"
   },
   "runtimeMs": 39.53447000030428,

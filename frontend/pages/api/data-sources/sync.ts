@@ -29,33 +29,46 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const parsed = syncSchema.safeParse(req.body);
 
     if (!parsed.success) {
-      return res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+      return res
+        .status(400)
+        .json({ error: "Invalid request", details: parsed.error.flatten() });
     }
 
     const payload = parsed.data;
     const normalizedCoverage = await getNormalizedCoverage(auth.orgId);
-    await upsertDataSources(auth.orgId, payload.dataSources.map(source => ({ sourceType: source })));
+    await upsertDataSources(
+      auth.orgId,
+      payload.dataSources.map(source => ({ sourceType: source }))
+    );
 
     // Pull latest onboarding answers to preserve goals/industry/mode
     const answers = await loadLatestOnboardingAnswers(auth.orgId);
     if (!answers || !answers.goals || answers.goals.length === 0) {
-      return res
-        .status(400)
-        .json({ error: "Cannot regenerate dashboard: onboarding goals not found" });
+      return res.status(400).json({
+        error: "Cannot regenerate dashboard: onboarding goals not found",
+      });
     }
 
-    const { results, qualityWarnings } = await syncDataSources(auth.orgId, undefined);
-    const combinedWarnings = Array.from(new Set([...(answers?.qualityWarnings ?? []), ...qualityWarnings]));
+    const { results, qualityWarnings } = await syncDataSources(
+      auth.orgId,
+      undefined
+    );
+    const combinedWarnings = Array.from(
+      new Set([...(answers?.qualityWarnings ?? []), ...qualityWarnings])
+    );
     const hasSyncData = results.some(result => result.inserted > 0);
 
     const config = buildDashboardConfig({
       industry: answers.industry,
-      geography: typeof answers.geography === "string" ? answers.geography : undefined,
+      geography:
+        typeof answers.geography === "string" ? answers.geography : undefined,
       goals: answers.goals,
       experienceLevel: answers.experienceLevel,
       dataSources: payload.dataSources,
       mode:
-        answers.experienceLevel?.toLowerCase() === "beginner" ? "essentials" : answers.mode ?? "pro",
+        answers.experienceLevel?.toLowerCase() === "beginner"
+          ? "essentials"
+          : (answers.mode ?? "pro"),
       normalizedCoverage,
       qualityWarnings: combinedWarnings,
       hasForecastData: hasSyncData,
@@ -70,8 +83,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const active = await getActiveDataSources(auth.orgId);
 
     // Invalidate Redis cache since synced data affects all dashboard caches
-    invalidateOrgCache(auth.orgId).catch((err) => {
-      console.warn('[data-sources/sync] Failed to invalidate cache:', err);
+    invalidateOrgCache(auth.orgId).catch(err => {
+      console.warn("[data-sources/sync] Failed to invalidate cache:", err);
     });
 
     return res.status(200).json({
@@ -92,7 +105,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
 // Apply idempotency (30 min TTL) to prevent duplicate sync operations
 export default withIdempotencyHandler({
-  getOrgId: (req) => getAuth(req).orgId ?? null,
-  getUserId: (req) => getAuth(req).userId ?? null,
-  hashFields: ['dataSources'], // Only hash the dataSources array for deduplication
+  getOrgId: req => getAuth(req).orgId ?? null,
+  getUserId: req => getAuth(req).userId ?? null,
+  hashFields: ["dataSources"], // Only hash the dataSources array for deduplication
 })(handler);

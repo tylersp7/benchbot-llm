@@ -17,16 +17,17 @@ class MockEventSource {
   removeEventListener = jest.fn();
   dispatchEvent = jest.fn();
 }
-(global as unknown as { EventSource: typeof MockEventSource }).EventSource = MockEventSource;
+(global as unknown as { EventSource: typeof MockEventSource }).EventSource =
+  MockEventSource;
 
 // Mock AccuracySparkline to avoid data fetching
-jest.mock('@/components/analytics/AccuracySparkline', () => ({
+jest.mock("@/components/analytics/AccuracySparkline", () => ({
   __esModule: true,
   default: () => <div data-testid="mock-accuracy-sparkline" />,
 }));
 
 // Mock window.matchMedia for media query hooks
-Object.defineProperty(window, 'matchMedia', {
+Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: jest.fn().mockImplementation((query: string) => ({
     matches: false,
@@ -41,25 +42,26 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 // Mock Clerk to avoid ESM import issues
-jest.mock('@clerk/nextjs', () => ({
+jest.mock("@clerk/nextjs", () => ({
   useOrganization: () => ({
-    organization: { id: 'test-org', name: 'Test Organization' },
+    organization: { id: "test-org", name: "Test Organization" },
     isLoaded: true,
   }),
   useUser: () => ({
-    user: { id: 'test-user' },
+    user: { id: "test-user" },
     isLoaded: true,
   }),
   useAuth: () => ({
-    userId: 'test-user',
-    orgId: 'test-org',
+    userId: "test-user",
+    orgId: "test-org",
     isLoaded: true,
   }),
 }));
 
 describe("ProDashboard basic layout wiring", () => {
   const fetchMock = jest.spyOn(global, "fetch" as any);
-  const buildResponse = (body: any) => Promise.resolve({ ok: true, json: async () => body });
+  const buildResponse = (body: any) =>
+    Promise.resolve({ ok: true, json: async () => body });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -71,18 +73,39 @@ describe("ProDashboard basic layout wiring", () => {
         return buildResponse({ config: { mode: "pro" } });
       }
       if (typeof url === "string" && url.includes("/api/widgets")) {
-        return buildResponse([{ id: 1, widget_name: "Perf", widget_type: "performance_overview", config: {} }]);
+        return buildResponse([
+          {
+            id: 1,
+            widget_name: "Perf",
+            widget_type: "performance_overview",
+            config: {},
+          },
+        ]);
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/simplified-data")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/simplified-data")
+      ) {
         return buildResponse({ data: {} });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder") && (!opts || opts.method === "GET")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder") &&
+        (!opts || opts.method === "GET")
+      ) {
         return buildResponse({ data: { positions: [] } });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder") && opts?.method === "POST") {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder") &&
+        opts?.method === "POST"
+      ) {
         return buildResponse({ data: { updatedCount: 1, positions: [] } });
       }
-      if (typeof url === "string" && url.includes("/api/platforms/comparison")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/platforms/comparison")
+      ) {
         return buildResponse({ data: { platforms: [] } });
       }
       if (typeof url === "string" && url.includes("/api/geo-metrics")) {
@@ -118,18 +141,45 @@ describe("ProDashboard basic layout wiring", () => {
         return buildResponse({ config: { mode: "pro" } });
       }
       if (typeof url === "string" && url.includes("/api/widgets")) {
-        return buildResponse([{ id: 1, widget_name: "Perf", widget_type: "performance_overview", config: {} }]);
+        return buildResponse([
+          {
+            id: 1,
+            widget_name: "Perf",
+            widget_type: "performance_overview",
+            config: {},
+          },
+        ]);
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/simplified-data")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/simplified-data")
+      ) {
         return buildResponse({ data: {} });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder") && (!opts || opts.method === "GET")) {
-        return buildResponse({ data: { positions: [{ widget_id: 1, row: 0, col: 0, width: 400, height: 300 }] } });
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder") &&
+        (!opts || opts.method === "GET")
+      ) {
+        return buildResponse({
+          data: {
+            positions: [
+              { widget_id: 1, row: 0, col: 0, width: 400, height: 300 },
+            ],
+          },
+        });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder") && opts?.method === "POST") {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder") &&
+        opts?.method === "POST"
+      ) {
         return buildResponse({ data: { updatedCount: 1, positions: [] } });
       }
-      if (typeof url === "string" && url.includes("/api/platforms/comparison")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/platforms/comparison")
+      ) {
         return buildResponse({ data: { platforms: [] } });
       }
       if (typeof url === "string" && url.includes("/api/geo-metrics")) {
@@ -162,7 +212,9 @@ describe("ProDashboard basic layout wiring", () => {
     const addButton = await screen.findByText(/\+ Add Widget/i);
     await user.click(addButton);
 
-    expect(await screen.findByText(/Add Widget to Dashboard/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Add Widget to Dashboard/i)
+    ).toBeInTheDocument();
 
     const closeButtons = await screen.findAllByRole("button", { name: "×" });
     await user.click(closeButtons[closeButtons.length - 1]);
@@ -181,7 +233,9 @@ describe("ProDashboard basic layout wiring", () => {
     fireEvent.mouseMove(window, { clientX: 120, clientY: 120 });
 
     expect(await screen.findByText(/Save Layout/i)).toBeEnabled();
-    expect(await screen.findByText(/Unsaved layout changes/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Unsaved layout changes/i)
+    ).toBeInTheDocument();
   });
 
   it("renders platform comparison rows from API", async () => {
@@ -194,22 +248,44 @@ describe("ProDashboard basic layout wiring", () => {
       }
       if (typeof url === "string" && url.includes("/api/widgets")) {
         return buildResponse([
-          { id: 99, widget_name: "Platforms", widget_type: "platform_comparison", config: {} },
+          {
+            id: 99,
+            widget_name: "Platforms",
+            widget_type: "platform_comparison",
+            config: {},
+          },
         ]);
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/simplified-data")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/simplified-data")
+      ) {
         return buildResponse({ data: {} });
       }
-      if (typeof url === "string" && url.includes("/api/platforms/comparison")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/platforms/comparison")
+      ) {
         return buildResponse({ data: { platforms: [] } });
       }
       // PlatformComparisonTable fetches from /api/forecast/recommendations
-      if (typeof url === "string" && url.includes("/api/forecast/recommendations")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/forecast/recommendations")
+      ) {
         return buildResponse({
           success: true,
           data: {
             platforms: [
-              { name: "google", score: 85, forecast: { conversions: 50, roas: 3.1, spend: 1000 }, confidence: 0.9, industry_delta: "+5%", reason: "Strong performance", flags: [] },
+              {
+                name: "google",
+                score: 85,
+                forecast: { conversions: 50, roas: 3.1, spend: 1000 },
+                confidence: 0.9,
+                industry_delta: "+5%",
+                reason: "Strong performance",
+                flags: [],
+              },
             ],
             methodology: "test",
             generated_at: "2025-01-01",
@@ -219,10 +295,18 @@ describe("ProDashboard basic layout wiring", () => {
       if (typeof url === "string" && url.includes("/api/geo-metrics")) {
         return buildResponse({ data: [] });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder") && (!opts || opts.method === "GET")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder") &&
+        (!opts || opts.method === "GET")
+      ) {
         return buildResponse({ data: { positions: [] } });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder") && opts?.method === "POST") {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder") &&
+        opts?.method === "POST"
+      ) {
         return buildResponse({ data: { updatedCount: 1, positions: [] } });
       }
       return buildResponse({});
@@ -231,7 +315,9 @@ describe("ProDashboard basic layout wiring", () => {
     render(<ProDashboard defaultEditMode />);
 
     // Use getAllByText since "Platform Comparison" appears in multiple places (widget header, widget badge)
-    expect((await screen.findAllByText(/Platform Comparison/i)).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText(/Platform Comparison/i)).length
+    ).toBeGreaterThan(0);
     expect(await screen.findByText(/google/i)).toBeInTheDocument();
     // ROAS value is rendered without the "ROAS" prefix in table cells
     expect(await screen.findByText(/3\.10x/)).toBeInTheDocument();
@@ -247,13 +333,24 @@ describe("ProDashboard basic layout wiring", () => {
       }
       if (typeof url === "string" && url.includes("/api/widgets")) {
         return buildResponse([
-          { id: 42, widget_name: "Geo Map", widget_type: "geo_map", config: {} },
+          {
+            id: 42,
+            widget_name: "Geo Map",
+            widget_type: "geo_map",
+            config: {},
+          },
         ]);
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/simplified-data")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/simplified-data")
+      ) {
         return buildResponse({ data: {} });
       }
-      if (typeof url === "string" && url.includes("/api/platforms/comparison")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/platforms/comparison")
+      ) {
         return buildResponse({ data: { platforms: [] } });
       }
       if (typeof url === "string" && url.includes("/api/geo-metrics")) {
@@ -284,10 +381,24 @@ describe("ProDashboard basic layout wiring", () => {
           ],
         });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder") && (!opts || opts.method === "GET")) {
-        return buildResponse({ data: { positions: [{ widget_id: 42, row: 0, col: 0, width: 500, height: 360 }] } });
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder") &&
+        (!opts || opts.method === "GET")
+      ) {
+        return buildResponse({
+          data: {
+            positions: [
+              { widget_id: 42, row: 0, col: 0, width: 500, height: 360 },
+            ],
+          },
+        });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder") && opts?.method === "POST") {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder") &&
+        opts?.method === "POST"
+      ) {
         return buildResponse({ data: { updatedCount: 1, positions: [] } });
       }
       return buildResponse({});
@@ -296,11 +407,19 @@ describe("ProDashboard basic layout wiring", () => {
     render(<ProDashboard defaultEditMode />);
 
     // Wait for loading state to clear
-    await waitFor(() => expect(screen.queryByText(/Loading Pro Dashboard/i)).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/Loading Pro Dashboard/i)
+      ).not.toBeInTheDocument()
+    );
 
-    expect(await screen.findByText(/Geographic Performance/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Geographic Performance/i)
+    ).toBeInTheDocument();
     // Use getAllByText since geoName appears in multiple places (table row, recommendations)
-    expect((await screen.findAllByText(/California/i)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/California/i)).length).toBeGreaterThan(
+      0
+    );
     expect((await screen.findAllByText(/3\.5x/)).length).toBeGreaterThan(0);
     expect((await screen.findAllByText(/New York/i)).length).toBeGreaterThan(0);
   });

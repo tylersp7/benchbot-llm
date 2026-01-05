@@ -123,7 +123,16 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["google_ads", "meta", "linkedin", "tiktok", "bing", "pinterest", "snapchat", "reddit"]
+            "enum": [
+              "google_ads",
+              "meta",
+              "linkedin",
+              "tiktok",
+              "bing",
+              "pinterest",
+              "snapchat",
+              "reddit"
+            ]
           }
         },
         "campaigns": {

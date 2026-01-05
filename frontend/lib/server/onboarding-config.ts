@@ -6,7 +6,12 @@ import type { PoolClient } from "pg";
 import { isObject } from "../../lib/type-guards";
 
 export type BudgetRange = "under_500" | "500_2k" | "2k_10k" | "10k_plus";
-export type PrimaryGoal = "leads" | "sales" | "calls" | "store_visits" | "awareness";
+export type PrimaryGoal =
+  | "leads"
+  | "sales"
+  | "calls"
+  | "store_visits"
+  | "awareness";
 
 export type OnboardingAnswers = {
   industry?: string;
@@ -37,9 +42,10 @@ export async function saveOnboardingAnswers(
   answers: OnboardingAnswers
 ): Promise<string> {
   return withPgClient(async client => {
-    const geographyValue = typeof answers.geography === "string"
-      ? { label: answers.geography }
-      : (answers.geography ?? null);
+    const geographyValue =
+      typeof answers.geography === "string"
+        ? { label: answers.geography }
+        : (answers.geography ?? null);
     const result = await client.query<{ id: string }>(
       `INSERT INTO user_onboarding_answers (
         user_id, org_id, industry, geography, goals, experience_level, mode,
@@ -146,21 +152,21 @@ export async function loadLatestOnboardingAnswers(
   orgId: string
 ): Promise<OnboardingAnswers | null> {
   return withPgClient(async client => {
-  const result = await client.query<{
-    industry: string | null;
-    geography: Record<string, unknown> | null;
-    goals: string[] | null;
-    experience_level: string | null;
-    mode: string | null;
-    quality_warnings: string[] | null;
-    has_forecast_data: boolean | null;
-    website_url: string | null;
-    budget_range: string | null;
-    primary_goal: string | null;
-    top_services: string | null;
-    competitors: string[] | null;
-    success_measure: string | null;
-  }>(
+    const result = await client.query<{
+      industry: string | null;
+      geography: Record<string, unknown> | null;
+      goals: string[] | null;
+      experience_level: string | null;
+      mode: string | null;
+      quality_warnings: string[] | null;
+      has_forecast_data: boolean | null;
+      website_url: string | null;
+      budget_range: string | null;
+      primary_goal: string | null;
+      top_services: string | null;
+      competitors: string[] | null;
+      success_measure: string | null;
+    }>(
       `SELECT industry, geography, goals, experience_level, mode, quality_warnings, has_forecast_data,
               website_url, budget_range, primary_goal, top_services, competitors, success_measure
          FROM user_onboarding_answers
@@ -241,7 +247,13 @@ export async function updateDataSourceCredentials(
        DO UPDATE SET status = EXCLUDED.status, metadata_json = COALESCE(data_sources.metadata_json, '{}'::jsonb) || EXCLUDED.metadata_json, updated_at = now()`,
     [orgId, sourceType, status, JSON.stringify(payload)]
   );
-  await upsertProviderConnection(orgId, sourceType, payload, dataSourceStatusToConnectionStatus(status), client);
+  await upsertProviderConnection(
+    orgId,
+    sourceType,
+    payload,
+    dataSourceStatusToConnectionStatus(status),
+    client
+  );
 }
 
 export async function setDataSourceCredentials(
@@ -260,7 +272,10 @@ export async function getDataSourceCredentials(
   sourceType: string
 ): Promise<{ credentials: Record<string, unknown>; status: string } | null> {
   return withPgClient(async client => {
-    const result = await client.query<{ metadata_json: Record<string, unknown>; status: string }>(
+    const result = await client.query<{
+      metadata_json: Record<string, unknown>;
+      status: string;
+    }>(
       `SELECT metadata_json, status
          FROM data_sources
         WHERE org_id = $1 AND source_type = $2

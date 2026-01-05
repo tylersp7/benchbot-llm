@@ -15,7 +15,10 @@ const parseStrategy = (value: unknown): "requeue" | "clone" => {
   return "requeue";
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -29,7 +32,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
   } catch (error) {
     const err = error as { status?: number; message?: string };
-    return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
 
   const id = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
@@ -43,11 +48,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (!ALLOWED_STATUSES.has(job.status)) {
-    return res.status(409).json({ error: `Cannot retry from status: ${job.status}` });
+    return res
+      .status(409)
+      .json({ error: `Cannot retry from status: ${job.status}` });
   }
 
   const body = req.body ?? {};
-  const strategy = parseStrategy(typeof body === "object" && body ? (body as { strategy?: string }).strategy : undefined);
+  const strategy = parseStrategy(
+    typeof body === "object" && body
+      ? (body as { strategy?: string }).strategy
+      : undefined
+  );
 
   const retriedAt = new Date().toISOString();
   const retryPatch = {

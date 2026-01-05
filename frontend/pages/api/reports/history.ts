@@ -25,9 +25,7 @@ type HistoryEntry = {
   externalRuns: HistoryRun[];
 };
 
-type HistoryResponse =
-  | { history: HistoryEntry[] }
-  | { error: string };
+type HistoryResponse = { history: HistoryEntry[] } | { error: string };
 
 export default async function handler(
   req: NextApiRequest,

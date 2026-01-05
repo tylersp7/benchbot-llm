@@ -1,11 +1,11 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
-import { getPool } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@clerk/nextjs/server";
+import { getPool } from "@/lib/server/db";
 
 /**
  * API Route: /api/platforms/comparison
  * Get platform comparison metrics and performance data
- * 
+ *
  * GET: Fetch platform comparison data
  * Query params:
  * - startDate (optional): ISO date string
@@ -22,7 +22,7 @@ interface PlatformMetrics {
   impressions: number;
   clicks: number;
   conversions: number;
-  status: 'excellent' | 'good' | 'ok' | 'needs_attention';
+  status: "excellent" | "good" | "ok" | "needs_attention";
 }
 
 interface ApiResponse<T = any> {
@@ -42,11 +42,11 @@ export default async function handler(
     if (!userId || !orgId) {
       return res.status(401).json({
         success: false,
-        error: 'Unauthorized: Missing authentication',
+        error: "Unauthorized: Missing authentication",
       });
     }
 
-    if (req.method !== 'GET') {
+    if (req.method !== "GET") {
       return res.status(405).json({
         success: false,
         error: `Method ${req.method} not allowed. Use GET.`,
@@ -59,7 +59,7 @@ export default async function handler(
 
     try {
       // Build WHERE clause based on filters
-      const conditions = ['r.org_id = $1'];
+      const conditions = ["r.org_id = $1"];
       const params: any[] = [orgId];
 
       if (startDate) {
@@ -73,12 +73,14 @@ export default async function handler(
       }
 
       if (platforms) {
-        const platformList = (platforms as string).split(',').map(p => p.trim());
+        const platformList = (platforms as string)
+          .split(",")
+          .map(p => p.trim());
         conditions.push(`ds.platform = ANY($${params.length + 1})`);
         params.push(platformList);
       }
 
-      const whereClause = conditions.join(' AND ');
+      const whereClause = conditions.join(" AND ");
 
       // Query platform metrics from reports and data sources
       const result = await pool.query(
@@ -100,17 +102,17 @@ export default async function handler(
       );
 
       // Calculate status for each platform based on performance
-      const platformData: PlatformMetrics[] = result.rows.map((row) => {
+      const platformData: PlatformMetrics[] = result.rows.map(row => {
         const roas = parseFloat(row.roas) || 0;
         const cpl = parseFloat(row.cost_per_lead) || 0;
 
-        let status: PlatformMetrics['status'] = 'ok';
+        let status: PlatformMetrics["status"] = "ok";
         if (roas > 3.0 && cpl < 50) {
-          status = 'excellent';
+          status = "excellent";
         } else if (roas > 2.0 && cpl < 100) {
-          status = 'good';
+          status = "good";
         } else if (roas < 1.0 || cpl > 200) {
-          status = 'needs_attention';
+          status = "needs_attention";
         }
 
         return {
@@ -132,23 +134,23 @@ export default async function handler(
           platforms: platformData,
           totalPlatforms: platformData.length,
           dateRange: {
-            start: startDate || 'all',
-            end: endDate || 'all',
+            start: startDate || "all",
+            end: endDate || "all",
           },
         },
       });
     } catch (dbError) {
-      console.error('Database error fetching platform comparison:', dbError);
+      console.error("Database error fetching platform comparison:", dbError);
       return res.status(500).json({
         success: false,
-        error: 'Failed to fetch platform comparison data',
+        error: "Failed to fetch platform comparison data",
       });
     }
   } catch (err) {
-    console.error('Unexpected error in platform comparison API:', err);
+    console.error("Unexpected error in platform comparison API:", err);
     return res.status(500).json({
       success: false,
-      error: 'Internal server error',
+      error: "Internal server error",
     });
   }
 }

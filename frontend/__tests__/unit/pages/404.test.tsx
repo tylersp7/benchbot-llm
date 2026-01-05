@@ -35,11 +35,13 @@ describe("Custom404", () => {
 
   it("renders the 404 page content", () => {
     render(<Custom404 />);
-    
+
     expect(screen.getByText("404")).toBeInTheDocument();
     expect(screen.getByText("Page Not Found")).toBeInTheDocument();
     expect(
-      screen.getByText("Sorry, the page you are looking for doesn't exist or has been moved.")
+      screen.getByText(
+        "Sorry, the page you are looking for doesn't exist or has been moved."
+      )
     ).toBeInTheDocument();
     expect(screen.getByText("Return Home")).toBeInTheDocument();
   });

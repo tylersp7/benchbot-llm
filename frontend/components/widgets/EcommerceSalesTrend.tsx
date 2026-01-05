@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 
 interface SalesTrendDataPoint {
   date: string;
@@ -15,15 +15,15 @@ interface EcommerceSalesTrendData {
 
 // Mock data for E-commerce Sales Trend
 const mockEcommerceSalesTrendData: EcommerceSalesTrendData = {
-  totalRevenue: '$120,000',
-  totalOrders: '2,500',
-  avgOrderValue: '$48.00',
+  totalRevenue: "$120,000",
+  totalOrders: "2,500",
+  avgOrderValue: "$48.00",
   revenueTrend: [
-    { date: '2025-11-01', revenue: 10000, orders: 200 },
-    { date: '2025-11-08', revenue: 12000, orders: 250 },
-    { date: '2025-11-15', revenue: 11000, orders: 220 },
-    { date: '2025-11-22', revenue: 13000, orders: 280 },
-    { date: '2025-11-29', revenue: 15000, orders: 300 },
+    { date: "2025-11-01", revenue: 10000, orders: 200 },
+    { date: "2025-11-08", revenue: 12000, orders: 250 },
+    { date: "2025-11-15", revenue: 11000, orders: 220 },
+    { date: "2025-11-22", revenue: 13000, orders: 280 },
+    { date: "2025-11-29", revenue: 15000, orders: 300 },
   ],
 };
 
@@ -43,7 +43,9 @@ export const EcommerceSalesTrend = () => {
         await new Promise(resolve => setTimeout(resolve, 500));
         setData(mockEcommerceSalesTrendData);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+        setError(
+          err instanceof Error ? err.message : "An unexpected error occurred"
+        );
       } finally {
         setIsLoading(false);
       }
@@ -52,29 +54,54 @@ export const EcommerceSalesTrend = () => {
     fetchData();
   }, []);
 
-  if (isLoading) return <div className="bg-white p-6 rounded-lg shadow"><p>Loading E-commerce Sales Trend...</p></div>;
-  if (error) return <div className="bg-white p-6 rounded-lg shadow text-red-500"><p>Error: {error}</p></div>;
-  if (!data) return <div className="bg-white p-6 rounded-lg shadow"><p>No e-commerce sales trend data available.</p></div>;
+  if (isLoading)
+    return (
+      <div className="rounded-lg bg-white p-6 shadow">
+        <p>Loading E-commerce Sales Trend...</p>
+      </div>
+    );
+  if (error)
+    return (
+      <div className="rounded-lg bg-white p-6 text-red-500 shadow">
+        <p>Error: {error}</p>
+      </div>
+    );
+  if (!data)
+    return (
+      <div className="rounded-lg bg-white p-6 shadow">
+        <p>No e-commerce sales trend data available.</p>
+      </div>
+    );
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow col-span-full">
-      <h2 className="text-xl font-semibold text-gray-800 mb-4">E-commerce Sales Trend</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+    <div className="col-span-full rounded-lg bg-white p-6 shadow">
+      <h2 className="mb-4 text-xl font-semibold text-gray-800">
+        E-commerce Sales Trend
+      </h2>
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <h3 className="text-sm font-medium text-gray-500">Total Revenue</h3>
-          <p className="text-2xl font-semibold text-gray-900">{data.totalRevenue}</p>
+          <p className="text-2xl font-semibold text-gray-900">
+            {data.totalRevenue}
+          </p>
         </div>
         <div>
           <h3 className="text-sm font-medium text-gray-500">Total Orders</h3>
-          <p className="text-2xl font-semibold text-gray-900">{data.totalOrders}</p>
+          <p className="text-2xl font-semibold text-gray-900">
+            {data.totalOrders}
+          </p>
         </div>
         <div>
-          <h3 className="text-sm font-medium text-gray-500">Avg. Order Value</h3>
-          <p className="text-2xl font-semibold text-gray-900">{data.avgOrderValue}</p>
+          <h3 className="text-sm font-medium text-gray-500">
+            Avg. Order Value
+          </h3>
+          <p className="text-2xl font-semibold text-gray-900">
+            {data.avgOrderValue}
+          </p>
         </div>
       </div>
       {/* Placeholder for a trend chart */}
-      <div className="w-full h-48 bg-gray-100 rounded-md flex items-center justify-center text-gray-500">
+      <div className="flex h-48 w-full items-center justify-center rounded-md bg-gray-100 text-gray-500">
         [Revenue Trend Chart Here]
       </div>
     </div>

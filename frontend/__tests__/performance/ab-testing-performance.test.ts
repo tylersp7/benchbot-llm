@@ -50,10 +50,7 @@ describe("A/B Testing Performance Tests", () => {
     });
 
     it("should handle 10,000 assignments in < 100ms", () => {
-      const orgIds = Array.from(
-        { length: 10000 },
-        (_, i) => `stress_org_${i}`
-      );
+      const orgIds = Array.from({ length: 10000 }, (_, i) => `stress_org_${i}`);
 
       const start = performance.now();
 
@@ -205,7 +202,9 @@ describe("A/B Testing Performance Tests", () => {
   });
 
   describe("Accuracy Gating Performance", () => {
-    const createMockAction = (tier: PriorityAction["tier"]): PriorityAction => ({
+    const createMockAction = (
+      tier: PriorityAction["tier"]
+    ): PriorityAction => ({
       id: `action_${tier}`,
       tier,
       title: `Test ${tier} action`,
@@ -262,7 +261,7 @@ describe("A/B Testing Performance Tests", () => {
       const start = performance.now();
 
       for (let i = 0; i < iterations; i++) {
-        actions.map((action) => applyAccuracyGating(action, context));
+        actions.map(action => applyAccuracyGating(action, context));
       }
 
       const end = performance.now();
@@ -319,16 +318,18 @@ describe("A/B Testing Performance Tests", () => {
         });
 
         // Step 3: Generate enhanced guidance
-        const { guidance, actions, confidenceAdjusted } = buildEnhancedGuidance({
-          kpis: {
-            Leads: i % 10,
-            Conversions: i % 5,
-            Clicks: 100 + i * 10,
-            Spend: 200 + i * 20,
-          },
-          readiness: i % 3 === 0 ? "gathering" : "limited",
-          accuracyContext,
-        });
+        const { guidance, actions, confidenceAdjusted } = buildEnhancedGuidance(
+          {
+            kpis: {
+              Leads: i % 10,
+              Conversions: i % 5,
+              Clicks: 100 + i * 10,
+              Spend: 200 + i * 20,
+            },
+            readiness: i % 3 === 0 ? "gathering" : "limited",
+            accuracyContext,
+          }
+        );
 
         // Validate pipeline output
         expect(variant).toBeDefined();
@@ -356,7 +357,7 @@ describe("A/B Testing Performance Tests", () => {
       const start = performance.now();
 
       // Simulate processing all requests
-      const results = requests.map((req) => {
+      const results = requests.map(req => {
         const variant = assignGuidanceVariant(req.orgId);
         const result = buildEnhancedGuidance({
           kpis: req.kpis,
@@ -471,7 +472,7 @@ describe("A/B Testing Performance Tests", () => {
       });
 
       // All operations should be fast
-      Object.values(timings).forEach((time) => {
+      Object.values(timings).forEach(time => {
         expect(time).toBeLessThan(1000); // 100 iterations each
       });
     });
@@ -522,7 +523,12 @@ describe("A/B Testing Performance Tests", () => {
     it("should handle extreme KPI values", () => {
       const extremeKpis = [
         { Leads: 0, Conversions: 0, Clicks: 0, Spend: 0 },
-        { Leads: 1000000, Conversions: 500000, Clicks: 10000000, Spend: 5000000 },
+        {
+          Leads: 1000000,
+          Conversions: 500000,
+          Clicks: 10000000,
+          Spend: 5000000,
+        },
         { Leads: -1, Conversions: -1, Clicks: -1, Spend: -1 }, // Invalid but should not crash
       ];
 

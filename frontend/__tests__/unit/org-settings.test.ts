@@ -44,7 +44,16 @@ describe.skip("org-settings helpers (DELETED FUNCTIONALITY)", () => {
 
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO data_quality_flags"),
-      ["org_1", "metric", 123, "cvr", "2025-01-01", "2025-01-07", "warn", "Low clicks"]
+      [
+        "org_1",
+        "metric",
+        123,
+        "cvr",
+        "2025-01-01",
+        "2025-01-07",
+        "warn",
+        "Low clicks",
+      ]
     );
   });
 
@@ -68,7 +77,12 @@ describe.skip("org-settings helpers (DELETED FUNCTIONALITY)", () => {
   it("upserts FX rates", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
-    await upsertFxRate({ asOf: "2025-01-01", fromCcy: "usd", toCcy: "eur", rate: 0.92 });
+    await upsertFxRate({
+      asOf: "2025-01-01",
+      fromCcy: "usd",
+      toCcy: "eur",
+      rate: 0.92,
+    });
 
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO fx_rates"),
@@ -91,7 +105,15 @@ describe.skip("org-settings helpers (DELETED FUNCTIONALITY)", () => {
 
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO cost_adjustments"),
-      ["org_1", "2025-01-01", "2025-01-31", "platform_fee", 0.1, null, "Vendor fee"]
+      [
+        "org_1",
+        "2025-01-01",
+        "2025-01-31",
+        "platform_fee",
+        0.1,
+        null,
+        "Vendor fee",
+      ]
     );
   });
 });

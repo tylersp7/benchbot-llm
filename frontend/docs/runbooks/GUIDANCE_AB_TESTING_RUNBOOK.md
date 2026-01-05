@@ -3,6 +3,7 @@
 ## Overview
 
 This runbook covers monitoring, troubleshooting, and operational procedures for:
+
 - **Enhanced Guidance API** (`/api/guidance/enhanced`)
 - **A/B Experiment API** (`/api/experiments/guidance-ab`)
 - **Observation Queue** (background job for A/B data collection)
@@ -36,14 +37,14 @@ This runbook covers monitoring, troubleshooting, and operational procedures for:
 
 ## Key Files
 
-| Component | File | Purpose |
-|-----------|------|---------|
-| Enhanced API | `pages/api/guidance/enhanced.ts` | Main guidance endpoint |
-| Experiment API | `pages/api/experiments/guidance-ab.ts` | A/B results dashboard |
-| Observation Queue | `lib/server/observation-queue.ts` | Retry logic for observations |
-| A/B Testing Core | `lib/server/ab-testing.ts` | CRUD + statistics |
-| Guidance Logic | `lib/zero-lead-guidance.ts` | Business logic |
-| Variant Assignment | `lib/guidance-experiment.ts` | Deterministic variant selection |
+| Component          | File                                   | Purpose                         |
+| ------------------ | -------------------------------------- | ------------------------------- |
+| Enhanced API       | `pages/api/guidance/enhanced.ts`       | Main guidance endpoint          |
+| Experiment API     | `pages/api/experiments/guidance-ab.ts` | A/B results dashboard           |
+| Observation Queue  | `lib/server/observation-queue.ts`      | Retry logic for observations    |
+| A/B Testing Core   | `lib/server/ab-testing.ts`             | CRUD + statistics               |
+| Guidance Logic     | `lib/zero-lead-guidance.ts`            | Business logic                  |
+| Variant Assignment | `lib/guidance-experiment.ts`           | Deterministic variant selection |
 
 ---
 
@@ -63,27 +64,30 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ### Key Metrics to Monitor
 
-| Metric | Source | Alert Threshold |
-|--------|--------|-----------------|
-| Guidance API P99 latency | APM | > 600ms |
-| Observation success rate | Logs | < 95% |
-| Dead letter queue size | Logs | > 10 entries |
-| Cache hit rate | Redis | < 80% |
-| DB query time | APM | > 200ms |
+| Metric                   | Source | Alert Threshold |
+| ------------------------ | ------ | --------------- |
+| Guidance API P99 latency | APM    | > 600ms         |
+| Observation success rate | Logs   | < 95%           |
+| Dead letter queue size   | Logs   | > 10 entries    |
+| Cache hit rate           | Redis  | < 80%           |
+| DB query time            | APM    | > 200ms         |
 
 ### Log Queries
 
 **Failed observations (Datadog/CloudWatch):**
+
 ```
 "observation_dead_letter" OR "observation_retry"
 ```
 
 **Guidance API errors:**
+
 ```
 "Enhanced guidance error" level:error
 ```
 
 **Slow queries:**
+
 ```
 "fetchAccuracyMetrics" duration:>200ms
 ```
@@ -95,11 +99,13 @@ curl -H "Authorization: Bearer $TOKEN" \
 ### Issue 1: High Observation Failure Rate
 
 **Symptoms:**
+
 - `observation_dead_letter` events in logs
 - A/B test data gaps
 - Success rate < 95%
 
 **Diagnosis:**
+
 ```sql
 -- Check recent observation counts
 SELECT
@@ -115,6 +121,7 @@ ORDER BY date DESC;
 ```
 
 **Resolution:**
+
 1. Check database connectivity
 2. Verify `ab_experiment_observations` table exists
 3. Check for unique constraint violations
@@ -127,10 +134,12 @@ ORDER BY date DESC;
 ### Issue 2: Guidance API Slow Response (> 500ms)
 
 **Symptoms:**
+
 - P95 latency spikes
 - Timeout errors in frontend
 
 **Diagnosis:**
+
 ```sql
 -- Check index usage
 EXPLAIN ANALYZE
@@ -144,6 +153,7 @@ WHERE fr.metric = 'leads'
 ```
 
 **Resolution:**
+
 1. Verify indexes exist:
    ```sql
    SELECT indexname FROM pg_indexes
@@ -156,10 +166,12 @@ WHERE fr.metric = 'leads'
 ### Issue 3: Variant Assignment Imbalance
 
 **Symptoms:**
+
 - One variant has significantly more traffic
 - Statistical power not being reached
 
 **Diagnosis:**
+
 ```sql
 -- Check variant distribution
 SELECT
@@ -172,6 +184,7 @@ GROUP BY variant;
 ```
 
 **Resolution:**
+
 1. Variant assignment is deterministic based on org ID hash
 2. Check `assignGuidanceVariant()` in `lib/guidance-experiment.ts`
 3. Imbalance is expected with small sample sizes
@@ -180,17 +193,23 @@ GROUP BY variant;
 ### Issue 4: Experiment Not Recording Observations
 
 **Symptoms:**
+
 - Zero observations despite traffic
 - `isExperimentActive()` returning false
 
 **Diagnosis:**
+
 ```typescript
-import { isExperimentActive, GUIDANCE_EXPERIMENT_KEY } from "@/lib/guidance-experiment";
+import {
+  isExperimentActive,
+  GUIDANCE_EXPERIMENT_KEY,
+} from "@/lib/guidance-experiment";
 console.log("Active:", isExperimentActive());
 console.log("Key:", GUIDANCE_EXPERIMENT_KEY);
 ```
 
 **Resolution:**
+
 1. Check experiment status in database:
    ```sql
    SELECT status, start_date, end_date
@@ -242,7 +261,10 @@ WHERE id = 'zero-lead-guidance-v1';
 ### Clearing Dead Letter Queue
 
 ```typescript
-import { clearDeadLetterLog, getDeadLetterLog } from "@/lib/server/observation-queue";
+import {
+  clearDeadLetterLog,
+  getDeadLetterLog,
+} from "@/lib/server/observation-queue";
 
 // Review entries first
 const entries = getDeadLetterLog(100);
@@ -283,6 +305,7 @@ ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
 ### Redis Cache Configuration
 
 Current TTLs (in `lib/redis/cache.ts`):
+
 - KPIs: 60 seconds
 - Reliability warnings: 120 seconds
 - Accuracy metrics: 300 seconds
@@ -311,11 +334,13 @@ ANALYZE ab_experiment_observations;
 ### Disable Guidance Experiment
 
 Set environment variable:
+
 ```bash
 GUIDANCE_EXPERIMENT_ENABLED=false
 ```
 
 Or modify `lib/guidance-experiment.ts`:
+
 ```typescript
 export function isExperimentActive(): boolean {
   return false; // Disable experiment
@@ -330,16 +355,16 @@ If `buildEnhancedGuidance` has issues, the legacy `buildZeroLeadGuidance` functi
 
 ## Contacts
 
-| Role | Contact |
-|------|---------|
+| Role                | Contact             |
+| ------------------- | ------------------- |
 | On-call Engineering | #engineering-oncall |
-| Data Team | #data-team |
-| Product | #product-guidance |
+| Data Team           | #data-team          |
+| Product             | #product-guidance   |
 
 ---
 
 ## Revision History
 
-| Date | Author | Changes |
-|------|--------|---------|
+| Date       | Author | Changes                  |
+| ---------- | ------ | ------------------------ |
 | 2025-12-31 | Claude | Initial runbook creation |

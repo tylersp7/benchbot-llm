@@ -45,7 +45,10 @@ const average = (values: number[]): number =>
 
 const clamp = (value: number): number => (Number.isFinite(value) ? value : 0);
 
-const deriveForecastPoints = (values: number[], base: Date): ForecastPoint[] => {
+const deriveForecastPoints = (
+  values: number[],
+  base: Date
+): ForecastPoint[] => {
   const mean = average(values);
   const safeMean = clamp(mean);
   const targets: ForecastPoint[] = [];
@@ -199,13 +202,7 @@ export const buildForecastRunsForWindow = async ({
         valueClauses.push(
           `($${index * 5 + 1}, $${index * 5 + 2}, $${index * 5 + 3}, $${index * 5 + 4}, $${index * 5 + 5})`
         );
-        params.push(
-          runId,
-          point.day,
-          point.p10,
-          point.p50,
-          point.p90
-        );
+        params.push(runId, point.day, point.p10, point.p50, point.p90);
       });
 
       await client.query(

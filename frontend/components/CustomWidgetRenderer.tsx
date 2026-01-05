@@ -18,22 +18,30 @@ interface CustomWidgetRendererProps {
   widget: DashboardWidget;
 }
 
-export const CustomWidgetRenderer: React.FC<CustomWidgetRendererProps> = ({ widget }) => {
+export const CustomWidgetRenderer: React.FC<CustomWidgetRendererProps> = ({
+  widget,
+}) => {
   const renderWidgetContent = () => {
     switch (widget.widget_type) {
       case "line_chart":
         return (
           <div className="p-4">
-            <h4 className="font-semibold text-lg">{widget.config.title || widget.widget_name}</h4>
-            <div className="mt-4 h-64 w-full bg-gray-100 rounded-md flex items-center justify-center">
-              <span className="text-gray-400">Line Chart for {widget.config.metric}</span>
+            <h4 className="text-lg font-semibold">
+              {widget.config.title || widget.widget_name}
+            </h4>
+            <div className="mt-4 flex h-64 w-full items-center justify-center rounded-md bg-gray-100">
+              <span className="text-gray-400">
+                Line Chart for {widget.config.metric}
+              </span>
             </div>
           </div>
         );
       case "kpi_card":
         return (
           <div className="p-4 text-center">
-            <h4 className="font-semibold text-lg">{widget.config.title || widget.widget_name}</h4>
+            <h4 className="text-lg font-semibold">
+              {widget.config.title || widget.widget_name}
+            </h4>
             <p className="text-sm text-gray-500">{widget.config.metric}</p>
             <div className="mt-4 text-5xl font-bold text-gray-800">
               {/* This would be fetched data */}
@@ -44,17 +52,23 @@ export const CustomWidgetRenderer: React.FC<CustomWidgetRendererProps> = ({ widg
       case "bar_chart":
         return (
           <div className="p-4">
-            <h4 className="font-semibold text-lg">{widget.config.title || widget.widget_name}</h4>
-            <div className="mt-4 h-64 w-full bg-gray-100 rounded-md flex items-center justify-center">
-              <span className="text-gray-400">Bar Chart for {widget.config.metric}</span>
+            <h4 className="text-lg font-semibold">
+              {widget.config.title || widget.widget_name}
+            </h4>
+            <div className="mt-4 flex h-64 w-full items-center justify-center rounded-md bg-gray-100">
+              <span className="text-gray-400">
+                Bar Chart for {widget.config.metric}
+              </span>
             </div>
           </div>
         );
       case "data_table":
         return (
           <div className="p-4">
-            <h4 className="font-semibold text-lg">{widget.config.title || widget.widget_name}</h4>
-            <div className="mt-4 h-64 w-full bg-gray-100 rounded-md flex items-center justify-center">
+            <h4 className="text-lg font-semibold">
+              {widget.config.title || widget.widget_name}
+            </h4>
+            <div className="mt-4 flex h-64 w-full items-center justify-center rounded-md bg-gray-100">
               <span className="text-gray-400">Data Table</span>
             </div>
           </div>
@@ -62,7 +76,7 @@ export const CustomWidgetRenderer: React.FC<CustomWidgetRendererProps> = ({ widg
       default:
         return (
           <div className="p-4">
-            <h4 className="font-semibold text-lg text-red-500">
+            <h4 className="text-lg font-semibold text-red-500">
               Unknown Widget Type: {widget.widget_type}
             </h4>
           </div>
@@ -71,7 +85,7 @@ export const CustomWidgetRenderer: React.FC<CustomWidgetRendererProps> = ({ widg
   };
 
   return (
-    <div className="rounded-lg border bg-white shadow-sm h-full">
+    <div className="h-full rounded-lg border bg-white shadow-sm">
       {renderWidgetContent()}
     </div>
   );

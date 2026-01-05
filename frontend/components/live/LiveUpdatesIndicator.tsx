@@ -5,8 +5,12 @@
  * Can be added to any dashboard header.
  */
 
-import React, { useState } from 'react';
-import { useLiveUpdates, type LiveAlert, type LiveMetrics } from '@/hooks/useLiveUpdates';
+import React, { useState } from "react";
+import {
+  useLiveUpdates,
+  type LiveAlert,
+  type LiveMetrics,
+} from "@/hooks/useLiveUpdates";
 
 export interface LiveUpdatesIndicatorProps {
   enabled?: boolean;
@@ -21,7 +25,7 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
   showMetrics = true,
   showAlerts = true,
   onMetricsUpdate,
-  className = '',
+  className = "",
 }) => {
   const [showPanel, setShowPanel] = useState(false);
 
@@ -41,15 +45,15 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
   });
 
   const formatTime = (date: Date | null) => {
-    if (!date) return 'Never';
+    if (!date) return "Never";
     return date.toLocaleTimeString();
   };
 
   const formatCurrency = (value: number) =>
-    `$${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+    `$${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 
   const _formatDelta = (value: number) => {
-    const sign = value > 0 ? '+' : '';
+    const sign = value > 0 ? "+" : "";
     return `${sign}${value.toFixed(1)}%`;
   };
 
@@ -58,32 +62,36 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
       {/* Status Indicator Button */}
       <button
         onClick={() => setShowPanel(!showPanel)}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+        className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
           connected
-            ? 'bg-green-100 text-green-700 hover:bg-green-200'
+            ? "bg-green-100 text-green-700 hover:bg-green-200"
             : connecting
-            ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
-            : 'bg-red-100 text-red-700 hover:bg-red-200'
+              ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200"
+              : "bg-red-100 text-red-700 hover:bg-red-200"
         }`}
-        aria-label={`Live updates ${connected ? 'connected' : 'disconnected'}`}
+        aria-label={`Live updates ${connected ? "connected" : "disconnected"}`}
       >
         {/* Pulsing dot */}
         <span className="relative flex h-2 w-2">
           {connected && (
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
           )}
           <span
-            className={`relative inline-flex rounded-full h-2 w-2 ${
-              connected ? 'bg-green-500' : connecting ? 'bg-yellow-500' : 'bg-red-500'
+            className={`relative inline-flex h-2 w-2 rounded-full ${
+              connected
+                ? "bg-green-500"
+                : connecting
+                  ? "bg-yellow-500"
+                  : "bg-red-500"
             }`}
           />
         </span>
 
-        {connecting ? 'Connecting...' : connected ? 'Live' : 'Offline'}
+        {connecting ? "Connecting..." : connected ? "Live" : "Offline"}
 
         {/* Unread alerts badge */}
         {alerts.length > 0 && (
-          <span className="bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 min-w-[20px] text-center">
+          <span className="min-w-[20px] rounded-full bg-red-500 px-1.5 py-0.5 text-center text-xs text-white">
             {alerts.length}
           </span>
         )}
@@ -91,14 +99,16 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
 
       {/* Dropdown Panel */}
       {showPanel && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+        <div className="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-gray-200 bg-white shadow-lg">
           {/* Header */}
-          <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-            <h3 className="text-sm font-medium text-gray-900">Live Dashboard</h3>
+          <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+            <h3 className="text-sm font-medium text-gray-900">
+              Live Dashboard
+            </h3>
             {!connected && (
               <button
                 onClick={reconnect}
-                className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+                className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
               >
                 Reconnect
               </button>
@@ -107,15 +117,17 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
 
           {/* Error Message */}
           {error && (
-            <div className="px-4 py-2 bg-red-50 text-sm text-red-600 border-b border-red-100">
+            <div className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-600">
               {error}
             </div>
           )}
 
           {/* Live Metrics */}
           {showMetrics && metrics && (
-            <div className="px-4 py-3 border-b border-gray-200">
-              <h4 className="text-xs font-medium text-gray-500 uppercase mb-2">Live Metrics</h4>
+            <div className="border-b border-gray-200 px-4 py-3">
+              <h4 className="mb-2 text-xs font-medium uppercase text-gray-500">
+                Live Metrics
+              </h4>
               <div className="grid grid-cols-2 gap-3">
                 <MetricCard
                   label="Ad Spend"
@@ -127,10 +139,16 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
                   value={metrics.leads.toLocaleString()}
                   delta={metrics.deltaFromLastHour.leads}
                 />
-                <MetricCard label="Cost/Lead" value={formatCurrency(metrics.costPerLead)} />
-                <MetricCard label="ROAS" value={`${metrics.roas.toFixed(2)}x`} />
+                <MetricCard
+                  label="Cost/Lead"
+                  value={formatCurrency(metrics.costPerLead)}
+                />
+                <MetricCard
+                  label="ROAS"
+                  value={`${metrics.roas.toFixed(2)}x`}
+                />
               </div>
-              <p className="text-xs text-gray-400 mt-2">
+              <p className="mt-2 text-xs text-gray-400">
                 Updated: {formatTime(lastUpdated)}
               </p>
             </div>
@@ -139,13 +157,19 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
           {/* Alerts */}
           {showAlerts && (
             <div className="px-4 py-3">
-              <h4 className="text-xs font-medium text-gray-500 uppercase mb-2">Recent Alerts</h4>
+              <h4 className="mb-2 text-xs font-medium uppercase text-gray-500">
+                Recent Alerts
+              </h4>
               {alerts.length === 0 ? (
                 <p className="text-sm text-gray-400">No recent alerts</p>
               ) : (
-                <div className="space-y-2 max-h-40 overflow-y-auto">
-                  {alerts.map((alert) => (
-                    <AlertItem key={alert.id} alert={alert} onDismiss={dismissAlert} />
+                <div className="max-h-40 space-y-2 overflow-y-auto">
+                  {alerts.map(alert => (
+                    <AlertItem
+                      key={alert.id}
+                      alert={alert}
+                      onDismiss={dismissAlert}
+                    />
                   ))}
                 </div>
               )}
@@ -153,11 +177,11 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
           )}
 
           {/* Footer */}
-          <div className="px-4 py-2 bg-gray-50 border-t border-gray-200 rounded-b-lg">
+          <div className="rounded-b-lg border-t border-gray-200 bg-gray-50 px-4 py-2">
             <p className="text-xs text-gray-500">
               {connected
-                ? 'Receiving real-time updates'
-                : 'Updates paused - reconnect to resume'}
+                ? "Receiving real-time updates"
+                : "Updates paused - reconnect to resume"}
             </p>
           </div>
         </div>
@@ -165,7 +189,10 @@ export const LiveUpdatesIndicator: React.FC<LiveUpdatesIndicatorProps> = ({
 
       {/* Click outside to close */}
       {showPanel && (
-        <div className="fixed inset-0 z-40" onClick={() => setShowPanel(false)} />
+        <div
+          className="fixed inset-0 z-40"
+          onClick={() => setShowPanel(false)}
+        />
       )}
     </div>
   );
@@ -177,16 +204,20 @@ const MetricCard: React.FC<{
   value: string;
   delta?: number;
 }> = ({ label, value, delta }) => (
-  <div className="bg-gray-50 rounded p-2">
+  <div className="rounded bg-gray-50 p-2">
     <p className="text-xs text-gray-500">{label}</p>
     <p className="text-sm font-semibold text-gray-900">{value}</p>
     {delta !== undefined && (
       <p
         className={`text-xs ${
-          delta > 0 ? 'text-green-600' : delta < 0 ? 'text-red-600' : 'text-gray-400'
+          delta > 0
+            ? "text-green-600"
+            : delta < 0
+              ? "text-red-600"
+              : "text-gray-400"
         }`}
       >
-        {delta > 0 ? '+' : ''}
+        {delta > 0 ? "+" : ""}
         {delta.toFixed(1)}% vs last hr
       </p>
     )}
@@ -198,26 +229,36 @@ const AlertItem: React.FC<{
   onDismiss: (id: string) => void;
 }> = ({ alert, onDismiss }) => {
   const severityColors = {
-    info: 'bg-blue-50 border-blue-200 text-blue-700',
-    warning: 'bg-yellow-50 border-yellow-200 text-yellow-700',
-    critical: 'bg-red-50 border-red-200 text-red-700',
+    info: "bg-blue-50 border-blue-200 text-blue-700",
+    warning: "bg-yellow-50 border-yellow-200 text-yellow-700",
+    critical: "bg-red-50 border-red-200 text-red-700",
   };
 
   return (
     <div
-      className={`relative p-2 rounded border text-sm ${severityColors[alert.severity]}`}
+      className={`relative rounded border p-2 text-sm ${severityColors[alert.severity]}`}
     >
       <button
         onClick={() => onDismiss(alert.id)}
-        className="absolute top-1 right-1 text-gray-400 hover:text-gray-600"
+        className="absolute right-1 top-1 text-gray-400 hover:text-gray-600"
         aria-label="Dismiss alert"
       >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+        <svg
+          className="h-4 w-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M6 18L18 6M6 6l12 12"
+          />
         </svg>
       </button>
       <p className="pr-6">{alert.message}</p>
-      <p className="text-xs opacity-75 mt-1">
+      <p className="mt-1 text-xs opacity-75">
         {new Date(alert.timestamp).toLocaleTimeString()}
       </p>
     </div>

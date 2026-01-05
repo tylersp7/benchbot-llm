@@ -12,7 +12,5 @@ module.exports = {
       },
     ],
   ],
-  plugins: [
-    "@babel/plugin-transform-private-methods",
-  ],
+  plugins: ["@babel/plugin-transform-private-methods"],
 };

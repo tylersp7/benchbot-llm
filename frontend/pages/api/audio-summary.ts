@@ -8,13 +8,13 @@
  * GET: Fetch recent audio summaries for org
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import OpenAI from 'openai';
-import { requireAuthOrg } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import type { NextApiRequest, NextApiResponse } from "next";
+import OpenAI from "openai";
+import { requireAuthOrg } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
-type Voice = 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer';
+type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
 
 interface AudioSummaryRequest {
   voice?: Voice;
@@ -87,12 +87,16 @@ async function fetchDashboardMetrics(orgId: string): Promise<DashboardMetrics> {
 /**
  * Generate human-readable summary text from metrics
  */
-function generateSummaryText(metrics: DashboardMetrics, orgName?: string): string {
-  const formatCurrency = (val: number) => `$${val.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+function generateSummaryText(
+  metrics: DashboardMetrics,
+  orgName?: string
+): string {
+  const formatCurrency = (val: number) =>
+    `$${val.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   const formatChange = (val: number) => {
-    const direction = val > 0 ? 'up' : val < 0 ? 'down' : 'unchanged';
+    const direction = val > 0 ? "up" : val < 0 ? "down" : "unchanged";
     const absVal = Math.abs(val).toFixed(1);
-    if (direction === 'unchanged') return 'unchanged';
+    if (direction === "unchanged") return "unchanged";
     return `${direction} ${absVal}%`;
   };
 
@@ -104,27 +108,45 @@ function generateSummaryText(metrics: DashboardMetrics, orgName?: string): strin
 
   const leadsSection = `You generated ${metrics.totalLeads.toLocaleString()} leads, ${formatChange(metrics.weekOverWeekChange.leads)} from the previous week.`;
 
-  const efficiencySection = metrics.costPerLead > 0
-    ? `Your cost per lead is ${formatCurrency(metrics.costPerLead)}.`
-    : '';
+  const efficiencySection =
+    metrics.costPerLead > 0
+      ? `Your cost per lead is ${formatCurrency(metrics.costPerLead)}.`
+      : "";
 
-  const roasSection = metrics.roas > 0
-    ? `Your return on ad spend is ${metrics.roas.toFixed(2)}x.`
-    : '';
+  const roasSection =
+    metrics.roas > 0
+      ? `Your return on ad spend is ${metrics.roas.toFixed(2)}x.`
+      : "";
 
   // Add insight based on trends
-  let insight = '';
-  if (metrics.weekOverWeekChange.leads > 10 && metrics.weekOverWeekChange.spend < 5) {
-    insight = 'Great news! You\'re generating more leads with similar spend, indicating improved campaign efficiency.';
-  } else if (metrics.weekOverWeekChange.leads < -10 && metrics.weekOverWeekChange.spend > 0) {
-    insight = 'Note: Lead volume has decreased despite maintained spend. Consider reviewing campaign targeting or creative performance.';
+  let insight = "";
+  if (
+    metrics.weekOverWeekChange.leads > 10 &&
+    metrics.weekOverWeekChange.spend < 5
+  ) {
+    insight =
+      "Great news! You're generating more leads with similar spend, indicating improved campaign efficiency.";
+  } else if (
+    metrics.weekOverWeekChange.leads < -10 &&
+    metrics.weekOverWeekChange.spend > 0
+  ) {
+    insight =
+      "Note: Lead volume has decreased despite maintained spend. Consider reviewing campaign targeting or creative performance.";
   } else if (metrics.roas > 3) {
-    insight = 'Your ROAS is performing well above typical benchmarks. Keep up the good work!';
+    insight =
+      "Your ROAS is performing well above typical benchmarks. Keep up the good work!";
   }
 
-  return [intro, spendSection, leadsSection, efficiencySection, roasSection, insight]
+  return [
+    intro,
+    spendSection,
+    leadsSection,
+    efficiencySection,
+    roasSection,
+    insight,
+  ]
     .filter(Boolean)
-    .join(' ');
+    .join(" ");
 }
 
 /**
@@ -140,11 +162,11 @@ async function generateTTSAudio(
   });
 
   const response = await openai.audio.speech.create({
-    model: 'tts-1',
+    model: "tts-1",
     voice,
     input: text,
     speed,
-    response_format: 'mp3',
+    response_format: "mp3",
   });
 
   const arrayBuffer = await response.arrayBuffer();
@@ -156,13 +178,13 @@ export default async function handler(
   res: NextApiResponse
 ) {
   const logger = createLogger();
-  logger.setContext('component', 'api/audio-summary');
+  logger.setContext("component", "api/audio-summary");
 
   try {
     const auth = await requireAuthOrg(req);
     const { orgId, userId } = auth;
 
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       // Fetch recent audio summaries for this org
       const summaries = await withPgClient(async client => {
         const result = await client.query(
@@ -180,28 +202,35 @@ export default async function handler(
       return res.status(200).json({ ok: true, summaries });
     }
 
-    if (req.method === 'POST') {
-      const { voice = 'nova', speed = 1.0 } = req.body as AudioSummaryRequest;
+    if (req.method === "POST") {
+      const { voice = "nova", speed = 1.0 } = req.body as AudioSummaryRequest;
 
       // Validate voice
-      const validVoices: Voice[] = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
+      const validVoices: Voice[] = [
+        "alloy",
+        "echo",
+        "fable",
+        "onyx",
+        "nova",
+        "shimmer",
+      ];
       if (!validVoices.includes(voice)) {
         return res.status(400).json({
-          error: `Invalid voice. Choose from: ${validVoices.join(', ')}`,
+          error: `Invalid voice. Choose from: ${validVoices.join(", ")}`,
         });
       }
 
       // Validate speed
       if (speed < 0.25 || speed > 4.0) {
         return res.status(400).json({
-          error: 'Speed must be between 0.25 and 4.0',
+          error: "Speed must be between 0.25 and 4.0",
         });
       }
 
       // Check OpenAI API key
       if (!process.env.OPENAI_API_KEY) {
         return res.status(500).json({
-          error: 'TTS service not configured',
+          error: "TTS service not configured",
         });
       }
 
@@ -239,7 +268,7 @@ export default async function handler(
 
         // Estimate audio duration (rough: ~150 words/min at 1x speed)
         const wordCount = summaryText.split(/\s+/).length;
-        const estimatedDuration = Math.round((wordCount / 150) * 60 / speed);
+        const estimatedDuration = Math.round(((wordCount / 150) * 60) / speed);
 
         // Update record with success
         await withPgClient(async client => {
@@ -253,7 +282,7 @@ export default async function handler(
           );
         });
 
-        logger.info('Audio summary generated', {
+        logger.info("Audio summary generated", {
           context: {
             orgId,
             durationMs,
@@ -267,15 +296,18 @@ export default async function handler(
           ok: true,
           id: summaryRecord.id,
           text: summaryText,
-          audio: audioBuffer.toString('base64'),
-          mimeType: 'audio/mpeg',
+          audio: audioBuffer.toString("base64"),
+          mimeType: "audio/mpeg",
           durationSeconds: estimatedDuration,
           voice,
           speed,
         });
       } catch (ttsError) {
         // Update record with failure
-        const errorMessage = ttsError instanceof Error ? ttsError.message : 'TTS generation failed';
+        const errorMessage =
+          ttsError instanceof Error
+            ? ttsError.message
+            : "TTS generation failed";
         await withPgClient(async client => {
           await client.query(
             `UPDATE audio_summaries
@@ -285,17 +317,17 @@ export default async function handler(
           );
         });
 
-        logger.error('TTS generation failed', ttsError as Error);
+        logger.error("TTS generation failed", ttsError as Error);
         return res.status(500).json({ error: errorMessage });
       }
     }
 
-    res.setHeader('Allow', 'GET, POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+    res.setHeader("Allow", "GET, POST");
+    return res.status(405).json({ error: "Method not allowed" });
   } catch (error) {
-    logger.error('Audio summary handler failed', error as Error);
+    logger.error("Audio summary handler failed", error as Error);
     const status = (error as { status?: number }).status ?? 500;
-    const message = (error as Error).message ?? 'Unexpected error';
+    const message = (error as Error).message ?? "Unexpected error";
     return res.status(status).json({ error: message });
   }
 }

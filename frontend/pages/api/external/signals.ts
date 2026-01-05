@@ -26,7 +26,11 @@ export default async function handler(
   // Authenticate and authorize
   let authContext;
   try {
-    authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+    authContext = await authenticateApiRequest(req, [
+      "ANALYST",
+      "ADMIN",
+      "OWNER",
+    ]);
     await requireAccess(authContext, "external", "write", {
       fallbackRoles: ["ANALYST", "ADMIN", "OWNER"],
     });
@@ -66,7 +70,12 @@ export default async function handler(
   const termSetPayload =
     termSet && typeof termSet === "object"
       ? (() => {
-          const { kind, terms, geo: termGeo, categoryLabel } = termSet as {
+          const {
+            kind,
+            terms,
+            geo: termGeo,
+            categoryLabel,
+          } = termSet as {
             kind?: string;
             terms?: unknown;
             geo?: string;
@@ -80,7 +89,7 @@ export default async function handler(
           }
           const normalizedTerms = terms.map(t => String(t));
           return {
-            kind: kind as 'brand' | 'category',
+            kind: kind as "brand" | "category",
             terms: normalizedTerms,
             geo: termGeo,
             categoryLabel,
@@ -106,22 +115,34 @@ export default async function handler(
       source: source as Source,
       weekEnd,
       termSet: termSetPayload,
-      params: params && typeof params === 'object' ? params as Record<string, unknown> : undefined,
-      rawSample: rawSample && typeof rawSample === 'object' ? rawSample as Record<string, unknown> : undefined,
+      params:
+        params && typeof params === "object"
+          ? (params as Record<string, unknown>)
+          : undefined,
+      rawSample:
+        rawSample && typeof rawSample === "object"
+          ? (rawSample as Record<string, unknown>)
+          : undefined,
       series: seriesPayload,
       signals: (signals as SignalPayload[]).map(signal => ({
         metric: signal.metric,
         label: signal.label,
         value:
-          signal.value === null || signal.value === undefined || Number.isNaN(signal.value)
+          signal.value === null ||
+          signal.value === undefined ||
+          Number.isNaN(signal.value)
             ? null
             : Number(signal.value),
         changeWk:
-          signal.changeWk === null || signal.changeWk === undefined || Number.isNaN(signal.changeWk)
+          signal.changeWk === null ||
+          signal.changeWk === undefined ||
+          Number.isNaN(signal.changeWk)
             ? null
             : Number(signal.changeWk),
         changeYr:
-          signal.changeYr === null || signal.changeYr === undefined || Number.isNaN(signal.changeYr)
+          signal.changeYr === null ||
+          signal.changeYr === undefined ||
+          Number.isNaN(signal.changeYr)
             ? null
             : Number(signal.changeYr),
         reliability: signal.reliability ?? null,
@@ -148,6 +169,8 @@ export default async function handler(
     return res.status(200).json(result);
   } catch (error) {
     console.error("[BenchBot] external signals ingestion failed", error);
-    return res.status(500).json({ error: "Failed to persist external signals" });
+    return res
+      .status(500)
+      .json({ error: "Failed to persist external signals" });
   }
 }

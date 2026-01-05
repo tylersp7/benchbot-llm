@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 
 interface ScheduleReportModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function ScheduleReportModal({ isOpen, onClose }: ScheduleReportModalProps) {
-  const [frequency, setFrequency] = useState('weekly');
-  const [dayOfWeek, setDayOfWeek] = useState('1'); // Monday
-  const [email, setEmail] = useState('');
-  const [format, setFormat] = useState('pdf');
+export default function ScheduleReportModal({
+  isOpen,
+  onClose,
+}: ScheduleReportModalProps) {
+  const [frequency, setFrequency] = useState("weekly");
+  const [dayOfWeek, setDayOfWeek] = useState("1"); // Monday
+  const [email, setEmail] = useState("");
+  const [format, setFormat] = useState("pdf");
   const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
@@ -18,21 +21,21 @@ export default function ScheduleReportModal({ isOpen, onClose }: ScheduleReportM
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch('/api/schedules', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/schedules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           frequency,
           day_of_week: parseInt(dayOfWeek),
           recipients: [email],
-          format
+          format,
         }),
       });
-      if (!res.ok) throw new Error('Failed to save schedule');
-      alert('Report scheduled successfully!');
+      if (!res.ok) throw new Error("Failed to save schedule");
+      alert("Report scheduled successfully!");
       onClose();
     } catch (err) {
-      alert('Error scheduling report');
+      alert("Error scheduling report");
       console.error(err);
     } finally {
       setLoading(false);
@@ -45,11 +48,13 @@ export default function ScheduleReportModal({ isOpen, onClose }: ScheduleReportM
         <h2 className="mb-4 text-xl font-bold">Schedule Report Delivery</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Frequency</label>
-            <select 
-              value={frequency} 
+            <label className="block text-sm font-medium text-gray-700">
+              Frequency
+            </label>
+            <select
+              value={frequency}
               onChange={e => setFrequency(e.target.value)}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+              className="mt-1 block w-full rounded-md border border-gray-300 p-2 shadow-sm"
             >
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
@@ -57,11 +62,13 @@ export default function ScheduleReportModal({ isOpen, onClose }: ScheduleReportM
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Day</label>
-            <select 
-              value={dayOfWeek} 
+            <label className="block text-sm font-medium text-gray-700">
+              Day
+            </label>
+            <select
+              value={dayOfWeek}
               onChange={e => setDayOfWeek(e.target.value)}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+              className="mt-1 block w-full rounded-md border border-gray-300 p-2 shadow-sm"
             >
               <option value="1">Monday</option>
               <option value="5">Friday</option>
@@ -69,23 +76,27 @@ export default function ScheduleReportModal({ isOpen, onClose }: ScheduleReportM
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Recipient Email</label>
-            <input 
-              type="email" 
-              required 
+            <label className="block text-sm font-medium text-gray-700">
+              Recipient Email
+            </label>
+            <input
+              type="email"
+              required
               value={email}
               onChange={e => setEmail(e.target.value)}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+              className="mt-1 block w-full rounded-md border border-gray-300 p-2 shadow-sm"
               placeholder="you@company.com"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Format</label>
-            <select 
-              value={format} 
+            <label className="block text-sm font-medium text-gray-700">
+              Format
+            </label>
+            <select
+              value={format}
               onChange={e => setFormat(e.target.value)}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+              className="mt-1 block w-full rounded-md border border-gray-300 p-2 shadow-sm"
             >
               <option value="pdf">PDF</option>
               <option value="xlsx">Excel</option>
@@ -106,7 +117,7 @@ export default function ScheduleReportModal({ isOpen, onClose }: ScheduleReportM
               disabled={loading}
               className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {loading ? 'Saving...' : 'Schedule'}
+              {loading ? "Saving..." : "Schedule"}
             </button>
           </div>
         </form>

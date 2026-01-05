@@ -23,7 +23,10 @@ logger.setContext("module", "scripts/test-api-integration");
 
 const DEFAULT_API_URL = "http://localhost:3000/api/generate-report";
 const TEST_API_KEY = "bb_cSzqQNWwmxbIA1X1EhFxpkNqRagRsiqH";
-const CSV_FILE_PATH = path.resolve(process.cwd(), "test_forecasting_data_fixed.csv");
+const CSV_FILE_PATH = path.resolve(
+  process.cwd(),
+  "test_forecasting_data_fixed.csv"
+);
 
 async function testAPIIntegration(): Promise<void> {
   try {
@@ -36,7 +39,9 @@ async function testAPIIntegration(): Promise<void> {
       return;
     }
 
-    logger.info("✅ Found test CSV file", { context: { csvPath: CSV_FILE_PATH } });
+    logger.info("✅ Found test CSV file", {
+      context: { csvPath: CSV_FILE_PATH },
+    });
 
     const csvPreview = readFileSync(CSV_FILE_PATH, "utf8")
       .split("\n")
@@ -122,11 +127,15 @@ async function testAPIIntegration(): Promise<void> {
       },
     });
   } catch (error) {
-    logger.error("❌ [API TEST] Error encountered", error instanceof Error ? error : undefined, {
-      context: {
-        error: error instanceof Error ? error.message : JSON.stringify(error),
-      },
-    });
+    logger.error(
+      "❌ [API TEST] Error encountered",
+      error instanceof Error ? error : undefined,
+      {
+        context: {
+          error: error instanceof Error ? error.message : JSON.stringify(error),
+        },
+      }
+    );
   }
 }
 

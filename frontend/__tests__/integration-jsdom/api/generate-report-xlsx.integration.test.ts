@@ -4,16 +4,16 @@ import sampleXlsxHandler from "../../../pages/api/sample-report.xlsx";
 import { buildSampleReport } from "../../../lib/sample-report";
 
 // Mock the new auth system
-jest.mock('../../../lib/server/auth', () => ({
+jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(async () => ({
-    userId: 'test-user-id-123',
-    orgId: 'test-org-id-456',
-    role: 'ADMIN',
+    userId: "test-user-id-123",
+    orgId: "test-org-id-456",
+    role: "ADMIN",
   })),
   validateOrgScopedRequest: jest.fn(),
 }));
 
-jest.mock('../../../lib/server/authz', () => ({
+jest.mock("../../../lib/server/authz", () => ({
   requireAccess: jest.fn(async () => undefined),
   logAudit: jest.fn(async () => undefined),
 }));
@@ -43,7 +43,9 @@ describe("Excel export integration", () => {
     const buffer = res._getData();
     expect(Buffer.isBuffer(buffer)).toBe(true);
     expect(Buffer.byteLength(buffer)).toBeGreaterThan(0);
-    expect(res.getHeader("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(res.getHeader("Content-Type")).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
   });
 
   it("returns the deterministic sample workbook", async () => {

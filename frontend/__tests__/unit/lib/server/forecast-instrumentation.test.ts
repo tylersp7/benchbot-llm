@@ -157,7 +157,11 @@ describe("Forecast Instrumentation", () => {
         },
       };
 
-      const result = extractInstrumentationFromProjection(projection, "org_789", 500);
+      const result = extractInstrumentationFromProjection(
+        projection,
+        "org_789",
+        500
+      );
 
       expect(result).toEqual({
         orgId: "org_789",
@@ -191,7 +195,10 @@ describe("Forecast Instrumentation", () => {
         },
       };
 
-      const result = extractInstrumentationFromProjection(projection, "org_999");
+      const result = extractInstrumentationFromProjection(
+        projection,
+        "org_999"
+      );
 
       expect(result.modelUsed).toBe("Foundation:TimeGPT");
       expect(result.runtimeMs).toBe(850);
@@ -215,7 +222,10 @@ describe("Forecast Instrumentation", () => {
         },
       };
 
-      const result = extractInstrumentationFromProjection(projection, "org_111");
+      const result = extractInstrumentationFromProjection(
+        projection,
+        "org_111"
+      );
 
       expect(result.modelUsed).toBe("TransferLearning");
     });
@@ -239,7 +249,10 @@ describe("Forecast Instrumentation", () => {
         },
       };
 
-      const result = extractInstrumentationFromProjection(projection, "org_222");
+      const result = extractInstrumentationFromProjection(
+        projection,
+        "org_222"
+      );
 
       expect(result.modelUsed).toBe("Ensemble:SES+Holt");
     });

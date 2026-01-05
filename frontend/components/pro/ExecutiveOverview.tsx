@@ -45,15 +45,15 @@ interface ExecutiveOverviewData {
 }
 
 const LoadingState = () => (
-  <div className="bg-white rounded-lg shadow p-8">
+  <div className="rounded-lg bg-white p-8 shadow">
     <div className="animate-pulse space-y-4">
-      <div className="h-6 bg-gray-200 rounded w-1/3"></div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-24 bg-gray-200 rounded"></div>
+      <div className="h-6 w-1/3 rounded bg-gray-200"></div>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {[1, 2, 3, 4].map(i => (
+          <div key={i} className="h-24 rounded bg-gray-200"></div>
         ))}
       </div>
-      <div className="h-32 bg-gray-200 rounded"></div>
+      <div className="h-32 rounded bg-gray-200"></div>
     </div>
   </div>
 );
@@ -72,16 +72,20 @@ const MetricCard = ({ metric }: { metric: ExecutiveMetric }) => {
   }[metric.trend];
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow">
+    <div className="rounded-lg border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-sm text-gray-500 font-medium">{metric.label}</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{metric.value}</p>
+          <p className="text-sm font-medium text-gray-500">{metric.label}</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900">
+            {metric.value}
+          </p>
         </div>
         {metric.onTrack !== undefined && (
           <div
-            className={`px-2 py-1 rounded text-xs font-medium ${
-              metric.onTrack ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+            className={`rounded px-2 py-1 text-xs font-medium ${
+              metric.onTrack
+                ? "bg-green-100 text-green-700"
+                : "bg-amber-100 text-amber-700"
             }`}
           >
             {metric.onTrack ? "On Track" : "Watch"}
@@ -126,13 +130,13 @@ const InsightCard = ({ insight }: { insight: ExecutiveInsight }) => {
     <div className={`rounded-lg border ${styles.border} ${styles.bg} p-4`}>
       <div className="flex gap-3">
         <div
-          className={`w-8 h-8 rounded-full ${styles.iconBg} flex items-center justify-center font-bold text-sm flex-shrink-0`}
+          className={`h-8 w-8 rounded-full ${styles.iconBg} flex flex-shrink-0 items-center justify-center text-sm font-bold`}
         >
           {styles.icon}
         </div>
         <div>
           <p className="font-semibold text-gray-900">{insight.title}</p>
-          <p className="text-sm text-gray-600 mt-1">{insight.description}</p>
+          <p className="mt-1 text-sm text-gray-600">{insight.description}</p>
         </div>
       </div>
     </div>
@@ -154,16 +158,24 @@ const HealthScoreGauge = ({ score }: { score: number }) => {
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
-      <p className="text-sm text-gray-500 font-medium mb-2">Campaign Health Score</p>
-      <div className={`text-5xl font-bold ${getScoreColor(score)}`}>{score}</div>
-      <p className={`text-sm font-medium mt-1 ${getScoreColor(score)}`}>
+    <div className="rounded-lg border border-gray-200 bg-white p-6 text-center">
+      <p className="mb-2 text-sm font-medium text-gray-500">
+        Campaign Health Score
+      </p>
+      <div className={`text-5xl font-bold ${getScoreColor(score)}`}>
+        {score}
+      </div>
+      <p className={`mt-1 text-sm font-medium ${getScoreColor(score)}`}>
         {getScoreLabel(score)}
       </p>
-      <div className="mt-4 h-2 bg-gray-200 rounded-full overflow-hidden">
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-200">
         <div
           className={`h-full rounded-full transition-all ${
-            score >= 80 ? "bg-green-500" : score >= 60 ? "bg-amber-500" : "bg-red-500"
+            score >= 80
+              ? "bg-green-500"
+              : score >= 60
+                ? "bg-amber-500"
+                : "bg-red-500"
           }`}
           style={{ width: `${score}%` }}
         />
@@ -184,8 +196,8 @@ const ForecastSummary = ({
   }[forecast.direction];
 
   return (
-    <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-100 p-6">
-      <div className="flex items-center gap-2 mb-3">
+    <div className="rounded-lg border border-indigo-100 bg-gradient-to-r from-indigo-50 to-purple-50 p-6">
+      <div className="mb-3 flex items-center gap-2">
         <span className="text-2xl">{directionIcon}</span>
         <h3 className="font-semibold text-gray-900">7-Day Forecast</h3>
       </div>
@@ -195,60 +207,81 @@ const ForecastSummary = ({
           {forecast.direction === "up"
             ? "increase"
             : forecast.direction === "down"
-            ? "decrease"
-            : "remain stable"}
+              ? "decrease"
+              : "remain stable"}
         </span>{" "}
-        to approximately <span className="font-bold text-indigo-700">{forecast.nextWeekEstimate}</span>.
+        to approximately{" "}
+        <span className="font-bold text-indigo-700">
+          {forecast.nextWeekEstimate}
+        </span>
+        .
       </p>
       <div className="mt-3 flex items-center gap-2">
         <div className="text-xs text-gray-500">Confidence:</div>
-        <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200">
           <div
-            className="h-full bg-indigo-500 rounded-full"
+            className="h-full rounded-full bg-indigo-500"
             style={{ width: `${forecast.confidence}%` }}
           />
         </div>
-        <div className="text-xs font-medium text-gray-600">{forecast.confidence}%</div>
+        <div className="text-xs font-medium text-gray-600">
+          {forecast.confidence}%
+        </div>
       </div>
     </div>
   );
 };
 
 const PLATFORM_NAMES: Record<Platform, string> = {
-  google_ads: 'Google Ads',
-  meta_ads: 'Meta Ads',
-  linkedin_ads: 'LinkedIn Ads',
-  tiktok_ads: 'TikTok Ads',
-  microsoft_ads: 'Microsoft Ads',
-  amazon_ads: 'Amazon Ads',
-  pinterest_ads: 'Pinterest Ads',
-  snapchat_ads: 'Snapchat Ads',
-  reddit_ads: 'Reddit Ads',
+  google_ads: "Google Ads",
+  meta_ads: "Meta Ads",
+  linkedin_ads: "LinkedIn Ads",
+  tiktok_ads: "TikTok Ads",
+  microsoft_ads: "Microsoft Ads",
+  amazon_ads: "Amazon Ads",
+  pinterest_ads: "Pinterest Ads",
+  snapchat_ads: "Snapchat Ads",
+  reddit_ads: "Reddit Ads",
 };
 
-const PlatformRankingSummary = ({ platforms }: { platforms: PlatformRecommendation[] }) => {
+const PlatformRankingSummary = ({
+  platforms,
+}: {
+  platforms: PlatformRecommendation[];
+}) => {
   if (platforms.length === 0) return null;
 
   const topPlatforms = platforms.slice(0, 3);
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6">
-      <div className="flex items-center justify-between mb-4">
+    <div className="rounded-lg border border-gray-200 bg-white p-6">
+      <div className="mb-4 flex items-center justify-between">
         <h3 className="font-semibold text-gray-900">Top Platforms</h3>
-        <span className="text-xs text-gray-500">Based on forecast performance</span>
+        <span className="text-xs text-gray-500">
+          Based on forecast performance
+        </span>
       </div>
       <div className="space-y-3">
         {topPlatforms.map((platform, idx) => (
-          <div key={platform.name} className="flex items-center justify-between">
+          <div
+            key={platform.name}
+            className="flex items-center justify-between"
+          >
             <div className="flex items-center gap-3">
-              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                idx === 0 ? 'bg-yellow-100 text-yellow-700' :
-                idx === 1 ? 'bg-gray-100 text-gray-700' :
-                'bg-orange-100 text-orange-700'
-              }`}>
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                  idx === 0
+                    ? "bg-yellow-100 text-yellow-700"
+                    : idx === 1
+                      ? "bg-gray-100 text-gray-700"
+                      : "bg-orange-100 text-orange-700"
+                }`}
+              >
                 {idx + 1}
               </span>
-              <span className="font-medium text-gray-900">{PLATFORM_NAMES[platform.name]}</span>
+              <span className="font-medium text-gray-900">
+                {PLATFORM_NAMES[platform.name]}
+              </span>
             </div>
             <div className="flex items-center gap-3">
               <CostDeltaBadge delta={platform.industry_delta} size="sm" />
@@ -256,7 +289,7 @@ const PlatformRankingSummary = ({ platforms }: { platforms: PlatformRecommendati
                 <span className="text-sm font-medium text-gray-700">
                   {(platform.score * 100).toFixed(0)}
                 </span>
-                <span className="text-xs text-gray-400 ml-0.5">pts</span>
+                <span className="ml-0.5 text-xs text-gray-400">pts</span>
               </div>
             </div>
           </div>
@@ -271,7 +304,9 @@ const PlatformRankingSummary = ({ platforms }: { platforms: PlatformRecommendati
 
 export const ExecutiveOverview = () => {
   const [data, setData] = useState<ExecutiveOverviewData | null>(null);
-  const [platformRankings, setPlatformRankings] = useState<PlatformRecommendation[]>([]);
+  const [platformRankings, setPlatformRankings] = useState<
+    PlatformRecommendation[]
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -301,7 +336,9 @@ export const ExecutiveOverview = () => {
 
         track("dashboard_viewed", { view: "executive_overview" });
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+        setError(
+          err instanceof Error ? err.message : "An unexpected error occurred"
+        );
       } finally {
         setIsLoading(false);
       }
@@ -314,11 +351,11 @@ export const ExecutiveOverview = () => {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+      <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
         <p className="text-red-700">{error}</p>
         <button
           onClick={() => window.location.reload()}
-          className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          className="mt-4 rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
         >
           Retry
         </button>
@@ -328,8 +365,11 @@ export const ExecutiveOverview = () => {
 
   if (!data) {
     return (
-      <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center">
-        <p className="text-gray-600">No data available yet. Connect data sources to see your executive overview.</p>
+      <div className="rounded-lg border border-gray-200 bg-gray-50 p-6 text-center">
+        <p className="text-gray-600">
+          No data available yet. Connect data sources to see your executive
+          overview.
+        </p>
       </div>
     );
   }
@@ -339,21 +379,33 @@ export const ExecutiveOverview = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Executive Overview</h2>
+          <h2 className="text-2xl font-bold text-gray-900">
+            Executive Overview
+          </h2>
           <p className="text-sm text-gray-500">{data.period}</p>
         </div>
         <div className="flex items-center gap-4">
           {/* Forecast Accuracy Indicator */}
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200" title="Forecast accuracy trend">
+          <div
+            className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5"
+            title="Forecast accuracy trend"
+          >
             <span className="text-xs text-gray-500">Accuracy:</span>
-            <AccuracySparkline metric="leads" window={8} showBadge={true} showMetrics={false} />
+            <AccuracySparkline
+              metric="leads"
+              window={8}
+              showBadge={true}
+              showMetrics={false}
+            />
           </div>
           <button
             onClick={() => {
-              track("report_builder_exported", { source: "executive_overview" });
+              track("report_builder_exported", {
+                source: "executive_overview",
+              });
               window.print();
             }}
-            className="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center gap-2"
+            className="flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2 text-sm text-gray-700 hover:bg-gray-200"
           >
             <span>📤</span> Export
           </button>
@@ -361,14 +413,14 @@ export const ExecutiveOverview = () => {
       </div>
 
       {/* Key Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {data.metrics.map((metric, idx) => (
           <MetricCard key={idx} metric={metric} />
         ))}
       </div>
 
       {/* Middle Section: Health Score + Forecast */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <HealthScoreGauge score={data.healthScore} />
         <div className="md:col-span-2">
           <ForecastSummary forecast={data.forecastSummary} />
@@ -382,8 +434,10 @@ export const ExecutiveOverview = () => {
 
       {/* Insights Section */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-3">Key Insights</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <h3 className="mb-3 text-lg font-semibold text-gray-900">
+          Key Insights
+        </h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {data.insights.map((insight, idx) => (
             <InsightCard key={idx} insight={insight} />
           ))}

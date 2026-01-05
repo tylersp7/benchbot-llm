@@ -5,7 +5,10 @@ import { withPgClient } from "@/lib/server/db";
 import { getRequiredFields } from "@/lib/server/data-source-sync";
 import { getNormalizedCoverage } from "@/lib/server/coverage";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -56,7 +59,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const lastSuccess = byConn.find(l => l.event_type === "sync_success");
       const lastError = byConn.find(l => l.event_type === "sync_error");
       const lastErrorMessage =
-        (lastError?.details && (lastError.details.message || lastError.details.error)) || null;
+        (lastError?.details &&
+          (lastError.details.message || lastError.details.error)) ||
+        null;
       const required = getRequiredFields(conn.provider_code);
 
       return {
@@ -77,9 +82,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       };
     });
 
-    return res
-      .status(200)
-      .json({ ok: true, dataSources, logs, summaries, normalizedCoverage: normalized });
+    return res.status(200).json({
+      ok: true,
+      dataSources,
+      logs,
+      summaries,
+      normalizedCoverage: normalized,
+    });
   } catch (error) {
     console.error("[data-sources/status] failed", error);
     const status = (error as { status?: number }).status ?? 500;

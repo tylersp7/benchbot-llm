@@ -9,25 +9,28 @@
  * @module pages/api/cron/calculate-health-check-analytics
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "@/lib/server/db";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Authenticate cron request
   const authHeader = req.headers.authorization;
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     const start = Date.now();
 
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // First, update LTV for health check leads with Stripe data
       const ltvUpdate = await client.query(
         `UPDATE public_health_checks h
@@ -74,8 +77,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return {
         ltvUpdated: ltvUpdate.rowCount ?? 0,
         segmentsCalculated: analyticsResult.rows[0]?.rows_updated ?? 0,
-        totalSegments: parseInt(summary?.total_segments || '0', 10),
-        highValueSegments: parseInt(summary?.high_value_segments || '0', 10),
+        totalSegments: parseInt(summary?.total_segments || "0", 10),
+        highValueSegments: parseInt(summary?.high_value_segments || "0", 10),
         avgConversionRate: summary?.avg_conversion_rate
           ? `${(parseFloat(summary.avg_conversion_rate) * 100).toFixed(1)}%`
           : null,
@@ -84,7 +87,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const duration = Date.now() - start;
 
-    console.log('[cron/calculate-health-check-analytics] Complete:', {
+    console.log("[cron/calculate-health-check-analytics] Complete:", {
       ...result,
       duration_ms: duration,
     });
@@ -95,8 +98,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       duration_ms: duration,
     });
   } catch (error) {
-    console.error('[cron/calculate-health-check-analytics] Failed:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error("[cron/calculate-health-check-analytics] Failed:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
     return res.status(500).json({ error: message });
   }
 }

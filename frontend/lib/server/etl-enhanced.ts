@@ -75,7 +75,11 @@ function extractSpend(
   row: Record<string, unknown>,
   mapping: ProviderMetricMapping
 ): number | null {
-  return extractNumeric(row, mapping.fields.spend, mapping.transforms?.spendDivisor);
+  return extractNumeric(
+    row,
+    mapping.fields.spend,
+    mapping.transforms?.spendDivisor
+  );
 }
 
 /**
@@ -91,10 +95,12 @@ function extractConversions(
 
   // Handle Meta-style actions array
   if (mapping.transforms?.conversionActionType) {
-    const actions = row.actions as Array<{ action_type: string; value: string }> | undefined;
+    const actions = row.actions as
+      | Array<{ action_type: string; value: string }>
+      | undefined;
     if (Array.isArray(actions)) {
       const action = actions.find(
-        (a) => a.action_type === mapping.transforms!.conversionActionType
+        a => a.action_type === mapping.transforms!.conversionActionType
       );
       if (action) {
         return parseFloat(action.value) || null;
@@ -113,7 +119,11 @@ function extractRevenue(
   mapping: ProviderMetricMapping
 ): number | null {
   // First try direct field extraction
-  const direct = extractNumeric(row, mapping.fields.revenue, mapping.transforms?.spendDivisor);
+  const direct = extractNumeric(
+    row,
+    mapping.fields.revenue,
+    mapping.transforms?.spendDivisor
+  );
   if (direct !== null) return direct;
 
   // Handle Meta-style action_values array
@@ -123,7 +133,7 @@ function extractRevenue(
       | undefined;
     if (Array.isArray(actionValues)) {
       const action = actionValues.find(
-        (a) => a.action_type === mapping.transforms!.revenueActionType
+        a => a.action_type === mapping.transforms!.revenueActionType
       );
       if (action) {
         return parseFloat(action.value) || null;
@@ -173,10 +183,12 @@ export function aggregateEnhancedFacts(facts: EnhancedFact[]): EnhancedFact[] {
     if (existing) {
       // Aggregate numeric fields
       existing.spend = (existing.spend ?? 0) + (fact.spend ?? 0);
-      existing.impressions = (existing.impressions ?? 0) + (fact.impressions ?? 0);
+      existing.impressions =
+        (existing.impressions ?? 0) + (fact.impressions ?? 0);
       existing.clicks = (existing.clicks ?? 0) + (fact.clicks ?? 0);
       existing.leads = (existing.leads ?? 0) + (fact.leads ?? 0);
-      existing.conversions = (existing.conversions ?? 0) + (fact.conversions ?? 0);
+      existing.conversions =
+        (existing.conversions ?? 0) + (fact.conversions ?? 0);
       existing.revenue = (existing.revenue ?? 0) + (fact.revenue ?? 0);
     } else {
       // Clone to avoid mutating original
@@ -191,7 +203,7 @@ export function aggregateEnhancedFacts(facts: EnhancedFact[]): EnhancedFact[] {
  * Filter facts to only include those with meaningful data
  */
 export function filterEmptyFacts(facts: EnhancedFact[]): EnhancedFact[] {
-  return facts.filter((fact) => {
+  return facts.filter(fact => {
     // Must have at least one non-zero metric
     return (
       (fact.spend ?? 0) > 0 ||
@@ -213,13 +225,19 @@ export interface FactValidationIssue {
   issue: string;
 }
 
-export function validateEnhancedFacts(facts: EnhancedFact[]): FactValidationIssue[] {
+export function validateEnhancedFacts(
+  facts: EnhancedFact[]
+): FactValidationIssue[] {
   const issues: FactValidationIssue[] = [];
 
   facts.forEach((fact, index) => {
     // Date validation
     if (!fact.date || !/^\d{4}-\d{2}-\d{2}$/.test(fact.date)) {
-      issues.push({ index, field: "date", issue: "Invalid or missing date format" });
+      issues.push({
+        index,
+        field: "date",
+        issue: "Invalid or missing date format",
+      });
     }
 
     // Future date check
@@ -233,15 +251,33 @@ export function validateEnhancedFacts(facts: EnhancedFact[]): FactValidationIssu
       issues.push({ index, field: "spend", issue: "Negative spend value" });
     }
     if ((fact.impressions ?? 0) < 0) {
-      issues.push({ index, field: "impressions", issue: "Negative impressions value" });
+      issues.push({
+        index,
+        field: "impressions",
+        issue: "Negative impressions value",
+      });
     }
 
     // Logical consistency
-    if ((fact.clicks ?? 0) > (fact.impressions ?? 0) && (fact.impressions ?? 0) > 0) {
-      issues.push({ index, field: "clicks", issue: "Clicks exceed impressions" });
+    if (
+      (fact.clicks ?? 0) > (fact.impressions ?? 0) &&
+      (fact.impressions ?? 0) > 0
+    ) {
+      issues.push({
+        index,
+        field: "clicks",
+        issue: "Clicks exceed impressions",
+      });
     }
-    if ((fact.conversions ?? 0) > (fact.clicks ?? 0) && (fact.clicks ?? 0) > 0) {
-      issues.push({ index, field: "conversions", issue: "Conversions exceed clicks" });
+    if (
+      (fact.conversions ?? 0) > (fact.clicks ?? 0) &&
+      (fact.clicks ?? 0) > 0
+    ) {
+      issues.push({
+        index,
+        field: "conversions",
+        issue: "Conversions exceed clicks",
+      });
     }
   });
 
@@ -282,14 +318,26 @@ export function summarizeByProvider(facts: EnhancedFact[]): Array<{
         conversions: number;
         revenue: number;
       };
-      coverage: { hasGeo: number; hasDevice: number; hasAdGroup: number; hasCampaign: number };
+      coverage: {
+        hasGeo: number;
+        hasDevice: number;
+        hasAdGroup: number;
+        hasCampaign: number;
+      };
     }
   >();
 
   for (const fact of facts) {
     const entry = providerMap.get(fact.source) ?? {
       facts: [],
-      totals: { spend: 0, impressions: 0, clicks: 0, leads: 0, conversions: 0, revenue: 0 },
+      totals: {
+        spend: 0,
+        impressions: 0,
+        clicks: 0,
+        leads: 0,
+        conversions: 0,
+        revenue: 0,
+      },
       coverage: { hasGeo: 0, hasDevice: 0, hasAdGroup: 0, hasCampaign: 0 },
     };
 
@@ -310,7 +358,7 @@ export function summarizeByProvider(facts: EnhancedFact[]): Array<{
   }
 
   return Array.from(providerMap.entries()).map(([provider, data]) => {
-    const dates = data.facts.map((f) => f.date).sort();
+    const dates = data.facts.map(f => f.date).sort();
     return {
       provider,
       factCount: data.facts.length,

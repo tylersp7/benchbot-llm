@@ -1,7 +1,8 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { withResendRetry } from "../../../lib/email/resend-retry";
 
-const makeResponse = (status: number): Response => ({ status } as unknown as Response);
+const makeResponse = (status: number): Response =>
+  ({ status }) as unknown as Response;
 
 describe("withResendRetry", () => {
   it("retries transient errors", async () => {
@@ -19,7 +20,9 @@ describe("withResendRetry", () => {
   });
 
   it("does not retry non-transient failures", async () => {
-    const fetchFn = jest.fn().mockRejectedValue({ response: makeResponse(400) });
+    const fetchFn = jest
+      .fn()
+      .mockRejectedValue({ response: makeResponse(400) });
 
     await expect(withResendRetry(fetchFn, { retries: 2 })).rejects.toBeTruthy();
     expect(fetchFn).toHaveBeenCalledTimes(1);

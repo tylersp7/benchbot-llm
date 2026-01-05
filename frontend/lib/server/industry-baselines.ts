@@ -10,7 +10,9 @@ export type IndustryBaseline = {
   source?: string | null;
 };
 
-export async function upsertIndustryBaselines(rows: IndustryBaseline[]): Promise<number> {
+export async function upsertIndustryBaselines(
+  rows: IndustryBaseline[]
+): Promise<number> {
   if (!rows.length) return 0;
   return withPgClient(async client => {
     let inserted = 0;
@@ -81,7 +83,9 @@ export async function getIndustryBaselines(
       geo: r.geo,
       metric: r.metric,
       value: Number(r.value),
-      period_start: r.period_start ? r.period_start.toISOString().slice(0, 10) : null,
+      period_start: r.period_start
+        ? r.period_start.toISOString().slice(0, 10)
+        : null,
       period_end: r.period_end ? r.period_end.toISOString().slice(0, 10) : null,
       source: r.source,
     }));

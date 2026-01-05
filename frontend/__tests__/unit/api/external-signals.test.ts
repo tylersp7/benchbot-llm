@@ -63,7 +63,7 @@ describe("/api/external/signals", () => {
   it("requires authentication", async () => {
     mockAuth.mockRejectedValueOnce({ status: 401, message: "Unauthorized" });
 
-    const { req, res} = createMocks({
+    const { req, res } = createMocks({
       method: "POST",
       body: validPayload,
     });
@@ -87,8 +87,11 @@ describe("/api/external/signals", () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(403);
-    const [accessCtx, resource, action, options] = mockRequireAccess.mock.calls[0] ?? [];
-    expect(accessCtx).toEqual(expect.objectContaining({ orgId: "org_signals" }));
+    const [accessCtx, resource, action, options] =
+      mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessCtx).toEqual(
+      expect.objectContaining({ orgId: "org_signals" })
+    );
     expect(resource).toBe("external");
     expect(action).toBe("write");
     if (options?.fallbackRoles) {

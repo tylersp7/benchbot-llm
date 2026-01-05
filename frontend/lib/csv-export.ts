@@ -8,18 +8,31 @@ export interface CsvArtifact {
   rows: CsvPrimitive[][];
 }
 
-const KPI_ORDER = ["Spend", "Impressions", "Clicks", "Leads", "Conversions", "CTR", "CVR", "CPC", "CPL", "CPM"];
+const KPI_ORDER = [
+  "Spend",
+  "Impressions",
+  "Clicks",
+  "Leads",
+  "Conversions",
+  "CTR",
+  "CVR",
+  "CPC",
+  "CPL",
+  "CPM",
+];
 
 function toBooleanString(value: boolean): string {
   return value ? "true" : "false";
 }
 
 function toClientSlug(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "client";
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "client"
+  );
 }
 
 function coerceIsoTimestamp(value?: string): string | undefined {
@@ -121,7 +134,8 @@ export function toCsv(rows: CsvPrimitive[][]): string {
 }
 
 function buildMetaRows(report: ClientReportV2): CsvPrimitive[][] {
-  const { current: currentRange, previous: previousRange } = report.period_dates || { current: "", previous: "" };
+  const { current: currentRange, previous: previousRange } =
+    report.period_dates || { current: "", previous: "" };
   const currentDates = parseDateRange(currentRange);
   const previousDates = parseDateRange(previousRange);
 
@@ -158,10 +172,12 @@ function buildMetaRows(report: ClientReportV2): CsvPrimitive[][] {
       toBooleanString(
         Boolean(
           (report.forecasts && report.forecasts.length > 0) ||
-            ((report.forecasting_data?.trend_projections?.length ?? 0) > 0)
+            (report.forecasting_data?.trend_projections?.length ?? 0) > 0
         )
       ),
-      toBooleanString(Boolean(report.analyst_notes && report.analyst_notes.trim().length > 0)),
+      toBooleanString(
+        Boolean(report.analyst_notes && report.analyst_notes.trim().length > 0)
+      ),
       report.reliabilityConfig?.minClicks ?? "",
       report.reliabilityConfig?.minConversions ?? "",
       report.reliabilityConfig?.minWindowDays ?? "",
@@ -271,18 +287,28 @@ function buildForecastRows(report: ClientReportV2): CsvPrimitive[][] {
 
   projections.forEach(projection => {
     const horizonMatch = projection.period.match(/\d+/);
-    const horizon = horizonMatch ? parseInt(horizonMatch[0], 10) : projection.projected_values.length;
+    const horizon = horizonMatch
+      ? parseInt(horizonMatch[0], 10)
+      : projection.projected_values.length;
     const quantiles = projection.quantiles;
     const backtest = projection.backtest;
     const diagnostics = projection.diagnostics;
     const changePoints = diagnostics?.changePoints ?? [];
     const anomalies = diagnostics?.anomalies ?? [];
     const fallbackSpread = Math.max(0.1, 1 - (projection.confidence ?? 0.5));
-    const reliability = reliabilityByMetric.get((projection.metric_name || "").toLowerCase());
+    const reliability = reliabilityByMetric.get(
+      (projection.metric_name || "").toLowerCase()
+    );
     const reliabilityFlag =
-      reliability === undefined ? "" : reliability.isReliable ? "true" : "false";
-    const reliabilityCodes = reliability?.reasons?.map(reason => reason.code).join("|") ?? "";
-    const reliabilityLevels = reliability?.reasons?.map(reason => reason.level).join("|") ?? "";
+      reliability === undefined
+        ? ""
+        : reliability.isReliable
+          ? "true"
+          : "false";
+    const reliabilityCodes =
+      reliability?.reasons?.map(reason => reason.code).join("|") ?? "";
+    const reliabilityLevels =
+      reliability?.reasons?.map(reason => reason.level).join("|") ?? "";
 
     projection.projected_values.forEach((value, index) => {
       const targetDate = addDays(baseDate, index + 1);
@@ -291,16 +317,20 @@ function buildForecastRows(report: ClientReportV2): CsvPrimitive[][] {
       const fallbackQ90 = Number((value + value * fallbackSpread).toFixed(3));
 
       const q50 =
-        quantiles?.p50?.[index] !== undefined ? quantiles.p50[index] : fallbackQ50;
+        quantiles?.p50?.[index] !== undefined
+          ? quantiles.p50[index]
+          : fallbackQ50;
       const q10 =
-        quantiles?.p10?.[index] !== undefined ? quantiles.p10[index] : fallbackQ10;
+        quantiles?.p10?.[index] !== undefined
+          ? quantiles.p10[index]
+          : fallbackQ10;
       const q90 =
-        quantiles?.p90?.[index] !== undefined ? quantiles.p90[index] : fallbackQ90;
+        quantiles?.p90?.[index] !== undefined
+          ? quantiles.p90[index]
+          : fallbackQ90;
 
       const sMAPE =
-        backtest?.sMAPE !== undefined
-          ? Number(backtest.sMAPE.toFixed(4))
-          : "";
+        backtest?.sMAPE !== undefined ? Number(backtest.sMAPE.toFixed(4)) : "";
       const mae =
         backtest?.mae !== undefined ? Number(backtest.mae.toFixed(3)) : "";
       const coverage =
@@ -392,7 +422,15 @@ function buildRecommendationRows(report: ClientReportV2): CsvPrimitive[][] {
 }
 
 function buildQualityRows(report: ClientReportV2): CsvPrimitive[][] {
-  const header: CsvPrimitive[] = ["report_id", "type", "date", "metric", "code", "message", "details"];
+  const header: CsvPrimitive[] = [
+    "report_id",
+    "type",
+    "date",
+    "metric",
+    "code",
+    "message",
+    "details",
+  ];
   const rows: CsvPrimitive[][] = [header];
 
   (report.data_warnings ?? []).forEach(warning => {
@@ -422,7 +460,9 @@ function buildQualityRows(report: ClientReportV2): CsvPrimitive[][] {
       "methodology",
       "",
       "",
-      note.title ? note.title.toUpperCase().replace(/[^A-Z0-9]+/g, "_") : "METHODOLOGY",
+      note.title
+        ? note.title.toUpperCase().replace(/[^A-Z0-9]+/g, "_")
+        : "METHODOLOGY",
       note.title ?? "",
       [note.description, note.reference].filter(Boolean).join(" "),
     ]);
@@ -451,7 +491,8 @@ export async function toZip(artifacts: CsvArtifact[]): Promise<Buffer> {
 }
 
 export function getZipFilename(report: ClientReportV2): string {
-  const slug = report.client_slug || toClientSlug(report.client_name ?? "client");
+  const slug =
+    report.client_slug || toClientSlug(report.client_name ?? "client");
   const currentDates = parseDateRange(report.period_dates?.current);
   const date = currentDates.end ?? new Date().toISOString().slice(0, 10);
   return `${slug}_${date}_BenchBot_Report.zip`;

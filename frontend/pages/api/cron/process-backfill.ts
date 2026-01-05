@@ -76,8 +76,10 @@ async function loadProviderCredentials(
   orgId: string,
   provider: string
 ): Promise<Record<string, unknown> | null> {
-  return withPgClient(async (client) => {
-    const result = await client.query<{ metadata_json: Record<string, unknown> }>(
+  return withPgClient(async client => {
+    const result = await client.query<{
+      metadata_json: Record<string, unknown>;
+    }>(
       `SELECT metadata_json FROM data_sources
        WHERE org_id = $1 AND source_type = $2 AND status = 'connected'
        LIMIT 1`,
@@ -152,7 +154,7 @@ async function processJobChunk(job: JobRecord): Promise<ProcessResult> {
     const facts = await fetcher(job.orgId, credentials, dateRange);
 
     // Persist the data
-    const { normalizedInserted } = await withPgClient(async (client) =>
+    const { normalizedInserted } = await withPgClient(async client =>
       persistRawAndNormalizedMetrics(client, provider, facts)
     );
 
@@ -167,10 +169,15 @@ async function processJobChunk(job: JobRecord): Promise<ProcessResult> {
       status: "success",
     };
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
 
     // Mark job as failed
-    await failBackfillJob(job.id, job.orgId, `Chunk ${chunkLabel} failed: ${errorMessage}`);
+    await failBackfillJob(
+      job.id,
+      job.orgId,
+      `Chunk ${chunkLabel} failed: ${errorMessage}`
+    );
 
     return {
       jobId: job.id,
@@ -187,7 +194,7 @@ async function processJobChunk(job: JobRecord): Promise<ProcessResult> {
  * Get all active backfill jobs across all orgs
  */
 async function getActiveBackfillJobs(): Promise<JobRecord[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<JobRecord>(
       `SELECT id, org_id as "orgId", kind, ref_id as "refId", status, payload, error_message as "errorMessage", created_at as "createdAt", updated_at as "updatedAt"
        FROM job_ledger
@@ -201,7 +208,10 @@ async function getActiveBackfillJobs(): Promise<JobRecord[]> {
   });
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -237,8 +247,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
-    const successful = results.filter((r) => r.status === "success").length;
-    const failed = results.filter((r) => r.status === "error").length;
+    const successful = results.filter(r => r.status === "success").length;
+    const failed = results.filter(r => r.status === "error").length;
     const totalRows = results.reduce((sum, r) => sum + r.rowsInserted, 0);
 
     console.log(

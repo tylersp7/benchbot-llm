@@ -57,7 +57,8 @@ export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({
 
   // Convert to 0-100 scale
   const confidenceScore = Math.round(confidence * 100);
-  const hasCalibration = confidenceCal && confidenceCal.baseScore !== confidenceCal.adjustedScore;
+  const hasCalibration =
+    confidenceCal && confidenceCal.baseScore !== confidenceCal.adjustedScore;
 
   return (
     <div
@@ -101,16 +102,20 @@ export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({
                 <div className="text-xs text-yellow-700">
                   Confidence capped at 60 due to data quality issues
                 </div>
-                {confidenceCal.reliabilityWarnings && confidenceCal.reliabilityWarnings.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {confidenceCal.reliabilityWarnings.map((warning, i) => (
-                      <div key={i} className="flex items-start text-xs text-yellow-700">
-                        <span className="mr-1">•</span>
-                        <span className="font-mono">{warning}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                {confidenceCal.reliabilityWarnings &&
+                  confidenceCal.reliabilityWarnings.length > 0 && (
+                    <div className="mt-2 space-y-1">
+                      {confidenceCal.reliabilityWarnings.map((warning, i) => (
+                        <div
+                          key={i}
+                          className="flex items-start text-xs text-yellow-700"
+                        >
+                          <span className="mr-1">•</span>
+                          <span className="font-mono">{warning}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
               </div>
             )}
 
@@ -131,7 +136,9 @@ export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({
 
                 {/* Penalty Breakdown */}
                 <div className="rounded border border-gray-200 bg-gray-50 p-2 text-xs">
-                  <div className="mb-1 font-medium text-gray-700">Penalty Factors:</div>
+                  <div className="mb-1 font-medium text-gray-700">
+                    Penalty Factors:
+                  </div>
                   <div className="space-y-1">
                     <div className="flex justify-between">
                       <span className="text-gray-600">MAPE Penalty:</span>
@@ -142,14 +149,21 @@ export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({
                     {confidenceCal.coveragePenalty !== 0 && (
                       <div className="flex justify-between">
                         <span className="text-gray-600">Coverage Penalty:</span>
-                        <span className={`font-medium ${confidenceCal.coveragePenalty > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                          {confidenceCal.coveragePenalty > 0 ? '-' : '+'}
-                          {Math.abs(confidenceCal.coveragePenalty * 100).toFixed(1)}%
+                        <span
+                          className={`font-medium ${confidenceCal.coveragePenalty > 0 ? "text-red-600" : "text-green-600"}`}
+                        >
+                          {confidenceCal.coveragePenalty > 0 ? "-" : "+"}
+                          {Math.abs(
+                            confidenceCal.coveragePenalty * 100
+                          ).toFixed(1)}
+                          %
                         </span>
                       </div>
                     )}
                     <div className="flex justify-between border-t border-gray-300 pt-1">
-                      <span className="font-medium text-gray-700">Total Penalty:</span>
+                      <span className="font-medium text-gray-700">
+                        Total Penalty:
+                      </span>
                       <span className="font-medium text-red-600">
                         -{(confidenceCal.penalty * 100).toFixed(1)}%
                       </span>
@@ -169,7 +183,9 @@ export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({
             {/* Historical Performance */}
             {confidenceCal.sampleCount > 0 && (
               <div className="space-y-1 border-t border-gray-100 pt-2 text-xs">
-                <div className="font-medium text-gray-700">Historical Performance</div>
+                <div className="font-medium text-gray-700">
+                  Historical Performance
+                </div>
                 <div className="space-y-1 text-gray-600">
                   <div className="flex justify-between">
                     <span>Avg MAPE:</span>
@@ -189,18 +205,23 @@ export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({
                   </div>
                   <div className="flex justify-between">
                     <span>Sample Count:</span>
-                    <span className="font-medium">{confidenceCal.sampleCount}</span>
+                    <span className="font-medium">
+                      {confidenceCal.sampleCount}
+                    </span>
                   </div>
                 </div>
               </div>
             )}
 
             {/* No Adjustments */}
-            {!confidenceCal.reliabilityCapped && confidenceCal.penalty === 0 && confidenceCal.sampleCount === 0 && (
-              <div className="rounded border border-blue-100 bg-blue-50 p-2 text-xs text-blue-700">
-                No historical accuracy data yet. Confidence based on statistical model only.
-              </div>
-            )}
+            {!confidenceCal.reliabilityCapped &&
+              confidenceCal.penalty === 0 &&
+              confidenceCal.sampleCount === 0 && (
+                <div className="rounded border border-blue-100 bg-blue-50 p-2 text-xs text-blue-700">
+                  No historical accuracy data yet. Confidence based on
+                  statistical model only.
+                </div>
+              )}
 
             {/* Tooltip arrow */}
             <div className="absolute left-1/2 top-full -translate-x-1/2 transform">

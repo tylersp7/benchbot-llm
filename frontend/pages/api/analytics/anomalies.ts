@@ -45,9 +45,9 @@ export default async function handler(
 
       // Group by severity for summary
       const summary = {
-        critical: anomalies.filter((a) => a.severity === "critical").length,
-        warning: anomalies.filter((a) => a.severity === "warning").length,
-        info: anomalies.filter((a) => a.severity === "info").length,
+        critical: anomalies.filter(a => a.severity === "critical").length,
+        warning: anomalies.filter(a => a.severity === "warning").length,
+        info: anomalies.filter(a => a.severity === "info").length,
         total: anomalies.length,
       };
 
@@ -72,10 +72,7 @@ export default async function handler(
   // POST: Run anomaly detection
   if (req.method === "POST") {
     try {
-      const {
-        metrics,
-        sensitivity = "medium",
-      } = req.body as {
+      const { metrics, sensitivity = "medium" } = req.body as {
         metrics?: string[];
         sensitivity?: "high" | "medium" | "low";
       };
@@ -97,7 +94,7 @@ export default async function handler(
       );
       const criticalCount = results.reduce(
         (sum, r) =>
-          sum + r.anomalies.filter((a) => a.severity === "critical").length,
+          sum + r.anomalies.filter(a => a.severity === "critical").length,
         0
       );
 

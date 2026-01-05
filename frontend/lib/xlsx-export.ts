@@ -30,7 +30,11 @@ function hexToArgb(hex?: string): string {
   return "FF" + clean;
 }
 
-function formatSheet(sheet: Worksheet, columns: ColumnConfig[], headerColor?: string): void {
+function formatSheet(
+  sheet: Worksheet,
+  columns: ColumnConfig[],
+  headerColor?: string
+): void {
   sheet.columns = columns.map(column => ({
     header: column.header,
     key: column.key,
@@ -60,7 +64,9 @@ function formatSheet(sheet: Worksheet, columns: ColumnConfig[], headerColor?: st
     const excelColIndex = index + 1;
     const format = column.format;
     const wrap = column.wrap;
-    sheet.getColumn(excelColIndex).numFmt = format ? FORMATS[format] : undefined;
+    sheet.getColumn(excelColIndex).numFmt = format
+      ? FORMATS[format]
+      : undefined;
     sheet.getColumn(excelColIndex).alignment = {
       vertical: "top",
       wrapText: wrap ?? false,
@@ -81,7 +87,10 @@ function zebraFill(sheet: Worksheet, startRow: number): void {
   }
 }
 
-function highlightLowConfidence(sheet: Worksheet, confidenceColumn: string): void {
+function highlightLowConfidence(
+  sheet: Worksheet,
+  confidenceColumn: string
+): void {
   const column = sheet.getColumn(confidenceColumn);
   column.eachCell((cell, rowNumber) => {
     if (rowNumber === 1) return;
@@ -96,7 +105,11 @@ function highlightLowConfidence(sheet: Worksheet, confidenceColumn: string): voi
   });
 }
 
-function addConfidenceGradient(sheet: Worksheet, columnLetter: string, startRow: number): void {
+function addConfidenceGradient(
+  sheet: Worksheet,
+  columnLetter: string,
+  startRow: number
+): void {
   const lastRow = sheet.lastRow?.number ?? startRow;
   if (lastRow <= startRow) return;
   const range = `${columnLetter}${startRow}:${columnLetter}${lastRow}`;
@@ -284,7 +297,17 @@ function applyPrintSettings(
 export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  workbook.views = [{ x: 0, y: 0, width: 1600, height: 900, firstSheet: 0, activeTab: 0, visibility: 'visible' as const }];
+  workbook.views = [
+    {
+      x: 0,
+      y: 0,
+      width: 1600,
+      height: 900,
+      firstSheet: 0,
+      activeTab: 0,
+      visibility: "visible" as const,
+    },
+  ];
 
   const config = report.excelConfig || {};
   const headerColor = hexToArgb(config.themeColor);
@@ -302,10 +325,14 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
 
   if (showMeta) {
     const metaSheet = workbook.addWorksheet("Report Meta");
-    formatSheet(metaSheet, [
-      { header: "Field", key: "field", width: 30, wrap: true },
-      { header: "Value", key: "value", width: 60, wrap: true },
-    ], headerColor);
+    formatSheet(
+      metaSheet,
+      [
+        { header: "Field", key: "field", width: 30, wrap: true },
+        { header: "Value", key: "value", width: 60, wrap: true },
+      ],
+      headerColor
+    );
 
     const metaRows: Array<{ field: string; value: string }> = [
       { field: "Report ID", value: report.report_id ?? "" },
@@ -320,9 +347,18 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
 
     if (report.reliabilityConfig) {
       metaRows.push(
-        { field: "Reliability Min Clicks", value: String(report.reliabilityConfig.minClicks) },
-        { field: "Reliability Min Conversions", value: String(report.reliabilityConfig.minConversions) },
-        { field: "Reliability Min Window Days", value: String(report.reliabilityConfig.minWindowDays) },
+        {
+          field: "Reliability Min Clicks",
+          value: String(report.reliabilityConfig.minClicks),
+        },
+        {
+          field: "Reliability Min Conversions",
+          value: String(report.reliabilityConfig.minConversions),
+        },
+        {
+          field: "Reliability Min Window Days",
+          value: String(report.reliabilityConfig.minWindowDays),
+        }
       );
     }
 
@@ -342,7 +378,12 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     // Add branded header if configured
     let dataStartRow = 1;
     if (brandedHeader) {
-      dataStartRow = addBrandedHeader(kpiSheet, brandedHeader, report, headerColor);
+      dataStartRow = addBrandedHeader(
+        kpiSheet,
+        brandedHeader,
+        report,
+        headerColor
+      );
     }
 
     const allKpiColumns: ColumnConfig[] = [
@@ -353,18 +394,53 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
       { header: "change_fraction", key: "change_fraction", format: "percent" },
       { header: "trend", key: "trend", width: 10 },
       { header: "trend_arrow", key: "trend_arrow", width: 10 },
-      { header: "confidence_score", key: "confidence_score", format: "integer" },
+      {
+        header: "confidence_score",
+        key: "confidence_score",
+        format: "integer",
+      },
       { header: "confidence_level", key: "confidence_level" },
       { header: "factors_volume", key: "factors_volume", format: "decimal" },
-      { header: "factors_stability", key: "factors_stability", format: "decimal" },
+      {
+        header: "factors_stability",
+        key: "factors_stability",
+        format: "decimal",
+      },
       { header: "factors_recency", key: "factors_recency", format: "decimal" },
-      { header: "factors_anomalies", key: "factors_anomalies", format: "decimal" },
-      { header: "factors_backtest_quality", key: "factors_backtest_quality", format: "decimal" },
-      { header: "factors_forecast_agreement", key: "factors_forecast_agreement", format: "decimal" },
+      {
+        header: "factors_anomalies",
+        key: "factors_anomalies",
+        format: "decimal",
+      },
+      {
+        header: "factors_backtest_quality",
+        key: "factors_backtest_quality",
+        format: "decimal",
+      },
+      {
+        header: "factors_forecast_agreement",
+        key: "factors_forecast_agreement",
+        format: "decimal",
+      },
       { header: "reliability_flag", key: "reliability_flag", width: 18 },
-      { header: "reliability_codes", key: "reliability_codes", width: 32, wrap: true },
-      { header: "reliability_levels", key: "reliability_levels", width: 28, wrap: true },
-      { header: "reliability_note", key: "reliability_note", width: 36, wrap: true },
+      {
+        header: "reliability_codes",
+        key: "reliability_codes",
+        width: 32,
+        wrap: true,
+      },
+      {
+        header: "reliability_levels",
+        key: "reliability_levels",
+        width: 28,
+        wrap: true,
+      },
+      {
+        header: "reliability_note",
+        key: "reliability_note",
+        width: 36,
+        wrap: true,
+      },
     ];
 
     // Apply column filtering based on user config
@@ -372,8 +448,16 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     formatSheet(kpiSheet, kpiColumns, headerColor);
 
     const kpiRows = (report.high_level ?? []).map(metric => {
-      const changeFraction = metric.pct_change === null || metric.pct_change === undefined ? null : metric.pct_change / 100;
-      const trendIcon = metric.trend_direction === "up" ? "↑" : metric.trend_direction === "down" ? "↓" : "→";
+      const changeFraction =
+        metric.pct_change === null || metric.pct_change === undefined
+          ? null
+          : metric.pct_change / 100;
+      const trendIcon =
+        metric.trend_direction === "up"
+          ? "↑"
+          : metric.trend_direction === "down"
+            ? "↓"
+            : "→";
       return {
         report_id: report.report_id ?? "",
         metric: metric.label,
@@ -389,15 +473,21 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
         factors_recency: metric.confidence_recency_factor ?? null,
         factors_anomalies: metric.confidence_anomaly_penalty ?? null,
         factors_backtest_quality: metric.confidence_backtest_quality ?? null,
-        factors_forecast_agreement: metric.confidence_forecast_agreement ?? null,
+        factors_forecast_agreement:
+          metric.confidence_forecast_agreement ?? null,
         reliability_flag:
           metric.reliability === undefined
             ? ""
             : metric.reliability.isReliable
               ? "true"
               : "false",
-        reliability_codes: metric.reliability?.reasons?.map(reason => reason.code).join(" | ") ?? "",
-        reliability_levels: metric.reliability?.reasons?.map(reason => reason.level).join(" | ") ?? "",
+        reliability_codes:
+          metric.reliability?.reasons?.map(reason => reason.code).join(" | ") ??
+          "",
+        reliability_levels:
+          metric.reliability?.reasons
+            ?.map(reason => reason.level)
+            .join(" | ") ?? "",
         reliability_note: metric.reliability?.minSampleNote ?? "",
       };
     });
@@ -406,13 +496,21 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     zebraFill(kpiSheet, 2);
 
     // Find confidence column index dynamically based on filtered columns
-    const confLevelIdx = kpiColumns.findIndex(c => c.key === "confidence_level");
-    const confScoreIdx = kpiColumns.findIndex(c => c.key === "confidence_score");
+    const confLevelIdx = kpiColumns.findIndex(
+      c => c.key === "confidence_level"
+    );
+    const confScoreIdx = kpiColumns.findIndex(
+      c => c.key === "confidence_score"
+    );
     if (confLevelIdx >= 0) {
       highlightLowConfidence(kpiSheet, String.fromCharCode(65 + confLevelIdx));
     }
     if (confScoreIdx >= 0) {
-      addConfidenceGradient(kpiSheet, String.fromCharCode(65 + confScoreIdx), 2);
+      addConfidenceGradient(
+        kpiSheet,
+        String.fromCharCode(65 + confScoreIdx),
+        2
+      );
     }
 
     addLegend(kpiSheet);
@@ -441,12 +539,25 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
       { header: "change_point", key: "change_point" },
       { header: "anomaly", key: "anomaly" },
       { header: "reliability_flag", key: "reliability_flag", width: 18 },
-      { header: "reliability_codes", key: "reliability_codes", width: 32, wrap: true },
-      { header: "reliability_levels", key: "reliability_levels", width: 28, wrap: true },
+      {
+        header: "reliability_codes",
+        key: "reliability_codes",
+        width: 32,
+        wrap: true,
+      },
+      {
+        header: "reliability_levels",
+        key: "reliability_levels",
+        width: 28,
+        wrap: true,
+      },
     ];
 
     // Apply column filtering
-    const forecastColumns = filterColumns(allForecastColumns, columnConfig.forecasts);
+    const forecastColumns = filterColumns(
+      allForecastColumns,
+      columnConfig.forecasts
+    );
     formatSheet(forecastSheet, forecastColumns, headerColor);
 
     (report.forecasts ?? []).forEach(forecast => {
@@ -459,9 +570,13 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
           q10: forecast.blocks?.[2]?.table?.rows?.[index]?.[1] ?? null,
           q50: forecast.blocks?.[2]?.table?.rows?.[index]?.[2] ?? null,
           q90: forecast.blocks?.[2]?.table?.rows?.[index]?.[3] ?? null,
-          backtest_sMAPE: forecast.blocks?.[2]?.caption?.includes("sMAPE") ? 0.14 : null,
+          backtest_sMAPE: forecast.blocks?.[2]?.caption?.includes("sMAPE")
+            ? 0.14
+            : null,
           backtest_mae: null,
-          coverage_p90: forecast.blocks?.[2]?.caption?.includes("coverage") ? 0.88 : null,
+          coverage_p90: forecast.blocks?.[2]?.caption?.includes("coverage")
+            ? 0.88
+            : null,
           change_point: false,
           anomaly: false,
           reliability_flag:
@@ -470,8 +585,14 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
               : forecast.reliability.isReliable
                 ? "true"
                 : "false",
-          reliability_codes: forecast.reliability?.reasons?.map(reason => reason.code).join(" | ") ?? "",
-          reliability_levels: forecast.reliability?.reasons?.map(reason => reason.level).join(" | ") ?? "",
+          reliability_codes:
+            forecast.reliability?.reasons
+              ?.map(reason => reason.code)
+              .join(" | ") ?? "",
+          reliability_levels:
+            forecast.reliability?.reasons
+              ?.map(reason => reason.level)
+              .join(" | ") ?? "",
         });
       });
     });
@@ -493,13 +614,25 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
       { header: "horizon", key: "horizon", width: 14 },
       { header: "title", key: "title", width: 40, wrap: true },
       { header: "actions", key: "actions", width: 60, wrap: true },
-      { header: "success_metric", key: "success_metric", width: 40, wrap: true },
-      { header: "confidence_score", key: "confidence_score", format: "integer" },
+      {
+        header: "success_metric",
+        key: "success_metric",
+        width: 40,
+        wrap: true,
+      },
+      {
+        header: "confidence_score",
+        key: "confidence_score",
+        format: "integer",
+      },
       { header: "confidence_level", key: "confidence_level" },
     ];
 
     // Apply column filtering
-    const recColumns = filterColumns(allRecColumns, columnConfig.recommendations);
+    const recColumns = filterColumns(
+      allRecColumns,
+      columnConfig.recommendations
+    );
     formatSheet(recSheet, recColumns, headerColor);
 
     (report.recommendations ?? []).forEach(rec => {
@@ -509,8 +642,18 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
         title: rec.title ?? rec.actions?.[0] ?? "",
         actions: (rec.actions ?? []).join("\n"),
         success_metric: rec.success_metric ?? "",
-        confidence_score: rec.confidence ? Math.round((rec.confidence > 1 ? rec.confidence : rec.confidence * 100)) : null,
-        confidence_level: rec.confidence ? (rec.confidence >= 0.66 ? "High" : rec.confidence >= 0.33 ? "Moderate" : "Low") : "",
+        confidence_score: rec.confidence
+          ? Math.round(
+              rec.confidence > 1 ? rec.confidence : rec.confidence * 100
+            )
+          : null,
+        confidence_level: rec.confidence
+          ? rec.confidence >= 0.66
+            ? "High"
+            : rec.confidence >= 0.33
+              ? "Moderate"
+              : "Low"
+          : "",
       });
     });
 
@@ -537,7 +680,10 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
     ];
 
     // Apply column filtering
-    const qualityColumns = filterColumns(allQualityColumns, columnConfig.quality);
+    const qualityColumns = filterColumns(
+      allQualityColumns,
+      columnConfig.quality
+    );
     formatSheet(qualitySheet, qualityColumns, headerColor);
 
     (report.data_warnings ?? []).forEach(warning => {
@@ -548,7 +694,9 @@ export async function buildXlsxBuffer(report: ClientReportV2): Promise<Buffer> {
         metric: warning.affected_metrics?.[0] ?? "",
         code: (warning.type ?? "WARNING").toUpperCase(),
         message: warning.message,
-        details: warning.affected_metrics?.length ? `Affected: ${warning.affected_metrics.join(", ")}` : "",
+        details: warning.affected_metrics?.length
+          ? `Affected: ${warning.affected_metrics.join(", ")}`
+          : "",
       });
     });
 

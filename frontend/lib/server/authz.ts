@@ -2,7 +2,12 @@
 // import 'server-only';
 import { withPgClient } from "./db";
 import type { Role } from "../shared/types"; // Import Role from shared types
-import { AccessContext, AccessOptions, AuditLogInput, PERMISSIONS } from "../shared/types"; // Import types from shared types
+import {
+  AccessContext,
+  AccessOptions,
+  AuditLogInput,
+  PERMISSIONS,
+} from "../shared/types"; // Import types from shared types
 
 type PolicyRow = {
   allowed: boolean;
@@ -127,7 +132,7 @@ function getCachedPolicy(
   resource: string,
   action: string
 ): boolean | null {
-  const key = `${orgId}:${role || 'null'}:${resource}:${action}`;
+  const key = `${orgId}:${role || "null"}:${resource}:${action}`;
   const cached = policyCache.get(key);
 
   if (!cached) {
@@ -149,7 +154,7 @@ function setCachedPolicy(
   action: string,
   allowed: boolean
 ): void {
-  const key = `${orgId}:${role || 'null'}:${resource}:${action}`;
+  const key = `${orgId}:${role || "null"}:${resource}:${action}`;
   policyCache.set(key, {
     allowed,
     expiresAt: Date.now() + POLICY_CACHE_TTL,
@@ -174,7 +179,10 @@ export function clearPolicyCache(orgId?: string): void {
   }
 }
 
-const resolveFallback = (role: Role | undefined, options?: AccessOptions): boolean => {
+const resolveFallback = (
+  role: Role | undefined,
+  options?: AccessOptions
+): boolean => {
   if (!role) {
     return false;
   }
@@ -235,8 +243,13 @@ export async function requireAccess(
   } catch (error) {
     // Graceful degradation if auth_policies table doesn't exist yet
     // This allows the app to function while migrations are pending
-    if (error instanceof Error && error.message.includes('relation "auth_policies" does not exist')) {
-      console.warn('[authz] auth_policies table not found - falling back to inline permissions. Run migrations: postgres/migrations/072_auth_policies_audit_log.sql');
+    if (
+      error instanceof Error &&
+      error.message.includes('relation "auth_policies" does not exist')
+    ) {
+      console.warn(
+        "[authz] auth_policies table not found - falling back to inline permissions. Run migrations: postgres/migrations/072_auth_policies_audit_log.sql"
+      );
       useInlineFallback = true;
     } else {
       // Re-throw unexpected errors
@@ -304,12 +317,17 @@ function logAuditFallback(entry: AuditLogInput, error: unknown): void {
       refId: entry.refId || null,
       meta: entry.meta || {},
     },
-    error: error instanceof Error ? {
-      name: error.name,
-      message: error.message,
-      // Don't log full stack trace in production
-      ...(process.env.NODE_ENV !== "production" && { stack: error.stack })
-    } : String(error),
+    error:
+      error instanceof Error
+        ? {
+            name: error.name,
+            message: error.message,
+            // Don't log full stack trace in production
+            ...(process.env.NODE_ENV !== "production" && {
+              stack: error.stack,
+            }),
+          }
+        : String(error),
     source: "authz.logAudit",
   };
 
@@ -343,8 +361,13 @@ export async function logAudit(entry: AuditLogInput): Promise<void> {
     });
   } catch (error) {
     // Check if audit_log table doesn't exist yet
-    if (error instanceof Error && error.message.includes('relation "audit_log" does not exist')) {
-      console.warn('[authz] audit_log table not found - using fallback logging. Run migrations: postgres/migrations/072_auth_policies_audit_log.sql');
+    if (
+      error instanceof Error &&
+      error.message.includes('relation "audit_log" does not exist')
+    ) {
+      console.warn(
+        "[authz] audit_log table not found - using fallback logging. Run migrations: postgres/migrations/072_auth_policies_audit_log.sql"
+      );
     }
 
     // Use fallback logging mechanism (Code Review Recommendation)
@@ -353,7 +376,11 @@ export async function logAudit(entry: AuditLogInput): Promise<void> {
     // Additional development logging
     if (process.env.NODE_ENV !== "production") {
       // eslint-disable-next-line no-console
-      console.warn("[BenchBot][audit]", "Failed to persist audit log to database - using fallback", error);
+      console.warn(
+        "[BenchBot][audit]",
+        "Failed to persist audit log to database - using fallback",
+        error
+      );
     }
   }
 }

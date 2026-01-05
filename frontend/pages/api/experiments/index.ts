@@ -11,10 +11,17 @@ export default async function handler(
 
     switch (req.method) {
       case "GET": {
-        const status = typeof req.query.status === "string" ? req.query.status : undefined;
-        const platform = typeof req.query.platform === "string" ? req.query.platform : undefined;
+        const status =
+          typeof req.query.status === "string" ? req.query.status : undefined;
+        const platform =
+          typeof req.query.platform === "string"
+            ? req.query.platform
+            : undefined;
 
-        const experiments = await fetchExperiments(auth.orgId, { status, platform });
+        const experiments = await fetchExperiments(auth.orgId, {
+          status,
+          platform,
+        });
         return res.status(200).json({ ok: true, experiments });
       }
 
@@ -36,7 +43,9 @@ export default async function handler(
         } = req.body;
 
         if (!name || !primaryMetric) {
-          return res.status(400).json({ error: "name and primaryMetric are required" });
+          return res
+            .status(400)
+            .json({ error: "name and primaryMetric are required" });
         }
 
         const id = await createExperiment(auth.orgId, {

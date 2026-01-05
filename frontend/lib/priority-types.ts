@@ -193,7 +193,7 @@ export function filterByMinTier(
   minTier: PriorityTier
 ): PriorityAction[] {
   const minOrder = PRIORITY_ORDER[minTier];
-  return actions.filter((a) => PRIORITY_ORDER[a.tier] <= minOrder);
+  return actions.filter(a => PRIORITY_ORDER[a.tier] <= minOrder);
 }
 
 /**

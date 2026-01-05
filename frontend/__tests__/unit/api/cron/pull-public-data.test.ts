@@ -24,7 +24,9 @@ describe("/api/cron/pull-public-data", () => {
   const invoke = async (queryString?: string) => {
     const { req, res } = createMocks({
       method: "POST",
-      url: queryString ? `/api/cron/pull-public-data?${queryString}` : undefined,
+      url: queryString
+        ? `/api/cron/pull-public-data?${queryString}`
+        : undefined,
     });
     await handler(req, res);
     return res;

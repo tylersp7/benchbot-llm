@@ -83,12 +83,16 @@ export function computeConfidence(inputs: ConfidenceInputs): ConfidenceResult {
   }
 
   if (coverage !== null && coverage !== undefined) {
-    reasons.push(`Prediction interval coverage ${(coverage * 100).toFixed(0)}%`);
+    reasons.push(
+      `Prediction interval coverage ${(coverage * 100).toFixed(0)}%`
+    );
   }
 
   const delta = adjusted - base;
   if (inputs.telemetryContext && delta !== 0) {
-    const stringify = (value: string | Date | null | undefined): string | null => {
+    const stringify = (
+      value: string | Date | null | undefined
+    ): string | null => {
       if (!value) {
         return null;
       }

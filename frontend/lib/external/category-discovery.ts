@@ -119,7 +119,12 @@ async function storeEmbedding(embedding: CategoryEmbedding): Promise<number> {
        ON CONFLICT (org_id, source, text) DO UPDATE
        SET embedding = EXCLUDED.embedding
        RETURNING id`,
-      [embedding.orgId, embedding.source, embedding.text, JSON.stringify(embedding.embedding)]
+      [
+        embedding.orgId,
+        embedding.source,
+        embedding.text,
+        JSON.stringify(embedding.embedding),
+      ]
     );
     const inserted = rows[0];
     if (!inserted) {
@@ -141,7 +146,11 @@ async function findSimilarEmbeddings(
     // pgvector cosine similarity: 1 - (embedding <=> target)
     // Returns values from 0 (identical) to 2 (opposite direction)
     // We convert to 0-1 similarity score where 1 is most similar
-    const { rows } = await client.query<{ id: number; text: string; similarity: number }>(
+    const { rows } = await client.query<{
+      id: number;
+      text: string;
+      similarity: number;
+    }>(
       `SELECT id, text,
               1 - (embedding <=> $1::vector) AS similarity
        FROM category_embeddings
@@ -157,7 +166,10 @@ async function findSimilarEmbeddings(
 /**
  * Extract search terms from text using OpenAI
  */
-async function extractSearchTerms(text: string, existingCategories: string[]): Promise<{
+async function extractSearchTerms(
+  text: string,
+  existingCategories: string[]
+): Promise<{
   terms: string[];
   label: string;
   confidence: number;
@@ -189,7 +201,8 @@ Respond in JSON format:
     messages: [
       {
         role: "system",
-        content: "You are a marketing intelligence assistant that identifies category opportunities from campaign data.",
+        content:
+          "You are a marketing intelligence assistant that identifies category opportunities from campaign data.",
       },
       { role: "user", content: prompt },
     ],
@@ -224,7 +237,13 @@ async function storeProposal(proposal: CategoryProposal): Promise<number> {
        SET label = EXCLUDED.label,
            confidence = EXCLUDED.confidence
        RETURNING id`,
-      [proposal.orgId, proposal.terms, proposal.geo || "US", proposal.label, proposal.confidence]
+      [
+        proposal.orgId,
+        proposal.terms,
+        proposal.geo || "US",
+        proposal.label,
+        proposal.confidence,
+      ]
     );
     const inserted = rows[0];
     if (!inserted) {
@@ -243,7 +262,9 @@ async function storeProposal(proposal: CategoryProposal): Promise<number> {
  * 3. For novel texts (low similarity), extract search terms and create proposals
  * 4. Store embeddings and proposals in database
  */
-export async function discoverCategories(input: DiscoveryInput): Promise<DiscoveryResult> {
+export async function discoverCategories(
+  input: DiscoveryInput
+): Promise<DiscoveryResult> {
   const {
     orgId,
     campaignTexts = [],
@@ -268,7 +289,11 @@ export async function discoverCategories(input: DiscoveryInput): Promise<Discove
       embeddingsGenerated++;
 
       // 2. Check for similar existing embeddings
-      const similarEmbeddings = await findSimilarEmbeddings(orgId, embedding, 5);
+      const similarEmbeddings = await findSimilarEmbeddings(
+        orgId,
+        embedding,
+        5
+      );
       const topSimilar = similarEmbeddings[0];
       const maxSimilarity = topSimilar?.similarity ?? 0;
 
@@ -277,7 +302,10 @@ export async function discoverCategories(input: DiscoveryInput): Promise<Discove
         // This is a potentially new category
         const extracted = await extractSearchTerms(text, existingCategories);
 
-        if (extracted.confidence >= minConfidence && extracted.terms.length > 0) {
+        if (
+          extracted.confidence >= minConfidence &&
+          extracted.terms.length > 0
+        ) {
           // 4. Store proposal
           const proposalId = await storeProposal({
             orgId,
@@ -313,7 +341,11 @@ export async function discoverCategories(input: DiscoveryInput): Promise<Discove
         break;
       }
     } catch (error) {
-      console.error("Category discovery error for text:", text.slice(0, 50), error);
+      console.error(
+        "Category discovery error for text:",
+        text.slice(0, 50),
+        error
+      );
       // Continue processing other texts
     }
   }
@@ -351,7 +383,10 @@ export async function fetchCategoryProposals(
 /**
  * Adopt a category proposal
  */
-export async function adoptCategoryProposal(orgId: string, proposalId: number): Promise<void> {
+export async function adoptCategoryProposal(
+  orgId: string,
+  proposalId: number
+): Promise<void> {
   return withPgClient(async client => {
     await client.query(
       `UPDATE ext_category_proposals

@@ -4,7 +4,10 @@
  * Generates HTML emails for forecast accuracy report delivery.
  */
 
-import type { AccuracyReportData, AccuracyMetric } from "@/types/accuracy-report";
+import type {
+  AccuracyReportData,
+  AccuracyMetric,
+} from "@/types/accuracy-report";
 
 interface AccuracyEmailData {
   reportData: AccuracyReportData;
@@ -16,7 +19,11 @@ interface AccuracyEmailData {
 /**
  * Get trend display properties
  */
-function getTrendDisplay(trend: string): { arrow: string; color: string; text: string } {
+function getTrendDisplay(trend: string): {
+  arrow: string;
+  color: string;
+  text: string;
+} {
   switch (trend) {
     case "improving":
       return { arrow: "↑", color: "#10B981", text: "Improving" };
@@ -30,7 +37,11 @@ function getTrendDisplay(trend: string): { arrow: string; color: string; text: s
 /**
  * Get badge display properties
  */
-function getBadgeDisplay(badge: string): { color: string; bgColor: string; text: string } {
+function getBadgeDisplay(badge: string): {
+  color: string;
+  bgColor: string;
+  text: string;
+} {
   switch (badge) {
     case "good":
       return { color: "#065F46", bgColor: "#D1FAE5", text: "Good" };
@@ -128,19 +139,24 @@ export function generateAccuracyReportEmail(data: AccuracyEmailData): string {
             Your forecast accuracy is <strong>${summary.badge}</strong> with an average sMAPE of <strong>${summary.currentSmape.toFixed(1)}%</strong>.
           </li>
           <li style="margin-bottom: 8px;">
-            ${summary.trend === "improving"
-              ? `Accuracy is improving! Your sMAPE has decreased compared to the previous period.`
-              : summary.trend === "declining"
-              ? `Accuracy is declining. Consider reviewing your data quality and forecast model parameters.`
-              : `Accuracy is stable, holding steady compared to the previous period.`}
+            ${
+              summary.trend === "improving"
+                ? `Accuracy is improving! Your sMAPE has decreased compared to the previous period.`
+                : summary.trend === "declining"
+                  ? `Accuracy is declining. Consider reviewing your data quality and forecast model parameters.`
+                  : `Accuracy is stable, holding steady compared to the previous period.`
+            }
           </li>
           <li style="margin-bottom: 8px;">
             Interval coverage is at <strong>${summary.avgIntervalCoverage.toFixed(1)}%</strong>.
-            ${summary.avgIntervalCoverage >= benchmarks.targetCoverage.min && summary.avgIntervalCoverage <= benchmarks.targetCoverage.max
-              ? "This is within the target range."
-              : summary.avgIntervalCoverage < benchmarks.targetCoverage.min
-              ? "This is below target - confidence intervals may be too narrow."
-              : "This is above target - confidence intervals may be too wide."}
+            ${
+              summary.avgIntervalCoverage >= benchmarks.targetCoverage.min &&
+              summary.avgIntervalCoverage <= benchmarks.targetCoverage.max
+                ? "This is within the target range."
+                : summary.avgIntervalCoverage < benchmarks.targetCoverage.min
+                  ? "This is below target - confidence intervals may be too narrow."
+                  : "This is above target - confidence intervals may be too wide."
+            }
           </li>
           <li style="margin-bottom: 8px;">
             Based on <strong>${summary.sampleCount.toLocaleString()}</strong> forecast samples over the reporting period.
@@ -167,11 +183,14 @@ export function generateAccuracyReportEmail(data: AccuracyEmailData): string {
       <!-- Footer -->
       <div style="border-top: 1px solid #E5E7EB; padding-top: 16px; text-align: center;">
         <p style="color: #9CA3AF; font-size: 12px; margin: 0;">
-          This report was generated on ${new Date().toLocaleDateString("en-US", {
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-          })}.
+          This report was generated on ${new Date().toLocaleDateString(
+            "en-US",
+            {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            }
+          )}.
         </p>
         <p style="color: #9CA3AF; font-size: 11px; margin: 8px 0 0;">
           Powered by FunnelLIFT AI
@@ -188,7 +207,9 @@ export function generateAccuracyReportEmail(data: AccuracyEmailData): string {
 /**
  * Generate plain text version of the email
  */
-export function generateAccuracyReportEmailText(data: AccuracyEmailData): string {
+export function generateAccuracyReportEmailText(
+  data: AccuracyEmailData
+): string {
   const { reportData, orgName, reportUrl } = data;
   const { summary, metric, period } = reportData;
 

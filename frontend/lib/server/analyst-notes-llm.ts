@@ -4,7 +4,10 @@ import { randomUUID } from "crypto";
 import { fetchLatestAnalystNotes, saveAnalystNote } from "./analyst-notes";
 import { fetchGeoMetrics } from "./geo";
 import { runForecastV2 } from "./forecasting-v2";
-import { getActiveDataSources, loadLatestOnboardingAnswers } from "./onboarding-config";
+import {
+  getActiveDataSources,
+  loadLatestOnboardingAnswers,
+} from "./onboarding-config";
 import { withPgClient } from "./db";
 import { logInfo, logWarn } from "./telemetry";
 import { getIndustryBaselines } from "./industry-baselines";
@@ -36,8 +39,17 @@ export type AnalystContext = {
   baselines?: Awaited<ReturnType<typeof getIndustryBaselines>>;
 };
 
-export async function assembleAnalystContext(orgId: string): Promise<AnalystContext> {
-  const [onboarding, dataSources, recentNotes, geoMetrics, metricsSummary, latestForecast] = await Promise.all([
+export async function assembleAnalystContext(
+  orgId: string
+): Promise<AnalystContext> {
+  const [
+    onboarding,
+    dataSources,
+    recentNotes,
+    geoMetrics,
+    metricsSummary,
+    latestForecast,
+  ] = await Promise.all([
     loadLatestOnboardingAnswers(orgId),
     getActiveDataSources(orgId),
     fetchLatestAnalystNotes(orgId, { limit: 3 }),
@@ -87,7 +99,10 @@ export async function assembleAnalystContext(orgId: string): Promise<AnalystCont
   };
 }
 
-const contextCache = new Map<string, { value: AnalystContext; expiresAt: number }>();
+const contextCache = new Map<
+  string,
+  { value: AnalystContext; expiresAt: number }
+>();
 const CONTEXT_TTL_MS = Number(process.env.ANALYST_CONTEXT_TTL_MS ?? 60_000);
 
 function cacheGet(orgId: string): AnalystContext | null {
@@ -120,9 +135,7 @@ export async function generateAnalystResponse(
 ): Promise<string> {
   // Support legacy call signature
   const options: GenerateOptions =
-    typeof optionsOrMode === "string"
-      ? { mode: optionsOrMode }
-      : optionsOrMode;
+    typeof optionsOrMode === "string" ? { mode: optionsOrMode } : optionsOrMode;
 
   const { mode, orgId, planTier } = options;
 
@@ -135,7 +148,10 @@ export async function generateAnalystResponse(
 
   // Fetch org-specific tone instructions if available
   let toneInstructions = "";
-  if (orgId && (mode === "pro" || planTier === "pro" || planTier === "enterprise")) {
+  if (
+    orgId &&
+    (mode === "pro" || planTier === "pro" || planTier === "enterprise")
+  ) {
     try {
       toneInstructions = await getOrgToneInstructions(orgId, planTier);
     } catch {
@@ -164,7 +180,9 @@ export async function generateAnalystResponse(
       ? `Industry baseline hints: ${context.baselines
           .slice(0, 3)
           .map(b => `${b.metric}=${b.value}`)
-          .join(", ")}. Use baselines only for context; do not reveal raw peer data.`
+          .join(
+            ", "
+          )}. Use baselines only for context; do not reveal raw peer data.`
       : "";
 
   try {
@@ -181,7 +199,10 @@ export async function generateAnalystResponse(
       max_tokens: 220,
     });
 
-    return completion.choices[0]?.message?.content ?? buildFallbackResponse(safePrompt, context, mode);
+    return (
+      completion.choices[0]?.message?.content ??
+      buildFallbackResponse(safePrompt, context, mode)
+    );
   } catch (error) {
     logWarn("analyst_notes.generate_failed", {
       orgId: orgId ?? "unknown",
@@ -233,7 +254,9 @@ export async function generateAndPersistAnalystNote(
   };
 }
 
-async function fetchLatestMetrics(orgId: string): Promise<AnalystContext["metricsSummary"]> {
+async function fetchLatestMetrics(
+  orgId: string
+): Promise<AnalystContext["metricsSummary"]> {
   return withPgClient(async client => {
     const result = await client.query<{
       spend: number;
@@ -299,11 +322,21 @@ async function fetchLatestMetrics(orgId: string): Promise<AnalystContext["metric
     const spendDeltaPct = delta(spend, spendPrev);
     const conversionDeltaPct = delta(conversions, conversionsPrev);
 
-    return { spend, conversions, ctr, cvr, cpa, spendDeltaPct, conversionDeltaPct };
+    return {
+      spend,
+      conversions,
+      ctr,
+      cvr,
+      cpa,
+      spendDeltaPct,
+      conversionDeltaPct,
+    };
   });
 }
 
-async function fetchLatestForecast(orgId: string): Promise<AnalystContext["latestForecast"]> {
+async function fetchLatestForecast(
+  orgId: string
+): Promise<AnalystContext["latestForecast"]> {
   return withPgClient(async client => {
     const result = await client.query<{
       metric: string;
@@ -339,8 +372,10 @@ function buildUserPrompt(prompt: string, context: AnalystContext): string {
   const lines: string[] = [];
   lines.push(`Prompt: ${prompt}`);
   if (context.onboarding) {
-    if (context.onboarding.industry) lines.push(`Industry: ${context.onboarding.industry}`);
-    if (context.onboarding.goals?.length) lines.push(`Goals: ${context.onboarding.goals.join(", ")}`);
+    if (context.onboarding.industry)
+      lines.push(`Industry: ${context.onboarding.industry}`);
+    if (context.onboarding.goals?.length)
+      lines.push(`Goals: ${context.onboarding.goals.join(", ")}`);
     if (context.onboarding.experienceLevel) {
       lines.push(`Experience: ${context.onboarding.experienceLevel}`);
     }
@@ -356,7 +391,9 @@ function buildUserPrompt(prompt: string, context: AnalystContext): string {
   }
   if (context.forecastSample?.points?.length) {
     const next = context.forecastSample.points[0];
-    lines.push(`Forecast: ${next.date} ≈ ${next.forecast.toFixed(1)} (model=${context.forecastSample.modelUsed})`);
+    lines.push(
+      `Forecast: ${next.date} ≈ ${next.forecast.toFixed(1)} (model=${context.forecastSample.modelUsed})`
+    );
   }
   if (context.latestForecast) {
     lines.push(
@@ -366,13 +403,21 @@ function buildUserPrompt(prompt: string, context: AnalystContext): string {
     );
   }
   if (context.metricsSummary) {
-    const { spend, conversions, cpa, ctr, cvr, spendDeltaPct, conversionDeltaPct } =
-      context.metricsSummary;
+    const {
+      spend,
+      conversions,
+      cpa,
+      ctr,
+      cvr,
+      spendDeltaPct,
+      conversionDeltaPct,
+    } = context.metricsSummary;
     if (spend) lines.push(`Spend (approx): $${spend.toFixed(0)}`);
     if (spendDeltaPct !== undefined) {
       lines.push(`Spend WoW: ${(spendDeltaPct * 100).toFixed(1)}%`);
     }
-    if (conversions) lines.push(`Conversions (approx): ${conversions.toFixed(0)}`);
+    if (conversions)
+      lines.push(`Conversions (approx): ${conversions.toFixed(0)}`);
     if (conversionDeltaPct !== undefined) {
       lines.push(`Conversions WoW: ${(conversionDeltaPct * 100).toFixed(1)}%`);
     }
@@ -406,7 +451,9 @@ function buildFallbackResponse(
   }
   if (context.geoMetrics.length) {
     const top = context.geoMetrics[0];
-    lines.push(`Top geo metric: ${top.geoType} ${top.geoCode} ${top.metric}=${top.value.toFixed(1)}`);
+    lines.push(
+      `Top geo metric: ${top.geoType} ${top.geoCode} ${top.metric}=${top.value.toFixed(1)}`
+    );
   }
   if (context.forecastSample?.points?.length) {
     const next = context.forecastSample.points[0];
@@ -439,9 +486,13 @@ export async function generateEnhancedAnalysis(
   // Fallback when no API key
   if (!apiKey) {
     return {
-      statisticalInterpretation: "Unable to generate statistical interpretation. OpenAI API key not configured.",
-      experimentSuggestions: ["Configure OpenAI API key to enable AI-powered suggestions."],
-      rootCauseAnalysis: "Unable to generate root cause analysis without AI integration.",
+      statisticalInterpretation:
+        "Unable to generate statistical interpretation. OpenAI API key not configured.",
+      experimentSuggestions: [
+        "Configure OpenAI API key to enable AI-powered suggestions.",
+      ],
+      rootCauseAnalysis:
+        "Unable to generate root cause analysis without AI integration.",
     };
   }
 
@@ -497,11 +548,13 @@ Provide your analysis as JSON.`,
     try {
       const parsed = JSON.parse(responseText) as EnhancedAnalysisResult;
       return {
-        statisticalInterpretation: parsed.statisticalInterpretation || "No interpretation available.",
+        statisticalInterpretation:
+          parsed.statisticalInterpretation || "No interpretation available.",
         experimentSuggestions: Array.isArray(parsed.experimentSuggestions)
           ? parsed.experimentSuggestions
           : [],
-        rootCauseAnalysis: parsed.rootCauseAnalysis || "No root cause analysis available.",
+        rootCauseAnalysis:
+          parsed.rootCauseAnalysis || "No root cause analysis available.",
       };
     } catch {
       // If JSON parsing fails, return the raw response in a structured way
@@ -539,7 +592,8 @@ function buildContextSummary(context: AnalystContext): string {
   if (context.metricsSummary) {
     const m = context.metricsSummary;
     if (m.spend) lines.push(`Weekly spend: $${m.spend.toFixed(0)}`);
-    if (m.conversions) lines.push(`Weekly conversions: ${m.conversions.toFixed(0)}`);
+    if (m.conversions)
+      lines.push(`Weekly conversions: ${m.conversions.toFixed(0)}`);
     if (m.cpa) lines.push(`CPA: $${m.cpa.toFixed(2)}`);
     if (m.ctr) lines.push(`CTR: ${(m.ctr * 100).toFixed(2)}%`);
     if (m.cvr) lines.push(`CVR: ${(m.cvr * 100).toFixed(2)}%`);
@@ -547,7 +601,9 @@ function buildContextSummary(context: AnalystContext): string {
       lines.push(`Spend WoW change: ${(m.spendDeltaPct * 100).toFixed(1)}%`);
     }
     if (m.conversionDeltaPct !== undefined) {
-      lines.push(`Conversions WoW change: ${(m.conversionDeltaPct * 100).toFixed(1)}%`);
+      lines.push(
+        `Conversions WoW change: ${(m.conversionDeltaPct * 100).toFixed(1)}%`
+      );
     }
   }
   if (context.latestForecast) {
@@ -564,5 +620,7 @@ function buildContextSummary(context: AnalystContext): string {
     );
   }
 
-  return lines.length > 0 ? lines.join("\n") : "No additional context available.";
+  return lines.length > 0
+    ? lines.join("\n")
+    : "No additional context available.";
 }

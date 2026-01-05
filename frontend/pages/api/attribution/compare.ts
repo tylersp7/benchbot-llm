@@ -17,7 +17,10 @@ import {
   type TouchAttributionModel,
 } from "@/lib/server/journey-attribution";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     const auth = await requireAuthOrg(req);
 
@@ -37,7 +40,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(dateFrom as string) || !dateRegex.test(dateTo as string)) {
+    if (
+      !dateRegex.test(dateFrom as string) ||
+      !dateRegex.test(dateTo as string)
+    ) {
       return res.status(400).json({
         ok: false,
         error: "Invalid date format. Use YYYY-MM-DD.",
@@ -78,12 +84,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Compare all models
     const [modelComparison, journeyDistribution] = await Promise.all([
-      compareAttributionModels(auth.orgId, dateFrom as string, dateTo as string),
-      getJourneyLengthDistribution(auth.orgId, dateFrom as string, dateTo as string),
+      compareAttributionModels(
+        auth.orgId,
+        dateFrom as string,
+        dateTo as string
+      ),
+      getJourneyLengthDistribution(
+        auth.orgId,
+        dateFrom as string,
+        dateTo as string
+      ),
     ]);
 
     // Calculate summary statistics
-    const totalJourneys = journeyDistribution.reduce((sum, d) => sum + d.journeyCount, 0);
+    const totalJourneys = journeyDistribution.reduce(
+      (sum, d) => sum + d.journeyCount,
+      0
+    );
     const avgTouchpoints =
       totalJourneys > 0
         ? journeyDistribution.reduce(
@@ -114,12 +131,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }> = [];
 
     for (const platform of platforms) {
-      const models: Record<string, { creditShare: number; attributedValue: number }> = {};
+      const models: Record<
+        string,
+        { creditShare: number; attributedValue: number }
+      > = {};
       const shares: number[] = [];
 
       for (const modelResult of modelComparison) {
         const platformData = modelResult.platformBreakdown.find(
-          (p) => p.platform === platform
+          p => p.platform === platform
         );
         models[modelResult.model] = {
           creditShare: platformData?.creditShare ?? 0,
@@ -131,7 +151,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Calculate variance in credit allocation
       const mean = shares.reduce((a, b) => a + b, 0) / shares.length;
       const variance =
-        shares.reduce((sum, s) => sum + Math.pow(s - mean, 2), 0) / shares.length;
+        shares.reduce((sum, s) => sum + Math.pow(s - mean, 2), 0) /
+        shares.length;
 
       comparisonMatrix.push({
         platform,

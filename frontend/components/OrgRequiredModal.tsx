@@ -20,7 +20,11 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { CreateOrganization, useOrganization, useOrganizationList } from "@clerk/nextjs";
+import {
+  CreateOrganization,
+  useOrganization,
+  useOrganizationList,
+} from "@clerk/nextjs";
 
 interface OrgRequiredModalProps {
   /**
@@ -58,14 +62,17 @@ export default function OrgRequiredModal({
   }, [isOpen, organization, onOrgCreated]);
 
   // Determine if user has pending invitations
-  const hasPendingInvitations = isLoaded && userInvitations && userInvitations.count > 0;
+  const hasPendingInvitations =
+    isLoaded && userInvitations && userInvitations.count > 0;
 
   // Accept an invitation and set it as active
   const handleAcceptInvitation = async (invitationId: string) => {
     if (!setActive) return;
     setAcceptingInvite(invitationId);
     try {
-      const invitation = userInvitations?.data?.find(inv => inv.id === invitationId);
+      const invitation = userInvitations?.data?.find(
+        inv => inv.id === invitationId
+      );
       if (invitation) {
         await invitation.accept();
         // Set the accepted organization as active so getAuth() sees it server-side
@@ -85,12 +92,14 @@ export default function OrgRequiredModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
-      <div className="bg-white rounded-lg shadow-2xl max-w-2xl w-full mx-4 p-6 relative max-h-[90vh] overflow-y-auto">
+      <div className="relative mx-4 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-2xl">
         {/* Header */}
         <div className="mb-6 text-center">
-          <div className="text-5xl mb-3">🏢</div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            {hasPendingInvitations ? "Join or Create an Organization" : "Create Your Organization"}
+          <div className="mb-3 text-5xl">🏢</div>
+          <h2 className="mb-2 text-2xl font-bold text-gray-900">
+            {hasPendingInvitations
+              ? "Join or Create an Organization"
+              : "Create Your Organization"}
           </h2>
           <p className="text-gray-600">
             {hasPendingInvitations
@@ -102,19 +111,23 @@ export default function OrgRequiredModal({
         {/* Pending Invitations */}
         {hasPendingInvitations && !showCreateForm && (
           <div className="mb-6">
-            <h3 className="text-sm font-semibold text-gray-700 mb-3">Pending Invitations</h3>
+            <h3 className="mb-3 text-sm font-semibold text-gray-700">
+              Pending Invitations
+            </h3>
             <div className="space-y-2">
-              {userInvitations?.data?.map((invitation) => (
+              {userInvitations?.data?.map(invitation => (
                 <div
                   key={invitation.id}
                   className="flex items-center justify-between rounded-lg border border-gray-200 p-4 hover:bg-gray-50"
                 >
                   <div>
                     <p className="font-medium text-gray-900">
-                      {invitation.publicOrganizationData?.name || "Organization"}
+                      {invitation.publicOrganizationData?.name ||
+                        "Organization"}
                     </p>
                     <p className="text-sm text-gray-500">
-                      Invited by {invitation.publicOrganizationData?.slug || "team admin"}
+                      Invited by{" "}
+                      {invitation.publicOrganizationData?.slug || "team admin"}
                     </p>
                   </div>
                   <button
@@ -122,7 +135,9 @@ export default function OrgRequiredModal({
                     disabled={acceptingInvite === invitation.id}
                     className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
                   >
-                    {acceptingInvite === invitation.id ? "Accepting..." : "Accept"}
+                    {acceptingInvite === invitation.id
+                      ? "Accepting..."
+                      : "Accept"}
                   </button>
                 </div>
               ))}

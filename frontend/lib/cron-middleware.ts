@@ -41,7 +41,11 @@ export interface CronAuthResult {
 export interface CronTimer {
   start: number;
   logComplete: (kind: string, metadata?: Record<string, unknown>) => void;
-  logError: (kind: string, error: Error | string, metadata?: Record<string, unknown>) => void;
+  logError: (
+    kind: string,
+    error: Error | string,
+    metadata?: Record<string, unknown>
+  ) => void;
   getResult: () => { durationMs: number };
 }
 
@@ -134,12 +138,19 @@ export function createCronTimer(): CronTimer {
       // Emit structured telemetry for log drains (Grafana, Datadog, etc.)
       emitCronRun({
         jobName: kind,
-        status: 'success',
+        status: "success",
         durationMs,
-        processed: typeof metadata.processed === 'number' ? metadata.processed : undefined,
+        processed:
+          typeof metadata.processed === "number"
+            ? metadata.processed
+            : undefined,
       });
     },
-    logError(kind: string, error: Error | string, metadata: Record<string, unknown> = {}) {
+    logError(
+      kind: string,
+      error: Error | string,
+      metadata: Record<string, unknown> = {}
+    ) {
       const durationMs = Date.now() - start;
       const errorMessage = error instanceof Error ? error.message : error;
       const errorObj = error instanceof Error ? error : new Error(errorMessage);

@@ -17,14 +17,14 @@ export interface DatabaseError extends Error {
  * Type guard to check if an error is a DatabaseError
  */
 export function isDatabaseError(error: unknown): error is DatabaseError {
-  return error instanceof Error && 'code' in error;
+  return error instanceof Error && "code" in error;
 }
 
 /**
  * Check if a database error is transient and should trigger a retry
  */
 export function isTransientDatabaseError(error: DatabaseError): boolean {
-  const transientCodes = ['40001', '40P01', '08003', '08006', '57P03'];
+  const transientCodes = ["40001", "40P01", "08003", "08006", "57P03"];
   return error.code !== undefined && transientCodes.includes(error.code);
 }
 
@@ -64,7 +64,7 @@ export interface ErrorResponse {
  */
 export function handleApiError(
   error: unknown,
-  defaultMessage = 'An error occurred'
+  defaultMessage = "An error occurred"
 ): { status: number; body: ErrorResponse } {
   if (isDatabaseError(error)) {
     if (isTransientDatabaseError(error)) {
@@ -72,7 +72,7 @@ export function handleApiError(
         status: 503,
         body: {
           success: false,
-          error: 'Database temporarily unavailable. Please try again.',
+          error: "Database temporarily unavailable. Please try again.",
           code: error.code,
         },
       };
@@ -100,6 +100,8 @@ export interface WidgetConfig {
 /**
  * Type guard for checking if value is a non-null object
  */
-export function isConfigObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+export function isConfigObject(
+  value: unknown
+): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

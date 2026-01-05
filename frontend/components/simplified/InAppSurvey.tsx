@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { track } from '../../lib/analytics';
+import React, { useState, useEffect } from "react";
+import { track } from "../../lib/analytics";
 
 interface InAppSurveyProps {
   /** Unique ID for the survey */
@@ -9,7 +9,7 @@ interface InAppSurveyProps {
   /** Question to ask */
   question: string;
   /** Survey type */
-  type: 'nps' | 'rating' | 'yesno' | 'feedback';
+  type: "nps" | "rating" | "yesno" | "feedback";
   /** Minimum sessions/days before showing (default: 3) */
   minDaysActive?: number;
   /** Maximum times to show survey (default: 1) */
@@ -19,7 +19,7 @@ interface InAppSurveyProps {
   /** Callback when survey is dismissed */
   onDismiss?: () => void;
   /** Position on screen */
-  position?: 'bottom-right' | 'bottom-left' | 'center';
+  position?: "bottom-right" | "bottom-left" | "center";
 }
 
 interface SurveyResponse {
@@ -29,7 +29,7 @@ interface SurveyResponse {
   timestamp: string;
 }
 
-const STORAGE_PREFIX = 'benchbot.survey';
+const STORAGE_PREFIX = "benchbot.survey";
 
 /**
  * In-App Survey Component
@@ -37,24 +37,28 @@ const STORAGE_PREFIX = 'benchbot.survey';
  */
 export const InAppSurvey = ({
   surveyId,
-  title = 'Quick feedback',
+  title = "Quick feedback",
   question,
-  type = 'nps',
+  type = "nps",
   minDaysActive = 3,
   maxDisplays = 1,
   onComplete,
   onDismiss,
-  position = 'bottom-right',
+  position = "bottom-right",
 }: InAppSurveyProps) => {
   const [isVisible, setIsVisible] = useState(false);
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
   const [selectedOption, setSelectedOption] = useState<boolean | null>(null);
-  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackText, setFeedbackText] = useState("");
   const [showThankYou, setShowThankYou] = useState(false);
 
   useEffect(() => {
     // Check if we should show the survey
-    const shouldShow = checkSurveyEligibility(surveyId, minDaysActive, maxDisplays);
+    const shouldShow = checkSurveyEligibility(
+      surveyId,
+      minDaysActive,
+      maxDisplays
+    );
     if (shouldShow) {
       // Delay showing to avoid interrupting initial page load
       const timer = setTimeout(() => {
@@ -77,7 +81,8 @@ export const InAppSurvey = ({
   const handleSubmit = () => {
     const response: SurveyResponse = {
       surveyId,
-      response: type === 'yesno' ? (selectedOption ?? false) : (selectedRating ?? 0),
+      response:
+        type === "yesno" ? (selectedOption ?? false) : (selectedRating ?? 0),
       feedback: feedbackText || undefined,
       timestamp: new Date().toISOString(),
     };
@@ -104,30 +109,32 @@ export const InAppSurvey = ({
   if (!isVisible) return null;
 
   const positionClasses = {
-    'bottom-right': 'fixed bottom-4 right-4',
-    'bottom-left': 'fixed bottom-4 left-4',
-    'center': 'fixed inset-0 flex items-center justify-center bg-black/50',
+    "bottom-right": "fixed bottom-4 right-4",
+    "bottom-left": "fixed bottom-4 left-4",
+    center: "fixed inset-0 flex items-center justify-center bg-black/50",
   };
 
   return (
     <div className={`${positionClasses[position]} z-50`}>
-      <div className="bg-white rounded-lg shadow-xl border border-gray-200 p-5 w-full max-w-sm">
+      <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-5 shadow-xl">
         {showThankYou ? (
-          <div className="text-center py-4">
-            <div className="text-3xl mb-2">🙏</div>
+          <div className="py-4 text-center">
+            <div className="mb-2 text-3xl">🙏</div>
             <h3 className="text-lg font-semibold text-gray-900">Thank you!</h3>
-            <p className="text-sm text-gray-600 mt-1">Your feedback helps us improve.</p>
+            <p className="mt-1 text-sm text-gray-600">
+              Your feedback helps us improve.
+            </p>
           </div>
         ) : (
           <>
-            <div className="flex items-start justify-between mb-4">
+            <div className="mb-4 flex items-start justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-                <p className="text-sm text-gray-600 mt-1">{question}</p>
+                <p className="mt-1 text-sm text-gray-600">{question}</p>
               </div>
               <button
                 onClick={handleDismiss}
-                className="text-gray-400 hover:text-gray-600 text-lg leading-none"
+                className="text-lg leading-none text-gray-400 hover:text-gray-600"
                 aria-label="Dismiss survey"
               >
                 &times;
@@ -135,26 +142,24 @@ export const InAppSurvey = ({
             </div>
 
             {/* NPS Scale (0-10) */}
-            {type === 'nps' && (
+            {type === "nps" && (
               <div className="mb-4">
                 <div className="flex justify-between gap-1">
-                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((rating) => (
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(rating => (
                     <button
                       key={rating}
                       onClick={() => setSelectedRating(rating)}
-                      className={`
-                        w-8 h-8 rounded text-sm font-medium transition-colors
-                        ${selectedRating === rating
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                        }
-                      `}
+                      className={`h-8 w-8 rounded text-sm font-medium transition-colors ${
+                        selectedRating === rating
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      } `}
                     >
                       {rating}
                     </button>
                   ))}
                 </div>
-                <div className="flex justify-between mt-1 text-xs text-gray-500">
+                <div className="mt-1 flex justify-between text-xs text-gray-500">
                   <span>Not likely</span>
                   <span>Very likely</span>
                 </div>
@@ -162,17 +167,17 @@ export const InAppSurvey = ({
             )}
 
             {/* 5-Star Rating */}
-            {type === 'rating' && (
+            {type === "rating" && (
               <div className="mb-4">
                 <div className="flex justify-center gap-2">
-                  {[1, 2, 3, 4, 5].map((rating) => (
+                  {[1, 2, 3, 4, 5].map(rating => (
                     <button
                       key={rating}
                       onClick={() => setSelectedRating(rating)}
                       className={`text-2xl transition-colors ${
                         selectedRating && rating <= selectedRating
-                          ? 'text-yellow-400'
-                          : 'text-gray-300 hover:text-yellow-300'
+                          ? "text-yellow-400"
+                          : "text-gray-300 hover:text-yellow-300"
                       }`}
                     >
                       ★
@@ -183,29 +188,25 @@ export const InAppSurvey = ({
             )}
 
             {/* Yes/No */}
-            {type === 'yesno' && (
-              <div className="mb-4 flex gap-3 justify-center">
+            {type === "yesno" && (
+              <div className="mb-4 flex justify-center gap-3">
                 <button
                   onClick={() => setSelectedOption(true)}
-                  className={`
-                    px-6 py-2 rounded-lg font-medium transition-colors
-                    ${selectedOption === true
-                      ? 'bg-green-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }
-                  `}
+                  className={`rounded-lg px-6 py-2 font-medium transition-colors ${
+                    selectedOption === true
+                      ? "bg-green-600 text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  } `}
                 >
                   Yes
                 </button>
                 <button
                   onClick={() => setSelectedOption(false)}
-                  className={`
-                    px-6 py-2 rounded-lg font-medium transition-colors
-                    ${selectedOption === false
-                      ? 'bg-red-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }
-                  `}
+                  className={`rounded-lg px-6 py-2 font-medium transition-colors ${
+                    selectedOption === false
+                      ? "bg-red-600 text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  } `}
                 >
                   No
                 </button>
@@ -213,41 +214,42 @@ export const InAppSurvey = ({
             )}
 
             {/* Feedback text area */}
-            {type === 'feedback' && (
+            {type === "feedback" && (
               <div className="mb-4">
                 <textarea
                   value={feedbackText}
-                  onChange={(e) => setFeedbackText(e.target.value)}
+                  onChange={e => setFeedbackText(e.target.value)}
                   placeholder="Tell us what you think..."
-                  className="w-full p-3 border border-gray-200 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full resize-none rounded-lg border border-gray-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   rows={3}
                 />
               </div>
             )}
 
             {/* Optional feedback for rating types */}
-            {(type === 'nps' || type === 'rating') && selectedRating !== null && (
-              <div className="mb-4">
-                <textarea
-                  value={feedbackText}
-                  onChange={(e) => setFeedbackText(e.target.value)}
-                  placeholder="Any additional feedback? (optional)"
-                  className="w-full p-3 border border-gray-200 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  rows={2}
-                />
-              </div>
-            )}
+            {(type === "nps" || type === "rating") &&
+              selectedRating !== null && (
+                <div className="mb-4">
+                  <textarea
+                    value={feedbackText}
+                    onChange={e => setFeedbackText(e.target.value)}
+                    placeholder="Any additional feedback? (optional)"
+                    className="w-full resize-none rounded-lg border border-gray-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    rows={2}
+                  />
+                </div>
+              )}
 
             {/* Submit button */}
             <button
               onClick={handleSubmit}
               disabled={
-                (type === 'nps' && selectedRating === null) ||
-                (type === 'rating' && selectedRating === null) ||
-                (type === 'yesno' && selectedOption === null) ||
-                (type === 'feedback' && !feedbackText.trim())
+                (type === "nps" && selectedRating === null) ||
+                (type === "rating" && selectedRating === null) ||
+                (type === "yesno" && selectedOption === null) ||
+                (type === "feedback" && !feedbackText.trim())
               }
-              className="w-full py-2 px-4 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+              className="w-full rounded-lg bg-blue-600 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300"
             >
               Submit
             </button>
@@ -266,7 +268,7 @@ function checkSurveyEligibility(
   minDaysActive: number,
   maxDisplays: number
 ): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === "undefined") return false;
 
   const storageKey = `${STORAGE_PREFIX}.${surveyId}`;
 
@@ -276,7 +278,10 @@ function checkSurveyEligibility(
     if (completed) return false;
 
     // Check display count
-    const displayCount = parseInt(localStorage.getItem(`${storageKey}.displays`) || '0', 10);
+    const displayCount = parseInt(
+      localStorage.getItem(`${storageKey}.displays`) || "0",
+      10
+    );
     if (displayCount >= maxDisplays) return false;
 
     // Check first visit date
@@ -302,11 +307,11 @@ function checkSurveyEligibility(
  * Record that the survey was displayed
  */
 function recordSurveyDisplay(surveyId: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
 
   try {
     const storageKey = `${STORAGE_PREFIX}.${surveyId}.displays`;
-    const currentCount = parseInt(localStorage.getItem(storageKey) || '0', 10);
+    const currentCount = parseInt(localStorage.getItem(storageKey) || "0", 10);
     localStorage.setItem(storageKey, String(currentCount + 1));
   } catch {
     // Ignore storage errors
@@ -317,7 +322,7 @@ function recordSurveyDisplay(surveyId: string): void {
  * Mark a survey as completed
  */
 function markSurveyCompleted(surveyId: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
 
   try {
     const storageKey = `${STORAGE_PREFIX}.${surveyId}.completed`;

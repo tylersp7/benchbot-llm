@@ -38,8 +38,8 @@ interface DbHealthResponse {
 
 // Thresholds for health status determination
 const LATENCY_DEGRADED_MS = 200; // >200ms = degraded
-const LATENCY_DOWN_MS = 5000;     // >5s = timeout/down
-const QUERY_TIMEOUT_MS = 5000;    // Query timeout
+const LATENCY_DOWN_MS = 5000; // >5s = timeout/down
+const QUERY_TIMEOUT_MS = 5000; // Query timeout
 
 export default async function handler(
   req: NextApiRequest,
@@ -71,7 +71,7 @@ export default async function handler(
     };
 
     // Execute health check query with timeout
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // Set statement timeout to prevent hanging queries
       await client.query(`SET statement_timeout = '${QUERY_TIMEOUT_MS}ms'`);
 
@@ -81,7 +81,9 @@ export default async function handler(
       );
 
       return {
-        version: versionResult.rows[0]?.version?.split(" ").slice(0, 2).join(" ") || "unknown",
+        version:
+          versionResult.rows[0]?.version?.split(" ").slice(0, 2).join(" ") ||
+          "unknown",
       };
     });
 

@@ -38,7 +38,9 @@ export default async function handler(
     const { widget_name, widget_type, config } = req.body;
 
     if (!widget_name || !widget_type || !config) {
-      return res.status(400).json({ error: "Missing widget_name, widget_type, or config" });
+      return res
+        .status(400)
+        .json({ error: "Missing widget_name, widget_type, or config" });
     }
 
     return withPgClient(async client => {
@@ -52,11 +54,17 @@ export default async function handler(
         return res.status(201).json(result.rows[0]);
       } catch (error) {
         const dbErr = error as { code?: string };
-        if (dbErr.code === "23505") { // Unique violation
-          return res.status(409).json({ error: "A widget with this name already exists for your organization." });
+        if (dbErr.code === "23505") {
+          // Unique violation
+          return res.status(409).json({
+            error:
+              "A widget with this name already exists for your organization.",
+          });
         }
         console.error("Error creating dashboard widget:", error);
-        return res.status(500).json({ error: "Failed to create dashboard widget" });
+        return res
+          .status(500)
+          .json({ error: "Failed to create dashboard widget" });
       }
     });
   } else {

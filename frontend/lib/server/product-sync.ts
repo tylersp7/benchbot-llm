@@ -27,7 +27,7 @@ async function upsertProduct(
   title: string,
   sku: string | null
 ): Promise<number> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{ id: number }>(
       `INSERT INTO ecommerce_products (org_id, provider_id, external_product_id, title, sku)
        VALUES ($1, $2, $3, $4, $5)
@@ -50,7 +50,7 @@ async function upsertProductMetrics(
   unitsSold: number,
   revenue: number
 ): Promise<void> {
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     await client.query(
       `INSERT INTO ecommerce_product_metrics (org_id, product_id, day, units_sold, revenue, orders_count)
        VALUES ($1, $2, $3, $4, $5, 1)
@@ -85,7 +85,7 @@ function extractShopifyProducts(
       const quantity = Number(item.quantity ?? 1);
       const price = Number(item.price ?? 0);
       const discount = Number(item.total_discount ?? 0);
-      const revenue = (price * quantity) - discount;
+      const revenue = price * quantity - discount;
 
       metrics.push({
         externalProductId: String(item.product_id),
@@ -151,7 +151,10 @@ export async function syncShopifyProducts(
     }
 
     // Aggregate metrics by product+day before inserting
-    const aggregated = new Map<string, { productId: number; day: string; units: number; revenue: number }>();
+    const aggregated = new Map<
+      string,
+      { productId: number; day: string; units: number; revenue: number }
+    >();
     for (const pm of productMetrics) {
       const productId = productIdMap.get(pm.externalProductId);
       if (!productId) continue;
@@ -192,14 +195,16 @@ export async function syncShopifyProducts(
 export async function getProductPerformance(
   orgId: string,
   limit: number = 10
-): Promise<Array<{
-  id: string;
-  name: string;
-  revenue: string;
-  unitsSold: string;
-  conversionRate: string;
-}>> {
-  return withPgClient(async (client) => {
+): Promise<
+  Array<{
+    id: string;
+    name: string;
+    revenue: string;
+    unitsSold: string;
+    conversionRate: string;
+  }>
+> {
+  return withPgClient(async client => {
     // Get product metrics for last 30 days
     const result = await client.query<{
       product_id: number;
@@ -235,9 +240,10 @@ export async function getProductPerformance(
     );
     const totalRevenue = Number(totalResult.rows[0]?.total) || 1;
 
-    return result.rows.map((row) => {
+    return result.rows.map(row => {
       const revenue = Number(row.total_revenue) || 0;
-      const conversionRate = totalRevenue > 0 ? (revenue / totalRevenue) * 100 : 0;
+      const conversionRate =
+        totalRevenue > 0 ? (revenue / totalRevenue) * 100 : 0;
 
       return {
         id: `prod_${row.product_id}`,

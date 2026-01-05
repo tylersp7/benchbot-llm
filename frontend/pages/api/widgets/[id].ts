@@ -41,10 +41,7 @@ export default async function handler(
     }
 
     const updates: string[] = [];
-    const values: (string | Record<string, any> | number)[] = [
-      orgId,
-      widgetId,
-    ];
+    const values: (string | Record<string, any> | number)[] = [orgId, widgetId];
     let paramIndex = 3;
 
     if (widget_name !== undefined) {
@@ -75,16 +72,24 @@ export default async function handler(
         );
 
         if (result.rows.length === 0) {
-          return res.status(404).json({ error: "Widget not found or not authorized" });
+          return res
+            .status(404)
+            .json({ error: "Widget not found or not authorized" });
         }
         return res.status(200).json(result.rows[0]);
       } catch (error) {
         const dbErr = error as { code?: string };
-        if (dbErr.code === "23505") { // Unique violation
-          return res.status(409).json({ error: "A widget with this name already exists for your organization." });
+        if (dbErr.code === "23505") {
+          // Unique violation
+          return res.status(409).json({
+            error:
+              "A widget with this name already exists for your organization.",
+          });
         }
         console.error("Error updating dashboard widget:", error);
-        return res.status(500).json({ error: "Failed to update dashboard widget" });
+        return res
+          .status(500)
+          .json({ error: "Failed to update dashboard widget" });
       }
     });
   } else if (req.method === "DELETE") {
@@ -96,7 +101,9 @@ export default async function handler(
       );
 
       if (result.rowCount === 0) {
-        return res.status(404).json({ error: "Widget not found or not authorized" });
+        return res
+          .status(404)
+          .json({ error: "Widget not found or not authorized" });
       }
       return res.status(204).end();
     });

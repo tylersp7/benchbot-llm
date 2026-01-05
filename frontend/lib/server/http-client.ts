@@ -1,4 +1,8 @@
-export type HttpResponse<T = unknown> = { status: number; data: T; headers?: Headers };
+export type HttpResponse<T = unknown> = {
+  status: number;
+  data: T;
+  headers?: Headers;
+};
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -21,7 +25,9 @@ export async function httpRequest<T = unknown>(
         data = text;
       }
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${text?.slice?.(0, 200) ?? ""}`.trim());
+        throw new Error(
+          `HTTP ${res.status}: ${text?.slice?.(0, 200) ?? ""}`.trim()
+        );
       }
       return { status: res.status, data: data as T, headers: res.headers };
     } catch (error) {
@@ -32,5 +38,7 @@ export async function httpRequest<T = unknown>(
     }
   }
 
-  throw lastError instanceof Error ? lastError : new Error("httpRequest failed");
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("httpRequest failed");
 }

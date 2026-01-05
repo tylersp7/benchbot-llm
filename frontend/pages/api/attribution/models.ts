@@ -8,9 +8,9 @@
  * @module pages/api/attribution/models
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { requireAuthOrg } from '@/lib/server/auth';
-import { getAttributionModels } from '@/lib/server/attribution-engine';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { requireAuthOrg } from "@/lib/server/auth";
+import { getAttributionModels } from "@/lib/server/attribution-engine";
 
 export default async function handler(
   req: NextApiRequest,
@@ -20,7 +20,7 @@ export default async function handler(
     // Auth required to prevent info disclosure
     await requireAuthOrg(req);
 
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       const models = getAttributionModels();
       return res.status(200).json({
         ok: true,
@@ -28,15 +28,15 @@ export default async function handler(
       });
     }
 
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   } catch (error) {
-    console.error('[api/attribution/models] Error:', error);
+    console.error("[api/attribution/models] Error:", error);
 
-    if ((error as Error).message?.includes('Unauthorized')) {
-      return res.status(401).json({ ok: false, error: 'Unauthorized' });
+    if ((error as Error).message?.includes("Unauthorized")) {
+      return res.status(401).json({ ok: false, error: "Unauthorized" });
     }
 
-    return res.status(500).json({ ok: false, error: 'Internal server error' });
+    return res.status(500).json({ ok: false, error: "Internal server error" });
   }
 }

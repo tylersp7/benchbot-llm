@@ -6,13 +6,13 @@
     "running": false
   },
   {
-    "name": "Main bundle", 
+    "name": "Main bundle",
     "path": ".next/static/chunks/main*.js",
     "limit": "50 KB"
   },
   {
     "name": "Framework bundle",
-    "path": ".next/static/chunks/framework*.js", 
+    "path": ".next/static/chunks/framework*.js",
     "limit": "150 KB"
   },
   {
@@ -22,7 +22,7 @@
   },
   {
     "name": "Page: Upload",
-    "path": ".next/static/chunks/pages/upload*.js", 
+    "path": ".next/static/chunks/pages/upload*.js",
     "limit": "50 KB"
   }
 ]

@@ -71,7 +71,7 @@ export default function CSVUploadModal({
           rowsStaged?: number;
           error?: string;
         }>((resolve, reject) => {
-          xhr.upload.addEventListener("progress", (event) => {
+          xhr.upload.addEventListener("progress", event => {
             if (event.lengthComputable) {
               const percent = Math.round((event.loaded / event.total) * 100);
               setUploadProgress(percent);
@@ -159,7 +159,9 @@ export default function CSVUploadModal({
   if (!isOpen) return null;
 
   return (
-    <div className={`fixed inset-0 z-50 ${isMobile ? '' : 'flex items-center justify-center'}`}>
+    <div
+      className={`fixed inset-0 z-50 ${isMobile ? "" : "flex items-center justify-center"}`}
+    >
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -167,17 +169,23 @@ export default function CSVUploadModal({
       />
 
       {/* Modal */}
-      <div className={`relative z-10 bg-white shadow-2xl ${
-        isMobile
-          ? 'h-full w-full flex flex-col animate-slide-up'
-          : 'w-full max-w-md mx-4 rounded-xl'
-      }`}>
+      <div
+        className={`relative z-10 bg-white shadow-2xl ${
+          isMobile
+            ? "animate-slide-up flex h-full w-full flex-col"
+            : "mx-4 w-full max-w-md rounded-xl"
+        }`}
+      >
         {/* Header */}
-        <div className={`flex items-center justify-between border-b border-gray-200 ${isMobile ? 'px-4 py-3' : 'px-6 py-4'}`}>
+        <div
+          className={`flex items-center justify-between border-b border-gray-200 ${isMobile ? "px-4 py-3" : "px-6 py-4"}`}
+        >
           <div className="flex items-center gap-3">
-            <span className={isMobile ? 'text-xl' : 'text-2xl'}>📊</span>
+            <span className={isMobile ? "text-xl" : "text-2xl"}>📊</span>
             <div>
-              <h2 className={`font-semibold text-gray-900 ${isMobile ? 'text-base' : 'text-lg'}`}>
+              <h2
+                className={`font-semibold text-gray-900 ${isMobile ? "text-base" : "text-lg"}`}
+              >
                 Upload CSV Data
               </h2>
               <p className="text-sm text-gray-500">
@@ -187,11 +195,11 @@ export default function CSVUploadModal({
           </div>
           <button
             onClick={handleClose}
-            className={`text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors ${isMobile ? 'p-2 -mr-2 min-w-touch min-h-touch flex items-center justify-center' : 'p-2'}`}
+            className={`rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 ${isMobile ? "-mr-2 flex min-h-touch min-w-touch items-center justify-center p-2" : "p-2"}`}
             aria-label="Close"
           >
             <svg
-              className="w-5 h-5"
+              className="h-5 w-5"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -207,7 +215,7 @@ export default function CSVUploadModal({
         </div>
 
         {/* Content */}
-        <div className={`${isMobile ? 'flex-1 overflow-y-auto p-4' : 'p-6'}`}>
+        <div className={`${isMobile ? "flex-1 overflow-y-auto p-4" : "p-6"}`}>
           {uploadState === "idle" && (
             <>
               {/* Drop zone */}
@@ -216,15 +224,11 @@ export default function CSVUploadModal({
                 onDragOver={handleDrag}
                 onDragLeave={handleDrag}
                 onDrop={handleDrop}
-                className={`
-                  relative border-2 border-dashed rounded-lg p-8 text-center
-                  transition-colors cursor-pointer
-                  ${
-                    dragActive
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-300 hover:border-gray-400 hover:bg-gray-50"
-                  }
-                `}
+                className={`relative cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
+                  dragActive
+                    ? "border-blue-500 bg-blue-50"
+                    : "border-gray-300 hover:border-gray-400 hover:bg-gray-50"
+                } `}
                 onClick={handleBrowseClick}
               >
                 <input
@@ -237,13 +241,10 @@ export default function CSVUploadModal({
 
                 <div className="flex flex-col items-center gap-3">
                   <div
-                    className={`
-                    w-12 h-12 rounded-full flex items-center justify-center
-                    ${dragActive ? "bg-blue-100" : "bg-gray-100"}
-                  `}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full ${dragActive ? "bg-blue-100" : "bg-gray-100"} `}
                   >
                     <svg
-                      className={`w-6 h-6 ${dragActive ? "text-blue-500" : "text-gray-400"}`}
+                      className={`h-6 w-6 ${dragActive ? "text-blue-500" : "text-gray-400"}`}
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -263,7 +264,7 @@ export default function CSVUploadModal({
                         ? "Drop your file here"
                         : "Drag and drop your CSV file"}
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="mt-1 text-xs text-gray-500">
                       or{" "}
                       <span className="text-blue-600 hover:text-blue-700">
                         browse
@@ -275,7 +276,7 @@ export default function CSVUploadModal({
               </div>
 
               {/* Format hint */}
-              <p className="mt-4 text-xs text-gray-500 text-center">
+              <p className="mt-4 text-center text-xs text-gray-500">
                 Supports CSV files with columns: date, platform, spend,
                 impressions, clicks, conversions, revenue
               </p>
@@ -283,10 +284,10 @@ export default function CSVUploadModal({
           )}
 
           {uploadState === "uploading" && (
-            <div className="text-center py-8">
-              <div className="w-16 h-16 mx-auto mb-4 relative">
+            <div className="py-8 text-center">
+              <div className="relative mx-auto mb-4 h-16 w-16">
                 <svg
-                  className="animate-spin w-16 h-16 text-blue-500"
+                  className="h-16 w-16 animate-spin text-blue-500"
                   fill="none"
                   viewBox="0 0 24 24"
                 >
@@ -308,9 +309,9 @@ export default function CSVUploadModal({
               <p className="text-sm font-medium text-gray-700">
                 Uploading... {uploadProgress}%
               </p>
-              <div className="mt-3 w-full bg-gray-200 rounded-full h-2">
+              <div className="mt-3 h-2 w-full rounded-full bg-gray-200">
                 <div
-                  className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                  className="h-2 rounded-full bg-blue-500 transition-all duration-300"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
@@ -318,10 +319,10 @@ export default function CSVUploadModal({
           )}
 
           {uploadState === "success" && (
-            <div className="text-center py-8">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-100 flex items-center justify-center">
+            <div className="py-8 text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
                 <svg
-                  className="w-8 h-8 text-green-500"
+                  className="h-8 w-8 text-green-500"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -337,13 +338,13 @@ export default function CSVUploadModal({
               <p className="text-lg font-medium text-gray-900">
                 Upload Complete!
               </p>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="mt-1 text-sm text-gray-500">
                 {uploadResult?.rowsStaged.toLocaleString()} rows imported
                 successfully
               </p>
               <button
                 onClick={handleClose}
-                className="mt-6 px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                className="mt-6 rounded-lg bg-blue-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
               >
                 Done
               </button>
@@ -351,10 +352,10 @@ export default function CSVUploadModal({
           )}
 
           {uploadState === "error" && (
-            <div className="text-center py-8">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
+            <div className="py-8 text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
                 <svg
-                  className="w-8 h-8 text-red-500"
+                  className="h-8 w-8 text-red-500"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -368,10 +369,10 @@ export default function CSVUploadModal({
                 </svg>
               </div>
               <p className="text-lg font-medium text-gray-900">Upload Failed</p>
-              <p className="text-sm text-red-600 mt-1">{errorMessage}</p>
+              <p className="mt-1 text-sm text-red-600">{errorMessage}</p>
               <button
                 onClick={resetState}
-                className="mt-6 px-6 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors"
+                className="mt-6 rounded-lg bg-gray-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-700"
               >
                 Try Again
               </button>

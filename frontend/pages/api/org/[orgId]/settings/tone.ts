@@ -114,10 +114,16 @@ export default async function handler(
 
         // Handle custom configuration
         const customConfig: Partial<GPTToneConfig> = {};
-        if (body.tone && ["formal", "conversational", "concise"].includes(body.tone)) {
+        if (
+          body.tone &&
+          ["formal", "conversational", "concise"].includes(body.tone)
+        ) {
           customConfig.tone = body.tone;
         }
-        if (body.maxLength && ["brief", "standard", "detailed"].includes(body.maxLength)) {
+        if (
+          body.maxLength &&
+          ["brief", "standard", "detailed"].includes(body.maxLength)
+        ) {
           customConfig.maxLength = body.maxLength;
         }
         if (typeof body.includeEmoji === "boolean") {

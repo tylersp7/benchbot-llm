@@ -1,5 +1,5 @@
-import jsPDF from 'jspdf';
-import { PAGE, COLORS, FONTS, setFont, addPageIfNeeded } from './pdf-layout';
+import jsPDF from "jspdf";
+import { PAGE, COLORS, FONTS, setFont, addPageIfNeeded } from "./pdf-layout";
 
 /**
  * Enhanced PDF Utilities for Charts, Graphs, and Visual Elements
@@ -41,7 +41,7 @@ export function renderLineChart(doc: jsPDF, options: LineChartOptions): number {
   let y = addPageIfNeeded(doc, startY, height + 20);
 
   // Draw title
-  setFont(doc, FONTS.h3, 'bold');
+  setFont(doc, FONTS.h3, "bold");
   doc.text(title, PAGE.marginX, y);
   y += 8;
 
@@ -52,7 +52,7 @@ export function renderLineChart(doc: jsPDF, options: LineChartOptions): number {
 
   // Draw chart background
   doc.setFillColor(250, 250, 250);
-  doc.rect(chartX, chartY, chartWidth, chartHeight, 'F');
+  doc.rect(chartX, chartY, chartWidth, chartHeight, "F");
 
   // Calculate data bounds
   const values = data.map(d => d.y);
@@ -64,18 +64,20 @@ export function renderLineChart(doc: jsPDF, options: LineChartOptions): number {
   if (showGrid) {
     doc.setDrawColor(220, 220, 220);
     doc.setLineWidth(0.2);
-    
+
     // Horizontal grid lines
     for (let i = 0; i <= 4; i++) {
       const gridY = chartY + (chartHeight / 4) * i;
       doc.line(chartX, gridY, chartX + chartWidth, gridY);
-      
+
       // Grid labels
       if (showLabels) {
         const gridValue = maxValue - (valueRange / 4) * i;
         setFont(doc, FONTS.small);
         doc.setTextColor(...COLORS.muted);
-        doc.text(gridValue.toFixed(0), chartX - 5, gridY + 1, { align: 'right' });
+        doc.text(gridValue.toFixed(0), chartX - 5, gridY + 1, {
+          align: "right",
+        });
       }
     }
   }
@@ -85,7 +87,7 @@ export function renderLineChart(doc: jsPDF, options: LineChartOptions): number {
   doc.setLineWidth(1.5);
 
   const stepX = chartWidth / (data.length - 1 || 1);
-  
+
   data.forEach((point, index) => {
     const x = chartX + stepX * index;
     const normalizedValue = (point.y - minValue) / valueRange;
@@ -104,7 +106,7 @@ export function renderLineChart(doc: jsPDF, options: LineChartOptions): number {
 
     // Draw data point
     doc.setFillColor(...color);
-    doc.circle(x, pointY, 1.5, 'F');
+    doc.circle(x, pointY, 1.5, "F");
   });
 
   // Draw x-axis labels
@@ -112,11 +114,11 @@ export function renderLineChart(doc: jsPDF, options: LineChartOptions): number {
     setFont(doc, FONTS.small);
     doc.setTextColor(...COLORS.text);
     const labelInterval = Math.ceil(data.length / 6); // Show max 6 labels
-    
+
     data.forEach((point, index) => {
       if (index % labelInterval === 0 || index === data.length - 1) {
         const x = chartX + stepX * index;
-        doc.text(point.x, x, chartY + chartHeight + 5, { align: 'center' });
+        doc.text(point.x, x, chartY + chartHeight + 5, { align: "center" });
       }
     });
   }
@@ -155,7 +157,7 @@ export function renderBarChart(doc: jsPDF, options: BarChartOptions): number {
   let y = addPageIfNeeded(doc, startY, height + 30);
 
   // Draw title
-  setFont(doc, FONTS.h3, 'bold');
+  setFont(doc, FONTS.h3, "bold");
   doc.text(title, PAGE.marginX, y);
   y += 8;
 
@@ -178,7 +180,13 @@ export function renderBarChart(doc: jsPDF, options: BarChartOptions): number {
 
       // Draw bar
       doc.setFillColor(...color);
-      doc.rect(chartX + chartWidth * 0.25, barY, barWidth, barHeight - barPadding, 'F');
+      doc.rect(
+        chartX + chartWidth * 0.25,
+        barY,
+        barWidth,
+        barHeight - barPadding,
+        "F"
+      );
 
       // Draw label
       setFont(doc, FONTS.small);
@@ -206,15 +214,21 @@ export function renderBarChart(doc: jsPDF, options: BarChartOptions): number {
 
       // Draw bar
       doc.setFillColor(...color);
-      doc.rect(barX, chartY + chartHeight - barHeight, barWidth - barPadding, barHeight, 'F');
+      doc.rect(
+        barX,
+        chartY + chartHeight - barHeight,
+        barWidth - barPadding,
+        barHeight,
+        "F"
+      );
 
       // Draw label
       setFont(doc, FONTS.small);
       doc.setTextColor(...COLORS.text);
       const labelX = barX + (barWidth - barPadding) / 2;
-      doc.text(point.label, labelX, chartY + chartHeight + 5, { 
-        align: 'center',
-        maxWidth: barWidth - barPadding 
+      doc.text(point.label, labelX, chartY + chartHeight + 5, {
+        align: "center",
+        maxWidth: barWidth - barPadding,
       });
 
       // Draw value
@@ -223,7 +237,7 @@ export function renderBarChart(doc: jsPDF, options: BarChartOptions): number {
           point.value.toLocaleString(),
           labelX,
           chartY + chartHeight - barHeight - 2,
-          { align: 'center' }
+          { align: "center" }
         );
       }
     });
@@ -258,7 +272,7 @@ export function renderPieChart(doc: jsPDF, options: PieChartOptions): number {
   let y = addPageIfNeeded(doc, startY, radius * 2 + 30);
 
   // Draw title
-  setFont(doc, FONTS.h3, 'bold');
+  setFont(doc, FONTS.h3, "bold");
   doc.text(title, PAGE.marginX, y);
   y += 8;
 
@@ -286,25 +300,25 @@ export function renderPieChart(doc: jsPDF, options: PieChartOptions): number {
     if (color) {
       doc.setFillColor(...color);
     }
-    
+
     // Calculate slice points
     const startAngle = currentAngle;
     const endAngle = currentAngle + sliceAngle;
-    
+
     // Draw slice (approximated with lines)
     if (color) {
       doc.setDrawColor(...color);
     }
     doc.setLineWidth(0.5);
-    
+
     const segments = 20;
     const angleStep = sliceAngle / segments;
-    
+
     for (let i = 0; i <= segments; i++) {
       const angle = startAngle + angleStep * i;
       const x = centerX + radius * Math.cos(angle);
       const y = centerY + radius * Math.sin(angle);
-      
+
       if (i === 0) {
         doc.line(centerX, centerY, x, y);
       } else {
@@ -327,11 +341,11 @@ export function renderPieChart(doc: jsPDF, options: PieChartOptions): number {
       const labelRadius = radius * 0.65;
       const labelX = centerX + labelRadius * Math.cos(midAngle);
       const labelY = centerY + labelRadius * Math.sin(midAngle);
-      
+
       const percentage = ((point.value / total) * 100).toFixed(1);
-      setFont(doc, FONTS.small, 'bold');
+      setFont(doc, FONTS.small, "bold");
       doc.setTextColor(255, 255, 255);
-      doc.text(`${percentage}%`, labelX, labelY, { align: 'center' });
+      doc.text(`${percentage}%`, labelX, labelY, { align: "center" });
     }
 
     currentAngle = endAngle;
@@ -347,13 +361,13 @@ export function renderPieChart(doc: jsPDF, options: PieChartOptions): number {
 
     data.forEach((point, index) => {
       const color = point.color || defaultColors[index % defaultColors.length];
-      
+
       // Draw color box
       if (color) {
         doc.setFillColor(...color);
       }
-      doc.rect(legendX, legendY - 3, 4, 4, 'F');
-      
+      doc.rect(legendX, legendY - 3, 4, 4, "F");
+
       // Draw label and value
       const percentage = ((point.value / total) * 100).toFixed(1);
       doc.text(
@@ -361,7 +375,7 @@ export function renderPieChart(doc: jsPDF, options: PieChartOptions): number {
         legendX + 6,
         legendY
       );
-      
+
       legendY += 5;
     });
 
@@ -405,11 +419,11 @@ export function renderKPICard(doc: jsPDF, options: KPICardOptions): number {
   doc.setFillColor(249, 250, 251);
   doc.setDrawColor(...color);
   doc.setLineWidth(0.5);
-  doc.rect(startX, y, width, height, 'FD');
+  doc.rect(startX, y, width, height, "FD");
 
   // Draw color accent bar
   doc.setFillColor(...color);
-  doc.rect(startX, y, 2, height, 'F');
+  doc.rect(startX, y, 2, height, "F");
 
   // Draw label
   setFont(doc, FONTS.small);
@@ -417,16 +431,16 @@ export function renderKPICard(doc: jsPDF, options: KPICardOptions): number {
   doc.text(label, startX + 5, y + 6);
 
   // Draw value
-  setFont(doc, FONTS.h2, 'bold');
+  setFont(doc, FONTS.h2, "bold");
   doc.setTextColor(...COLORS.text);
-  const valueText = typeof value === 'number' ? value.toLocaleString() : value;
+  const valueText = typeof value === "number" ? value.toLocaleString() : value;
   doc.text(valueText, startX + 5, y + 15);
 
   // Draw change indicator
   if (change !== undefined) {
     const changeColor = change >= 0 ? COLORS.good : COLORS.bad;
-    const changeSymbol = change >= 0 ? '↑' : '↓';
-    
+    const changeSymbol = change >= 0 ? "↑" : "↓";
+
     setFont(doc, FONTS.small);
     doc.setTextColor(...changeColor);
     doc.text(
@@ -445,26 +459,27 @@ export function renderKPICard(doc: jsPDF, options: KPICardOptions): number {
  */
 export function renderKPIGrid(
   doc: jsPDF,
-  kpis: Omit<KPICardOptions, 'startY' | 'startX'>[],
+  kpis: Omit<KPICardOptions, "startY" | "startX">[],
   startY: number,
   columns: number = 3
 ): number {
-  const cardWidth = (PAGE.width - PAGE.marginX * 2 - (columns - 1) * 5) / columns;
+  const cardWidth =
+    (PAGE.width - PAGE.marginX * 2 - (columns - 1) * 5) / columns;
   const rowHeight = 30;
-  
+
   let y = startY;
-  
+
   kpis.forEach((kpi, index) => {
     const row = Math.floor(index / columns);
     const col = index % columns;
-    
+
     if (col === 0 && index > 0) {
       y = addPageIfNeeded(doc, y, rowHeight);
     }
-    
+
     const x = PAGE.marginX + col * (cardWidth + 5);
     const cardY = startY + row * rowHeight;
-    
+
     renderKPICard(doc, {
       ...kpi,
       startX: x,
@@ -472,9 +487,15 @@ export function renderKPIGrid(
       width: cardWidth,
     });
   });
-  
+
   const totalRows = Math.ceil(kpis.length / columns);
   return startY + totalRows * rowHeight + 5;
 }
 
-export type { ChartDataPoint, LineChartOptions, BarChartOptions, PieChartOptions, KPICardOptions };
+export type {
+  ChartDataPoint,
+  LineChartOptions,
+  BarChartOptions,
+  PieChartOptions,
+  KPICardOptions,
+};

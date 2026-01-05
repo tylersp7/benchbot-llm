@@ -5,7 +5,11 @@ import { ClientReportV2, DataReadiness, formatMetricValue } from "./report-dto";
 // (Client-side code should import directly from pptx-types.ts to avoid bundling PptxGenJS)
 export type { SlideType, SlideConfig, PptxExportConfig } from "./pptx-types";
 export { DEFAULT_SLIDE_CONFIG, PRESET_TEMPLATES } from "./pptx-types";
-import { type SlideType, type PptxExportConfig, DEFAULT_SLIDE_CONFIG } from "./pptx-types";
+import {
+  type SlideType,
+  type PptxExportConfig,
+  DEFAULT_SLIDE_CONFIG,
+} from "./pptx-types";
 
 // =============================================================================
 // TYPES
@@ -42,14 +46,14 @@ interface SlideContext {
 // =============================================================================
 
 const DEFAULT_THEME: SlideTheme = {
-  primary: "1F4E79",   // Dark Blue
-  accent: "4472C4",    // Blue
-  success: "10B981",   // Green
-  warning: "F59E0B",   // Amber
-  danger: "EF4444",    // Red
-  text: "1F2937",      // Gray 800
-  muted: "6B7280",     // Gray 500
-  light: "F3F4F6",     // Gray 100
+  primary: "1F4E79", // Dark Blue
+  accent: "4472C4", // Blue
+  success: "10B981", // Green
+  warning: "F59E0B", // Amber
+  danger: "EF4444", // Red
+  text: "1F2937", // Gray 800
+  muted: "6B7280", // Gray 500
+  light: "F3F4F6", // Gray 100
   background: "FFFFFF",
 };
 
@@ -64,21 +68,37 @@ function clean(text: string | null | undefined): string {
   if (!text) return "";
   return text
     .replace(/[\x00-\x1F\x7F]/g, "") // Remove control characters
-    .replace(/\*\*/g, "")            // Remove markdown bold
-    .replace(/\*/g, "")              // Remove markdown italic
-    .replace(/`/g, "")               // Remove code backticks
+    .replace(/\*\*/g, "") // Remove markdown bold
+    .replace(/\*/g, "") // Remove markdown italic
+    .replace(/`/g, "") // Remove code backticks
     .trim();
 }
 
 // Get readiness label and color
-function getReadinessInfo(readiness?: DataReadiness): { label: string; color: string; icon: string } {
+function getReadinessInfo(readiness?: DataReadiness): {
+  label: string;
+  color: string;
+  icon: string;
+} {
   switch (readiness) {
     case "ready":
-      return { label: "Data Ready", color: DEFAULT_THEME.success, icon: "Ready" };
+      return {
+        label: "Data Ready",
+        color: DEFAULT_THEME.success,
+        icon: "Ready",
+      };
     case "limited":
-      return { label: "Limited Data", color: DEFAULT_THEME.warning, icon: "Caution" };
+      return {
+        label: "Limited Data",
+        color: DEFAULT_THEME.warning,
+        icon: "Caution",
+      };
     case "gathering":
-      return { label: "Gathering Data", color: DEFAULT_THEME.muted, icon: "Building" };
+      return {
+        label: "Gathering Data",
+        color: DEFAULT_THEME.muted,
+        icon: "Building",
+      };
     default:
       return { label: "Unknown", color: DEFAULT_THEME.muted, icon: "" };
   }
@@ -86,19 +106,29 @@ function getReadinessInfo(readiness?: DataReadiness): { label: string; color: st
 
 // Get confidence badge info
 function getConfidenceBadge(score?: number): { label: string; color: string } {
-  if (score === null || score === undefined) return { label: "N/A", color: DEFAULT_THEME.muted };
+  if (score === null || score === undefined)
+    return { label: "N/A", color: DEFAULT_THEME.muted };
   if (score >= 80) return { label: "High", color: DEFAULT_THEME.success };
   if (score >= 60) return { label: "Medium", color: DEFAULT_THEME.warning };
   return { label: "Low", color: DEFAULT_THEME.danger };
 }
 
 // Get trend symbol and color (reserved for future use)
-function _getTrendInfo(direction?: "up" | "down" | "flat", isPositiveGood = true): { symbol: string; color: string } {
+function _getTrendInfo(
+  direction?: "up" | "down" | "flat",
+  isPositiveGood = true
+): { symbol: string; color: string } {
   if (direction === "up") {
-    return { symbol: "24px", color: isPositiveGood ? DEFAULT_THEME.success : DEFAULT_THEME.danger };
+    return {
+      symbol: "24px",
+      color: isPositiveGood ? DEFAULT_THEME.success : DEFAULT_THEME.danger,
+    };
   }
   if (direction === "down") {
-    return { symbol: "25px", color: isPositiveGood ? DEFAULT_THEME.danger : DEFAULT_THEME.success };
+    return {
+      symbol: "25px",
+      color: isPositiveGood ? DEFAULT_THEME.danger : DEFAULT_THEME.success,
+    };
   }
   return { symbol: "2192", color: DEFAULT_THEME.muted };
 }
@@ -107,24 +137,46 @@ function _getTrendInfo(direction?: "up" | "down" | "flat", isPositiveGood = true
 // SLIDE BUILDERS
 // =============================================================================
 
-function addMasterFooter(slide: PptxGenJS.Slide, theme: SlideTheme, pageNum?: number): void {
+function addMasterFooter(
+  slide: PptxGenJS.Slide,
+  theme: SlideTheme,
+  pageNum?: number
+): void {
   slide.addText("Generated via FunnelLift AI", {
-    x: 0.5, y: 7.0, w: 4, h: 0.3,
-    fontSize: 9, color: theme.muted
+    x: 0.5,
+    y: 7.0,
+    w: 4,
+    h: 0.3,
+    fontSize: 9,
+    color: theme.muted,
   });
 
   if (pageNum !== null && pageNum !== undefined) {
     slide.addText(`${pageNum}`, {
-      x: 9, y: 7.0, w: 0.5, h: 0.3,
-      fontSize: 9, color: theme.muted, align: "right"
+      x: 9,
+      y: 7.0,
+      w: 0.5,
+      h: 0.3,
+      fontSize: 9,
+      color: theme.muted,
+      align: "right",
     });
   }
 }
 
-function addSlideTitle(slide: PptxGenJS.Slide, title: string, theme: SlideTheme): void {
+function addSlideTitle(
+  slide: PptxGenJS.Slide,
+  title: string,
+  theme: SlideTheme
+): void {
   slide.addText(title, {
-    x: 0.5, y: 0.3, w: 9, h: 0.6,
-    fontSize: 24, color: theme.primary, bold: true
+    x: 0.5,
+    y: 0.3,
+    w: 9,
+    h: 0.6,
+    fontSize: 24,
+    color: theme.primary,
+    bold: true,
   });
 }
 
@@ -157,50 +209,85 @@ function buildTitleSlide(ctx: SlideContext): number {
   if (logoBase64) {
     titleSlide.addImage({
       data: logoBase64,
-      x: 0.5, y: 0.5, w: 1.5, h: 0.75,
-      sizing: { type: "contain", w: 1.5, h: 0.75 }
+      x: 0.5,
+      y: 0.5,
+      w: 1.5,
+      h: 0.75,
+      sizing: { type: "contain", w: 1.5, h: 0.75 },
     });
   }
 
   // Title
   titleSlide.addText("Marketing Performance Report", {
-    x: 0.5, y: 2.2, w: 9, h: 0.8,
-    fontSize: 40, color: theme.primary, bold: true
+    x: 0.5,
+    y: 2.2,
+    w: 9,
+    h: 0.8,
+    fontSize: 40,
+    color: theme.primary,
+    bold: true,
   });
 
   // Client Name
   titleSlide.addText(clean(report.client_name), {
-    x: 0.5, y: 3.2, w: 9, h: 0.6,
-    fontSize: 28, color: theme.text
+    x: 0.5,
+    y: 3.2,
+    w: 9,
+    h: 0.6,
+    fontSize: 28,
+    color: theme.text,
   });
 
   // Period
   titleSlide.addText(clean(report.period_label), {
-    x: 0.5, y: 3.9, w: 9, h: 0.5,
-    fontSize: 20, color: theme.muted
+    x: 0.5,
+    y: 3.9,
+    w: 9,
+    h: 0.5,
+    fontSize: 20,
+    color: theme.muted,
   });
 
   // Data Readiness Badge
   if (report.globalReadiness) {
     const readiness = getReadinessInfo(report.globalReadiness);
     titleSlide.addShape(pptx.ShapeType.roundRect, {
-      x: 0.5, y: 5, w: 2.5, h: 0.5,
+      x: 0.5,
+      y: 5,
+      w: 2.5,
+      h: 0.5,
       fill: { color: readiness.color },
-      line: { color: readiness.color }
+      line: { color: readiness.color },
     });
     titleSlide.addText(readiness.label, {
-      x: 0.5, y: 5, w: 2.5, h: 0.5,
-      fontSize: 14, color: "FFFFFF", align: "center", valign: "middle", bold: true
+      x: 0.5,
+      y: 5,
+      w: 2.5,
+      h: 0.5,
+      fontSize: 14,
+      color: "FFFFFF",
+      align: "center",
+      valign: "middle",
+      bold: true,
     });
   }
 
   // Generation date
-  titleSlide.addText(`Generated ${new Date().toLocaleDateString("en-US", {
-    year: "numeric", month: "long", day: "numeric"
-  })}`, {
-    x: 0.5, y: 6.5, w: 9, h: 0.4,
-    fontSize: 12, color: theme.muted
-  });
+  titleSlide.addText(
+    `Generated ${new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    })}`,
+    {
+      x: 0.5,
+      y: 6.5,
+      w: 9,
+      h: 0.4,
+      fontSize: 12,
+      color: theme.muted,
+    }
+  );
 
   return ctx.pageNum + 1;
 }
@@ -224,8 +311,13 @@ function buildExecutiveSummarySlide(ctx: SlideContext): number {
     // Efficiency summary as headline
     if (exec.efficiency) {
       summarySlide.addText(clean(exec.efficiency), {
-        x: 0.5, y: yPos, w: 9, h: 0.6,
-        fontSize: 18, color: theme.text, bold: true
+        x: 0.5,
+        y: yPos,
+        w: 9,
+        h: 0.6,
+        fontSize: 18,
+        color: theme.text,
+        bold: true,
       });
       yPos += 0.7;
     }
@@ -233,15 +325,24 @@ function buildExecutiveSummarySlide(ctx: SlideContext): number {
     // What happened as key points
     if (exec.what_happened?.length) {
       summarySlide.addText("Key Highlights", {
-        x: 0.5, y: yPos, w: 9, h: 0.4,
-        fontSize: 14, color: theme.primary, bold: true
+        x: 0.5,
+        y: yPos,
+        w: 9,
+        h: 0.4,
+        fontSize: 14,
+        color: theme.primary,
+        bold: true,
       });
       yPos += 0.5;
 
-      exec.what_happened.slice(0, 4).forEach((point) => {
+      exec.what_happened.slice(0, 4).forEach(point => {
         summarySlide.addText(`\u2022 ${clean(point)}`, {
-          x: 0.7, y: yPos, w: 8.5, h: 0.4,
-          fontSize: 14, color: theme.text
+          x: 0.7,
+          y: yPos,
+          w: 8.5,
+          h: 0.4,
+          fontSize: 14,
+          color: theme.text,
         });
         yPos += 0.45;
       });
@@ -251,17 +352,28 @@ function buildExecutiveSummarySlide(ctx: SlideContext): number {
     // Interpretation
     if (exec.interpretation) {
       summarySlide.addText(clean(exec.interpretation), {
-        x: 0.5, y: yPos, w: 9, h: 1,
-        fontSize: 13, color: theme.muted, italic: true
+        x: 0.5,
+        y: yPos,
+        w: 9,
+        h: 1,
+        fontSize: 13,
+        color: theme.muted,
+        italic: true,
       });
     }
   } else if (report.interpretation) {
     // Fallback to plain interpretation
-    const lines = clean(report.interpretation).split("\n").filter(l => l.trim());
-    lines.slice(0, 10).forEach((line) => {
+    const lines = clean(report.interpretation)
+      .split("\n")
+      .filter(l => l.trim());
+    lines.slice(0, 10).forEach(line => {
       summarySlide.addText(line, {
-        x: 0.5, y: yPos, w: 9, h: 0.4,
-        fontSize: 14, color: theme.text
+        x: 0.5,
+        y: yPos,
+        w: 9,
+        h: 0.4,
+        fontSize: 14,
+        color: theme.text,
       });
       yPos += 0.45;
     });
@@ -285,7 +397,7 @@ function buildKpiOverviewSlide(ctx: SlideContext): number {
     fill: { color: theme.accent },
     color: "FFFFFF",
     bold: true as const,
-    align: "center" as const
+    align: "center" as const,
   };
 
   const kpiRows: PptxGenJS.TableRow[] = [
@@ -294,11 +406,11 @@ function buildKpiOverviewSlide(ctx: SlideContext): number {
       { text: "Current", options: headerStyle },
       { text: "Previous", options: headerStyle },
       { text: "Change", options: headerStyle },
-      { text: "Confidence", options: headerStyle }
-    ]
+      { text: "Confidence", options: headerStyle },
+    ],
   ];
 
-  (report.high_level ?? []).forEach((kpi) => {
+  (report.high_level ?? []).forEach(kpi => {
     if (kpi.suppressed) return; // Skip suppressed metrics
 
     const current = formatMetricValue(kpi.label, kpi.current);
@@ -306,26 +418,46 @@ function buildKpiOverviewSlide(ctx: SlideContext): number {
 
     const changeVal = kpi.pct_change ?? 0;
     const changeText = `${changeVal >= 0 ? "+" : ""}${changeVal.toFixed(1)}%`;
-    const changeColor = changeVal > 0 ? theme.success : changeVal < 0 ? theme.danger : theme.muted;
+    const changeColor =
+      changeVal > 0
+        ? theme.success
+        : changeVal < 0
+          ? theme.danger
+          : theme.muted;
 
     const confidence = getConfidenceBadge(kpi.confidence_score);
 
     kpiRows.push([
       { text: kpi.label, options: { bold: true as const } },
       { text: current, options: { align: "right" as const } },
-      { text: previous, options: { align: "right" as const, color: theme.muted } },
-      { text: changeText, options: { align: "center" as const, color: changeColor, bold: true as const } },
-      { text: confidence.label, options: { align: "center" as const, color: confidence.color } }
+      {
+        text: previous,
+        options: { align: "right" as const, color: theme.muted },
+      },
+      {
+        text: changeText,
+        options: {
+          align: "center" as const,
+          color: changeColor,
+          bold: true as const,
+        },
+      },
+      {
+        text: confidence.label,
+        options: { align: "center" as const, color: confidence.color },
+      },
     ]);
   });
 
   kpiSlide.addTable(kpiRows, {
-    x: 0.5, y: 1.2, w: 9,
+    x: 0.5,
+    y: 1.2,
+    w: 9,
     fontSize: 12,
     border: { pt: 0.5, color: "E5E7EB" },
     fill: { color: "FFFFFF" },
     rowH: 0.45,
-    colW: [2.5, 1.5, 1.5, 1.5, 2]
+    colW: [2.5, 1.5, 1.5, 1.5, 2],
   });
 
   addMasterFooter(kpiSlide, theme, ctx.pageNum);
@@ -336,21 +468,32 @@ function buildForecastSlides(ctx: SlideContext): number {
   const { pptx, report, theme } = ctx;
   let pageNum = ctx.pageNum;
 
-  (report.forecasts ?? []).forEach((forecast) => {
+  (report.forecasts ?? []).forEach(forecast => {
     const forecastSlide = pptx.addSlide();
-    addSlideTitle(forecastSlide, `${forecast.metric} Forecast (${forecast.horizon_days}d)`, theme);
+    addSlideTitle(
+      forecastSlide,
+      `${forecast.metric} Forecast (${forecast.horizon_days}d)`,
+      theme
+    );
 
     // Summary text from blocks
     const summaryBlock = forecast.blocks?.find(b => b.summary);
     if (summaryBlock?.summary) {
       forecastSlide.addText(clean(summaryBlock.summary), {
-        x: 0.5, y: 1.1, w: 9, h: 0.5,
-        fontSize: 13, color: theme.text, italic: true
+        x: 0.5,
+        y: 1.1,
+        w: 9,
+        h: 0.5,
+        fontSize: 13,
+        color: theme.text,
+        italic: true,
       });
     }
 
     // Chart from table data
-    const tableBlock = forecast.blocks?.find(b => b.table !== null && b.table !== undefined);
+    const tableBlock = forecast.blocks?.find(
+      b => b.table !== null && b.table !== undefined
+    );
     if (tableBlock?.table?.rows?.length) {
       const rows = tableBlock.table.rows;
       const labels = rows.map(r => String(r[0]));
@@ -361,11 +504,14 @@ function buildForecastSlides(ctx: SlideContext): number {
       const chartData = [
         { name: "High (P90)", labels, values: p90 },
         { name: "Expected (P50)", labels, values: p50 },
-        { name: "Low (P10)", labels, values: p10 }
+        { name: "Low (P10)", labels, values: p10 },
       ];
 
       forecastSlide.addChart(pptx.ChartType.line, chartData, {
-        x: 0.5, y: 1.7, w: 9, h: 4.3,
+        x: 0.5,
+        y: 1.7,
+        w: 9,
+        h: 4.3,
         showLegend: true,
         legendPos: "b",
         lineSmooth: true,
@@ -378,12 +524,17 @@ function buildForecastSlides(ctx: SlideContext): number {
         catAxisLabelColor: theme.muted,
         valAxisLabelColor: theme.muted,
         catAxisLabelFontSize: 9,
-        valAxisLabelFontSize: 9
+        valAxisLabelFontSize: 9,
       });
     } else {
       forecastSlide.addText("Chart data unavailable for this forecast", {
-        x: 0.5, y: 3, w: 9, h: 0.5,
-        fontSize: 14, color: theme.muted, align: "center"
+        x: 0.5,
+        y: 3,
+        w: 9,
+        h: 0.5,
+        fontSize: 14,
+        color: theme.muted,
+        align: "center",
       });
     }
 
@@ -392,8 +543,13 @@ function buildForecastSlides(ctx: SlideContext): number {
       const acc = forecast.accuracySummary;
       const accText = `Accuracy: sMAPE ${(acc.avgsMAPE * 100).toFixed(1)}% | Coverage ${(acc.avgCoverage * 100).toFixed(0)}%`;
       forecastSlide.addText(accText, {
-        x: 0.5, y: 6.2, w: 9, h: 0.3,
-        fontSize: 10, color: theme.muted, align: "right"
+        x: 0.5,
+        y: 6.2,
+        w: 9,
+        h: 0.3,
+        fontSize: 10,
+        color: theme.muted,
+        align: "right",
       });
     }
 
@@ -417,38 +573,66 @@ function buildRecommendationsSlide(ctx: SlideContext): number {
   const maxRecs = 4;
 
   report.recommendations.slice(0, maxRecs).forEach((rec, idx) => {
-    const confidence = getConfidenceBadge(rec.confidence !== null && rec.confidence !== undefined ? rec.confidence * 100 : undefined);
+    const confidence = getConfidenceBadge(
+      rec.confidence !== null && rec.confidence !== undefined
+        ? rec.confidence * 100
+        : undefined
+    );
 
     // Recommendation number badge
     recsSlide.addShape(pptx.ShapeType.ellipse, {
-      x: 0.5, y: yPos, w: 0.4, h: 0.4,
-      fill: { color: theme.accent }
+      x: 0.5,
+      y: yPos,
+      w: 0.4,
+      h: 0.4,
+      fill: { color: theme.accent },
     });
     recsSlide.addText(`${idx + 1}`, {
-      x: 0.5, y: yPos, w: 0.4, h: 0.4,
-      fontSize: 14, color: "FFFFFF", align: "center", valign: "middle", bold: true
+      x: 0.5,
+      y: yPos,
+      w: 0.4,
+      h: 0.4,
+      fontSize: 14,
+      color: "FFFFFF",
+      align: "center",
+      valign: "middle",
+      bold: true,
     });
 
     // Title
     recsSlide.addText(clean(rec.title), {
-      x: 1.0, y: yPos, w: 7.5, h: 0.4,
-      fontSize: 16, color: theme.text, bold: true
+      x: 1.0,
+      y: yPos,
+      w: 7.5,
+      h: 0.4,
+      fontSize: 16,
+      color: theme.text,
+      bold: true,
     });
 
     // Confidence badge
     recsSlide.addText(confidence.label, {
-      x: 8.6, y: yPos, w: 1, h: 0.35,
-      fontSize: 10, color: confidence.color, align: "center"
+      x: 8.6,
+      y: yPos,
+      w: 1,
+      h: 0.35,
+      fontSize: 10,
+      color: confidence.color,
+      align: "center",
     });
 
     yPos += 0.5;
 
     // Actions
     if (rec.actions?.length) {
-      rec.actions.slice(0, 3).forEach((action) => {
+      rec.actions.slice(0, 3).forEach(action => {
         recsSlide.addText(`  \u2022 ${clean(action)}`, {
-          x: 1.0, y: yPos, w: 8.5, h: 0.35,
-          fontSize: 12, color: theme.muted
+          x: 1.0,
+          y: yPos,
+          w: 8.5,
+          h: 0.35,
+          fontSize: 12,
+          color: theme.muted,
         });
         yPos += 0.35;
       });
@@ -458,10 +642,18 @@ function buildRecommendationsSlide(ctx: SlideContext): number {
   });
 
   if (report.recommendations.length > maxRecs) {
-    recsSlide.addText(`+ ${report.recommendations.length - maxRecs} more recommendations...`, {
-      x: 0.5, y: 6.2, w: 9, h: 0.3,
-      fontSize: 11, color: theme.muted, italic: true
-    });
+    recsSlide.addText(
+      `+ ${report.recommendations.length - maxRecs} more recommendations...`,
+      {
+        x: 0.5,
+        y: 6.2,
+        w: 9,
+        h: 0.3,
+        fontSize: 11,
+        color: theme.muted,
+        italic: true,
+      }
+    );
   }
 
   addMasterFooter(recsSlide, theme, ctx.pageNum);
@@ -484,15 +676,22 @@ function buildDataQualitySlide(ctx: SlideContext): number {
   if (report.reliabilityConfig) {
     const rc = report.reliabilityConfig;
     warningsSlide.addShape(pptx.ShapeType.roundRect, {
-      x: 0.5, y: yPos, w: 9, h: 0.8,
+      x: 0.5,
+      y: yPos,
+      w: 9,
+      h: 0.8,
       fill: { color: "F0F9FF" },
-      line: { color: theme.accent, pt: 1 }
+      line: { color: theme.accent, pt: 1 },
     });
     warningsSlide.addText(
       `Reliability Thresholds: Min ${rc.minClicks ?? 100} clicks | Min ${rc.minConversions ?? 10} conversions | Min ${rc.minWindowDays ?? 7} days`,
       {
-        x: 0.7, y: yPos + 0.2, w: 8.6, h: 0.4,
-        fontSize: 12, color: theme.text
+        x: 0.7,
+        y: yPos + 0.2,
+        w: 8.6,
+        h: 0.4,
+        fontSize: 12,
+        color: theme.text,
       }
     );
     yPos += 1.1;
@@ -501,18 +700,37 @@ function buildDataQualitySlide(ctx: SlideContext): number {
   // Data warnings
   if (report.data_warnings?.length) {
     warningsSlide.addText("Data Warnings", {
-      x: 0.5, y: yPos, w: 9, h: 0.4,
-      fontSize: 16, color: theme.warning, bold: true
+      x: 0.5,
+      y: yPos,
+      w: 9,
+      h: 0.4,
+      fontSize: 16,
+      color: theme.warning,
+      bold: true,
     });
     yPos += 0.5;
 
-    report.data_warnings.slice(0, 6).forEach((warning) => {
-      const icon = warning.severity === "block" ? "\u26D4" : warning.severity === "warn" ? "\u26A0" : "\u2139";
-      const color = warning.severity === "block" ? theme.danger : warning.severity === "warn" ? theme.warning : theme.muted;
+    report.data_warnings.slice(0, 6).forEach(warning => {
+      const icon =
+        warning.severity === "block"
+          ? "\u26D4"
+          : warning.severity === "warn"
+            ? "\u26A0"
+            : "\u2139";
+      const color =
+        warning.severity === "block"
+          ? theme.danger
+          : warning.severity === "warn"
+            ? theme.warning
+            : theme.muted;
 
       warningsSlide.addText(`${icon} ${clean(warning.message)}`, {
-        x: 0.5, y: yPos, w: 9, h: 0.4,
-        fontSize: 12, color
+        x: 0.5,
+        y: yPos,
+        w: 9,
+        h: 0.4,
+        fontSize: 12,
+        color,
       });
       yPos += 0.45;
     });
@@ -536,15 +754,18 @@ function buildConfidenceSlide(ctx: SlideContext): number {
     fill: { color: theme.primary },
     color: "FFFFFF",
     bold: true as const,
-    align: "center" as const
+    align: "center" as const,
   };
 
   const confRows: PptxGenJS.TableRow[] = [
     [
       { text: "Metric", options: { ...headerStyle, align: "left" as const } },
       { text: "Score", options: headerStyle },
-      { text: "Key Factors", options: { ...headerStyle, align: "left" as const } }
-    ]
+      {
+        text: "Key Factors",
+        options: { ...headerStyle, align: "left" as const },
+      },
+    ],
   ];
 
   Object.entries(report.confidence).forEach(([metric, conf]) => {
@@ -553,18 +774,27 @@ function buildConfidenceSlide(ctx: SlideContext): number {
 
     confRows.push([
       { text: metric, options: { bold: true as const } },
-      { text: `${conf.score?.toFixed(0) ?? "N/A"}%`, options: { align: "center" as const, color: badge.color, bold: true as const } },
-      { text: clean(factors), options: { fontSize: 10, color: theme.muted } }
+      {
+        text: `${conf.score?.toFixed(0) ?? "N/A"}%`,
+        options: {
+          align: "center" as const,
+          color: badge.color,
+          bold: true as const,
+        },
+      },
+      { text: clean(factors), options: { fontSize: 10, color: theme.muted } },
     ]);
   });
 
   confSlide.addTable(confRows, {
-    x: 0.5, y: 1.2, w: 9,
+    x: 0.5,
+    y: 1.2,
+    w: 9,
     fontSize: 11,
     border: { pt: 0.5, color: "E5E7EB" },
     fill: { color: "FFFFFF" },
     rowH: 0.5,
-    colW: [2.5, 1.5, 5]
+    colW: [2.5, 1.5, 5],
   });
 
   addMasterFooter(confSlide, theme, ctx.pageNum);
@@ -583,16 +813,25 @@ function buildMethodologySlide(ctx: SlideContext): number {
 
   let yPos = 1.2;
 
-  report.methodology.slice(0, 5).forEach((note) => {
+  report.methodology.slice(0, 5).forEach(note => {
     methSlide.addText(clean(note.title), {
-      x: 0.5, y: yPos, w: 9, h: 0.4,
-      fontSize: 14, color: theme.primary, bold: true
+      x: 0.5,
+      y: yPos,
+      w: 9,
+      h: 0.4,
+      fontSize: 14,
+      color: theme.primary,
+      bold: true,
     });
     yPos += 0.45;
 
     methSlide.addText(clean(note.description), {
-      x: 0.5, y: yPos, w: 9, h: 0.5,
-      fontSize: 11, color: theme.text
+      x: 0.5,
+      y: yPos,
+      w: 9,
+      h: 0.5,
+      fontSize: 11,
+      color: theme.text,
     });
     yPos += 0.6;
   });
@@ -612,8 +851,13 @@ function buildAnalystNotesSlide(ctx: SlideContext): number {
   addSlideTitle(notesSlide, "Analyst Notes", theme);
 
   notesSlide.addText(clean(report.analyst_notes), {
-    x: 0.5, y: 1.2, w: 9, h: 5.5,
-    fontSize: 13, color: theme.text, valign: "top"
+    x: 0.5,
+    y: 1.2,
+    w: 9,
+    h: 5.5,
+    fontSize: 13,
+    color: theme.text,
+    valign: "top",
   });
 
   addMasterFooter(notesSlide, theme, ctx.pageNum);
@@ -628,24 +872,43 @@ function buildClosingSlide(ctx: SlideContext): void {
   if (logoBase64) {
     closingSlide.addImage({
       data: logoBase64,
-      x: 4, y: 2, w: 2, h: 1,
-      sizing: { type: "contain", w: 2, h: 1 }
+      x: 4,
+      y: 2,
+      w: 2,
+      h: 1,
+      sizing: { type: "contain", w: 2, h: 1 },
     });
   }
 
   closingSlide.addText("Thank You", {
-    x: 0.5, y: 3.5, w: 9, h: 0.8,
-    fontSize: 36, color: theme.primary, bold: true, align: "center"
+    x: 0.5,
+    y: 3.5,
+    w: 9,
+    h: 0.8,
+    fontSize: 36,
+    color: theme.primary,
+    bold: true,
+    align: "center",
   });
 
   closingSlide.addText(clean(report.client_name), {
-    x: 0.5, y: 4.5, w: 9, h: 0.5,
-    fontSize: 20, color: theme.text, align: "center"
+    x: 0.5,
+    y: 4.5,
+    w: 9,
+    h: 0.5,
+    fontSize: 20,
+    color: theme.text,
+    align: "center",
   });
 
   closingSlide.addText("Powered by FunnelLift AI", {
-    x: 0.5, y: 6.5, w: 9, h: 0.4,
-    fontSize: 12, color: theme.muted, align: "center"
+    x: 0.5,
+    y: 6.5,
+    w: 9,
+    h: 0.4,
+    fontSize: 12,
+    color: theme.muted,
+    align: "center",
   });
 }
 
@@ -660,7 +923,10 @@ const SLIDE_BUILDERS: Record<SlideType, (ctx: SlideContext) => number> = {
   confidence: buildConfidenceSlide,
   methodology: buildMethodologySlide,
   analyst_notes: buildAnalystNotesSlide,
-  closing: (ctx) => { buildClosingSlide(ctx); return ctx.pageNum; },
+  closing: ctx => {
+    buildClosingSlide(ctx);
+    return ctx.pageNum;
+  },
 };
 
 // =============================================================================
@@ -698,7 +964,7 @@ export async function buildPptxBuffer(
     report,
     theme,
     logoBase64,
-    pageNum
+    pageNum,
   };
 
   // Get slide configuration (use defaults if not provided)
@@ -713,7 +979,7 @@ export async function buildPptxBuffer(
 
   // Build slides in configured order (skip title and closing - handled separately)
   for (const slide of enabledSlides) {
-    if (slide.type === 'title' || slide.type === 'closing') {
+    if (slide.type === "title" || slide.type === "closing") {
       continue; // Title is always first, closing is always last
     }
 
@@ -725,12 +991,12 @@ export async function buildPptxBuffer(
   }
 
   // Always build closing slide last (if enabled, which it should be by default)
-  const closingEnabled = enabledSlides.some(s => s.type === 'closing');
+  const closingEnabled = enabledSlides.some(s => s.type === "closing");
   if (closingEnabled) {
     buildClosingSlide({ ...ctx, pageNum });
   }
 
   // Generate buffer
-  const buffer = await pptx.write({ outputType: "nodebuffer" }) as Buffer;
+  const buffer = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
   return buffer;
 }

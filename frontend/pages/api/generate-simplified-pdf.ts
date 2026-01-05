@@ -13,27 +13,27 @@
  * - Validates organization access
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '../../lib/server/auth';
-import { requireAccess, logAudit } from '../../lib/server/authz';
-import { withPgClient } from '../../lib/server/db';
-import { generateSimplifiedPdf } from '../../lib/pdf/simplified-report';
-import { SimplifyReportContent } from '../../lib/server/simplify-content';
-import type { ClientReportV2 } from '../../lib/report-dto';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "../../lib/server/auth";
+import { requireAccess, logAudit } from "../../lib/server/authz";
+import { withPgClient } from "../../lib/server/db";
+import { generateSimplifiedPdf } from "../../lib/pdf/simplified-report";
+import { SimplifyReportContent } from "../../lib/server/simplify-content";
+import type { ClientReportV2 } from "../../lib/report-dto";
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     // Authenticate request
     const auth = await authenticateApiRequest(req);
     if (!auth.userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
+      return res.status(401).json({ error: "Unauthorized" });
     }
 
     // Validate access - requireAccess throws if denied
@@ -65,7 +65,7 @@ export default async function handler(
       reportData = report;
     } else if (reportId) {
       // Fetch report from database
-      reportData = await withPgClient(async (client) => {
+      reportData = await withPgClient(async client => {
         const result = await client.query(
           `SELECT report_data FROM generated_reports
            WHERE id = $1 AND org_id = $2`,
@@ -73,22 +73,26 @@ export default async function handler(
         );
 
         if (result.rows.length === 0) {
-          throw new Error('Report not found');
+          throw new Error("Report not found");
         }
 
         return result.rows[0].report_data as ClientReportV2;
       });
     } else {
-      return res.status(400).json({ error: 'Either report or reportId is required' });
+      return res
+        .status(400)
+        .json({ error: "Either report or reportId is required" });
     }
 
     // Optional: Use AI to simplify content
     let simplifiedSummary: string | undefined;
-    let simplifiedRecommendations: Array<{
-      title: string;
-      reason: string;
-      emoji?: string;
-    }> | undefined;
+    let simplifiedRecommendations:
+      | Array<{
+          title: string;
+          reason: string;
+          emoji?: string;
+        }>
+      | undefined;
 
     if (useAiSimplification) {
       try {
@@ -97,7 +101,7 @@ export default async function handler(
         // Generate simplified summary (serialize report to string for LLM)
         const summaryResult = await simplifier.simplifyReportSummary(
           JSON.stringify(reportData),
-          { userExperienceLevel: 'beginner' }
+          { userExperienceLevel: "beginner" }
         );
         if (summaryResult) {
           simplifiedSummary = summaryResult;
@@ -110,17 +114,17 @@ export default async function handler(
         }
         const recsResult = await simplifier.generateFriendlyRecommendations(
           metricsRecord,
-          { userExperienceLevel: 'beginner' }
+          { userExperienceLevel: "beginner" }
         );
         if (recsResult && recsResult.length > 0) {
           simplifiedRecommendations = recsResult.slice(0, 3).map(rec => ({
             title: rec.recommendation,
-            reason: rec.impact || '',
+            reason: rec.impact || "",
             emoji: rec.emoji,
           }));
         }
       } catch (aiError) {
-        console.warn('AI simplification failed, using fallback:', aiError);
+        console.warn("AI simplification failed, using fallback:", aiError);
         // Continue without AI simplification
       }
     }
@@ -129,7 +133,7 @@ export default async function handler(
     let finalBranding = branding;
     if (!finalBranding && auth.orgId) {
       try {
-        const brandingData = await withPgClient(async (client) => {
+        const brandingData = await withPgClient(async client => {
           const result = await client.query(
             `SELECT brand_primary_color, logo_url, company_name
              FROM org_branding WHERE org_id = $1`,
@@ -161,38 +165,40 @@ export default async function handler(
     // Log the export (orgId is required, so provide fallback)
     await logAudit({
       userId: auth.userId,
-      orgId: auth.orgId ?? 'unknown',
-      action: 'EXPORT_SIMPLIFIED_PDF',
-      resource: 'report',
+      orgId: auth.orgId ?? "unknown",
+      action: "EXPORT_SIMPLIFIED_PDF",
+      resource: "report",
       refId: reportId || reportData.report_id,
       meta: {
-        format: 'simplified-pdf',
+        format: "simplified-pdf",
         aiSimplification: useAiSimplification,
         fileSize: pdfBuffer.byteLength,
       },
     });
 
     // Generate filename
-    const clientSlug = reportData.client_slug || reportData.client_name.toLowerCase().replace(/\s+/g, '-');
-    const dateStr = new Date().toISOString().split('T')[0];
+    const clientSlug =
+      reportData.client_slug ||
+      reportData.client_name.toLowerCase().replace(/\s+/g, "-");
+    const dateStr = new Date().toISOString().split("T")[0];
     const filename = `${clientSlug}-summary-${dateStr}.pdf`;
 
     // Return PDF
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.setHeader('Content-Length', pdfBuffer.byteLength);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Length", pdfBuffer.byteLength);
 
     return res.send(Buffer.from(pdfBuffer));
   } catch (error) {
-    console.error('Simplified PDF generation error:', error);
+    console.error("Simplified PDF generation error:", error);
 
-    if (error instanceof Error && error.message === 'Report not found') {
-      return res.status(404).json({ error: 'Report not found' });
+    if (error instanceof Error && error.message === "Report not found") {
+      return res.status(404).json({ error: "Report not found" });
     }
 
     return res.status(500).json({
-      error: 'Failed to generate simplified PDF',
-      message: error instanceof Error ? error.message : 'Unknown error',
+      error: "Failed to generate simplified PDF",
+      message: error instanceof Error ? error.message : "Unknown error",
     });
   }
 }
@@ -200,7 +206,7 @@ export default async function handler(
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '10mb',
+      sizeLimit: "10mb",
     },
   },
 };

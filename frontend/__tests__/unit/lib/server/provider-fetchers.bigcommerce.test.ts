@@ -17,12 +17,12 @@ describe("fetchBigCommerceData", () => {
   });
 
   it("requires store hash and token", async () => {
-    await expect(fetchBigCommerceData(orgId, { access_token: "secret" })).rejects.toThrow(
-      "Missing BigCommerce store_hash"
-    );
-    await expect(fetchBigCommerceData(orgId, { store_hash: "store123" })).rejects.toThrow(
-      "Missing BigCommerce access_token"
-    );
+    await expect(
+      fetchBigCommerceData(orgId, { access_token: "secret" })
+    ).rejects.toThrow("Missing BigCommerce store_hash");
+    await expect(
+      fetchBigCommerceData(orgId, { store_hash: "store123" })
+    ).rejects.toThrow("Missing BigCommerce access_token");
   });
 
   it("aggregates orders by date", async () => {
@@ -38,13 +38,21 @@ describe("fetchBigCommerceData", () => {
 
     const rows = await fetchBigCommerceData(orgId, creds);
     expect(rows).toEqual([
-      { orgId, date: "2024-01-01", source: "bigcommerce", revenue: 15, conversions: 2 },
+      {
+        orgId,
+        date: "2024-01-01",
+        source: "bigcommerce",
+        revenue: 15,
+        conversions: 2,
+      },
     ]);
     expect(httpRequest).toHaveBeenCalled();
   });
 
   it("falls back to stub data when no orders are returned", async () => {
-    httpRequest.mockResolvedValueOnce({ data: { data: [], meta: { pagination: { total_pages: 0 } } } });
+    httpRequest.mockResolvedValueOnce({
+      data: { data: [], meta: { pagination: { total_pages: 0 } } },
+    });
     const rows = await fetchBigCommerceData(orgId, creds);
     expect(rows[0].source).toBe("bigcommerce");
   });

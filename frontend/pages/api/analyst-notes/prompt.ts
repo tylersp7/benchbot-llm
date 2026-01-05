@@ -1,15 +1,24 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { saveAnalystNote, fetchLatestAnalystNotes } from "@/lib/server/analyst-notes";
-import { assembleAnalystContext, generateAnalystResponse } from "@/lib/server/analyst-notes-llm";
+import {
+  saveAnalystNote,
+  fetchLatestAnalystNotes,
+} from "@/lib/server/analyst-notes";
+import {
+  assembleAnalystContext,
+  generateAnalystResponse,
+} from "@/lib/server/analyst-notes-llm";
 
 const promptSchema = z.object({
   prompt: z.string().min(4),
   mode: z.enum(["essentials", "pro", "simplified"]).optional(),
 });
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method === "GET") {
     return handleList(req, res);
   }
@@ -23,12 +32,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const auth = await requireAuthOrg(req);
     const parsed = promptSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+      return res
+        .status(400)
+        .json({ error: "Invalid request", details: parsed.error.flatten() });
     }
 
     const mode = parsed.data.mode ?? "pro";
     const context = await assembleAnalystContext(auth.orgId);
-    const content = await generateAnalystResponse(parsed.data.prompt, context, mode);
+    const content = await generateAnalystResponse(
+      parsed.data.prompt,
+      context,
+      mode
+    );
     const noteId = await saveAnalystNote(auth.orgId, {
       content,
       mode,

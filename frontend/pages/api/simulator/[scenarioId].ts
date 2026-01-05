@@ -8,46 +8,51 @@
  * @module pages/api/simulator/[scenarioId]
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { requireAuthOrg } from '@/lib/server/auth';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { requireAuthOrg } from "@/lib/server/auth";
 import {
   getScenarioById,
   updateScenario,
   deleteScenario,
-} from '@/lib/server/budget-simulator-engine';
-import type { SavedScenario } from '@/types/budget-simulator';
+} from "@/lib/server/budget-simulator-engine";
+import type { SavedScenario } from "@/types/budget-simulator";
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<{ ok: boolean; scenario?: SavedScenario; error?: string }>
+  res: NextApiResponse<{
+    ok: boolean;
+    scenario?: SavedScenario;
+    error?: string;
+  }>
 ) {
   try {
     const auth = await requireAuthOrg(req);
     const { scenarioId } = req.query;
 
-    if (!scenarioId || typeof scenarioId !== 'string') {
+    if (!scenarioId || typeof scenarioId !== "string") {
       return res.status(400).json({
         ok: false,
-        error: 'scenarioId is required',
+        error: "scenarioId is required",
       });
     }
 
     // Validate UUID format
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(scenarioId)) {
       return res.status(400).json({
         ok: false,
-        error: 'Invalid scenario ID format',
+        error: "Invalid scenario ID format",
       });
     }
 
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       const scenario = await getScenarioById(auth.orgId, scenarioId);
 
       if (!scenario) {
         return res.status(404).json({
           ok: false,
-          error: 'Scenario not found',
+          error: "Scenario not found",
         });
       }
 
@@ -57,7 +62,7 @@ export default async function handler(
       });
     }
 
-    if (req.method === 'PATCH') {
+    if (req.method === "PATCH") {
       const { name, description } = req.body as {
         name?: string;
         description?: string;
@@ -67,15 +72,18 @@ export default async function handler(
       if (name === undefined && description === undefined) {
         return res.status(400).json({
           ok: false,
-          error: 'At least one of name or description is required',
+          error: "At least one of name or description is required",
         });
       }
 
       // Validate name if provided
-      if (name !== undefined && (typeof name !== 'string' || name.trim().length === 0)) {
+      if (
+        name !== undefined &&
+        (typeof name !== "string" || name.trim().length === 0)
+      ) {
         return res.status(400).json({
           ok: false,
-          error: 'name must be a non-empty string',
+          error: "name must be a non-empty string",
         });
       }
 
@@ -87,7 +95,7 @@ export default async function handler(
       if (!scenario) {
         return res.status(404).json({
           ok: false,
-          error: 'Scenario not found',
+          error: "Scenario not found",
         });
       }
 
@@ -97,13 +105,13 @@ export default async function handler(
       });
     }
 
-    if (req.method === 'DELETE') {
+    if (req.method === "DELETE") {
       const deleted = await deleteScenario(auth.orgId, scenarioId);
 
       if (!deleted) {
         return res.status(404).json({
           ok: false,
-          error: 'Scenario not found',
+          error: "Scenario not found",
         });
       }
 
@@ -112,15 +120,15 @@ export default async function handler(
       });
     }
 
-    res.setHeader('Allow', 'GET, PATCH, DELETE');
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    res.setHeader("Allow", "GET, PATCH, DELETE");
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   } catch (error) {
-    console.error('[api/simulator/[scenarioId]] Error:', error);
+    console.error("[api/simulator/[scenarioId]] Error:", error);
 
-    if ((error as Error).message?.includes('Unauthorized')) {
-      return res.status(401).json({ ok: false, error: 'Unauthorized' });
+    if ((error as Error).message?.includes("Unauthorized")) {
+      return res.status(401).json({ ok: false, error: "Unauthorized" });
     }
 
-    return res.status(500).json({ ok: false, error: 'Internal server error' });
+    return res.status(500).json({ ok: false, error: "Internal server error" });
   }
 }

@@ -1,6 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { generateAndPersistAnalystNote, generateEnhancedAnalysis } from "@/lib/server/analyst-notes-llm";
+import {
+  generateAndPersistAnalystNote,
+  generateEnhancedAnalysis,
+} from "@/lib/server/analyst-notes-llm";
 
 export default async function handler(
   req: NextApiRequest,
@@ -23,7 +26,11 @@ export default async function handler(
 
     // Handle enhanced analysis request
     if (analysisType === "enhanced" && content) {
-      const analysis = await generateEnhancedAnalysis(auth.orgId, content, noteId);
+      const analysis = await generateEnhancedAnalysis(
+        auth.orgId,
+        content,
+        noteId
+      );
       return res.status(200).json({ ok: true, analysis });
     }
 
@@ -49,4 +56,3 @@ export default async function handler(
     return res.status(status).json({ error: message });
   }
 }
-

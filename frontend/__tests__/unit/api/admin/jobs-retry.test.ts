@@ -55,7 +55,13 @@ const baseJob = {
   updatedAt: new Date().toISOString(),
 };
 
-const invoke = async (options: { method?: string; query?: Record<string, unknown>; body?: unknown } = {}) => {
+const invoke = async (
+  options: {
+    method?: string;
+    query?: Record<string, unknown>;
+    body?: unknown;
+  } = {}
+) => {
   const { req, res } = createMocks({
     method: options.method ?? "POST",
     query: options.query ?? { id: "job_1" },
@@ -69,7 +75,11 @@ const invoke = async (options: { method?: string; query?: Record<string, unknown
 describe("/api/admin/jobs/[id]/retry", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockAuth.mockResolvedValue({ orgId: "org_1", userId: "user_9", role: "ADMIN" });
+    mockAuth.mockResolvedValue({
+      orgId: "org_1",
+      userId: "user_9",
+      role: "ADMIN",
+    });
     mockRequireAccess.mockResolvedValue(undefined);
     mockGetJob.mockResolvedValue(baseJob);
     internalQuery.mockReset();
@@ -91,7 +101,10 @@ describe("/api/admin/jobs/[id]/retry", () => {
   });
 
   it("requires policy approval", async () => {
-    mockRequireAccess.mockRejectedValueOnce({ status: 403, message: "Forbidden" });
+    mockRequireAccess.mockRejectedValueOnce({
+      status: 403,
+      message: "Forbidden",
+    });
     const res = await invoke();
     expect(res._getStatusCode()).toBe(403);
     expect(JSON.parse(res._getData())).toEqual({ error: "Forbidden" });
@@ -144,7 +157,10 @@ describe("/api/admin/jobs/[id]/retry", () => {
   });
 
   it("clones the job when strategy=clone", async () => {
-    internalQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "job_clone" }] });
+    internalQuery.mockResolvedValueOnce({
+      rowCount: 1,
+      rows: [{ id: "job_clone" }],
+    });
 
     const res = await invoke({ body: { strategy: "clone" } });
     expect(res._getStatusCode()).toBe(200);
@@ -160,7 +176,10 @@ describe("/api/admin/jobs/[id]/retry", () => {
     expect(mockLogAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         refId: "job_clone",
-        meta: expect.objectContaining({ strategy: "clone", sourceJobId: "job_1" }),
+        meta: expect.objectContaining({
+          strategy: "clone",
+          sourceJobId: "job_1",
+        }),
       })
     );
   });
@@ -172,7 +191,10 @@ describe("/api/admin/jobs/[id]/retry", () => {
 
     const res = await invoke();
     expect(res._getStatusCode()).toBe(500);
-    expect(mockAlertOps).toHaveBeenCalledWith("Job retry failed", expect.objectContaining({ jobId: "job_1" }));
+    expect(mockAlertOps).toHaveBeenCalledWith(
+      "Job retry failed",
+      expect.objectContaining({ jobId: "job_1" })
+    );
     errorSpy.mockRestore();
   });
 });

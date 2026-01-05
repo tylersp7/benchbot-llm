@@ -23,7 +23,9 @@ describe("withOpenAIRetry", () => {
 
   it("does not retry non-transient errors", async () => {
     const fn = jest.fn().mockRejectedValue(new Error("Invalid request"));
-    await expect(withOpenAIRetry(fn, { retries: 2 })).rejects.toThrow("Invalid request");
+    await expect(withOpenAIRetry(fn, { retries: 2 })).rejects.toThrow(
+      "Invalid request"
+    );
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });

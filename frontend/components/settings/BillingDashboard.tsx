@@ -63,7 +63,7 @@ const PlanCard = ({
 
   return (
     <div
-      className={`relative border rounded-lg p-6 ${
+      className={`relative rounded-lg border p-6 ${
         isCurrentPlan
           ? "border-blue-500 bg-blue-50"
           : isPopular
@@ -73,33 +73,35 @@ const PlanCard = ({
     >
       {isPopular && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-          <span className="bg-purple-500 text-white text-xs px-3 py-1 rounded-full">
+          <span className="rounded-full bg-purple-500 px-3 py-1 text-xs text-white">
             Most Popular
           </span>
         </div>
       )}
       {isCurrentPlan && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-          <span className="bg-blue-500 text-white text-xs px-3 py-1 rounded-full">
+          <span className="rounded-full bg-blue-500 px-3 py-1 text-xs text-white">
             Current Plan
           </span>
         </div>
       )}
 
-      <div className="text-center mb-4">
+      <div className="mb-4 text-center">
         <h3 className="text-lg font-semibold text-gray-900">{plan.name}</h3>
         <div className="mt-2">
-          <span className="text-3xl font-bold text-gray-900">{priceDisplay}</span>
+          <span className="text-3xl font-bold text-gray-900">
+            {priceDisplay}
+          </span>
           {plan.price > 0 && (
             <span className="text-gray-500">/{plan.interval}</span>
           )}
         </div>
       </div>
 
-      <ul className="space-y-2 mb-6">
+      <ul className="mb-6 space-y-2">
         {plan.features.map((feature, idx) => (
           <li key={idx} className="flex items-start gap-2 text-sm">
-            <span className="text-green-500 mt-0.5">*</span>
+            <span className="mt-0.5 text-green-500">*</span>
             <span className="text-gray-600">{feature}</span>
           </li>
         ))}
@@ -108,9 +110,9 @@ const PlanCard = ({
       <button
         onClick={onSelect}
         disabled={isCurrentPlan}
-        className={`w-full py-2 rounded-lg font-medium ${
+        className={`w-full rounded-lg py-2 font-medium ${
           isCurrentPlan
-            ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+            ? "cursor-not-allowed bg-gray-100 text-gray-500"
             : plan.tier === "enterprise"
               ? "bg-gray-900 text-white hover:bg-gray-800"
               : "bg-blue-600 text-white hover:bg-blue-700"
@@ -141,20 +143,22 @@ const UsageCard = ({
   const isNearLimit = percentage && percentage > 80;
 
   return (
-    <div className="bg-white border rounded-lg p-4">
+    <div className="rounded-lg border bg-white p-4">
       <p className="text-sm text-gray-500">{label}</p>
       <div className="mt-1 flex items-baseline gap-2">
         <span className="text-2xl font-bold text-gray-900">
           {value.toLocaleString()}
         </span>
         {limit && (
-          <span className="text-sm text-gray-500">/ {limit.toLocaleString()}</span>
+          <span className="text-sm text-gray-500">
+            / {limit.toLocaleString()}
+          </span>
         )}
         {unit && <span className="text-sm text-gray-500">{unit}</span>}
       </div>
       {percentage !== null && (
         <div className="mt-2">
-          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div className="h-2 overflow-hidden rounded-full bg-gray-200">
             <div
               className={`h-full rounded-full ${
                 isNearLimit ? "bg-amber-500" : "bg-blue-500"
@@ -189,7 +193,9 @@ export const BillingDashboard = () => {
       const data = await response.json();
       setBillingData(data.data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
     } finally {
       setIsLoading(false);
     }
@@ -197,7 +203,8 @@ export const BillingDashboard = () => {
 
   const handlePlanSelect = async (planId: string) => {
     if (planId === "enterprise") {
-      window.location.href = "mailto:sales@funnellift.ai?subject=Enterprise%20Plan%20Inquiry";
+      window.location.href =
+        "mailto:sales@funnellift.ai?subject=Enterprise%20Plan%20Inquiry";
       return;
     }
 
@@ -215,7 +222,9 @@ export const BillingDashboard = () => {
         window.location.href = data.checkoutUrl;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
     }
   };
 
@@ -234,7 +243,9 @@ export const BillingDashboard = () => {
         window.location.href = data.portalUrl;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
     }
   };
 
@@ -242,11 +253,11 @@ export const BillingDashboard = () => {
     return (
       <div className="p-6">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-gray-200 rounded w-1/4"></div>
-          <div className="h-40 bg-gray-200 rounded"></div>
+          <div className="h-8 w-1/4 rounded bg-gray-200"></div>
+          <div className="h-40 rounded bg-gray-200"></div>
           <div className="grid grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-24 bg-gray-200 rounded"></div>
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-24 rounded bg-gray-200"></div>
             ))}
           </div>
         </div>
@@ -262,7 +273,8 @@ export const BillingDashboard = () => {
     );
   }
 
-  const { subscription, usage, currentPlan, availablePlans, invoices } = billingData;
+  const { subscription, usage, currentPlan, availablePlans, invoices } =
+    billingData;
 
   // Calculate usage limits based on plan
   const limits: Record<string, { dataSources: number; teamMembers: number }> = {
@@ -277,18 +289,20 @@ export const BillingDashboard = () => {
   return (
     <div className="space-y-6">
       {/* Current Plan */}
-      <div className="bg-white rounded-lg border">
-        <div className="p-6 border-b">
+      <div className="rounded-lg border bg-white">
+        <div className="border-b p-6">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-semibold text-gray-900">
                 Current Plan: {currentPlan.name}
               </h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="mt-1 text-sm text-gray-500">
                 {subscription.status === "active" ? (
                   <>
                     Your plan renews on{" "}
-                    {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
+                    {new Date(
+                      subscription.currentPeriodEnd
+                    ).toLocaleDateString()}
                   </>
                 ) : (
                   <span className="text-amber-600">
@@ -301,14 +315,14 @@ export const BillingDashboard = () => {
               {subscription.hasStripe && (
                 <button
                   onClick={handleManageBilling}
-                  className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50"
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
                 >
                   Manage Billing
                 </button>
               )}
               <button
                 onClick={() => setShowPlans(!showPlans)}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
               >
                 {showPlans ? "Hide Plans" : "Change Plan"}
               </button>
@@ -317,7 +331,7 @@ export const BillingDashboard = () => {
         </div>
 
         {error && (
-          <div className="mx-6 mt-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+          <div className="mx-6 mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}
             <button
               onClick={() => setError(null)}
@@ -344,14 +358,14 @@ export const BillingDashboard = () => {
             </div>
             <div>
               <p className="text-sm text-gray-500">Billing Period</p>
-              <p className="text-lg font-medium text-gray-900 capitalize">
+              <p className="text-lg font-medium capitalize text-gray-900">
                 {currentPlan.interval}ly
               </p>
             </div>
             <div>
               <p className="text-sm text-gray-500">Status</p>
               <span
-                className={`px-2 py-1 rounded text-sm font-medium ${
+                className={`rounded px-2 py-1 text-sm font-medium ${
                   subscription.status === "active"
                     ? "bg-green-100 text-green-700"
                     : "bg-amber-100 text-amber-700"
@@ -366,37 +380,43 @@ export const BillingDashboard = () => {
 
       {/* Usage */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Current Usage</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <h3 className="mb-4 text-lg font-semibold text-gray-900">
+          Current Usage
+        </h3>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <UsageCard
             label="Data Sources"
             value={usage.dataSources}
-            limit={currentLimits.dataSources === Infinity ? undefined : currentLimits.dataSources}
+            limit={
+              currentLimits.dataSources === Infinity
+                ? undefined
+                : currentLimits.dataSources
+            }
           />
           <UsageCard
             label="Team Members"
             value={usage.teamMembers}
-            limit={currentLimits.teamMembers === Infinity ? undefined : currentLimits.teamMembers}
+            limit={
+              currentLimits.teamMembers === Infinity
+                ? undefined
+                : currentLimits.teamMembers
+            }
           />
-          <UsageCard
-            label="Reports (30d)"
-            value={usage.reportsGenerated}
-          />
-          <UsageCard
-            label="API Calls (30d)"
-            value={usage.apiCalls}
-          />
+          <UsageCard label="Reports (30d)" value={usage.reportsGenerated} />
+          <UsageCard label="API Calls (30d)" value={usage.apiCalls} />
         </div>
       </div>
 
       {/* Available Plans */}
       {showPlans && (
         <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Available Plans</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <h3 className="mb-4 text-lg font-semibold text-gray-900">
+            Available Plans
+          </h3>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {availablePlans
-              .filter((p) => p.interval === "month" || p.id === "enterprise")
-              .map((plan) => (
+              .filter(p => p.interval === "month" || p.id === "enterprise")
+              .map(plan => (
                 <PlanCard
                   key={plan.id}
                   plan={plan}
@@ -406,23 +426,26 @@ export const BillingDashboard = () => {
                 />
               ))}
           </div>
-          <p className="text-sm text-gray-500 mt-4 text-center">
-            Annual plans available with 2 months free. Contact us for custom enterprise pricing.
+          <p className="mt-4 text-center text-sm text-gray-500">
+            Annual plans available with 2 months free. Contact us for custom
+            enterprise pricing.
           </p>
         </div>
       )}
 
       {/* Invoices */}
       {invoices.length > 0 && (
-        <div className="bg-white rounded-lg border">
-          <div className="p-6 border-b">
-            <h3 className="text-lg font-semibold text-gray-900">Invoice History</h3>
+        <div className="rounded-lg border bg-white">
+          <div className="border-b p-6">
+            <h3 className="text-lg font-semibold text-gray-900">
+              Invoice History
+            </h3>
           </div>
           <div className="divide-y">
-            {invoices.map((invoice) => (
+            {invoices.map(invoice => (
               <div
                 key={invoice.id}
-                className="px-6 py-4 flex items-center justify-between"
+                className="flex items-center justify-between px-6 py-4"
               >
                 <div>
                   <p className="font-medium text-gray-900">
@@ -434,7 +457,7 @@ export const BillingDashboard = () => {
                 </div>
                 <div className="flex items-center gap-4">
                   <span
-                    className={`px-2 py-1 rounded text-xs font-medium ${
+                    className={`rounded px-2 py-1 text-xs font-medium ${
                       invoice.status === "paid"
                         ? "bg-green-100 text-green-700"
                         : "bg-amber-100 text-amber-700"
@@ -447,7 +470,7 @@ export const BillingDashboard = () => {
                       href={invoice.pdfUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 hover:text-blue-800 text-sm"
+                      className="text-sm text-blue-600 hover:text-blue-800"
                     >
                       Download
                     </a>
@@ -460,27 +483,28 @@ export const BillingDashboard = () => {
       )}
 
       {invoices.length === 0 && subscription.hasStripe && (
-        <div className="bg-gray-50 rounded-lg p-6 text-center">
+        <div className="rounded-lg bg-gray-50 p-6 text-center">
           <p className="text-gray-500">No invoices yet.</p>
         </div>
       )}
 
       {/* Help */}
-      <div className="bg-gray-50 rounded-lg p-6">
-        <h3 className="font-medium text-gray-900 mb-2">Need Help?</h3>
-        <p className="text-sm text-gray-600 mb-4">
-          Have questions about billing or need to make changes to your subscription?
+      <div className="rounded-lg bg-gray-50 p-6">
+        <h3 className="mb-2 font-medium text-gray-900">Need Help?</h3>
+        <p className="mb-4 text-sm text-gray-600">
+          Have questions about billing or need to make changes to your
+          subscription?
         </p>
         <div className="flex gap-4">
           <a
             href="mailto:billing@funnellift.ai"
-            className="text-blue-600 hover:text-blue-800 text-sm"
+            className="text-sm text-blue-600 hover:text-blue-800"
           >
             Contact Billing Support
           </a>
           <a
             href="/docs/billing"
-            className="text-blue-600 hover:text-blue-800 text-sm"
+            className="text-sm text-blue-600 hover:text-blue-800"
           >
             Billing FAQ
           </a>

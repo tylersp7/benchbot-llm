@@ -81,7 +81,9 @@ const deadLetterLog: QueuedObservation[] = [];
  * Calculate delay with exponential backoff and jitter
  */
 function calculateBackoffDelay(attempt: number): number {
-  const exponentialDelay = RETRY_CONFIG.baseDelayMs * Math.pow(RETRY_CONFIG.backoffMultiplier, attempt);
+  const exponentialDelay =
+    RETRY_CONFIG.baseDelayMs *
+    Math.pow(RETRY_CONFIG.backoffMultiplier, attempt);
   const cappedDelay = Math.min(exponentialDelay, RETRY_CONFIG.maxDelayMs);
   // Add jitter (±25%) to prevent thundering herd
   const jitter = cappedDelay * 0.25 * (Math.random() * 2 - 1);
@@ -92,7 +94,7 @@ function calculateBackoffDelay(attempt: number): number {
  * Sleep for specified milliseconds
  */
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /**
@@ -110,23 +112,27 @@ function addToDeadLetter(observation: QueuedObservation): void {
   }
 
   // Log for external monitoring (structured for log aggregation)
-  console.error(JSON.stringify({
-    level: "error",
-    type: "observation_dead_letter",
-    orgId: observation.orgId,
-    experimentId: observation.experimentId,
-    params: observation.params,
-    attemptCount: observation.attemptCount,
-    firstAttemptAt: observation.firstAttemptAt.toISOString(),
-    lastError: observation.lastError,
-    timestamp: new Date().toISOString(),
-  }));
+  console.error(
+    JSON.stringify({
+      level: "error",
+      type: "observation_dead_letter",
+      orgId: observation.orgId,
+      experimentId: observation.experimentId,
+      params: observation.params,
+      attemptCount: observation.attemptCount,
+      firstAttemptAt: observation.firstAttemptAt.toISOString(),
+      lastError: observation.lastError,
+      timestamp: new Date().toISOString(),
+    })
+  );
 }
 
 /**
  * Attempt to record observation with retries
  */
-async function processObservation(observation: QueuedObservation): Promise<boolean> {
+async function processObservation(
+  observation: QueuedObservation
+): Promise<boolean> {
   const { orgId, experimentId, params } = observation;
 
   for (let attempt = 0; attempt < RETRY_CONFIG.maxAttempts; attempt++) {
@@ -138,19 +144,22 @@ async function processObservation(observation: QueuedObservation): Promise<boole
 
       // Log success on retry (useful for monitoring intermittent issues)
       if (attempt > 0) {
-        console.log(JSON.stringify({
-          level: "info",
-          type: "observation_retry_success",
-          orgId,
-          experimentId,
-          attemptNumber: attempt + 1,
-          timestamp: new Date().toISOString(),
-        }));
+        console.log(
+          JSON.stringify({
+            level: "info",
+            type: "observation_retry_success",
+            orgId,
+            experimentId,
+            attemptNumber: attempt + 1,
+            timestamp: new Date().toISOString(),
+          })
+        );
       }
 
       return true;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       observation.lastError = errorMessage;
 
       if (attempt < RETRY_CONFIG.maxAttempts - 1) {
@@ -158,16 +167,18 @@ async function processObservation(observation: QueuedObservation): Promise<boole
         metrics.retried++;
         const delay = calculateBackoffDelay(attempt);
 
-        console.warn(JSON.stringify({
-          level: "warn",
-          type: "observation_retry",
-          orgId,
-          experimentId,
-          attemptNumber: attempt + 1,
-          nextAttemptIn: delay,
-          error: errorMessage,
-          timestamp: new Date().toISOString(),
-        }));
+        console.warn(
+          JSON.stringify({
+            level: "warn",
+            type: "observation_retry",
+            orgId,
+            experimentId,
+            attemptNumber: attempt + 1,
+            nextAttemptIn: delay,
+            error: errorMessage,
+            timestamp: new Date().toISOString(),
+          })
+        );
 
         await sleep(delay);
       } else {
@@ -208,7 +219,7 @@ export function queueObservation(
   };
 
   // Process asynchronously (fire-and-forget with retries)
-  processObservation(observation).catch((err) => {
+  processObservation(observation).catch(err => {
     // This shouldn't happen since processObservation handles its own errors,
     // but log just in case
     console.error("Unexpected error in observation queue:", err);
@@ -289,7 +300,8 @@ export function getQueueHealth(): {
   successRate: number;
 } {
   const totalProcessed = metrics.succeeded + metrics.failed;
-  const successRate = totalProcessed > 0 ? metrics.succeeded / totalProcessed : 1;
+  const successRate =
+    totalProcessed > 0 ? metrics.succeeded / totalProcessed : 1;
 
   return {
     healthy: successRate >= 0.95 && deadLetterLog.length < 10,

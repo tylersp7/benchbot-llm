@@ -48,9 +48,19 @@ export interface MetaAdLibrarySearchParams {
   adDeliveryDateMin?: string;
   adDeliveryDateMax?: string;
   adReachedCountries?: string[];
-  adType?: "ALL" | "POLITICAL_AND_ISSUE_ADS" | "HOUSING_ADS" | "EMPLOYMENT_ADS" | "CREDIT_ADS";
+  adType?:
+    | "ALL"
+    | "POLITICAL_AND_ISSUE_ADS"
+    | "HOUSING_ADS"
+    | "EMPLOYMENT_ADS"
+    | "CREDIT_ADS";
   bylines?: string;
-  publisherPlatforms?: ("facebook" | "instagram" | "messenger" | "audience_network")[];
+  publisherPlatforms?: (
+    | "facebook"
+    | "instagram"
+    | "messenger"
+    | "audience_network"
+  )[];
   mediaType?: "ALL" | "IMAGE" | "VIDEO" | "MEME" | "NONE";
   limit?: number;
 }
@@ -124,7 +134,10 @@ export async function searchMetaAds(
   }
 
   if (params.publisherPlatforms?.length) {
-    searchParams.set("publisher_platforms", JSON.stringify(params.publisherPlatforms));
+    searchParams.set(
+      "publisher_platforms",
+      JSON.stringify(params.publisherPlatforms)
+    );
   }
 
   if (params.mediaType) {
@@ -210,12 +223,18 @@ function transformMetaAd(ad: Record<string, unknown>): MetaAdCreative {
   // Meta returns arrays for creative bodies/titles, take the first one
   const bodies = ad.ad_creative_bodies as string[] | undefined;
   const linkCaptions = ad.ad_creative_link_captions as string[] | undefined;
-  const linkDescriptions = ad.ad_creative_link_descriptions as string[] | undefined;
+  const linkDescriptions = ad.ad_creative_link_descriptions as
+    | string[]
+    | undefined;
   const linkTitles = ad.ad_creative_link_titles as string[] | undefined;
 
   // Impressions and spend come as ranges
-  const impressions = ad.impressions as { lower_bound?: string; upper_bound?: string } | undefined;
-  const spend = ad.spend as { lower_bound?: string; upper_bound?: string } | undefined;
+  const impressions = ad.impressions as
+    | { lower_bound?: string; upper_bound?: string }
+    | undefined;
+  const spend = ad.spend as
+    | { lower_bound?: string; upper_bound?: string }
+    | undefined;
 
   return {
     id: String(ad.id || ""),

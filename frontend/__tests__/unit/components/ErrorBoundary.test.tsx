@@ -12,18 +12,18 @@
  * - Widget and Dashboard section variants
  */
 
-import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import React from "react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import {
   ErrorBoundary,
   WidgetErrorBoundary,
   DashboardSectionBoundary,
-} from '../../../components/ErrorBoundary';
+} from "../../../components/ErrorBoundary";
 
 // Component that throws an error
 const ThrowError = ({ shouldThrow }: { shouldThrow: boolean }) => {
   if (shouldThrow) {
-    throw new Error('Test error message');
+    throw new Error("Test error message");
   }
   return <div>Content rendered successfully</div>;
 };
@@ -37,44 +37,44 @@ afterAll(() => {
   console.error = originalError;
 });
 
-describe('ErrorBoundary', () => {
+describe("ErrorBoundary", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  describe('basic functionality', () => {
-    it('should render children when no error', () => {
+  describe("basic functionality", () => {
+    it("should render children when no error", () => {
       render(
         <ErrorBoundary>
           <div>Test content</div>
         </ErrorBoundary>
       );
 
-      expect(screen.getByText('Test content')).toBeInTheDocument();
+      expect(screen.getByText("Test content")).toBeInTheDocument();
     });
 
-    it('should render fallback when error occurs', () => {
+    it("should render fallback when error occurs", () => {
       render(
         <ErrorBoundary>
           <ThrowError shouldThrow={true} />
         </ErrorBoundary>
       );
 
-      expect(screen.getByText('Something went wrong')).toBeInTheDocument();
-      expect(screen.getByText('Test error message')).toBeInTheDocument();
+      expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+      expect(screen.getByText("Test error message")).toBeInTheDocument();
     });
 
-    it('should render custom fallback ReactNode', () => {
+    it("should render custom fallback ReactNode", () => {
       render(
         <ErrorBoundary fallback={<div>Custom fallback</div>}>
           <ThrowError shouldThrow={true} />
         </ErrorBoundary>
       );
 
-      expect(screen.getByText('Custom fallback')).toBeInTheDocument();
+      expect(screen.getByText("Custom fallback")).toBeInTheDocument();
     });
 
-    it('should render custom fallback function with error', () => {
+    it("should render custom fallback function with error", () => {
       render(
         <ErrorBoundary
           fallback={(error, reset) => (
@@ -88,13 +88,13 @@ describe('ErrorBoundary', () => {
         </ErrorBoundary>
       );
 
-      expect(screen.getByText('Error: Test error message')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
+      expect(screen.getByText("Error: Test error message")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     });
   });
 
-  describe('reset functionality', () => {
-    it('should reset error state when reset is called', () => {
+  describe("reset functionality", () => {
+    it("should reset error state when reset is called", () => {
       const TestComponent = () => {
         const [shouldThrow, setShouldThrow] = React.useState(true);
 
@@ -125,18 +125,20 @@ describe('ErrorBoundary', () => {
       render(<TestComponent />);
 
       // Error should be shown
-      expect(screen.getByText('Error occurred')).toBeInTheDocument();
+      expect(screen.getByText("Error occurred")).toBeInTheDocument();
 
       // Click reset
-      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
       // Content should now render
-      expect(screen.getByText('Content rendered successfully')).toBeInTheDocument();
+      expect(
+        screen.getByText("Content rendered successfully")
+      ).toBeInTheDocument();
     });
   });
 
-  describe('onError callback', () => {
-    it('should call onError when error occurs', () => {
+  describe("onError callback", () => {
+    it("should call onError when error occurs", () => {
       const onError = jest.fn();
 
       render(
@@ -154,7 +156,7 @@ describe('ErrorBoundary', () => {
       );
     });
 
-    it('should include error message in callback', () => {
+    it("should include error message in callback", () => {
       const onError = jest.fn();
 
       render(
@@ -164,12 +166,12 @@ describe('ErrorBoundary', () => {
       );
 
       const [error] = onError.mock.calls[0];
-      expect(error.message).toBe('Test error message');
+      expect(error.message).toBe("Test error message");
     });
   });
 
-  describe('componentName prop', () => {
-    it('should log with component name', () => {
+  describe("componentName prop", () => {
+    it("should log with component name", () => {
       render(
         <ErrorBoundary componentName="MyWidget">
           <ThrowError shouldThrow={true} />
@@ -177,7 +179,7 @@ describe('ErrorBoundary', () => {
       );
 
       expect(console.error).toHaveBeenCalledWith(
-        '[ErrorBoundary:MyWidget] Caught error:',
+        "[ErrorBoundary:MyWidget] Caught error:",
         expect.any(Error),
         expect.any(String)
       );
@@ -185,29 +187,29 @@ describe('ErrorBoundary', () => {
   });
 });
 
-describe('WidgetErrorBoundary', () => {
-  it('should render children when no error', () => {
+describe("WidgetErrorBoundary", () => {
+  it("should render children when no error", () => {
     render(
       <WidgetErrorBoundary widgetName="Test Widget">
         <div>Widget content</div>
       </WidgetErrorBoundary>
     );
 
-    expect(screen.getByText('Widget content')).toBeInTheDocument();
+    expect(screen.getByText("Widget content")).toBeInTheDocument();
   });
 
-  it('should render compact fallback when error occurs', () => {
+  it("should render compact fallback when error occurs", () => {
     render(
       <WidgetErrorBoundary widgetName="Test Widget">
         <ThrowError shouldThrow={true} />
       </WidgetErrorBoundary>
     );
 
-    expect(screen.getByText('Failed to load Test Widget')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByText("Failed to load Test Widget")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
-  it('should call onError when error occurs', () => {
+  it("should call onError when error occurs", () => {
     const onError = jest.fn();
 
     render(
@@ -220,18 +222,18 @@ describe('WidgetErrorBoundary', () => {
   });
 });
 
-describe('DashboardSectionBoundary', () => {
-  it('should render children when no error', () => {
+describe("DashboardSectionBoundary", () => {
+  it("should render children when no error", () => {
     render(
       <DashboardSectionBoundary sectionName="Test Section">
         <div>Section content</div>
       </DashboardSectionBoundary>
     );
 
-    expect(screen.getByText('Section content')).toBeInTheDocument();
+    expect(screen.getByText("Section content")).toBeInTheDocument();
   });
 
-  it('should render larger fallback when error occurs', () => {
+  it("should render larger fallback when error occurs", () => {
     render(
       <DashboardSectionBoundary sectionName="Test Section">
         <ThrowError shouldThrow={true} />
@@ -239,14 +241,14 @@ describe('DashboardSectionBoundary', () => {
     );
 
     expect(
-      screen.getByText('Test Section encountered an error')
+      screen.getByText("Test Section encountered an error")
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Reload Section' })
+      screen.getByRole("button", { name: "Reload Section" })
     ).toBeInTheDocument();
   });
 
-  it('should call onError when error occurs', () => {
+  it("should call onError when error occurs", () => {
     const onError = jest.fn();
 
     render(

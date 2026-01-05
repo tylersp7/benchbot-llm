@@ -101,7 +101,7 @@ describe("tier-limits", () => {
     const { getTierLimits } = require("@/lib/server/tier-limits");
 
     it("returns limits from database when available", async () => {
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockResolvedValue({
             rows: [
@@ -155,7 +155,7 @@ describe("tier-limits", () => {
 
     it("caches results on subsequent calls", async () => {
       let callCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         callCount++;
         const mockClient = {
           query: jest.fn().mockResolvedValue({ rows: [] }),
@@ -175,7 +175,7 @@ describe("tier-limits", () => {
     const { getOrgTier } = require("@/lib/server/tier-limits");
 
     it("returns org tier from database", async () => {
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockResolvedValue({
             rows: [{ subscription_tier: "pro" }],
@@ -189,7 +189,7 @@ describe("tier-limits", () => {
     });
 
     it("returns free when org not found", async () => {
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockResolvedValue({ rows: [] }),
         };
@@ -208,7 +208,7 @@ describe("tier-limits", () => {
     });
 
     it("returns free when tier is invalid", async () => {
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockResolvedValue({
             rows: [{ subscription_tier: "invalid_tier" }],
@@ -228,7 +228,7 @@ describe("tier-limits", () => {
     it("returns correct limits for org tier", async () => {
       // First call gets tier, second gets limits
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
@@ -256,11 +256,12 @@ describe("tier-limits", () => {
 
     it("allows adding when under limit", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "free" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "free" }] };
             if (queryCount === 2) return { rows: [] }; // tier_limits
             return { rows: [{ count: "0" }] }; // current count
           }),
@@ -274,11 +275,12 @@ describe("tier-limits", () => {
 
     it("blocks adding when at limit", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "free" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "free" }] };
             if (queryCount === 2) return { rows: [] }; // tier_limits
             return { rows: [{ count: "1" }] }; // current count = limit
           }),
@@ -293,11 +295,12 @@ describe("tier-limits", () => {
 
     it("always allows for unlimited tiers", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "pro" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "pro" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -314,11 +317,12 @@ describe("tier-limits", () => {
 
     it("allows adding when under limit", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "essentials" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "essentials" }] };
             if (queryCount === 2) return { rows: [] }; // tier_limits
             return { rows: [{ count: "3" }] }; // current count
           }),
@@ -332,11 +336,12 @@ describe("tier-limits", () => {
 
     it("blocks adding when at limit", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "essentials" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "essentials" }] };
             if (queryCount === 2) return { rows: [] }; // tier_limits
             return { rows: [{ count: "5" }] }; // current count = limit
           }),
@@ -346,7 +351,9 @@ describe("tier-limits", () => {
 
       const result = await canAddTeamMember("org-123");
       expect(result.allowed).toBe(false);
-      expect(result.reason).toContain("essentials plan allows up to 5 team members");
+      expect(result.reason).toContain(
+        "essentials plan allows up to 5 team members"
+      );
     });
   });
 
@@ -355,11 +362,12 @@ describe("tier-limits", () => {
 
     it("allows simulator for essentials tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "essentials" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "essentials" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -372,11 +380,12 @@ describe("tier-limits", () => {
 
     it("blocks simulator for free tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "free" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "free" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -385,16 +394,19 @@ describe("tier-limits", () => {
 
       const result = await canAccessFeature("org-123", "simulator");
       expect(result.allowed).toBe(false);
-      expect(result.reason).toContain("Scenario Simulator requires essentials or higher");
+      expect(result.reason).toContain(
+        "Scenario Simulator requires essentials or higher"
+      );
     });
 
     it("blocks API access for essentials tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "essentials" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "essentials" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -408,11 +420,12 @@ describe("tier-limits", () => {
 
     it("allows all features for pro tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "pro" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "pro" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -434,11 +447,12 @@ describe("tier-limits", () => {
 
     it("returns false for first recommendation on free tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "free" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "free" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -451,11 +465,12 @@ describe("tier-limits", () => {
 
     it("returns true for second recommendation on free tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "free" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "free" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -468,11 +483,12 @@ describe("tier-limits", () => {
 
     it("returns false for all recommendations on pro tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "pro" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "pro" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -493,11 +509,12 @@ describe("tier-limits", () => {
 
     it("returns 7 days for free tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "free" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "free" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -510,11 +527,12 @@ describe("tier-limits", () => {
 
     it("returns 30 days for essentials tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "essentials" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "essentials" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -527,11 +545,12 @@ describe("tier-limits", () => {
 
     it("returns 90 days for pro tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "pro" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "pro" }] };
             return { rows: [] }; // tier_limits
           }),
         };
@@ -544,11 +563,12 @@ describe("tier-limits", () => {
 
     it("returns 180 days for enterprise tier", async () => {
       let queryCount = 0;
-      mockWithPgClient.mockImplementation(async (fn) => {
+      mockWithPgClient.mockImplementation(async fn => {
         const mockClient = {
           query: jest.fn().mockImplementation(() => {
             queryCount++;
-            if (queryCount === 1) return { rows: [{ subscription_tier: "enterprise" }] };
+            if (queryCount === 1)
+              return { rows: [{ subscription_tier: "enterprise" }] };
             return { rows: [] }; // tier_limits
           }),
         };

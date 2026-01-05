@@ -1,7 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -14,13 +17,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const redirectUri = process.env.ACTIVECAMPAIGN_REDIRECT_URI;
     if (!clientId || !redirectUri) {
       return res.status(400).json({
-        error: "Missing ActiveCampaign OAuth env (ACTIVECAMPAIGN_CLIENT_ID/ACTIVECAMPAIGN_REDIRECT_URI)"
+        error:
+          "Missing ActiveCampaign OAuth env (ACTIVECAMPAIGN_CLIENT_ID/ACTIVECAMPAIGN_REDIRECT_URI)",
       });
     }
 
     const nonce = crypto.randomUUID();
-    const state = encodeURIComponent(JSON.stringify({ source: "activecampaign", nonce }));
-    res.setHeader("Set-Cookie", `activecampaign_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
+    const state = encodeURIComponent(
+      JSON.stringify({ source: "activecampaign", nonce })
+    );
+    res.setHeader(
+      "Set-Cookie",
+      `activecampaign_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`
+    );
 
     const url = `https://www.activecampaign.com/oauth2/authorize?client_id=${encodeURIComponent(
       clientId

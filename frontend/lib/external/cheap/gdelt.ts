@@ -61,7 +61,10 @@ import { reportLiveFallback } from "../live-config";
 const API_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc";
 
 const stubValue = (term: string, weekEnd: string): number => {
-  const seed = Array.from(term + weekEnd).reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7);
+  const seed = Array.from(term + weekEnd).reduce(
+    (acc, ch) => acc * 31 + ch.charCodeAt(0),
+    7
+  );
   return (Math.abs(seed) % 1000) / 1000;
 };
 
@@ -79,8 +82,12 @@ const fetchArticleCount = async (
       maxrecords: "250",
       sort: "DateDesc",
       query: `${term} sourcelang:english`,
-      startdatetime: formatISO(startDate, { representation: "complete" }).replace(/[-:]/g, "").slice(0, 12),
-      enddatetime: formatISO(endDate, { representation: "complete" }).replace(/[-:]/g, "").slice(0, 12),
+      startdatetime: formatISO(startDate, { representation: "complete" })
+        .replace(/[-:]/g, "")
+        .slice(0, 12),
+      enddatetime: formatISO(endDate, { representation: "complete" })
+        .replace(/[-:]/g, "")
+        .slice(0, 12),
     });
     const url = `${API_ENDPOINT}?${query.toString()}`;
     const response = await fetchFn(url);
@@ -103,7 +110,9 @@ export interface GdeltOptions extends FetcherOpts {
   weekEnd: string;
 }
 
-export async function fetchGdeltSignals(options: GdeltOptions): Promise<ExternalSignal[]> {
+export async function fetchGdeltSignals(
+  options: GdeltOptions
+): Promise<ExternalSignal[]> {
   const { categoryTerms, weekEnd, fetchImpl } = options;
 
   if (categoryTerms.length === 0) {

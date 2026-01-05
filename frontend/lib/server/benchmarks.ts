@@ -19,7 +19,7 @@ import { withPgClient } from "@/lib/server/db";
  * while maintaining benchmark accuracy by weighting actual org data higher.
  */
 export async function calculateBenchmarks(): Promise<number> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Enhanced query that combines org data with health check data
     const query = `
       WITH org_aggregates AS (

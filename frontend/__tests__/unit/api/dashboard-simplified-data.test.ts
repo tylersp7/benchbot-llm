@@ -20,7 +20,10 @@ import { runReportGeneration } from "@/lib/server/reporting";
 describe("/api/dashboard/simplified-data", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (authenticateApiRequest as jest.Mock).mockResolvedValue({ orgId: "org_1", userId: "user_1" });
+    (authenticateApiRequest as jest.Mock).mockResolvedValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
       return fn({ query: jest.fn().mockResolvedValue({ rows: [] }) });
     });

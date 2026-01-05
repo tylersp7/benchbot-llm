@@ -26,10 +26,15 @@ interface StartBackfillRequest {
   endDate: string;
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     const auth = await requireAuthOrg(req);
-    await requireAccess(auth, "connector", "sync", { fallbackRoles: ["OWNER", "ADMIN"] });
+    await requireAccess(auth, "connector", "sync", {
+      fallbackRoles: ["OWNER", "ADMIN"],
+    });
 
     if (req.method === "GET") {
       // List backfill jobs and backfillable providers

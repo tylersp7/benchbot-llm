@@ -10,7 +10,10 @@ export interface BenchmarkDistribution {
   p90: number;
 }
 
-export type IndustryBenchmarks = Record<string, Record<string, BenchmarkDistribution>>;
+export type IndustryBenchmarks = Record<
+  string,
+  Record<string, BenchmarkDistribution>
+>;
 
 export const STATIC_INDUSTRY_BENCHMARKS: IndustryBenchmarks = {
   b2b_saas: {

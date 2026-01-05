@@ -67,7 +67,7 @@ export default async function handler(
   const offset = parseInt(req.query.offset as string) || 0;
 
   try {
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // Verify competitor belongs to org
       const competitorCheck = await client.query(
         `SELECT id FROM ext_competitors WHERE org_id = $1 AND id = $2`,
@@ -123,23 +123,27 @@ export default async function handler(
       const countsResult = await client.query<{
         source: string;
         count: string;
-      }>(`
+      }>(
+        `
         SELECT COALESCE(source, 'web') as source, COUNT(*) as count
         FROM ext_competitor_creatives
         WHERE org_id = $1 AND competitor_id = $2
         GROUP BY source
-      `, [orgId, competitorId]);
+      `,
+        [orgId, competitorId]
+      );
 
       const bySource = { web: 0, meta: 0, google: 0 };
       for (const row of countsResult.rows) {
         if (row.source === "web") bySource.web = parseInt(row.count, 10);
         else if (row.source === "meta") bySource.meta = parseInt(row.count, 10);
-        else if (row.source === "google") bySource.google = parseInt(row.count, 10);
+        else if (row.source === "google")
+          bySource.google = parseInt(row.count, 10);
       }
 
       const total = bySource.web + bySource.meta + bySource.google;
 
-      const creatives: Creative[] = creativesResult.rows.map((row) => ({
+      const creatives: Creative[] = creativesResult.rows.map(row => ({
         id: row.id,
         competitorId: row.competitor_id,
         domain: row.domain,
@@ -162,7 +166,10 @@ export default async function handler(
 
     return res.status(200).json(result);
   } catch (error) {
-    console.error("[api/competitors/creatives] Error listing creatives:", error);
+    console.error(
+      "[api/competitors/creatives] Error listing creatives:",
+      error
+    );
     return res.status(500).json({ error: "Failed to list creatives" });
   }
 }

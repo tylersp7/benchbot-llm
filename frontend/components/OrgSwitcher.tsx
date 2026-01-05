@@ -64,8 +64,7 @@ export default function OrgSwitcher({
             organizationPreviewSecondaryIdentifier: "text-xs text-gray-500",
             organizationSwitcherPopoverCard:
               "mt-2 shadow-lg border border-gray-200 rounded-md",
-            organizationSwitcherPopoverActions:
-              "border-t border-gray-200 pt-2",
+            organizationSwitcherPopoverActions: "border-t border-gray-200 pt-2",
           },
         }}
       />

@@ -6,8 +6,14 @@ type Props = {
   onResult?: (ok: boolean) => void;
 };
 
-export function DataSourceSyncButton({ dataSources, disabled, onResult }: Props) {
-  const [status, setStatus] = useState<"idle" | "syncing" | "error" | "success">("idle");
+export function DataSourceSyncButton({
+  dataSources,
+  disabled,
+  onResult,
+}: Props) {
+  const [status, setStatus] = useState<
+    "idle" | "syncing" | "error" | "success"
+  >("idle");
 
   const sync = async () => {
     setStatus("syncing");

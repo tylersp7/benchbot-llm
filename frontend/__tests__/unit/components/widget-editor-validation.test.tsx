@@ -32,7 +32,9 @@ describe("WidgetEditor validation", () => {
       await user.click(kpiCard);
 
       // Should show validation errors
-      expect(await screen.findByText(/Complete these items to save/i)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Complete these items to save/i)
+      ).toBeInTheDocument();
     });
 
     it("validates widget name minimum length", async () => {
@@ -42,10 +44,13 @@ describe("WidgetEditor validation", () => {
       const kpiCard = await screen.findByText(/KPI Card/i);
       await user.click(kpiCard);
 
-      const nameInput = await screen.findByPlaceholderText(/Q1 Spend Analysis/i);
+      const nameInput =
+        await screen.findByPlaceholderText(/Q1 Spend Analysis/i);
       await user.type(nameInput, "AB");
 
-      expect(screen.getByText(/Widget name must be at least 3 characters/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Widget name must be at least 3 characters/i)
+      ).toBeInTheDocument();
     });
 
     it("validates metric selection for chart types", async () => {
@@ -57,11 +62,14 @@ describe("WidgetEditor validation", () => {
       await user.click(kpiCard);
 
       // Fill widget name
-      const nameInput = await screen.findByPlaceholderText(/Q1 Spend Analysis/i);
+      const nameInput =
+        await screen.findByPlaceholderText(/Q1 Spend Analysis/i);
       await user.type(nameInput, "Test Widget");
 
       // Should show metric validation error
-      expect(screen.getByText(/Please select a metric for this widget type/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Please select a metric for this widget type/i)
+      ).toBeInTheDocument();
     });
 
     it("validates widget title is required", async () => {
@@ -71,10 +79,13 @@ describe("WidgetEditor validation", () => {
       const kpiCard = await screen.findByText(/KPI Card/i);
       await user.click(kpiCard);
 
-      const nameInput = await screen.findByPlaceholderText(/Q1 Spend Analysis/i);
+      const nameInput =
+        await screen.findByPlaceholderText(/Q1 Spend Analysis/i);
       await user.type(nameInput, "Test Widget");
 
-      expect(screen.getByText(/Please add a display title for the widget/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Please add a display title for the widget/i)
+      ).toBeInTheDocument();
     });
 
     it("shows ready state when all fields are valid", async () => {
@@ -85,7 +96,8 @@ describe("WidgetEditor validation", () => {
       await user.click(kpiCard);
 
       // Fill all required fields
-      const nameInput = await screen.findByPlaceholderText(/Q1 Spend Analysis/i);
+      const nameInput =
+        await screen.findByPlaceholderText(/Q1 Spend Analysis/i);
       await user.type(nameInput, "Test KPI Widget");
 
       const titleInput = screen.getByPlaceholderText(/Total Spend/i);
@@ -133,7 +145,9 @@ describe("WidgetEditor validation", () => {
     it("shows 'Editing an existing widget' subtitle in edit mode", async () => {
       renderEditor({ editingWidget });
 
-      expect(await screen.findByText(/Editing an existing widget/i)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Editing an existing widget/i)
+      ).toBeInTheDocument();
     });
   });
 

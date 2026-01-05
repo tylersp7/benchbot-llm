@@ -11,8 +11,8 @@
  * Recommended: 6:00 AM UTC (allows overnight ETL to complete)
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { processPlatformForecastAccuracy } from '@/lib/server/platform-forecast-accuracy';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { processPlatformForecastAccuracy } from "@/lib/server/platform-forecast-accuracy";
 
 interface CronResponse {
   success: boolean;
@@ -29,16 +29,18 @@ export default async function handler(
   res: NextApiResponse<CronResponse>
 ) {
   // Only allow POST or GET for cron jobs
-  if (req.method !== 'POST' && req.method !== 'GET') {
-    return res.status(405).json({ success: false, error: 'Method not allowed' });
+  if (req.method !== "POST" && req.method !== "GET") {
+    return res
+      .status(405)
+      .json({ success: false, error: "Method not allowed" });
   }
 
   // Verify cron secret for production
-  const cronSecret = req.headers['x-cron-secret'] || req.query.cron_secret;
+  const cronSecret = req.headers["x-cron-secret"] || req.query.cron_secret;
   const expectedSecret = process.env.CRON_SECRET;
 
   if (expectedSecret && cronSecret !== expectedSecret) {
-    return res.status(401).json({ success: false, error: 'Unauthorized' });
+    return res.status(401).json({ success: false, error: "Unauthorized" });
   }
 
   const startTime = Date.now();
@@ -55,7 +57,7 @@ export default async function handler(
     );
 
     if (result.errors.length > 0) {
-      console.warn('[platform-forecast-accuracy] Errors:', result.errors);
+      console.warn("[platform-forecast-accuracy] Errors:", result.errors);
     }
 
     return res.status(200).json({
@@ -67,11 +69,11 @@ export default async function handler(
       duration_ms: duration,
     });
   } catch (error) {
-    console.error('[platform-forecast-accuracy] Error:', error);
+    console.error("[platform-forecast-accuracy] Error:", error);
 
     return res.status(500).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Internal server error',
+      error: error instanceof Error ? error.message : "Internal server error",
       duration_ms: Date.now() - startTime,
     });
   }

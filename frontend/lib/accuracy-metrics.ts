@@ -36,8 +36,16 @@ const isFiniteNumber = (value: unknown): value is number =>
  * - Winsorizes errors at 200% to prevent single outliers from dominating
  * - Returns null if arrays are empty or invalid
  */
-export function computeMAPE(actuals: number[], forecasts: number[]): number | null {
-  if (!actuals || !forecasts || actuals.length === 0 || actuals.length !== forecasts.length) {
+export function computeMAPE(
+  actuals: number[],
+  forecasts: number[]
+): number | null {
+  if (
+    !actuals ||
+    !forecasts ||
+    actuals.length === 0 ||
+    actuals.length !== forecasts.length
+  ) {
     return null;
   }
 
@@ -48,7 +56,10 @@ export function computeMAPE(actuals: number[], forecasts: number[]): number | nu
     const actualCandidate = actuals[i];
     const forecastCandidate = forecasts[i];
 
-    if (!isFiniteNumber(actualCandidate) || !isFiniteNumber(forecastCandidate)) {
+    if (
+      !isFiniteNumber(actualCandidate) ||
+      !isFiniteNumber(forecastCandidate)
+    ) {
       continue;
     }
 
@@ -82,8 +93,16 @@ export function computeMAPE(actuals: number[], forecasts: number[]): number | nu
  * - More stable near zero than MAPE
  * - Bounded to [0, 2] range (we normalize to [0, 1])
  */
-export function computeSMAPE(actuals: number[], forecasts: number[]): number | null {
-  if (!actuals || !forecasts || actuals.length === 0 || actuals.length !== forecasts.length) {
+export function computeSMAPE(
+  actuals: number[],
+  forecasts: number[]
+): number | null {
+  if (
+    !actuals ||
+    !forecasts ||
+    actuals.length === 0 ||
+    actuals.length !== forecasts.length
+  ) {
     return null;
   }
 
@@ -94,7 +113,10 @@ export function computeSMAPE(actuals: number[], forecasts: number[]): number | n
     const actualCandidate = actuals[i];
     const forecastCandidate = forecasts[i];
 
-    if (!isFiniteNumber(actualCandidate) || !isFiniteNumber(forecastCandidate)) {
+    if (
+      !isFiniteNumber(actualCandidate) ||
+      !isFiniteNumber(forecastCandidate)
+    ) {
       continue;
     }
 
@@ -116,7 +138,7 @@ export function computeSMAPE(actuals: number[], forecasts: number[]): number | n
   if (count === 0) return null;
 
   // Normalize to [0, 1] scale (divide by 2 since max is 2.0)
-  return (sumError / count) / 2;
+  return sumError / count / 2;
 }
 
 /**
@@ -142,7 +164,12 @@ export function computePinballLoss(
   forecasts: number[],
   quantile: number
 ): number | null {
-  if (!actuals || !forecasts || actuals.length === 0 || actuals.length !== forecasts.length) {
+  if (
+    !actuals ||
+    !forecasts ||
+    actuals.length === 0 ||
+    actuals.length !== forecasts.length
+  ) {
     return null;
   }
 
@@ -157,7 +184,10 @@ export function computePinballLoss(
     const actualCandidate = actuals[i];
     const forecastCandidate = forecasts[i];
 
-    if (!isFiniteNumber(actualCandidate) || !isFiniteNumber(forecastCandidate)) {
+    if (
+      !isFiniteNumber(actualCandidate) ||
+      !isFiniteNumber(forecastCandidate)
+    ) {
       continue;
     }
 
@@ -273,12 +303,18 @@ export function computeAllMetrics(
 
   // Compute pinball losses for quantiles
   const pinballLossP50 = computePinballLoss(actuals, forecastP50, 0.5);
-  const pinballLossP10 = forecastP10 ? computePinballLoss(actuals, forecastP10, 0.1) : null;
-  const pinballLossP90 = forecastP90 ? computePinballLoss(actuals, forecastP90, 0.9) : null;
+  const pinballLossP10 = forecastP10
+    ? computePinballLoss(actuals, forecastP10, 0.1)
+    : null;
+  const pinballLossP90 = forecastP90
+    ? computePinballLoss(actuals, forecastP90, 0.9)
+    : null;
 
   // Compute interval coverage
   const intervalCoverage =
-    forecastP10 && forecastP90 ? computeIntervalCoverage(actuals, forecastP10, forecastP90) : null;
+    forecastP10 && forecastP90
+      ? computeIntervalCoverage(actuals, forecastP10, forecastP90)
+      : null;
 
   return {
     mape,
@@ -301,7 +337,11 @@ export function computeAllMetrics(
  * Applied to MAPE values before computing rolling average to prevent
  * single bad forecasts from tanking confidence scores.
  */
-export function winsorize(values: number[], lowerPercentile = 0.05, upperPercentile = 0.95): number[] {
+export function winsorize(
+  values: number[],
+  lowerPercentile = 0.05,
+  upperPercentile = 0.95
+): number[] {
   if (values.length === 0) return [];
 
   // Sort values to find percentile thresholds
@@ -376,7 +416,10 @@ export interface RollingStats {
   median: number;
 }
 
-export function computeRollingStats(values: number[], windowSize = 8): RollingStats | null {
+export function computeRollingStats(
+  values: number[],
+  windowSize = 8
+): RollingStats | null {
   if (values.length === 0) return null;
 
   // Take last N samples

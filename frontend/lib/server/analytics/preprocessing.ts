@@ -1,4 +1,9 @@
-import type { RawCSVRow, RawCSVCell, DailyAggregatedRow, PreprocessDiagnostics } from "./types";
+import type {
+  RawCSVRow,
+  RawCSVCell,
+  DailyAggregatedRow,
+  PreprocessDiagnostics,
+} from "./types";
 import { safeRatio } from "./constants";
 
 export const DAILY_NUMERIC_KEYS: Array<keyof DailyAggregatedRow> = [
@@ -11,11 +16,13 @@ export const DAILY_NUMERIC_KEYS: Array<keyof DailyAggregatedRow> = [
 ];
 
 export function toClientSlug(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "client";
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "client"
+  );
 }
 
 export function toNumber(value: RawCSVCell): number {
@@ -79,7 +86,10 @@ export function aggregateDailyTotals(rows: RawCSVRow[]): DailyAggregatedRow[] {
     entry.CPL = safeRatio(entry.Spend, entry.Leads);
     entry.CPA = safeRatio(entry.Spend, entry.Conversions);
     entry.CPC = safeRatio(entry.Spend, entry.Clicks);
-    entry.CPM = entry.Impressions > 0 ? safeRatio(entry.Spend, entry.Impressions / 1000) : 0;
+    entry.CPM =
+      entry.Impressions > 0
+        ? safeRatio(entry.Spend, entry.Impressions / 1000)
+        : 0;
     entry.ROAS = safeRatio(entry.Revenue, entry.Spend);
   });
 
@@ -97,9 +107,10 @@ export function percentile(values: number[], percentileRank: number): number {
   return sorted[lower] * (1 - weight) + sorted[upper] * weight;
 }
 
-export function preprocessDailyData(
-  daily: DailyAggregatedRow[]
-): { processedDaily: DailyAggregatedRow[]; diagnostics: PreprocessDiagnostics } {
+export function preprocessDailyData(daily: DailyAggregatedRow[]): {
+  processedDaily: DailyAggregatedRow[];
+  diagnostics: PreprocessDiagnostics;
+} {
   const processedDaily = daily.map(row => ({ ...row }));
   const winsorBounds: Record<string, { lower: number; upper: number }> = {};
   const anomalyDates: Record<string, string[]> = {};
@@ -139,14 +150,14 @@ export function preprocessDailyData(
     });
   });
 
-
   processedDaily.forEach(day => {
     day.CTR = safeRatio(day.Clicks, day.Impressions);
     day.CVR = safeRatio(day.Conversions, day.Clicks);
     day.CPL = safeRatio(day.Spend, day.Leads);
     day.CPA = safeRatio(day.Spend, day.Conversions);
     day.CPC = safeRatio(day.Spend, day.Clicks);
-    day.CPM = day.Impressions > 0 ? safeRatio(day.Spend, day.Impressions / 1000) : 0;
+    day.CPM =
+      day.Impressions > 0 ? safeRatio(day.Spend, day.Impressions / 1000) : 0;
   });
 
   return {

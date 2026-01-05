@@ -34,7 +34,9 @@ export default function SandboxPage() {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Sign In Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Sign In Required
+            </h1>
             <p className="mb-6 text-gray-600">
               Please sign in to access the Modeling Sandbox.
             </p>
@@ -58,13 +60,16 @@ export default function SandboxPage() {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Organization Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Organization Required
+            </h1>
             <p className="mb-6 text-gray-600">
-              Please select or create an organization to use the Modeling Sandbox.
+              Please select or create an organization to use the Modeling
+              Sandbox.
             </p>
             <Link
               href="/onboarding"
-              className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 inline-block"
+              className="inline-block rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
             >
               Go to Onboarding
             </Link>
@@ -91,9 +96,12 @@ export default function SandboxPage() {
           <div className="p-6 lg:p-8">
             {/* Page Header */}
             <div className="mb-6">
-              <h1 className="text-2xl font-bold text-gray-900">Modeling Sandbox</h1>
-              <p className="text-gray-600 mt-1">
-                Experiment with different scenarios to see how changes affect your projections.
+              <h1 className="text-2xl font-bold text-gray-900">
+                Modeling Sandbox
+              </h1>
+              <p className="mt-1 text-gray-600">
+                Experiment with different scenarios to see how changes affect
+                your projections.
               </p>
             </div>
 
@@ -112,9 +120,11 @@ export default function SandboxPage() {
             />
 
             {/* Help Section */}
-            <div className="mt-8 bg-blue-50 border border-blue-200 rounded-xl p-5">
-              <h3 className="font-semibold text-blue-800 mb-2">How to Use the Sandbox</h3>
-              <ul className="text-sm text-blue-700 space-y-1">
+            <div className="mt-8 rounded-xl border border-blue-200 bg-blue-50 p-5">
+              <h3 className="mb-2 font-semibold text-blue-800">
+                How to Use the Sandbox
+              </h3>
+              <ul className="space-y-1 text-sm text-blue-700">
                 <li>1. Adjust the sliders to model different scenarios</li>
                 <li>2. See real-time projections for key metrics</li>
                 <li>3. Save scenarios to compare later</li>

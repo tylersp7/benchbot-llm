@@ -1,8 +1,15 @@
-import { getProviderIdByCode, buildNormalizedMetricsFromFacts, buildRawMetricsFromFacts } from "@/lib/server/normalization";
+import {
+  getProviderIdByCode,
+  buildNormalizedMetricsFromFacts,
+  buildRawMetricsFromFacts,
+} from "@/lib/server/normalization";
 import type { UnifiedFact } from "@/lib/server/etl";
 
 jest.mock("@/lib/server/db", () => {
-  const query = jest.fn(async () => ({ rows: [{ id: "prov-1" }], rowCount: 1 }));
+  const query = jest.fn(async () => ({
+    rows: [{ id: "prov-1" }],
+    rowCount: 1,
+  }));
   return {
     withPgClient: jest.fn(async (cb: any) => cb({ query })),
   };
@@ -36,13 +43,21 @@ describe("normalization helpers", () => {
   it("maps raw IDs into normalized metrics with provider channel and platform", () => {
     const rawRows = buildRawMetricsFromFacts([fact], "prov-1");
     const rawIds = rawRows.map((_, idx) => 100 + idx);
-    const rawMap = rawRows.reduce<Record<number, Record<string, number>>>((acc, row, idx) => {
-      acc[row.factIndex] = acc[row.factIndex] ?? {};
-      acc[row.factIndex][row.metricName] = rawIds[idx];
-      return acc;
-    }, {});
+    const rawMap = rawRows.reduce<Record<number, Record<string, number>>>(
+      (acc, row, idx) => {
+        acc[row.factIndex] = acc[row.factIndex] ?? {};
+        acc[row.factIndex][row.metricName] = rawIds[idx];
+        return acc;
+      },
+      {}
+    );
 
-    const normalized = buildNormalizedMetricsFromFacts([fact], "prov-1", "ads", rawMap);
+    const normalized = buildNormalizedMetricsFromFacts(
+      [fact],
+      "prov-1",
+      "ads",
+      rawMap
+    );
     expect(normalized).toHaveLength(4);
     expect(normalized[0]).toMatchObject({
       orgId: "org-123",
@@ -54,7 +69,9 @@ describe("normalization helpers", () => {
   });
 
   it("caches provider IDs after first lookup", async () => {
-    const { withPgClient } = jest.requireMock("@/lib/server/db") as { withPgClient: jest.Mock };
+    const { withPgClient } = jest.requireMock("@/lib/server/db") as {
+      withPgClient: jest.Mock;
+    };
     const result1 = await getProviderIdByCode("google_ads");
     const result2 = await getProviderIdByCode("google_ads");
 

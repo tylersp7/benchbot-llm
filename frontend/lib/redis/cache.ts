@@ -5,11 +5,11 @@
  * Includes the withCache HOF for wrapping API handlers.
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { redisGet, redisSet } from './client';
-import { buildKey } from './keys';
-import { getCacheVersion, bumpCacheVersion } from './cache-version';
-import { getNamespaceConfig, isRedisAvailable } from './config';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { redisGet, redisSet } from "./client";
+import { buildKey } from "./keys";
+import { getCacheVersion, bumpCacheVersion } from "./cache-version";
+import { getNamespaceConfig, isRedisAvailable } from "./config";
 
 // ============================================================================
 // Types
@@ -59,10 +59,12 @@ export async function cacheGet<T>(
     return { data: null, cached: false };
   }
 
-  const { version = 'v1', useCacheVersion = true } = options;
+  const { version = "v1", useCacheVersion = true } = options;
 
   // Get cache version if needed
-  const cacheVersion = useCacheVersion ? await getCacheVersion(orgId) : undefined;
+  const cacheVersion = useCacheVersion
+    ? await getCacheVersion(orgId)
+    : undefined;
 
   // Build cache key
   const cacheKey = buildKey({
@@ -97,18 +99,20 @@ export async function cacheSet<T>(
   if (!isRedisAvailable()) {
     return {
       success: true,
-      cacheKey: '',
+      cacheKey: "",
     };
   }
 
-  const { version = 'v1', ttl, useCacheVersion = true } = options;
+  const { version = "v1", ttl, useCacheVersion = true } = options;
 
   // Get namespace config for TTL
   const namespaceConfig = getNamespaceConfig(namespace);
   const effectiveTtl = ttl ?? namespaceConfig.ttl;
 
   // Get cache version if needed
-  const cacheVersion = useCacheVersion ? await getCacheVersion(orgId) : undefined;
+  const cacheVersion = useCacheVersion
+    ? await getCacheVersion(orgId)
+    : undefined;
 
   // Build cache key
   const cacheKey = buildKey({
@@ -160,8 +164,8 @@ export async function cacheGetOrCompute<T>(
   const computeTime = Date.now() - computeStart;
 
   // Store in cache (don't await - fire and forget)
-  cacheSet(orgId, namespace, params, data, options).catch((err) => {
-    console.warn('[Redis] Failed to cache computed value:', err);
+  cacheSet(orgId, namespace, params, data, options).catch(err => {
+    console.warn("[Redis] Failed to cache computed value:", err);
   });
 
   return {
@@ -198,7 +202,7 @@ export function withCache<T>(
   const {
     namespace,
     ttl,
-    version = 'v1',
+    version = "v1",
     useCacheVersion = true,
     getOrgId,
     getKeyParams,
@@ -207,7 +211,7 @@ export function withCache<T>(
 
   return async (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
     // Only cache GET requests
-    if (req.method !== 'GET') {
+    if (req.method !== "GET") {
       await handler(req, res);
       return;
     }
@@ -222,14 +226,16 @@ export function withCache<T>(
 
     // Check if caching is available
     if (!isRedisAvailable()) {
-      res.setHeader('X-Cache', 'BYPASS');
+      res.setHeader("X-Cache", "BYPASS");
       await handler(req, res);
       return;
     }
 
     // Build cache key
     const params = getKeyParams(req);
-    const cacheVersion = useCacheVersion ? await getCacheVersion(orgId) : undefined;
+    const cacheVersion = useCacheVersion
+      ? await getCacheVersion(orgId)
+      : undefined;
 
     const cacheKey = buildKey({
       orgId,
@@ -244,16 +250,16 @@ export function withCache<T>(
 
     if (cached.data !== null) {
       // Cache hit
-      res.setHeader('X-Cache', 'HIT');
-      res.setHeader('X-Cache-Key', cacheKey);
-      res.setHeader('X-Cache-Latency', `${cached.latencyMs}ms`);
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("X-Cache-Key", cacheKey);
+      res.setHeader("X-Cache-Latency", `${cached.latencyMs}ms`);
       res.json(cached.data);
       return;
     }
 
     // Cache miss - run handler
-    res.setHeader('X-Cache', 'MISS');
-    res.setHeader('X-Cache-Key', cacheKey);
+    res.setHeader("X-Cache", "MISS");
+    res.setHeader("X-Cache-Key", cacheKey);
 
     // Capture the response
     const originalJson = res.json.bind(res);
@@ -271,8 +277,8 @@ export function withCache<T>(
       const namespaceConfig = getNamespaceConfig(namespace);
       const effectiveTtl = ttl ?? namespaceConfig.ttl;
 
-      redisSet(cacheKey, responseData, effectiveTtl).catch((err) => {
-        console.warn('[Redis] Failed to cache response:', err);
+      redisSet(cacheKey, responseData, effectiveTtl).catch(err => {
+        console.warn("[Redis] Failed to cache response:", err);
       });
     }
   };
@@ -321,8 +327,11 @@ export function withCacheInvalidation<T>(options: {
     if (res.statusCode >= 200 && res.statusCode < 300) {
       const orgId = getOrgId(req);
       if (orgId) {
-        invalidateOrgCache(orgId).catch((err) => {
-          console.warn('[Redis] Failed to invalidate cache after mutation:', err);
+        invalidateOrgCache(orgId).catch(err => {
+          console.warn(
+            "[Redis] Failed to invalidate cache after mutation:",
+            err
+          );
         });
       }
     }
@@ -350,7 +359,7 @@ export async function checkCacheStatus(
     return {
       available: false,
       cacheVersion: null,
-      cacheKey: '',
+      cacheKey: "",
       hasValue: false,
     };
   }
@@ -359,7 +368,7 @@ export async function checkCacheStatus(
   const cacheKey = buildKey({
     orgId,
     namespace,
-    version: 'v1',
+    version: "v1",
     cacheVersion,
     params,
   });

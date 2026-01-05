@@ -14,23 +14,23 @@ import {
   type DeterministicRecommendation,
   MockLlmClient,
   COST_LIMITS,
-} from '../../../../lib/llm';
+} from "../../../../lib/llm";
 
 import {
   stableHash,
   makeCacheKey,
   cacheClear,
   getCacheStats,
-} from '../../../../lib/llm/cache';
+} from "../../../../lib/llm/cache";
 
-describe('LLM Orchestrator', () => {
+describe("LLM Orchestrator", () => {
   beforeEach(() => {
     resetLlmOrchestrator();
     cacheClear();
   });
 
-  describe('Cost Control', () => {
-    it('should limit calls per action', () => {
+  describe("Cost Control", () => {
+    it("should limit calls per action", () => {
       const orchestrator = new LlmOrchestrator({ enableCaching: false });
 
       expect(orchestrator.getCallCount()).toBe(0);
@@ -39,7 +39,7 @@ describe('LLM Orchestrator', () => {
       expect(COST_LIMITS.maxCallsPerAction).toBe(2);
     });
 
-    it('should reset call counter between actions', () => {
+    it("should reset call counter between actions", () => {
       const orchestrator = new LlmOrchestrator({ enableCaching: false });
 
       orchestrator.resetCallCounter();
@@ -47,21 +47,21 @@ describe('LLM Orchestrator', () => {
     });
   });
 
-  describe('Fallback Behavior', () => {
-    it('should return fallback on missing API key', async () => {
+  describe("Fallback Behavior", () => {
+    it("should return fallback on missing API key", async () => {
       // Without API key, should use fallbacks
       const orchestrator = new LlmOrchestrator({
         enableCaching: false,
-        appVersion: 'test',
+        appVersion: "test",
       });
 
       const business: BusinessContext = {
-        industryTags: ['home_services'],
-        goals: ['lead_generation'],
+        industryTags: ["home_services"],
+        goals: ["lead_generation"],
       };
 
       const result = await orchestrator.getOnboardingStrategy({
-        org: { orgId: 'test_org', tier: 'simplified' },
+        org: { orgId: "test_org", tier: "simplified" },
         business,
       });
 
@@ -72,46 +72,46 @@ describe('LLM Orchestrator', () => {
     });
   });
 
-  describe('getOnboardingStrategy', () => {
-    it('should return valid widget recommendations', async () => {
+  describe("getOnboardingStrategy", () => {
+    it("should return valid widget recommendations", async () => {
       const orchestrator = new LlmOrchestrator({
         enableCaching: false,
-        appVersion: 'test',
+        appVersion: "test",
       });
 
       const business: BusinessContext = {
-        industryTags: ['ecommerce'],
-        goals: ['ecommerce_sales', 'higher_roas'],
+        industryTags: ["ecommerce"],
+        goals: ["ecommerce_sales", "higher_roas"],
       };
 
       const result = await orchestrator.getOnboardingStrategy({
-        org: { orgId: 'test_org', tier: 'pro' },
+        org: { orgId: "test_org", tier: "pro" },
         business,
       });
 
       expect(result.layoutTemplateId).toBeDefined();
       expect(result.uiTone).toBeDefined();
-      expect(['plain', 'balanced', 'analyst']).toContain(result.uiTone);
+      expect(["plain", "balanced", "analyst"]).toContain(result.uiTone);
     });
   });
 
-  describe('getDataPriorityPlan', () => {
-    it('should return data source priorities', async () => {
+  describe("getDataPriorityPlan", () => {
+    it("should return data source priorities", async () => {
       const orchestrator = new LlmOrchestrator({
         enableCaching: false,
-        appVersion: 'test',
+        appVersion: "test",
       });
 
       const connections: ConnectionInventory = {
         connectedSources: [
-          { source: 'google_ads', connected: true, status: 'connected' },
-          { source: 'meta_ads', connected: false, status: 'not_connected' },
+          { source: "google_ads", connected: true, status: "connected" },
+          { source: "meta_ads", connected: false, status: "not_connected" },
         ],
       };
 
       const result = await orchestrator.getDataPriorityPlan({
-        org: { orgId: 'test_org', tier: 'simplified' },
-        business: { goals: ['lead_generation'] },
+        org: { orgId: "test_org", tier: "simplified" },
+        business: { goals: ["lead_generation"] },
         connections,
       });
 
@@ -121,16 +121,16 @@ describe('LLM Orchestrator', () => {
     });
   });
 
-  describe('getForecastNarrative', () => {
-    it('should generate narrative for forecasts', async () => {
+  describe("getForecastNarrative", () => {
+    it("should generate narrative for forecasts", async () => {
       const orchestrator = new LlmOrchestrator({
         enableCaching: false,
-        appVersion: 'test',
+        appVersion: "test",
       });
 
       const forecasts: DeterministicForecast[] = [
         {
-          platform: 'Google Ads',
+          platform: "Google Ads",
           horizonDays: 30,
           kpis: { spend: 5000, conversions: 50, cpa: 100 },
           confidence: 0.8,
@@ -139,17 +139,17 @@ describe('LLM Orchestrator', () => {
 
       const recommendations: DeterministicRecommendation[] = [
         {
-          platform: 'Google Ads',
+          platform: "Google Ads",
           rank: 1,
           score: 0.85,
           confidence: 0.8,
-          basis: 'user_data',
+          basis: "user_data",
         },
       ];
 
       const result = await orchestrator.getForecastNarrative({
-        org: { orgId: 'test_org', tier: 'simplified' },
-        business: { goals: ['lead_generation'] },
+        org: { orgId: "test_org", tier: "simplified" },
+        business: { goals: ["lead_generation"] },
         forecasts,
         recommendations,
       });
@@ -160,34 +160,34 @@ describe('LLM Orchestrator', () => {
   });
 });
 
-describe('Cache Helper', () => {
+describe("Cache Helper", () => {
   beforeEach(() => {
     cacheClear();
   });
 
-  describe('stableHash', () => {
-    it('should produce consistent hashes for same input', () => {
+  describe("stableHash", () => {
+    it("should produce consistent hashes for same input", () => {
       const obj1 = { a: 1, b: 2, c: 3 };
       const obj2 = { c: 3, b: 2, a: 1 }; // Same values, different order
 
       expect(stableHash(obj1)).toBe(stableHash(obj2));
     });
 
-    it('should produce different hashes for different inputs', () => {
+    it("should produce different hashes for different inputs", () => {
       const obj1 = { a: 1, b: 2 };
       const obj2 = { a: 1, b: 3 };
 
       expect(stableHash(obj1)).not.toBe(stableHash(obj2));
     });
 
-    it('should handle nested objects', () => {
+    it("should handle nested objects", () => {
       const obj1 = { outer: { inner: { value: 42 } } };
       const obj2 = { outer: { inner: { value: 42 } } };
 
       expect(stableHash(obj1)).toBe(stableHash(obj2));
     });
 
-    it('should handle arrays', () => {
+    it("should handle arrays", () => {
       const arr1 = [1, 2, 3];
       const arr2 = [1, 2, 3];
 
@@ -195,41 +195,41 @@ describe('Cache Helper', () => {
     });
   });
 
-  describe('makeCacheKey', () => {
-    it('should create consistent cache keys', () => {
+  describe("makeCacheKey", () => {
+    it("should create consistent cache keys", () => {
       const key1 = makeCacheKey({
-        org: { orgId: 'org_123', tier: 'simplified', appVersion: '1.0' },
-        callType: 'onboarding.strategy',
-        promptVersion: 'v1',
+        org: { orgId: "org_123", tier: "simplified", appVersion: "1.0" },
+        callType: "onboarding.strategy",
+        promptVersion: "v1",
         payload: { test: true },
       });
 
       const key2 = makeCacheKey({
-        org: { orgId: 'org_123', tier: 'simplified', appVersion: '1.0' },
-        callType: 'onboarding.strategy',
-        promptVersion: 'v1',
+        org: { orgId: "org_123", tier: "simplified", appVersion: "1.0" },
+        callType: "onboarding.strategy",
+        promptVersion: "v1",
         payload: { test: true },
       });
 
       expect(key1).toBe(key2);
     });
 
-    it('should include org context in key', () => {
+    it("should include org context in key", () => {
       const key = makeCacheKey({
-        org: { orgId: 'org_123', tier: 'pro', appVersion: '1.0' },
-        callType: 'forecast.narrative',
-        promptVersion: 'v1',
+        org: { orgId: "org_123", tier: "pro", appVersion: "1.0" },
+        callType: "forecast.narrative",
+        promptVersion: "v1",
         payload: {},
       });
 
-      expect(key).toContain('org_123');
-      expect(key).toContain('pro');
-      expect(key).toContain('forecast');
+      expect(key).toContain("org_123");
+      expect(key).toContain("pro");
+      expect(key).toContain("forecast");
     });
   });
 
-  describe('getCacheStats', () => {
-    it('should track cache stats', () => {
+  describe("getCacheStats", () => {
+    it("should track cache stats", () => {
       const stats = getCacheStats();
 
       expect(stats.hits).toBeDefined();
@@ -239,46 +239,46 @@ describe('Cache Helper', () => {
   });
 });
 
-describe('Mock LLM Client', () => {
-  it('should return mock responses', async () => {
+describe("Mock LLM Client", () => {
+  it("should return mock responses", async () => {
     const mockClient = new MockLlmClient();
 
-    mockClient.setMockResponse('onboarding.strategy', {
-      layoutTemplateId: 'mock_layout',
+    mockClient.setMockResponse("onboarding.strategy", {
+      layoutTemplateId: "mock_layout",
       widgets: [],
-      uiTone: 'plain',
+      uiTone: "plain",
       initialKpis: [],
       recommendedDataSources: [],
     });
 
     const result = await mockClient.generateJson({
-      callType: 'onboarding.strategy',
-      promptVersion: 'v1',
-      systemPrompt: 'test',
-      userPrompt: 'test',
+      callType: "onboarding.strategy",
+      promptVersion: "v1",
+      systemPrompt: "test",
+      userPrompt: "test",
     });
 
     expect(result.success).toBe(true);
     expect(result.data).toEqual({
-      layoutTemplateId: 'mock_layout',
+      layoutTemplateId: "mock_layout",
       widgets: [],
-      uiTone: 'plain',
+      uiTone: "plain",
       initialKpis: [],
       recommendedDataSources: [],
     });
   });
 
-  it('should return error for unmocked calls', async () => {
+  it("should return error for unmocked calls", async () => {
     const mockClient = new MockLlmClient();
 
     const result = await mockClient.generateJson({
-      callType: 'forecast.narrative',
-      promptVersion: 'v1',
-      systemPrompt: 'test',
-      userPrompt: 'test',
+      callType: "forecast.narrative",
+      promptVersion: "v1",
+      systemPrompt: "test",
+      userPrompt: "test",
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain('No mock response');
+    expect(result.error).toContain("No mock response");
   });
 });

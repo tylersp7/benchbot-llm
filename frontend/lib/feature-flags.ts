@@ -1,13 +1,13 @@
-export type PlanTier = 'essentials' | 'pro' | 'enterprise';
+export type PlanTier = "essentials" | "pro" | "enterprise";
 
 /**
  * GPT output tone controls for analyst notes and AI responses
  */
-export type GPTTone = 'formal' | 'conversational' | 'concise';
+export type GPTTone = "formal" | "conversational" | "concise";
 
 export interface GPTToneConfig {
   tone: GPTTone;
-  maxLength: 'brief' | 'standard' | 'detailed';
+  maxLength: "brief" | "standard" | "detailed";
   includeEmoji: boolean;
   actionOriented: boolean;
 }
@@ -25,15 +25,15 @@ export interface FeatureFlags {
 }
 
 const DEFAULT_TONE: GPTToneConfig = {
-  tone: 'conversational',
-  maxLength: 'brief',
+  tone: "conversational",
+  maxLength: "brief",
   includeEmoji: false,
   actionOriented: true,
 };
 
 const PRO_TONE: GPTToneConfig = {
-  tone: 'formal',
-  maxLength: 'standard',
+  tone: "formal",
+  maxLength: "standard",
   includeEmoji: false,
   actionOriented: true,
 };
@@ -49,12 +49,14 @@ const DEFAULT_FLAGS: FeatureFlags = {
   defaultTone: DEFAULT_TONE,
 };
 
-export const getFeatureFlags = (planTier: PlanTier | string | null): FeatureFlags => {
-  const tier = (planTier || 'essentials') as PlanTier;
+export const getFeatureFlags = (
+  planTier: PlanTier | string | null
+): FeatureFlags => {
+  const tier = (planTier || "essentials") as PlanTier;
 
   switch (tier) {
-    case 'pro':
-    case 'enterprise':
+    case "pro":
+    case "enterprise":
       return {
         showDetailedMetrics: true,
         enableMultiOrg: true,
@@ -65,7 +67,7 @@ export const getFeatureFlags = (planTier: PlanTier | string | null): FeatureFlag
         enableToneCustomization: true,
         defaultTone: PRO_TONE,
       };
-    case 'essentials':
+    case "essentials":
     default:
       return {
         ...DEFAULT_FLAGS,
@@ -83,43 +85,47 @@ export const buildToneInstructions = (config: GPTToneConfig): string => {
 
   // Tone style
   switch (config.tone) {
-    case 'formal':
-      parts.push('Use professional, formal language appropriate for executive reports.');
+    case "formal":
+      parts.push(
+        "Use professional, formal language appropriate for executive reports."
+      );
       break;
-    case 'conversational':
-      parts.push('Use friendly, conversational language that feels approachable.');
+    case "conversational":
+      parts.push(
+        "Use friendly, conversational language that feels approachable."
+      );
       break;
-    case 'concise':
-      parts.push('Be extremely brief. Use bullet points. No fluff.');
+    case "concise":
+      parts.push("Be extremely brief. Use bullet points. No fluff.");
       break;
   }
 
   // Length constraints
   switch (config.maxLength) {
-    case 'brief':
-      parts.push('Keep responses to 2-3 sentences maximum.');
+    case "brief":
+      parts.push("Keep responses to 2-3 sentences maximum.");
       break;
-    case 'standard':
-      parts.push('Aim for 1-2 short paragraphs.');
+    case "standard":
+      parts.push("Aim for 1-2 short paragraphs.");
       break;
-    case 'detailed':
-      parts.push('Provide comprehensive analysis with supporting context.');
+    case "detailed":
+      parts.push("Provide comprehensive analysis with supporting context.");
       break;
   }
 
   // Action orientation
   if (config.actionOriented) {
-    parts.push('End with a specific, actionable recommendation.');
+    parts.push("End with a specific, actionable recommendation.");
   }
 
   // Emoji preference
   if (config.includeEmoji) {
-    parts.push('Use relevant emojis sparingly to highlight key points.');
+    parts.push("Use relevant emojis sparingly to highlight key points.");
   } else {
-    parts.push('Do not use emojis.');
+    parts.push("Do not use emojis.");
   }
 
-  return parts.join(' ');
+  return parts.join(" ");
 };
 
 export const useFeatureFlags = (planTier: PlanTier | string | null) => {

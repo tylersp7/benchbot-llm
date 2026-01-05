@@ -15,7 +15,10 @@
 
 import type { CSVRow } from "./type-guards";
 import { withPgClient } from "@/lib/server/db";
-import { STATIC_INDUSTRY_BENCHMARKS, DEFAULT_INDUSTRY_FALLBACK } from "./constants/benchmarks";
+import {
+  STATIC_INDUSTRY_BENCHMARKS,
+  DEFAULT_INDUSTRY_FALLBACK,
+} from "./constants/benchmarks";
 import { ARIMAPredictor } from "./forecasting/arima-predictor";
 
 export interface TrendProjection {
@@ -375,9 +378,14 @@ export class ForecastingService {
         queryParts.push(`channel = $${queryValues.length}`);
       }
 
-      const whereClause = queryParts.length ? `AND ${queryParts.join(" AND ")}` : "";
+      const whereClause = queryParts.length
+        ? `AND ${queryParts.join(" AND ")}`
+        : "";
 
-      const result = await client.query<{ metric_type: string; metric_value: number }>(
+      const result = await client.query<{
+        metric_type: string;
+        metric_value: number;
+      }>(
         `SELECT metric_type, metric_value
            FROM normalized_metrics_unified
           WHERE org_id = $1 ${whereClause}
@@ -447,17 +455,17 @@ export class ForecastingService {
       for (const period of periods) {
         const [periodToken] = period.split("_");
         const parsedPeriods = Number.parseInt(periodToken ?? "", 10);
-        const horizon = Number.isFinite(parsedPeriods) && parsedPeriods > 0 ? parsedPeriods : Math.max(1, data.length);
+        const horizon =
+          Number.isFinite(parsedPeriods) && parsedPeriods > 0
+            ? parsedPeriods
+            : Math.max(1, data.length);
 
         // Select best predictor based on data characteristics
         const predictor = this.selectBestPredictor(data);
         const prediction = predictor.predict(data, horizon);
 
         const values = prediction.values ?? [];
-        const trendDirection = this.determineTrendDirection(
-          data,
-          values
-        );
+        const trendDirection = this.determineTrendDirection(data, values);
         const growthRate = this.calculateGrowthRate(data, values);
         const backtestStats = this.computeBacktestStats(
           data,
@@ -522,7 +530,10 @@ export class ForecastingService {
 
   private computeBacktestStats(
     data: number[],
-    predictor: MovingAveragePredictor | LinearRegressionPredictor | ARIMAPredictor,
+    predictor:
+      | MovingAveragePredictor
+      | LinearRegressionPredictor
+      | ARIMAPredictor,
     horizon: number
   ): BacktestStats | null {
     if (data.length < 6) {
@@ -800,10 +811,7 @@ export class ForecastingService {
         continue;
       }
 
-      const percentile = this.calculatePercentile(
-        currentValue,
-        benchmarkData
-      );
+      const percentile = this.calculatePercentile(currentValue, benchmarkData);
       const performance = this.assessPerformance(percentile);
       const recommendations = this.getPerformanceRecommendations(
         metricName,
@@ -1003,7 +1011,9 @@ export class ForecastingService {
   private async fetchIndustryBenchmarks(
     industry: string,
     geo: string
-  ): Promise<Record<string, { p25: number; p50: number; p75: number; p90: number }>> {
+  ): Promise<
+    Record<string, { p25: number; p50: number; p75: number; p90: number }>
+  > {
     return withPgClient(async client => {
       const result = await client.query<{
         metric_type: string;
@@ -1019,7 +1029,10 @@ export class ForecastingService {
         [industry, geo]
       );
 
-      const benchmarks: Record<string, { p25: number; p50: number; p75: number; p90: number }> = {};
+      const benchmarks: Record<
+        string,
+        { p25: number; p50: number; p75: number; p90: number }
+      > = {};
       for (const row of result.rows) {
         benchmarks[row.metric_type] = {
           p25: row.p25,
@@ -1035,14 +1048,19 @@ export class ForecastingService {
   private async getIndustryBenchmarkData(
     industry: string,
     geo: string
-  ): Promise<Record<string, { p25: number; p50: number; p75: number; p90: number }>> {
+  ): Promise<
+    Record<string, { p25: number; p50: number; p75: number; p90: number }>
+  > {
     try {
       const dbBenchmarks = await this.fetchIndustryBenchmarks(industry, geo);
       if (Object.keys(dbBenchmarks).length > 0) {
         return dbBenchmarks;
       }
     } catch (error) {
-      console.error("Failed to fetch dynamic industry benchmarks, falling back to static data:", error);
+      console.error(
+        "Failed to fetch dynamic industry benchmarks, falling back to static data:",
+        error
+      );
     }
 
     // Fallback to static data if database fetch fails or returns no data

@@ -54,8 +54,7 @@ function calculateBadge(smape: number, coverage: number): AccuracyBadge {
   const smapeGood = smape < THRESHOLDS.smape.good;
   const smapeFair = smape < THRESHOLDS.smape.fair;
   const coverageGood =
-    coverage >= THRESHOLDS.coverage.min &&
-    coverage <= THRESHOLDS.coverage.max;
+    coverage >= THRESHOLDS.coverage.min && coverage <= THRESHOLDS.coverage.max;
   const coverageFair = coverage >= THRESHOLDS.coverage.min - 10;
 
   if (smapeGood && coverageGood) return "good";
@@ -89,14 +88,20 @@ function calculateTrend(points: AccuracyMetricPoint[]): AccuracyTrend {
 /**
  * Validate request parameters
  */
-function validateParams(req: NextApiRequest): {
-  metric: AccuracyMetric;
-  windowDays: number;
-} | { error: string; status: number } {
+function validateParams(req: NextApiRequest):
+  | {
+      metric: AccuracyMetric;
+      windowDays: number;
+    }
+  | { error: string; status: number } {
   const { metric, windowDays = String(DEFAULT_WINDOW_DAYS) } = req.query;
 
   // Validate metric
-  if (!metric || typeof metric !== "string" || !VALID_METRICS.includes(metric as AccuracyMetric)) {
+  if (
+    !metric ||
+    typeof metric !== "string" ||
+    !VALID_METRICS.includes(metric as AccuracyMetric)
+  ) {
     return {
       error: `Invalid metric. Must be one of: ${VALID_METRICS.join(", ")}`,
       status: 400,
@@ -123,7 +128,7 @@ async function fetchDetailedSamples(
   windowDays: number,
   orgId: string
 ): Promise<AccuracyMetricPoint[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const query = `
       SELECT
         DATE(fas.computed_at) as sample_date,
@@ -152,8 +157,8 @@ async function fetchDetailedSamples(
     }>(query, [metric, orgId, windowDays]);
 
     return result.rows
-      .filter((row) => row.smape !== null && row.interval_coverage !== null)
-      .map((row) => ({
+      .filter(row => row.smape !== null && row.interval_coverage !== null)
+      .map(row => ({
         date: row.sample_date.toISOString().split("T")[0],
         smape: Math.round((row.smape ?? 0) * 10) / 10,
         mape: Math.round((row.mape ?? row.smape ?? 0) * 10) / 10,
@@ -234,7 +239,9 @@ export default async function handler(
 ) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
-    return res.status(405).json({ success: false, error: "Method not allowed" });
+    return res
+      .status(405)
+      .json({ success: false, error: "Method not allowed" });
   }
 
   // Authenticate and authorize

@@ -95,7 +95,8 @@ export function ModelingSandbox({
     const newCpc = baseMetrics.cpc * cpcMultiplier;
 
     // Traffic change affects impressions independently
-    const newImpressions = baseMetrics.impressions * trafficMultiplier * budgetMultiplier;
+    const newImpressions =
+      baseMetrics.impressions * trafficMultiplier * budgetMultiplier;
 
     // Clicks = Spend / CPC (budget up, CPC down = more clicks)
     const newClicks = newSpend / newCpc;
@@ -126,7 +127,10 @@ export function ModelingSandbox({
   }, [baseMetrics, parameters]);
 
   // Calculate percentage changes from base
-  const getChange = (current: number, base: number): { value: number; isPositive: boolean } => {
+  const getChange = (
+    current: number,
+    base: number
+  ): { value: number; isPositive: boolean } => {
     if (base === 0) return { value: 0, isPositive: true };
     const change = ((current - base) / base) * 100;
     return {
@@ -135,8 +139,11 @@ export function ModelingSandbox({
     };
   };
 
-  const handleParameterChange = (param: keyof ScenarioParameters, value: number) => {
-    setParameters((prev) => ({ ...prev, [param]: value }));
+  const handleParameterChange = (
+    param: keyof ScenarioParameters,
+    value: number
+  ) => {
+    setParameters(prev => ({ ...prev, [param]: value }));
     track("sandbox_parameter_changed", { parameter: param, value });
   };
 
@@ -161,10 +168,13 @@ export function ModelingSandbox({
       createdAt: new Date().toISOString(),
     };
 
-    setSavedScenarios((prev) => [...prev, scenario]);
+    setSavedScenarios(prev => [...prev, scenario]);
     onScenarioSave?.(scenario);
     setScenarioName("");
-    track("sandbox_scenario_saved", { scenarioId: scenario.id, name: scenario.name });
+    track("sandbox_scenario_saved", {
+      scenarioId: scenario.id,
+      name: scenario.name,
+    });
   };
 
   const handleExport = (format: "json" | "csv") => {
@@ -177,7 +187,9 @@ export function ModelingSandbox({
     };
 
     if (format === "json") {
-      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+        type: "application/json",
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -188,16 +200,67 @@ export function ModelingSandbox({
       // CSV export
       const rows = [
         ["Metric", "Base Value", "Projected Value", "Change (%)"],
-        ["Spend", baseMetrics.spend, projectedMetrics.spend, getChange(projectedMetrics.spend, baseMetrics.spend).value.toFixed(1)],
-        ["Impressions", baseMetrics.impressions, projectedMetrics.impressions, getChange(projectedMetrics.impressions, baseMetrics.impressions).value.toFixed(1)],
-        ["Clicks", baseMetrics.clicks, projectedMetrics.clicks, getChange(projectedMetrics.clicks, baseMetrics.clicks).value.toFixed(1)],
-        ["Conversions", baseMetrics.conversions, projectedMetrics.conversions, getChange(projectedMetrics.conversions, baseMetrics.conversions).value.toFixed(1)],
-        ["CPC", baseMetrics.cpc, projectedMetrics.cpc.toFixed(2), getChange(projectedMetrics.cpc, baseMetrics.cpc).value.toFixed(1)],
-        ["CPA", baseMetrics.cpa, projectedMetrics.cpa.toFixed(2), getChange(projectedMetrics.cpa, baseMetrics.cpa).value.toFixed(1)],
-        ["ROAS", baseMetrics.roas, projectedMetrics.roas.toFixed(2), getChange(projectedMetrics.roas, baseMetrics.roas).value.toFixed(1)],
-        ["Revenue", baseMetrics.revenue, projectedMetrics.revenue.toFixed(2), getChange(projectedMetrics.revenue, baseMetrics.revenue).value.toFixed(1)],
+        [
+          "Spend",
+          baseMetrics.spend,
+          projectedMetrics.spend,
+          getChange(projectedMetrics.spend, baseMetrics.spend).value.toFixed(1),
+        ],
+        [
+          "Impressions",
+          baseMetrics.impressions,
+          projectedMetrics.impressions,
+          getChange(
+            projectedMetrics.impressions,
+            baseMetrics.impressions
+          ).value.toFixed(1),
+        ],
+        [
+          "Clicks",
+          baseMetrics.clicks,
+          projectedMetrics.clicks,
+          getChange(projectedMetrics.clicks, baseMetrics.clicks).value.toFixed(
+            1
+          ),
+        ],
+        [
+          "Conversions",
+          baseMetrics.conversions,
+          projectedMetrics.conversions,
+          getChange(
+            projectedMetrics.conversions,
+            baseMetrics.conversions
+          ).value.toFixed(1),
+        ],
+        [
+          "CPC",
+          baseMetrics.cpc,
+          projectedMetrics.cpc.toFixed(2),
+          getChange(projectedMetrics.cpc, baseMetrics.cpc).value.toFixed(1),
+        ],
+        [
+          "CPA",
+          baseMetrics.cpa,
+          projectedMetrics.cpa.toFixed(2),
+          getChange(projectedMetrics.cpa, baseMetrics.cpa).value.toFixed(1),
+        ],
+        [
+          "ROAS",
+          baseMetrics.roas,
+          projectedMetrics.roas.toFixed(2),
+          getChange(projectedMetrics.roas, baseMetrics.roas).value.toFixed(1),
+        ],
+        [
+          "Revenue",
+          baseMetrics.revenue,
+          projectedMetrics.revenue.toFixed(2),
+          getChange(
+            projectedMetrics.revenue,
+            baseMetrics.revenue
+          ).value.toFixed(1),
+        ],
       ];
-      const csv = rows.map((row) => row.join(",")).join("\n");
+      const csv = rows.map(row => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -225,24 +288,26 @@ export function ModelingSandbox({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
       {/* Header */}
       <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-white">Modeling Sandbox</h2>
-            <p className="text-indigo-100 text-sm">Adjust parameters to see projected outcomes</p>
+            <p className="text-sm text-indigo-100">
+              Adjust parameters to see projected outcomes
+            </p>
           </div>
           <div className="flex space-x-2">
             <button
               onClick={handleReset}
-              className="px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white text-sm rounded-lg transition-colors"
+              className="rounded-lg bg-white/20 px-3 py-1.5 text-sm text-white transition-colors hover:bg-white/30"
             >
               Reset
             </button>
             <button
               onClick={() => setShowExportModal(true)}
-              className="px-3 py-1.5 bg-white text-indigo-600 text-sm font-medium rounded-lg hover:bg-indigo-50 transition-colors"
+              className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-indigo-600 transition-colors hover:bg-indigo-50"
             >
               Export
             </button>
@@ -252,12 +317,16 @@ export function ModelingSandbox({
 
       <div className="p-6">
         {/* Parameter Sliders */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Budget Change */}
           <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <label className="text-sm font-medium text-gray-700">Budget Change</label>
-              <span className={`text-sm font-bold ${parameters.budgetChange >= 0 ? "text-green-600" : "text-red-600"}`}>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                Budget Change
+              </label>
+              <span
+                className={`text-sm font-bold ${parameters.budgetChange >= 0 ? "text-green-600" : "text-red-600"}`}
+              >
                 {parameters.budgetChange >= 0 ? "+" : ""}
                 {parameters.budgetChange}%
               </span>
@@ -267,8 +336,10 @@ export function ModelingSandbox({
               min="-50"
               max="100"
               value={parameters.budgetChange}
-              onChange={(e) => handleParameterChange("budgetChange", parseInt(e.target.value))}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+              onChange={e =>
+                handleParameterChange("budgetChange", parseInt(e.target.value))
+              }
+              className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-indigo-600"
             />
             <div className="flex justify-between text-xs text-gray-400">
               <span>-50%</span>
@@ -279,9 +350,13 @@ export function ModelingSandbox({
 
           {/* CPC Change */}
           <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <label className="text-sm font-medium text-gray-700">CPC Change</label>
-              <span className={`text-sm font-bold ${parameters.cpcChange <= 0 ? "text-green-600" : "text-red-600"}`}>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                CPC Change
+              </label>
+              <span
+                className={`text-sm font-bold ${parameters.cpcChange <= 0 ? "text-green-600" : "text-red-600"}`}
+              >
                 {parameters.cpcChange >= 0 ? "+" : ""}
                 {parameters.cpcChange}%
               </span>
@@ -291,8 +366,10 @@ export function ModelingSandbox({
               min="-50"
               max="50"
               value={parameters.cpcChange}
-              onChange={(e) => handleParameterChange("cpcChange", parseInt(e.target.value))}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+              onChange={e =>
+                handleParameterChange("cpcChange", parseInt(e.target.value))
+              }
+              className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-indigo-600"
             />
             <div className="flex justify-between text-xs text-gray-400">
               <span>-50%</span>
@@ -303,9 +380,13 @@ export function ModelingSandbox({
 
           {/* Traffic Change */}
           <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <label className="text-sm font-medium text-gray-700">Traffic/Impressions</label>
-              <span className={`text-sm font-bold ${parameters.trafficChange >= 0 ? "text-green-600" : "text-red-600"}`}>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                Traffic/Impressions
+              </label>
+              <span
+                className={`text-sm font-bold ${parameters.trafficChange >= 0 ? "text-green-600" : "text-red-600"}`}
+              >
                 {parameters.trafficChange >= 0 ? "+" : ""}
                 {parameters.trafficChange}%
               </span>
@@ -315,8 +396,10 @@ export function ModelingSandbox({
               min="-50"
               max="100"
               value={parameters.trafficChange}
-              onChange={(e) => handleParameterChange("trafficChange", parseInt(e.target.value))}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+              onChange={e =>
+                handleParameterChange("trafficChange", parseInt(e.target.value))
+              }
+              className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-indigo-600"
             />
             <div className="flex justify-between text-xs text-gray-400">
               <span>-50%</span>
@@ -327,9 +410,13 @@ export function ModelingSandbox({
 
           {/* Conversion Rate Change */}
           <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <label className="text-sm font-medium text-gray-700">Conversion Rate</label>
-              <span className={`text-sm font-bold ${parameters.conversionRateChange >= 0 ? "text-green-600" : "text-red-600"}`}>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-700">
+                Conversion Rate
+              </label>
+              <span
+                className={`text-sm font-bold ${parameters.conversionRateChange >= 0 ? "text-green-600" : "text-red-600"}`}
+              >
                 {parameters.conversionRateChange >= 0 ? "+" : ""}
                 {parameters.conversionRateChange}%
               </span>
@@ -339,8 +426,13 @@ export function ModelingSandbox({
               min="-30"
               max="30"
               value={parameters.conversionRateChange}
-              onChange={(e) => handleParameterChange("conversionRateChange", parseInt(e.target.value))}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+              onChange={e =>
+                handleParameterChange(
+                  "conversionRateChange",
+                  parseInt(e.target.value)
+                )
+              }
+              className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-indigo-600"
             />
             <div className="flex justify-between text-xs text-gray-400">
               <span>-30%</span>
@@ -352,39 +444,90 @@ export function ModelingSandbox({
 
         {/* Projected Results */}
         <div className="border-t border-gray-200 pt-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Projected Results</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <h3 className="mb-4 text-lg font-semibold text-gray-900">
+            Projected Results
+          </h3>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {[
-              { label: "Spend", base: baseMetrics.spend, projected: projectedMetrics.spend, format: formatCurrency, inverse: true },
-              { label: "Clicks", base: baseMetrics.clicks, projected: projectedMetrics.clicks, format: formatNumber },
-              { label: "Conversions", base: baseMetrics.conversions, projected: projectedMetrics.conversions, format: formatNumber },
-              { label: "Revenue", base: baseMetrics.revenue, projected: projectedMetrics.revenue, format: formatCurrency },
-              { label: "CPC", base: baseMetrics.cpc, projected: projectedMetrics.cpc, format: (v: number) => `$${v.toFixed(2)}`, inverse: true },
-              { label: "CPA", base: baseMetrics.cpa, projected: projectedMetrics.cpa, format: (v: number) => `$${v.toFixed(2)}`, inverse: true },
-              { label: "ROAS", base: baseMetrics.roas, projected: projectedMetrics.roas, format: (v: number) => `${v.toFixed(2)}x` },
-              { label: "Impressions", base: baseMetrics.impressions, projected: projectedMetrics.impressions, format: formatNumber },
-            ].map((metric) => {
+              {
+                label: "Spend",
+                base: baseMetrics.spend,
+                projected: projectedMetrics.spend,
+                format: formatCurrency,
+                inverse: true,
+              },
+              {
+                label: "Clicks",
+                base: baseMetrics.clicks,
+                projected: projectedMetrics.clicks,
+                format: formatNumber,
+              },
+              {
+                label: "Conversions",
+                base: baseMetrics.conversions,
+                projected: projectedMetrics.conversions,
+                format: formatNumber,
+              },
+              {
+                label: "Revenue",
+                base: baseMetrics.revenue,
+                projected: projectedMetrics.revenue,
+                format: formatCurrency,
+              },
+              {
+                label: "CPC",
+                base: baseMetrics.cpc,
+                projected: projectedMetrics.cpc,
+                format: (v: number) => `$${v.toFixed(2)}`,
+                inverse: true,
+              },
+              {
+                label: "CPA",
+                base: baseMetrics.cpa,
+                projected: projectedMetrics.cpa,
+                format: (v: number) => `$${v.toFixed(2)}`,
+                inverse: true,
+              },
+              {
+                label: "ROAS",
+                base: baseMetrics.roas,
+                projected: projectedMetrics.roas,
+                format: (v: number) => `${v.toFixed(2)}x`,
+              },
+              {
+                label: "Impressions",
+                base: baseMetrics.impressions,
+                projected: projectedMetrics.impressions,
+                format: formatNumber,
+              },
+            ].map(metric => {
               const change = getChange(metric.projected, metric.base);
-              const isGood = metric.inverse ? !change.isPositive : change.isPositive;
+              const isGood = metric.inverse
+                ? !change.isPositive
+                : change.isPositive;
 
               return (
-                <div key={metric.label} className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs text-gray-500 uppercase tracking-wider">{metric.label}</p>
-                  <p className="text-lg font-bold text-gray-900 mt-1">{metric.format(metric.projected)}</p>
-                  <div className="flex items-center mt-1">
+                <div key={metric.label} className="rounded-lg bg-gray-50 p-4">
+                  <p className="text-xs uppercase tracking-wider text-gray-500">
+                    {metric.label}
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-gray-900">
+                    {metric.format(metric.projected)}
+                  </p>
+                  <div className="mt-1 flex items-center">
                     <span
                       className={`text-xs font-medium ${
                         Math.abs(change.value) < 0.5
                           ? "text-gray-500"
                           : isGood
-                          ? "text-green-600"
-                          : "text-red-600"
+                            ? "text-green-600"
+                            : "text-red-600"
                       }`}
                     >
                       {change.value >= 0 ? "+" : ""}
                       {change.value.toFixed(1)}%
                     </span>
-                    <span className="text-xs text-gray-400 ml-2">vs base</span>
+                    <span className="ml-2 text-xs text-gray-400">vs base</span>
                   </div>
                 </div>
               );
@@ -393,19 +536,19 @@ export function ModelingSandbox({
         </div>
 
         {/* Save Scenario */}
-        <div className="border-t border-gray-200 pt-6 mt-6">
+        <div className="mt-6 border-t border-gray-200 pt-6">
           <div className="flex items-center space-x-3">
             <input
               type="text"
               value={scenarioName}
-              onChange={(e) => setScenarioName(e.target.value)}
+              onChange={e => setScenarioName(e.target.value)}
               placeholder="Name this scenario..."
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
             />
             <button
               onClick={handleSaveScenario}
               disabled={!scenarioName.trim()}
-              className="px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+              className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-gray-300"
             >
               Save Scenario
             </button>
@@ -414,13 +557,15 @@ export function ModelingSandbox({
 
         {/* Saved Scenarios */}
         {savedScenarios.length > 0 && (
-          <div className="border-t border-gray-200 pt-6 mt-6">
-            <h3 className="text-sm font-semibold text-gray-700 mb-3">Saved Scenarios</h3>
+          <div className="mt-6 border-t border-gray-200 pt-6">
+            <h3 className="mb-3 text-sm font-semibold text-gray-700">
+              Saved Scenarios
+            </h3>
             <div className="space-y-2">
-              {savedScenarios.map((scenario) => (
+              {savedScenarios.map(scenario => (
                 <div
                   key={scenario.id}
-                  className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                  className="flex items-center justify-between rounded-lg bg-gray-50 p-3"
                 >
                   <div>
                     <p className="font-medium text-gray-900">{scenario.name}</p>
@@ -443,29 +588,35 @@ export function ModelingSandbox({
 
       {/* Export Modal */}
       {showExportModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-xl p-6 max-w-sm w-full mx-4">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">Export Scenario</h3>
-            <p className="text-sm text-gray-600 mb-4">Choose export format:</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="mb-4 text-lg font-bold text-gray-900">
+              Export Scenario
+            </h3>
+            <p className="mb-4 text-sm text-gray-600">Choose export format:</p>
             <div className="space-y-2">
               <button
                 onClick={() => handleExport("json")}
-                className="w-full px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-900 rounded-lg transition-colors text-left"
+                className="w-full rounded-lg bg-gray-100 px-4 py-2 text-left text-gray-900 transition-colors hover:bg-gray-200"
               >
                 <span className="font-medium">JSON</span>
-                <span className="text-xs text-gray-500 ml-2">Full data export</span>
+                <span className="ml-2 text-xs text-gray-500">
+                  Full data export
+                </span>
               </button>
               <button
                 onClick={() => handleExport("csv")}
-                className="w-full px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-900 rounded-lg transition-colors text-left"
+                className="w-full rounded-lg bg-gray-100 px-4 py-2 text-left text-gray-900 transition-colors hover:bg-gray-200"
               >
                 <span className="font-medium">CSV</span>
-                <span className="text-xs text-gray-500 ml-2">Spreadsheet compatible</span>
+                <span className="ml-2 text-xs text-gray-500">
+                  Spreadsheet compatible
+                </span>
               </button>
             </div>
             <button
               onClick={() => setShowExportModal(false)}
-              className="mt-4 w-full px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+              className="mt-4 w-full px-4 py-2 text-gray-600 transition-colors hover:text-gray-900"
             >
               Cancel
             </button>

@@ -9,17 +9,17 @@
  * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #6
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger, toError } from '@/lib/logger';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger, toError } from "@/lib/logger";
 import {
   calculateMultiGoalProgress,
   getOverallProgressSummary,
   type GoalProgress,
   type PrimaryGoal,
-} from '@/lib/server/goal-progress';
-import { cacheGetOrCompute } from '@/lib/redis';
+} from "@/lib/server/goal-progress";
+import { cacheGetOrCompute } from "@/lib/redis";
 
 interface GoalProgressResponse {
   ok: boolean;
@@ -31,7 +31,7 @@ interface GoalProgressResponse {
       onTrack: number;
       atRisk: number;
       offTrack: number;
-      overallStatus: 'excellent' | 'good' | 'needs_attention' | 'critical';
+      overallStatus: "excellent" | "good" | "needs_attention" | "critical";
       summary: string;
     };
     periodLabel: string;
@@ -43,12 +43,12 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<GoalProgressResponse>
 ) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "GET") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   const logger = createLogger();
-  logger.setContext('route', 'api/dashboard/goal-progress');
+  logger.setContext("route", "api/dashboard/goal-progress");
 
   try {
     const { orgId } = await authenticateApiRequest(req);
@@ -56,11 +56,11 @@ export default async function handler(
     // Use Redis cache for goal progress data (60s TTL)
     const cacheResult = await cacheGetOrCompute(
       orgId,
-      'goals',
+      "goals",
       {}, // No additional params needed - data is org-scoped
       async () => {
         // Fetch user goals from onboarding answers
-        const goalsResult = await withPgClient(async (client) => {
+        const goalsResult = await withPgClient(async client => {
           return client.query<{ goals: string[]; primary_goal: string | null }>(
             `SELECT goals, primary_goal
              FROM user_onboarding_answers
@@ -87,11 +87,11 @@ export default async function handler(
 
         // Default to leads if no goals set
         if (userGoals.length === 0) {
-          userGoals = ['leads'];
+          userGoals = ["leads"];
         }
 
         // Fetch user targets (if set)
-        const targetsResult = await withPgClient(async (client) => {
+        const targetsResult = await withPgClient(async client => {
           return client.query<{ goal: string; target_value: number }>(
             `SELECT goal, target_value
              FROM goal_targets
@@ -106,7 +106,7 @@ export default async function handler(
         }
 
         // Fetch current period metrics (last 7 days)
-        const currentMetricsResult = await withPgClient(async (client) => {
+        const currentMetricsResult = await withPgClient(async client => {
           return client.query<{
             spend: number;
             impressions: number;
@@ -128,7 +128,7 @@ export default async function handler(
         });
 
         // Fetch previous period metrics (7-14 days ago)
-        const previousMetricsResult = await withPgClient(async (client) => {
+        const previousMetricsResult = await withPgClient(async client => {
           return client.query<{
             spend: number;
             impressions: number;
@@ -161,11 +161,22 @@ export default async function handler(
           conversions: Number(currentRow?.conversions) || 0,
           revenue: Number(currentRow?.revenue) || 0,
           // Derived metrics
-          ctr: currentRow?.impressions > 0 ? (currentRow.clicks / currentRow.impressions) * 100 : 0,
-          cpc: currentRow?.clicks > 0 ? currentRow.spend / currentRow.clicks : 0,
-          cpa: currentRow?.conversions > 0 ? currentRow.spend / currentRow.conversions : 0,
-          roas: currentRow?.spend > 0 ? currentRow.revenue / currentRow.spend : 0,
-          cvr: currentRow?.clicks > 0 ? (currentRow.conversions / currentRow.clicks) * 100 : 0,
+          ctr:
+            currentRow?.impressions > 0
+              ? (currentRow.clicks / currentRow.impressions) * 100
+              : 0,
+          cpc:
+            currentRow?.clicks > 0 ? currentRow.spend / currentRow.clicks : 0,
+          cpa:
+            currentRow?.conversions > 0
+              ? currentRow.spend / currentRow.conversions
+              : 0,
+          roas:
+            currentRow?.spend > 0 ? currentRow.revenue / currentRow.spend : 0,
+          cvr:
+            currentRow?.clicks > 0
+              ? (currentRow.conversions / currentRow.clicks) * 100
+              : 0,
         };
 
         const previousMetrics: Record<string, number> = {
@@ -175,11 +186,26 @@ export default async function handler(
           conversions: Number(previousRow?.conversions) || 0,
           revenue: Number(previousRow?.revenue) || 0,
           // Derived metrics
-          ctr: previousRow?.impressions > 0 ? (previousRow.clicks / previousRow.impressions) * 100 : 0,
-          cpc: previousRow?.clicks > 0 ? previousRow.spend / previousRow.clicks : 0,
-          cpa: previousRow?.conversions > 0 ? previousRow.spend / previousRow.conversions : 0,
-          roas: previousRow?.spend > 0 ? previousRow.revenue / previousRow.spend : 0,
-          cvr: previousRow?.clicks > 0 ? (previousRow.conversions / previousRow.clicks) * 100 : 0,
+          ctr:
+            previousRow?.impressions > 0
+              ? (previousRow.clicks / previousRow.impressions) * 100
+              : 0,
+          cpc:
+            previousRow?.clicks > 0
+              ? previousRow.spend / previousRow.clicks
+              : 0,
+          cpa:
+            previousRow?.conversions > 0
+              ? previousRow.spend / previousRow.conversions
+              : 0,
+          roas:
+            previousRow?.spend > 0
+              ? previousRow.revenue / previousRow.spend
+              : 0,
+          cvr:
+            previousRow?.clicks > 0
+              ? (previousRow.conversions / previousRow.clicks) * 100
+              : 0,
         };
 
         // Calculate goal progress
@@ -195,13 +221,13 @@ export default async function handler(
         return {
           goals: goalProgress,
           summary,
-          periodLabel: 'Last 7 days vs. previous 7 days',
+          periodLabel: "Last 7 days vs. previous 7 days",
         };
       },
       { ttl: 60 } // 60 second TTL for goal progress
     );
 
-    logger.info('Goal progress returned', {
+    logger.info("Goal progress returned", {
       context: {
         orgId,
         cached: cacheResult.cached,
@@ -211,10 +237,10 @@ export default async function handler(
     });
 
     // Set cache status header for debugging
-    res.setHeader('X-Cache', cacheResult.cached ? 'HIT' : 'MISS');
+    res.setHeader("X-Cache", cacheResult.cached ? "HIT" : "MISS");
 
     // Add CDN caching headers (60s cache, 5min stale-while-revalidate)
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+    res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=300");
 
     return res.status(200).json({
       ok: true,
@@ -224,11 +250,13 @@ export default async function handler(
     // Check if this is an auth error with a status code
     const authError = err as { status?: number; message?: string };
     if (authError.status && authError.message) {
-      return res.status(authError.status).json({ ok: false, error: authError.message });
+      return res
+        .status(authError.status)
+        .json({ ok: false, error: authError.message });
     }
     // Otherwise treat as unexpected error
     const error = toError(err);
-    logger.error('Error fetching goal progress:', error);
+    logger.error("Error fetching goal progress:", error);
     return res.status(500).json({ ok: false, error: error.message });
   }
 }

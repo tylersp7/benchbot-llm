@@ -43,14 +43,20 @@
  * @cost free (with registration)
  */
 
-import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint, SignalMetric } from "./types";
+import type {
+  ContextPackInput,
+  ExternalSignal,
+  FetcherOpts,
+  SeriesPoint,
+  SignalMetric,
+} from "./types";
 import { normalizeIndex } from "./types";
 
 // Map FRED series IDs to SignalMetric values
 const FRED_SERIES_TO_METRIC: Record<string, SignalMetric> = {
-  "ECOMPCTSA": "retail_index",
-  "CPIAUCSL": "inflation_rate",
-  "GDPC1": "gdp_growth",
+  ECOMPCTSA: "retail_index",
+  CPIAUCSL: "inflation_rate",
+  GDPC1: "gdp_growth",
 };
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
@@ -61,7 +67,9 @@ import { throttle } from "./ratelimit";
 async function mockFred(seriesId: string, weeks = 60): Promise<SeriesPoint[]> {
   const base = Math.random() * 5 + 95; // e.g., index around 100
   return Array.from({ length: weeks }, (_, i) => ({
-    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5).toISOString().slice(0, 10),
+    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5)
+      .toISOString()
+      .slice(0, 10),
     value: Math.max(0, base + Math.sin(i / 7) * 3 + (Math.random() - 0.5) * 1),
   }));
 }
@@ -99,14 +107,19 @@ async function fetchDirectFred(
     const res = await fetchImpl(url);
 
     if (!res.ok) {
-      console.warn(`FRED fetch failed for series "${seriesId}": ${res.status} - ${await res.text()}`);
+      console.warn(
+        `FRED fetch failed for series "${seriesId}": ${res.status} - ${await res.text()}`
+      );
       return [];
     }
 
     const data = await res.json();
     if (data.observations && Array.isArray(data.observations)) {
       const seriesPoints: SeriesPoint[] = data.observations
-        .filter((obs: { value: string }) => obs.value !== "." && !isNaN(parseFloat(obs.value)))
+        .filter(
+          (obs: { value: string }) =>
+            obs.value !== "." && !isNaN(parseFloat(obs.value))
+        )
         .map((obs: { date: string; value: string }) => ({
           ts: obs.date, // FRED dates are YYYY-MM-DD
           value: parseFloat(obs.value),
@@ -121,15 +134,20 @@ async function fetchDirectFred(
 }
 
 export async function fetchFred(
-  input: Pick<ContextPackInput, 'weekEnd'>,
+  input: Pick<ContextPackInput, "weekEnd">,
   opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
   const liveConfig = resolveLiveConfig("fred", opts);
 
-  const buildSignals = (series: SeriesPoint[], seriesId: string, label: string): ExternalSignal[] => {
+  const buildSignals = (
+    series: SeriesPoint[],
+    seriesId: string,
+    label: string
+  ): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
     // Map FRED series ID to SignalMetric, default to retail_index if not found
-    const metric: SignalMetric = FRED_SERIES_TO_METRIC[seriesId] ?? 'retail_index';
+    const metric: SignalMetric =
+      FRED_SERIES_TO_METRIC[seriesId] ?? "retail_index";
 
     if (series.length) {
       const n = normalizeIndex(series, 12); // Use 12 months for normalization
@@ -154,8 +172,8 @@ export async function fetchFred(
   // GDPC1: Real Gross Domestic Product (quarterly)
   // CPIAUCSL: Consumer Price Index for All Urban Consumers: All Items (monthly)
   const fredSeriesToFetch = {
-    "ECOMPCTSA": "E-Commerce Retail Sales",
-    "CPIAUCSL": "Consumer Price Index (Inflation)",
+    ECOMPCTSA: "E-Commerce Retail Sales",
+    CPIAUCSL: "Consumer Price Index (Inflation)",
     // Add more as needed based on analysis. For now, just these two.
   };
 
@@ -163,7 +181,8 @@ export async function fetchFred(
 
   if (liveConfig.enabled && liveConfig.fetchImpl && liveConfig.apiKey) {
     // Direct API integration
-    if (!liveConfig.endpoint) { // If no proxy endpoint is specified, use direct FRED API
+    if (!liveConfig.endpoint) {
+      // If no proxy endpoint is specified, use direct FRED API
       try {
         for (const seriesId in fredSeriesToFetch) {
           const series = await fetchDirectFred(
@@ -172,7 +191,11 @@ export async function fetchFred(
             input.weekEnd,
             liveConfig.fetchImpl
           );
-          const signals = buildSignals(series, seriesId, fredSeriesToFetch[seriesId as keyof typeof fredSeriesToFetch]);
+          const signals = buildSignals(
+            series,
+            seriesId,
+            fredSeriesToFetch[seriesId as keyof typeof fredSeriesToFetch]
+          );
           allFredSignals.push(...signals);
         }
         if (allFredSignals.length > 0) {
@@ -192,7 +215,7 @@ export async function fetchFred(
         const params = new URLSearchParams();
         params.set("weekEnd", input.weekEnd);
         // Maybe pass series IDs to the proxy
-        params.set("seriesIds", Object.keys(fredSeriesToFetch).join(','));
+        params.set("seriesIds", Object.keys(fredSeriesToFetch).join(","));
 
         await throttle("external:fred", liveConfig.rateLimitQps ?? 5);
 
@@ -201,7 +224,9 @@ export async function fetchFred(
           {
             headers: {
               Accept: "application/json",
-              ...(liveConfig.apiKey ? { Authorization: `Bearer ${liveConfig.apiKey}` } : {}),
+              ...(liveConfig.apiKey
+                ? { Authorization: `Bearer ${liveConfig.apiKey}` }
+                : {}),
               ...(liveConfig.headers ?? {}),
             },
           }
@@ -216,7 +241,7 @@ export async function fetchFred(
           // Assuming proxy returns signals already in ExternalSignal format
           allFredSignals.push(...(payload.signals as ExternalSignal[]));
         }
-        
+
         if (allFredSignals.length > 0) {
           return allFredSignals;
         }
@@ -233,7 +258,11 @@ export async function fetchFred(
   // Fallback to mock
   for (const seriesId in fredSeriesToFetch) {
     const series = await mockFred(seriesId, 60); // Mock 60 weeks
-    const signals = buildSignals(series, seriesId, fredSeriesToFetch[seriesId as keyof typeof fredSeriesToFetch]);
+    const signals = buildSignals(
+      series,
+      seriesId,
+      fredSeriesToFetch[seriesId as keyof typeof fredSeriesToFetch]
+    );
     allFredSignals.push(...signals);
   }
   return allFredSignals;

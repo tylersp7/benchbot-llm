@@ -26,7 +26,10 @@ import {
   expectPdfToMatchSnapshot,
   getPdfPageCount,
 } from "../../test/utils/pdfSnapshot";
-import type { AccuracyReportData, AccuracyMetricPoint } from "../../types/accuracy-report";
+import type {
+  AccuracyReportData,
+  AccuracyMetricPoint,
+} from "../../types/accuracy-report";
 
 /**
  * Generate deterministic date string for test data
@@ -73,8 +76,14 @@ function generateTestDataPoints(
     points.push({
       date: getTestDate(i),
       smape: Math.max(5, Math.min(60, baseSmape - smapeAdjust + variation)),
-      mape: Math.max(5, Math.min(60, baseSmape - smapeAdjust + variation * 1.1)),
-      intervalCoverage: Math.max(50, Math.min(95, baseCoverage + coverageAdjust + variation)),
+      mape: Math.max(
+        5,
+        Math.min(60, baseSmape - smapeAdjust + variation * 1.1)
+      ),
+      intervalCoverage: Math.max(
+        50,
+        Math.min(95, baseCoverage + coverageAdjust + variation)
+      ),
       sampleCount: 50 + ((i * 13) % 30),
     });
   }

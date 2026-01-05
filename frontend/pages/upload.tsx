@@ -4,12 +4,12 @@ import { useRouter } from "next/router";
 
 /**
  * Upload Page Redirect
- * 
+ *
  * REASONING:
  * The upload functionality has been merged into the unified homepage.
  * This page now redirects to the main page to maintain backward compatibility
  * for any existing bookmarks or direct links.
- * 
+ *
  * DESIGN DECISIONS:
  * - Client-side redirect using Next.js router
  * - Fallback UI for users with JavaScript disabled
@@ -21,14 +21,14 @@ export default function UploadPageRedirect() {
 
   useEffect(() => {
     // Redirect to the unified homepage
-    router.replace('/');
+    router.replace("/");
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center">
-      <div className="max-w-md mx-auto text-center p-6">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      <div className="mx-auto max-w-md p-6 text-center">
         <div className="mb-6">
-          <div className="h-16 w-16 mx-auto rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600">
             <svg
               className="h-8 w-8 text-white"
               fill="none"
@@ -44,28 +44,28 @@ export default function UploadPageRedirect() {
             </svg>
           </div>
         </div>
-        
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">
+
+        <h1 className="mb-4 text-2xl font-bold text-gray-900">
           Redirecting to BenchBot
         </h1>
-        
-        <p className="text-gray-600 mb-6">
-          The upload functionality has been integrated into our new unified homepage. 
-          You're being redirected automatically.
+
+        <p className="mb-6 text-gray-600">
+          The upload functionality has been integrated into our new unified
+          homepage. You're being redirected automatically.
         </p>
-        
-        <p className="text-sm text-gray-500 mb-6">
+
+        <p className="mb-6 text-sm text-gray-500">
           If you're not redirected automatically,{" "}
           <Link
             href="/"
-            className="text-indigo-600 hover:text-indigo-500 font-medium"
+            className="font-medium text-indigo-600 hover:text-indigo-500"
           >
             click here to continue
           </Link>
         </p>
 
         <div className="flex justify-center">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600"></div>
+          <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-indigo-600"></div>
         </div>
       </div>
     </div>

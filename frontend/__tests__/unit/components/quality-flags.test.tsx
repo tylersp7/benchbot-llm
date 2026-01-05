@@ -14,7 +14,8 @@ describe("QualityFlags Component", () => {
     {
       scope: "org",
       severity: "block",
-      reason: "Insufficient data: Less than 7 days of historical data available",
+      reason:
+        "Insufficient data: Less than 7 days of historical data available",
     },
     {
       scope: "campaign",
@@ -98,13 +99,15 @@ describe("QualityFlags Component", () => {
 
   it("has data-pdf-exclude attribute on container", () => {
     const { container } = render(<QualityFlags flags={mockFlags} />);
-    const mainDiv = container.querySelector('[data-pdf-exclude]');
+    const mainDiv = container.querySelector("[data-pdf-exclude]");
     expect(mainDiv).toBeInTheDocument();
   });
 
   it("renders flags in the order provided", () => {
     render(<QualityFlags flags={mockFlags} />);
-    const flagReasons = screen.getAllByText(/Insufficient data|High anomaly|Zero leads/);
+    const flagReasons = screen.getAllByText(
+      /Insufficient data|High anomaly|Zero leads/
+    );
     expect(flagReasons[0]).toHaveTextContent("Insufficient data");
     expect(flagReasons[1]).toHaveTextContent("High anomaly");
     expect(flagReasons[2]).toHaveTextContent("Zero leads");

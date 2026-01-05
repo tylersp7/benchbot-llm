@@ -49,17 +49,26 @@
  * @cost paid
  */
 
-import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
+import type {
+  ContextPackInput,
+  ExternalSignal,
+  FetcherOpts,
+  SeriesPoint,
+} from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
 
 /** MOCK: Replace with Similarweb Category API (traffic index per category). */
-async function mockSimilarweb(_category: string | undefined): Promise<SeriesPoint[]> {
+async function mockSimilarweb(
+  _category: string | undefined
+): Promise<SeriesPoint[]> {
   const weeks = 60;
   const base = 70 + Math.random() * 20;
   return Array.from({ length: weeks }, (_, i) => ({
-    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5).toISOString().slice(0, 10),
+    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5)
+      .toISOString()
+      .slice(0, 10),
     value: base + Math.cos(i / 3) * 18 + (Math.random() - 0.5) * 8,
   }));
 }
@@ -79,7 +88,8 @@ async function fetchDirectSimilarweb(
   const startDate = new Date(endDate);
   startDate.setMonth(startDate.getMonth() - 12);
 
-  const formatMonth = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const formatMonth = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
   const url = `https://api.similarweb.com/v1/website/${encodeURIComponent(domain)}/total-traffic-and-engagement/visits?api_key=${apiKey}&start_date=${formatMonth(startDate)}&end_date=${formatMonth(endDate)}&country=world&granularity=monthly&main_domain_only=false&format=json`;
 
@@ -107,7 +117,7 @@ async function fetchDirectSimilarweb(
     // Note: SimilarWeb returns monthly data, we'll use it as-is for normalization
     const series: SeriesPoint[] = visits
       .map((v: { date?: string; visits?: number }) => {
-        if (!v.date || typeof v.visits !== 'number') return null;
+        if (!v.date || typeof v.visits !== "number") return null;
         return {
           ts: `${v.date}-01`, // Convert "2024-01" to "2024-01-01"
           value: v.visits / 1000000, // Normalize to millions for scaling
@@ -174,14 +184,19 @@ export async function fetchSimilarweb(
         liveConfig.rateLimitQps ??
         opts.rateLimitQps ??
         (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
-      await throttle("external:similarweb", requestedQps && requestedQps > 0 ? requestedQps : 3);
+      await throttle(
+        "external:similarweb",
+        requestedQps && requestedQps > 0 ? requestedQps : 3
+      );
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,
         {
           headers: {
             Accept: "application/json",
-            ...(liveConfig.apiKey ? { Authorization: `Bearer ${liveConfig.apiKey}` } : {}),
+            ...(liveConfig.apiKey
+              ? { Authorization: `Bearer ${liveConfig.apiKey}` }
+              : {}),
             ...(liveConfig.headers ?? {}),
           },
         }
@@ -206,9 +221,19 @@ export async function fetchSimilarweb(
 
   // Case 2: Direct Vendor Integration (API key, no proxy endpoint)
   // Note: Check 'requested' not 'enabled' because live-config returns enabled=false when no endpoint
-  else if (liveConfig.requested && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl && input.domain) {
+  else if (
+    liveConfig.requested &&
+    !liveConfig.endpoint &&
+    liveConfig.apiKey &&
+    liveConfig.fetchImpl &&
+    input.domain
+  ) {
     try {
-      const series = await fetchDirectSimilarweb(liveConfig.apiKey, input.domain, liveConfig.fetchImpl);
+      const series = await fetchDirectSimilarweb(
+        liveConfig.apiKey,
+        input.domain,
+        liveConfig.fetchImpl
+      );
       if (series.length) {
         return buildSignals(series);
       }

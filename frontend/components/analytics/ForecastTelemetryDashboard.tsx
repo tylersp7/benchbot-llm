@@ -105,7 +105,7 @@ interface ForecastTelemetryDashboardProps {
   className?: string;
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = (url: string) => fetch(url).then(res => res.json());
 
 // ============================================================================
 // Component
@@ -130,10 +130,14 @@ export default function ForecastTelemetryDashboard({
   const apiUrl = `/api/telemetry/forecast?${params}`;
 
   // Fetch data with SWR
-  const { data, error, isLoading } = useSWR<TelemetryResponse>(apiUrl, fetcher, {
-    refreshInterval: 60000, // Refresh every minute
-    revalidateOnFocus: true,
-  });
+  const { data, error, isLoading } = useSWR<TelemetryResponse>(
+    apiUrl,
+    fetcher,
+    {
+      refreshInterval: 60000, // Refresh every minute
+      revalidateOnFocus: true,
+    }
+  );
 
   // Loading state
   if (isLoading) {
@@ -149,7 +153,9 @@ export default function ForecastTelemetryDashboard({
   // Error state
   if (error || !data || !data.ok) {
     return (
-      <div className={`rounded-lg border border-red-200 bg-red-50 p-4 ${className}`}>
+      <div
+        className={`rounded-lg border border-red-200 bg-red-50 p-4 ${className}`}
+      >
         <div className="flex items-center gap-2">
           <svg
             className="h-5 w-5 text-red-600"
@@ -180,7 +186,9 @@ export default function ForecastTelemetryDashboard({
   // No data state
   if (!stats || stats.totalForecasts === 0) {
     return (
-      <div className={`rounded-lg border border-gray-200 bg-gray-50 p-8 text-center ${className}`}>
+      <div
+        className={`rounded-lg border border-gray-200 bg-gray-50 p-8 text-center ${className}`}
+      >
         <svg
           className="mx-auto h-12 w-12 text-gray-400"
           fill="none"
@@ -194,7 +202,9 @@ export default function ForecastTelemetryDashboard({
             d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
           />
         </svg>
-        <h3 className="mt-2 text-sm font-medium text-gray-900">No forecast data</h3>
+        <h3 className="mt-2 text-sm font-medium text-gray-900">
+          No forecast data
+        </h3>
         <p className="mt-1 text-sm text-gray-500">
           Generate some reports to see telemetry data.
         </p>
@@ -234,7 +244,7 @@ export default function ForecastTelemetryDashboard({
                 Active Forecast Accuracy Alerts ({alerts.length})
               </h3>
               <div className="mt-2 space-y-2">
-                {alerts.slice(0, 5).map((alert) => (
+                {alerts.slice(0, 5).map(alert => (
                   <div
                     key={alert.id}
                     className={`rounded border p-2 text-sm ${
@@ -327,11 +337,11 @@ export default function ForecastTelemetryDashboard({
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis
               dataKey="date"
-              tickFormatter={(date) => new Date(date).toLocaleDateString()}
+              tickFormatter={date => new Date(date).toLocaleDateString()}
             />
             <YAxis />
             <Tooltip
-              labelFormatter={(date) => new Date(date).toLocaleDateString()}
+              labelFormatter={date => new Date(date).toLocaleDateString()}
             />
             <Legend />
             <Line
@@ -401,7 +411,7 @@ export default function ForecastTelemetryDashboard({
                 Provider Breakdown
               </h4>
               <div className="space-y-2">
-                {foundationModels.providerBreakdown.map((provider) => (
+                {foundationModels.providerBreakdown.map(provider => (
                   <div
                     key={provider.provider}
                     className="flex items-center justify-between rounded border border-gray-200 p-2"
@@ -439,12 +449,26 @@ interface StatCardProps {
   title: string;
   value: string;
   subtitle: string;
-  icon: "chart" | "accuracy" | "percentage" | "clock" | "api" | "cache" | "dollar";
+  icon:
+    | "chart"
+    | "accuracy"
+    | "percentage"
+    | "clock"
+    | "api"
+    | "cache"
+    | "dollar";
   small?: boolean;
   highlight?: boolean;
 }
 
-function StatCard({ title, value, subtitle, icon, small = false, highlight = false }: StatCardProps) {
+function StatCard({
+  title,
+  value,
+  subtitle,
+  icon,
+  small = false,
+  highlight = false,
+}: StatCardProps) {
   const iconMap = {
     chart: (
       <path
@@ -513,7 +537,9 @@ function StatCard({ title, value, subtitle, icon, small = false, highlight = fal
       }`}
     >
       <div className="flex items-center justify-between">
-        <h4 className={`font-medium text-gray-700 ${small ? "text-sm" : "text-base"}`}>
+        <h4
+          className={`font-medium text-gray-700 ${small ? "text-sm" : "text-base"}`}
+        >
           {title}
         </h4>
         <svg
@@ -525,7 +551,9 @@ function StatCard({ title, value, subtitle, icon, small = false, highlight = fal
           {iconMap[icon]}
         </svg>
       </div>
-      <div className={`mt-2 font-bold ${small ? "text-xl" : "text-2xl"} ${highlight ? "text-yellow-900" : "text-gray-900"}`}>
+      <div
+        className={`mt-2 font-bold ${small ? "text-xl" : "text-2xl"} ${highlight ? "text-yellow-900" : "text-gray-900"}`}
+      >
         {value}
       </div>
       <p className={`text-gray-600 ${small ? "text-xs" : "text-sm"}`}>

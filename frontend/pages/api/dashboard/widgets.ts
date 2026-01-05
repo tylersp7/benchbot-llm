@@ -1,7 +1,11 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getPool } from '@/lib/server/db';
-import { resolveOrgContext, handleOrgContextError } from '@/lib/server/tenancy';
-import { isConfigObject, type ApiResponse, type DatabaseError } from '@/lib/server/api-types';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getPool } from "@/lib/server/db";
+import { resolveOrgContext, handleOrgContextError } from "@/lib/server/tenancy";
+import {
+  isConfigObject,
+  type ApiResponse,
+  type DatabaseError,
+} from "@/lib/server/api-types";
 
 /**
  * API Route: /api/dashboard/widgets
@@ -48,11 +52,10 @@ export default async function handler(
     return handleOrgContextError(err, res);
   }
   try {
-
     const pool = getPool();
 
     // GET: List all widgets for the organization
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       try {
         const result = await pool.query(
           `SELECT id, widget_name, widget_type, config, created_at, updated_at 
@@ -67,29 +70,29 @@ export default async function handler(
           data: result.rows,
         });
       } catch (dbErr) {
-        console.error('Database error fetching widgets:', dbErr);
+        console.error("Database error fetching widgets:", dbErr);
         return res.status(500).json({
           success: false,
-          error: 'Failed to fetch widgets',
+          error: "Failed to fetch widgets",
         });
       }
     }
 
     // POST: Create a new widget
-    if (req.method === 'POST') {
+    if (req.method === "POST") {
       const { widget_name, widget_type, config } = req.body as WidgetData;
 
       // Validate input
       if (!widget_name || !widget_type || config === undefined) {
         return res.status(400).json({
           success: false,
-          error: 'Missing required fields: widget_name, widget_type, config',
+          error: "Missing required fields: widget_name, widget_type, config",
         });
       }
       if (!isConfigObject(config)) {
         return res.status(400).json({
           success: false,
-          error: 'Config must be an object',
+          error: "Config must be an object",
         });
       }
 
@@ -107,47 +110,47 @@ export default async function handler(
         });
       } catch (dbErr) {
         const dbError = dbErr as DatabaseError;
-        if (dbError.code === '23505') {
+        if (dbError.code === "23505") {
           return res.status(409).json({
             success: false,
-            error: 'A widget with that name already exists.',
+            error: "A widget with that name already exists.",
           });
         }
-        console.error('Database error creating widget:', dbErr);
+        console.error("Database error creating widget:", dbErr);
         return res.status(500).json({
           success: false,
-          error: 'Failed to create widget',
+          error: "Failed to create widget",
         });
       }
     }
 
     // PUT: Update an existing widget
-    if (req.method === 'PUT') {
+    if (req.method === "PUT") {
       const { id, widget_name, widget_type, config } = req.body as WidgetData;
 
       if (!id) {
         return res.status(400).json({
           success: false,
-          error: 'Missing widget ID',
+          error: "Missing widget ID",
         });
       }
       const widgetId = Number(id);
       if (Number.isNaN(widgetId)) {
         return res.status(400).json({
           success: false,
-          error: 'Invalid widget ID',
+          error: "Invalid widget ID",
         });
       }
       if (config !== undefined && !isConfigObject(config)) {
         return res.status(400).json({
           success: false,
-          error: 'Config must be an object',
+          error: "Config must be an object",
         });
       }
       if (!widget_name && !widget_type && config === undefined) {
         return res.status(400).json({
           success: false,
-          error: 'No updates supplied',
+          error: "No updates supplied",
         });
       }
 
@@ -172,7 +175,7 @@ export default async function handler(
         if (result.rows.length === 0) {
           return res.status(404).json({
             success: false,
-            error: 'Widget not found or unauthorized',
+            error: "Widget not found or unauthorized",
           });
         }
 
@@ -181,29 +184,29 @@ export default async function handler(
           data: result.rows[0],
         });
       } catch (dbErr) {
-        console.error('Database error updating widget:', dbErr);
+        console.error("Database error updating widget:", dbErr);
         return res.status(500).json({
           success: false,
-          error: 'Failed to update widget',
+          error: "Failed to update widget",
         });
       }
     }
 
     // DELETE: Delete a widget
-    if (req.method === 'DELETE') {
+    if (req.method === "DELETE") {
       const { id } = req.query;
 
       if (!id) {
         return res.status(400).json({
           success: false,
-          error: 'Missing widget ID',
+          error: "Missing widget ID",
         });
       }
       const widgetId = Number(id);
       if (Number.isNaN(widgetId)) {
         return res.status(400).json({
           success: false,
-          error: 'Invalid widget ID',
+          error: "Invalid widget ID",
         });
       }
 
@@ -218,7 +221,7 @@ export default async function handler(
         if (result.rows.length === 0) {
           return res.status(404).json({
             success: false,
-            error: 'Widget not found or unauthorized',
+            error: "Widget not found or unauthorized",
           });
         }
 
@@ -227,10 +230,10 @@ export default async function handler(
           data: { id: result.rows[0].id, deleted: true },
         });
       } catch (dbErr) {
-        console.error('Database error deleting widget:', dbErr);
+        console.error("Database error deleting widget:", dbErr);
         return res.status(500).json({
           success: false,
-          error: 'Failed to delete widget',
+          error: "Failed to delete widget",
         });
       }
     }
@@ -240,10 +243,10 @@ export default async function handler(
       error: `Method ${req.method} not allowed`,
     });
   } catch (err) {
-    console.error('Unexpected error in widgets API:', err);
+    console.error("Unexpected error in widgets API:", err);
     return res.status(500).json({
       success: false,
-      error: 'Internal server error',
+      error: "Internal server error",
     });
   }
 }

@@ -1,24 +1,27 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
-import { getPool } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@clerk/nextjs/server";
+import { getPool } from "@/lib/server/db";
 
 /**
  * GET /api/alerts
  * List alerts with optional filtering
- * 
+ *
  * POST /api/alerts
  * Create a new alert
  */
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   const { orgId, userId } = getAuth(req);
   if (!orgId) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   const pool = getPool();
 
-  if (req.method === 'GET') {
+  if (req.method === "GET") {
     try {
       const { status, type } = req.query;
 
@@ -42,13 +45,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const params: any[] = [orgId];
 
-      if (status === 'active') {
+      if (status === "active") {
         query += ` AND a.dismissed = false`;
-      } else if (status === 'dismissed') {
+      } else if (status === "dismissed") {
         query += ` AND a.dismissed = true`;
       }
 
-      if (type && type !== 'all') {
+      if (type && type !== "all") {
         query += ` AND a.alert_type = $${params.length + 1}`;
         params.push(type);
       }
@@ -63,15 +66,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         count: result.rows.length,
       });
     } catch (error) {
-      console.error('[alerts] GET Error:', error);
+      console.error("[alerts] GET Error:", error);
       return res.status(500).json({
-        error: 'Failed to fetch alerts',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        error: "Failed to fetch alerts",
+        details: error instanceof Error ? error.message : "Unknown error",
       });
     }
   }
 
-  if (req.method === 'POST') {
+  if (req.method === "POST") {
     try {
       const {
         type,
@@ -88,7 +91,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Validate required fields
       if (!type || !severity || !title || !message) {
         return res.status(400).json({
-          error: 'Missing required fields: type, severity, title, message',
+          error: "Missing required fields: type, severity, title, message",
         });
       }
 
@@ -134,13 +137,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
       });
     } catch (error) {
-      console.error('[alerts] POST Error:', error);
+      console.error("[alerts] POST Error:", error);
       return res.status(500).json({
-        error: 'Failed to create alert',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        error: "Failed to create alert",
+        details: error instanceof Error ? error.message : "Unknown error",
       });
     }
   }
 
-  return res.status(405).json({ error: 'Method not allowed' });
+  return res.status(405).json({ error: "Method not allowed" });
 }

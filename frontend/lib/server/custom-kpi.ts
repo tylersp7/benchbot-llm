@@ -14,7 +14,14 @@ export interface CustomKPIDefinition {
   decimalPlaces: number;
   prefix?: string;
   suffix?: string;
-  aggregationMethod: "sum" | "average" | "weighted_average" | "last" | "first" | "min" | "max";
+  aggregationMethod:
+    | "sum"
+    | "average"
+    | "weighted_average"
+    | "last"
+    | "first"
+    | "min"
+    | "max";
   timeGranularity: "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
   isValid: boolean;
   validationError?: string;
@@ -126,7 +133,10 @@ function evaluate(tokens: Token[], variables: Record<string, number>): number {
 
     while (pos < tokens.length) {
       const token = tokens[pos];
-      if (token.type === "operator" && (token.value === "+" || token.value === "-")) {
+      if (
+        token.type === "operator" &&
+        (token.value === "+" || token.value === "-")
+      ) {
         pos++;
         const right = parseMulDiv();
         left = token.value === "+" ? left + right : left - right;
@@ -143,7 +153,10 @@ function evaluate(tokens: Token[], variables: Record<string, number>): number {
 
     while (pos < tokens.length) {
       const token = tokens[pos];
-      if (token.type === "operator" && (token.value === "*" || token.value === "/")) {
+      if (
+        token.type === "operator" &&
+        (token.value === "*" || token.value === "/")
+      ) {
         pos++;
         const right = parsePrimary();
         if (token.value === "/") {
@@ -185,7 +198,10 @@ function evaluate(tokens: Token[], variables: Record<string, number>): number {
     if (token.type === "paren" && token.value === "(") {
       pos++;
       const result = parseExpression();
-      if (tokens[pos]?.type !== "paren" || (tokens[pos] as { value: string }).value !== ")") {
+      if (
+        tokens[pos]?.type !== "paren" ||
+        (tokens[pos] as { value: string }).value !== ")"
+      ) {
         throw new Error("Missing closing parenthesis");
       }
       pos++;
@@ -204,7 +220,9 @@ function evaluate(tokens: Token[], variables: Record<string, number>): number {
   const result = parseExpression();
 
   if (pos < tokens.length) {
-    throw new Error(`Unexpected token after expression: ${JSON.stringify(tokens[pos])}`);
+    throw new Error(
+      `Unexpected token after expression: ${JSON.stringify(tokens[pos])}`
+    );
   }
 
   return result;
@@ -248,7 +266,11 @@ export function extractVariables(formula: string): string[] {
 }
 
 // Validate a formula
-export function validateFormula(formula: string): { isValid: boolean; error?: string; variables: string[] } {
+export function validateFormula(formula: string): {
+  isValid: boolean;
+  error?: string;
+  variables: string[];
+} {
   try {
     const tokens = tokenize(formula);
     const variables = extractVariables(formula);
@@ -293,12 +315,12 @@ export async function createCustomKPI(
 
   // Validate the formula
   const validation = validateFormula(params.formula);
-  const formulaVariables = validation.variables.map((name) => ({
+  const formulaVariables = validation.variables.map(name => ({
     name,
-    displayName: name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    displayName: name.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
   }));
 
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     // Insert the KPI definition
     await client.query(
       `INSERT INTO custom_kpi_definitions
@@ -365,7 +387,7 @@ export async function updateCustomKPI(
   let isValid = true;
   let validationError: string | undefined;
 
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     // If formula is being updated, validate it
     if (params.formula) {
       const validation = validateFormula(params.formula);
@@ -426,9 +448,11 @@ export async function updateCustomKPI(
       addUpdate(
         "formula_variables",
         JSON.stringify(
-          extractVariables(params.formula).map((name) => ({
+          extractVariables(params.formula).map(name => ({
             name,
-            displayName: name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+            displayName: name
+              .replace(/_/g, " ")
+              .replace(/\b\w/g, c => c.toUpperCase()),
           }))
         )
       );
@@ -446,8 +470,11 @@ export async function updateCustomKPI(
   return { isValid, validationError };
 }
 
-export async function deleteCustomKPI(orgId: string, kpiId: string): Promise<void> {
-  await withPgClient(async (client) => {
+export async function deleteCustomKPI(
+  orgId: string,
+  kpiId: string
+): Promise<void> {
+  await withPgClient(async client => {
     await client.query(
       `DELETE FROM custom_kpi_definitions WHERE id = $1 AND org_id = $2`,
       [kpiId, orgId]
@@ -455,8 +482,11 @@ export async function deleteCustomKPI(orgId: string, kpiId: string): Promise<voi
   });
 }
 
-export async function fetchCustomKPI(orgId: string, kpiId: string): Promise<CustomKPIDefinition | null> {
-  return withPgClient(async (client) => {
+export async function fetchCustomKPI(
+  orgId: string,
+  kpiId: string
+): Promise<CustomKPIDefinition | null> {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT * FROM custom_kpi_definitions WHERE id = $1 AND org_id = $2`,
       [kpiId, orgId]
@@ -478,7 +508,7 @@ export async function fetchCustomKPIs(
 ): Promise<CustomKPIDefinition[]> {
   const { activeOnly = true, category, limit = 100 } = options;
 
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const conditions = ["org_id = $1"];
     const values: unknown[] = [orgId];
     let paramIndex = 2;
@@ -519,8 +549,10 @@ function mapRowToKPI(row: Record<string, unknown>): CustomKPIDefinition {
     decimalPlaces: row.decimal_places as number,
     prefix: row.prefix as string | undefined,
     suffix: row.suffix as string | undefined,
-    aggregationMethod: row.aggregation_method as CustomKPIDefinition["aggregationMethod"],
-    timeGranularity: row.time_granularity as CustomKPIDefinition["timeGranularity"],
+    aggregationMethod:
+      row.aggregation_method as CustomKPIDefinition["aggregationMethod"],
+    timeGranularity:
+      row.time_granularity as CustomKPIDefinition["timeGranularity"],
     isValid: row.is_valid as boolean,
     validationError: row.validation_error as string | undefined,
     isActive: row.is_active as boolean,
@@ -541,7 +573,7 @@ export async function calculateKPIValue(
   date: string,
   inputs: Record<string, number>
 ): Promise<{ value: number | null; error?: string }> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Get the KPI definition
     const kpi = await fetchCustomKPI(orgId, kpiId);
     if (!kpi) {
@@ -578,7 +610,7 @@ export async function getKPIValues(
   startDate: string,
   endDate: string
 ): Promise<KPIValue[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT kpi_id, date, value, raw_inputs
        FROM custom_kpi_values
@@ -587,7 +619,7 @@ export async function getKPIValues(
       [kpiId, orgId, startDate, endDate]
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       kpiId: row.kpi_id,
       date: row.date.toISOString().split("T")[0],
       value: row.value ? parseFloat(row.value) : null,

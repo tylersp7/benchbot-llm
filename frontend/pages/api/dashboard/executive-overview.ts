@@ -79,8 +79,14 @@ function calculateHealthScore(metrics: {
   };
 
   const normalizedScores = {
-    spendEfficiency: Math.min(100, Math.max(0, 50 + metrics.spendEfficiency * 2)),
-    conversionTrend: Math.min(100, Math.max(0, 50 + metrics.conversionTrend * 5)),
+    spendEfficiency: Math.min(
+      100,
+      Math.max(0, 50 + metrics.spendEfficiency * 2)
+    ),
+    conversionTrend: Math.min(
+      100,
+      Math.max(0, 50 + metrics.conversionTrend * 5)
+    ),
     roasRatio: Math.min(100, Math.max(0, metrics.roasRatio * 25)),
     budgetUtilization: Math.min(100, Math.max(0, metrics.budgetUtilization)),
   };
@@ -138,35 +144,40 @@ function generateInsights(metrics: {
     insights.push({
       type: "action",
       title: "Scaling Opportunity",
-      description: "Performance metrics support budget increase. Consider 10-15% budget expansion on top channels.",
+      description:
+        "Performance metrics support budget increase. Consider 10-15% budget expansion on top channels.",
     });
   } else if (insights.length === 0) {
     insights.push({
       type: "action",
       title: "Performance Stable",
-      description: "Metrics within normal range. Focus on incremental optimizations and A/B testing.",
+      description:
+        "Metrics within normal range. Focus on incremental optimizations and A/B testing.",
     });
   }
 
   // Ensure we have at least 3 insights
   while (insights.length < 3) {
-    if (!insights.some((i) => i.type === "action")) {
+    if (!insights.some(i => i.type === "action")) {
       insights.push({
         type: "action",
         title: "Review Channel Mix",
-        description: "Regularly assess channel allocation to maximize overall portfolio performance.",
+        description:
+          "Regularly assess channel allocation to maximize overall portfolio performance.",
       });
-    } else if (!insights.some((i) => i.type === "positive")) {
+    } else if (!insights.some(i => i.type === "positive")) {
       insights.push({
         type: "positive",
         title: "Data Quality Good",
-        description: "All connected data sources are reporting correctly with no anomalies detected.",
+        description:
+          "All connected data sources are reporting correctly with no anomalies detected.",
       });
     } else {
       insights.push({
         type: "warning",
         title: "Monitor Competition",
-        description: "Industry benchmarks suggest increased competitive activity. Stay vigilant on bid strategies.",
+        description:
+          "Industry benchmarks suggest increased competitive activity. Stay vigilant on bid strategies.",
       });
     }
   }
@@ -188,7 +199,7 @@ export default async function handler(
   }
 
   try {
-    const data = await withPgClient(async (client) => {
+    const data = await withPgClient(async client => {
       // Fetch current and previous period metrics
       const metricsResult = await client.query<{
         spend: string;
@@ -282,7 +293,10 @@ export default async function handler(
         {
           label: "ROAS",
           value: `${roas.toFixed(2)}x`,
-          delta: calcDelta(roas, revenuePrev > 0 && spendPrev > 0 ? revenuePrev / spendPrev : 0),
+          delta: calcDelta(
+            roas,
+            revenuePrev > 0 && spendPrev > 0 ? revenuePrev / spendPrev : 0
+          ),
           trend: roas >= 2 ? "up" : roas >= 1 ? "flat" : "down",
           target: "2.5x",
           onTrack: roas >= 2,
@@ -290,7 +304,12 @@ export default async function handler(
         {
           label: "Cost/Acquisition",
           value: formatCurrency(cpa),
-          delta: -calcDelta(cpa, conversionsPrev > 0 && spendPrev > 0 ? spendPrev / conversionsPrev : 0),
+          delta: -calcDelta(
+            cpa,
+            conversionsPrev > 0 && spendPrev > 0
+              ? spendPrev / conversionsPrev
+              : 0
+          ),
           trend: cpa <= 30 ? "up" : cpa <= 50 ? "flat" : "down",
           target: "$30",
           onTrack: cpa <= 35,
@@ -343,12 +362,14 @@ export default async function handler(
       }
 
       const forecastSummary = {
-        metric: forecastMetric.charAt(0).toUpperCase() + forecastMetric.slice(1),
+        metric:
+          forecastMetric.charAt(0).toUpperCase() + forecastMetric.slice(1),
         direction: forecastDirection,
         confidence: 72,
-        nextWeekEstimate: forecastMetric === "spend" || forecastMetric === "revenue"
-          ? formatCurrency(forecastValue)
-          : formatNumber(forecastValue),
+        nextWeekEstimate:
+          forecastMetric === "spend" || forecastMetric === "revenue"
+            ? formatCurrency(forecastValue)
+            : formatNumber(forecastValue),
       };
 
       // Format period string

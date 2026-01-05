@@ -1,16 +1,18 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
-const logger = createLogger('integrations-callback');
+const logger = createLogger("integrations-callback");
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const { query } = req;
   const provider = query.provider as string;
 
   if (!provider) {
-    logger.warn('OAuth callback: Missing provider in query', { context: { query } });
-    return res.redirect('/dashboard?error=integration_failed');
+    logger.warn("OAuth callback: Missing provider in query", {
+      context: { query },
+    });
+    return res.redirect("/dashboard?error=integration_failed");
   }
 
   try {
@@ -21,7 +23,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     // For simplicity, we'll assume the last modified connection for this provider (which is not robust).
     // A robust implementation would involve storing state during the initial /connect redirect.
 
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       // Find the provider's ID
       const { rows: providerRows } = await client.query(
         `SELECT id FROM public.providers WHERE key = $1`,
@@ -34,7 +36,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
       // For demo purposes, we're just setting a mock org_id
       // In a real app, you'd get the org_id from the OAuth state parameter
-      const mockOrgId = 'org_placeholder'; // Replace with dynamic orgId retrieval
+      const mockOrgId = "org_placeholder"; // Replace with dynamic orgId retrieval
 
       await client.query(
         `UPDATE public.org_provider_connections
@@ -42,20 +44,28 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
          WHERE provider_id = $3 AND org_id = $4 -- More robust: AND org_id = retrievedOrgId
          RETURNING id`,
         [
-          'active',
-          { accessToken: 'mock-oauth-token-from-callback' }, // In reality, the actual token
+          "active",
+          { accessToken: "mock-oauth-token-from-callback" }, // In reality, the actual token
           dbProviderId,
-          mockOrgId // Use the mockOrgId for now
+          mockOrgId, // Use the mockOrgId for now
         ]
       );
     });
 
-    logger.info(`OAuth callback successful for provider: ${provider}`, { context: { provider } });
+    logger.info(`OAuth callback successful for provider: ${provider}`, {
+      context: { provider },
+    });
     // Redirect to the dashboard or a success page
-    return res.redirect('/dashboard?integration_status=success');
+    return res.redirect("/dashboard?integration_status=success");
   } catch (error) {
-    logger.error('Error in OAuth callback:', error instanceof Error ? error : undefined, { context: { provider, query } });
-    return res.redirect(`/dashboard?integration_status=error&message=${encodeURIComponent(error instanceof Error ? error.message : 'unknown error')}`);
+    logger.error(
+      "Error in OAuth callback:",
+      error instanceof Error ? error : undefined,
+      { context: { provider, query } }
+    );
+    return res.redirect(
+      `/dashboard?integration_status=error&message=${encodeURIComponent(error instanceof Error ? error.message : "unknown error")}`
+    );
   }
 };
 

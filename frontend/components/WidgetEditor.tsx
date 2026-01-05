@@ -51,7 +51,11 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
     if (editingWidget) {
       setWidgetName(editingWidget.widget_name || "");
       setSelectedType(editingWidget.widget_type as WidgetType);
-      setConfig({ ...editingWidget.config, title: editingWidget.config?.title || "", metric: editingWidget.config?.metric || "" });
+      setConfig({
+        ...editingWidget.config,
+        title: editingWidget.config?.title || "",
+        metric: editingWidget.config?.metric || "",
+      });
     } else {
       setWidgetName("");
       setSelectedType(null);
@@ -70,7 +74,10 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
   }, []);
 
   // Validation helper
-  const validateWidget = useCallback((): { valid: boolean; errors: string[] } => {
+  const validateWidget = useCallback((): {
+    valid: boolean;
+    errors: string[];
+  } => {
     const errors: string[] = [];
 
     if (!widgetName.trim()) {
@@ -85,7 +92,11 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
 
     // Validate metric selection for widget types that require it
     const metricRequiredTypes = ["line_chart", "kpi_card", "bar_chart"];
-    if (selectedType && metricRequiredTypes.includes(selectedType) && !config.metric) {
+    if (
+      selectedType &&
+      metricRequiredTypes.includes(selectedType) &&
+      !config.metric
+    ) {
       errors.push("Please select a metric for this widget type");
     }
 
@@ -110,7 +121,9 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
     }
 
     try {
-      const targetUrl = editingWidget ? `/api/widgets/${editingWidget.id}` : "/api/widgets";
+      const targetUrl = editingWidget
+        ? `/api/widgets/${editingWidget.id}`
+        : "/api/widgets";
       const method = editingWidget ? "PUT" : "POST";
 
       const response = await fetch(targetUrl, {
@@ -131,7 +144,9 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
         throw new Error(errorData.error || "Failed to save widget");
       }
 
-      const successText = editingWidget ? "Widget updated successfully!" : "Widget saved successfully!";
+      const successText = editingWidget
+        ? "Widget updated successfully!"
+        : "Widget saved successfully!";
       setSuccessMessage(successText);
       // allow the success message to render before closing
       setTimeout(() => onWidgetSaved(), 50);
@@ -140,7 +155,9 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
       setConfig({ title: "", metric: "" });
       setWidgetName("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
       console.error("Error saving widget:", err);
     } finally {
       setIsLoading(false);
@@ -155,18 +172,25 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
     <div className="space-y-8">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Pro Widget Editor</h2>
+          <h2 className="text-2xl font-bold text-gray-900">
+            Pro Widget Editor
+          </h2>
           <p className="text-sm text-gray-600">
-            {editingWidget ? "Editing an existing widget" : "Create a new widget for your org"}
+            {editingWidget
+              ? "Editing an existing widget"
+              : "Create a new widget for your org"}
           </p>
         </div>
-        <span className="text-xs px-3 py-1 rounded-full border border-gray-200 bg-gray-50 text-gray-700">
+        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-700">
           {editingWidget ? "Edit mode" : "New widget"}
         </span>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-6">
-          <WidgetTypeSelector selectedType={selectedType} onSelectType={handleSelectType} />
+          <WidgetTypeSelector
+            selectedType={selectedType}
+            onSelectType={handleSelectType}
+          />
           {selectedType && (
             <WidgetConfigurator
               widgetType={selectedType}
@@ -183,24 +207,29 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
 
       {selectedType && (
         <div className="mt-8 border-t pt-6">
-          <label htmlFor="widget-name" className="block text-sm font-medium text-gray-700">
+          <label
+            htmlFor="widget-name"
+            className="block text-sm font-medium text-gray-700"
+          >
             Widget Name
           </label>
           <input
             type="text"
             id="widget-name"
-            className="mt-1 block w-full max-w-md border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+            className="mt-1 block w-full max-w-md rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
             placeholder="e.g., Q1 Spend Analysis"
             value={widgetName}
-            onChange={(e) => setWidgetName(e.target.value)}
+            onChange={e => setWidgetName(e.target.value)}
             disabled={isLoading}
           />
 
           {/* Validation Checklist */}
           {!validationStatus.valid && validationStatus.errors.length > 0 && (
-            <div className="mt-4 p-3 rounded-md bg-amber-50 border border-amber-200">
-              <p className="text-sm font-medium text-amber-800 mb-2">Complete these items to save:</p>
-              <ul className="text-sm text-amber-700 space-y-1">
+            <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
+              <p className="mb-2 text-sm font-medium text-amber-800">
+                Complete these items to save:
+              </p>
+              <ul className="space-y-1 text-sm text-amber-700">
                 {validationStatus.errors.map((err, idx) => (
                   <li key={idx} className="flex items-center gap-2">
                     <span className="text-amber-500">○</span>
@@ -212,8 +241,8 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
           )}
 
           {validationStatus.valid && (
-            <div className="mt-4 p-3 rounded-md bg-green-50 border border-green-200">
-              <p className="text-sm text-green-700 flex items-center gap-2">
+            <div className="mt-4 rounded-md border border-green-200 bg-green-50 p-3">
+              <p className="flex items-center gap-2 text-sm text-green-700">
                 <span className="text-green-500">✓</span>
                 Ready to save! All required fields are complete.
               </p>
@@ -224,7 +253,7 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
               disabled={isLoading}
             >
               Cancel
@@ -232,32 +261,43 @@ export const WidgetEditor: React.FC<WidgetEditorProps> = ({
             <button
               type="button"
               onClick={handleSaveWidget}
-              className="inline-flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex justify-center rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={isSaveDisabled}
-              title={isSaveDisabled ? "Complete all required fields to save" : "Save widget"}
+              title={
+                isSaveDisabled
+                  ? "Complete all required fields to save"
+                  : "Save widget"
+              }
             >
               <span className="flex items-center gap-2">
-                {isLoading && <span aria-hidden className="animate-spin">⏳</span>}
+                {isLoading && (
+                  <span aria-hidden className="animate-spin">
+                    ⏳
+                  </span>
+                )}
                 {isLoading ? "Saving..." : "Save Widget"}
               </span>
             </button>
           </div>
 
-      {error && (
-        <div className="mt-4 p-3 rounded-md bg-red-50 text-red-700 text-sm border border-red-200 flex items-center gap-2" role="alert">
-          <span aria-hidden>⚠️</span>
-          {error}
-        </div>
-      )}
-      {successMessage && (
-        <div
-          className="mt-4 p-3 rounded-md bg-green-50 text-green-700 text-sm border border-green-200 flex items-center gap-2"
-          role="status"
-        >
-          <span aria-hidden>✅</span>
-          {successMessage}
-        </div>
-      )}
+          {error && (
+            <div
+              className="mt-4 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              role="alert"
+            >
+              <span aria-hidden>⚠️</span>
+              {error}
+            </div>
+          )}
+          {successMessage && (
+            <div
+              className="mt-4 flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700"
+              role="status"
+            >
+              <span aria-hidden>✅</span>
+              {successMessage}
+            </div>
+          )}
         </div>
       )}
     </div>

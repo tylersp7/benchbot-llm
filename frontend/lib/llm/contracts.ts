@@ -8,26 +8,26 @@
  * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
  */
 
-import { z } from 'zod';
+import { z } from "zod";
 
 // ============================================================================
 // Core Types
 // ============================================================================
 
-export type AudienceTier = 'simplified' | 'pro' | 'enterprise';
+export type AudienceTier = "simplified" | "pro" | "enterprise";
 
 export type LlmCallPurpose =
-  | 'onboarding.strategy'
-  | 'onboarding.data_priority'
-  | 'forecast.narrative'
-  | 'recommendations.narrative'
-  | 'dashboard.layout'
-  | 'guardrail.pass'
-  | 'accuracy.summary';
+  | "onboarding.strategy"
+  | "onboarding.data_priority"
+  | "forecast.narrative"
+  | "recommendations.narrative"
+  | "dashboard.layout"
+  | "guardrail.pass"
+  | "accuracy.summary";
 
-export type DataBasis = 'user_data' | 'industry_benchmark' | 'mixed';
+export type DataBasis = "user_data" | "industry_benchmark" | "mixed";
 
-export type ConfidenceLevel = 'high' | 'medium' | 'low';
+export type ConfidenceLevel = "high" | "medium" | "low";
 
 // ============================================================================
 // Zod Schemas - Request/Response Validation
@@ -38,8 +38,8 @@ export type ConfidenceLevel = 'high' | 'medium' | 'low';
 export const OrgContextSchema = z.object({
   orgId: z.string(),
   userId: z.string().optional(),
-  tier: z.enum(['simplified', 'pro', 'enterprise']),
-  locale: z.string().default('en-US'),
+  tier: z.enum(["simplified", "pro", "enterprise"]),
+  locale: z.string().default("en-US"),
   timezone: z.string().optional(),
   appVersion: z.string(),
 });
@@ -48,7 +48,7 @@ export const LlmCallMetaSchema = z.object({
   requestId: z.string().uuid(),
   orgId: z.string(),
   userId: z.string().optional(),
-  tier: z.enum(['simplified', 'pro', 'enterprise']),
+  tier: z.enum(["simplified", "pro", "enterprise"]),
   purpose: z.string(),
   createdAtIso: z.string().datetime(),
 });
@@ -56,71 +56,89 @@ export const LlmCallMetaSchema = z.object({
 export const BusinessContextSchema = z.object({
   orgDisplayName: z.string().optional(),
   industryTags: z.array(z.string()).optional(),
-  geo: z.object({
-    country: z.string().optional(),
-    region: z.string().optional(),
-    city: z.string().optional(),
-    serviceScope: z.enum(['local', 'state', 'national', 'global']).optional(),
-  }).optional(),
-  goals: z.array(z.enum([
-    'lead_generation',
-    'ecommerce_sales',
-    'booked_calls',
-    'brand_awareness',
-    'store_visits',
-    'pipeline_growth',
-    'lower_cpa',
-    'higher_roas',
-  ])).optional(),
-  targetCustomer: z.object({
-    segment: z.enum(['b2b', 'b2c', 'mixed']).optional(),
-    avgDealSizeUsd: z.number().optional(),
-  }).optional(),
-  constraints: z.object({
-    budgetBand: z.enum(['low', 'medium', 'high']).optional(),
-    timeHorizonDays: z.number().optional(),
-    privacyLimitations: z.boolean().optional(),
-    limitedData: z.boolean().optional(),
-  }).optional(),
-  preferences: z.object({
-    wantsSimpleExplanations: z.boolean().optional(),
-    primaryKpis: z.array(z.string()).optional(),
-  }).optional(),
+  geo: z
+    .object({
+      country: z.string().optional(),
+      region: z.string().optional(),
+      city: z.string().optional(),
+      serviceScope: z.enum(["local", "state", "national", "global"]).optional(),
+    })
+    .optional(),
+  goals: z
+    .array(
+      z.enum([
+        "lead_generation",
+        "ecommerce_sales",
+        "booked_calls",
+        "brand_awareness",
+        "store_visits",
+        "pipeline_growth",
+        "lower_cpa",
+        "higher_roas",
+      ])
+    )
+    .optional(),
+  targetCustomer: z
+    .object({
+      segment: z.enum(["b2b", "b2c", "mixed"]).optional(),
+      avgDealSizeUsd: z.number().optional(),
+    })
+    .optional(),
+  constraints: z
+    .object({
+      budgetBand: z.enum(["low", "medium", "high"]).optional(),
+      timeHorizonDays: z.number().optional(),
+      privacyLimitations: z.boolean().optional(),
+      limitedData: z.boolean().optional(),
+    })
+    .optional(),
+  preferences: z
+    .object({
+      wantsSimpleExplanations: z.boolean().optional(),
+      primaryKpis: z.array(z.string()).optional(),
+    })
+    .optional(),
 });
 
 export const ConnectionInventorySchema = z.object({
-  connectedSources: z.array(z.object({
-    source: z.enum([
-      'google_ads',
-      'meta_ads',
-      'linkedin_ads',
-      'tiktok_ads',
-      'amazon_ads',
-      'microsoft_ads',
-      'pinterest_ads',
-      'snapchat_ads',
-      'ga4',
-      'gsc',
-      'shopify',
-      'hubspot',
-      'salesforce',
-      'stripe',
-      'google_business_profile',
-      'csv_upload',
-      'other',
-    ]),
-    connected: z.boolean(),
-    status: z.enum(['connected', 'error', 'pending', 'not_connected']).optional(),
-    daysOfHistory: z.number().optional(),
-    lastSyncAt: z.string().datetime().optional(),
-    readiness: z.object({
-      hasCost: z.boolean().optional(),
-      hasClicks: z.boolean().optional(),
-      hasConversions: z.boolean().optional(),
-      hasRevenue: z.boolean().optional(),
-      hasLeads: z.boolean().optional(),
-    }).optional(),
-  })),
+  connectedSources: z.array(
+    z.object({
+      source: z.enum([
+        "google_ads",
+        "meta_ads",
+        "linkedin_ads",
+        "tiktok_ads",
+        "amazon_ads",
+        "microsoft_ads",
+        "pinterest_ads",
+        "snapchat_ads",
+        "ga4",
+        "gsc",
+        "shopify",
+        "hubspot",
+        "salesforce",
+        "stripe",
+        "google_business_profile",
+        "csv_upload",
+        "other",
+      ]),
+      connected: z.boolean(),
+      status: z
+        .enum(["connected", "error", "pending", "not_connected"])
+        .optional(),
+      daysOfHistory: z.number().optional(),
+      lastSyncAt: z.string().datetime().optional(),
+      readiness: z
+        .object({
+          hasCost: z.boolean().optional(),
+          hasClicks: z.boolean().optional(),
+          hasConversions: z.boolean().optional(),
+          hasRevenue: z.boolean().optional(),
+          hasLeads: z.boolean().optional(),
+        })
+        .optional(),
+    })
+  ),
 });
 
 // --- Call A: Onboarding Strategy ---
@@ -128,28 +146,30 @@ export const ConnectionInventorySchema = z.object({
 export const WidgetSpecSchema = z.object({
   id: z.string(),
   type: z.enum([
-    'kpi_strip',
-    'trend_line',
-    'platform_recs',
-    'geo_map',
-    'funnel_overview',
-    'top_campaigns',
-    'audience_insights',
-    'forecast_card',
-    'warnings_panel',
-    'analyst_notes',
-    'turbo_recommendation',
-    'weekly_tips',
-    'external_signals',
-    'custom',
+    "kpi_strip",
+    "trend_line",
+    "platform_recs",
+    "geo_map",
+    "funnel_overview",
+    "top_campaigns",
+    "audience_insights",
+    "forecast_card",
+    "warnings_panel",
+    "analyst_notes",
+    "turbo_recommendation",
+    "weekly_tips",
+    "external_signals",
+    "custom",
   ]),
   title: z.string(),
   description: z.string().optional(),
-  defaultFilters: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
-  defaultTimeRange: z.enum(['7d', '14d', '30d', '90d']).optional(),
+  defaultFilters: z
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .optional(),
+  defaultTimeRange: z.enum(["7d", "14d", "30d", "90d"]).optional(),
   primaryMetrics: z.array(z.string()).optional(),
   dataSourcesRequired: z.array(z.string()).optional(),
-  importance: z.enum(['high', 'medium', 'low']),
+  importance: z.enum(["high", "medium", "low"]),
   priority: z.number().optional(),
 });
 
@@ -162,7 +182,7 @@ export const OnboardingStrategyRequestSchema = z.object({
 export const OnboardingStrategyResponseSchema = z.object({
   layoutTemplateId: z.string(),
   widgets: z.array(WidgetSpecSchema),
-  uiTone: z.enum(['plain', 'balanced', 'analyst']),
+  uiTone: z.enum(["plain", "balanced", "analyst"]),
   initialKpis: z.array(z.string()),
   recommendedDataSources: z.array(z.string()),
   dashboardLayoutPlan: z.string().optional(),
@@ -172,12 +192,12 @@ export const OnboardingStrategyResponseSchema = z.object({
 // --- Accuracy Context Schema (for guidance integration) ---
 
 export const GuidanceAccuracyContextSchema = z.object({
-  metric: z.enum(['leads', 'conversions', 'revenue']),
-  smapeBadge: z.enum(['good', 'fair', 'poor', 'unknown']),
+  metric: z.enum(["leads", "conversions", "revenue"]),
+  smapeBadge: z.enum(["good", "fair", "poor", "unknown"]),
   currentSmape: z.number(),
   avgCoverage: z.number(),
-  trend: z.enum(['improving', 'stable', 'declining']),
-  confidenceLevel: z.enum(['high', 'medium', 'low', 'unknown']),
+  trend: z.enum(["improving", "stable", "declining"]),
+  confidenceLevel: z.enum(["high", "medium", "low", "unknown"]),
   sampleCount: z.number(),
   windowDays: z.number(),
   computedAt: z.string().datetime(),
@@ -189,13 +209,15 @@ export const DataPriorityItemSchema = z.object({
   source: z.string(),
   priority: z.number().min(1),
   why: z.string(),
-  setupEffort: z.enum(['low', 'mid', 'high']).optional(),
-  minimumDataNeeded: z.object({
-    days: z.number().optional(),
-    clicks: z.number().optional(),
-    conversions: z.number().optional(),
-    spendUsd: z.number().optional(),
-  }).optional(),
+  setupEffort: z.enum(["low", "mid", "high"]).optional(),
+  minimumDataNeeded: z
+    .object({
+      days: z.number().optional(),
+      clicks: z.number().optional(),
+      conversions: z.number().optional(),
+      spendUsd: z.number().optional(),
+    })
+    .optional(),
   setupSteps: z.array(z.string()).optional(),
   starterMetrics: z.array(z.string()).optional(),
 });
@@ -229,10 +251,12 @@ export const DeterministicForecastSchema = z.object({
     cvr: z.number().optional(),
   }),
   confidence: z.number().min(0).max(1),
-  confidenceBand: z.object({
-    low: z.number(),
-    high: z.number(),
-  }).optional(),
+  confidenceBand: z
+    .object({
+      low: z.number(),
+      high: z.number(),
+    })
+    .optional(),
   sufficiencyFlags: z.array(z.string()).optional(),
   seasonalityApplied: z.boolean().optional(),
 });
@@ -242,11 +266,13 @@ export const DeterministicRecommendationSchema = z.object({
   rank: z.number(),
   score: z.number().min(0).max(1),
   confidence: z.number().min(0).max(1),
-  basis: z.enum(['user_data', 'industry_benchmark', 'mixed']),
-  deltas: z.object({
-    cpaVsIndustryPct: z.number().optional(),
-    roasVsIndustryPct: z.number().optional(),
-  }).optional(),
+  basis: z.enum(["user_data", "industry_benchmark", "mixed"]),
+  deltas: z
+    .object({
+      cpaVsIndustryPct: z.number().optional(),
+      roasVsIndustryPct: z.number().optional(),
+    })
+    .optional(),
   warnings: z.array(z.string()).optional(),
   reasonCodes: z.array(z.string()).optional(),
 });
@@ -265,17 +291,19 @@ export const RecommendationNarrativeItemSchema = z.object({
   summary: z.string(),
   why: z.array(z.string()),
   confidenceExplanation: z.string(),
-  confidenceLevel: z.enum(['high', 'medium', 'low']),
-  basisLabel: z.enum(['Your data', 'Industry data', 'Mixed']),
+  confidenceLevel: z.enum(["high", "medium", "low"]),
+  basisLabel: z.enum(["Your data", "Industry data", "Mixed"]),
   disclaimers: z.array(z.string()),
   suggestedActions: z.array(z.string()),
-  badges: z.array(z.enum([
-    'your_data',
-    'industry_informed',
-    'low_confidence',
-    'recommended',
-    'caution',
-  ])),
+  badges: z.array(
+    z.enum([
+      "your_data",
+      "industry_informed",
+      "low_confidence",
+      "recommended",
+      "caution",
+    ])
+  ),
 });
 
 export const ForecastNarrativeResponseSchema = z.object({
@@ -294,11 +322,15 @@ export const DashboardLayoutRequestSchema = z.object({
   meta: LlmCallMetaSchema,
   business: BusinessContextSchema,
   connections: ConnectionInventorySchema,
-  kpiEnablement: z.array(z.object({
-    kpi: z.string(),
-    enabled: z.boolean(),
-    confidence: z.number().optional(),
-  })).optional(),
+  kpiEnablement: z
+    .array(
+      z.object({
+        kpi: z.string(),
+        enabled: z.boolean(),
+        confidence: z.number().optional(),
+      })
+    )
+    .optional(),
   previousLayout: z.string().optional(),
 });
 
@@ -326,7 +358,13 @@ export const GuardrailRequestSchema = z.object({
 });
 
 export const GuardrailViolationSchema = z.object({
-  type: z.enum(['overclaim', 'missing_label', 'insufficient_data', 'absolute_claim', 'other']),
+  type: z.enum([
+    "overclaim",
+    "missing_label",
+    "insufficient_data",
+    "absolute_claim",
+    "other",
+  ]),
   message: z.string(),
   originalText: z.string().optional(),
   suggestedFix: z.string().optional(),
@@ -372,31 +410,53 @@ export type LlmCallMeta = z.infer<typeof LlmCallMetaSchema>;
 export type BusinessContext = z.infer<typeof BusinessContextSchema>;
 export type ConnectionInventory = z.infer<typeof ConnectionInventorySchema>;
 export type WidgetSpec = z.infer<typeof WidgetSpecSchema>;
-export type GuidanceAccuracyContext = z.infer<typeof GuidanceAccuracyContextSchema>;
+export type GuidanceAccuracyContext = z.infer<
+  typeof GuidanceAccuracyContextSchema
+>;
 
-export type OnboardingStrategyRequest = z.infer<typeof OnboardingStrategyRequestSchema>;
-export type OnboardingStrategyResponse = z.infer<typeof OnboardingStrategyResponseSchema>;
+export type OnboardingStrategyRequest = z.infer<
+  typeof OnboardingStrategyRequestSchema
+>;
+export type OnboardingStrategyResponse = z.infer<
+  typeof OnboardingStrategyResponseSchema
+>;
 
 export type DataPriorityRequest = z.infer<typeof DataPriorityRequestSchema>;
 export type DataPriorityResponse = z.infer<typeof DataPriorityResponseSchema>;
 export type DataPriorityItem = z.infer<typeof DataPriorityItemSchema>;
 
 export type DeterministicForecast = z.infer<typeof DeterministicForecastSchema>;
-export type DeterministicRecommendation = z.infer<typeof DeterministicRecommendationSchema>;
-export type ForecastNarrativeRequest = z.infer<typeof ForecastNarrativeRequestSchema>;
-export type ForecastNarrativeResponse = z.infer<typeof ForecastNarrativeResponseSchema>;
-export type RecommendationNarrativeItem = z.infer<typeof RecommendationNarrativeItemSchema>;
+export type DeterministicRecommendation = z.infer<
+  typeof DeterministicRecommendationSchema
+>;
+export type ForecastNarrativeRequest = z.infer<
+  typeof ForecastNarrativeRequestSchema
+>;
+export type ForecastNarrativeResponse = z.infer<
+  typeof ForecastNarrativeResponseSchema
+>;
+export type RecommendationNarrativeItem = z.infer<
+  typeof RecommendationNarrativeItemSchema
+>;
 
-export type DashboardLayoutRequest = z.infer<typeof DashboardLayoutRequestSchema>;
-export type DashboardLayoutResponse = z.infer<typeof DashboardLayoutResponseSchema>;
+export type DashboardLayoutRequest = z.infer<
+  typeof DashboardLayoutRequestSchema
+>;
+export type DashboardLayoutResponse = z.infer<
+  typeof DashboardLayoutResponseSchema
+>;
 export type DashboardSection = z.infer<typeof DashboardSectionSchema>;
 
 export type GuardrailRequest = z.infer<typeof GuardrailRequestSchema>;
 export type GuardrailResponse = z.infer<typeof GuardrailResponseSchema>;
 export type GuardrailViolation = z.infer<typeof GuardrailViolationSchema>;
 
-export type AccuracySummaryRequest = z.infer<typeof AccuracySummaryRequestSchema>;
-export type AccuracySummaryResponse = z.infer<typeof AccuracySummaryResponseSchema>;
+export type AccuracySummaryRequest = z.infer<
+  typeof AccuracySummaryRequestSchema
+>;
+export type AccuracySummaryResponse = z.infer<
+  typeof AccuracySummaryResponseSchema
+>;
 export type AccuracyMetric = z.infer<typeof AccuracyMetricSchema>;
 
 // ============================================================================
@@ -418,8 +478,8 @@ export function validateLlmResponse<T>(
   }
 
   const errors = result.error.errors
-    .map(e => `${e.path.join('.')}: ${e.message}`)
-    .join('; ');
+    .map(e => `${e.path.join(".")}: ${e.message}`)
+    .join("; ");
 
   return {
     success: false,
@@ -454,22 +514,22 @@ export function createLlmCallMeta(args: {
  * Cache TTLs by call type (in seconds)
  */
 export const CACHE_TTLS: Record<LlmCallPurpose, number> = {
-  'onboarding.strategy': 60 * 60 * 24 * 30,      // 30 days
-  'onboarding.data_priority': 60 * 60 * 24,      // 24 hours
-  'forecast.narrative': 60 * 60 * 6,             // 6 hours
-  'recommendations.narrative': 60 * 60 * 6,     // 6 hours
-  'dashboard.layout': 60 * 60 * 24 * 7,          // 7 days
-  'guardrail.pass': 60 * 5,                      // 5 minutes
-  'accuracy.summary': 60 * 60 * 24,              // 24 hours
+  "onboarding.strategy": 60 * 60 * 24 * 30, // 30 days
+  "onboarding.data_priority": 60 * 60 * 24, // 24 hours
+  "forecast.narrative": 60 * 60 * 6, // 6 hours
+  "recommendations.narrative": 60 * 60 * 6, // 6 hours
+  "dashboard.layout": 60 * 60 * 24 * 7, // 7 days
+  "guardrail.pass": 60 * 5, // 5 minutes
+  "accuracy.summary": 60 * 60 * 24, // 24 hours
 };
 
 /**
  * Data sufficiency thresholds
  */
 export const SUFFICIENCY_THRESHOLDS = {
-  minClicks: 200,           // Below this, CVR is unstable
-  minConversions: 15,       // Below this, forecast interval widens
-  minHistoryDays: 30,       // Below this, rely on industry baseline
+  minClicks: 200, // Below this, CVR is unstable
+  minConversions: 15, // Below this, forecast interval widens
+  minHistoryDays: 30, // Below this, rely on industry baseline
   lowConfidenceThreshold: 0.5,
   mediumConfidenceThreshold: 0.7,
 } as const;
@@ -478,7 +538,7 @@ export const SUFFICIENCY_THRESHOLDS = {
  * Cost control limits
  */
 export const COST_LIMITS = {
-  maxCallsPerAction: 2,     // Hard cap per user action
-  maxRetries: 1,            // Retry once on failure
-  maxTokensPerCall: 2000,   // Approximate output token limit
+  maxCallsPerAction: 2, // Hard cap per user action
+  maxRetries: 1, // Retry once on failure
+  maxTokensPerCall: 2000, // Approximate output token limit
 } as const;

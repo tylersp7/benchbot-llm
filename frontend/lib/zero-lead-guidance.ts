@@ -1,11 +1,12 @@
 import { DataReadiness, ZeroLeadGuidance } from "./report-dto";
-import {
-  DEFAULT_READINESS_CONFIG,
-  ReadinessConfig,
-} from "./data-readiness";
+import { DEFAULT_READINESS_CONFIG, ReadinessConfig } from "./data-readiness";
 import type { ReliabilityWarning } from "./report-dto";
 import type { AccuracyContext } from "./accuracy-context";
-import type { PriorityAction, PriorityTier, SignalContribution } from "./priority-types";
+import type {
+  PriorityAction,
+  PriorityTier,
+  SignalContribution,
+} from "./priority-types";
 import { applyAccuracyGating } from "./accuracy-gating";
 import type { GuidanceVariant } from "./guidance-experiment";
 import { VARIANT_MESSAGING } from "./guidance-experiment";
@@ -47,14 +48,8 @@ const TRACKING_WARNING_CODES = new Set<ReliabilityWarning["code"]>([
   "DATA_GAP",
 ]);
 
-function getNumber(
-  kpis: KPIMap,
-  key: string,
-  fallbackKey?: string
-): number {
-  const raw =
-    kpis[key] ??
-    (fallbackKey ? kpis[fallbackKey] : undefined);
+function getNumber(kpis: KPIMap, key: string, fallbackKey?: string): number {
+  const raw = kpis[key] ?? (fallbackKey ? kpis[fallbackKey] : undefined);
   if (raw === null || raw === undefined) return 0;
   if (typeof raw === "string") {
     const parsed = Number(raw);
@@ -81,8 +76,8 @@ export function buildZeroLeadGuidance({
     (leads === 0
       ? "gathering"
       : leads < config.minLeadsForCPL
-      ? "limited"
-      : "ready");
+        ? "limited"
+        : "ready");
 
   if (inferredReadiness === "ready") {
     return null;
@@ -106,7 +101,9 @@ export function buildZeroLeadGuidance({
   }
 
   if (conversions === 0) {
-    bullets.push("Conversion tracking has not recorded a successful event yet.");
+    bullets.push(
+      "Conversion tracking has not recorded a successful event yet."
+    );
   } else if (conversions < config.minConversionsForCVR) {
     bullets.push(
       `Only ${conversions} conversion${conversions === 1 ? "" : "s"} so far; CVR stabilizes after ${config.minConversionsForCVR}.`
@@ -126,7 +123,9 @@ export function buildZeroLeadGuidance({
   }
 
   if (trackingLikelyIssue) {
-    bullets.unshift("Tracking health warnings detected — confirm pixels and UTM parameters.");
+    bullets.unshift(
+      "Tracking health warnings detected — confirm pixels and UTM parameters."
+    );
   }
 
   // ENHANCEMENT: Priority-based action ordering
@@ -137,12 +136,12 @@ export function buildZeroLeadGuidance({
   if (trackingLikelyIssue) {
     actions.push({
       priority: 1,
-      text: "🔴 CRITICAL: Verify conversion tags fire by submitting a test lead (Tag Assistant or browser devtools)."
+      text: "🔴 CRITICAL: Verify conversion tags fire by submitting a test lead (Tag Assistant or browser devtools).",
     });
   } else if (conversions === 0 && clicks > 0) {
     actions.push({
       priority: 1,
-      text: "⚠️ Test conversion tracking: Submit a test lead to verify tags are firing correctly."
+      text: "⚠️ Test conversion tracking: Submit a test lead to verify tags are firing correctly.",
     });
   }
 
@@ -150,13 +149,13 @@ export function buildZeroLeadGuidance({
   if (leads === 0 && !trackingLikelyIssue) {
     actions.push({
       priority: 2,
-      text: "Review campaign targeting and ensure forms/CTAs are active and accessible."
+      text: "Review campaign targeting and ensure forms/CTAs are active and accessible.",
     });
 
     if (clicks > 0) {
       actions.push({
         priority: 2,
-        text: "Check landing page experience: Clicks are coming through but not converting to leads."
+        text: "Check landing page experience: Clicks are coming through but not converting to leads.",
       });
     }
   }
@@ -165,7 +164,7 @@ export function buildZeroLeadGuidance({
   if (clicks < config.minClicksForCVR) {
     actions.push({
       priority: 3,
-      text: `Increase daily budget or broaden targeting to drive at least ${config.minClicksForCVR} clicks this week.`
+      text: `Increase daily budget or broaden targeting to drive at least ${config.minClicksForCVR} clicks this week.`,
     });
   }
 
@@ -173,7 +172,7 @@ export function buildZeroLeadGuidance({
   if (leads > 0 && leads < config.minLeadsForCPL) {
     actions.push({
       priority: 4,
-      text: "Keep campaigns running; CPL metrics unlock automatically once minimum lead volume is reached."
+      text: "Keep campaigns running; CPL metrics unlock automatically once minimum lead volume is reached.",
     });
   }
 
@@ -181,7 +180,7 @@ export function buildZeroLeadGuidance({
   if (!actions.length) {
     actions.push({
       priority: 5,
-      text: "Monitor campaign performance over the next few days; this banner clears automatically as data accumulates."
+      text: "Monitor campaign performance over the next few days; this banner clears automatically as data accumulates.",
     });
   }
 
@@ -213,9 +212,7 @@ export function buildZeroLeadGuidance({
  * REFACTORED: Decomposed from CC=22 monolith into focused helper functions.
  * Each step is now testable independently.
  */
-export function buildEnhancedGuidance(
-  params: ZeroLeadGuidanceParams
-): {
+export function buildEnhancedGuidance(params: ZeroLeadGuidanceParams): {
   guidance: ZeroLeadGuidance | null;
   actions: PriorityAction[];
   confidenceAdjusted: boolean;
@@ -249,7 +246,12 @@ export function buildEnhancedGuidance(
   }
 
   // Step 4: Build context signals
-  const signals = buildSignals(metrics, config, accuracyContext, trackingLikelyIssue);
+  const signals = buildSignals(
+    metrics,
+    config,
+    accuracyContext,
+    trackingLikelyIssue
+  );
 
   // Step 5: Create guidance state for action builders
   const state: GuidanceState = {
@@ -264,7 +266,10 @@ export function buildEnhancedGuidance(
   const actions = buildPriorityActions(state);
 
   // Step 7: Apply accuracy gating
-  const { gatedActions, confidenceAdjusted } = applyGatingToActions(actions, accuracyContext);
+  const { gatedActions, confidenceAdjusted } = applyGatingToActions(
+    actions,
+    accuracyContext
+  );
 
   // Step 8: Build legacy format for backwards compatibility
   const variant: "gathering" | "limited" =
@@ -310,7 +315,9 @@ function buildBullets(
   }
 
   if (conversions === 0) {
-    bullets.push("Conversion tracking has not recorded a successful event yet.");
+    bullets.push(
+      "Conversion tracking has not recorded a successful event yet."
+    );
   } else if (conversions < config.minConversionsForCVR) {
     bullets.push(
       `Only ${conversions} conversion${conversions === 1 ? "" : "s"} so far; CVR stabilizes after ${config.minConversionsForCVR}.`
@@ -330,7 +337,9 @@ function buildBullets(
   }
 
   if (trackingLikelyIssue) {
-    bullets.unshift("Tracking health warnings detected — confirm pixels and UTM parameters.");
+    bullets.unshift(
+      "Tracking health warnings detected — confirm pixels and UTM parameters."
+    );
   }
 
   return bullets;
@@ -405,7 +414,8 @@ function buildSignals(
     {
       source: "spend_amount",
       value: metrics.spend,
-      impact: metrics.spend < config.minSpendForEfficiency ? "negative" : "neutral",
+      impact:
+        metrics.spend < config.minSpendForEfficiency ? "negative" : "neutral",
       weight: 0.4,
     },
   ];
@@ -415,7 +425,8 @@ function buildSignals(
       {
         source: "forecast_confidence",
         value: accuracyContext.confidenceLevel,
-        impact: accuracyContext.confidenceLevel === "low" ? "negative" : "positive",
+        impact:
+          accuracyContext.confidenceLevel === "low" ? "negative" : "positive",
         weight: 0.7,
       },
       {
@@ -495,7 +506,9 @@ function createTrackingActions(state: GuidanceState): PriorityAction[] {
         "CRITICAL",
         "Test conversion tracking",
         "Submit a test lead to verify tags are firing correctly. Clicks are registering but no conversions recorded.",
-        signals.filter(s => s.source === "conversions_count" || s.source === "clicks_count"),
+        signals.filter(
+          s => s.source === "conversions_count" || s.source === "clicks_count"
+        ),
         accuracyContext,
         "/settings/tracking"
       )
@@ -531,7 +544,9 @@ function createZeroLeadsActions(state: GuidanceState): PriorityAction[] {
           "URGENT",
           "Check landing page experience",
           "Clicks are coming through but not converting to leads. Review landing page for friction points.",
-          signals.filter(s => s.source === "clicks_count" || s.source === "leads_count"),
+          signals.filter(
+            s => s.source === "clicks_count" || s.source === "leads_count"
+          ),
           accuracyContext
         )
       );
@@ -633,7 +648,9 @@ function applyGatingToActions(
     return { gatedActions: actions, confidenceAdjusted: false };
   }
 
-  const gatedActions = actions.map(action => applyAccuracyGating(action, accuracyContext));
+  const gatedActions = actions.map(action =>
+    applyAccuracyGating(action, accuracyContext)
+  );
   const confidenceAdjusted = gatedActions.some(a => a.accuracyGated);
 
   return { gatedActions, confidenceAdjusted };
@@ -663,7 +680,9 @@ function buildLegacyGuidance(
   );
 
   const legacyActions = gatedActions.map(a =>
-    messaging.actionPrefix ? `${messaging.actionPrefix}${a.description}` : a.description
+    messaging.actionPrefix
+      ? `${messaging.actionPrefix}${a.description}`
+      : a.description
   );
 
   return {

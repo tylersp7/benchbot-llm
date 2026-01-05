@@ -23,16 +23,17 @@ jest.mock("@/lib/server/forecast-retraining", () => ({
 }));
 
 jest.mock("@/lib/server/db", () => ({
-  withPgClient: jest.fn((callback) => callback(mockPgClient)),
+  withPgClient: jest.fn(callback => callback(mockPgClient)),
 }));
 
 import { validateCronRequest } from "@/lib/cron-middleware";
 import { retrainAllActiveSeries } from "@/lib/server/forecast-retraining";
 
-const mockValidateCronRequest = validateCronRequest as jest.MockedFunction<typeof validateCronRequest>;
-const mockRetrainAllActiveSeries = retrainAllActiveSeries as jest.MockedFunction<
-  typeof retrainAllActiveSeries
+const mockValidateCronRequest = validateCronRequest as jest.MockedFunction<
+  typeof validateCronRequest
 >;
+const mockRetrainAllActiveSeries =
+  retrainAllActiveSeries as jest.MockedFunction<typeof retrainAllActiveSeries>;
 
 // Mock PostgreSQL client
 const mockPgClient = {
@@ -144,7 +145,11 @@ describe("POST /api/cron/forecast-retrain", () => {
 
       await handler(req as NextApiRequest, res as NextApiResponse);
 
-      expect(mockRetrainAllActiveSeries).toHaveBeenCalledWith(expect.any(String), "manual", "none");
+      expect(mockRetrainAllActiveSeries).toHaveBeenCalledWith(
+        expect.any(String),
+        "manual",
+        "none"
+      );
     });
   });
 
@@ -213,7 +218,11 @@ describe("POST /api/cron/forecast-retrain", () => {
 
       await handler(req as NextApiRequest, res as NextApiResponse);
 
-      expect(mockRetrainAllActiveSeries).toHaveBeenCalledWith("org_specific", expect.any(String), expect.any(String));
+      expect(mockRetrainAllActiveSeries).toHaveBeenCalledWith(
+        "org_specific",
+        expect.any(String),
+        expect.any(String)
+      );
     });
 
     test("handles no active orgs gracefully", async () => {
@@ -288,7 +297,9 @@ describe("POST /api/cron/forecast-retrain", () => {
       const response = jsonMock.mock.calls[0][0];
       expect(response.series_retrained).toBe(3);
       expect(response.total_improvements).toBe(2); // Only positive improvements
-      expect(response.average_mae_improvement).toBeCloseTo((30 - 12.5 + 16.7) / 3);
+      expect(response.average_mae_improvement).toBeCloseTo(
+        (30 - 12.5 + 16.7) / 3
+      );
     });
 
     test("calculates duration correctly", async () => {
@@ -331,7 +342,9 @@ describe("POST /api/cron/forecast-retrain", () => {
     });
 
     test("handles internal errors gracefully", async () => {
-      mockRetrainAllActiveSeries.mockRejectedValue(new Error("Unexpected error"));
+      mockRetrainAllActiveSeries.mockRejectedValue(
+        new Error("Unexpected error")
+      );
 
       // Trigger error by rejecting all org queries
       mockPgClient.query.mockRejectedValue(new Error("Database error"));

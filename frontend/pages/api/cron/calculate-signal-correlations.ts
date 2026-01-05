@@ -9,30 +9,34 @@
  * @module pages/api/cron/calculate-signal-correlations
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "@/lib/server/db";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Authenticate cron request
   const authHeader = req.headers.authorization;
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     const start = Date.now();
 
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // Calculate signal correlations
       const correlationsResult = await client.query<{ rows_updated: number }>(
         `SELECT calculate_signal_correlations() as rows_updated`
       );
-      const correlationsCalculated = correlationsResult.rows[0]?.rows_updated ?? 0;
+      const correlationsCalculated =
+        correlationsResult.rows[0]?.rows_updated ?? 0;
 
       // Get summary of strong correlations found
       const summaryResult = await client.query<{
@@ -72,30 +76,37 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         ORDER BY COUNT(*) DESC`
       );
 
-      const byMetric = breakdownResult.rows.reduce((acc, row) => {
-        acc[row.performance_metric] = {
-          count: parseInt(row.correlation_count, 10),
-          avgCorrelation: parseFloat(row.avg_correlation).toFixed(3),
-        };
-        return acc;
-      }, {} as Record<string, { count: number; avgCorrelation: string }>);
+      const byMetric = breakdownResult.rows.reduce(
+        (acc, row) => {
+          acc[row.performance_metric] = {
+            count: parseInt(row.correlation_count, 10),
+            avgCorrelation: parseFloat(row.avg_correlation).toFixed(3),
+          };
+          return acc;
+        },
+        {} as Record<string, { count: number; avgCorrelation: string }>
+      );
 
       return {
         correlationsCalculated,
-        totalCorrelations: parseInt(summary?.total_correlations || '0', 10),
-        strongCorrelations: parseInt(summary?.strong_correlations || '0', 10),
-        topCorrelation: summary?.top_signal ? {
-          signal: summary.top_signal,
-          metric: summary.top_metric,
-          coefficient: parseFloat(summary.top_correlation || '0').toFixed(3),
-        } : null,
+        totalCorrelations: parseInt(summary?.total_correlations || "0", 10),
+        strongCorrelations: parseInt(summary?.strong_correlations || "0", 10),
+        topCorrelation: summary?.top_signal
+          ? {
+              signal: summary.top_signal,
+              metric: summary.top_metric,
+              coefficient: parseFloat(summary.top_correlation || "0").toFixed(
+                3
+              ),
+            }
+          : null,
         byMetric,
       };
     });
 
     const duration = Date.now() - start;
 
-    console.log('[cron/calculate-signal-correlations] Complete:', {
+    console.log("[cron/calculate-signal-correlations] Complete:", {
       ...result,
       duration_ms: duration,
     });
@@ -106,8 +117,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       duration_ms: duration,
     });
   } catch (error) {
-    console.error('[cron/calculate-signal-correlations] Failed:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error("[cron/calculate-signal-correlations] Failed:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
     return res.status(500).json({ error: message });
   }
 }

@@ -10,7 +10,7 @@ npm run dev           # Next.js dev server with hot reload
 npm run build         # Production bundle plus type checks
 npm run start         # Serve the optimized build locally
 npm run lint          # ESLint across app and shared libs
-npm run quality:check # Type check, lint, format audit, and unit tests
+npm run quality       # Type check, lint, format audit, and unit tests
 # The primary CI/CD workflow is defined in .github/workflows/verify.yml
 ./scripts/test-runner.sh  # Repo-level wrapper for CI-equivalent suite
 ```

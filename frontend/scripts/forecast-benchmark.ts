@@ -51,13 +51,16 @@ async function ensureDirectory(dir: string): Promise<void> {
   }
 }
 
-function summariseMetric(values: number[]): { mean: number; median: number; min: number; max: number } | null {
+function summariseMetric(
+  values: number[]
+): { mean: number; median: number; min: number; max: number } | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
-  const median = sorted.length % 2 === 0
-    ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
-    : sorted[Math.floor(sorted.length / 2)];
+  const median =
+    sorted.length % 2 === 0
+      ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
+      : sorted[Math.floor(sorted.length / 2)];
   return {
     mean,
     median,
@@ -74,7 +77,10 @@ function parseArgs(): CliOptions {
     const current = args[i];
     if (current.startsWith("--")) {
       const key = current.replace(/^--/, "");
-      const value = args[i + 1]?.startsWith("--") || args[i + 1] === undefined ? "" : args[i + 1];
+      const value =
+        args[i + 1]?.startsWith("--") || args[i + 1] === undefined
+          ? ""
+          : args[i + 1];
       if (value !== "") {
         opts[key] = value;
         i += 1;
@@ -92,13 +98,19 @@ function parseArgs(): CliOptions {
   const resolvedFile = path.resolve(process.cwd(), file);
   const slug = path.parse(resolvedFile).name.replace(/\W+/g, "-").toLowerCase();
 
-  const industry = opts.industry ?? benchmarkConfig.defaultIndustry ?? "b2b_saas";
+  const industry =
+    opts.industry ?? benchmarkConfig.defaultIndustry ?? "b2b_saas";
   const geo = opts.geo ?? benchmarkConfig.defaultGeo ?? "global";
   const periodsRaw = opts.periods ?? benchmarkConfig.defaultPeriods.join(",");
-  const periods = periodsRaw.split(",").map(period => period.trim()).filter(Boolean);
+  const periods = periodsRaw
+    .split(",")
+    .map(period => period.trim())
+    .filter(Boolean);
 
   const modeInput = (opts.mode ?? DEFAULT_MODE).toLowerCase();
-  const mode: BenchmarkMode = ["dev", "foundation", "traditional"].includes(modeInput)
+  const mode: BenchmarkMode = ["dev", "foundation", "traditional"].includes(
+    modeInput
+  )
     ? (modeInput as BenchmarkMode)
     : DEFAULT_MODE;
 
@@ -121,38 +133,50 @@ async function main() {
   const service = createForecastingService();
 
   const start = performance.now();
-  const forecast = await service.generateForecast(options.orgId, options.industry, options.geo, options.periods, {
-    campaignId: options.campaignId,
-  });
+  const forecast = await service.generateForecast(
+    options.orgId,
+    options.industry,
+    options.geo,
+    options.periods,
+    {
+      campaignId: options.campaignId,
+    }
+  );
   const runtimeMs = performance.now() - start;
 
-  const projectionSummaries: ProjectionSummary[] = forecast.trend_projections.map(projection => {
-    // Note: This benchmark script does not have access to the holdout data when running in DB mode.
-    // The MAE, SMAPE, and bias calculations will be null.
-    return {
-      metric: projection.metric_name,
-      period: projection.period,
-      provider:
-        projection.diagnostics?.foundationModel?.provider ??
-        (projection.method.startsWith("foundation_model_")
-          ? projection.method.replace("foundation_model_", "")
-          : "traditional"),
-      mae: null,
-      smape: null,
-      bias: null,
-      diagnostics: projection.diagnostics ?? undefined,
-    };
-  });
+  const projectionSummaries: ProjectionSummary[] =
+    forecast.trend_projections.map(projection => {
+      // Note: This benchmark script does not have access to the holdout data when running in DB mode.
+      // The MAE, SMAPE, and bias calculations will be null.
+      return {
+        metric: projection.metric_name,
+        period: projection.period,
+        provider:
+          projection.diagnostics?.foundationModel?.provider ??
+          (projection.method.startsWith("foundation_model_")
+            ? projection.method.replace("foundation_model_", "")
+            : "traditional"),
+        mae: null,
+        smape: null,
+        bias: null,
+        diagnostics: projection.diagnostics ?? undefined,
+      };
+    });
 
-  const maeValues = projectionSummaries.map(summary => summary.mae ?? NaN).filter(Number.isFinite);
+  const maeValues = projectionSummaries
+    .map(summary => summary.mae ?? NaN)
+    .filter(Number.isFinite);
   const smapeValues = projectionSummaries
     .map(summary => summary.smape ?? NaN)
     .filter(Number.isFinite);
 
-  const modeSummary = projectionSummaries.reduce<Record<string, number>>((acc, summary) => {
-    acc[summary.provider] = (acc[summary.provider] ?? 0) + 1;
-    return acc;
-  }, {});
+  const modeSummary = projectionSummaries.reduce<Record<string, number>>(
+    (acc, summary) => {
+      acc[summary.provider] = (acc[summary.provider] ?? 0) + 1;
+      return acc;
+    },
+    {}
+  );
 
   const outputDir =
     options.output !== undefined
@@ -190,11 +214,16 @@ async function main() {
   await fs.writeFile(outputPath, JSON.stringify(payload, null, 2), "utf8");
 
   // eslint-disable-next-line no-console
-  console.log(`Benchmark written to ${path.relative(process.cwd(), outputPath)}`);
+  console.log(
+    `Benchmark written to ${path.relative(process.cwd(), outputPath)}`
+  );
 }
 
 main().catch(error => {
   // eslint-disable-next-line no-console
-  console.error("[forecast:benchmark] failed:", error instanceof Error ? error.message : error);
+  console.error(
+    "[forecast:benchmark] failed:",
+    error instanceof Error ? error.message : error
+  );
   process.exitCode = 1;
 });

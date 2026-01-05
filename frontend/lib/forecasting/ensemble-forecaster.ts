@@ -11,10 +11,10 @@
  * - Providing more robust uncertainty estimates
  */
 
-import { ARIMAPredictor } from './arima-predictor';
-import { LSTMPredictor } from './lstm-predictor';
-import { ProphetPredictor } from './prophet-predictor';
-import { computeMAPE } from '../accuracy-metrics';
+import { ARIMAPredictor } from "./arima-predictor";
+import { LSTMPredictor } from "./lstm-predictor";
+import { ProphetPredictor } from "./prophet-predictor";
+import { computeMAPE } from "../accuracy-metrics";
 
 export interface ModelWeight {
   arima: number;
@@ -38,7 +38,7 @@ export interface EnsembleConfig {
   useARIMA: boolean;
   useLSTM: boolean;
   useProphet: boolean;
-  weightingStrategy: 'equal' | 'confidence' | 'accuracy' | 'adaptive';
+  weightingStrategy: "equal" | "confidence" | "accuracy" | "adaptive";
   minConfidenceThreshold: number;
 }
 
@@ -54,7 +54,7 @@ export class EnsembleForecaster {
       useARIMA: config.useARIMA ?? true,
       useLSTM: config.useLSTM ?? true,
       useProphet: config.useProphet ?? true,
-      weightingStrategy: config.weightingStrategy ?? 'adaptive',
+      weightingStrategy: config.weightingStrategy ?? "adaptive",
       minConfidenceThreshold: config.minConfidenceThreshold ?? 0.1,
     };
 
@@ -86,7 +86,7 @@ export class EnsembleForecaster {
     if (this.config.useARIMA) {
       const arima = this.arimaPredictor.predict(values, periods);
       modelResults.push({
-        name: 'arima',
+        name: "arima",
         values: arima.values,
         confidence: arima.confidence,
         mape: arima.mape,
@@ -96,7 +96,7 @@ export class EnsembleForecaster {
     if (this.config.useLSTM) {
       const lstm = await this.lstmPredictor.predict(values, periods);
       modelResults.push({
-        name: 'lstm',
+        name: "lstm",
         values: lstm.values,
         confidence: lstm.confidence,
       });
@@ -105,7 +105,7 @@ export class EnsembleForecaster {
     if (this.config.useProphet) {
       const prophet = this.prophetPredictor.predict(dates, values, periods);
       modelResults.push({
-        name: 'prophet',
+        name: "prophet",
         values: prophet.values,
         confidence: prophet.confidence,
         mape: prophet.mape,
@@ -122,7 +122,10 @@ export class EnsembleForecaster {
     );
 
     // Calculate ensemble confidence
-    const ensembleConfidence = this.calculateEnsembleConfidence(modelResults, weights);
+    const ensembleConfidence = this.calculateEnsembleConfidence(
+      modelResults,
+      weights
+    );
 
     // Calculate confidence intervals
     const confidenceIntervals = this.calculateEnsembleIntervals(
@@ -140,18 +143,21 @@ export class EnsembleForecaster {
       confidenceIntervals,
       modelContributions: {
         arima: {
-          values: modelResults.find(r => r.name === 'arima')?.values || [],
-          confidence: modelResults.find(r => r.name === 'arima')?.confidence || 0,
+          values: modelResults.find(r => r.name === "arima")?.values || [],
+          confidence:
+            modelResults.find(r => r.name === "arima")?.confidence || 0,
           weight: weights.arima,
         },
         lstm: {
-          values: modelResults.find(r => r.name === 'lstm')?.values || [],
-          confidence: modelResults.find(r => r.name === 'lstm')?.confidence || 0,
+          values: modelResults.find(r => r.name === "lstm")?.values || [],
+          confidence:
+            modelResults.find(r => r.name === "lstm")?.confidence || 0,
           weight: weights.lstm,
         },
         prophet: {
-          values: modelResults.find(r => r.name === 'prophet')?.values || [],
-          confidence: modelResults.find(r => r.name === 'prophet')?.confidence || 0,
+          values: modelResults.find(r => r.name === "prophet")?.values || [],
+          confidence:
+            modelResults.find(r => r.name === "prophet")?.confidence || 0,
           weight: weights.prophet,
         },
       },
@@ -163,10 +169,17 @@ export class EnsembleForecaster {
    * Calculate model weights based on strategy
    */
   private calculateWeights(
-    results: { name: string; values: number[]; confidence: number; mape?: number }[]
+    results: {
+      name: string;
+      values: number[];
+      confidence: number;
+      mape?: number;
+    }[]
   ): ModelWeight {
     const weights: ModelWeight = { arima: 0, lstm: 0, prophet: 0 };
-    const activeModels = results.filter(r => r.confidence >= this.config.minConfidenceThreshold);
+    const activeModels = results.filter(
+      r => r.confidence >= this.config.minConfidenceThreshold
+    );
 
     if (activeModels.length === 0) {
       // Fallback to equal weights if no model meets threshold
@@ -178,13 +191,13 @@ export class EnsembleForecaster {
     }
 
     switch (this.config.weightingStrategy) {
-      case 'equal':
+      case "equal":
         activeModels.forEach(r => {
           weights[r.name as keyof ModelWeight] = 1 / activeModels.length;
         });
         break;
 
-      case 'confidence':
+      case "confidence":
         // Weight by confidence scores
         const totalConf = activeModels.reduce((s, r) => s + r.confidence, 0);
         activeModels.forEach(r => {
@@ -192,7 +205,7 @@ export class EnsembleForecaster {
         });
         break;
 
-      case 'accuracy':
+      case "accuracy":
         // Weight by inverse MAPE (lower MAPE = higher weight)
         const mapeScores = activeModels.map(r => {
           const mape = r.mape ?? 20; // Default 20% MAPE if unknown
@@ -204,7 +217,7 @@ export class EnsembleForecaster {
         });
         break;
 
-      case 'adaptive':
+      case "adaptive":
       default:
         // Combine confidence and accuracy
         const combinedScores = activeModels.map(r => {
@@ -214,7 +227,8 @@ export class EnsembleForecaster {
         });
         const totalCombined = combinedScores.reduce((s, c) => s + c, 0);
         activeModels.forEach((r, i) => {
-          weights[r.name as keyof ModelWeight] = combinedScores[i] / (totalCombined || 1);
+          weights[r.name as keyof ModelWeight] =
+            combinedScores[i] / (totalCombined || 1);
         });
         break;
     }
@@ -225,7 +239,10 @@ export class EnsembleForecaster {
   /**
    * Calculate weighted average of predictions
    */
-  private weightedAverage(predictions: number[][], weights: number[]): number[] {
+  private weightedAverage(
+    predictions: number[][],
+    weights: number[]
+  ): number[] {
     const periods = predictions[0]?.length || 0;
     const result: number[] = [];
 
@@ -287,7 +304,8 @@ export class EnsembleForecaster {
     for (let i = 0; i < periods; i++) {
       const values = predictions.map(p => p[i]).filter(v => v !== undefined);
       const mean = values.reduce((a, b) => a + b, 0) / values.length;
-      const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
+      const variance =
+        values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
 
       totalVariance += variance;
       totalMean += mean;
@@ -320,7 +338,8 @@ export class EnsembleForecaster {
       const mean = ensembleValues[i];
 
       // Use standard deviation of model predictions as uncertainty
-      const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
+      const variance =
+        values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
       const std = Math.sqrt(variance);
 
       // 95% confidence interval, widening with forecast horizon
@@ -351,7 +370,8 @@ export class EnsembleForecaster {
     if (mapes.length === 0) return undefined;
 
     // Ensemble MAPE is typically lower than weighted average due to error cancellation
-    const weightedMape = mapes.reduce((s, m) => s + m.mape * m.weight, 0) /
+    const weightedMape =
+      mapes.reduce((s, m) => s + m.mape * m.weight, 0) /
       mapes.reduce((s, m) => s + m.weight, 0);
 
     // Apply ensemble improvement factor (typically 10-20% improvement)
@@ -361,7 +381,11 @@ export class EnsembleForecaster {
   /**
    * Update model weights based on actual vs predicted performance
    */
-  updateAccuracy(modelName: string, actual: number[], predicted: number[]): void {
+  updateAccuracy(
+    modelName: string,
+    actual: number[],
+    predicted: number[]
+  ): void {
     const mape = computeMAPE(actual, predicted);
     // Only record valid MAPE values
     if (mape === null) return;
@@ -381,9 +405,21 @@ export class EnsembleForecaster {
   getModelWeights(): ModelWeight {
     // Use historical accuracy if available
     const mockResults = [
-      { name: 'arima', values: [], confidence: this.getAverageAccuracy('arima') || 0.7 },
-      { name: 'lstm', values: [], confidence: this.getAverageAccuracy('lstm') || 0.75 },
-      { name: 'prophet', values: [], confidence: this.getAverageAccuracy('prophet') || 0.8 },
+      {
+        name: "arima",
+        values: [],
+        confidence: this.getAverageAccuracy("arima") || 0.7,
+      },
+      {
+        name: "lstm",
+        values: [],
+        confidence: this.getAverageAccuracy("lstm") || 0.75,
+      },
+      {
+        name: "prophet",
+        values: [],
+        confidence: this.getAverageAccuracy("prophet") || 0.8,
+      },
     ];
     return this.calculateWeights(mockResults);
   }

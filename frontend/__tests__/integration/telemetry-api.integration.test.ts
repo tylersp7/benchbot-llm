@@ -24,7 +24,9 @@ jest.mock("../../lib/server/authz", () => ({
 // Mock database
 const mockQuery = jest.fn();
 jest.mock("../../lib/server/db", () => ({
-  withPgClient: jest.fn(async (callback: any) => callback({ query: mockQuery })),
+  withPgClient: jest.fn(async (callback: any) =>
+    callback({ query: mockQuery })
+  ),
 }));
 
 // Mock telemetry service
@@ -70,74 +72,80 @@ jest.mock("../../lib/server/telemetry", () => ({
         },
       },
     })),
-    getFoundationModelTelemetry: jest.fn(async (orgId: string, daysBack: number) => ({
-      totalCalls: 25,
-      totalCostUsd: 1.25,
-      avgLatencyMs: 850,
-      cacheHitRate: 0.42,
-      providerBreakdown: [
-        {
-          provider: "TimeGPT",
-          calls: 15,
-          costUsd: 0.75,
-          avgLatencyMs: 820,
-        },
-        {
-          provider: "Chronos",
-          calls: 10,
-          costUsd: 0.50,
-          avgLatencyMs: 900,
-        },
-      ],
-      budgetStatus: {
-        monthlyBudgetUsd: 100,
-        currentSpendUsd: 15.5,
-        percentUsed: 15.5,
-        daysRemaining: 18,
-      },
-    })),
-    getModelPerformanceTrends: jest.fn(async (orgId: string, modelName?: string, daysBack: number = 30) => [
-      {
-        modelName: "SES",
-        metricName: "Leads",
-        trend: [
+    getFoundationModelTelemetry: jest.fn(
+      async (orgId: string, daysBack: number) => ({
+        totalCalls: 25,
+        totalCostUsd: 1.25,
+        avgLatencyMs: 850,
+        cacheHitRate: 0.42,
+        providerBreakdown: [
           {
-            date: "2025-10-20",
-            mae: 12.5,
-            smape: 8.2,
-            sampleSize: 30,
+            provider: "TimeGPT",
+            calls: 15,
+            costUsd: 0.75,
+            avgLatencyMs: 820,
           },
           {
-            date: "2025-10-21",
-            mae: 11.8,
-            smape: 7.9,
-            sampleSize: 32,
+            provider: "Chronos",
+            calls: 10,
+            costUsd: 0.5,
+            avgLatencyMs: 900,
           },
         ],
-      },
-    ]),
-    detectAccuracyDegradation: jest.fn(async (orgId: string, thresholdPercent: number) => [
-      {
-        id: "org_test_456:Leads:SES:1698100800000",
-        severity: "warning",
-        message: "Forecast accuracy for Leads (SES) degraded by 22%",
-        metric: "Leads",
-        currentMae: 15.2,
-        baselineMae: 12.5,
-        degradationPercent: 21.6,
-        detectedAt: new Date("2025-10-27T10:00:00Z"),
-      },
-      {
-        id: "org_test_456:Conversions:Holt:1698100900000",
-        severity: "critical",
-        message: "Forecast accuracy for Conversions (Holt) degraded by 45%",
-        metric: "Conversions",
-        currentMae: 18.5,
-        baselineMae: 12.8,
-        degradationPercent: 44.5,
-        detectedAt: new Date("2025-10-27T11:00:00Z"),
-      },
-    ]),
+        budgetStatus: {
+          monthlyBudgetUsd: 100,
+          currentSpendUsd: 15.5,
+          percentUsed: 15.5,
+          daysRemaining: 18,
+        },
+      })
+    ),
+    getModelPerformanceTrends: jest.fn(
+      async (orgId: string, modelName?: string, daysBack: number = 30) => [
+        {
+          modelName: "SES",
+          metricName: "Leads",
+          trend: [
+            {
+              date: "2025-10-20",
+              mae: 12.5,
+              smape: 8.2,
+              sampleSize: 30,
+            },
+            {
+              date: "2025-10-21",
+              mae: 11.8,
+              smape: 7.9,
+              sampleSize: 32,
+            },
+          ],
+        },
+      ]
+    ),
+    detectAccuracyDegradation: jest.fn(
+      async (orgId: string, thresholdPercent: number) => [
+        {
+          id: "org_test_456:Leads:SES:1698100800000",
+          severity: "warning",
+          message: "Forecast accuracy for Leads (SES) degraded by 22%",
+          metric: "Leads",
+          currentMae: 15.2,
+          baselineMae: 12.5,
+          degradationPercent: 21.6,
+          detectedAt: new Date("2025-10-27T10:00:00Z"),
+        },
+        {
+          id: "org_test_456:Conversions:Holt:1698100900000",
+          severity: "critical",
+          message: "Forecast accuracy for Conversions (Holt) degraded by 45%",
+          metric: "Conversions",
+          currentMae: 18.5,
+          baselineMae: 12.8,
+          degradationPercent: 44.5,
+          detectedAt: new Date("2025-10-27T11:00:00Z"),
+        },
+      ]
+    ),
   })),
 }));
 
@@ -354,8 +362,14 @@ describe("Forecast Telemetry API", () => {
       await handler(req, res);
 
       expect(res._getStatusCode()).toBe(200);
-      expect(mockService.getForecastStats).toHaveBeenCalledWith("org_test_456", 60);
-      expect(mockService.detectAccuracyDegradation).toHaveBeenCalledWith("org_test_456", 30);
+      expect(mockService.getForecastStats).toHaveBeenCalledWith(
+        "org_test_456",
+        60
+      );
+      expect(mockService.detectAccuracyDegradation).toHaveBeenCalledWith(
+        "org_test_456",
+        30
+      );
     });
   });
 });

@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
-import PDFGenerator, { getDownloadFileName } from "../../components/PDFGenerator";
+import PDFGenerator, {
+  getDownloadFileName,
+} from "../../components/PDFGenerator";
 
 const sampleReport = {
   client_name: "Acme Corp",
@@ -55,7 +57,9 @@ describe("PDFGenerator integration", () => {
 
     const appendSpy = jest.spyOn(document.body, "appendChild");
     const removeSpy = jest.spyOn(document.body, "removeChild");
-    const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const clickSpy = jest
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
     const onGenerate = jest.fn();
 
     render(<PDFGenerator report={sampleReport} onGenerate={onGenerate} />);
@@ -94,14 +98,20 @@ describe("PDFGenerator integration", () => {
     } as any) as unknown as typeof fetch;
 
     const appendSpy = jest.spyOn(document.body, "appendChild");
-    const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const clickSpy = jest
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
 
     render(<PDFGenerator report={sampleReport} />);
-    await user.click(await screen.findByRole("button", { name: /download pdf/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /download pdf/i })
+    );
 
     await waitFor(() => {
       expect(appendSpy).toHaveBeenCalled();
-      const appendedLink = appendSpy.mock.calls.at(-1)?.[0] as HTMLAnchorElement;
+      const appendedLink = appendSpy.mock.calls.at(
+        -1
+      )?.[0] as HTMLAnchorElement;
       expect(appendedLink?.download).toBe(getDownloadFileName(sampleReport));
       expect(clickSpy).toHaveBeenCalled();
     });
@@ -117,10 +127,14 @@ describe("PDFGenerator integration", () => {
     } as any) as unknown as typeof fetch;
 
     render(<PDFGenerator report={sampleReport} />);
-    await user.click(await screen.findByRole("button", { name: /download pdf/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /download pdf/i })
+    );
 
     await waitFor(() => {
-      expect(window.alert).toHaveBeenCalledWith(expect.stringContaining("Service unavailable"));
+      expect(window.alert).toHaveBeenCalledWith(
+        expect.stringContaining("Service unavailable")
+      );
     });
   });
 });

@@ -1,20 +1,32 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { markDataSourceError, setDataSourceCredentials } from "@/lib/server/onboarding-config";
+import {
+  markDataSourceError,
+  setDataSourceCredentials,
+} from "@/lib/server/onboarding-config";
 import { parse } from "cookie";
 
 const BIGCOMMERCE_TOKEN_URL = "https://login.bigcommerce.com/oauth2/token";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   const auth = await requireAuthOrg(req);
-  const code = Array.isArray(req.query.code) ? req.query.code[0] : req.query.code;
-  const stateParam = Array.isArray(req.query.state) ? req.query.state[0] : req.query.state;
-  const context = Array.isArray(req.query.context) ? req.query.context[0] : req.query.context;
+  const code = Array.isArray(req.query.code)
+    ? req.query.code[0]
+    : req.query.code;
+  const stateParam = Array.isArray(req.query.state)
+    ? req.query.state[0]
+    : req.query.state;
+  const context = Array.isArray(req.query.context)
+    ? req.query.context[0]
+    : req.query.context;
 
   if (!code) return res.status(400).json({ error: "Missing code" });
 
@@ -26,7 +38,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const parsed = JSON.parse(decodeURIComponent(stateParam));
       expectedNonce = parsed?.nonce;
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 
   const cookies = req.headers.cookie ? parse(req.headers.cookie) : {};
   if (!expectedNonce || cookies.bigcommerce_oauth_state !== expectedNonce) {
@@ -60,16 +74,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (!tokenRes.ok) {
       const text = await tokenRes.text();
-      await markDataSourceError(auth.orgId, sourceType, `token_exchange_failed: ${text}`);
-      res.writeHead(307, { Location: `/?connector=${sourceType}&status=error` });
+      await markDataSourceError(
+        auth.orgId,
+        sourceType,
+        `token_exchange_failed: ${text}`
+      );
+      res.writeHead(307, {
+        Location: `/?connector=${sourceType}&status=error`,
+      });
       return res.end();
     }
 
     const tokenJson = (await tokenRes.json()) as Record<string, unknown>;
-    await setDataSourceCredentials(auth.orgId, sourceType, { credentials: tokenJson }, "connected");
+    await setDataSourceCredentials(
+      auth.orgId,
+      sourceType,
+      { credentials: tokenJson },
+      "connected"
+    );
 
-    res.setHeader("Set-Cookie", `bigcommerce_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
-    res.writeHead(307, { Location: `/?connector=${sourceType}&status=connected` });
+    res.setHeader(
+      "Set-Cookie",
+      `bigcommerce_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
+    );
+    res.writeHead(307, {
+      Location: `/?connector=${sourceType}&status=connected`,
+    });
     res.end();
   } catch (error) {
     await markDataSourceError(auth.orgId, sourceType, (error as Error).message);

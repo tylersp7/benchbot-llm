@@ -1,9 +1,9 @@
-import { useState, useCallback, useEffect } from 'react';
-import type { SimplifiedDashboardData } from '../types/simplified-dashboard';
-import type { DashboardConfig } from '@/lib/schemas/dashboard-config';
+import { useState, useCallback, useEffect } from "react";
+import type { SimplifiedDashboardData } from "../types/simplified-dashboard";
+import type { DashboardConfig } from "@/lib/schemas/dashboard-config";
 
 export interface LlmStrategy {
-  uiTone?: 'plain' | 'balanced' | 'analyst';
+  uiTone?: "plain" | "balanced" | "analyst";
   nextSteps?: string[];
   recommendedDataSources?: string[];
 }
@@ -29,7 +29,7 @@ interface ExtendedDashboardConfig extends DashboardConfig {
     provider?: string;
     model?: string;
     systemPrompt?: string;
-    uiTone?: 'plain' | 'balanced' | 'analyst';
+    uiTone?: "plain" | "balanced" | "analyst";
     nextSteps?: string[];
     recommendedDataSources?: string[];
   };
@@ -38,8 +38,10 @@ interface ExtendedDashboardConfig extends DashboardConfig {
 export function useSimplifiedDashboard(
   onConfigLoaded?: (config: ExtendedDashboardConfig) => void
 ): UseSimplifiedDashboardResult {
-  const [dashboardConfig, setDashboardConfig] = useState<DashboardConfig | null>(null);
-  const [simplifiedData, setSimplifiedData] = useState<SimplifiedDashboardData | null>(null);
+  const [dashboardConfig, setDashboardConfig] =
+    useState<DashboardConfig | null>(null);
+  const [simplifiedData, setSimplifiedData] =
+    useState<SimplifiedDashboardData | null>(null);
   const [llmStrategy, setLlmStrategy] = useState<LlmStrategy | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,9 +52,9 @@ export function useSimplifiedDashboard(
 
     try {
       // Fetch dashboard configuration
-      const configResponse = await fetch('/api/dashboard/config');
+      const configResponse = await fetch("/api/dashboard/config");
       if (!configResponse.ok) {
-        throw new Error('Failed to fetch dashboard configuration');
+        throw new Error("Failed to fetch dashboard configuration");
       }
       const configResult = await configResponse.json();
       const fetchedConfig = configResult.config as ExtendedDashboardConfig;
@@ -63,7 +65,8 @@ export function useSimplifiedDashboard(
         setLlmStrategy({
           uiTone: fetchedConfig.llmStrategy.uiTone,
           nextSteps: fetchedConfig.llmStrategy.nextSteps,
-          recommendedDataSources: fetchedConfig.llmStrategy.recommendedDataSources,
+          recommendedDataSources:
+            fetchedConfig.llmStrategy.recommendedDataSources,
         });
       }
 
@@ -71,18 +74,21 @@ export function useSimplifiedDashboard(
       onConfigLoaded?.(fetchedConfig);
 
       // Fetch simplified data if in essentials mode
-      if (fetchedConfig?.mode === 'essentials') {
-        const simplifiedDataResponse = await fetch('/api/dashboard/simplified-data');
+      if (fetchedConfig?.mode === "essentials") {
+        const simplifiedDataResponse = await fetch(
+          "/api/dashboard/simplified-data"
+        );
         if (!simplifiedDataResponse.ok) {
-          throw new Error('Failed to fetch simplified dashboard data');
+          throw new Error("Failed to fetch simplified dashboard data");
         }
         const simplifiedDataResult = await simplifiedDataResponse.json();
         setSimplifiedData(simplifiedDataResult.data);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load dashboard';
+      const message =
+        err instanceof Error ? err.message : "Failed to load dashboard";
       setError(message);
-      console.error('Dashboard fetch error:', err);
+      console.error("Dashboard fetch error:", err);
     } finally {
       setIsLoading(false);
     }
@@ -90,14 +96,15 @@ export function useSimplifiedDashboard(
 
   const fetchWidgetData = useCallback(async (widgetId: string) => {
     try {
-      const response = await fetch('/api/dashboard/simplified-data');
+      const response = await fetch("/api/dashboard/simplified-data");
       if (!response.ok) {
         throw new Error(`Failed to refresh widget: ${widgetId}`);
       }
       const json = await response.json();
       setSimplifiedData(json.data);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to refresh widget';
+      const message =
+        err instanceof Error ? err.message : "Failed to refresh widget";
       console.error(`Widget refresh error (${widgetId}):`, message);
       throw err;
     }

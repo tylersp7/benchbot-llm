@@ -76,7 +76,7 @@ export default async function handler(
       message: "🧪 This is a TEST alert from BenchBot. Please ignore.",
       severity: "warning" as const,
       currentMae: 0.25,
-      baselineMae: 0.20,
+      baselineMae: 0.2,
       degradationPercent: 25.0,
       detectedAt: new Date(), // Corrected from ISOString
     };
@@ -105,7 +105,8 @@ export default async function handler(
 
       return res.status(200).json({
         ok: true,
-        message: "Test alert sent to Zenduty successfully! Check your Zenduty dashboard for the incident.",
+        message:
+          "Test alert sent to Zenduty successfully! Check your Zenduty dashboard for the incident.",
         details: {
           webhookConfigured: true,
           webhookUrl: `${zendutyWebhookUrl.substring(0, 50)}...`,
@@ -114,14 +115,18 @@ export default async function handler(
         },
       });
     } else {
-      logger.error("Test Zenduty alert failed", new Error(`HTTP ${response.status}`), {
-        context: {
-          orgId: auth.orgId,
-          statusCode: response.status,
-          responseBody: responseText,
-        },
-        tags: ["alerting", "zenduty", "test", "error"],
-      });
+      logger.error(
+        "Test Zenduty alert failed",
+        new Error(`HTTP ${response.status}`),
+        {
+          context: {
+            orgId: auth.orgId,
+            statusCode: response.status,
+            responseBody: responseText,
+          },
+          tags: ["alerting", "zenduty", "test", "error"],
+        }
+      );
 
       return res.status(200).json({
         ok: false,

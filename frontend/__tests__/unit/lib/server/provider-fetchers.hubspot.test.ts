@@ -17,7 +17,9 @@ describe("fetchHubSpotData", () => {
   });
 
   it("requires access_token", async () => {
-    await expect(fetchHubSpotData(orgId, {})).rejects.toThrow("Missing HubSpot access_token");
+    await expect(fetchHubSpotData(orgId, {})).rejects.toThrow(
+      "Missing HubSpot access_token"
+    );
   });
 
   it("aggregates deals by closedate", async () => {
@@ -25,8 +27,12 @@ describe("fetchHubSpotData", () => {
       .mockResolvedValueOnce({
         data: {
           results: [
-            { properties: { closedate: "2025-01-01T00:00:00Z", amount: "100" } },
-            { properties: { closedate: "2025-01-01T12:00:00Z", amount: "200" } },
+            {
+              properties: { closedate: "2025-01-01T00:00:00Z", amount: "100" },
+            },
+            {
+              properties: { closedate: "2025-01-01T12:00:00Z", amount: "200" },
+            },
           ],
           paging: { next: { after: "abc" } },
         },
@@ -41,8 +47,20 @@ describe("fetchHubSpotData", () => {
 
     const rows = await fetchHubSpotData(orgId, creds);
     expect(rows).toEqual([
-      { orgId, date: "2025-01-01", source: "hubspot", revenue: 300, conversions: 2 },
-      { orgId, date: "2025-01-02", source: "hubspot", revenue: 50, conversions: 1 },
+      {
+        orgId,
+        date: "2025-01-01",
+        source: "hubspot",
+        revenue: 300,
+        conversions: 2,
+      },
+      {
+        orgId,
+        date: "2025-01-02",
+        source: "hubspot",
+        revenue: 50,
+        conversions: 1,
+      },
     ]);
     expect(httpRequest).toHaveBeenCalledTimes(2);
   });

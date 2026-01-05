@@ -13,21 +13,27 @@
  * - Professional design matching report aesthetic
  */
 
-import React, { useState } from 'react';
-import type { SalesFAQ as SalesFAQType } from '../lib/report-dto';
+import React, { useState } from "react";
+import type { SalesFAQ as SalesFAQType } from "../lib/report-dto";
 
 interface SalesFAQProps {
   faqs: SalesFAQType[];
-  filterTag?: 'forecast' | 'tracking' | 'confidence' | 'data' | 'method';
+  filterTag?: "forecast" | "tracking" | "confidence" | "data" | "method";
   title?: string;
 }
 
-export default function SalesFAQ({ faqs, filterTag, title = 'Frequently Asked Questions' }: SalesFAQProps) {
-  const [expandedIndices, setExpandedIndices] = useState<Set<number>>(new Set());
+export default function SalesFAQ({
+  faqs,
+  filterTag,
+  title = "Frequently Asked Questions",
+}: SalesFAQProps) {
+  const [expandedIndices, setExpandedIndices] = useState<Set<number>>(
+    new Set()
+  );
 
   // Filter FAQs by tag if provided
   const filteredFaqs = filterTag
-    ? faqs.filter((faq) => faq.tag === filterTag)
+    ? faqs.filter(faq => faq.tag === filterTag)
     : faqs;
 
   // Don't render if no FAQs after filtering
@@ -36,7 +42,7 @@ export default function SalesFAQ({ faqs, filterTag, title = 'Frequently Asked Qu
   }
 
   const toggleFaq = (index: number) => {
-    setExpandedIndices((prev) => {
+    setExpandedIndices(prev => {
       const newSet = new Set(prev);
       if (newSet.has(index)) {
         newSet.delete(index);
@@ -49,44 +55,49 @@ export default function SalesFAQ({ faqs, filterTag, title = 'Frequently Asked Qu
 
   const getTagColor = (tag?: string): string => {
     switch (tag) {
-      case 'forecast':
-        return 'bg-indigo-100 text-indigo-800';
-      case 'tracking':
-        return 'bg-green-100 text-green-800';
-      case 'confidence':
-        return 'bg-blue-100 text-blue-800';
-      case 'data':
-        return 'bg-purple-100 text-purple-800';
-      case 'method':
-        return 'bg-gray-100 text-gray-800';
+      case "forecast":
+        return "bg-indigo-100 text-indigo-800";
+      case "tracking":
+        return "bg-green-100 text-green-800";
+      case "confidence":
+        return "bg-blue-100 text-blue-800";
+      case "data":
+        return "bg-purple-100 text-purple-800";
+      case "method":
+        return "bg-gray-100 text-gray-800";
       default:
-        return 'bg-gray-100 text-gray-600';
+        return "bg-gray-100 text-gray-600";
     }
   };
 
   return (
-    <div className="mt-8 mb-8">
-      <h2 className="text-2xl font-bold mb-4 text-gray-900">{title}</h2>
+    <div className="mb-8 mt-8">
+      <h2 className="mb-4 text-2xl font-bold text-gray-900">{title}</h2>
       <div className="space-y-3">
         {filteredFaqs.map((faq, index) => {
           const isExpanded = expandedIndices.has(index);
           return (
             <div
               key={index}
-              className="border border-gray-200 rounded-lg overflow-hidden bg-white hover:shadow-md transition-shadow"
+              className="overflow-hidden rounded-lg border border-gray-200 bg-white transition-shadow hover:shadow-md"
             >
               <button
                 onClick={() => toggleFaq(index)}
-                className="w-full text-left p-4 flex items-start justify-between focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex w-full items-start justify-between p-4 text-left focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 aria-expanded={isExpanded}
                 aria-controls={`faq-answer-${index}`}
               >
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span id={`faq-question-${index}`} className="font-semibold text-gray-900">{faq.q}</span>
+                  <div className="mb-1 flex items-center gap-2">
+                    <span
+                      id={`faq-question-${index}`}
+                      className="font-semibold text-gray-900"
+                    >
+                      {faq.q}
+                    </span>
                     {faq.tag && (
                       <span
-                        className={`text-xs px-2 py-1 rounded-full ${getTagColor(faq.tag)}`}
+                        className={`rounded-full px-2 py-1 text-xs ${getTagColor(faq.tag)}`}
                       >
                         {faq.tag}
                       </span>
@@ -94,8 +105,8 @@ export default function SalesFAQ({ faqs, filterTag, title = 'Frequently Asked Qu
                   </div>
                 </div>
                 <span
-                  className={`text-gray-500 ml-4 transform transition-transform ${
-                    isExpanded ? 'rotate-180' : ''
+                  className={`ml-4 transform text-gray-500 transition-transform ${
+                    isExpanded ? "rotate-180" : ""
                   }`}
                   aria-hidden="true"
                 >
@@ -105,7 +116,7 @@ export default function SalesFAQ({ faqs, filterTag, title = 'Frequently Asked Qu
               {isExpanded && (
                 <div
                   id={`faq-answer-${index}`}
-                  className="px-4 pb-4 text-gray-700 leading-relaxed"
+                  className="px-4 pb-4 leading-relaxed text-gray-700"
                   role="region"
                   aria-labelledby={`faq-question-${index}`}
                 >
@@ -129,13 +140,17 @@ export default function SalesFAQ({ faqs, filterTag, title = 'Frequently Asked Qu
  */
 interface SalesFAQStaticProps {
   faqs: SalesFAQType[];
-  filterTag?: 'forecast' | 'tracking' | 'confidence' | 'data' | 'method';
+  filterTag?: "forecast" | "tracking" | "confidence" | "data" | "method";
   title?: string;
 }
 
-export function SalesFAQStatic({ faqs, filterTag, title = 'Frequently Asked Questions' }: SalesFAQStaticProps) {
+export function SalesFAQStatic({
+  faqs,
+  filterTag,
+  title = "Frequently Asked Questions",
+}: SalesFAQStaticProps) {
   const filteredFaqs = filterTag
-    ? faqs.filter((faq) => faq.tag === filterTag)
+    ? faqs.filter(faq => faq.tag === filterTag)
     : faqs;
 
   if (filteredFaqs.length === 0) {
@@ -144,36 +159,41 @@ export function SalesFAQStatic({ faqs, filterTag, title = 'Frequently Asked Ques
 
   const getTagColor = (tag?: string): string => {
     switch (tag) {
-      case 'forecast':
-        return 'bg-indigo-100 text-indigo-800';
-      case 'tracking':
-        return 'bg-green-100 text-green-800';
-      case 'confidence':
-        return 'bg-blue-100 text-blue-800';
-      case 'data':
-        return 'bg-purple-100 text-purple-800';
-      case 'method':
-        return 'bg-gray-100 text-gray-800';
+      case "forecast":
+        return "bg-indigo-100 text-indigo-800";
+      case "tracking":
+        return "bg-green-100 text-green-800";
+      case "confidence":
+        return "bg-blue-100 text-blue-800";
+      case "data":
+        return "bg-purple-100 text-purple-800";
+      case "method":
+        return "bg-gray-100 text-gray-800";
       default:
-        return 'bg-gray-100 text-gray-600';
+        return "bg-gray-100 text-gray-600";
     }
   };
 
   return (
-    <div className="mt-8 mb-8">
-      <h2 className="text-2xl font-bold mb-4 text-gray-900">{title}</h2>
+    <div className="mb-8 mt-8">
+      <h2 className="mb-4 text-2xl font-bold text-gray-900">{title}</h2>
       <div className="space-y-4">
         {filteredFaqs.map((faq, index) => (
-          <div key={index} className="border-l-4 border-indigo-500 bg-gray-50 p-4 rounded">
-            <div className="flex items-center gap-2 mb-2">
+          <div
+            key={index}
+            className="rounded border-l-4 border-indigo-500 bg-gray-50 p-4"
+          >
+            <div className="mb-2 flex items-center gap-2">
               <h3 className="font-semibold text-gray-900">{faq.q}</h3>
               {faq.tag && (
-                <span className={`text-xs px-2 py-1 rounded-full ${getTagColor(faq.tag)}`}>
+                <span
+                  className={`rounded-full px-2 py-1 text-xs ${getTagColor(faq.tag)}`}
+                >
                   {faq.tag}
                 </span>
               )}
             </div>
-            <p className="text-gray-700 leading-relaxed text-sm">{faq.a}</p>
+            <p className="text-sm leading-relaxed text-gray-700">{faq.a}</p>
           </div>
         ))}
       </div>

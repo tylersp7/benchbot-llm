@@ -12,7 +12,7 @@
  * Uses SimplifyReportContent for plain-language conversion.
  */
 
-import jsPDF from 'jspdf';
+import jsPDF from "jspdf";
 import {
   PAGE,
   COLORS,
@@ -20,9 +20,9 @@ import {
   setFont,
   textBlock,
   drawDivider,
-} from '../pdf-layout';
-import { renderLineChart } from '../pdf-charts';
-import type { ClientReportV2, MetricEntry } from '../report-dto';
+} from "../pdf-layout";
+import { renderLineChart } from "../pdf-charts";
+import type { ClientReportV2, MetricEntry } from "../report-dto";
 
 // Simplified report branding settings
 interface SimplifiedPdfBranding {
@@ -40,12 +40,16 @@ interface SimpleRecommendation {
 
 // Helper to convert hex color to RGB array
 function hexToRgb(hex: string): [number, number, number] {
-  if (!hex || typeof hex !== 'string') return COLORS.primary;
+  if (!hex || typeof hex !== "string") return COLORS.primary;
   const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
   hex = hex.replace(shorthandRegex, (_, r, g, b) => r + r + g + g + b + b);
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result
-    ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
+    ? [
+        parseInt(result[1], 16),
+        parseInt(result[2], 16),
+        parseInt(result[3], 16),
+      ]
     : COLORS.primary;
 }
 
@@ -72,15 +76,29 @@ function formatMetricValue(entry: MetricEntry): string {
   const label = entry.label.toLowerCase();
 
   // Currency formatting
-  if (label.includes('spend') || label.includes('cost') || label.includes('revenue') || label.includes('cpa') || label.includes('cpl') || label.includes('cpc')) {
+  if (
+    label.includes("spend") ||
+    label.includes("cost") ||
+    label.includes("revenue") ||
+    label.includes("cpa") ||
+    label.includes("cpl") ||
+    label.includes("cpc")
+  ) {
     if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
     if (value >= 1000) return `$${(value / 1000).toFixed(1)}K`;
     return `$${value.toFixed(2)}`;
   }
 
   // Percentage formatting
-  if (label.includes('rate') || label.includes('ctr') || label.includes('cvr') || label.includes('roas')) {
-    return label.includes('roas') ? `${value.toFixed(2)}x` : `${value.toFixed(2)}%`;
+  if (
+    label.includes("rate") ||
+    label.includes("ctr") ||
+    label.includes("cvr") ||
+    label.includes("roas")
+  ) {
+    return label.includes("roas")
+      ? `${value.toFixed(2)}x`
+      : `${value.toFixed(2)}%`;
   }
 
   // Large number formatting
@@ -96,7 +114,7 @@ function getTrendColor(entry: MetricEntry): [number, number, number] {
   const label = entry.label.toLowerCase();
 
   // Inverted metrics (lower is better)
-  const invertedMetrics = ['cpa', 'cpl', 'cpc', 'cost', 'bounce'];
+  const invertedMetrics = ["cpa", "cpl", "cpc", "cost", "bounce"];
   const isInverted = invertedMetrics.some(m => label.includes(m));
 
   if (change === 0) return COLORS.muted;
@@ -110,12 +128,19 @@ function getTrendColor(entry: MetricEntry): [number, number, number] {
 function selectTopKPIs(metrics: MetricEntry[]): MetricEntry[] {
   // Priority order for KPIs
   const priorityLabels = [
-    'total spend', 'spend',
-    'conversions', 'leads',
-    'cpa', 'cost per acquisition', 'cpl',
-    'roas', 'return on ad spend',
-    'ctr', 'click-through rate',
-    'impressions', 'clicks'
+    "total spend",
+    "spend",
+    "conversions",
+    "leads",
+    "cpa",
+    "cost per acquisition",
+    "cpl",
+    "roas",
+    "return on ad spend",
+    "ctr",
+    "click-through rate",
+    "impressions",
+    "clicks",
   ];
 
   const sortedMetrics = [...metrics].sort((a, b) => {
@@ -134,15 +159,17 @@ function selectTopKPIs(metrics: MetricEntry[]): MetricEntry[] {
 }
 
 // Extract top 3 recommendations
-function extractTopRecommendations(report: ClientReportV2): SimpleRecommendation[] {
+function extractTopRecommendations(
+  report: ClientReportV2
+): SimpleRecommendation[] {
   const recommendations: SimpleRecommendation[] = [];
 
   if (report.recommendations) {
     for (const rec of report.recommendations.slice(0, 3)) {
       recommendations.push({
-        title: rec.title || 'Recommendation',
-        reason: rec.actions?.[0] || '',
-        emoji: getRecommendationEmoji(rec.title || ''),
+        title: rec.title || "Recommendation",
+        reason: rec.actions?.[0] || "",
+        emoji: getRecommendationEmoji(rec.title || ""),
       });
     }
   }
@@ -151,9 +178,9 @@ function extractTopRecommendations(report: ClientReportV2): SimpleRecommendation
   if (recommendations.length === 0 && report.insights) {
     for (const insight of report.insights.slice(0, 3)) {
       recommendations.push({
-        title: insight.split('.')[0] || insight,
-        reason: insight.split('.').slice(1).join('.').trim() || '',
-        emoji: '💡',
+        title: insight.split(".")[0] || insight,
+        reason: insight.split(".").slice(1).join(".").trim() || "",
+        emoji: "💡",
       });
     }
   }
@@ -164,29 +191,31 @@ function extractTopRecommendations(report: ClientReportV2): SimpleRecommendation
 // Get emoji for recommendation type
 function getRecommendationEmoji(title: string): string {
   const lower = title.toLowerCase();
-  if (lower.includes('budget') || lower.includes('spend')) return '💰';
-  if (lower.includes('bid') || lower.includes('auction')) return '📊';
-  if (lower.includes('audience') || lower.includes('target')) return '🎯';
-  if (lower.includes('creative') || lower.includes('ad')) return '🎨';
-  if (lower.includes('landing') || lower.includes('page')) return '🌐';
-  if (lower.includes('keyword')) return '🔑';
-  if (lower.includes('test') || lower.includes('experiment')) return '🧪';
-  if (lower.includes('scale') || lower.includes('grow')) return '📈';
-  if (lower.includes('reduce') || lower.includes('cut')) return '✂️';
-  return '💡';
+  if (lower.includes("budget") || lower.includes("spend")) return "💰";
+  if (lower.includes("bid") || lower.includes("auction")) return "📊";
+  if (lower.includes("audience") || lower.includes("target")) return "🎯";
+  if (lower.includes("creative") || lower.includes("ad")) return "🎨";
+  if (lower.includes("landing") || lower.includes("page")) return "🌐";
+  if (lower.includes("keyword")) return "🔑";
+  if (lower.includes("test") || lower.includes("experiment")) return "🧪";
+  if (lower.includes("scale") || lower.includes("grow")) return "📈";
+  if (lower.includes("reduce") || lower.includes("cut")) return "✂️";
+  return "💡";
 }
 
 // Generate simplified executive summary
 function generateSimplifiedSummary(report: ClientReportV2): string {
   // Use AI-generated summary if available
   if (report.ai?.executive_summary?.what_happened?.length) {
-    return report.ai.executive_summary.what_happened.slice(0, 2).join(' ');
+    return report.ai.executive_summary.what_happened.slice(0, 2).join(" ");
   }
 
   // Fall back to interpretation
   if (report.interpretation) {
-    const sentences = report.interpretation.split(/[.!?]+/).filter(s => s.trim());
-    return sentences.slice(0, 2).join('. ').trim() + '.';
+    const sentences = report.interpretation
+      .split(/[.!?]+/)
+      .filter(s => s.trim());
+    return sentences.slice(0, 2).join(". ").trim() + ".";
   }
 
   // Generate basic summary from metrics
@@ -195,19 +224,22 @@ function generateSimplifiedSummary(report: ClientReportV2): string {
 
   for (const metric of topMetrics) {
     const change = metric.pct_change ?? 0;
-    const direction = change > 0 ? 'increased' : change < 0 ? 'decreased' : 'remained stable';
-    summaryParts.push(`${metric.label} ${direction} by ${Math.abs(change).toFixed(1)}%`);
+    const direction =
+      change > 0 ? "increased" : change < 0 ? "decreased" : "remained stable";
+    summaryParts.push(
+      `${metric.label} ${direction} by ${Math.abs(change).toFixed(1)}%`
+    );
   }
 
-  return `This period, ${summaryParts.join(', ')}.`;
+  return `This period, ${summaryParts.join(", ")}.`;
 }
 
 // Extract trend data for mini chart
 function extractTrendData(report: ClientReportV2): { x: string; y: number }[] {
   // Try to get spend or conversion trend from forecasting data
   if (report.forecasting_data?.trend_projections) {
-    const spendProjection = report.forecasting_data.trend_projections.find(
-      p => p.metric_name.toLowerCase().includes('spend')
+    const spendProjection = report.forecasting_data.trend_projections.find(p =>
+      p.metric_name.toLowerCase().includes("spend")
     );
     if (spendProjection && spendProjection.projected_values.length > 0) {
       // Use projected values array directly for the trend chart
@@ -228,7 +260,7 @@ function extractTrendData(report: ClientReportV2): { x: string; y: number }[] {
     const step = (current - previous) / 6;
 
     return Array.from({ length: 7 }, (_, i) => ({
-      x: i === 0 ? 'Prev' : i === 6 ? 'Now' : `W${i}`,
+      x: i === 0 ? "Prev" : i === 6 ? "Now" : `W${i}`,
       y: previous + step * i,
     }));
   }
@@ -246,9 +278,9 @@ export async function generateSimplifiedPdf(
   simplifiedRecommendations?: SimpleRecommendation[]
 ): Promise<ArrayBuffer> {
   const doc = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
   });
 
   const brandColor = branding?.primaryColor
@@ -261,14 +293,14 @@ export async function generateSimplifiedPdf(
   // HEADER BAND (38mm)
   // ============================================
   doc.setFillColor(...brandColor);
-  doc.rect(0, 0, PAGE.width, 38, 'F');
+  doc.rect(0, 0, PAGE.width, 38, "F");
 
   let logoOffset = 0;
   if (branding?.logoUrl) {
     try {
       const logoData = await loadImageAsBase64(branding.logoUrl);
       if (logoData) {
-        doc.addImage(logoData, 'PNG', PAGE.marginX, 10, 25, 12);
+        doc.addImage(logoData, "PNG", PAGE.marginX, 10, 25, 12);
         logoOffset = 30;
       }
     } catch {
@@ -278,17 +310,13 @@ export async function generateSimplifiedPdf(
 
   // Title
   doc.setTextColor(255, 255, 255);
-  setFont(doc, 20, 'bold');
+  setFont(doc, 20, "bold");
   const titleX = PAGE.marginX + logoOffset;
-  doc.text('Performance Summary', titleX, 18);
+  doc.text("Performance Summary", titleX, 18);
 
   // Subtitle
   setFont(doc, FONTS.body);
-  doc.text(
-    `${report.client_name} • ${report.period_label}`,
-    titleX,
-    26
-  );
+  doc.text(`${report.client_name} • ${report.period_label}`, titleX, 26);
 
   // Date range
   setFont(doc, FONTS.small);
@@ -326,11 +354,11 @@ export async function generateSimplifiedPdf(
     doc.setFillColor(249, 250, 251);
     doc.setDrawColor(...trendColor);
     doc.setLineWidth(0.5);
-    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 3, 3, 'FD');
+    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 3, 3, "FD");
 
     // Accent bar on left
     doc.setFillColor(...trendColor);
-    doc.rect(cardX, cardY + 3, 2.5, cardHeight - 6, 'F');
+    doc.rect(cardX, cardY + 3, 2.5, cardHeight - 6, "F");
 
     // Metric label
     setFont(doc, FONTS.small);
@@ -339,7 +367,7 @@ export async function generateSimplifiedPdf(
     doc.text(labelLines[0] || metric.label, cardX + 6, cardY + 7);
 
     // Metric value
-    setFont(doc, 18, 'bold');
+    setFont(doc, 18, "bold");
     doc.setTextColor(...COLORS.text);
     doc.text(formatMetricValue(metric), cardX + 6, cardY + 17);
 
@@ -347,12 +375,16 @@ export async function generateSimplifiedPdf(
     if (change !== 0) {
       setFont(doc, FONTS.small);
       doc.setTextColor(...trendColor);
-      const arrow = change > 0 ? '↑' : '↓';
-      doc.text(`${arrow} ${Math.abs(change).toFixed(1)}%`, cardX + 6, cardY + 24);
+      const arrow = change > 0 ? "↑" : "↓";
+      doc.text(
+        `${arrow} ${Math.abs(change).toFixed(1)}%`,
+        cardX + 6,
+        cardY + 24
+      );
     } else {
       setFont(doc, FONTS.small);
       doc.setTextColor(...COLORS.muted);
-      doc.text('→ No change', cardX + 6, cardY + 24);
+      doc.text("→ No change", cardX + 6, cardY + 24);
     }
   }
 
@@ -365,9 +397,9 @@ export async function generateSimplifiedPdf(
   y = drawDivider(doc, y);
 
   // Section header with icon
-  setFont(doc, FONTS.h3, 'bold');
+  setFont(doc, FONTS.h3, "bold");
   doc.setTextColor(...brandColor);
-  doc.text('📋 Executive Summary', PAGE.marginX, y + 4);
+  doc.text("📋 Executive Summary", PAGE.marginX, y + 4);
   doc.setTextColor(...COLORS.text);
   y += 10;
 
@@ -392,7 +424,7 @@ export async function generateSimplifiedPdf(
   const trendData = extractTrendData(report);
   if (trendData.length > 0) {
     y = renderLineChart(doc, {
-      title: '📈 Performance Trend',
+      title: "📈 Performance Trend",
       data: trendData,
       startY: y,
       height: 45,
@@ -409,13 +441,14 @@ export async function generateSimplifiedPdf(
   // ============================================
   y = drawDivider(doc, y);
 
-  setFont(doc, FONTS.h3, 'bold');
+  setFont(doc, FONTS.h3, "bold");
   doc.setTextColor(...brandColor);
-  doc.text('🎯 Key Recommendations', PAGE.marginX, y + 4);
+  doc.text("🎯 Key Recommendations", PAGE.marginX, y + 4);
   doc.setTextColor(...COLORS.text);
   y += 12;
 
-  const recommendations = simplifiedRecommendations || extractTopRecommendations(report);
+  const recommendations =
+    simplifiedRecommendations || extractTopRecommendations(report);
 
   for (let i = 0; i < Math.min(recommendations.length, 3); i++) {
     const rec = recommendations[i];
@@ -425,18 +458,29 @@ export async function generateSimplifiedPdf(
     const boxHeight = 16;
     doc.setFillColor(249, 250, 251);
     doc.setDrawColor(...COLORS.light);
-    doc.roundedRect(PAGE.marginX, y, PAGE.width - PAGE.marginX * 2, boxHeight, 2, 2, 'FD');
+    doc.roundedRect(
+      PAGE.marginX,
+      y,
+      PAGE.width - PAGE.marginX * 2,
+      boxHeight,
+      2,
+      2,
+      "FD"
+    );
 
     // Emoji and title
-    setFont(doc, FONTS.body, 'bold');
-    doc.text(`${rec.emoji || '💡'} ${rec.title}`, PAGE.marginX + 4, y + 6);
+    setFont(doc, FONTS.body, "bold");
+    doc.text(`${rec.emoji || "💡"} ${rec.title}`, PAGE.marginX + 4, y + 6);
 
     // Reason/action
     if (rec.reason) {
       setFont(doc, FONTS.small);
       doc.setTextColor(...COLORS.muted);
-      const reasonLines = doc.splitTextToSize(rec.reason, PAGE.width - PAGE.marginX * 2 - 10);
-      doc.text(reasonLines[0] || '', PAGE.marginX + 4, y + 12);
+      const reasonLines = doc.splitTextToSize(
+        rec.reason,
+        PAGE.width - PAGE.marginX * 2 - 10
+      );
+      doc.text(reasonLines[0] || "", PAGE.marginX + 4, y + 12);
       doc.setTextColor(...COLORS.text);
     }
 
@@ -453,17 +497,17 @@ export async function generateSimplifiedPdf(
   // Left side: branding
   const footerText = branding?.companyName
     ? `${branding.companyName} • Powered by FunnelLIFT AI`
-    : 'FunnelLIFT AI • Data-driven marketing intelligence';
+    : "FunnelLIFT AI • Data-driven marketing intelligence";
   doc.text(footerText, PAGE.marginX, footerY);
 
   // Right side: date
-  const generatedDate = new Date().toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
+  const generatedDate = new Date().toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
   });
   doc.text(`Generated: ${generatedDate}`, PAGE.width - PAGE.marginX, footerY, {
-    align: 'right',
+    align: "right",
   });
 
   // Thin accent line above footer
@@ -471,7 +515,7 @@ export async function generateSimplifiedPdf(
   doc.setLineWidth(0.5);
   doc.line(PAGE.marginX, footerY - 4, PAGE.width - PAGE.marginX, footerY - 4);
 
-  return doc.output('arraybuffer');
+  return doc.output("arraybuffer");
 }
 
 export type { SimplifiedPdfBranding, SimpleRecommendation };

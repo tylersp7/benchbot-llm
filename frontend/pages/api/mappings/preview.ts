@@ -17,7 +17,6 @@ export default async function handler(
 ) {
   await authenticateApiRequest(req, ["ADMIN", "OWNER", "ANALYST"]);
 
-
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });

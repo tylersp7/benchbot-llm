@@ -14,6 +14,7 @@ Quick reference guide for all 32 API endpoints. For detailed schemas and interac
 ### 1. Get Your API Credentials
 
 **For Clerk Authentication** (most endpoints):
+
 ```bash
 # Get your session token from Clerk
 # In browser: localStorage.getItem('__session')
@@ -22,12 +23,14 @@ export CLERK_TOKEN="your_session_token_here"
 ```
 
 **For Maintenance Endpoints**:
+
 ```bash
 # Set in .env.local
 export MAINTENANCE_API_KEY="your_maintenance_key_here"
 ```
 
 **For Cron Endpoints**:
+
 ```bash
 # Vercel provides this automatically, or set custom secret
 export CRON_SECRET="your_cron_secret_here"
@@ -50,6 +53,7 @@ curl -X POST http://localhost:3000/api/generate-report \
 ### 3. Common Workflows
 
 **Complete Report Generation Flow**:
+
 ```bash
 # 1. Upload CSV → 2. Generate Report → 3. Export as PDF
 curl -X POST /api/generate-report \
@@ -63,6 +67,7 @@ curl -X POST /api/generate-pdf-report \
 ```
 
 **Monitor Forecast Accuracy**:
+
 ```bash
 # 1. Check recent accuracy → 2. Get detailed metrics
 curl "/api/accuracy/summary?metric=leads&window=8" \
@@ -75,6 +80,7 @@ curl "/api/forecast/accuracy?runId=run_abc123" \
 ---
 
 ## Table of Contents
+
 - [Quick Start](#quick-start)
 - [Authentication Quick Reference](#authentication-quick-reference)
 - [Reports](#reports) (4 endpoints)
@@ -103,28 +109,29 @@ curl "/api/forecast/accuracy?runId=run_abc123" \
 
 ### Role Hierarchy & Permissions
 
-| Role | View | Download | Create | Manage Members | Configure | Transfer Ownership |
-|------|------|----------|--------|----------------|-----------|-------------------|
-| **OWNER** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **ADMIN** | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| **ANALYST** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| **VIEWER** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| **CLIENT** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Role        | View | Download | Create | Manage Members | Configure | Transfer Ownership |
+| ----------- | ---- | -------- | ------ | -------------- | --------- | ------------------ |
+| **OWNER**   | ✅   | ✅       | ✅     | ✅             | ✅        | ✅                 |
+| **ADMIN**   | ✅   | ✅       | ✅     | ✅             | ✅        | ❌                 |
+| **ANALYST** | ✅   | ✅       | ✅     | ❌             | ❌        | ❌                 |
+| **VIEWER**  | ✅   | ✅       | ❌     | ❌             | ❌        | ❌                 |
+| **CLIENT**  | ✅   | ❌       | ❌     | ❌             | ❌        | ❌                 |
 
 ### Endpoint Categories by Auth Type
 
-| Category | Auth Method | Required Role | Example Header |
-|----------|-------------|---------------|----------------|
-| **Reports, Exports** | Clerk | VIEWER+ | `Authorization: Bearer <clerk_token>` |
-| **Accuracy, Jobs** | Clerk | VIEWER+ | `Authorization: Bearer <clerk_token>` |
-| **Admin** | Clerk | ADMIN+ | `Authorization: Bearer <clerk_token>` |
-| **Maintenance** | API Key | N/A | `Authorization: Bearer <maintenance_key>` |
-| **Cron** | Cron Token | N/A | `x-vercel-cron: <cron_token>` |
-| **Health, Sample** | None | Public | No authentication required |
+| Category             | Auth Method | Required Role | Example Header                            |
+| -------------------- | ----------- | ------------- | ----------------------------------------- |
+| **Reports, Exports** | Clerk       | VIEWER+       | `Authorization: Bearer <clerk_token>`     |
+| **Accuracy, Jobs**   | Clerk       | VIEWER+       | `Authorization: Bearer <clerk_token>`     |
+| **Admin**            | Clerk       | ADMIN+        | `Authorization: Bearer <clerk_token>`     |
+| **Maintenance**      | API Key     | N/A           | `Authorization: Bearer <maintenance_key>` |
+| **Cron**             | Cron Token  | N/A           | `x-vercel-cron: <cron_token>`             |
+| **Health, Sample**   | None        | Public        | No authentication required                |
 
 ### Getting Tokens
 
 **Clerk Session Token** (for most endpoints):
+
 ```javascript
 // In browser with Clerk
 const token = await window.Clerk.session.getToken();
@@ -139,6 +146,7 @@ export CLERK_TOKEN="your_session_token_here"
 ```
 
 **Maintenance API Key** (for maintenance endpoints):
+
 ```bash
 # Set in .env.local
 MAINTENANCE_API_KEY="your_secure_random_key"
@@ -149,6 +157,7 @@ curl -H "Authorization: Bearer $MAINTENANCE_API_KEY" \
 ```
 
 **Cron Secret** (for cron endpoints):
+
 ```bash
 # Vercel provides x-vercel-cron header automatically
 # Or set custom secret in .env.local
@@ -164,11 +173,13 @@ curl -H "x-vercel-cron: $CRON_SECRET" \
 ## Reports
 
 ### POST /api/generate-report
+
 **Purpose**: Upload CSV and generate comprehensive marketing report with AI insights
 
 **Authentication**: Clerk (VIEWER+)
 
 **Key Parameters**:
+
 - `file` (binary, required): CSV file with marketing data
 - `client_name` (string): Client display name
 - `analyst_notes` (string): Custom commentary
@@ -178,6 +189,7 @@ curl -H "x-vercel-cron: $CRON_SECRET" \
 **Returns**: `ClientReportV2` object with metrics, insights, forecasting data
 
 **Example**:
+
 ```bash
 curl -X POST http://localhost:3000/api/generate-report \
   -H "Authorization: Bearer $CLERK_TOKEN" \
@@ -188,6 +200,7 @@ curl -X POST http://localhost:3000/api/generate-report \
 ```
 
 **Response Example**:
+
 ```json
 {
   "report_id": "rpt_abc123",
@@ -214,11 +227,13 @@ curl -X POST http://localhost:3000/api/generate-report \
 ---
 
 ### POST /api/generate-report-json
+
 **Purpose**: Generate report from JSON payload (no file upload)
 
 **Authentication**: Clerk (VIEWER+)
 
 **Key Parameters**:
+
 - `csvData` (string): CSV data as string
 - `client_name`, `analyst_notes`, `enable_forecasting`, `industry`
 
@@ -227,11 +242,13 @@ curl -X POST http://localhost:3000/api/generate-report \
 ---
 
 ### GET /api/reports/history
+
 **Purpose**: Retrieve previously generated reports
 
 **Authentication**: Clerk (VIEWER+)
 
 **Query Parameters**:
+
 - `limit` (integer, default: 20, max: 100): Number of reports to return
 - `offset` (integer, default: 0): Pagination offset
 
@@ -240,6 +257,7 @@ curl -X POST http://localhost:3000/api/generate-report \
 ---
 
 ### POST /api/uploads/csv
+
 **Purpose**: Upload and validate CSV file
 
 **Authentication**: Clerk (VIEWER+)
@@ -251,6 +269,7 @@ curl -X POST http://localhost:3000/api/generate-report \
 ## Exports
 
 ### POST /api/generate-pdf-report
+
 **Purpose**: Convert report JSON to professional PDF
 
 **Authentication**: Clerk (VIEWER+, requires download permission)
@@ -260,6 +279,7 @@ curl -X POST http://localhost:3000/api/generate-report \
 **Returns**: PDF file (application/pdf)
 
 **Example**:
+
 ```bash
 curl -X POST /api/generate-pdf-report \
   -H "Content-Type: application/json" \
@@ -270,6 +290,7 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### POST /api/generate-report-csv
+
 **Purpose**: Export report as CSV with forecasting sections
 
 **Authentication**: Clerk (VIEWER+, requires download permission)
@@ -281,6 +302,7 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### POST /api/generate-report-xlsx
+
 **Purpose**: Export report as multi-sheet Excel workbook
 
 **Authentication**: Clerk (VIEWER+, requires download permission)
@@ -288,6 +310,7 @@ curl -X POST /api/generate-pdf-report \
 **Request Body**: `ClientReportV2` object
 
 **Returns**: Excel file with 5 sheets:
+
 1. Executive Summary
 2. Detailed Metrics
 3. Forecasting Insights
@@ -297,32 +320,80 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### POST /api/generate-report-pptx
+
 **Purpose**: Export report as customizable PowerPoint presentation
 
 **Authentication**: Clerk (VIEWER+, requires download permission)
 
 **Request Body**:
+
 ```json
 {
   "report": "<ClientReportV2 object>",
   "slideConfig": {
     "slides": [
       { "type": "title", "enabled": true, "order": 0, "label": "Title Slide" },
-      { "type": "executive_summary", "enabled": true, "order": 1, "label": "Executive Summary" },
-      { "type": "kpi_overview", "enabled": true, "order": 2, "label": "KPI Overview" },
-      { "type": "forecast", "enabled": true, "order": 3, "label": "Forecast Charts" },
-      { "type": "recommendations", "enabled": false, "order": 4, "label": "Recommendations" },
-      { "type": "data_quality", "enabled": true, "order": 5, "label": "Data Quality" },
-      { "type": "confidence", "enabled": true, "order": 6, "label": "Confidence Summary" },
-      { "type": "methodology", "enabled": false, "order": 7, "label": "Methodology" },
-      { "type": "analyst_notes", "enabled": false, "order": 8, "label": "Analyst Notes" },
-      { "type": "closing", "enabled": true, "order": 99, "label": "Closing Slide" }
+      {
+        "type": "executive_summary",
+        "enabled": true,
+        "order": 1,
+        "label": "Executive Summary"
+      },
+      {
+        "type": "kpi_overview",
+        "enabled": true,
+        "order": 2,
+        "label": "KPI Overview"
+      },
+      {
+        "type": "forecast",
+        "enabled": true,
+        "order": 3,
+        "label": "Forecast Charts"
+      },
+      {
+        "type": "recommendations",
+        "enabled": false,
+        "order": 4,
+        "label": "Recommendations"
+      },
+      {
+        "type": "data_quality",
+        "enabled": true,
+        "order": 5,
+        "label": "Data Quality"
+      },
+      {
+        "type": "confidence",
+        "enabled": true,
+        "order": 6,
+        "label": "Confidence Summary"
+      },
+      {
+        "type": "methodology",
+        "enabled": false,
+        "order": 7,
+        "label": "Methodology"
+      },
+      {
+        "type": "analyst_notes",
+        "enabled": false,
+        "order": 8,
+        "label": "Analyst Notes"
+      },
+      {
+        "type": "closing",
+        "enabled": true,
+        "order": 99,
+        "label": "Closing Slide"
+      }
     ]
   }
 }
 ```
 
 **Slide Types** (10 available):
+
 - `title` - Title slide with client name and period (always first)
 - `executive_summary` - AI-generated executive summary
 - `kpi_overview` - KPI table with metrics and confidence
@@ -335,6 +406,7 @@ curl -X POST /api/generate-pdf-report \
 - `closing` - Thank you slide (always last)
 
 **Preset Templates**:
+
 - `full_report` - All slides enabled (default)
 - `executive_only` - Title, Executive Summary, KPIs, Closing
 - `kpis_and_forecasts` - Title, KPIs, Forecasts, Closing
@@ -349,16 +421,19 @@ curl -X POST /api/generate-pdf-report \
 ## Forecast Accuracy
 
 ### GET /api/accuracy/summary
+
 **Purpose**: Retrieve forecast accuracy metrics for sparkline visualization
 
 **Authentication**: Clerk (VIEWER+)
 
 **Query Parameters**:
+
 - `metric` (required): `leads`, `conversions`, or `spend`
 - `window` (integer, default: 8, max: 100): Number of recent samples
 - `orgId` (string): Organization ID (optional)
 
 **Returns**:
+
 ```json
 {
   "metric": "leads",
@@ -374,6 +449,7 @@ curl -X POST /api/generate-pdf-report \
 ```
 
 **Badge Thresholds**:
+
 - **Good**: sMAPE < 20%, coverage 70-95%
 - **Fair**: sMAPE < 40%, coverage 60-70% or 95%+
 - **Poor**: sMAPE > 40%, coverage < 60%
@@ -381,11 +457,13 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### GET /api/forecast/accuracy
+
 **Purpose**: Detailed forecast accuracy metrics
 
 **Authentication**: Clerk (VIEWER+)
 
 **Query Parameters**:
+
 - `metric` (string): Metric name
 - `runId` (string): Forecast run ID
 
@@ -396,11 +474,13 @@ curl -X POST /api/generate-pdf-report \
 ## Jobs
 
 ### GET /api/jobs/recent
+
 **Purpose**: Retrieve recent background job activity
 
 **Authentication**: Clerk (VIEWER+)
 
 **Query Parameters**:
+
 - `limit` (integer, default: 10, max: 100): Number of jobs to return
 - `kind` (enum): Filter by job type (`ingest`, `forecast_accuracy`, `report_generation`, `maintenance`)
 
@@ -411,11 +491,13 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### GET /api/jobs/{id}
+
 **Purpose**: Retrieve details for a specific job
 
 **Authentication**: Clerk (VIEWER+)
 
 **Path Parameters**:
+
 - `id` (string): Job ID
 
 **Returns**: `Job` object with full details
@@ -425,11 +507,13 @@ curl -X POST /api/generate-pdf-report \
 ## Admin
 
 ### GET /api/admin/jobs
+
 **Purpose**: List all jobs across all organizations (admin only)
 
 **Authentication**: Clerk (ADMIN+)
 
 **Query Parameters**:
+
 - `status` (enum): Filter by status (`queued`, `running`, `success`, `error`)
 - `limit` (integer, default: 50): Number of jobs to return
 
@@ -438,11 +522,13 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### POST /api/admin/jobs/{id}/retry
+
 **Purpose**: Retry a failed job
 
 **Authentication**: Clerk (ADMIN+)
 
 **Path Parameters**:
+
 - `id` (string): Job ID
 
 **Returns**: `{ success: boolean, jobId: string }`
@@ -452,6 +538,7 @@ curl -X POST /api/generate-pdf-report \
 ## Dashboard
 
 ### GET /api/dashboard/executive-overview
+
 **Purpose**: High-level summary for the executive dashboard.
 
 **Authentication**: Clerk (VIEWER+)
@@ -461,21 +548,23 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### GET /api/dashboard/external-signals
+
 **Purpose**: Retrieves processed external signals for dashboard display.
 
 **Authentication**: Clerk (VIEWER+)
 
 **Returns**: `ExternalSignalsData` object
 
-
 ## External Signals
 
 ### POST /api/external/signals
+
 **Purpose**: Fetch external market signals for report enrichment
 
 **Authentication**: Clerk (ANALYST+)
 
 **Request Body**:
+
 ```json
 {
   "orgId": "org_abc123",
@@ -486,6 +575,7 @@ curl -X POST /api/generate-pdf-report \
 ```
 
 **Modes**:
+
 - `stub` (default): Demo data (zero cost)
 - `cheap`: Free sources (Google Trends, Wikipedia, GDELT)
 - `live`: Paid vendors (SEMrush, Ahrefs, Moz, SimilarWeb)
@@ -495,17 +585,17 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### POST /api/ingest/commit
+
 **Purpose**: Commit campaign data to database
 
 **Authentication**: Clerk (ANALYST+)
 
 **Request Body**:
+
 ```json
 {
   "orgId": "org_abc123",
-  "campaigns": [
-    { "name": "Campaign A", "clicks": 1234, "conversions": 56 }
-  ]
+  "campaigns": [{ "name": "Campaign A", "clicks": 1234, "conversions": 56 }]
 }
 ```
 
@@ -516,16 +606,19 @@ curl -X POST /api/generate-pdf-report \
 ## Analytics
 
 ### GET/POST /api/analytics/anomalies
+
 **Purpose**: ML-powered anomaly detection for metrics
 
 **Authentication**: Clerk (VIEWER+)
 
 **GET Parameters**:
+
 - `metric` (string): Filter by metric name
 - `severity` (enum): `critical`, `warning`, `info`
 - `limit` (integer, default: 50): Number of anomalies to return
 
 **POST Body** (trigger detection):
+
 ```json
 {
   "metrics": ["spend", "conversions", "clicks"],
@@ -534,12 +627,14 @@ curl -X POST /api/generate-pdf-report \
 ```
 
 **Detection Algorithms**:
+
 - Z-Score (statistical outlier detection)
 - IQR (interquartile range method)
 - Moving Average (trend deviation)
 - Isolation Forest (ML pattern isolation)
 
 **Returns**:
+
 ```json
 {
   "success": true,
@@ -572,11 +667,13 @@ curl -X POST /api/generate-pdf-report \
 ## Settings
 
 ### GET/POST /api/org/{orgId}/settings/seasonality
+
 **Purpose**: Configure custom seasonal events and holidays
 
 **Authentication**: GET (VIEWER+), POST/PUT/DELETE (ADMIN+)
 
 **GET Returns**:
+
 ```json
 {
   "events": [
@@ -597,6 +694,7 @@ curl -X POST /api/generate-pdf-report \
 ```
 
 **POST Body** (save all events):
+
 ```json
 {
   "events": [...]
@@ -606,6 +704,7 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### GET/POST /api/org/{orgId}/settings/branding
+
 **Purpose**: Organization branding settings (logo, colors)
 
 **Authentication**: GET (VIEWER+), POST (ADMIN+)
@@ -615,6 +714,7 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### GET/POST /api/org/{orgId}/settings/tone
+
 **Purpose**: AI tone and voice configuration
 
 **Authentication**: GET (VIEWER+), POST (ADMIN+)
@@ -624,15 +724,18 @@ curl -X POST /api/generate-pdf-report \
 ## Email
 
 ### GET /api/email/unsubscribe
+
 **Purpose**: Validate unsubscribe link
 
 **Authentication**: None (uses token in query)
 
 **Query Parameters**:
+
 - `org` (string, required): Organization ID
 - `token` (string, optional): Verification token
 
 **Returns**:
+
 ```json
 {
   "success": true
@@ -642,11 +745,13 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### POST /api/email/unsubscribe
+
 **Purpose**: Process email unsubscribe request
 
 **Authentication**: None (uses token in body)
 
 **Request Body**:
+
 ```json
 {
   "org": "org_123",
@@ -656,12 +761,14 @@ curl -X POST /api/generate-pdf-report \
 ```
 
 **Unsubscribe Types**:
+
 - `weekly_summary`: Weekly performance summary emails
 - `performance_alerts`: Metric change alert emails
 - `forecast_updates`: Forecast update notifications
 - `all`: Unsubscribe from all emails
 
 **Returns**:
+
 ```json
 {
   "success": true
@@ -671,11 +778,13 @@ curl -X POST /api/generate-pdf-report \
 ---
 
 ### GET/POST /api/email/preferences
+
 **Purpose**: Get or update email preferences
 
 **Authentication**: Clerk (VIEWER+)
 
 **GET Returns**:
+
 ```json
 {
   "success": true,
@@ -692,31 +801,35 @@ curl -X POST /api/generate-pdf-report \
 ## AI
 
 ### POST /api/ai/ask-analyst
+
 **Purpose**: AI-powered analyst chat for data interpretation
 
 **Authentication**: Clerk (VIEWER+)
 
 **Request Body**:
+
 ```json
 {
   "prompt": "Why did conversions drop yesterday?",
   "mode": "simple",
   "context": {
     "orgId": "org_123",
-    "metrics": {"spend": 5000, "conversions": 120}
+    "metrics": { "spend": 5000, "conversions": 120 }
   },
   "conversationHistory": [
-    {"role": "user", "content": "Previous question"},
-    {"role": "assistant", "content": "Previous answer"}
+    { "role": "user", "content": "Previous question" },
+    { "role": "assistant", "content": "Previous answer" }
   ]
 }
 ```
 
 **Mode Options**:
+
 - `simple`: Jargon-free explanations for non-technical users
 - `advanced`: Professional terminology for marketers
 
 **Returns**:
+
 ```json
 {
   "success": true,
@@ -747,11 +860,13 @@ curl -X POST /api/generate-pdf-report \
 ## Billing
 
 ### GET/POST /api/billing
+
 **Purpose**: Subscription management and billing information
 
 **Authentication**: Clerk (ADMIN+)
 
 **GET Returns**:
+
 ```json
 {
   "success": true,
@@ -777,6 +892,7 @@ curl -X POST /api/generate-pdf-report \
 ```
 
 **POST Actions**:
+
 - `create_checkout`: Create Stripe checkout session for plan upgrade
 - `create_portal`: Create Stripe billing portal session
 
@@ -787,11 +903,13 @@ curl -X POST /api/generate-pdf-report \
 All OAuth connectors follow the same pattern:
 
 ### GET /api/connect/{provider}/authorize
+
 **Purpose**: Initiate OAuth flow for data source connection
 
 **Authentication**: Clerk (any authenticated user)
 
 **Supported Providers** (22):
+
 - **Advertising**: Google Ads, Meta Ads, LinkedIn Ads, TikTok Ads, Bing/Microsoft Ads, Snapchat Ads, Pinterest Ads, Reddit Ads, **Amazon Ads**
 - **Analytics**: Google (GA4, GSC, GBP)
 - **Ecommerce**: Shopify, BigCommerce
@@ -804,6 +922,7 @@ All OAuth connectors follow the same pattern:
 ---
 
 ### GET /api/connect/{provider}/callback
+
 **Purpose**: Handle OAuth callback and store credentials
 
 **Returns**: 307 redirect to `/?connector={provider}&status=connected|error`
@@ -813,14 +932,17 @@ All OAuth connectors follow the same pattern:
 ## Maintenance
 
 **Authentication**: All maintenance endpoints require `MAINTENANCE_API_KEY` header:
+
 ```bash
 Authorization: Bearer <MAINTENANCE_API_KEY>
 ```
 
 ### POST /api/maintenance/refresh-metrics
+
 **Purpose**: Refresh KPI materialized views
 
 **Returns**:
+
 ```json
 {
   "success": true,
@@ -833,6 +955,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### POST /api/maintenance/run-forecast-accuracy
+
 **Purpose**: Process pending forecast accuracy samples
 
 **Returns**: `MaintenanceResult` object
@@ -840,6 +963,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### POST /api/maintenance/process-report-queue
+
 **Purpose**: Process queued background report generation jobs
 
 **Returns**: `MaintenanceResult` object
@@ -851,6 +975,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 **Authentication**: All cron endpoints require `x-vercel-cron` header or `CRON_SECRET` token
 
 ### GET /api/cron/health
+
 **Purpose**: Health check for cron system
 
 **Returns**: `{ status: "healthy", timestamp: "..." }`
@@ -858,9 +983,11 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### GET /api/cron/external-advance
+
 **Purpose**: Scheduled job to fetch external signals
 
 **Returns**:
+
 ```json
 {
   "ok": true,
@@ -873,6 +1000,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### GET /api/cron/forecast-accuracy
+
 **Purpose**: Scheduled job to process forecast accuracy
 
 **Returns**: `CronResult` object
@@ -880,6 +1008,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### GET /api/cron/refresh-metrics
+
 **Purpose**: Scheduled job to refresh KPI metrics
 
 **Returns**: `CronResult` object
@@ -887,6 +1016,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### GET /api/cron/process-report-queue
+
 **Purpose**: Scheduled job to process report queue
 
 **Returns**: `CronResult` object
@@ -894,11 +1024,13 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### POST /api/cron/detect-anomalies
+
 **Purpose**: Daily ML anomaly detection across all organizations
 
 **Schedule**: Daily at 6 AM UTC
 
 **Returns**:
+
 ```json
 {
   "success": true,
@@ -916,11 +1048,13 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ## Health & Monitoring
 
 ### GET /api/health
+
 **Purpose**: Overall system health check
 
 **Authentication**: Public (no auth required)
 
 **Returns**:
+
 ```json
 {
   "status": "ok",
@@ -935,11 +1069,13 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### GET /api/health/db
+
 **Purpose**: Database connection and pool status
 
 **Authentication**: Public (no auth required)
 
 **Returns**:
+
 ```json
 {
   "status": "healthy",
@@ -956,6 +1092,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ## Sample Data
 
 ### GET /api/sample-report
+
 **Purpose**: Sample report in JSON format (for testing)
 
 **Authentication**: Public
@@ -965,6 +1102,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### GET /api/sample-report.pdf
+
 **Purpose**: Sample report in PDF format
 
 **Authentication**: Public
@@ -974,6 +1112,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### GET /api/sample-report.xlsx
+
 **Purpose**: Sample report in Excel format
 
 **Authentication**: Public
@@ -983,6 +1122,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### GET /api/sample-pdf
+
 **Purpose**: Legacy sample PDF endpoint
 
 **Authentication**: Public
@@ -992,6 +1132,7 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### POST /api/create-sample-pdf
+
 **Purpose**: Legacy endpoint to create sample PDF
 
 **Authentication**: Public
@@ -1003,9 +1144,11 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ## Utilities
 
 ### POST /api/verify-docs-password
+
 **Purpose**: Authenticate to view protected API documentation
 
 **Request Body**:
+
 ```json
 {
   "password": "your-secure-password"
@@ -1017,11 +1160,13 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ---
 
 ### POST /api/send-email
+
 **Purpose**: Send email notification via Resend API
 
 **Authentication**: Clerk (ADMIN+)
 
 **Request Body**:
+
 ```json
 {
   "to": "user@example.com",
@@ -1039,12 +1184,15 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 ## Authentication Summary
 
 ### Clerk Authentication (JWT)
+
 Most endpoints require Clerk session token:
+
 ```bash
 Authorization: Bearer <clerk_session_token>
 ```
 
 **Role Hierarchy** (highest to lowest):
+
 1. **OWNER** - Full control (all permissions)
 2. **ADMIN** - Administrative access (all except ownership transfer)
 3. **ANALYST** - Create reports, manage data (cannot manage members)
@@ -1052,6 +1200,7 @@ Authorization: Bearer <clerk_session_token>
 5. **CLIENT** - View reports only (no downloads)
 
 **Permission Matrix**:
+
 - `canView`: VIEWER+
 - `canDownload`: VIEWER+ (excluding CLIENT)
 - `canCreate`: ANALYST+
@@ -1060,7 +1209,9 @@ Authorization: Bearer <clerk_session_token>
 - `canTransferOwnership`: OWNER only
 
 ### Maintenance Authentication
+
 Maintenance endpoints require API key:
+
 ```bash
 Authorization: Bearer <MAINTENANCE_API_KEY>
 ```
@@ -1068,12 +1219,15 @@ Authorization: Bearer <MAINTENANCE_API_KEY>
 Environment variable: `MAINTENANCE_API_KEY` (server-side only)
 
 ### Cron Authentication
+
 Cron endpoints require Vercel cron token:
+
 ```bash
 x-vercel-cron: <vercel_cron_token>
 ```
 
 Or custom secret:
+
 ```bash
 Authorization: Bearer <CRON_SECRET>
 ```
@@ -1095,6 +1249,7 @@ For detailed schemas, request/response examples, and interactive testing:
 All endpoints return consistent error formats:
 
 **400 Bad Request**:
+
 ```json
 {
   "error": "Invalid CSV format"
@@ -1102,6 +1257,7 @@ All endpoints return consistent error formats:
 ```
 
 **401 Unauthorized**:
+
 ```json
 {
   "error": "Unauthorized - Missing or invalid token"
@@ -1109,6 +1265,7 @@ All endpoints return consistent error formats:
 ```
 
 **403 Forbidden**:
+
 ```json
 {
   "error": "Forbidden - Insufficient permissions"
@@ -1116,6 +1273,7 @@ All endpoints return consistent error formats:
 ```
 
 **404 Not Found**:
+
 ```json
 {
   "error": "Job not found"
@@ -1123,6 +1281,7 @@ All endpoints return consistent error formats:
 ```
 
 **500 Internal Server Error**:
+
 ```json
 {
   "error": "Internal server error"
@@ -1134,9 +1293,11 @@ All endpoints return consistent error formats:
 ## Common Patterns
 
 ### Multi-Tenancy (Org Scoping)
+
 All endpoints enforce org-scoped access control. Users can only access data for organizations they belong to.
 
 **Validation Pattern**:
+
 1. Authenticate user with Clerk
 2. Verify user has required role/permission
 3. Validate org ownership of requested resources
@@ -1146,6 +1307,7 @@ All endpoints enforce org-scoped access control. Users can only access data for 
 **Security**: Cross-org access is explicitly denied at multiple layers.
 
 ### Job Tracking
+
 Background operations (ingestion, accuracy processing, report generation) are tracked in the job ledger:
 
 1. Create job with `kind` and `payload`
@@ -1154,14 +1316,17 @@ Background operations (ingestion, accuracy processing, report generation) are tr
 4. Query via `/api/jobs/recent` or `/api/jobs/{id}`
 
 ### Data Quality Flags
+
 Post-ingestion, data quality rules automatically detect issues:
 
 **Severity Levels**:
+
 - `block`: Critical issues (zero conversions, < 3 days data)
 - `warn`: Attention needed (high anomaly rate, low sample size)
 - `info`: FYI (single campaign, trending metrics)
 
 **Scope**:
+
 - Org-level: Affects all metrics
 - Metric-level: Specific to one metric (e.g., "leads")
 - Campaign-level: Per-campaign issues
@@ -1173,6 +1338,7 @@ Post-ingestion, data quality rules automatically detect issues:
 **Current Status**: No rate limits enforced (Hobby tier)
 
 **Future Implementation** (Phase 5):
+
 - 100 requests/minute per user
 - 1000 requests/hour per organization
 - Maintenance endpoints: 10 requests/hour
@@ -1194,9 +1360,11 @@ Post-ingestion, data quality rules automatically detect issues:
 ### Common Issues & Solutions
 
 #### 401 Unauthorized Error
+
 **Problem**: `{"error": "Unauthorized - Missing or invalid token"}`
 
 **Solutions**:
+
 ```bash
 # 1. Verify your Clerk token is valid and not expired
 echo $CLERK_TOKEN  # Should not be empty
@@ -1218,9 +1386,11 @@ console.log(token);
 ```
 
 #### 403 Forbidden Error
+
 **Problem**: `{"error": "Forbidden - Insufficient permissions"}`
 
 **Solutions**:
+
 ```bash
 # 1. Check your role in the organization
 # VIEWER can view reports but CLIENT cannot download
@@ -1237,9 +1407,11 @@ console.log(token);
 ```
 
 #### 400 Bad Request - Invalid Metric
+
 **Problem**: `{"error": "Invalid metric. Must be one of: leads, conversions, spend"}`
 
 **Solution**:
+
 ```bash
 # Use correct metric enum values
 curl "/api/accuracy/summary?metric=leads&window=8"  # ✅ Correct
@@ -1247,9 +1419,11 @@ curl "/api/accuracy/summary?metric=Leads&window=8"  # ❌ Case-sensitive
 ```
 
 #### 500 Internal Server Error
+
 **Problem**: `{"error": "Internal server error"}`
 
 **Debug Steps**:
+
 ```bash
 # 1. Check system health
 curl http://localhost:3000/api/health
@@ -1269,9 +1443,11 @@ curl http://localhost:3000/api/sample-report  # No auth required
 ```
 
 #### Database Connection Errors
+
 **Problem**: Connection timeouts or pool exhaustion
 
 **Solutions**:
+
 ```bash
 # 1. Check connection string format
 # postgres://user:password@host:5432/database
@@ -1290,15 +1466,17 @@ curl http://localhost:3000/api/health/db
 ```
 
 #### CORS Errors (Browser)
+
 **Problem**: CORS policy blocking requests from browser
 
 **Solutions**:
+
 ```javascript
 // 1. Use proper headers in fetch request
-const response = await fetch('http://localhost:3000/api/generate-report', {
-  method: 'POST',
+const response = await fetch("http://localhost:3000/api/generate-report", {
+  method: "POST",
   headers: {
-    'Authorization': `Bearer ${clerkToken}`,
+    Authorization: `Bearer ${clerkToken}`,
   },
   body: formData,
 });
@@ -1312,9 +1490,11 @@ const response = await fetch('http://localhost:3000/api/generate-report', {
 ```
 
 #### File Upload Issues
+
 **Problem**: CSV upload fails or returns validation errors
 
 **Solutions**:
+
 ```bash
 # 1. Check file format (must be valid CSV)
 head -5 your_file.csv  # Preview first 5 lines

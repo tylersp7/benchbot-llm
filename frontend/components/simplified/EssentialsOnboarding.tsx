@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from "react";
 
 // Map simplified platform names to OAuth-compatible source IDs
 const PLATFORM_OAUTH_MAP: Record<string, string> = {
-  facebook: 'meta_ads',
-  google: 'google_ads',
-  tiktok: 'tiktok_ads',
-  linkedin: 'linkedin_ads',
+  facebook: "meta_ads",
+  google: "google_ads",
+  tiktok: "tiktok_ads",
+  linkedin: "linkedin_ads",
 };
 
 // Get OAuth URL for a platform
@@ -14,26 +14,26 @@ const getConnectUrl = (platform: string): string | null => {
   if (!source) return null;
 
   switch (source) {
-    case 'google_ads':
-      return '/api/connect/google/authorize?source=google_ads';
-    case 'meta_ads':
-      return '/api/connect/meta/authorize';
-    case 'tiktok_ads':
-      return '/api/connect/tiktok/authorize';
-    case 'linkedin_ads':
-      return '/api/connect/linkedin/authorize';
+    case "google_ads":
+      return "/api/connect/google/authorize?source=google_ads";
+    case "meta_ads":
+      return "/api/connect/meta/authorize";
+    case "tiktok_ads":
+      return "/api/connect/tiktok/authorize";
+    case "linkedin_ads":
+      return "/api/connect/linkedin/authorize";
     default:
       return null;
   }
 };
 
-type ConnectionStatus = 'disconnected' | 'pending' | 'connected' | 'error';
+type ConnectionStatus = "disconnected" | "pending" | "connected" | "error";
 
 export interface OnboardingResponse {
   businessName: string;
   businessType: string;
   adPlatforms: string[];
-  analyticsComfortLevel: 'beginner' | 'intermediate' | 'advanced';
+  analyticsComfortLevel: "beginner" | "intermediate" | "advanced";
   primaryGoal: string;
   industryProfile: string;
   monthlyBudget?: number | undefined;
@@ -41,8 +41,13 @@ export interface OnboardingResponse {
   /** LLM-generated strategy recommendations */
   llmStrategy?: {
     layoutTemplateId: string;
-    widgets: Array<{ id: string; type: string; title: string; importance: string }>;
-    uiTone: 'plain' | 'balanced' | 'analyst';
+    widgets: Array<{
+      id: string;
+      type: string;
+      title: string;
+      importance: string;
+    }>;
+    uiTone: "plain" | "balanced" | "analyst";
     initialKpis: string[];
     recommendedDataSources: string[];
     nextSteps?: string[];
@@ -54,12 +59,12 @@ interface EssentialsOnboardingProps {
    * Callback when onboarding is completed
    */
   onComplete: (response: OnboardingResponse) => void;
-  
+
   /**
    * Show welcome message
    */
   showWelcome?: boolean;
-  
+
   /**
    * Compact version for modals
    */
@@ -68,13 +73,13 @@ interface EssentialsOnboardingProps {
 
 /**
  * Essentials Onboarding Component
- * 
+ *
  * Short questionnaire to determine:
  * 1. Business type and goals
  * 2. Ad platforms used
  * 3. Analytics comfort level (used to determine Essentials vs Pro)
  * 4. Industry/geography (for personalization)
- * 
+ *
  * Implements spec requirement: "AI Onboarding Questionnaire & Personalization"
  * Uses GPT API to interpret answers and select appropriate dashboard template.
  */
@@ -87,13 +92,15 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   const [formData, setFormData] = useState<Partial<OnboardingResponse>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingAnswers, setIsLoadingAnswers] = useState(true);
-  const [connectionStatus, setConnectionStatus] = useState<Record<string, ConnectionStatus>>({});
+  const [connectionStatus, setConnectionStatus] = useState<
+    Record<string, ConnectionStatus>
+  >({});
 
   // Fetch existing onboarding answers on mount (so returning users see their previous answers)
   useEffect(() => {
     const fetchSavedAnswers = async () => {
       try {
-        const res = await fetch('/api/onboarding/answers');
+        const res = await fetch("/api/onboarding/answers");
         if (res.ok) {
           const data = await res.json();
           if (data.success && data.data) {
@@ -111,7 +118,8 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
               restoredData.primaryGoal = saved.goals[0];
             }
             if (saved.experience_level) {
-              restoredData.analyticsComfortLevel = saved.experience_level as OnboardingResponse['analyticsComfortLevel'];
+              restoredData.analyticsComfortLevel =
+                saved.experience_level as OnboardingResponse["analyticsComfortLevel"];
             }
             if (saved.budget_range) {
               // Parse budget range to approximate monthly budget
@@ -129,7 +137,7 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           }
         }
       } catch (err) {
-        console.error('Failed to fetch saved onboarding answers:', err);
+        console.error("Failed to fetch saved onboarding answers:", err);
       } finally {
         setIsLoadingAnswers(false);
       }
@@ -141,7 +149,7 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   useEffect(() => {
     const fetchConnectionStatus = async () => {
       try {
-        const res = await fetch('/api/data-sources/status');
+        const res = await fetch("/api/data-sources/status");
         if (res.ok) {
           const data = await res.json();
           const statusMap: Record<string, ConnectionStatus> = {};
@@ -151,87 +159,95 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
               ([, apiName]) => apiName === source.sourceType
             )?.[0];
             if (simpleName) {
-              statusMap[simpleName] = source.status === 'connected' ? 'connected' : 'pending';
+              statusMap[simpleName] =
+                source.status === "connected" ? "connected" : "pending";
             }
           }
           setConnectionStatus(statusMap);
         }
       } catch (err) {
-        console.error('Failed to fetch connection status:', err);
+        console.error("Failed to fetch connection status:", err);
       }
     };
     fetchConnectionStatus();
   }, []);
 
   // Handle OAuth connection for a platform
-  const handleConnectPlatform = useCallback((platform: string) => {
-    const url = getConnectUrl(platform);
-    if (url) {
-      // Store current state before redirect
-      sessionStorage.setItem('essentials_onboarding_state', JSON.stringify({
-        step,
-        formData,
-      }));
-      // Redirect to OAuth
-      window.location.href = url;
-    }
-  }, [step, formData]);
+  const handleConnectPlatform = useCallback(
+    (platform: string) => {
+      const url = getConnectUrl(platform);
+      if (url) {
+        // Store current state before redirect
+        sessionStorage.setItem(
+          "essentials_onboarding_state",
+          JSON.stringify({
+            step,
+            formData,
+          })
+        );
+        // Redirect to OAuth
+        window.location.href = url;
+      }
+    },
+    [step, formData]
+  );
 
   // Restore state after OAuth redirect
   useEffect(() => {
-    const savedState = sessionStorage.getItem('essentials_onboarding_state');
+    const savedState = sessionStorage.getItem("essentials_onboarding_state");
     if (savedState) {
       try {
-        const { step: savedStep, formData: savedFormData } = JSON.parse(savedState);
+        const { step: savedStep, formData: savedFormData } =
+          JSON.parse(savedState);
         setStep(savedStep);
         setFormData(savedFormData);
-        sessionStorage.removeItem('essentials_onboarding_state');
+        sessionStorage.removeItem("essentials_onboarding_state");
       } catch (err) {
-        console.error('Failed to restore onboarding state:', err);
+        console.error("Failed to restore onboarding state:", err);
       }
     }
   }, []);
 
   const businessTypeOptions = [
-    { value: 'ecommerce', label: '🛍️ E-commerce Store' },
-    { value: 'service', label: '💼 Service Business' },
-    { value: 'saas', label: '💻 Software/App' },
-    { value: 'agency', label: '🎯 Marketing Agency' },
-    { value: 'local', label: '🏪 Local Business' },
-    { value: 'other', label: '📌 Other' },
+    { value: "ecommerce", label: "🛍️ E-commerce Store" },
+    { value: "service", label: "💼 Service Business" },
+    { value: "saas", label: "💻 Software/App" },
+    { value: "agency", label: "🎯 Marketing Agency" },
+    { value: "local", label: "🏪 Local Business" },
+    { value: "other", label: "📌 Other" },
   ];
 
   const platformOptions = [
-    { value: 'facebook', label: '👍 Facebook / Instagram' },
-    { value: 'google', label: '🔍 Google Ads' },
-    { value: 'tiktok', label: '🎵 TikTok' },
-    { value: 'linkedin', label: '💼 LinkedIn' },
-    { value: 'other', label: '📱 Other' },
+    { value: "facebook", label: "👍 Facebook / Instagram" },
+    { value: "google", label: "🔍 Google Ads" },
+    { value: "tiktok", label: "🎵 TikTok" },
+    { value: "linkedin", label: "💼 LinkedIn" },
+    { value: "other", label: "📱 Other" },
   ];
 
   const goalOptions = [
-    { value: 'leads', label: '📞 Get More Leads' },
-    { value: 'sales', label: '💰 Get More Sales' },
-    { value: 'awareness', label: '📢 Build Brand Awareness' },
-    { value: 'traffic', label: '🚗 Drive Website Traffic' },
-    { value: 'signups', label: '📧 Get Email Signups' },
+    { value: "leads", label: "📞 Get More Leads" },
+    { value: "sales", label: "💰 Get More Sales" },
+    { value: "awareness", label: "📢 Build Brand Awareness" },
+    { value: "traffic", label: "🚗 Drive Website Traffic" },
+    { value: "signups", label: "📧 Get Email Signups" },
   ];
 
   const comfortLevelOptions = [
     {
-      value: 'beginner',
-      label: 'Beginner',
-      description: 'New to advertising & analytics. Need clear explanations.',
+      value: "beginner",
+      label: "Beginner",
+      description: "New to advertising & analytics. Need clear explanations.",
     },
     {
-      value: 'intermediate',
-      label: 'Intermediate',
-      description: 'Some experience with ads. Comfortable with metrics.',
+      value: "intermediate",
+      label: "Intermediate",
+      description: "Some experience with ads. Comfortable with metrics.",
     },
     {
-      value: 'advanced',
-      label: 'Advanced',
-      description: 'Expert marketer. Want detailed analysis & controls.',
+      value: "advanced",
+      label: "Advanced",
+      description: "Expert marketer. Want detailed analysis & controls.",
     },
   ];
 
@@ -242,12 +258,13 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
       try {
         // Prepare response
         const response: OnboardingResponse = {
-          businessName: formData.businessName || '',
-          businessType: formData.businessType || '',
+          businessName: formData.businessName || "",
+          businessType: formData.businessType || "",
           adPlatforms: formData.adPlatforms || [],
-          analyticsComfortLevel: formData.analyticsComfortLevel || 'beginner',
-          primaryGoal: formData.primaryGoal || '',
-          industryProfile: formData.industryProfile || formData.businessType || '',
+          analyticsComfortLevel: formData.analyticsComfortLevel || "beginner",
+          primaryGoal: formData.primaryGoal || "",
+          industryProfile:
+            formData.industryProfile || formData.businessType || "",
           monthlyBudget: formData.monthlyBudget,
           geographyType: formData.geographyType,
         };
@@ -259,19 +276,22 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           geography: response.geographyType,
           goals: [response.primaryGoal].filter(Boolean),
           experienceLevel: response.analyticsComfortLevel,
-          mode: response.analyticsComfortLevel === 'beginner' ? 'essentials' : 'pro',
+          mode:
+            response.analyticsComfortLevel === "beginner"
+              ? "essentials"
+              : "pro",
           dataSources: response.adPlatforms,
         };
 
-        const result = await fetch('/api/onboarding/create-config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const result = await fetch("/api/onboarding/create-config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(apiPayload),
         });
 
         if (!result.ok) {
           const error = await result.json().catch(() => ({}));
-          throw new Error(error.error || 'Failed to save onboarding');
+          throw new Error(error.error || "Failed to save onboarding");
         }
 
         const configData = await result.json();
@@ -279,34 +299,37 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
         // Call LLM for strategy recommendations
         // Map goal values to LLM-compatible format
         const goalMap: Record<string, string> = {
-          leads: 'lead_generation',
-          sales: 'ecommerce_sales',
-          awareness: 'brand_awareness',
-          traffic: 'pipeline_growth',
-          signups: 'lead_generation',
+          leads: "lead_generation",
+          sales: "ecommerce_sales",
+          awareness: "brand_awareness",
+          traffic: "pipeline_growth",
+          signups: "lead_generation",
         };
 
         const llmPayload = {
-          orgId: configData.orgId || 'default',
-          tier: response.analyticsComfortLevel === 'beginner' ? 'simplified' : 'pro',
+          orgId: configData.orgId || "default",
+          tier:
+            response.analyticsComfortLevel === "beginner"
+              ? "simplified"
+              : "pro",
           business: {
             industryTags: [response.businessType],
-            goals: [goalMap[response.primaryGoal] || 'lead_generation'],
+            goals: [goalMap[response.primaryGoal] || "lead_generation"],
             orgDisplayName: response.businessName,
           },
           connections: {
             connectedSources: (response.adPlatforms || []).map(platform => ({
               source: PLATFORM_OAUTH_MAP[platform] || platform,
-              connected: connectionStatus[platform] === 'connected',
-              status: connectionStatus[platform] || 'not_connected',
+              connected: connectionStatus[platform] === "connected",
+              status: connectionStatus[platform] || "not_connected",
             })),
           },
         };
 
         try {
-          const llmResult = await fetch('/api/llm/onboarding-strategy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+          const llmResult = await fetch("/api/llm/onboarding-strategy", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(llmPayload),
           });
 
@@ -317,24 +340,27 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
 
               // Save the LLM strategy to the dashboard config
               try {
-                await fetch('/api/dashboard/update-llm-strategy', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                await fetch("/api/dashboard/update-llm-strategy", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ llmStrategy: llmData.data }),
                 });
               } catch (saveError) {
-                console.warn('Failed to save LLM strategy to dashboard config:', saveError);
+                console.warn(
+                  "Failed to save LLM strategy to dashboard config:",
+                  saveError
+                );
               }
             }
           }
         } catch (llmError) {
           // LLM call is optional - continue without it
-          console.warn('LLM strategy call failed, using defaults:', llmError);
+          console.warn("LLM strategy call failed, using defaults:", llmError);
         }
 
         onComplete(response);
       } catch (error) {
-        console.error('Error completing onboarding:', error);
+        console.error("Error completing onboarding:", error);
       } finally {
         setIsLoading(false);
       }
@@ -374,7 +400,9 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   // Show loading while fetching saved answers
   if (isLoadingAnswers) {
     return (
-      <div className={`bg-white rounded-lg ${compact ? 'p-4' : 'p-8'} ${!compact ? 'shadow-lg max-w-2xl' : ''}`}>
+      <div
+        className={`rounded-lg bg-white ${compact ? "p-4" : "p-8"} ${!compact ? "max-w-2xl shadow-lg" : ""}`}
+      >
         <div className="flex items-center justify-center py-12">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
           <span className="ml-3 text-gray-600">Loading your settings...</span>
@@ -384,22 +412,28 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   }
 
   return (
-    <div className={`bg-white rounded-lg ${compact ? 'p-4' : 'p-8'} ${!compact ? 'shadow-lg max-w-2xl' : ''}`}>
+    <div
+      className={`rounded-lg bg-white ${compact ? "p-4" : "p-8"} ${!compact ? "max-w-2xl shadow-lg" : ""}`}
+    >
       {/* Welcome Screen */}
       {showWelcome && step === -1 && (
-        <div className="text-center space-y-4">
-          <h1 className={`font-bold text-blue-600 ${compact ? 'text-2xl' : 'text-4xl'}`}>
+        <div className="space-y-4 text-center">
+          <h1
+            className={`font-bold text-blue-600 ${compact ? "text-2xl" : "text-4xl"}`}
+          >
             Welcome! 👋
           </h1>
-          <p className={`text-gray-700 ${compact ? 'text-sm' : 'text-lg'}`}>
-            Let's set up your personalized ad insights dashboard in just 60 seconds.
+          <p className={`text-gray-700 ${compact ? "text-sm" : "text-lg"}`}>
+            Let's set up your personalized ad insights dashboard in just 60
+            seconds.
           </p>
-          <p className="text-gray-600 text-sm">
-            We'll ask a few quick questions to customize everything for your business.
+          <p className="text-sm text-gray-600">
+            We'll ask a few quick questions to customize everything for your
+            business.
           </p>
           <button
             onClick={() => setStep(0)}
-            className="mt-6 px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+            className="mt-6 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
           >
             Get Started →
           </button>
@@ -410,21 +444,23 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
         <>
           {/* Progress Bar */}
           <div className="mb-6">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className={`font-bold text-gray-900 ${compact ? 'text-base' : 'text-xl'}`}>
-                {step === 0 && 'Business Basics'}
-                {step === 1 && 'Your Ad Platforms'}
-                {step === 2 && 'Your Primary Goal'}
-                {step === 3 && 'Analytics Comfort Level'}
-                {step === 4 && 'Almost Done!'}
+            <div className="mb-2 flex items-center justify-between">
+              <h2
+                className={`font-bold text-gray-900 ${compact ? "text-base" : "text-xl"}`}
+              >
+                {step === 0 && "Business Basics"}
+                {step === 1 && "Your Ad Platforms"}
+                {step === 2 && "Your Primary Goal"}
+                {step === 3 && "Analytics Comfort Level"}
+                {step === 4 && "Almost Done!"}
               </h2>
               <span className="text-sm text-gray-600">
                 {step + 1} of {totalSteps}
               </span>
             </div>
-            <div className="w-full bg-gray-200 rounded-full h-2">
+            <div className="h-2 w-full rounded-full bg-gray-200">
               <div
-                className="bg-blue-600 h-2 rounded-full transition-all"
+                className="h-2 rounded-full bg-blue-600 transition-all"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -434,31 +470,31 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           {step === 0 && (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="mb-2 block text-sm font-medium text-gray-700">
                   Business Name
                 </label>
                 <input
                   type="text"
                   placeholder="e.g., Smith Plumbing"
-                  value={formData.businessName || ''}
-                  onChange={e => handleChange('businessName', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  value={formData.businessName || ""}
+                  onChange={e => handleChange("businessName", e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="mb-2 block text-sm font-medium text-gray-700">
                   Business Type
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {businessTypeOptions.map(opt => (
                     <button
                       key={opt.value}
-                      onClick={() => handleChange('businessType', opt.value)}
-                      className={`p-3 rounded-lg border-2 text-left transition-all ${
+                      onClick={() => handleChange("businessType", opt.value)}
+                      className={`rounded-lg border-2 p-3 text-left transition-all ${
                         formData.businessType === opt.value
-                          ? 'border-blue-600 bg-blue-50'
-                          : 'border-gray-200 hover:border-blue-300'
+                          ? "border-blue-600 bg-blue-50"
+                          : "border-gray-200 hover:border-blue-300"
                       }`}
                     >
                       <div className="text-lg">{opt.label}</div>
@@ -472,46 +508,57 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           {/* Step 1: Ad Platforms */}
           {step === 1 && (
             <div className="space-y-3">
-              <p className="text-sm text-gray-600">Which platforms do you advertise on? Connect them now or later.</p>
+              <p className="text-sm text-gray-600">
+                Which platforms do you advertise on? Connect them now or later.
+              </p>
               <div className="space-y-2">
                 {platformOptions.map(opt => {
                   const status = connectionStatus[opt.value];
-                  const isConnected = status === 'connected';
-                  const isPending = status === 'pending';
+                  const isConnected = status === "connected";
+                  const isPending = status === "pending";
                   const hasOAuth = !!getConnectUrl(opt.value);
 
                   return (
                     <div
                       key={opt.value}
-                      className={`flex items-center justify-between p-3 border rounded-lg transition-all ${
+                      className={`flex items-center justify-between rounded-lg border p-3 transition-all ${
                         isConnected
-                          ? 'border-green-500 bg-green-50'
+                          ? "border-green-500 bg-green-50"
                           : formData.adPlatforms?.includes(opt.value)
-                          ? 'border-blue-500 bg-blue-50'
-                          : 'border-gray-200 hover:bg-gray-50'
+                            ? "border-blue-500 bg-blue-50"
+                            : "border-gray-200 hover:bg-gray-50"
                       }`}
                     >
-                      <label className="flex items-center gap-3 cursor-pointer flex-1">
+                      <label className="flex flex-1 cursor-pointer items-center gap-3">
                         <input
                           type="checkbox"
-                          checked={formData.adPlatforms?.includes(opt.value) || isConnected}
+                          checked={
+                            formData.adPlatforms?.includes(opt.value) ||
+                            isConnected
+                          }
                           onChange={() => handlePlatformToggle(opt.value)}
                           disabled={isConnected}
-                          className="w-4 h-4"
+                          className="h-4 w-4"
                         />
-                        <span className="text-sm font-medium text-gray-700">{opt.label}</span>
+                        <span className="text-sm font-medium text-gray-700">
+                          {opt.label}
+                        </span>
                         {isConnected && (
-                          <span className="text-xs text-green-600 font-medium">Connected</span>
+                          <span className="text-xs font-medium text-green-600">
+                            Connected
+                          </span>
                         )}
                         {isPending && (
-                          <span className="text-xs text-amber-600 font-medium">Pending</span>
+                          <span className="text-xs font-medium text-amber-600">
+                            Pending
+                          </span>
                         )}
                       </label>
                       {hasOAuth && !isConnected && (
                         <button
                           type="button"
                           onClick={() => handleConnectPlatform(opt.value)}
-                          className="text-xs px-3 py-1 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors"
+                          className="rounded-md bg-indigo-600 px-3 py-1 text-xs text-white transition-colors hover:bg-indigo-700"
                         >
                           Connect
                         </button>
@@ -520,8 +567,9 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
                   );
                 })}
               </div>
-              <p className="text-xs text-gray-500 mt-2">
-                You can connect platforms now or later from settings. Select the ones you use to personalize your dashboard.
+              <p className="mt-2 text-xs text-gray-500">
+                You can connect platforms now or later from settings. Select the
+                ones you use to personalize your dashboard.
               </p>
             </div>
           )}
@@ -529,16 +577,18 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           {/* Step 2: Primary Goal */}
           {step === 2 && (
             <div className="space-y-2">
-              <p className="text-sm text-gray-600 mb-3">What's your main advertising goal?</p>
+              <p className="mb-3 text-sm text-gray-600">
+                What's your main advertising goal?
+              </p>
               <div className="space-y-2">
                 {goalOptions.map(opt => (
                   <button
                     key={opt.value}
-                    onClick={() => handleChange('primaryGoal', opt.value)}
-                    className={`w-full p-3 text-left rounded-lg border-2 transition-all ${
+                    onClick={() => handleChange("primaryGoal", opt.value)}
+                    className={`w-full rounded-lg border-2 p-3 text-left transition-all ${
                       formData.primaryGoal === opt.value
-                        ? 'border-blue-600 bg-blue-50'
-                        : 'border-gray-200 hover:border-blue-300'
+                        ? "border-blue-600 bg-blue-50"
+                        : "border-gray-200 hover:border-blue-300"
                     }`}
                   >
                     <div className="font-medium text-gray-900">{opt.label}</div>
@@ -551,22 +601,26 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           {/* Step 3: Analytics Comfort */}
           {step === 3 && (
             <div className="space-y-3">
-              <p className="text-sm text-gray-600 mb-3">
+              <p className="mb-3 text-sm text-gray-600">
                 How comfortable are you with marketing terms and analytics?
               </p>
               <div className="space-y-2">
                 {comfortLevelOptions.map(opt => (
                   <button
                     key={opt.value}
-                    onClick={() => handleChange('analyticsComfortLevel', opt.value)}
-                    className={`w-full p-4 text-left rounded-lg border-2 transition-all ${
+                    onClick={() =>
+                      handleChange("analyticsComfortLevel", opt.value)
+                    }
+                    className={`w-full rounded-lg border-2 p-4 text-left transition-all ${
                       formData.analyticsComfortLevel === opt.value
-                        ? 'border-blue-600 bg-blue-50'
-                        : 'border-gray-200 hover:border-blue-300'
+                        ? "border-blue-600 bg-blue-50"
+                        : "border-gray-200 hover:border-blue-300"
                     }`}
                   >
                     <div className="font-medium text-gray-900">{opt.label}</div>
-                    <div className="text-sm text-gray-600 mt-1">{opt.description}</div>
+                    <div className="mt-1 text-sm text-gray-600">
+                      {opt.description}
+                    </div>
                   </button>
                 ))}
               </div>
@@ -576,35 +630,42 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           {/* Step 4: Summary */}
           {step === 4 && (
             <div className="space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm text-blue-900 mb-3">
-                  <span className="font-semibold">Perfect! Here's what we'll create for you:</span>
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                <p className="mb-3 text-sm text-blue-900">
+                  <span className="font-semibold">
+                    Perfect! Here's what we'll create for you:
+                  </span>
                 </p>
-                <ul className="text-sm text-blue-900 space-y-1">
+                <ul className="space-y-1 text-sm text-blue-900">
                   <li>✅ Personalized dashboard for {formData.businessType}</li>
-                  <li>✅ Simplified metrics in {formData.analyticsComfortLevel} language</li>
                   <li>
-                    ✅ Focus on{' '}
-                    {goalOptions.find(g => g.value === formData.primaryGoal)?.label || 'your goals'}
+                    ✅ Simplified metrics in {formData.analyticsComfortLevel}{" "}
+                    language
+                  </li>
+                  <li>
+                    ✅ Focus on{" "}
+                    {goalOptions.find(g => g.value === formData.primaryGoal)
+                      ?.label || "your goals"}
                   </li>
                 </ul>
               </div>
 
               <p className="text-sm text-gray-600">
-                We'll analyze your data and generate personalized insights just for your business. This takes about 2-3 minutes.
+                We'll analyze your data and generate personalized insights just
+                for your business. This takes about 2-3 minutes.
               </p>
             </div>
           )}
 
           {/* Navigation Buttons */}
-          <div className="mt-8 flex gap-3 justify-between">
+          <div className="mt-8 flex justify-between gap-3">
             <button
               onClick={handleBack}
               disabled={step === 0}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+              className={`rounded-lg px-4 py-2 font-medium transition-colors ${
                 step === 0
-                  ? 'text-gray-400 cursor-not-allowed'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? "cursor-not-allowed text-gray-400"
+                  : "text-gray-700 hover:bg-gray-100"
               }`}
             >
               ← Back
@@ -612,14 +673,23 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
 
             <button
               onClick={handleNext}
-              disabled={isLoading || (step === 0 && !formData.businessType) || (step === 1 && !formData.adPlatforms?.length) || (step === 2 && !formData.primaryGoal)}
-              className={`px-6 py-2 rounded-lg font-medium transition-colors ${
+              disabled={
+                isLoading ||
+                (step === 0 && !formData.businessType) ||
+                (step === 1 && !formData.adPlatforms?.length) ||
+                (step === 2 && !formData.primaryGoal)
+              }
+              className={`rounded-lg px-6 py-2 font-medium transition-colors ${
                 isLoading
-                  ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
-                  : 'bg-blue-600 text-white hover:bg-blue-700'
+                  ? "cursor-not-allowed bg-gray-300 text-gray-600"
+                  : "bg-blue-600 text-white hover:bg-blue-700"
               }`}
             >
-              {isLoading ? '⏳ Setting up...' : step === 4 ? '🚀 Create Dashboard' : 'Next →'}
+              {isLoading
+                ? "⏳ Setting up..."
+                : step === 4
+                  ? "🚀 Create Dashboard"
+                  : "Next →"}
             </button>
           </div>
         </>

@@ -88,7 +88,8 @@ function normalCDF(x: number): number {
   x = Math.abs(x) / Math.sqrt(2);
 
   const t = 1.0 / (1.0 + p * x);
-  const y = 1.0 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+  const y =
+    1.0 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
 
   return 0.5 * (1.0 + sign * y);
 }
@@ -109,7 +110,9 @@ function twoProportionZTest(
 
   // Pooled proportion
   const pooledP = (conversions1 + conversions2) / (visitors1 + visitors2);
-  const pooledSE = Math.sqrt(pooledP * (1 - pooledP) * (1 / visitors1 + 1 / visitors2));
+  const pooledSE = Math.sqrt(
+    pooledP * (1 - pooledP) * (1 / visitors1 + 1 / visitors2)
+  );
 
   if (pooledSE === 0) {
     return { zScore: 0, pValue: 1 };
@@ -140,7 +143,9 @@ function proportionConfidenceInterval(
   const diff = p2 - p1;
 
   // Standard error of difference
-  const se = Math.sqrt((p1 * (1 - p1)) / visitors1 + (p2 * (1 - p2)) / visitors2);
+  const se = Math.sqrt(
+    (p1 * (1 - p1)) / visitors1 + (p2 * (1 - p2)) / visitors2
+  );
 
   // Z-score for confidence level (e.g., 1.96 for 95%)
   const zMap: Record<number, number> = {
@@ -161,13 +166,18 @@ export function calculateRequiredSampleSize(
   power: number = 0.8
 ): number {
   // Z-scores for confidence and power
-  const zAlpha = confidenceLevel === 0.95 ? 1.96 : confidenceLevel === 0.99 ? 2.576 : 1.645;
+  const zAlpha =
+    confidenceLevel === 0.95 ? 1.96 : confidenceLevel === 0.99 ? 2.576 : 1.645;
   const zBeta = power === 0.8 ? 0.84 : power === 0.9 ? 1.28 : 0.84;
 
   const p1 = baselineConversionRate;
   const p2 = baselineConversionRate * (1 + minimumDetectableEffect);
 
-  const numerator = Math.pow(zAlpha * Math.sqrt(2 * p1 * (1 - p1)) + zBeta * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)), 2);
+  const numerator = Math.pow(
+    zAlpha * Math.sqrt(2 * p1 * (1 - p1)) +
+      zBeta * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)),
+    2
+  );
   const denominator = Math.pow(p2 - p1, 2);
 
   return Math.ceil(numerator / denominator);
@@ -196,7 +206,7 @@ export async function createExperiment(
 ): Promise<string> {
   const id = randomUUID();
 
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     await client.query(
       `INSERT INTO ab_experiments
        (id, org_id, name, description, hypothesis, primary_metric, secondary_metrics,
@@ -254,7 +264,7 @@ export async function updateExperiment(
     tags: string[];
   }>
 ): Promise<void> {
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     const updates: string[] = [];
     const values: unknown[] = [];
     let paramIndex = 1;
@@ -296,7 +306,7 @@ export async function startExperiment(
   experimentId: string,
   userId?: string
 ): Promise<void> {
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     await client.query(
       `UPDATE ab_experiments SET status = 'running', start_date = NOW()
        WHERE id = $1 AND org_id = $2 AND status = 'draft'`,
@@ -317,7 +327,7 @@ export async function completeExperiment(
   winner: "control" | "variant" | "inconclusive",
   userId?: string
 ): Promise<void> {
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     await client.query(
       `UPDATE ab_experiments SET status = 'completed', end_date = NOW(), winner = $3
        WHERE id = $1 AND org_id = $2`,
@@ -332,8 +342,11 @@ export async function completeExperiment(
   });
 }
 
-export async function fetchExperiment(orgId: string, experimentId: string): Promise<ABExperiment | null> {
-  return withPgClient(async (client) => {
+export async function fetchExperiment(
+  orgId: string,
+  experimentId: string
+): Promise<ABExperiment | null> {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT * FROM ab_experiments WHERE id = $1 AND org_id = $2`,
       [experimentId, orgId]
@@ -355,7 +368,7 @@ export async function fetchExperiments(
 ): Promise<ABExperiment[]> {
   const { status, platform, limit = 50 } = options;
 
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const conditions = ["org_id = $1"];
     const values: unknown[] = [orgId];
     let paramIndex = 2;
@@ -401,13 +414,17 @@ function mapRowToExperiment(row: Record<string, unknown>): ABExperiment {
       ? parseFloat(row.minimum_detectable_effect as string)
       : undefined,
     minimumSampleSize: row.minimum_sample_size as number | undefined,
-    startDate: row.start_date ? (row.start_date as Date).toISOString() : undefined,
+    startDate: row.start_date
+      ? (row.start_date as Date).toISOString()
+      : undefined,
     endDate: row.end_date ? (row.end_date as Date).toISOString() : undefined,
     status: row.status as ABExperiment["status"],
     winner: row.winner as ABExperiment["winner"],
     isSignificant: row.is_significant as boolean | undefined,
     pValue: row.p_value ? parseFloat(row.p_value as string) : undefined,
-    liftPercentage: row.lift_percentage ? parseFloat(row.lift_percentage as string) : undefined,
+    liftPercentage: row.lift_percentage
+      ? parseFloat(row.lift_percentage as string)
+      : undefined,
     confidenceIntervalLow: row.confidence_interval_low
       ? parseFloat(row.confidence_interval_low as string)
       : undefined,
@@ -436,7 +453,7 @@ export async function addObservation(
     additionalMetrics?: Record<string, number>;
   }
 ): Promise<void> {
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     // Use accumulation on conflict to prevent data loss from multiple observations
     // Visitors, conversions, and revenue are summed
     // additionalMetrics: numeric values are summed, non-numeric values use COALESCE (new takes precedence)
@@ -484,7 +501,9 @@ export async function addObservation(
         params.visitors,
         params.conversions,
         params.revenue ?? 0,
-        params.additionalMetrics ? JSON.stringify(params.additionalMetrics) : "{}",
+        params.additionalMetrics
+          ? JSON.stringify(params.additionalMetrics)
+          : "{}",
       ]
     );
   });
@@ -494,7 +513,7 @@ export async function fetchObservations(
   orgId: string,
   experimentId: string
 ): Promise<ExperimentObservation[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT * FROM ab_experiment_observations
        WHERE experiment_id = $1 AND org_id = $2
@@ -502,7 +521,7 @@ export async function fetchObservations(
       [experimentId, orgId]
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       id: row.id,
       experimentId: row.experiment_id,
       date: row.date.toISOString().split("T")[0],
@@ -523,7 +542,7 @@ export async function calculateExperimentResults(
   orgId: string,
   experimentId: string
 ): Promise<ExperimentResults | null> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const experiment = await fetchExperiment(orgId, experimentId);
     if (!experiment) return null;
 
@@ -540,12 +559,12 @@ export async function calculateExperimentResults(
       [experimentId, orgId]
     );
 
-    const controlData = result.rows.find((r) => r.variant === "control") || {
+    const controlData = result.rows.find(r => r.variant === "control") || {
       total_visitors: 0,
       total_conversions: 0,
       total_revenue: 0,
     };
-    const variantData = result.rows.find((r) => r.variant === "variant") || {
+    const variantData = result.rows.find(r => r.variant === "variant") || {
       total_visitors: 0,
       total_conversions: 0,
       total_revenue: 0,
@@ -559,8 +578,10 @@ export async function calculateExperimentResults(
     const variantConversions = parseInt(variantData.total_conversions);
     const variantRevenue = parseFloat(variantData.total_revenue);
 
-    const controlCR = controlVisitors > 0 ? controlConversions / controlVisitors : 0;
-    const variantCR = variantVisitors > 0 ? variantConversions / variantVisitors : 0;
+    const controlCR =
+      controlVisitors > 0 ? controlConversions / controlVisitors : 0;
+    const variantCR =
+      variantVisitors > 0 ? variantConversions / variantVisitors : 0;
 
     // Calculate statistics
     const { pValue } = twoProportionZTest(
@@ -579,13 +600,20 @@ export async function calculateExperimentResults(
     );
 
     const lift = variantCR - controlCR;
-    const liftPercentage = controlCR > 0 ? ((variantCR - controlCR) / controlCR) * 100 : 0;
-    const isSignificant = pValue < (1 - experiment.confidenceLevel);
+    const liftPercentage =
+      controlCR > 0 ? ((variantCR - controlCR) / controlCR) * 100 : 0;
+    const isSignificant = pValue < 1 - experiment.confidenceLevel;
 
     // Calculate days running
-    const startDate = experiment.startDate ? new Date(experiment.startDate) : new Date();
-    const endDate = experiment.endDate ? new Date(experiment.endDate) : new Date();
-    const daysRunning = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+    const startDate = experiment.startDate
+      ? new Date(experiment.startDate)
+      : new Date();
+    const endDate = experiment.endDate
+      ? new Date(experiment.endDate)
+      : new Date();
+    const daysRunning = Math.ceil(
+      (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
+    );
 
     // Check sample size
     const requiredSampleSize = experiment.minimumDetectableEffect
@@ -595,7 +623,8 @@ export async function calculateExperimentResults(
           experiment.confidenceLevel
         )
       : 1000;
-    const sampleSizeReached = (controlVisitors + variantVisitors) >= requiredSampleSize * 2;
+    const sampleSizeReached =
+      controlVisitors + variantVisitors >= requiredSampleSize * 2;
 
     // Recommended action
     let recommendedAction = "Continue collecting data";
@@ -618,7 +647,15 @@ export async function calculateExperimentResults(
          confidence_interval_low = $6,
          confidence_interval_high = $7
        WHERE id = $1 AND org_id = $2`,
-      [experimentId, orgId, isSignificant, pValue, liftPercentage, ci[0] * 100, ci[1] * 100]
+      [
+        experimentId,
+        orgId,
+        isSignificant,
+        pValue,
+        liftPercentage,
+        ci[0] * 100,
+        ci[1] * 100,
+      ]
     );
 
     return {
@@ -627,14 +664,16 @@ export async function calculateExperimentResults(
         conversions: controlConversions,
         revenue: controlRevenue,
         conversionRate: controlCR,
-        revenuePerVisitor: controlVisitors > 0 ? controlRevenue / controlVisitors : 0,
+        revenuePerVisitor:
+          controlVisitors > 0 ? controlRevenue / controlVisitors : 0,
       },
       variant: {
         visitors: variantVisitors,
         conversions: variantConversions,
         revenue: variantRevenue,
         conversionRate: variantCR,
-        revenuePerVisitor: variantVisitors > 0 ? variantRevenue / variantVisitors : 0,
+        revenuePerVisitor:
+          variantVisitors > 0 ? variantRevenue / variantVisitors : 0,
       },
       statistics: {
         lift,

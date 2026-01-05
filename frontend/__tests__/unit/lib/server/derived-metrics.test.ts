@@ -13,7 +13,7 @@ import {
 describe("derived-metrics", () => {
   describe("DERIVED_METRICS registry", () => {
     it("should contain all expected metrics", () => {
-      const metricNames = DERIVED_METRICS.map((m) => m.name);
+      const metricNames = DERIVED_METRICS.map(m => m.name);
       expect(metricNames).toContain("ctr");
       expect(metricNames).toContain("cvr");
       expect(metricNames).toContain("cpc");
@@ -87,7 +87,7 @@ describe("derived-metrics", () => {
       const results = calculateAllDerivedMetrics(base);
 
       // Check all metrics are calculated
-      const metricTypes = results.map((r) => r.metricType);
+      const metricTypes = results.map(r => r.metricType);
       expect(metricTypes).toContain("ctr");
       expect(metricTypes).toContain("cvr");
       expect(metricTypes).toContain("cpc");
@@ -98,19 +98,19 @@ describe("derived-metrics", () => {
       expect(metricTypes).toContain("aov");
 
       // Check specific values
-      const ctr = results.find((r) => r.metricType === "ctr");
+      const ctr = results.find(r => r.metricType === "ctr");
       expect(ctr?.metricValue).toBe(2); // 2000/100000 * 100 = 2%
 
-      const cvr = results.find((r) => r.metricType === "cvr");
+      const cvr = results.find(r => r.metricType === "cvr");
       expect(cvr?.metricValue).toBe(1); // 20/2000 * 100 = 1%
 
-      const cpc = results.find((r) => r.metricType === "cpc");
+      const cpc = results.find(r => r.metricType === "cpc");
       expect(cpc?.metricValue).toBe(0.5); // 1000/2000 = $0.50
 
-      const cpa = results.find((r) => r.metricType === "cpa");
+      const cpa = results.find(r => r.metricType === "cpa");
       expect(cpa?.metricValue).toBe(50); // 1000/20 = $50
 
-      const roas = results.find((r) => r.metricType === "roas");
+      const roas = results.find(r => r.metricType === "roas");
       expect(roas?.metricValue).toBe(5); // 5000/1000 = 5x
     });
 

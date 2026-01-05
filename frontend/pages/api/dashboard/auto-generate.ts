@@ -1,18 +1,22 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 import {
   selectDashboardTemplate,
   generateWidgetsForDashboard,
   getDefaultKpis,
-} from '@/lib/server/dashboard-templates';
+} from "@/lib/server/dashboard-templates";
 
-const logger = createLogger('dashboard-auto-generate');
+const logger = createLogger("dashboard-auto-generate");
 
 interface DashboardConfig {
-  mode: 'essentials' | 'pro' | 'simplified';
-  widgets: Array<{ id: string; position: number; config?: Record<string, unknown> }>;
+  mode: "essentials" | "pro" | "simplified";
+  widgets: Array<{
+    id: string;
+    position: number;
+    config?: Record<string, unknown>;
+  }>;
   kpis: string[];
   industry: string;
   geo: string;
@@ -23,8 +27,8 @@ interface DashboardConfig {
 }
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   try {
@@ -33,7 +37,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     logger.info(`Auto-generating dashboard for org: ${orgId}`);
 
     // 1. Fetch onboarding answers including new simplified fields
-    const { rows: onboardingRows } = await withPgClient(async (client) => {
+    const { rows: onboardingRows } = await withPgClient(async client => {
       return client.query(
         `SELECT industry, geography, goals, experience_level, mode,
                 primary_goal, budget_range, website_url
@@ -48,11 +52,12 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     const onboardingAnswers = onboardingRows[0] || {};
 
     // Determine mode: simplified for beginners, pro for advanced
-    const experienceLevel = onboardingAnswers?.experience_level || 'Beginner';
-    const mode: 'simplified' | 'pro' = experienceLevel === 'Advanced' ? 'pro' : 'simplified';
+    const experienceLevel = onboardingAnswers?.experience_level || "Beginner";
+    const mode: "simplified" | "pro" =
+      experienceLevel === "Advanced" ? "pro" : "simplified";
 
     // 2. Fetch connected data sources
-    const { rows: connectionRows } = await withPgClient(async (client) => {
+    const { rows: connectionRows } = await withPgClient(async client => {
       return client.query(
         `SELECT p.code as provider_code
          FROM org_provider_connections opc
@@ -70,12 +75,18 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     const budgetRange = onboardingAnswers?.budget_range || undefined;
 
     const template = selectDashboardTemplate(industry, primaryGoal);
-    logger.info(`Selected template: ${template.id} for industry: ${industry}, goal: ${primaryGoal}`);
+    logger.info(
+      `Selected template: ${template.id} for industry: ${industry}, goal: ${primaryGoal}`
+    );
 
     // 4. Generate widgets based on template and connected sources
     const widgets = generateWidgetsForDashboard(template, connectedProviders, {
       includeForecasting: true,
-      includeGeoMap: mode === 'pro' || ['local', 'regional'].includes(onboardingAnswers?.geography?.scope || ''),
+      includeGeoMap:
+        mode === "pro" ||
+        ["local", "regional"].includes(
+          onboardingAnswers?.geography?.scope || ""
+        ),
       budgetRange,
     });
 
@@ -87,10 +98,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       mode,
       widgets,
       kpis,
-      industry: industry || 'general',
-      geo: typeof onboardingAnswers?.geography === 'object'
-        ? JSON.stringify(onboardingAnswers.geography)
-        : onboardingAnswers?.geography || 'national',
+      industry: industry || "general",
+      geo:
+        typeof onboardingAnswers?.geography === "object"
+          ? JSON.stringify(onboardingAnswers.geography)
+          : onboardingAnswers?.geography || "national",
       data_sources: connectedProviders,
       templateId: template.id,
       primaryGoal,
@@ -98,7 +110,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     };
 
     // 7. Save the generated configuration to the database
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `INSERT INTO dashboard_configs (org_id, mode, config_json, data_sources, industry, geo)
          VALUES ($1, $2, $3::jsonb, $4::text[], $5, $6)
@@ -115,13 +127,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
           mode,
           JSON.stringify(generatedConfig),
           connectedProviders,
-          industry || 'general',
+          industry || "general",
           generatedConfig.geo,
         ]
       );
     });
 
-    logger.info('Dashboard auto-generation complete', {
+    logger.info("Dashboard auto-generation complete", {
       context: {
         templateId: template.id,
         widgetCount: widgets.length,
@@ -132,8 +144,12 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     res.status(200).json({ ok: true, data: generatedConfig });
   } catch (error) {
-    logger.error('Error during dashboard auto-generation:', error instanceof Error ? error : undefined);
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+    logger.error(
+      "Error during dashboard auto-generation:",
+      error instanceof Error ? error : undefined
+    );
+    const message =
+      error instanceof Error ? error.message : "An unexpected error occurred";
     res.status(500).json({ ok: false, error: message });
   }
 };

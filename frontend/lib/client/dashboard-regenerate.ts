@@ -9,7 +9,9 @@ export type RegeneratePayload = {
 /**
  * Trigger dashboard regeneration after data source changes or onboarding updates.
  */
-export async function regenerateDashboardConfig(payload: RegeneratePayload): Promise<void> {
+export async function regenerateDashboardConfig(
+  payload: RegeneratePayload
+): Promise<void> {
   await fetch("/api/dashboard/regenerate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

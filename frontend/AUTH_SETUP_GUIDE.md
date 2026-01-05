@@ -25,6 +25,7 @@ This guide walks you through setting up Clerk authentication with multi-tenancy 
 ### What's Implemented (MVP - Phase 1 & 2)
 
 ✅ **Core Authentication**
+
 - Sign-in / Sign-up pages with Clerk UI
 - Email + password authentication
 - OAuth providers (Google, Microsoft)
@@ -32,24 +33,28 @@ This guide walks you through setting up Clerk authentication with multi-tenancy 
 - Session management with HTTP-only cookies
 
 ✅ **Multi-Tenancy Foundation**
+
 - Organization-based data isolation
 - Org switcher component
 - Middleware-level route protection
 - Server-side org validation
 
 ✅ **Role-Based Access Control (RBAC)**
+
 - 5 role hierarchy: OWNER > ADMIN > ANALYST > VIEWER > CLIENT
 - Permission matrix (canView, canDownload, canCreate, etc.)
 - Server-side role validation
 - Audit logging framework
 
 ✅ **Secured API Routes**
+
 - PDF download with auth (`/api/generate-pdf-report`)
 - Excel download with auth (`/api/generate-report-xlsx`)
 - Org-scoped request validation
 - Download audit logging
 
 ✅ **Database-Driven Authorization** (NEW)
+
 - DB-driven authorization policies (`auth_policies` table)
 - Persistent audit logging (`audit_log` table)
 - Feature flag controlled rollout (`AUTH_DB_POLICIES`)
@@ -120,6 +125,7 @@ See [Next Steps](#next-steps-phase-3) for implementation checklist.
 ### Step 3: Configure OAuth Providers
 
 #### Google OAuth
+
 1. Navigate to **"OAuth"** → **"Google"** in Clerk dashboard
 2. Follow Clerk's guide to create Google OAuth credentials
 3. Add authorized redirect URIs:
@@ -127,6 +133,7 @@ See [Next Steps](#next-steps-phase-3) for implementation checklist.
    - `https://your-domain.com` (for production)
 
 #### Microsoft OAuth
+
 1. Navigate to **"OAuth"** → **"Microsoft"** in Clerk dashboard
 2. Follow Clerk's guide to create Microsoft OAuth app
 3. Configure redirect URIs similar to Google
@@ -229,6 +236,7 @@ npm install
 ```
 
 This installs:
+
 - `@clerk/nextjs` - Authentication provider
 - All existing dependencies
 
@@ -239,6 +247,7 @@ npm run build
 ```
 
 Expected output:
+
 ```
 ✓ Compiled successfully
 ✓ Linting and checking validity of types
@@ -289,13 +298,13 @@ Visit: http://localhost:3000
 3. Navigate to **Settings** → **Environment Variables**
 4. Add the following variables for **Production**, **Preview**, and **Development**:
 
-| Variable Name | Value | Notes |
-|---------------|-------|-------|
-| `OPENAI_API_KEY` | `sk-proj-...` | Your OpenAI API key |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_live_...` | Clerk publishable key (production) |
-| `CLERK_SECRET_KEY` | `sk_live_...` | Clerk secret key (production) |
-| `VALID_API_KEYS` | `key1,key2,key3` | Comma-separated API keys |
-| `SWAGGER_UI_PASSWORD` | `your-password` | API docs password |
+| Variable Name                       | Value            | Notes                              |
+| ----------------------------------- | ---------------- | ---------------------------------- |
+| `OPENAI_API_KEY`                    | `sk-proj-...`    | Your OpenAI API key                |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_live_...`    | Clerk publishable key (production) |
+| `CLERK_SECRET_KEY`                  | `sk_live_...`    | Clerk secret key (production)      |
+| `VALID_API_KEYS`                    | `key1,key2,key3` | Comma-separated API keys           |
+| `SWAGGER_UI_PASSWORD`               | `your-password`  | API docs password                  |
 
 **Important**: Use production keys (`pk_live_`, `sk_live_`) for production environment.
 
@@ -349,6 +358,7 @@ Vercel automatically deploys on push to `main`.
 #### 1. User Registration & Sign-In
 
 **Email + Password**
+
 ```
 1. Visit /sign-up
 2. Enter email + password
@@ -358,6 +368,7 @@ Vercel automatically deploys on push to `main`.
 ```
 
 **OAuth (Google)**
+
 ```
 1. Visit /sign-in
 2. Click "Continue with Google"
@@ -366,6 +377,7 @@ Vercel automatically deploys on push to `main`.
 ```
 
 **Magic Link**
+
 ```
 1. Visit /sign-in
 2. Enter email address
@@ -377,6 +389,7 @@ Vercel automatically deploys on push to `main`.
 #### 2. Organization Management
 
 **Create Organization**
+
 ```
 1. Sign in to account
 2. Click organization switcher (if implemented in UI)
@@ -386,6 +399,7 @@ Vercel automatically deploys on push to `main`.
 ```
 
 **Switch Organizations**
+
 ```
 1. Sign in to account with multiple orgs
 2. Open organization switcher
@@ -397,6 +411,7 @@ Vercel automatically deploys on push to `main`.
 #### 3. Role-Based Access Control
 
 **Test Download Permission**
+
 ```
 1. Sign in as VIEWER role
 2. Generate a report
@@ -409,6 +424,7 @@ Vercel automatically deploys on push to `main`.
 ```
 
 **Test Create Permission**
+
 ```
 1. Sign in as VIEWER role
 2. Attempt to create new report
@@ -422,6 +438,7 @@ Vercel automatically deploys on push to `main`.
 #### 4. Security Validation
 
 **Session Management**
+
 ```
 1. Sign in to account
 2. Close browser
@@ -434,6 +451,7 @@ Vercel automatically deploys on push to `main`.
 ```
 
 **Org-Scoped Data**
+
 ```
 1. Create Org A, upload report
 2. Create Org B, upload different report
@@ -444,6 +462,7 @@ Vercel automatically deploys on push to `main`.
 ```
 
 **Audit Logging**
+
 ```
 1. Sign in as ANALYST
 2. Download PDF report
@@ -471,6 +490,7 @@ psql -d your_database -f postgres/migrations/072_auth_policies_audit_log.sql
 ```
 
 This creates:
+
 - **`auth_policies`**: Stores role/resource/action permission rules
 - **`audit_log`**: Persistent audit trail for compliance
 
@@ -478,10 +498,10 @@ This creates:
 
 Control DB policies with the `AUTH_DB_POLICIES` environment variable:
 
-| Value | Behavior |
-|-------|----------|
+| Value             | Behavior                                                  |
+| ----------------- | --------------------------------------------------------- |
 | `false` (default) | Uses inline PERMISSIONS matrix from `lib/shared/types.ts` |
-| `true` | Uses database-driven policies from `auth_policies` table |
+| `true`            | Uses database-driven policies from `auth_policies` table  |
 
 ### Migration Strategy
 
@@ -494,13 +514,13 @@ Control DB policies with the `AUTH_DB_POLICIES` environment variable:
 
 The migration seeds 70 default policies for all 5 roles across 6 resources:
 
-| Role | Report | Member | Settings | Org | Dashboard | Model |
-|------|--------|--------|----------|-----|-----------|-------|
-| OWNER | Full | Full | Full | Full | Full | Full |
-| ADMIN | Full | Full | Full | - | Full | Full |
-| ANALYST | View/Download/Create | View | View | - | View | View |
-| VIEWER | View/Download | - | - | - | View | - |
-| CLIENT | View/Download | - | - | - | View | - |
+| Role    | Report               | Member | Settings | Org  | Dashboard | Model |
+| ------- | -------------------- | ------ | -------- | ---- | --------- | ----- |
+| OWNER   | Full                 | Full   | Full     | Full | Full      | Full  |
+| ADMIN   | Full                 | Full   | Full     | -    | Full      | Full  |
+| ANALYST | View/Download/Create | View   | View     | -    | View      | View  |
+| VIEWER  | View/Download        | -      | -        | -    | View      | -     |
+| CLIENT  | View/Download        | -      | -        | -    | View      | -     |
 
 ### Customizing Policies
 
@@ -540,6 +560,7 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
 **Symptoms**: Blank page, console error about missing publishable key
 
 **Solution**:
+
 1. Verify `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is in `.env.local`
 2. Restart dev server: `npm run dev`
 3. Check environment variable is exposed to client (has `NEXT_PUBLIC_` prefix)
@@ -551,6 +572,7 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
 **Symptoms**: Logged in but API requests fail with 401
 
 **Solution**:
+
 1. Check `CLERK_SECRET_KEY` is set in `.env.local` (server-side)
 2. Verify secret key matches your Clerk application
 3. Clear cookies and sign in again
@@ -563,6 +585,7 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
 **Symptoms**: Signed in but can't access org-scoped routes
 
 **Solution**:
+
 1. Verify Organizations feature is enabled in Clerk dashboard
 2. Create an organization via organization switcher
 3. Check user is a member of the organization
@@ -575,12 +598,14 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
 **Symptoms**: User signed in successfully but gets 403 errors with message about organization requirement. A modal appears prompting organization creation.
 
 **What's Happening**:
+
 - User authenticated successfully (has valid session)
 - User has NOT created or selected an active organization
 - BenchBot requires organizations for all data operations
 - Automatic modal prompt appears to guide org creation
 
 **Solution (Automatic - Recommended)**:
+
 1. **Modal will appear automatically** when you try to upload CSV or access protected features
 2. Click through Clerk's organization creation flow in the modal
 3. Enter organization name (e.g., "My Agency", "Personal")
@@ -588,6 +613,7 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
 5. You can now use all BenchBot features ✅
 
 **Solution (Manual - Advanced)**:
+
 1. Sign in to BenchBot
 2. Before uploading CSV, use Organization Switcher (if visible in UI)
 3. Click "Create Organization"
@@ -596,12 +622,14 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
 6. Try upload again
 
 **Technical Details**:
+
 - Error response: `403 Forbidden` with `code: "NO_ORGANIZATION"`
 - Modal component: `OrgRequiredModal` (non-dismissible)
 - After org creation, calls `window.location.reload()` for fresh auth
 - Server validates org on all protected API endpoints
 
 **Preventing This Issue**:
+
 - **Option 1 (User-Driven)**: Always create org on first sign-in (guided by modal)
 - **Option 2 (Admin Config)**: Configure Clerk to auto-create personal orgs on signup:
   1. Clerk Dashboard → Organizations
@@ -610,6 +638,7 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
   4. Existing users will get org on next login
 
 **Related Files**:
+
 - Modal UI: `components/OrgRequiredModal.tsx`
 - Error detection: `pages/index.tsx` (lines 620-628)
 - Auth validation: `lib/server/auth.ts` (`requireAuthOrg` function)
@@ -621,6 +650,7 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
 **Symptoms**: Authentication works locally but fails in production
 
 **Solution**:
+
 1. Verify production domain is added to Clerk dashboard
 2. Check redirect URIs match production URLs
 3. Ensure cookies are set with `Secure` flag in production
@@ -633,6 +663,7 @@ SELECT copy_default_policies_to_org('org_new');  -- Returns count of copied poli
 **Symptoms**: Page keeps redirecting between `/sign-in` and `/dashboard`
 
 **Solution**:
+
 1. Check `publicRoutes` in `middleware.ts` includes sign-in pages
 2. Verify `afterAuth` logic doesn't create circular redirects
 3. Clear browser cookies and cache
@@ -670,6 +701,7 @@ Below is a comprehensive checklist for completing the full Spec #5 implementatio
   - Create database: `benchbot_production`
 
 - [ ] **Install Prisma ORM**
+
   ```bash
   npm install prisma @prisma/client
   npx prisma init
@@ -684,6 +716,7 @@ Below is a comprehensive checklist for completing the full Spec #5 implementatio
   - [ ] `ApiKey` table (id PK, orgId FK, keyHash, name, lastUsed, createdAt)
 
 - [ ] **Run migrations**
+
   ```bash
   npx prisma migrate dev --name init
   npx prisma generate
@@ -801,9 +834,11 @@ Below is a comprehensive checklist for completing the full Spec #5 implementatio
 #### Phase 7: Testing & Quality Assurance
 
 - [ ] **Unit tests for auth utilities**
+
   ```bash
   npm install --save-dev @testing-library/react @testing-library/jest-dom jest
   ```
+
   - [ ] Test `requireAuthOrg()` with valid/invalid sessions
   - [ ] Test `requireRole()` with different role hierarchies
   - [ ] Test permission helpers (canView, canDownload, etc.)
@@ -816,9 +851,11 @@ Below is a comprehensive checklist for completing the full Spec #5 implementatio
   - [ ] Test role change → permission update
 
 - [ ] **E2E tests with Playwright**
+
   ```bash
   npm install --save-dev @playwright/test
   ```
+
   - [ ] Test complete user journey (sign-up to report download)
   - [ ] Test org creation and member invite
   - [ ] Test role-based access restrictions
@@ -836,13 +873,13 @@ Below is a comprehensive checklist for completing the full Spec #5 implementatio
 
 ### Estimated Implementation Timeline
 
-| Phase | Estimated Time | Priority |
-|-------|----------------|----------|
-| Phase 3: Database Integration | 2-3 days | HIGH |
-| Phase 4: Member Management UI | 3-4 days | HIGH |
-| Phase 5: Security & Compliance | 2-3 days | MEDIUM |
-| Phase 6: Advanced Features | 4-5 days | LOW |
-| Phase 7: Testing & QA | 2-3 days | MEDIUM |
+| Phase                          | Estimated Time | Priority |
+| ------------------------------ | -------------- | -------- |
+| Phase 3: Database Integration  | 2-3 days       | HIGH     |
+| Phase 4: Member Management UI  | 3-4 days       | HIGH     |
+| Phase 5: Security & Compliance | 2-3 days       | MEDIUM   |
+| Phase 6: Advanced Features     | 4-5 days       | LOW      |
+| Phase 7: Testing & QA          | 2-3 days       | MEDIUM   |
 
 **Total**: ~13-18 days of development work
 
@@ -851,18 +888,21 @@ Below is a comprehensive checklist for completing the full Spec #5 implementatio
 ## Additional Resources
 
 ### Clerk Documentation
+
 - [Clerk Next.js Quickstart](https://clerk.com/docs/quickstarts/nextjs)
 - [Organizations Guide](https://clerk.com/docs/organizations/overview)
 - [User & Session Management](https://clerk.com/docs/users/overview)
 - [OAuth Configuration](https://clerk.com/docs/authentication/social-connections/overview)
 
 ### BenchBot Documentation
+
 - `CLAUDE.md` - Development workflow and guidelines
 - `ARCHITECTURE.md` - System architecture overview
 - `SESSION_SUMMARY.md` - Recent changes and decisions
 - `.env.example` - Environment variable template
 
 ### Security Best Practices
+
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
 - [Next.js Security Best Practices](https://nextjs.org/docs/advanced-features/security-headers)
 - [Clerk Security Documentation](https://clerk.com/docs/security/overview)

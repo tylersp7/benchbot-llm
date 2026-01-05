@@ -37,7 +37,12 @@
  * @cost free
  */
 
-import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
+import type {
+  ContextPackInput,
+  ExternalSignal,
+  FetcherOpts,
+  SeriesPoint,
+} from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
@@ -66,16 +71,56 @@ export const BLS_SERIES = {
 
 // State FIPS codes for state-level unemployment queries
 export const STATE_FIPS: Record<string, string> = {
-  AL: "01", AK: "02", AZ: "04", AR: "05", CA: "06",
-  CO: "08", CT: "09", DE: "10", FL: "12", GA: "13",
-  HI: "15", ID: "16", IL: "17", IN: "18", IA: "19",
-  KS: "20", KY: "21", LA: "22", ME: "23", MD: "24",
-  MA: "25", MI: "26", MN: "27", MS: "28", MO: "29",
-  MT: "30", NE: "31", NV: "32", NH: "33", NJ: "34",
-  NM: "35", NY: "36", NC: "37", ND: "38", OH: "39",
-  OK: "40", OR: "41", PA: "42", RI: "44", SC: "45",
-  SD: "46", TN: "47", TX: "48", UT: "49", VT: "50",
-  VA: "51", WA: "53", WV: "54", WI: "55", WY: "56",
+  AL: "01",
+  AK: "02",
+  AZ: "04",
+  AR: "05",
+  CA: "06",
+  CO: "08",
+  CT: "09",
+  DE: "10",
+  FL: "12",
+  GA: "13",
+  HI: "15",
+  ID: "16",
+  IL: "17",
+  IN: "18",
+  IA: "19",
+  KS: "20",
+  KY: "21",
+  LA: "22",
+  ME: "23",
+  MD: "24",
+  MA: "25",
+  MI: "26",
+  MN: "27",
+  MS: "28",
+  MO: "29",
+  MT: "30",
+  NE: "31",
+  NV: "32",
+  NH: "33",
+  NJ: "34",
+  NM: "35",
+  NY: "36",
+  NC: "37",
+  ND: "38",
+  OH: "39",
+  OK: "40",
+  OR: "41",
+  PA: "42",
+  RI: "44",
+  SC: "45",
+  SD: "46",
+  TN: "47",
+  TX: "48",
+  UT: "49",
+  VT: "50",
+  VA: "51",
+  WA: "53",
+  WV: "54",
+  WI: "55",
+  WY: "56",
   DC: "11",
 };
 
@@ -115,9 +160,11 @@ type BLSApiResponse = {
  * MOCK: Simulates fetching BLS series data.
  */
 async function mockBLS(seriesId: string, months = 36): Promise<SeriesPoint[]> {
-  const baseValue = seriesId.includes("LNS14") ? 4.0 : // unemployment ~4%
-                    seriesId.includes("CPI") ? 300 : // CPI index
-                    100;
+  const baseValue = seriesId.includes("LNS14")
+    ? 4.0 // unemployment ~4%
+    : seriesId.includes("CPI")
+      ? 300 // CPI index
+      : 100;
 
   const volatility = seriesId.includes("LNS14") ? 0.5 : 2;
 
@@ -126,7 +173,12 @@ async function mockBLS(seriesId: string, months = 36): Promise<SeriesPoint[]> {
     date.setMonth(date.getMonth() - (months - i));
     return {
       ts: date.toISOString().slice(0, 10),
-      value: Math.max(0, baseValue + Math.sin(i / 6) * volatility + (Math.random() - 0.5) * volatility),
+      value: Math.max(
+        0,
+        baseValue +
+          Math.sin(i / 6) * volatility +
+          (Math.random() - 0.5) * volatility
+      ),
     };
   });
 }
@@ -211,7 +263,7 @@ async function fetchDirectBLS(
   }
 }
 
-export type BLSFetchInput = Pick<ContextPackInput, 'weekEnd' | 'geo'>;
+export type BLSFetchInput = Pick<ContextPackInput, "weekEnd" | "geo">;
 
 /**
  * Main BLS fetcher for the external signals pipeline.
@@ -229,8 +281,16 @@ export async function fetchBLS(
 
   // Build list of series to fetch
   const seriesToFetch: Array<{ id: string; label: string; metric: string }> = [
-    { id: BLS_SERIES.UNEMPLOYMENT_NATIONAL, label: "Unemployment Rate (National)", metric: "unemployment" },
-    { id: BLS_SERIES.CPI_ALL_ITEMS, label: "Consumer Price Index", metric: "cpi" },
+    {
+      id: BLS_SERIES.UNEMPLOYMENT_NATIONAL,
+      label: "Unemployment Rate (National)",
+      metric: "unemployment",
+    },
+    {
+      id: BLS_SERIES.CPI_ALL_ITEMS,
+      label: "Consumer Price Index",
+      metric: "cpi",
+    },
   ];
 
   // Add state-level unemployment if geo is specified
@@ -246,7 +306,9 @@ export async function fetchBLS(
     }
   }
 
-  const buildSignals = (seriesMap: Map<string, SeriesPoint[]>): ExternalSignal[] => {
+  const buildSignals = (
+    seriesMap: Map<string, SeriesPoint[]>
+  ): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
 
     for (const series of seriesToFetch) {
@@ -257,7 +319,7 @@ export async function fetchBLS(
 
       signals.push({
         source: "bls",
-        metric: series.metric as ExternalSignal['metric'],
+        metric: series.metric as ExternalSignal["metric"],
         label: series.label,
         value: normalized.value01,
         changeWk: normalized.wow, // Actually month-over-month for BLS
@@ -334,7 +396,9 @@ export async function fetchBLS(
 export async function fetchBLSGeoOverlay(
   states: string[],
   opts: FetcherOpts = {}
-): Promise<Array<{ geo: string; value: number; date: string; seriesId: string }>> {
+): Promise<
+  Array<{ geo: string; value: number; date: string; seriesId: string }>
+> {
   const liveConfig = resolveLiveConfig("bls", opts);
   const currentYear = new Date().getFullYear();
 
@@ -369,7 +433,12 @@ export async function fetchBLSGeoOverlay(
     }
   }
 
-  const results: Array<{ geo: string; value: number; date: string; seriesId: string }> = [];
+  const results: Array<{
+    geo: string;
+    value: number;
+    date: string;
+    seriesId: string;
+  }> = [];
 
   for (const { state, id } of seriesIds) {
     const points = seriesMap.get(id);

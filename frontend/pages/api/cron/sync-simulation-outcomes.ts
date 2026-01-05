@@ -14,25 +14,28 @@
  * @module pages/api/cron/sync-simulation-outcomes
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "@/lib/server/db";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Authenticate cron request
   const authHeader = req.headers.authorization;
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     const start = Date.now();
 
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // Find simulations eligible for outcome sync:
       // - Created 7-30 days ago
       // - No outcomes recorded yet
@@ -90,9 +93,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           );
 
           const metrics = metricsResult.rows[0];
-          const actualConversions = parseFloat(metrics?.total_conversions || '0');
-          const actualRevenue = parseFloat(metrics?.total_revenue || '0');
-          const actualSpend = parseFloat(metrics?.total_spend || '0');
+          const actualConversions = parseFloat(
+            metrics?.total_conversions || "0"
+          );
+          const actualRevenue = parseFloat(metrics?.total_revenue || "0");
+          const actualSpend = parseFloat(metrics?.total_spend || "0");
 
           // Skip if no meaningful data
           if (actualConversions === 0 && actualRevenue === 0) {
@@ -101,39 +106,52 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }
 
           // Calculate CPA and ROAS
-          const actualCpa = actualConversions > 0 ? actualSpend / actualConversions : null;
-          const actualRoas = actualSpend > 0 ? actualRevenue / actualSpend : null;
+          const actualCpa =
+            actualConversions > 0 ? actualSpend / actualConversions : null;
+          const actualRoas =
+            actualSpend > 0 ? actualRevenue / actualSpend : null;
 
           // Calculate prediction accuracy
-          const projectedConversions = parseFloat(scenario.total_projected_conversions || '0');
-          const projectedRevenue = parseFloat(scenario.total_projected_revenue || '0');
-          const projectedCpa = parseFloat(scenario.projected_cpa || '0');
+          const projectedConversions = parseFloat(
+            scenario.total_projected_conversions || "0"
+          );
+          const projectedRevenue = parseFloat(
+            scenario.total_projected_revenue || "0"
+          );
+          const projectedCpa = parseFloat(scenario.projected_cpa || "0");
 
           let accuracySum = 0;
           let metricCount = 0;
 
           if (projectedConversions > 0 && actualConversions > 0) {
-            const convAccuracy = 1 - Math.abs(actualConversions - projectedConversions) /
-              Math.max(actualConversions, projectedConversions);
+            const convAccuracy =
+              1 -
+              Math.abs(actualConversions - projectedConversions) /
+                Math.max(actualConversions, projectedConversions);
             accuracySum += Math.max(0, convAccuracy);
             metricCount++;
           }
 
           if (projectedRevenue > 0 && actualRevenue > 0) {
-            const revAccuracy = 1 - Math.abs(actualRevenue - projectedRevenue) /
-              Math.max(actualRevenue, projectedRevenue);
+            const revAccuracy =
+              1 -
+              Math.abs(actualRevenue - projectedRevenue) /
+                Math.max(actualRevenue, projectedRevenue);
             accuracySum += Math.max(0, revAccuracy);
             metricCount++;
           }
 
           if (projectedCpa > 0 && actualCpa && actualCpa > 0) {
-            const cpaAccuracy = 1 - Math.abs(actualCpa - projectedCpa) /
-              Math.max(actualCpa, projectedCpa);
+            const cpaAccuracy =
+              1 -
+              Math.abs(actualCpa - projectedCpa) /
+                Math.max(actualCpa, projectedCpa);
             accuracySum += Math.max(0, cpaAccuracy);
             metricCount++;
           }
 
-          const predictionAccuracy = metricCount > 0 ? accuracySum / metricCount : null;
+          const predictionAccuracy =
+            metricCount > 0 ? accuracySum / metricCount : null;
 
           // Update scenario with actual outcomes
           await client.query(
@@ -158,7 +176,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
           synced++;
         } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Unknown error';
+          const msg = err instanceof Error ? err.message : "Unknown error";
           errors.push(`Scenario ${scenario.id}: ${msg}`);
         }
       }
@@ -173,7 +191,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const duration = Date.now() - start;
 
-    console.log('[cron/sync-simulation-outcomes] Complete:', {
+    console.log("[cron/sync-simulation-outcomes] Complete:", {
       ...result,
       duration_ms: duration,
     });
@@ -184,8 +202,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       duration_ms: duration,
     });
   } catch (error) {
-    console.error('[cron/sync-simulation-outcomes] Failed:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error("[cron/sync-simulation-outcomes] Failed:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
     return res.status(500).json({ error: message });
   }
 }

@@ -11,7 +11,11 @@ export const runRefreshMetricsJob = async (): Promise<{ jobId: string }> => {
   });
 
   try {
-    await updateJobStatus({ jobId: job.id, orgId: "maintenance", status: "running" });
+    await updateJobStatus({
+      jobId: job.id,
+      orgId: "maintenance",
+      status: "running",
+    });
 
     await withPgClient(async client => {
       await client.query("SELECT refresh_kpi_matviews_concurrently()");
@@ -50,7 +54,10 @@ export default async function handler(
   }
 
   const maintenanceKey = process.env.MAINTENANCE_API_KEY;
-  if (maintenanceKey && req.headers.authorization !== `Bearer ${maintenanceKey}`) {
+  if (
+    maintenanceKey &&
+    req.headers.authorization !== `Bearer ${maintenanceKey}`
+  ) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
@@ -59,6 +66,8 @@ export default async function handler(
     return res.status(200).json({ success: true });
   } catch (error) {
     console.error("[BenchBot] Refresh metrics failed", error);
-    return res.status(500).json({ error: "Failed to refresh KPI materialized views" });
+    return res
+      .status(500)
+      .json({ error: "Failed to refresh KPI materialized views" });
   }
 }

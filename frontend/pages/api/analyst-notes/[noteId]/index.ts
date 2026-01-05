@@ -32,7 +32,8 @@ export default async function handler(
 
       case "PUT":
       case "PATCH": {
-        const { content, contentRich, title, tags, isPinned, editSummary } = req.body;
+        const { content, contentRich, title, tags, isPinned, editSummary } =
+          req.body;
 
         await updateAnalystNote(auth.orgId, noteId, {
           content,

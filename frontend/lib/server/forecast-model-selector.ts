@@ -8,16 +8,21 @@
  * @module lib/server/forecast-model-selector
  */
 
-import { withPgClient } from '@/lib/server/db';
+import { withPgClient } from "@/lib/server/db";
 
-export type ForecastModel = 'arima' | 'lstm' | 'prophet' | 'foundation' | 'ensemble';
+export type ForecastModel =
+  | "arima"
+  | "lstm"
+  | "prophet"
+  | "foundation"
+  | "ensemble";
 
 export interface ModelPerformance {
   modelType: ForecastModel;
   mape: number | null;
   predictionsCount: number;
   withinCiRate: number | null;
-  biasDirection: 'over' | 'under' | 'neutral' | null;
+  biasDirection: "over" | "under" | "neutral" | null;
   rank: number;
 }
 
@@ -51,7 +56,7 @@ export async function getBestModel(
   horizonDays: number = 7
 ): Promise<ForecastModel> {
   try {
-    return await withPgClient(async (client) => {
+    return await withPgClient(async client => {
       const result = await client.query<{ model_type: string }>(
         `SELECT get_best_forecast_model($1, $2, $3, $4) as model_type`,
         [metricType, industry ?? null, platform ?? null, horizonDays]
@@ -61,16 +66,16 @@ export async function getBestModel(
       if (model && isValidModel(model)) {
         return model;
       }
-      return 'ensemble';
+      return "ensemble";
     });
   } catch (error) {
-    console.error('[getBestModel] Error:', error);
-    return 'ensemble';
+    console.error("[getBestModel] Error:", error);
+    return "ensemble";
   }
 }
 
 function isValidModel(model: string): model is ForecastModel {
-  return ['arima', 'lstm', 'prophet', 'foundation', 'ensemble'].includes(model);
+  return ["arima", "lstm", "prophet", "foundation", "ensemble"].includes(model);
 }
 
 /**
@@ -84,11 +89,15 @@ export async function getModelPerformanceComparison(
   horizonDays: number = 7
 ): Promise<ModelPerformance[]> {
   try {
-    return await withPgClient(async (client) => {
+    return await withPgClient(async client => {
       const horizonBucket =
-        horizonDays <= 7 ? '1-7' :
-        horizonDays <= 14 ? '8-14' :
-        horizonDays <= 30 ? '15-30' : '31+';
+        horizonDays <= 7
+          ? "1-7"
+          : horizonDays <= 14
+            ? "8-14"
+            : horizonDays <= 30
+              ? "15-30"
+              : "31+";
 
       const result = await client.query<{
         model_type: string;
@@ -120,10 +129,16 @@ export async function getModelPerformanceComparison(
           modelMap.set(row.model_type, {
             modelType: row.model_type as ForecastModel,
             mape: row.mape ? parseFloat(row.mape) : null,
-            predictionsCount: parseInt(row.predictions_count || '0', 10),
-            withinCiRate: row.within_ci_rate ? parseFloat(row.within_ci_rate) : null,
-            biasDirection: row.bias_direction as 'over' | 'under' | 'neutral' | null,
-            rank: parseInt(row.performance_rank || '999', 10),
+            predictionsCount: parseInt(row.predictions_count || "0", 10),
+            withinCiRate: row.within_ci_rate
+              ? parseFloat(row.within_ci_rate)
+              : null,
+            biasDirection: row.bias_direction as
+              | "over"
+              | "under"
+              | "neutral"
+              | null,
+            rank: parseInt(row.performance_rank || "999", 10),
           });
         }
       }
@@ -131,7 +146,7 @@ export async function getModelPerformanceComparison(
       return Array.from(modelMap.values()).sort((a, b) => a.rank - b.rank);
     });
   } catch (error) {
-    console.error('[getModelPerformanceComparison] Error:', error);
+    console.error("[getModelPerformanceComparison] Error:", error);
     return [];
   }
 }
@@ -140,9 +155,11 @@ export async function getModelPerformanceComparison(
  * Record a forecast prediction for later accuracy measurement.
  * Call this after generating a forecast.
  */
-export async function recordPrediction(prediction: ForecastPrediction): Promise<string | null> {
+export async function recordPrediction(
+  prediction: ForecastPrediction
+): Promise<string | null> {
   try {
-    return await withPgClient(async (client) => {
+    return await withPgClient(async client => {
       const result = await client.query<{ id: string }>(
         `INSERT INTO forecast_predictions (
           org_id, model_type, metric_type, platform,
@@ -167,7 +184,7 @@ export async function recordPrediction(prediction: ForecastPrediction): Promise<
       return result.rows[0]?.id ?? null;
     });
   } catch (error) {
-    console.error('[recordPrediction] Error:', error);
+    console.error("[recordPrediction] Error:", error);
     return null;
   }
 }
@@ -175,21 +192,25 @@ export async function recordPrediction(prediction: ForecastPrediction): Promise<
 /**
  * Record multiple predictions in batch.
  */
-export async function recordPredictions(predictions: ForecastPrediction[]): Promise<number> {
+export async function recordPredictions(
+  predictions: ForecastPrediction[]
+): Promise<number> {
   if (predictions.length === 0) return 0;
 
   try {
-    return await withPgClient(async (client) => {
+    return await withPgClient(async client => {
       let inserted = 0;
 
       // Batch insert in chunks of 100
       for (let i = 0; i < predictions.length; i += 100) {
         const chunk = predictions.slice(i, i + 100);
 
-        const values = chunk.map((_, idx) => {
-          const offset = idx * 10;
-          return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}, $${offset + 10})`;
-        }).join(', ');
+        const values = chunk
+          .map((_, idx) => {
+            const offset = idx * 10;
+            return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}, $${offset + 10})`;
+          })
+          .join(", ");
 
         const params = chunk.flatMap(p => [
           p.orgId,
@@ -219,7 +240,7 @@ export async function recordPredictions(predictions: ForecastPrediction[]): Prom
       return inserted;
     });
   } catch (error) {
-    console.error('[recordPredictions] Error:', error);
+    console.error("[recordPredictions] Error:", error);
     return 0;
   }
 }
@@ -232,10 +253,12 @@ export function calculatePredictionAccuracy(
   actual: number
 ): { absoluteError: number; percentageError: number } {
   const absoluteError = Math.abs(actual - predicted);
-  const percentageError = actual !== 0
-    ? (absoluteError / Math.abs(actual)) * 100
-    : predicted !== 0 ? 100 : 0;
+  const percentageError =
+    actual !== 0
+      ? (absoluteError / Math.abs(actual)) * 100
+      : predicted !== 0
+        ? 100
+        : 0;
 
   return { absoluteError, percentageError };
 }
-

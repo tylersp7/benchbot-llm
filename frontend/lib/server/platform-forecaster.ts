@@ -7,9 +7,9 @@
  * @see specs/FunnelLift_Forecasting_Recommendation_Enhancements_FLA_Spec.md
  */
 
-import { randomUUID } from 'crypto';
-import { addDays, format, subDays, differenceInCalendarDays } from 'date-fns';
-import { withPgClient } from '@/lib/server/db';
+import { randomUUID } from "crypto";
+import { addDays, format, subDays, differenceInCalendarDays } from "date-fns";
+import { withPgClient } from "@/lib/server/db";
 import type {
   Platform,
   ForecastMetric,
@@ -17,11 +17,16 @@ import type {
   PlatformForecastOutput,
   ForecastExplainability,
   PlatformForecastRunRow,
-} from '@/types/platform-forecast';
-import { createPlatformAccuracySample } from './platform-forecast-accuracy';
+} from "@/types/platform-forecast";
+import { createPlatformAccuracySample } from "./platform-forecast-accuracy";
 
 type HistoricalPoint = { date: string; value: number };
-type ModelChoice = 'holt_winters' | 'arima_auto' | 'regression' | 'ses' | 'naive';
+type ModelChoice =
+  | "holt_winters"
+  | "arima_auto"
+  | "regression"
+  | "ses"
+  | "naive";
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
@@ -30,17 +35,18 @@ const computeVolatility = (values: number[]): number => {
   if (values.length < 2) return 0;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   const variance =
-    values.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) / (values.length - 1);
+    values.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) /
+    (values.length - 1);
   const stddev = Math.sqrt(Math.max(variance, 0));
   return mean !== 0 ? Math.abs(stddev / mean) : 0;
 };
 
 const selectModel = (len: number, volatility: number): ModelChoice => {
-  if (len < 5) return 'naive';
-  if (len < 14) return 'ses';
-  if (volatility > 0.6) return 'holt_winters';
-  if (volatility > 0.3) return 'arima_auto';
-  return 'regression';
+  if (len < 5) return "naive";
+  if (len < 14) return "ses";
+  if (volatility > 0.6) return "holt_winters";
+  if (volatility > 0.3) return "arima_auto";
+  return "regression";
 };
 
 /**
@@ -50,8 +56,11 @@ const simpleSmoothForecast = (
   series: HistoricalPoint[],
   horizonDays: number,
   alpha = 0.4
-): { points: Array<{ date: string; p10: number; p50: number; p90: number }>; residuals: number[] } => {
-  const values = series.map((p) => p.value);
+): {
+  points: Array<{ date: string; p10: number; p50: number; p90: number }>;
+  residuals: number[];
+} => {
+  const values = series.map(p => p.value);
   if (!values.length) return { points: [], residuals: [] };
 
   let smooth = values[0];
@@ -66,12 +75,14 @@ const simpleSmoothForecast = (
   const base = smooth + lastResidual * 0.2;
   const spread = Math.max(Math.abs(base) * 0.12, 1);
 
-  const points: Array<{ date: string; p10: number; p50: number; p90: number }> = [];
-  const lastDate = series.length > 0 ? new Date(series[series.length - 1].date) : new Date();
+  const points: Array<{ date: string; p10: number; p50: number; p90: number }> =
+    [];
+  const lastDate =
+    series.length > 0 ? new Date(series[series.length - 1].date) : new Date();
 
   for (let i = 1; i <= horizonDays; i += 1) {
     const targetDate = addDays(lastDate, i);
-    const date = format(targetDate, 'yyyy-MM-dd');
+    const date = format(targetDate, "yyyy-MM-dd");
     const decay = clamp(1 - i * 0.02, 0.75, 1);
     const p50 = base * decay;
     points.push({
@@ -91,19 +102,27 @@ const simpleSmoothForecast = (
 const naiveForecast = (
   series: HistoricalPoint[],
   horizonDays: number
-): { points: Array<{ date: string; p10: number; p50: number; p90: number }>; residuals: number[] } => {
-  const values = series.map((point) => point.value).filter((v) => Number.isFinite(v));
-  const avg = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+): {
+  points: Array<{ date: string; p10: number; p50: number; p90: number }>;
+  residuals: number[];
+} => {
+  const values = series
+    .map(point => point.value)
+    .filter(v => Number.isFinite(v));
+  const avg =
+    values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
   const fallback = values[values.length - 1] ?? avg;
   const p50 = Number.isFinite(avg) && avg > 0 ? avg : fallback;
   const spread = Math.max(Math.abs(p50) * 0.15, 1);
 
-  const points: Array<{ date: string; p10: number; p50: number; p90: number }> = [];
-  const lastDate = series.length > 0 ? new Date(series[series.length - 1].date) : new Date();
+  const points: Array<{ date: string; p10: number; p50: number; p90: number }> =
+    [];
+  const lastDate =
+    series.length > 0 ? new Date(series[series.length - 1].date) : new Date();
 
   for (let i = 1; i <= horizonDays; i += 1) {
     const targetDate = addDays(lastDate, i);
-    const date = format(targetDate, 'yyyy-MM-dd');
+    const date = format(targetDate, "yyyy-MM-dd");
     points.push({
       date,
       p10: p50 - spread * 1.5,
@@ -124,28 +143,28 @@ export async function queryPlatformMetricSeries(
   metric: ForecastMetric,
   dateRange: { start: string; end: string }
 ): Promise<HistoricalPoint[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Map platform names to channel values in normalized_metrics_unified
     const platformToChannel: Record<Platform, string> = {
-      google_ads: 'google_ads',
-      meta_ads: 'meta',
-      linkedin_ads: 'linkedin_ads',
-      tiktok_ads: 'tiktok_ads',
-      microsoft_ads: 'microsoft_ads',
-      amazon_ads: 'amazon_ads',
-      pinterest_ads: 'pinterest_ads',
-      snapchat_ads: 'snapchat_ads',
-      reddit_ads: 'reddit_ads',
+      google_ads: "google_ads",
+      meta_ads: "meta",
+      linkedin_ads: "linkedin_ads",
+      tiktok_ads: "tiktok_ads",
+      microsoft_ads: "microsoft_ads",
+      amazon_ads: "amazon_ads",
+      pinterest_ads: "pinterest_ads",
+      snapchat_ads: "snapchat_ads",
+      reddit_ads: "reddit_ads",
     };
 
     // Map forecast metric to database metric_type
     const metricToDbType: Record<ForecastMetric, string> = {
-      spend: 'spend',
-      conversions: 'conversions',
-      roas: 'roas',
-      cpa: 'cpa',
-      ctr: 'ctr',
-      cpc: 'cpc',
+      spend: "spend",
+      conversions: "conversions",
+      roas: "roas",
+      cpa: "cpa",
+      ctr: "ctr",
+      cpc: "cpc",
     };
 
     const channel = platformToChannel[platform];
@@ -186,24 +205,24 @@ export async function queryBatchPlatformMetrics(
     return new Map();
   }
 
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const platformToChannel: Record<Platform, string> = {
-      google_ads: 'google_ads',
-      meta_ads: 'meta',
-      linkedin_ads: 'linkedin_ads',
-      tiktok_ads: 'tiktok_ads',
-      microsoft_ads: 'microsoft_ads',
-      amazon_ads: 'amazon_ads',
-      pinterest_ads: 'pinterest_ads',
-      snapchat_ads: 'snapchat_ads',
-      reddit_ads: 'reddit_ads',
+      google_ads: "google_ads",
+      meta_ads: "meta",
+      linkedin_ads: "linkedin_ads",
+      tiktok_ads: "tiktok_ads",
+      microsoft_ads: "microsoft_ads",
+      amazon_ads: "amazon_ads",
+      pinterest_ads: "pinterest_ads",
+      snapchat_ads: "snapchat_ads",
+      reddit_ads: "reddit_ads",
     };
 
     const channelToplatform: Record<string, Platform> = Object.fromEntries(
       Object.entries(platformToChannel).map(([p, c]) => [c, p as Platform])
     );
 
-    const channels = platforms.map((p) => platformToChannel[p]);
+    const channels = platforms.map(p => platformToChannel[p]);
 
     const result = await client.query(
       `SELECT
@@ -251,34 +270,39 @@ export async function queryBatchPlatformMetrics(
 export async function batchCheckPlatformDataSufficiency(
   orgId: string,
   platforms: Platform[]
-): Promise<Map<Platform, {
-  sufficient: boolean;
-  dataPoints: number;
-  conversionVolume: number;
-  status: 'validated' | 'industry_only' | 'insufficient_data';
-}>> {
+): Promise<
+  Map<
+    Platform,
+    {
+      sufficient: boolean;
+      dataPoints: number;
+      conversionVolume: number;
+      status: "validated" | "industry_only" | "insufficient_data";
+    }
+  >
+> {
   if (platforms.length === 0) {
     return new Map();
   }
 
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const platformToChannel: Record<Platform, string> = {
-      google_ads: 'google_ads',
-      meta_ads: 'meta',
-      linkedin_ads: 'linkedin_ads',
-      tiktok_ads: 'tiktok_ads',
-      microsoft_ads: 'microsoft_ads',
-      amazon_ads: 'amazon_ads',
-      pinterest_ads: 'pinterest_ads',
-      snapchat_ads: 'snapchat_ads',
-      reddit_ads: 'reddit_ads',
+      google_ads: "google_ads",
+      meta_ads: "meta",
+      linkedin_ads: "linkedin_ads",
+      tiktok_ads: "tiktok_ads",
+      microsoft_ads: "microsoft_ads",
+      amazon_ads: "amazon_ads",
+      pinterest_ads: "pinterest_ads",
+      snapchat_ads: "snapchat_ads",
+      reddit_ads: "reddit_ads",
     };
 
     const channelToplatform: Record<string, Platform> = Object.fromEntries(
       Object.entries(platformToChannel).map(([p, c]) => [c, p as Platform])
     );
 
-    const channels = platforms.map((p) => platformToChannel[p]);
+    const channels = platforms.map(p => platformToChannel[p]);
     const endDate = new Date();
     const startDate = subDays(endDate, 90);
 
@@ -293,15 +317,23 @@ export async function batchCheckPlatformDataSufficiency(
          AND date >= $3::date
          AND date <= $4::date
        GROUP BY COALESCE(channel, platform)`,
-      [orgId, channels, format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')]
+      [
+        orgId,
+        channels,
+        format(startDate, "yyyy-MM-dd"),
+        format(endDate, "yyyy-MM-dd"),
+      ]
     );
 
-    const resultMap = new Map<Platform, {
-      sufficient: boolean;
-      dataPoints: number;
-      conversionVolume: number;
-      status: 'validated' | 'industry_only' | 'insufficient_data';
-    }>();
+    const resultMap = new Map<
+      Platform,
+      {
+        sufficient: boolean;
+        dataPoints: number;
+        conversionVolume: number;
+        status: "validated" | "industry_only" | "insufficient_data";
+      }
+    >();
 
     // Initialize all platforms with default insufficient status
     for (const platform of platforms) {
@@ -309,29 +341,30 @@ export async function batchCheckPlatformDataSufficiency(
         sufficient: false,
         dataPoints: 0,
         conversionVolume: 0,
-        status: 'insufficient_data',
+        status: "insufficient_data",
       });
     }
 
     // Update with actual data
     for (const row of result.rows) {
-      const platform = channelToplatform[row.channel] || (row.channel as Platform);
+      const platform =
+        channelToplatform[row.channel] || (row.channel as Platform);
       if (!platforms.includes(platform)) continue;
 
       const dataPoints = Number(row.data_points);
       const conversionVolume = Number(row.conversion_volume);
 
-      let status: 'validated' | 'industry_only' | 'insufficient_data';
+      let status: "validated" | "industry_only" | "insufficient_data";
       if (dataPoints >= 30 && conversionVolume >= 10) {
-        status = 'validated';
+        status = "validated";
       } else if (dataPoints >= 7) {
-        status = 'industry_only';
+        status = "industry_only";
       } else {
-        status = 'insufficient_data';
+        status = "insufficient_data";
       }
 
       resultMap.set(platform, {
-        sufficient: status === 'validated',
+        sufficient: status === "validated",
         dataPoints,
         conversionVolume,
         status,
@@ -370,14 +403,23 @@ function calculateConfidence(
 
   const residualRmse =
     residuals.length > 0
-      ? Math.sqrt(residuals.reduce((sum, r) => sum + r * r, 0) / residuals.length)
+      ? Math.sqrt(
+          residuals.reduce((sum, r) => sum + r * r, 0) / residuals.length
+        )
       : 0;
-  const rmseScore = clamp(1 - residualRmse / Math.max(Math.abs(lastValue), 1), 0, 1);
+  const rmseScore = clamp(
+    1 - residualRmse / Math.max(Math.abs(lastValue), 1),
+    0,
+    1
+  );
 
   const externalSignalBoost = hasExternalSignals ? 0.03 : 0;
 
   return clamp(
-    0.45 * historyScore + 0.35 * (1 - volatilityPenalty) + 0.2 * rmseScore + externalSignalBoost,
+    0.45 * historyScore +
+      0.35 * (1 - volatilityPenalty) +
+      0.2 * rmseScore +
+      externalSignalBoost,
     0,
     1
   );
@@ -387,9 +429,9 @@ function calculateConfidence(
  * Store forecast run in database and create accuracy sample for tracking
  */
 async function storePlatformForecastRun(
-  run: Omit<PlatformForecastRunRow, 'id'>
+  run: Omit<PlatformForecastRunRow, "id">
 ): Promise<string> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const id = randomUUID();
     await client.query(
       `INSERT INTO platform_forecast_runs
@@ -435,7 +477,10 @@ async function storePlatformForecastRun(
       );
     } catch (sampleError) {
       // Log but don't fail the forecast creation
-      console.warn('[storePlatformForecastRun] Failed to create accuracy sample:', sampleError);
+      console.warn(
+        "[storePlatformForecastRun] Failed to create accuracy sample:",
+        sampleError
+      );
     }
 
     return id;
@@ -458,12 +503,17 @@ export async function runPlatformForecast(
   const endDate = new Date();
   const startDate = subDays(endDate, 90);
   const dateRange = {
-    start: format(startDate, 'yyyy-MM-dd'),
-    end: format(endDate, 'yyyy-MM-dd'),
+    start: format(startDate, "yyyy-MM-dd"),
+    end: format(endDate, "yyyy-MM-dd"),
   };
 
   // Query historical data for this platform
-  const series = await queryPlatformMetricSeries(orgId, platform, metric, dateRange);
+  const series = await queryPlatformMetricSeries(
+    orgId,
+    platform,
+    metric,
+    dateRange
+  );
 
   // Sort by date
   const sorted = [...series].sort(
@@ -474,23 +524,31 @@ export async function runPlatformForecast(
   const lookbackEnd = sorted[sorted.length - 1]?.date ?? dateRange.end;
 
   // Compute volatility and select model
-  const values = sorted.map((p) => p.value).filter((v) => Number.isFinite(v));
+  const values = sorted.map(p => p.value).filter(v => Number.isFinite(v));
   const volatility = computeVolatility(values);
   const modelChoice = selectModel(values.length, volatility);
 
   // Run forecast
   const { points, residuals } =
-    modelChoice === 'naive'
+    modelChoice === "naive"
       ? naiveForecast(sorted, horizonDays)
-      : simpleSmoothForecast(sorted, horizonDays, modelChoice === 'ses' ? 0.35 : 0.4);
+      : simpleSmoothForecast(
+          sorted,
+          horizonDays,
+          modelChoice === "ses" ? 0.35 : 0.4
+        );
 
   // Load external signal adjustment
-  const externalSignal = await loadExternalSignalAdjustment(orgId, platform, metric);
+  const externalSignal = await loadExternalSignalAdjustment(
+    orgId,
+    platform,
+    metric
+  );
 
   // Apply signal adjustment if available
   const adjustedPoints =
     externalSignal.applied && externalSignal.factor !== 1
-      ? points.map((point) => ({
+      ? points.map(point => ({
           date: point.date,
           p10: point.p10 * externalSignal.factor,
           p50: point.p50 * externalSignal.factor,
@@ -511,8 +569,14 @@ export async function runPlatformForecast(
   // Build explainability
   const explainability: ForecastExplainability = {
     window: { start: lookbackStart, end: lookbackEnd, length: values.length },
-    fallbackUsed: modelChoice === 'naive' || modelChoice === 'ses',
-    rationale: generateRationale(modelChoice, values.length, volatility, confidence, mode),
+    fallbackUsed: modelChoice === "naive" || modelChoice === "ses",
+    rationale: generateRationale(
+      modelChoice,
+      values.length,
+      volatility,
+      confidence,
+      mode
+    ),
     mode,
     volatility,
     historyDays: values.length,
@@ -522,18 +586,20 @@ export async function runPlatformForecast(
 
   // Calculate aggregate forecast values
   const totalP50 = adjustedPoints.reduce((sum, p) => sum + p.p50, 0);
-  const avgP50 = adjustedPoints.length > 0 ? totalP50 / adjustedPoints.length : 0;
+  const avgP50 =
+    adjustedPoints.length > 0 ? totalP50 / adjustedPoints.length : 0;
 
   // Derive aggregate metrics (these will be overridden by caller for multi-metric forecasts)
   const forecast = {
-    spend: metric === 'spend' ? totalP50 : 0,
-    conversions: metric === 'conversions' ? totalP50 : 0,
-    roas: metric === 'roas' ? avgP50 : 0,
+    spend: metric === "spend" ? totalP50 : 0,
+    conversions: metric === "conversions" ? totalP50 : 0,
+    roas: metric === "roas" ? avgP50 : 0,
   };
 
   // Store run in database
   const targetStart = adjustedPoints[0]?.date ?? lookbackEnd;
-  const targetEnd = adjustedPoints[adjustedPoints.length - 1]?.date ?? lookbackEnd;
+  const targetEnd =
+    adjustedPoints[adjustedPoints.length - 1]?.date ?? lookbackEnd;
 
   const runId = await storePlatformForecastRun({
     org_id: orgId,
@@ -546,9 +612,9 @@ export async function runPlatformForecast(
     model_used: modelChoice,
     confidence,
     forecast_json: {
-      p10: adjustedPoints.map((p) => p.p10),
-      p50: adjustedPoints.map((p) => p.p50),
-      p90: adjustedPoints.map((p) => p.p90),
+      p10: adjustedPoints.map(p => p.p10),
+      p50: adjustedPoints.map(p => p.p50),
+      p90: adjustedPoints.map(p => p.p90),
     },
     explainability_json: explainability,
     external_signals_applied: externalSignal.applied,
@@ -575,36 +641,36 @@ function generateRationale(
   historyDays: number,
   volatility: number,
   confidence: number,
-  mode: 'essentials' | 'pro'
+  mode: "essentials" | "pro"
 ): string {
-  if (mode === 'essentials') {
+  if (mode === "essentials") {
     // Plain language for Essentials users
     if (historyDays < 7) {
-      return 'Limited data available. This forecast is based on early patterns and may change as more data comes in.';
+      return "Limited data available. This forecast is based on early patterns and may change as more data comes in.";
     }
     if (confidence < 0.5) {
-      return 'This forecast has some uncertainty. Keep an eye on actual results to validate the trend.';
+      return "This forecast has some uncertainty. Keep an eye on actual results to validate the trend.";
     }
     if (volatility > 0.5) {
-      return 'Your metrics have been variable lately. This forecast accounts for that fluctuation.';
+      return "Your metrics have been variable lately. This forecast accounts for that fluctuation.";
     }
-    return 'Based on your recent performance, this forecast reflects expected trends.';
+    return "Based on your recent performance, this forecast reflects expected trends.";
   }
 
   // Technical detail for Pro users
   const parts: string[] = [];
-  parts.push(`Model: ${model.replace('_', '-').toUpperCase()}`);
+  parts.push(`Model: ${model.replace("_", "-").toUpperCase()}`);
   parts.push(`History: ${historyDays} days`);
   parts.push(`Volatility: ${(volatility * 100).toFixed(1)}%`);
   parts.push(`Confidence: ${(confidence * 100).toFixed(0)}%`);
 
-  if (model === 'naive') {
-    parts.push('Using naive baseline due to limited data.');
-  } else if (model === 'ses') {
-    parts.push('Simple exponential smoothing applied.');
+  if (model === "naive") {
+    parts.push("Using naive baseline due to limited data.");
+  } else if (model === "ses") {
+    parts.push("Simple exponential smoothing applied.");
   }
 
-  return parts.join(' | ');
+  return parts.join(" | ");
 }
 
 /**
@@ -617,7 +683,7 @@ export async function runMultiMetricPlatformForecast(
   orgId: string,
   platform: Platform,
   horizonDays: 7 | 14 | 30 | 90,
-  mode: 'essentials' | 'pro',
+  mode: "essentials" | "pro",
   industry?: string,
   geo?: string
 ): Promise<PlatformForecastOutput> {
@@ -626,7 +692,7 @@ export async function runMultiMetricPlatformForecast(
     runPlatformForecast({
       orgId,
       platform,
-      metric: 'spend',
+      metric: "spend",
       horizonDays,
       mode,
       industry: industry as any,
@@ -635,7 +701,7 @@ export async function runMultiMetricPlatformForecast(
     runPlatformForecast({
       orgId,
       platform,
-      metric: 'conversions',
+      metric: "conversions",
       horizonDays,
       mode,
       industry: industry as any,
@@ -645,7 +711,10 @@ export async function runMultiMetricPlatformForecast(
 
   // Calculate derived ROAS
   const totalSpend = spendForecast.points.reduce((sum, p) => sum + p.p50, 0);
-  const totalConversions = conversionsForecast.points.reduce((sum, p) => sum + p.p50, 0);
+  const totalConversions = conversionsForecast.points.reduce(
+    (sum, p) => sum + p.p50,
+    0
+  );
 
   // Assume average revenue per conversion for ROAS (this could be enhanced with actual revenue data)
   const avgRevenuePerConversion = 50; // Default assumption
@@ -653,11 +722,12 @@ export async function runMultiMetricPlatformForecast(
   const roas = totalSpend > 0 ? estimatedRevenue / totalSpend : 0;
 
   // Combine into single output with aggregate values
-  const avgConfidence = (spendForecast.confidence + conversionsForecast.confidence) / 2;
+  const avgConfidence =
+    (spendForecast.confidence + conversionsForecast.confidence) / 2;
 
   return {
     platform,
-    metric: 'conversions', // Primary ranking metric
+    metric: "conversions", // Primary ranking metric
     runId: conversionsForecast.runId,
     modelUsed: conversionsForecast.modelUsed,
     forecast: {
@@ -682,7 +752,7 @@ export async function getRecentPlatformForecasts(
   platform?: Platform,
   limit = 10
 ): Promise<PlatformForecastRunRow[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const query = platform
       ? `SELECT * FROM platform_forecast_runs
          WHERE org_id = $1 AND platform = $2
@@ -699,9 +769,11 @@ export async function getRecentPlatformForecasts(
     return result.rows.map((row: any) => ({
       ...row,
       forecast_json:
-        typeof row.forecast_json === 'string' ? JSON.parse(row.forecast_json) : row.forecast_json,
+        typeof row.forecast_json === "string"
+          ? JSON.parse(row.forecast_json)
+          : row.forecast_json,
       explainability_json:
-        typeof row.explainability_json === 'string'
+        typeof row.explainability_json === "string"
           ? JSON.parse(row.explainability_json)
           : row.explainability_json,
     }));
@@ -723,9 +795,9 @@ export async function checkPlatformDataSufficiency(
   sufficient: boolean;
   dataPoints: number;
   conversionVolume: number;
-  status: 'validated' | 'industry_only' | 'insufficient_data';
+  status: "validated" | "industry_only" | "insufficient_data";
 }> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const endDate = new Date();
     const startDate = subDays(endDate, 90);
 
@@ -738,23 +810,29 @@ export async function checkPlatformDataSufficiency(
          AND (channel = $2 OR platform = $2)
          AND date >= $3::date
          AND date <= $4::date`,
-      [orgId, platform, format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')]
+      [
+        orgId,
+        platform,
+        format(startDate, "yyyy-MM-dd"),
+        format(endDate, "yyyy-MM-dd"),
+      ]
     );
 
     const dataPoints = Number(countResult.rows[0]?.data_points) || 0;
-    const conversionVolume = Number(countResult.rows[0]?.conversion_volume) || 0;
+    const conversionVolume =
+      Number(countResult.rows[0]?.conversion_volume) || 0;
 
-    let status: 'validated' | 'industry_only' | 'insufficient_data';
+    let status: "validated" | "industry_only" | "insufficient_data";
     if (dataPoints >= 30 && conversionVolume >= 5) {
-      status = 'validated';
+      status = "validated";
     } else if (dataPoints >= 7) {
-      status = 'industry_only';
+      status = "industry_only";
     } else {
-      status = 'insufficient_data';
+      status = "insufficient_data";
     }
 
     return {
-      sufficient: status === 'validated',
+      sufficient: status === "validated",
       dataPoints,
       conversionVolume,
       status,

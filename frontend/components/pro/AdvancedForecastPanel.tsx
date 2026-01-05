@@ -9,7 +9,7 @@
  * - Model comparison view
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Line,
   XAxis,
@@ -21,13 +21,13 @@ import {
   Area,
   ComposedChart,
   ReferenceLine,
-} from 'recharts';
+} from "recharts";
 
 // ============================================
 // Types
 // ============================================
 
-type ForecastModel = 'auto' | 'ses' | 'arima' | 'holt_winters';
+type ForecastModel = "auto" | "ses" | "arima" | "holt_winters";
 
 interface ModelConfig {
   id: ForecastModel;
@@ -70,7 +70,10 @@ interface ModelComparison {
 
 interface AdvancedForecastPanelProps {
   metric?: string;
-  onModelChange?: (model: ForecastModel, params: Record<string, number>) => void;
+  onModelChange?: (
+    model: ForecastModel,
+    params: Record<string, number>
+  ) => void;
 }
 
 // ============================================
@@ -79,41 +82,105 @@ interface AdvancedForecastPanelProps {
 
 const MODEL_CONFIGS: ModelConfig[] = [
   {
-    id: 'auto',
-    name: 'Auto Select',
-    description: 'Automatically selects the best model based on data characteristics',
+    id: "auto",
+    name: "Auto Select",
+    description:
+      "Automatically selects the best model based on data characteristics",
     parameters: [
-      { key: 'horizon', label: 'Forecast Horizon', min: 7, max: 90, step: 7, default: 14, unit: 'days' },
+      {
+        key: "horizon",
+        label: "Forecast Horizon",
+        min: 7,
+        max: 90,
+        step: 7,
+        default: 14,
+        unit: "days",
+      },
     ],
   },
   {
-    id: 'ses',
-    name: 'Simple Exponential Smoothing',
-    description: 'Best for stable data without trend. Good for short-term forecasts.',
+    id: "ses",
+    name: "Simple Exponential Smoothing",
+    description:
+      "Best for stable data without trend. Good for short-term forecasts.",
     parameters: [
-      { key: 'alpha', label: 'Smoothing Factor (α)', min: 0.1, max: 0.9, step: 0.1, default: 0.4 },
-      { key: 'horizon', label: 'Forecast Horizon', min: 7, max: 90, step: 7, default: 14, unit: 'days' },
+      {
+        key: "alpha",
+        label: "Smoothing Factor (α)",
+        min: 0.1,
+        max: 0.9,
+        step: 0.1,
+        default: 0.4,
+      },
+      {
+        key: "horizon",
+        label: "Forecast Horizon",
+        min: 7,
+        max: 90,
+        step: 7,
+        default: 14,
+        unit: "days",
+      },
     ],
   },
   {
-    id: 'arima',
-    name: 'ARIMA',
-    description: 'Captures autocorrelation patterns. Best for data with momentum.',
+    id: "arima",
+    name: "ARIMA",
+    description:
+      "Captures autocorrelation patterns. Best for data with momentum.",
     parameters: [
-      { key: 'p', label: 'AR Order (p)', min: 0, max: 3, step: 1, default: 1 },
-      { key: 'd', label: 'Differencing (d)', min: 0, max: 2, step: 1, default: 0 },
-      { key: 'q', label: 'MA Order (q)', min: 0, max: 3, step: 1, default: 1 },
-      { key: 'horizon', label: 'Forecast Horizon', min: 7, max: 90, step: 7, default: 14, unit: 'days' },
+      { key: "p", label: "AR Order (p)", min: 0, max: 3, step: 1, default: 1 },
+      {
+        key: "d",
+        label: "Differencing (d)",
+        min: 0,
+        max: 2,
+        step: 1,
+        default: 0,
+      },
+      { key: "q", label: "MA Order (q)", min: 0, max: 3, step: 1, default: 1 },
+      {
+        key: "horizon",
+        label: "Forecast Horizon",
+        min: 7,
+        max: 90,
+        step: 7,
+        default: 14,
+        unit: "days",
+      },
     ],
   },
   {
-    id: 'holt_winters',
-    name: 'Holt-Winters',
-    description: 'Captures trend and seasonality. Best for volatile or seasonal data.',
+    id: "holt_winters",
+    name: "Holt-Winters",
+    description:
+      "Captures trend and seasonality. Best for volatile or seasonal data.",
     parameters: [
-      { key: 'alpha', label: 'Level Smoothing (α)', min: 0.1, max: 0.9, step: 0.1, default: 0.3 },
-      { key: 'beta', label: 'Trend Smoothing (β)', min: 0.0, max: 0.5, step: 0.1, default: 0.1 },
-      { key: 'horizon', label: 'Forecast Horizon', min: 7, max: 90, step: 7, default: 14, unit: 'days' },
+      {
+        key: "alpha",
+        label: "Level Smoothing (α)",
+        min: 0.1,
+        max: 0.9,
+        step: 0.1,
+        default: 0.3,
+      },
+      {
+        key: "beta",
+        label: "Trend Smoothing (β)",
+        min: 0.0,
+        max: 0.5,
+        step: 0.1,
+        default: 0.1,
+      },
+      {
+        key: "horizon",
+        label: "Forecast Horizon",
+        min: 7,
+        max: 90,
+        step: 7,
+        default: 14,
+        unit: "days",
+      },
     ],
   },
 ];
@@ -123,11 +190,11 @@ const MODEL_CONFIGS: ModelConfig[] = [
 // ============================================
 
 export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
-  metric = 'conversions',
+  metric = "conversions",
   onModelChange,
 }) => {
   // State
-  const [selectedModel, setSelectedModel] = useState<ForecastModel>('auto');
+  const [selectedModel, setSelectedModel] = useState<ForecastModel>("auto");
   const [parameters, setParameters] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,16 +206,16 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
 
   // Available metrics for forecasting
   const availableMetrics = [
-    { id: 'conversions', label: 'Conversions', icon: '🎯' },
-    { id: 'spend', label: 'Spend', icon: '💰' },
-    { id: 'leads', label: 'Leads', icon: '👥' },
-    { id: 'cpa', label: 'CPA', icon: '📊' },
-    { id: 'roas', label: 'ROAS', icon: '📈' },
+    { id: "conversions", label: "Conversions", icon: "🎯" },
+    { id: "spend", label: "Spend", icon: "💰" },
+    { id: "leads", label: "Leads", icon: "👥" },
+    { id: "cpa", label: "CPA", icon: "📊" },
+    { id: "roas", label: "ROAS", icon: "📈" },
   ];
 
   // Get current model config
   const currentConfig = useMemo(
-    () => MODEL_CONFIGS.find((m) => m.id === selectedModel) || MODEL_CONFIGS[0],
+    () => MODEL_CONFIGS.find(m => m.id === selectedModel) || MODEL_CONFIGS[0],
     [selectedModel]
   );
 
@@ -156,7 +223,7 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
   useEffect(() => {
     if (currentConfig) {
       const defaults: Record<string, number> = {};
-      currentConfig.parameters.forEach((p) => {
+      currentConfig.parameters.forEach(p => {
         defaults[p.key] = p.default;
       });
       setParameters(defaults);
@@ -169,9 +236,9 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
     setError(null);
 
     try {
-      const response = await fetch('/api/forecast/v2', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/forecast/v2", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           metric: selectedMetric,
           model: selectedModel,
@@ -181,7 +248,7 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch forecast');
+        throw new Error("Failed to fetch forecast");
       }
 
       const data = await response.json();
@@ -198,22 +265,24 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
             p10: point.value,
             p50: point.value,
             p90: point.value,
-            model: 'actual',
+            model: "actual",
           });
         });
       }
 
       // Add forecast data
       if (data.forecast) {
-        data.forecast.forEach((point: { date: string; p10: number; p50: number; p90: number }) => {
-          chartData.push({
-            date: point.date,
-            p10: point.p10,
-            p50: point.p50,
-            p90: point.p90,
-            model: selectedModel,
-          });
-        });
+        data.forecast.forEach(
+          (point: { date: string; p10: number; p50: number; p90: number }) => {
+            chartData.push({
+              date: point.date,
+              p10: point.p10,
+              p50: point.p50,
+              p90: point.p90,
+              model: selectedModel,
+            });
+          }
+        );
       }
 
       setForecastData(chartData);
@@ -231,7 +300,7 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
       // Notify parent
       onModelChange?.(selectedModel, parameters);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load forecast');
+      setError(err instanceof Error ? err.message : "Failed to load forecast");
 
       // Generate demo data for display
       generateDemoData();
@@ -251,18 +320,18 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
       date.setDate(date.getDate() - i);
       const baseValue = 100 + Math.random() * 50;
       data.push({
-        date: date.toISOString().split('T')[0] || '',
+        date: date.toISOString().split("T")[0] || "",
         actual: Math.round(baseValue),
         p10: Math.round(baseValue),
         p50: Math.round(baseValue),
         p90: Math.round(baseValue),
-        model: 'actual',
+        model: "actual",
       });
     }
 
     // Forecast (14 days)
     const lastActual = data[data.length - 1]?.actual || 100;
-    const trend = selectedModel === 'holt_winters' ? 1.02 : 1.01;
+    const trend = selectedModel === "holt_winters" ? 1.02 : 1.01;
 
     for (let i = 1; i <= (parameters.horizon || 14); i++) {
       const date = new Date(now);
@@ -271,7 +340,7 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
       const variance = baseValue * 0.15;
 
       data.push({
-        date: date.toISOString().split('T')[0] || '',
+        date: date.toISOString().split("T")[0] || "",
         p10: Math.round(baseValue - variance * 1.5),
         p50: Math.round(baseValue),
         p90: Math.round(baseValue + variance * 1.5),
@@ -321,7 +390,7 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
 
       setComparisonData(results);
     } catch {
-      setError('Failed to compare models');
+      setError("Failed to compare models");
     } finally {
       setIsLoading(false);
     }
@@ -329,50 +398,51 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
 
   // Update a parameter
   const handleParamChange = (key: string, value: number) => {
-    setParameters((prev) => ({ ...prev, [key]: value }));
+    setParameters(prev => ({ ...prev, [key]: value }));
   };
 
   // Format accuracy percentage
   const formatAccuracy = (value: number | null): string => {
-    if (value === null) return '—';
+    if (value === null) return "—";
     return `${value.toFixed(1)}%`;
   };
 
   // Get accuracy color
   const getAccuracyColor = (mape: number | null): string => {
-    if (mape === null) return 'text-gray-500';
-    if (mape < 10) return 'text-green-600';
-    if (mape < 20) return 'text-yellow-600';
-    return 'text-red-600';
+    if (mape === null) return "text-gray-500";
+    if (mape < 10) return "text-green-600";
+    if (mape < 20) return "text-yellow-600";
+    return "text-red-600";
   };
 
   // Get coverage color
   const getCoverageColor = (coverage: number | null): string => {
-    if (coverage === null) return 'text-gray-500';
-    if (coverage >= 80) return 'text-green-600';
-    if (coverage >= 70) return 'text-yellow-600';
-    return 'text-red-600';
+    if (coverage === null) return "text-gray-500";
+    if (coverage >= 80) return "text-green-600";
+    if (coverage >= 70) return "text-yellow-600";
+    return "text-red-600";
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+    <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-gray-100">
+      <div className="border-b border-gray-100 px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
               🔮 Advanced Forecasting
-              <span className="px-2 py-0.5 text-xs font-medium bg-purple-100 text-purple-700 rounded-full">
+              <span className="rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
                 Pro
               </span>
             </h2>
-            <p className="text-sm text-gray-500 mt-1">
-              Select models, adjust parameters, and visualize confidence intervals
+            <p className="mt-1 text-sm text-gray-500">
+              Select models, adjust parameters, and visualize confidence
+              intervals
             </p>
           </div>
           <button
             onClick={runComparison}
-            className="px-4 py-2 text-sm font-medium text-purple-700 bg-purple-50 rounded-lg hover:bg-purple-100 transition-colors"
+            className="rounded-lg bg-purple-50 px-4 py-2 text-sm font-medium text-purple-700 transition-colors hover:bg-purple-100"
           >
             Compare Models
           </button>
@@ -380,23 +450,23 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
       </div>
 
       <div className="p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Left Panel: Controls */}
           <div className="space-y-6">
             {/* Metric Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="mb-2 block text-sm font-medium text-gray-700">
                 Metric to Forecast
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {availableMetrics.map((m) => (
+                {availableMetrics.map(m => (
                   <button
                     key={m.id}
                     onClick={() => setSelectedMetric(m.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                       selectedMetric === m.id
-                        ? 'bg-purple-100 text-purple-700 border-2 border-purple-300'
-                        : 'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100'
+                        ? "border-2 border-purple-300 bg-purple-100 text-purple-700"
+                        : "border border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"
                     }`}
                   >
                     <span>{m.icon}</span>
@@ -408,22 +478,26 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
 
             {/* Model Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="mb-2 block text-sm font-medium text-gray-700">
                 Forecasting Model
               </label>
               <div className="space-y-2">
-                {MODEL_CONFIGS.map((model) => (
+                {MODEL_CONFIGS.map(model => (
                   <button
                     key={model.id}
                     onClick={() => setSelectedModel(model.id)}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
+                    className={`w-full rounded-lg px-4 py-3 text-left transition-colors ${
                       selectedModel === model.id
-                        ? 'bg-purple-50 border-2 border-purple-300'
-                        : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'
+                        ? "border-2 border-purple-300 bg-purple-50"
+                        : "border border-gray-200 bg-gray-50 hover:bg-gray-100"
                     }`}
                   >
-                    <div className="font-medium text-gray-900">{model.name}</div>
-                    <div className="text-xs text-gray-500 mt-0.5">{model.description}</div>
+                    <div className="font-medium text-gray-900">
+                      {model.name}
+                    </div>
+                    <div className="mt-0.5 text-xs text-gray-500">
+                      {model.description}
+                    </div>
                   </button>
                 ))}
               </div>
@@ -432,17 +506,17 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
             {/* Parameter Sliders */}
             {currentConfig && currentConfig.parameters.length > 0 && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
+                <label className="mb-3 block text-sm font-medium text-gray-700">
                   Model Parameters
                 </label>
                 <div className="space-y-4">
-                  {currentConfig.parameters.map((param) => (
+                  {currentConfig.parameters.map(param => (
                     <div key={param.key}>
-                      <div className="flex justify-between text-sm mb-1">
+                      <div className="mb-1 flex justify-between text-sm">
                         <span className="text-gray-600">{param.label}</span>
                         <span className="font-medium text-gray-900">
                           {parameters[param.key] ?? param.default}
-                          {param.unit ? ` ${param.unit}` : ''}
+                          {param.unit ? ` ${param.unit}` : ""}
                         </span>
                       </div>
                       <input
@@ -451,10 +525,15 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
                         max={param.max}
                         step={param.step}
                         value={parameters[param.key] ?? param.default}
-                        onChange={(e) => handleParamChange(param.key, parseFloat(e.target.value))}
-                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-purple-600"
+                        onChange={e =>
+                          handleParamChange(
+                            param.key,
+                            parseFloat(e.target.value)
+                          )
+                        }
+                        className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-purple-600"
                       />
-                      <div className="flex justify-between text-xs text-gray-400 mt-1">
+                      <div className="mt-1 flex justify-between text-xs text-gray-400">
                         <span>{param.min}</span>
                         <span>{param.max}</span>
                       </div>
@@ -466,77 +545,106 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
           </div>
 
           {/* Right Panel: Chart & Accuracy */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-6 lg:col-span-2">
             {/* Accuracy Metrics */}
             {accuracy && (
               <div className="grid grid-cols-3 gap-4">
-                <div className="bg-gray-50 rounded-lg p-4">
+                <div className="rounded-lg bg-gray-50 p-4">
                   <div className="text-sm text-gray-500">MAPE</div>
-                  <div className={`text-2xl font-bold ${getAccuracyColor(accuracy.mape)}`}>
+                  <div
+                    className={`text-2xl font-bold ${getAccuracyColor(accuracy.mape)}`}
+                  >
                     {formatAccuracy(accuracy.mape)}
                   </div>
-                  <div className="text-xs text-gray-400 mt-1">Lower is better</div>
+                  <div className="mt-1 text-xs text-gray-400">
+                    Lower is better
+                  </div>
                 </div>
-                <div className="bg-gray-50 rounded-lg p-4">
+                <div className="rounded-lg bg-gray-50 p-4">
                   <div className="text-sm text-gray-500">sMAPE</div>
-                  <div className={`text-2xl font-bold ${getAccuracyColor(accuracy.smape)}`}>
+                  <div
+                    className={`text-2xl font-bold ${getAccuracyColor(accuracy.smape)}`}
+                  >
                     {formatAccuracy(accuracy.smape)}
                   </div>
-                  <div className="text-xs text-gray-400 mt-1">Symmetric error</div>
+                  <div className="mt-1 text-xs text-gray-400">
+                    Symmetric error
+                  </div>
                 </div>
-                <div className="bg-gray-50 rounded-lg p-4">
+                <div className="rounded-lg bg-gray-50 p-4">
                   <div className="text-sm text-gray-500">Coverage</div>
-                  <div className={`text-2xl font-bold ${getCoverageColor(accuracy.coverage)}`}>
+                  <div
+                    className={`text-2xl font-bold ${getCoverageColor(accuracy.coverage)}`}
+                  >
                     {formatAccuracy(accuracy.coverage)}
                   </div>
-                  <div className="text-xs text-gray-400 mt-1">Target: 80%</div>
+                  <div className="mt-1 text-xs text-gray-400">Target: 80%</div>
                 </div>
               </div>
             )}
 
             {/* Forecast Chart */}
-            <div className="bg-gray-50 rounded-lg p-4">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-lg bg-gray-50 p-4">
+              <div className="mb-4 flex items-center justify-between">
                 <h3 className="text-sm font-medium text-gray-700">
                   Forecast with Confidence Intervals
                 </h3>
                 {isLoading && (
-                  <span className="text-xs text-gray-500 animate-pulse">Updating...</span>
+                  <span className="animate-pulse text-xs text-gray-500">
+                    Updating...
+                  </span>
                 )}
               </div>
 
               <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={forecastData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                  <ComposedChart
+                    data={forecastData}
+                    margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                  >
                     <defs>
-                      <linearGradient id="confidenceBand" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0.05} />
+                      <linearGradient
+                        id="confidenceBand"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="5%"
+                          stopColor="#8B5CF6"
+                          stopOpacity={0.3}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="#8B5CF6"
+                          stopOpacity={0.05}
+                        />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                     <XAxis
                       dataKey="date"
-                      tick={{ fontSize: 11, fill: '#6B7280' }}
-                      tickFormatter={(value) => {
+                      tick={{ fontSize: 11, fill: "#6B7280" }}
+                      tickFormatter={value => {
                         const date = new Date(value);
                         return `${date.getMonth() + 1}/${date.getDate()}`;
                       }}
                     />
-                    <YAxis tick={{ fontSize: 11, fill: '#6B7280' }} />
+                    <YAxis tick={{ fontSize: 11, fill: "#6B7280" }} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#fff',
-                        border: '1px solid #E5E7EB',
-                        borderRadius: '8px',
-                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                        backgroundColor: "#fff",
+                        border: "1px solid #E5E7EB",
+                        borderRadius: "8px",
+                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                       }}
                       formatter={(value: number, name: string) => {
                         const labels: Record<string, string> = {
-                          actual: 'Actual',
-                          p10: '10th Percentile',
-                          p50: 'Forecast (50th)',
-                          p90: '90th Percentile',
+                          actual: "Actual",
+                          p10: "10th Percentile",
+                          p50: "Forecast (50th)",
+                          p90: "90th Percentile",
                         };
                         return [value.toLocaleString(), labels[name] || name];
                       }}
@@ -575,33 +683,38 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
                       dataKey="actual"
                       stroke="#10B981"
                       strokeWidth={2}
-                      dot={{ r: 3, fill: '#10B981' }}
+                      dot={{ r: 3, fill: "#10B981" }}
                       name="Actual"
                     />
 
                     {/* Reference line at today */}
                     <ReferenceLine
-                      x={new Date().toISOString().split('T')[0]}
+                      x={new Date().toISOString().split("T")[0]}
                       stroke="#9CA3AF"
                       strokeDasharray="5 5"
-                      label={{ value: 'Today', position: 'top', fontSize: 10, fill: '#6B7280' }}
+                      label={{
+                        value: "Today",
+                        position: "top",
+                        fontSize: 10,
+                        fill: "#6B7280",
+                      }}
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
 
               {/* Chart Legend */}
-              <div className="flex items-center justify-center gap-6 mt-4 text-xs text-gray-500">
+              <div className="mt-4 flex items-center justify-center gap-6 text-xs text-gray-500">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-green-500" />
+                  <div className="h-3 w-3 rounded-full bg-green-500" />
                   <span>Historical</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-purple-500" />
+                  <div className="h-3 w-3 rounded-full bg-purple-500" />
                   <span>Forecast (P50)</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-3 rounded bg-purple-200" />
+                  <div className="h-3 w-8 rounded bg-purple-200" />
                   <span>80% Confidence (P10-P90)</span>
                 </div>
               </div>
@@ -609,9 +722,11 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
 
             {/* Model Comparison Table */}
             {showComparison && comparisonData.length > 0 && (
-              <div className="bg-gray-50 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium text-gray-700">Model Comparison</h3>
+              <div className="rounded-lg bg-gray-50 p-4">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="text-sm font-medium text-gray-700">
+                    Model Comparison
+                  </h3>
                   <button
                     onClick={() => setShowComparison(false)}
                     className="text-xs text-gray-500 hover:text-gray-700"
@@ -623,49 +738,66 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
                   <thead>
                     <tr className="text-left text-gray-500">
                       <th className="pb-2 font-medium">Model</th>
-                      <th className="pb-2 font-medium text-right">MAPE</th>
-                      <th className="pb-2 font-medium text-right">sMAPE</th>
-                      <th className="pb-2 font-medium text-right">Coverage</th>
-                      <th className="pb-2 font-medium text-right">Action</th>
+                      <th className="pb-2 text-right font-medium">MAPE</th>
+                      <th className="pb-2 text-right font-medium">sMAPE</th>
+                      <th className="pb-2 text-right font-medium">Coverage</th>
+                      <th className="pb-2 text-right font-medium">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {comparisonData
-                      .sort((a, b) => (a.metrics.mape || 100) - (b.metrics.mape || 100))
+                      .sort(
+                        (a, b) =>
+                          (a.metrics.mape || 100) - (b.metrics.mape || 100)
+                      )
                       .map((item, idx) => {
-                        const config = MODEL_CONFIGS.find((m) => m.id === item.model);
+                        const config = MODEL_CONFIGS.find(
+                          m => m.id === item.model
+                        );
                         return (
                           <tr
                             key={item.model}
                             className={`border-t border-gray-200 ${
-                              idx === 0 ? 'bg-green-50' : ''
+                              idx === 0 ? "bg-green-50" : ""
                             }`}
                           >
                             <td className="py-2">
                               <div className="flex items-center gap-2">
-                                {idx === 0 && <span className="text-green-600">🏆</span>}
-                                <span className="font-medium">{config?.name}</span>
+                                {idx === 0 && (
+                                  <span className="text-green-600">🏆</span>
+                                )}
+                                <span className="font-medium">
+                                  {config?.name}
+                                </span>
                               </div>
                             </td>
-                            <td className={`py-2 text-right ${getAccuracyColor(item.metrics.mape)}`}>
+                            <td
+                              className={`py-2 text-right ${getAccuracyColor(item.metrics.mape)}`}
+                            >
                               {formatAccuracy(item.metrics.mape)}
                             </td>
-                            <td className={`py-2 text-right ${getAccuracyColor(item.metrics.smape)}`}>
+                            <td
+                              className={`py-2 text-right ${getAccuracyColor(item.metrics.smape)}`}
+                            >
                               {formatAccuracy(item.metrics.smape)}
                             </td>
-                            <td className={`py-2 text-right ${getCoverageColor(item.metrics.coverage)}`}>
+                            <td
+                              className={`py-2 text-right ${getCoverageColor(item.metrics.coverage)}`}
+                            >
                               {formatAccuracy(item.metrics.coverage)}
                             </td>
                             <td className="py-2 text-right">
                               <button
                                 onClick={() => setSelectedModel(item.model)}
-                                className={`text-xs px-2 py-1 rounded ${
+                                className={`rounded px-2 py-1 text-xs ${
                                   selectedModel === item.model
-                                    ? 'bg-purple-100 text-purple-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                    ? "bg-purple-100 text-purple-700"
+                                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                                 }`}
                               >
-                                {selectedModel === item.model ? 'Selected' : 'Use'}
+                                {selectedModel === item.model
+                                  ? "Selected"
+                                  : "Use"}
                               </button>
                             </td>
                           </tr>
@@ -678,7 +810,7 @@ export const AdvancedForecastPanel: React.FC<AdvancedForecastPanelProps> = ({
 
             {/* Error State */}
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                 {error}
               </div>
             )}

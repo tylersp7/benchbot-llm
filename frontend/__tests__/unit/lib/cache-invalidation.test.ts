@@ -7,10 +7,15 @@ import {
 
 describe("cache invalidation helpers", () => {
   beforeEach(async () => {
-    await invalidateSummaryCaches("org_test", new Date("2025-01-01"), new Date("2025-01-07"), {
-      includeWeek: false,
-      includeMonth: false,
-    });
+    await invalidateSummaryCaches(
+      "org_test",
+      new Date("2025-01-01"),
+      new Date("2025-01-07"),
+      {
+        includeWeek: false,
+        includeMonth: false,
+      }
+    );
   });
 
   it("builds deterministic summary cache keys", () => {

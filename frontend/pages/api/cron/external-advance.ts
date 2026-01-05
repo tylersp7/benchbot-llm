@@ -61,7 +61,10 @@ const computeIntervalScale = (
   return clamp(scale, MIN_SCALE, MAX_SCALE);
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (!validateCronMethod(req)) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -69,13 +72,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const auth = validateCronRequest(req);
   if (!auth.authorized) {
-    return res.status(auth.status).json({ error: auth.error ?? "Unauthorized" });
+    return res
+      .status(auth.status)
+      .json({ error: auth.error ?? "Unauthorized" });
   }
 
   const timer = createCronTimer();
 
   if (process.env.EXTERNAL_ADVANCED !== "1") {
-    timer.logComplete("external-advance", { processed: 0, reason: "flag_disabled" });
+    timer.logComplete("external-advance", {
+      processed: 0,
+      reason: "flag_disabled",
+    });
     const duration = timer.getResult();
     return res.status(200).json({
       ok: true,
@@ -106,7 +114,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return rows;
       }),
       withPgClient(async client => {
-        const { rows } = await client.query<{ org_id: string; metric: string; weight: number }>(
+        const { rows } = await client.query<{
+          org_id: string;
+          metric: string;
+          weight: number;
+        }>(
           `SELECT org_id, metric, weight
            FROM org_geo_weights`
         );
@@ -167,7 +179,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
              FROM ext_competitors ec
              WHERE ec.org_id = ets.org_id
                AND ec.label = COALESCE(ets.category_label, ets.terms[1])
-           )`,
+           )`
       );
 
       return result.rowCount ?? 0;
@@ -208,7 +220,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           categoryEmbeddings += result.embeddingsGenerated;
         }
       } catch (error) {
-        console.error(`[BenchBot] Category discovery failed for org ${orgId}:`, error);
+        console.error(
+          `[BenchBot] Category discovery failed for org ${orgId}:`,
+          error
+        );
         // Continue with other orgs
       }
     }
@@ -225,7 +240,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         creativesScraped += result.creativesScraped;
         creativesErrored += result.creativesErrored;
       } catch (error) {
-        console.error(`[BenchBot] Creative scraping failed for org ${orgId}:`, error);
+        console.error(
+          `[BenchBot] Creative scraping failed for org ${orgId}:`,
+          error
+        );
         // Continue with other orgs
       }
     }

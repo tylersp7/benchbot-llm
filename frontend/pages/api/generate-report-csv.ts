@@ -1,9 +1,16 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { adaptReportToV2, type ClientReportV2 } from "@/lib/report-dto";
 import { getZipFilename, toCsvArtifacts, toZip } from "@/lib/csv-export";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
-import { checkRateLimit, sendRateLimitResponse, setRateLimitHeaders } from "@/lib/redis";
+import {
+  checkRateLimit,
+  sendRateLimitResponse,
+  setRateLimitHeaders,
+} from "@/lib/redis";
 
 type CsvExportResponse = {
   success: true;
@@ -12,7 +19,10 @@ type CsvExportResponse = {
   base64: string;
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -31,7 +41,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Check rate limit (5 req/60s for export endpoints)
-  const rateLimitResult = await checkRateLimit(auth.userId, 'api/export/generate-report-csv');
+  const rateLimitResult = await checkRateLimit(
+    auth.userId,
+    "api/export/generate-report-csv"
+  );
   setRateLimitHeaders(res, rateLimitResult);
   if (!rateLimitResult.allowed) {
     return sendRateLimitResponse(res, rateLimitResult);

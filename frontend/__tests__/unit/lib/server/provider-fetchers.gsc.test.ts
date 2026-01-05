@@ -4,7 +4,9 @@ jest.mock("@/lib/server/http-client", () => ({
   httpRequest: jest.fn(),
 }));
 
-const { httpRequest } = jest.requireMock("@/lib/server/http-client") as { httpRequest: jest.Mock };
+const { httpRequest } = jest.requireMock("@/lib/server/http-client") as {
+  httpRequest: jest.Mock;
+};
 
 describe("fetchGscData", () => {
   const orgId = "org-gsc";
@@ -13,8 +15,12 @@ describe("fetchGscData", () => {
   beforeEach(() => httpRequest.mockReset());
 
   it("throws when required creds are missing", async () => {
-    await expect(fetchGscData(orgId, { site_url: "x" })).rejects.toThrow("Missing GSC access_token");
-    await expect(fetchGscData(orgId, { access_token: "t" })).rejects.toThrow("Missing GSC site_url");
+    await expect(fetchGscData(orgId, { site_url: "x" })).rejects.toThrow(
+      "Missing GSC access_token"
+    );
+    await expect(fetchGscData(orgId, { access_token: "t" })).rejects.toThrow(
+      "Missing GSC site_url"
+    );
   });
 
   it("maps rows into clicks/impressions facts", async () => {
@@ -29,7 +35,13 @@ describe("fetchGscData", () => {
 
     const rows = await fetchGscData(orgId, creds);
     expect(rows).toEqual([
-      { orgId, date: "2024-02-01", source: "gsc", clicks: 10, impressions: 100 },
+      {
+        orgId,
+        date: "2024-02-01",
+        source: "gsc",
+        clicks: 10,
+        impressions: 100,
+      },
       { orgId, date: "2024-02-02", source: "gsc", clicks: 5, impressions: 50 },
     ]);
   });

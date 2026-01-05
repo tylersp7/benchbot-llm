@@ -21,7 +21,11 @@ export default async function handler(
 
     const limit = Math.min(Number(getQueryParam("limit")) || 10, 50);
     const reportId = getQueryParam("reportId");
-    const mode = getQueryParam("mode") as "essentials" | "pro" | "simplified" | undefined;
+    const mode = getQueryParam("mode") as
+      | "essentials"
+      | "pro"
+      | "simplified"
+      | undefined;
     const pinnedOnly = getQueryParam("pinnedOnly") === "true";
     const tagsParam = getQueryParam("tags");
     const tags = tagsParam ? tagsParam.split(",") : undefined;

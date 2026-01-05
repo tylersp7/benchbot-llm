@@ -50,7 +50,12 @@
  * @cost free
  */
 
-import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
+import type {
+  ContextPackInput,
+  ExternalSignal,
+  FetcherOpts,
+  SeriesPoint,
+} from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
@@ -58,11 +63,19 @@ import { throttle } from "./ratelimit";
 /**
  * MOCK: Simulates fetching Wikipedia pageview data.
  */
-async function mockWikipedia(articleTitles: string[], weeks = 60): Promise<SeriesPoint[]> {
+async function mockWikipedia(
+  articleTitles: string[],
+  weeks = 60
+): Promise<SeriesPoint[]> {
   const base = 1000 + Math.random() * 2000;
   return Array.from({ length: weeks }, (_, i) => ({
-    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5).toISOString().slice(0, 10),
-    value: Math.max(0, base + Math.sin(i / 5) * 500 + (Math.random() - 0.5) * 200),
+    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5)
+      .toISOString()
+      .slice(0, 10),
+    value: Math.max(
+      0,
+      base + Math.sin(i / 5) * 500 + (Math.random() - 0.5) * 200
+    ),
   }));
 }
 
@@ -76,7 +89,8 @@ async function fetchDirectWikipedia(
   weekEnd: string, // weekEnd will be used to determine the monthly range
   fetchImpl: (input: RequestInfo, init?: RequestInit) => Promise<Response>
 ): Promise<SeriesPoint[]> {
-  const WIKIPEDIA_API_BASE = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article";
+  const WIKIPEDIA_API_BASE =
+    "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article";
   const project = "en.wikipedia.org"; // English Wikipedia
   const access = "all-access"; // desktop, mobile-app, mobile-web, all-access
   const agent = "user"; // all-agents, user, spider, automated
@@ -91,13 +105,13 @@ async function fetchDirectWikipedia(
 
   for (const term of terms) {
     const article = encodeURIComponent(term.replace(/ /g, "_")); // Wikipedia article titles use underscores
-    
+
     // Fetch last 12 months of data
     for (let i = 0; i < 12; i++) {
       const currentMonth = new Date(endDate);
       currentMonth.setMonth(endDate.getMonth() - i);
       const year = currentMonth.getFullYear();
-      const month = String(currentMonth.getMonth() + 1).padStart(2, '0');
+      const month = String(currentMonth.getMonth() + 1).padStart(2, "0");
       const day = "01"; // API expects full date even for monthly granularity, but it's ignored
 
       const start = `${year}${month}${day}`;
@@ -113,7 +127,9 @@ async function fetchDirectWikipedia(
             // Article not found, just skip
             continue;
           }
-          console.warn(`Wikipedia fetch failed for term "${term}": ${res.status} - ${await res.text()}`);
+          console.warn(
+            `Wikipedia fetch failed for term "${term}": ${res.status} - ${await res.text()}`
+          );
           continue;
         }
 
@@ -152,7 +168,7 @@ async function fetchDirectWikipedia(
 }
 
 export async function fetchWikipedia(
-  input: Pick<ContextPackInput, 'categoryTerms' | 'weekEnd'>,
+  input: Pick<ContextPackInput, "categoryTerms" | "weekEnd">,
   opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
   const liveConfig = resolveLiveConfig("wikipedia", opts);
@@ -194,7 +210,7 @@ export async function fetchWikipedia(
       } catch (error) {
         reportLiveFallback("wikipedia", "direct-fetch-failed", error);
       }
-    } 
+    }
     // Proxy endpoint integration (if configured for Wikipedia)
     else {
       try {
@@ -211,7 +227,9 @@ export async function fetchWikipedia(
           {
             headers: {
               Accept: "application/json",
-              ...(liveConfig.apiKey ? { Authorization: `Bearer ${liveConfig.apiKey}` } : {}),
+              ...(liveConfig.apiKey
+                ? { Authorization: `Bearer ${liveConfig.apiKey}` }
+                : {}),
               ...(liveConfig.headers ?? {}),
             },
           }

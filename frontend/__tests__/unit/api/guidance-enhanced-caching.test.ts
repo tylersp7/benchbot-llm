@@ -128,7 +128,12 @@ describe("Guidance API Caching", () => {
       );
 
       // Simulate calls for different data types
-      await cacheGetOrCompute("org_123", "guidance", { type: "kpis" }, async () => ({}));
+      await cacheGetOrCompute(
+        "org_123",
+        "guidance",
+        { type: "kpis" },
+        async () => ({})
+      );
       await cacheGetOrCompute(
         "org_123",
         "guidance",
@@ -144,7 +149,11 @@ describe("Guidance API Caching", () => {
 
       expect(callArgs).toHaveLength(3);
       expect(callArgs[0][2]).toEqual({ type: "kpis" });
-      expect(callArgs[1][2]).toEqual({ type: "accuracy", metric: "leads", windowDays: 30 });
+      expect(callArgs[1][2]).toEqual({
+        type: "accuracy",
+        metric: "leads",
+        windowDays: 30,
+      });
       expect(callArgs[2][2]).toEqual({
         type: "accuracy",
         metric: "conversions",
@@ -206,11 +215,13 @@ describe("Guidance API Caching", () => {
       // When Redis is unavailable, cacheGetOrCompute should still work
       // by computing the value directly
       const computedData = { Leads: 10 };
-      mockCacheGetOrCompute.mockImplementation(async (_org, _ns, _params, compute) => {
-        // Simulate direct computation when Redis is down
-        const data = await compute();
-        return { data, cached: false };
-      });
+      mockCacheGetOrCompute.mockImplementation(
+        async (_org, _ns, _params, compute) => {
+          // Simulate direct computation when Redis is down
+          const data = await compute();
+          return { data, cached: false };
+        }
+      );
 
       const result = await cacheGetOrCompute(
         "org_123",

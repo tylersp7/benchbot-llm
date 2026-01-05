@@ -31,10 +31,15 @@ describe("/api/dashboard/widgets/reorder", () => {
   });
 
   it("saves widget positions (string ids) for the org", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
 
     const mockQuery = jest.fn().mockResolvedValue({
-      rows: [{ widget_id: "widget_1", row: 0, col: 0, width: 400, height: 300 }],
+      rows: [
+        { widget_id: "widget_1", row: 0, col: 0, width: 400, height: 300 },
+      ],
     });
     (getPool as jest.Mock).mockReturnValue({ query: mockQuery });
 
@@ -58,7 +63,10 @@ describe("/api/dashboard/widgets/reorder", () => {
   });
 
   it("rejects missing widget_id entries", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
 
     const mockQuery = jest.fn();
     (getPool as jest.Mock).mockReturnValue({ query: mockQuery });
@@ -66,9 +74,7 @@ describe("/api/dashboard/widgets/reorder", () => {
     const { req, res } = createMocks({
       method: "POST",
       body: {
-        positions: [
-          { row: 0, col: 0, width: 400, height: 300 },
-        ],
+        positions: [{ row: 0, col: 0, width: 400, height: 300 }],
       },
     });
 
@@ -79,7 +85,10 @@ describe("/api/dashboard/widgets/reorder", () => {
   });
 
   it("returns positions on GET", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
 
     const mockQuery = jest.fn().mockResolvedValue({
       rows: [{ widget_id: 2, row: 1, col: 1, width: 500, height: 350 }],

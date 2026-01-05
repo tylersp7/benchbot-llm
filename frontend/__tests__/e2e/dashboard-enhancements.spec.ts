@@ -61,10 +61,30 @@ test.describe("Dashboard Enhancements", () => {
                 status: "on_track",
                 statusMessage: "On track - 25% up this period. Keep it up!",
                 milestones: [
-                  { id: "leads_25", label: "25%", threshold: 25, achieved: true },
-                  { id: "leads_50", label: "50%", threshold: 50, achieved: true },
-                  { id: "leads_75", label: "75%", threshold: 75, achieved: true },
-                  { id: "leads_100", label: "100%", threshold: 100, achieved: false },
+                  {
+                    id: "leads_25",
+                    label: "25%",
+                    threshold: 25,
+                    achieved: true,
+                  },
+                  {
+                    id: "leads_50",
+                    label: "50%",
+                    threshold: 50,
+                    achieved: true,
+                  },
+                  {
+                    id: "leads_75",
+                    label: "75%",
+                    threshold: 75,
+                    achieved: true,
+                  },
+                  {
+                    id: "leads_100",
+                    label: "100%",
+                    threshold: 100,
+                    achieved: false,
+                  },
                 ],
                 format: "number",
                 unit: "leads",
@@ -86,7 +106,9 @@ test.describe("Dashboard Enhancements", () => {
       await page.goto("/dashboard");
 
       // Wait for goal progress widget to load
-      await expect(page.locator('[data-testid="goal-progress-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="goal-progress-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -100,7 +122,9 @@ test.describe("Dashboard Enhancements", () => {
       await expect(page.getByText(/on track/i)).toBeVisible();
 
       // Verify milestone indicators are present
-      await expect(page.locator('[data-testid="milestone-marker"]')).toHaveCount(4);
+      await expect(
+        page.locator('[data-testid="milestone-marker"]')
+      ).toHaveCount(4);
     });
 
     test("shows achieved status with celebration", async ({ page }) => {
@@ -120,9 +144,15 @@ test.describe("Dashboard Enhancements", () => {
                 changePercent: 28.6,
                 trend: "improving",
                 status: "achieved",
-                statusMessage: "Goal achieved! You've hit your Return on Ad Spend target.",
+                statusMessage:
+                  "Goal achieved! You've hit your Return on Ad Spend target.",
                 milestones: [
-                  { id: "roas_100", label: "100%", threshold: 4.0, achieved: true },
+                  {
+                    id: "roas_100",
+                    label: "100%",
+                    threshold: 4.0,
+                    achieved: true,
+                  },
                 ],
                 format: "ratio",
                 unit: "x",
@@ -143,7 +173,9 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="goal-progress-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="goal-progress-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -151,7 +183,9 @@ test.describe("Dashboard Enhancements", () => {
       await expect(page.getByText(/achieved/i)).toBeVisible();
 
       // Verify celebration styling (green background or checkmark)
-      await expect(page.locator('.bg-green-100, .text-green-600, [data-status="achieved"]')).toBeVisible();
+      await expect(
+        page.locator('.bg-green-100, .text-green-600, [data-status="achieved"]')
+      ).toBeVisible();
     });
 
     test("shows off-track warning with guidance", async ({ page }) => {
@@ -191,7 +225,9 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="goal-progress-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="goal-progress-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -199,7 +235,9 @@ test.describe("Dashboard Enhancements", () => {
       await expect(page.getByText(/off track/i)).toBeVisible();
 
       // Verify warning styling
-      await expect(page.locator('.bg-red-100, .text-red-600, [data-status="off_track"]')).toBeVisible();
+      await expect(
+        page.locator('.bg-red-100, .text-red-600, [data-status="off_track"]')
+      ).toBeVisible();
     });
 
     test("handles no goals gracefully", async ({ page }) => {
@@ -224,7 +262,9 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="goal-progress-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="goal-progress-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -280,7 +320,9 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="smart-alerts-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="smart-alerts-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -321,12 +363,16 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="smart-alerts-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="smart-alerts-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
       // Find and click dismiss button
-      const dismissButton = page.locator('[data-testid="dismiss-alert"], button[aria-label*="dismiss"]');
+      const dismissButton = page.locator(
+        '[data-testid="dismiss-alert"], button[aria-label*="dismiss"]'
+      );
       if (await dismissButton.isVisible()) {
         await dismissButton.click();
 
@@ -356,7 +402,9 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="smart-alerts-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="smart-alerts-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -364,7 +412,9 @@ test.describe("Dashboard Enhancements", () => {
       await expect(page.getByText(/performing well|no alerts/i)).toBeVisible();
 
       // Verify success styling
-      await expect(page.locator('.bg-green-50, .text-green-600, [data-status="healthy"]')).toBeVisible();
+      await expect(
+        page.locator('.bg-green-50, .text-green-600, [data-status="healthy"]')
+      ).toBeVisible();
     });
 
     test("handles external signal alerts", async ({ page }) => {
@@ -390,7 +440,9 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="smart-alerts-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="smart-alerts-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -425,11 +477,11 @@ test.describe("Dashboard Enhancements", () => {
               {
                 metric: "cpc",
                 label: "Cost Per Click",
-                userValue: 0.50,
+                userValue: 0.5,
                 industryMedian: 0.75,
                 industryP25: 0.45,
-                industryP75: 1.20,
-                industryP90: 1.80,
+                industryP75: 1.2,
+                industryP90: 1.8,
                 percentile: 80,
                 deltaPercent: -33.3,
                 trend: "above",
@@ -453,7 +505,10 @@ test.describe("Dashboard Enhancements", () => {
               score: 73,
               label: "Above Average",
             },
-            strengths: ["Click-Through Rate is in top 25%", "Cost efficiency is excellent"],
+            strengths: [
+              "Click-Through Rate is in top 25%",
+              "Cost efficiency is excellent",
+            ],
             opportunities: [],
           }),
         });
@@ -461,7 +516,9 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="cohort-benchmark-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="cohort-benchmark-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -511,7 +568,9 @@ test.describe("Dashboard Enhancements", () => {
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="cohort-benchmark-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="cohort-benchmark-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -519,7 +578,9 @@ test.describe("Dashboard Enhancements", () => {
       await expect(page.getByText("Top Performer")).toBeVisible();
 
       // Verify trophy or celebration icon
-      await expect(page.locator('[data-testid="top-performer-badge"], .text-green-600')).toBeVisible();
+      await expect(
+        page.locator('[data-testid="top-performer-badge"], .text-green-600')
+      ).toBeVisible();
     });
 
     test("shows improvement opportunities", async ({ page }) => {
@@ -546,14 +607,18 @@ test.describe("Dashboard Enhancements", () => {
               label: "Below Average",
             },
             strengths: [],
-            opportunities: ["Conversion Rate is below industry median - optimize landing pages"],
+            opportunities: [
+              "Conversion Rate is below industry median - optimize landing pages",
+            ],
           }),
         });
       });
 
       await page.goto("/dashboard");
 
-      await expect(page.locator('[data-testid="cohort-benchmark-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="cohort-benchmark-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -564,28 +629,35 @@ test.describe("Dashboard Enhancements", () => {
       await expect(page.getByText(/optimize landing pages/i)).toBeVisible();
 
       // Verify warning styling
-      await expect(page.locator('.text-yellow-600, [data-trend="below"]')).toBeVisible();
+      await expect(
+        page.locator('.text-yellow-600, [data-trend="below"]')
+      ).toBeVisible();
     });
 
     test("handles different industry parameter", async ({ page }) => {
-      await page.route("/api/dashboard/cohort-benchmarks?industry=healthcare", async route => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            industry: "healthcare",
-            industryLabel: "Healthcare",
-            metrics: [],
-            overallPerformance: { score: 50, label: "Average" },
-            strengths: [],
-            opportunities: [],
-          }),
-        });
-      });
+      await page.route(
+        "/api/dashboard/cohort-benchmarks?industry=healthcare",
+        async route => {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              industry: "healthcare",
+              industryLabel: "Healthcare",
+              metrics: [],
+              overallPerformance: { score: 50, label: "Average" },
+              strengths: [],
+              opportunities: [],
+            }),
+          });
+        }
+      );
 
       await page.goto("/dashboard?industry=healthcare");
 
-      await expect(page.locator('[data-testid="cohort-benchmark-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="cohort-benchmark-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
@@ -657,12 +729,16 @@ test.describe("Dashboard Enhancements", () => {
       await page.goto("/dashboard");
 
       // Other widgets should still render
-      await expect(page.locator('[data-testid="smart-alerts-card"]')).toBeVisible({
+      await expect(
+        page.locator('[data-testid="smart-alerts-card"]')
+      ).toBeVisible({
         timeout: 10000,
       });
 
       // Error widget should show error state
-      await expect(page.locator('[data-testid="goal-progress-error"], .error-state')).toBeVisible();
+      await expect(
+        page.locator('[data-testid="goal-progress-error"], .error-state')
+      ).toBeVisible();
     });
   });
 
@@ -749,12 +825,14 @@ test.describe("Dashboard Enhancements", () => {
         await route.fulfill({
           status: 200,
           body: JSON.stringify({
-            goals: [{
-              goal: "leads",
-              goalLabel: "Lead Generation",
-              progressPercent: 75,
-              status: "on_track",
-            }],
+            goals: [
+              {
+                goal: "leads",
+                goalLabel: "Lead Generation",
+                progressPercent: 75,
+                status: "on_track",
+              },
+            ],
             summary: {},
           }),
         });
@@ -780,9 +858,24 @@ test.describe("Dashboard Enhancements", () => {
           status: 200,
           body: JSON.stringify({
             alerts: [
-              { id: "1", severity: "critical", title: "Critical", message: "Test" },
-              { id: "2", severity: "warning", title: "Warning", message: "Test" },
-              { id: "3", severity: "positive", title: "Positive", message: "Test" },
+              {
+                id: "1",
+                severity: "critical",
+                title: "Critical",
+                message: "Test",
+              },
+              {
+                id: "2",
+                severity: "warning",
+                title: "Warning",
+                message: "Test",
+              },
+              {
+                id: "3",
+                severity: "positive",
+                title: "Positive",
+                message: "Test",
+              },
             ],
             summary: { total: 3 },
           }),

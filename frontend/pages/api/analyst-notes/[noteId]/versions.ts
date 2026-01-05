@@ -1,6 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { fetchNoteVersions, restoreNoteVersion } from "@/lib/server/analyst-notes";
+import {
+  fetchNoteVersions,
+  restoreNoteVersion,
+} from "@/lib/server/analyst-notes";
 
 export default async function handler(
   req: NextApiRequest,
@@ -31,8 +34,15 @@ export default async function handler(
           return res.status(400).json({ error: "versionNumber is required" });
         }
 
-        await restoreNoteVersion(auth.orgId, noteId, versionNumber, auth.userId);
-        return res.status(200).json({ ok: true, message: `Restored to version ${versionNumber}` });
+        await restoreNoteVersion(
+          auth.orgId,
+          noteId,
+          versionNumber,
+          auth.userId
+        );
+        return res
+          .status(200)
+          .json({ ok: true, message: `Restored to version ${versionNumber}` });
       }
 
       default:

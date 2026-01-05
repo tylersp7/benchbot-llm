@@ -1,9 +1,17 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
 
-const PINTEREST_SCOPES = ["ads:read", "catalogs:read", "pins:read", "user_accounts:read"];
+const PINTEREST_SCOPES = [
+  "ads:read",
+  "catalogs:read",
+  "pins:read",
+  "user_accounts:read",
+];
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -16,13 +24,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const redirectUri = process.env.PINTEREST_REDIRECT_URI;
     if (!clientId || !redirectUri) {
       return res.status(400).json({
-        error: "Missing Pinterest OAuth env (PINTEREST_CLIENT_ID/PINTEREST_REDIRECT_URI)"
+        error:
+          "Missing Pinterest OAuth env (PINTEREST_CLIENT_ID/PINTEREST_REDIRECT_URI)",
       });
     }
 
     const nonce = crypto.randomUUID();
-    const state = encodeURIComponent(JSON.stringify({ source: "pinterest_ads", nonce }));
-    res.setHeader("Set-Cookie", `pinterest_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
+    const state = encodeURIComponent(
+      JSON.stringify({ source: "pinterest_ads", nonce })
+    );
+    res.setHeader(
+      "Set-Cookie",
+      `pinterest_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`
+    );
 
     const scope = encodeURIComponent(PINTEREST_SCOPES.join(","));
     const url = `https://www.pinterest.com/oauth/?client_id=${encodeURIComponent(

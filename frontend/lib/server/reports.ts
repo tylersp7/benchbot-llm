@@ -21,7 +21,7 @@ interface SaveReportSnapshotResult {
 export async function saveReportSnapshot(
   args: SaveReportSnapshotArgs
 ): Promise<SaveReportSnapshotResult> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{ id: string; created_at: Date }>(
       `INSERT INTO reports (
         org_id,

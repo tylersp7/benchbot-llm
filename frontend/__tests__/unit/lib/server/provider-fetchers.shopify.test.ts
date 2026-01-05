@@ -17,8 +17,12 @@ describe("fetchShopifyData", () => {
   });
 
   it("throws when required creds are missing", async () => {
-    await expect(fetchShopifyData(orgId, { shop_domain: "store" })).rejects.toThrow("Missing Shopify access_token");
-    await expect(fetchShopifyData(orgId, { access_token: "token" })).rejects.toThrow("Missing Shopify shop_domain");
+    await expect(
+      fetchShopifyData(orgId, { shop_domain: "store" })
+    ).rejects.toThrow("Missing Shopify access_token");
+    await expect(
+      fetchShopifyData(orgId, { access_token: "token" })
+    ).rejects.toThrow("Missing Shopify shop_domain");
   });
 
   it("aggregates orders by date into revenue and conversions", async () => {
@@ -34,8 +38,20 @@ describe("fetchShopifyData", () => {
 
     const rows = await fetchShopifyData(orgId, creds);
     expect(rows).toEqual([
-      { orgId, date: "2024-01-01", source: "shopify", revenue: 16, conversions: 2 },
-      { orgId, date: "2024-01-02", source: "shopify", revenue: 20, conversions: 1 },
+      {
+        orgId,
+        date: "2024-01-01",
+        source: "shopify",
+        revenue: 16,
+        conversions: 2,
+      },
+      {
+        orgId,
+        date: "2024-01-02",
+        source: "shopify",
+        revenue: 20,
+        conversions: 1,
+      },
     ]);
     expect(httpRequest).toHaveBeenCalled();
   });

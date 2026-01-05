@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from "react";
 import {
   type SlideConfig,
   type PptxExportConfig,
   DEFAULT_SLIDE_CONFIG,
   PRESET_TEMPLATES,
-} from '@/lib/pptx-types';
+} from "@/lib/pptx-types";
 
-const STORAGE_KEY = 'pptx-slide-config';
+const STORAGE_KEY = "pptx-slide-config";
 
 interface PowerPointSettingsModalProps {
   isOpen: boolean;
@@ -23,7 +23,7 @@ export default function PowerPointSettingsModal({
 }: PowerPointSettingsModalProps) {
   const [slides, setSlides] = useState<SlideConfig[]>(() => {
     // Load from localStorage on mount
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         try {
@@ -41,7 +41,7 @@ export default function PowerPointSettingsModal({
 
   // Persist to localStorage when slides change
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slides));
     }
   }, [slides]);
@@ -55,7 +55,7 @@ export default function PowerPointSettingsModal({
   // Toggle slide enabled state
   const toggleSlide = (type: string) => {
     // Don't allow disabling title or closing
-    if (type === 'title' || type === 'closing') return;
+    if (type === "title" || type === "closing") return;
 
     setSlides(prev =>
       prev.map(s => (s.type === type ? { ...s, enabled: !s.enabled } : s))
@@ -64,10 +64,10 @@ export default function PowerPointSettingsModal({
 
   // Get sorted slides for display (title first, closing last, others by order)
   const getSortedSlides = useCallback(() => {
-    const titleSlide = slides.find(s => s.type === 'title');
-    const closingSlide = slides.find(s => s.type === 'closing');
+    const titleSlide = slides.find(s => s.type === "title");
+    const closingSlide = slides.find(s => s.type === "closing");
     const middleSlides = slides
-      .filter(s => s.type !== 'title' && s.type !== 'closing')
+      .filter(s => s.type !== "title" && s.type !== "closing")
       .sort((a, b) => a.order - b.order);
 
     return [
@@ -78,26 +78,34 @@ export default function PowerPointSettingsModal({
   }, [slides]);
 
   // Handle drag start
-  const handleDragStart = (e: React.DragEvent, index: number, slide: SlideConfig) => {
+  const handleDragStart = (
+    e: React.DragEvent,
+    index: number,
+    slide: SlideConfig
+  ) => {
     // Don't allow dragging title (index 0) or closing (last) or disabled slides
-    if (slide.type === 'title' || slide.type === 'closing' || !slide.enabled) {
+    if (slide.type === "title" || slide.type === "closing" || !slide.enabled) {
       e.preventDefault();
       return;
     }
     setDraggedIndex(index);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(index));
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(index));
   };
 
   // Handle drag over
-  const handleDragOver = (e: React.DragEvent, index: number, slide: SlideConfig) => {
+  const handleDragOver = (
+    e: React.DragEvent,
+    index: number,
+    slide: SlideConfig
+  ) => {
     e.preventDefault();
     // Don't allow dropping on title, closing, or disabled slides
-    if (slide.type === 'title' || slide.type === 'closing' || !slide.enabled) {
-      e.dataTransfer.dropEffect = 'none';
+    if (slide.type === "title" || slide.type === "closing" || !slide.enabled) {
+      e.dataTransfer.dropEffect = "none";
       return;
     }
-    e.dataTransfer.dropEffect = 'move';
+    e.dataTransfer.dropEffect = "move";
     setDragOverIndex(index);
   };
 
@@ -114,7 +122,7 @@ export default function PowerPointSettingsModal({
     const targetSlide = sortedSlides[targetIndex];
 
     // Don't allow dropping on title or closing
-    if (targetSlide.type === 'title' || targetSlide.type === 'closing') {
+    if (targetSlide.type === "title" || targetSlide.type === "closing") {
       setDraggedIndex(null);
       setDragOverIndex(null);
       return;
@@ -122,14 +130,19 @@ export default function PowerPointSettingsModal({
 
     // Reorder the middle slides (exclude title at 0 and closing at end)
     const middleSlides = sortedSlides.filter(
-      s => s.type !== 'title' && s.type !== 'closing'
+      s => s.type !== "title" && s.type !== "closing"
     );
 
     // Adjust indices for middle array (subtract 1 for title)
     const fromIdx = draggedIndex - 1;
     const toIdx = targetIndex - 1;
 
-    if (fromIdx < 0 || toIdx < 0 || fromIdx >= middleSlides.length || toIdx >= middleSlides.length) {
+    if (
+      fromIdx < 0 ||
+      toIdx < 0 ||
+      fromIdx >= middleSlides.length ||
+      toIdx >= middleSlides.length
+    ) {
       setDraggedIndex(null);
       setDragOverIndex(null);
       return;
@@ -140,12 +153,15 @@ export default function PowerPointSettingsModal({
     middleSlides.splice(toIdx, 0, movedItem);
 
     // Update order values
-    const reorderedMiddle = middleSlides.map((s, i) => ({ ...s, order: i + 1 }));
+    const reorderedMiddle = middleSlides.map((s, i) => ({
+      ...s,
+      order: i + 1,
+    }));
 
     // Reconstruct full slides array with updated orders
     setSlides(prev => {
-      const title = prev.find(s => s.type === 'title')!;
-      const closing = prev.find(s => s.type === 'closing')!;
+      const title = prev.find(s => s.type === "title")!;
+      const closing = prev.find(s => s.type === "closing")!;
       return [
         { ...title, order: 0 },
         ...reorderedMiddle,
@@ -171,22 +187,24 @@ export default function PowerPointSettingsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl max-h-[90vh] overflow-auto">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-lg bg-white p-6 shadow-xl">
         <h2 className="mb-4 text-xl font-bold text-gray-900">
           Customize PowerPoint Export
         </h2>
 
         {/* Preset Templates */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="mb-2 block text-sm font-medium text-gray-700">
             Quick Templates
           </label>
           <div className="flex flex-wrap gap-2">
             {Object.entries(PRESET_TEMPLATES).map(([key, template]) => (
               <button
                 key={key}
-                onClick={() => applyPreset(key as keyof typeof PRESET_TEMPLATES)}
-                className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                onClick={() =>
+                  applyPreset(key as keyof typeof PRESET_TEMPLATES)
+                }
+                className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
               >
                 {template.label}
               </button>
@@ -196,39 +214,35 @@ export default function PowerPointSettingsModal({
 
         {/* Slide List */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Slides to Include <span className="text-gray-400">(drag to reorder)</span>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Slides to Include{" "}
+            <span className="text-gray-400">(drag to reorder)</span>
           </label>
-          <div className="border border-gray-200 rounded-lg divide-y divide-gray-100">
+          <div className="divide-y divide-gray-100 rounded-lg border border-gray-200">
             {sortedSlides.map((slide, index) => {
-              const isLocked = slide.type === 'title' || slide.type === 'closing';
+              const isLocked =
+                slide.type === "title" || slide.type === "closing";
               const isDragging = draggedIndex === index;
-              const isDragOver = dragOverIndex === index && draggedIndex !== index;
+              const isDragOver =
+                dragOverIndex === index && draggedIndex !== index;
 
               return (
                 <div
                   key={slide.type}
                   draggable={!isLocked && slide.enabled}
-                  onDragStart={(e) => handleDragStart(e, index, slide)}
-                  onDragOver={(e) => handleDragOver(e, index, slide)}
+                  onDragStart={e => handleDragStart(e, index, slide)}
+                  onDragOver={e => handleDragOver(e, index, slide)}
                   onDragLeave={() => setDragOverIndex(null)}
-                  onDrop={(e) => handleDrop(e, index)}
+                  onDrop={e => handleDrop(e, index)}
                   onDragEnd={() => {
                     setDraggedIndex(null);
                     setDragOverIndex(null);
                   }}
-                  className={`
-                    flex items-center gap-3 px-3 py-2.5 transition-colors
-                    ${isLocked ? 'bg-gray-50 cursor-not-allowed' : ''}
-                    ${!slide.enabled && !isLocked ? 'opacity-50' : ''}
-                    ${isDragging ? 'opacity-50 bg-blue-50' : ''}
-                    ${isDragOver ? 'bg-blue-100 border-t-2 border-blue-400' : ''}
-                    ${!isLocked && slide.enabled ? 'cursor-grab active:cursor-grabbing hover:bg-gray-50' : ''}
-                  `}
+                  className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${isLocked ? "cursor-not-allowed bg-gray-50" : ""} ${!slide.enabled && !isLocked ? "opacity-50" : ""} ${isDragging ? "bg-blue-50 opacity-50" : ""} ${isDragOver ? "border-t-2 border-blue-400 bg-blue-100" : ""} ${!isLocked && slide.enabled ? "cursor-grab hover:bg-gray-50 active:cursor-grabbing" : ""} `}
                 >
                   {/* Drag Handle */}
                   <span
-                    className={`text-gray-400 ${isLocked || !slide.enabled ? 'invisible' : ''}`}
+                    className={`text-gray-400 ${isLocked || !slide.enabled ? "invisible" : ""}`}
                   >
                     ≡
                   </span>
@@ -244,12 +258,16 @@ export default function PowerPointSettingsModal({
 
                   {/* Label */}
                   <span
-                    className={`flex-grow text-sm ${isLocked ? 'text-gray-500' : 'text-gray-700'}`}
+                    className={`flex-grow text-sm ${isLocked ? "text-gray-500" : "text-gray-700"}`}
                   >
                     {slide.label}
                     {isLocked && (
                       <span className="ml-2 text-xs text-gray-400">
-                        ({slide.type === 'title' ? 'always first' : 'always last'})
+                        (
+                        {slide.type === "title"
+                          ? "always first"
+                          : "always last"}
+                        )
                       </span>
                     )}
                   </span>
@@ -260,8 +278,8 @@ export default function PowerPointSettingsModal({
         </div>
 
         {/* Slide Count Preview */}
-        <p className="text-sm text-gray-500 mb-6">
-          {enabledCount} slide{enabledCount !== 1 ? 's' : ''} will be generated
+        <p className="mb-6 text-sm text-gray-500">
+          {enabledCount} slide{enabledCount !== 1 ? "s" : ""} will be generated
         </p>
 
         {/* Actions */}
@@ -276,9 +294,9 @@ export default function PowerPointSettingsModal({
           <button
             onClick={handleExport}
             disabled={isExporting || enabledCount === 0}
-            className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-md bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isExporting ? 'Generating...' : 'Generate PowerPoint'}
+            {isExporting ? "Generating..." : "Generate PowerPoint"}
           </button>
         </div>
       </div>

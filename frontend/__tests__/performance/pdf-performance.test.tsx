@@ -69,13 +69,15 @@ describe("PDF Generation Performance", () => {
         ...defaultReportFields,
         client_name: "Small Client",
         period_label: "Week 1 vs Week 2",
-        high_level: Array(5).fill(null).map((_, i) => ({
-          label: `Metric ${i + 1}`,
-          current: 100 + i,
-          previous: 90 + i,
-          pct_change: 10,
-          confidence: "high" as const,
-        })),
+        high_level: Array(5)
+          .fill(null)
+          .map((_, i) => ({
+            label: `Metric ${i + 1}`,
+            current: 100 + i,
+            previous: 90 + i,
+            pct_change: 10,
+            confidence: "high" as const,
+          })),
         interpretation: "Brief analysis",
         analyst_notes: "Short notes",
       };
@@ -106,15 +108,17 @@ describe("PDF Generation Performance", () => {
         ...defaultReportFields,
         client_name: "Medium Client",
         period_label: "Month 1 vs Month 2",
-        high_level: Array(15).fill(null).map((_, i) => ({
-          label: `Metric ${i + 1}`,
-          current: Math.random() * 1000,
-          previous: Math.random() * 1000,
-          pct_change: Math.random() * 100 - 50,
-          definition: `Definition for metric ${i + 1}`,
-          confidence: ["high", "medium", "low"][i % 3] as any,
-          trend_direction: ["up", "down", "flat"][i % 3] as any,
-        })),
+        high_level: Array(15)
+          .fill(null)
+          .map((_, i) => ({
+            label: `Metric ${i + 1}`,
+            current: Math.random() * 1000,
+            previous: Math.random() * 1000,
+            pct_change: Math.random() * 100 - 50,
+            definition: `Definition for metric ${i + 1}`,
+            confidence: ["high", "medium", "low"][i % 3] as any,
+            trend_direction: ["up", "down", "flat"][i % 3] as any,
+          })),
         interpretation: "Detailed analysis. ".repeat(20),
         analyst_notes: "Comprehensive notes. ".repeat(30),
       };
@@ -148,15 +152,17 @@ describe("PDF Generation Performance", () => {
         ...defaultReportFields,
         client_name: "Large Enterprise Client",
         period_label: "Quarter 1 vs Quarter 2",
-        high_level: Array(30).fill(null).map((_, i) => ({
-          label: `Complex Metric ${i + 1}`,
-          current: Math.random() * 10000,
-          previous: Math.random() * 10000,
-          pct_change: Math.random() * 200 - 100,
-          definition: `Comprehensive definition for metric ${i + 1}`,
-          confidence: ["high", "medium", "low"][i % 3] as any,
-          trend_direction: ["up", "down", "flat"][i % 3] as any,
-        })),
+        high_level: Array(30)
+          .fill(null)
+          .map((_, i) => ({
+            label: `Complex Metric ${i + 1}`,
+            current: Math.random() * 10000,
+            previous: Math.random() * 10000,
+            pct_change: Math.random() * 200 - 100,
+            definition: `Comprehensive definition for metric ${i + 1}`,
+            confidence: ["high", "medium", "low"][i % 3] as any,
+            trend_direction: ["up", "down", "flat"][i % 3] as any,
+          })),
         interpretation: "Extensive executive summary. ".repeat(100),
         analyst_notes: "In-depth commentary. ".repeat(150),
       };
@@ -183,12 +189,14 @@ describe("PDF Generation Performance", () => {
         ...defaultReportFields,
         client_name: "Memory Test Client",
         period_label: "Test Period",
-        high_level: Array(10).fill(null).map((_, i) => ({
-          label: `Metric ${i}`,
-          current: i * 100,
-          previous: i * 90,
-          pct_change: 10,
-        })),
+        high_level: Array(10)
+          .fill(null)
+          .map((_, i) => ({
+            label: `Metric ${i}`,
+            current: i * 100,
+            previous: i * 90,
+            pct_change: 10,
+          })),
         interpretation: "Test interpretation",
         analyst_notes: "Test notes",
       };
@@ -212,7 +220,8 @@ describe("PDF Generation Performance", () => {
       // Verify performance doesn't degrade significantly
       const firstGenTime = generationTimes[0];
       const lastGenTime = generationTimes[generationTimes.length - 1];
-      const performanceDegradation = (lastGenTime - firstGenTime) / firstGenTime;
+      const performanceDegradation =
+        (lastGenTime - firstGenTime) / firstGenTime;
 
       // Performance should not degrade more than 100% over multiple generations
       expect(performanceDegradation).toBeLessThan(1.0);
@@ -237,7 +246,9 @@ describe("PDF Generation Performance", () => {
         ...defaultReportFields,
         client_name: "Error Test",
         period_label: "Test Period",
-        high_level: [{ label: "Test", current: 100, previous: 90, pct_change: 10 }],
+        high_level: [
+          { label: "Test", current: 100, previous: 90, pct_change: 10 },
+        ],
         interpretation: "Test",
       };
 
@@ -276,7 +287,9 @@ describe("PDF Generation Performance", () => {
 
       // Should create and revoke blob URL (jsdom adds localhost prefix)
       expect(URL.createObjectURL).toHaveBeenCalled();
-      expect(URL.revokeObjectURL).toHaveBeenCalledWith(expect.stringContaining("mock-blob-url"));
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith(
+        expect.stringContaining("mock-blob-url")
+      );
     });
   });
 
@@ -288,7 +301,12 @@ describe("PDF Generation Performance", () => {
         client_name: "API Test Client",
         period_label: "Test Period",
         high_level: [
-          { label: "Revenue", current: 10000, previous: 9000, pct_change: 11.11 },
+          {
+            label: "Revenue",
+            current: 10000,
+            previous: 9000,
+            pct_change: 11.11,
+          },
         ],
         interpretation: "Revenue increased",
       };
@@ -312,8 +330,11 @@ describe("PDF Generation Performance", () => {
       const user = userEvent.setup();
 
       // Mock network timeout
-      mockFetch.mockImplementation(() =>
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Network timeout")), 10))
+      mockFetch.mockImplementation(
+        () =>
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("Network timeout")), 10)
+          )
       );
 
       const mockAlert = jest.spyOn(window, "alert").mockImplementation();
@@ -322,7 +343,9 @@ describe("PDF Generation Performance", () => {
         ...defaultReportFields,
         client_name: "Timeout Test",
         period_label: "Test Period",
-        high_level: [{ label: "Test", current: 100, previous: 90, pct_change: 10 }],
+        high_level: [
+          { label: "Test", current: 100, previous: 90, pct_change: 10 },
+        ],
         interpretation: "Test",
       };
 

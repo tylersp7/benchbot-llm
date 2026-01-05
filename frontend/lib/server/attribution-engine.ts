@@ -8,15 +8,15 @@
  * @module lib/server/attribution-engine
  */
 
-import { withPgClient } from './db';
-import type { Platform } from '@/types/platform-forecast';
+import { withPgClient } from "./db";
+import type { Platform } from "@/types/platform-forecast";
 import type {
   AttributionInput,
   AttributionResult,
   PlatformAttribution,
   AttributionModelName,
   OverlapEstimate,
-} from '@/types/attribution';
+} from "@/types/attribution";
 
 /**
  * Industry-average overlap coefficients between platform pairs.
@@ -24,16 +24,16 @@ import type {
  * Based on industry research and cross-platform measurement studies.
  */
 const DEFAULT_OVERLAP_COEFFICIENTS: Record<string, number> = {
-  'google_ads:meta_ads': 0.25,      // ~25% overlap
-  'google_ads:microsoft_ads': 0.15,
-  'google_ads:linkedin_ads': 0.10,
-  'google_ads:tiktok_ads': 0.20,
-  'google_ads:amazon_ads': 0.12,
-  'meta_ads:tiktok_ads': 0.30,
-  'meta_ads:pinterest_ads': 0.25,
-  'meta_ads:snapchat_ads': 0.28,
-  'linkedin_ads:microsoft_ads': 0.08,
-  'tiktok_ads:snapchat_ads': 0.35,
+  "google_ads:meta_ads": 0.25, // ~25% overlap
+  "google_ads:microsoft_ads": 0.15,
+  "google_ads:linkedin_ads": 0.1,
+  "google_ads:tiktok_ads": 0.2,
+  "google_ads:amazon_ads": 0.12,
+  "meta_ads:tiktok_ads": 0.3,
+  "meta_ads:pinterest_ads": 0.25,
+  "meta_ads:snapchat_ads": 0.28,
+  "linkedin_ads:microsoft_ads": 0.08,
+  "tiktok_ads:snapchat_ads": 0.35,
 };
 
 /**
@@ -56,12 +56,16 @@ async function getPlatformMetrics(
   dateRange: { start: string; end: string },
   platforms?: Platform[]
 ): Promise<Map<string, PlatformMetrics>> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const platformFilter = platforms?.length
       ? `AND channel = ANY($4::text[])`
-      : '';
+      : "";
 
-    const params: (string | string[])[] = [orgId, dateRange.start, dateRange.end];
+    const params: (string | string[])[] = [
+      orgId,
+      dateRange.start,
+      dateRange.end,
+    ];
     if (platforms?.length) {
       params.push(platforms);
     }
@@ -117,7 +121,10 @@ function calculateProportionalSpend(
   totalConversions: number,
   totalRevenue: number
 ): PlatformAttribution[] {
-  const totalSpend = Array.from(metricsMap.values()).reduce((sum, p) => sum + p.spend, 0);
+  const totalSpend = Array.from(metricsMap.values()).reduce(
+    (sum, p) => sum + p.spend,
+    0
+  );
 
   return Array.from(metricsMap.entries()).map(([platform, metrics]) => {
     const spendShare = totalSpend > 0 ? metrics.spend / totalSpend : 0;
@@ -133,10 +140,11 @@ function calculateProportionalSpend(
       spend: metrics.spend,
       clicks: metrics.clicks,
       impressions: metrics.impressions,
-      cpa: attributedConversions > 0 ? metrics.spend / attributedConversions : 0,
+      cpa:
+        attributedConversions > 0 ? metrics.spend / attributedConversions : 0,
       roas: metrics.spend > 0 ? attributedRevenue / metrics.spend : 0,
       confidence: 0.6,
-      methodologyNotes: 'Attribution based on spend share across platforms.',
+      methodologyNotes: "Attribution based on spend share across platforms.",
     };
   });
 }
@@ -149,7 +157,10 @@ function calculateProportionalClicks(
   totalConversions: number,
   totalRevenue: number
 ): PlatformAttribution[] {
-  const totalClicks = Array.from(metricsMap.values()).reduce((sum, p) => sum + p.clicks, 0);
+  const totalClicks = Array.from(metricsMap.values()).reduce(
+    (sum, p) => sum + p.clicks,
+    0
+  );
 
   return Array.from(metricsMap.entries()).map(([platform, metrics]) => {
     const clickShare = totalClicks > 0 ? metrics.clicks / totalClicks : 0;
@@ -165,10 +176,11 @@ function calculateProportionalClicks(
       spend: metrics.spend,
       clicks: metrics.clicks,
       impressions: metrics.impressions,
-      cpa: attributedConversions > 0 ? metrics.spend / attributedConversions : 0,
+      cpa:
+        attributedConversions > 0 ? metrics.spend / attributedConversions : 0,
       roas: metrics.spend > 0 ? attributedRevenue / metrics.spend : 0,
       confidence: 0.65,
-      methodologyNotes: 'Attribution based on click share across platforms.',
+      methodologyNotes: "Attribution based on click share across platforms.",
     };
   });
 }
@@ -197,10 +209,11 @@ function calculateLinear(
       spend: metrics.spend,
       clicks: metrics.clicks,
       impressions: metrics.impressions,
-      cpa: attributedConversions > 0 ? metrics.spend / attributedConversions : 0,
+      cpa:
+        attributedConversions > 0 ? metrics.spend / attributedConversions : 0,
       roas: metrics.spend > 0 ? attributedRevenue / metrics.spend : 0,
       confidence: 0.4,
-      methodologyNotes: 'Equal attribution across all active platforms.',
+      methodologyNotes: "Equal attribution across all active platforms.",
     };
   });
 }
@@ -211,7 +224,10 @@ function calculateLinear(
 function calculatePlatformReported(
   metricsMap: Map<string, PlatformMetrics>
 ): PlatformAttribution[] {
-  const totalReported = Array.from(metricsMap.values()).reduce((sum, p) => sum + p.conversions, 0);
+  const totalReported = Array.from(metricsMap.values()).reduce(
+    (sum, p) => sum + p.conversions,
+    0
+  );
 
   return Array.from(metricsMap.entries()).map(([platform, metrics]) => {
     const share = totalReported > 0 ? metrics.conversions / totalReported : 0;
@@ -228,7 +244,8 @@ function calculatePlatformReported(
       cpa: metrics.conversions > 0 ? metrics.spend / metrics.conversions : 0,
       roas: metrics.spend > 0 ? metrics.revenue / metrics.spend : 0,
       confidence: 0.5,
-      methodologyNotes: 'Platform self-reported conversions. May include overlap.',
+      methodologyNotes:
+        "Platform self-reported conversions. May include overlap.",
     };
   });
 }
@@ -236,9 +253,10 @@ function calculatePlatformReported(
 /**
  * Estimate overlap between platforms using industry averages
  */
-function estimateOverlap(
-  platforms: string[]
-): { totalOverlap: number; estimates: OverlapEstimate[] } {
+function estimateOverlap(platforms: string[]): {
+  totalOverlap: number;
+  estimates: OverlapEstimate[];
+} {
   const estimates: OverlapEstimate[] = [];
   let totalOverlapSum = 0;
 
@@ -255,7 +273,7 @@ function estimateOverlap(
         platformA: platforms[i],
         platformB: platforms[j],
         overlapCoefficient: coefficient,
-        method: 'industry_average',
+        method: "industry_average",
         confidence: 0.4,
       });
       totalOverlapSum += coefficient;
@@ -264,9 +282,8 @@ function estimateOverlap(
 
   // Normalize to 0-1 range based on number of platform pairs
   const pairCount = (platforms.length * (platforms.length - 1)) / 2;
-  const normalizedOverlap = pairCount > 0
-    ? Math.min(totalOverlapSum / pairCount, 0.5)
-    : 0;
+  const normalizedOverlap =
+    pairCount > 0 ? Math.min(totalOverlapSum / pairCount, 0.5) : 0;
 
   return { totalOverlap: normalizedOverlap, estimates };
 }
@@ -278,9 +295,12 @@ async function storeAttributionResult(
   orgId: string,
   model: AttributionModelName,
   dateRange: { start: string; end: string },
-  result: Omit<AttributionResult, 'orgId' | 'modelName' | 'dateRange' | 'computedAt'>
+  result: Omit<
+    AttributionResult,
+    "orgId" | "modelName" | "dateRange" | "computedAt"
+  >
 ): Promise<string> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const id = crypto.randomUUID();
     await client.query(
       `INSERT INTO attribution_results (
@@ -336,7 +356,7 @@ export async function calculateAttribution(
       platforms: [],
       methodology: model,
       confidenceScore: 0,
-      warnings: ['No platform data found for the specified date range.'],
+      warnings: ["No platform data found for the specified date range."],
     };
   }
 
@@ -351,10 +371,13 @@ export async function calculateAttribution(
   );
 
   // Estimate cross-platform overlap
-  const { totalOverlap, estimates: _overlapEstimates } = estimateOverlap(platforms);
+  const { totalOverlap, estimates: _overlapEstimates } =
+    estimateOverlap(platforms);
 
   // Adjust for overlap if enabled
-  const overlapMultiplier = includeOverlapAdjustment ? 1 - totalOverlap * 0.5 : 1;
+  const overlapMultiplier = includeOverlapAdjustment
+    ? 1 - totalOverlap * 0.5
+    : 1;
   const adjustedConversions = totalPlatformConversions * overlapMultiplier;
 
   // Calculate attribution based on selected model
@@ -362,28 +385,41 @@ export async function calculateAttribution(
   let methodology: string;
 
   switch (model) {
-    case 'proportional_spend':
-      attributions = calculateProportionalSpend(metricsMap, adjustedConversions, totalRevenue);
+    case "proportional_spend":
+      attributions = calculateProportionalSpend(
+        metricsMap,
+        adjustedConversions,
+        totalRevenue
+      );
       methodology =
-        'Proportional attribution based on spend share. Conversions allocated by each platform\'s share of total spend.';
+        "Proportional attribution based on spend share. Conversions allocated by each platform's share of total spend.";
       break;
 
-    case 'proportional_clicks':
-      attributions = calculateProportionalClicks(metricsMap, adjustedConversions, totalRevenue);
+    case "proportional_clicks":
+      attributions = calculateProportionalClicks(
+        metricsMap,
+        adjustedConversions,
+        totalRevenue
+      );
       methodology =
-        'Proportional attribution based on click share. Conversions allocated by each platform\'s share of total clicks.';
+        "Proportional attribution based on click share. Conversions allocated by each platform's share of total clicks.";
       break;
 
-    case 'linear':
-      attributions = calculateLinear(metricsMap, adjustedConversions, totalRevenue);
-      methodology = 'Linear attribution model. Each platform receives equal credit.';
+    case "linear":
+      attributions = calculateLinear(
+        metricsMap,
+        adjustedConversions,
+        totalRevenue
+      );
+      methodology =
+        "Linear attribution model. Each platform receives equal credit.";
       break;
 
-    case 'platform_reported':
+    case "platform_reported":
     default:
       attributions = calculatePlatformReported(metricsMap);
       methodology =
-        'Platform-reported conversions. Note: May include overlap between platforms.';
+        "Platform-reported conversions. Note: May include overlap between platforms.";
       break;
   }
 
@@ -392,25 +428,28 @@ export async function calculateAttribution(
 
   // Calculate overall confidence
   const avgConfidence =
-    attributions.reduce((sum, a) => sum + a.confidence, 0) / attributions.length;
+    attributions.reduce((sum, a) => sum + a.confidence, 0) /
+    attributions.length;
 
   // Generate warnings
   const warnings: string[] = [];
-  if (totalOverlap > 0.2 && model === 'platform_reported') {
+  if (totalOverlap > 0.2 && model === "platform_reported") {
     warnings.push(
       `Estimated ${(totalOverlap * 100).toFixed(0)}% conversion overlap between platforms.`
     );
   }
   if (platforms.length < 2) {
-    warnings.push('Single platform detected. Cross-platform comparison not available.');
+    warnings.push(
+      "Single platform detected. Cross-platform comparison not available."
+    );
   }
   if (adjustedConversions < 10) {
-    warnings.push('Low conversion volume. Results may be less reliable.');
+    warnings.push("Low conversion volume. Results may be less reliable.");
   }
 
   // Calculate double-counting info for platform-reported model
   const doubleCounting =
-    model === 'platform_reported'
+    model === "platform_reported"
       ? {
           estimated: totalPlatformConversions - adjustedConversions,
           percentage: totalOverlap * 100,
@@ -421,7 +460,10 @@ export async function calculateAttribution(
   // Store result in database
   try {
     await storeAttributionResult(orgId, model, dateRange, {
-      totalConversions: model === 'platform_reported' ? totalPlatformConversions : adjustedConversions,
+      totalConversions:
+        model === "platform_reported"
+          ? totalPlatformConversions
+          : adjustedConversions,
       totalRevenue,
       platforms: attributions,
       methodology,
@@ -429,7 +471,7 @@ export async function calculateAttribution(
       warnings,
     });
   } catch (err) {
-    console.error('[attribution-engine] Failed to store result:', err);
+    console.error("[attribution-engine] Failed to store result:", err);
     // Continue - don't fail the request just because storage failed
   }
 
@@ -438,7 +480,10 @@ export async function calculateAttribution(
     modelName: model,
     dateRange,
     computedAt: new Date().toISOString(),
-    totalConversions: model === 'platform_reported' ? totalPlatformConversions : adjustedConversions,
+    totalConversions:
+      model === "platform_reported"
+        ? totalPlatformConversions
+        : adjustedConversions,
     totalRevenue,
     platforms: attributions,
     methodology,
@@ -456,8 +501,8 @@ export async function getRecentAttributionResults(
   model?: AttributionModelName,
   limit = 10
 ): Promise<AttributionResult[]> {
-  return withPgClient(async (client) => {
-    const modelFilter = model ? 'AND model_name = $2' : '';
+  return withPgClient(async client => {
+    const modelFilter = model ? "AND model_name = $2" : "";
     const params = model ? [orgId, model, limit] : [orgId, limit];
 
     const result = await client.query<{
@@ -481,7 +526,7 @@ export async function getRecentAttributionResults(
       params
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       orgId: row.org_id,
       modelName: row.model_name,
       dateRange: {
@@ -492,13 +537,15 @@ export async function getRecentAttributionResults(
       totalConversions: Number(row.total_conversions),
       totalRevenue: Number(row.total_revenue),
       platforms:
-        typeof row.platforms_json === 'string'
+        typeof row.platforms_json === "string"
           ? JSON.parse(row.platforms_json)
           : row.platforms_json,
       methodology: row.methodology,
       confidenceScore: Number(row.confidence_score),
       warnings:
-        typeof row.warnings === 'string' ? JSON.parse(row.warnings) : row.warnings,
+        typeof row.warnings === "string"
+          ? JSON.parse(row.warnings)
+          : row.warnings,
     }));
   });
 }
@@ -509,34 +556,36 @@ export async function getRecentAttributionResults(
 export function getAttributionModels() {
   return [
     {
-      name: 'proportional_spend' as const,
-      displayName: 'Proportional (Spend)',
-      description: 'Allocates conversions based on each platform\'s share of total spend.',
-      confidence: 'Medium' as const,
-      bestFor: 'Understanding ROI across platforms with varying budgets.',
+      name: "proportional_spend" as const,
+      displayName: "Proportional (Spend)",
+      description:
+        "Allocates conversions based on each platform's share of total spend.",
+      confidence: "Medium" as const,
+      bestFor: "Understanding ROI across platforms with varying budgets.",
     },
     {
-      name: 'proportional_clicks' as const,
-      displayName: 'Proportional (Clicks)',
-      description: 'Allocates conversions based on each platform\'s share of total clicks.',
-      confidence: 'Medium-High' as const,
-      bestFor: 'Engagement-focused analysis.',
+      name: "proportional_clicks" as const,
+      displayName: "Proportional (Clicks)",
+      description:
+        "Allocates conversions based on each platform's share of total clicks.",
+      confidence: "Medium-High" as const,
+      bestFor: "Engagement-focused analysis.",
     },
     {
-      name: 'platform_reported' as const,
-      displayName: 'Platform Reported',
-      description: 'Uses each platform\'s self-reported conversions.',
-      confidence: 'Low-Medium' as const,
-      bestFor: 'Quick overview with platform-native attribution.',
+      name: "platform_reported" as const,
+      displayName: "Platform Reported",
+      description: "Uses each platform's self-reported conversions.",
+      confidence: "Low-Medium" as const,
+      bestFor: "Quick overview with platform-native attribution.",
       warning:
-        'Sum of platform conversions may exceed actual total due to cross-platform overlap.',
+        "Sum of platform conversions may exceed actual total due to cross-platform overlap.",
     },
     {
-      name: 'linear' as const,
-      displayName: 'Linear',
-      description: 'Equal credit to all platforms with activity.',
-      confidence: 'Low' as const,
-      bestFor: 'Basic comparison when data is limited.',
+      name: "linear" as const,
+      displayName: "Linear",
+      description: "Equal credit to all platforms with activity.",
+      confidence: "Low" as const,
+      bestFor: "Basic comparison when data is limited.",
     },
   ];
 }

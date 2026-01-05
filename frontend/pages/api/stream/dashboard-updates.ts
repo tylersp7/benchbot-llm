@@ -10,13 +10,13 @@
  * - Events: 'metrics', 'alert', 'refresh', 'error'
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { requireAuthOrg } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { requireAuthOrg } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
 interface MetricsUpdate {
-  type: 'metrics';
+  type: "metrics";
   timestamp: string;
   data: {
     spend: number;
@@ -31,11 +31,11 @@ interface MetricsUpdate {
 }
 
 interface AlertUpdate {
-  type: 'alert';
+  type: "alert";
   timestamp: string;
   data: {
     id: string;
-    severity: 'info' | 'warning' | 'critical';
+    severity: "info" | "warning" | "critical";
     message: string;
     metric?: string;
     value?: number;
@@ -44,7 +44,7 @@ interface AlertUpdate {
 }
 
 interface RefreshUpdate {
-  type: 'refresh';
+  type: "refresh";
   timestamp: string;
   data: {
     source: string;
@@ -76,11 +76,11 @@ export default async function handler(
   res: NextApiResponse
 ) {
   const logger = createLogger();
-  logger.setContext('component', 'api/stream/dashboard-updates');
+  logger.setContext("component", "api/stream/dashboard-updates");
 
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   // Authenticate
@@ -89,17 +89,19 @@ export default async function handler(
     const auth = await requireAuthOrg(req);
     orgId = auth.orgId;
   } catch {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   // Set SSE headers
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
-  res.setHeader('X-Accel-Buffering', 'no'); // For nginx
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no"); // For nginx
 
   // Send initial connection event
-  res.write(`event: connected\ndata: ${JSON.stringify({ orgId, timestamp: new Date().toISOString() })}\n\n`);
+  res.write(
+    `event: connected\ndata: ${JSON.stringify({ orgId, timestamp: new Date().toISOString() })}\n\n`
+  );
 
   // Function to send updates to this client
   const sendUpdate = (update: StreamUpdate) => {
@@ -116,19 +118,21 @@ export default async function handler(
   }
   activeConnections.get(orgId)!.add(sendUpdate);
 
-  logger.info('SSE client connected', { context: { orgId, activeClients: activeConnections.get(orgId)!.size } });
+  logger.info("SSE client connected", {
+    context: { orgId, activeClients: activeConnections.get(orgId)!.size },
+  });
 
   // Set up periodic metrics polling
   const metricsInterval = setInterval(async () => {
     try {
       const metrics = await fetchLiveMetrics(orgId);
       sendUpdate({
-        type: 'metrics',
+        type: "metrics",
         timestamp: new Date().toISOString(),
         data: metrics,
       });
     } catch (error) {
-      logger.error('Failed to fetch live metrics', error as Error);
+      logger.error("Failed to fetch live metrics", error as Error);
     }
   }, 30000); // Every 30 seconds
 
@@ -138,13 +142,13 @@ export default async function handler(
       const alerts = await checkForNewAlerts(orgId);
       for (const alert of alerts) {
         sendUpdate({
-          type: 'alert',
+          type: "alert",
           timestamp: new Date().toISOString(),
           data: alert,
         });
       }
     } catch (error) {
-      logger.error('Failed to check alerts', error as Error);
+      logger.error("Failed to check alerts", error as Error);
     }
   }, 60000); // Every 60 seconds
 
@@ -152,12 +156,12 @@ export default async function handler(
   try {
     const initialMetrics = await fetchLiveMetrics(orgId);
     sendUpdate({
-      type: 'metrics',
+      type: "metrics",
       timestamp: new Date().toISOString(),
       data: initialMetrics,
     });
   } catch (error) {
-    logger.error('Failed to send initial metrics', error as Error);
+    logger.error("Failed to send initial metrics", error as Error);
   }
 
   // Keep-alive ping every 15 seconds
@@ -170,7 +174,7 @@ export default async function handler(
   }, 15000);
 
   // Cleanup on disconnect
-  req.on('close', () => {
+  req.on("close", () => {
     clearInterval(metricsInterval);
     clearInterval(alertInterval);
     clearInterval(pingInterval);
@@ -183,14 +187,19 @@ export default async function handler(
       }
     }
 
-    logger.info('SSE client disconnected', { context: { orgId, remainingClients: activeConnections.get(orgId)?.size || 0 } });
+    logger.info("SSE client disconnected", {
+      context: {
+        orgId,
+        remainingClients: activeConnections.get(orgId)?.size || 0,
+      },
+    });
   });
 }
 
 /**
  * Fetch live metrics from database
  */
-async function fetchLiveMetrics(orgId: string): Promise<MetricsUpdate['data']> {
+async function fetchLiveMetrics(orgId: string): Promise<MetricsUpdate["data"]> {
   return withPgClient(async client => {
     // Last 24 hours
     const current = await client.query(
@@ -240,7 +249,9 @@ async function fetchLiveMetrics(orgId: string): Promise<MetricsUpdate['data']> {
 /**
  * Check for new unread alerts
  */
-async function checkForNewAlerts(orgId: string): Promise<AlertUpdate['data'][]> {
+async function checkForNewAlerts(
+  orgId: string
+): Promise<AlertUpdate["data"][]> {
   return withPgClient(async client => {
     const result = await client.query(
       `SELECT id, severity, message, metric, value, threshold
@@ -255,7 +266,7 @@ async function checkForNewAlerts(orgId: string): Promise<AlertUpdate['data'][]> 
 
     return result.rows.map(row => ({
       id: row.id,
-      severity: row.severity || 'info',
+      severity: row.severity || "info",
       message: row.message,
       metric: row.metric,
       value: row.value,

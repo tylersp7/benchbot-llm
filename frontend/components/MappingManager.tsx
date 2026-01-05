@@ -22,7 +22,9 @@ export const MappingManager: React.FC<MappingManagerProps> = ({
   const [mappings, setMappings] = useState<ColumnMapping[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [deleteConfirmationId, setDeleteConfirmationId] = useState<number | null>(null);
+  const [deleteConfirmationId, setDeleteConfirmationId] = useState<
+    number | null
+  >(null);
 
   const fetchMappings = useCallback(async () => {
     setIsLoading(true);
@@ -36,7 +38,9 @@ export const MappingManager: React.FC<MappingManagerProps> = ({
       const data: ColumnMapping[] = await response.json();
       setMappings(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
       console.error("Error fetching mappings:", err);
     } finally {
       setIsLoading(false);
@@ -60,10 +64,12 @@ export const MappingManager: React.FC<MappingManagerProps> = ({
         throw new Error(errorData.error || "Failed to delete mapping");
       }
 
-      setMappings((prev) => prev.filter((mapping) => mapping.id !== id));
+      setMappings(prev => prev.filter(mapping => mapping.id !== id));
       setDeleteConfirmationId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
       console.error("Error deleting mapping:", err);
     } finally {
       setIsLoading(false);
@@ -71,12 +77,14 @@ export const MappingManager: React.FC<MappingManagerProps> = ({
   }, []);
 
   if (isLoading) {
-    return <div className="text-center py-8 text-gray-500">Loading mappings...</div>;
+    return (
+      <div className="py-8 text-center text-gray-500">Loading mappings...</div>
+    );
   }
 
   if (error) {
     return (
-      <div className="text-center py-8 text-red-500" role="alert">
+      <div className="py-8 text-center text-red-500" role="alert">
         Error: {error}
       </div>
     );
@@ -84,7 +92,7 @@ export const MappingManager: React.FC<MappingManagerProps> = ({
 
   if (mappings.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-500">
+      <div className="py-8 text-center text-gray-500">
         No column mappings found. Start by creating a new one.
       </div>
     );
@@ -92,17 +100,25 @@ export const MappingManager: React.FC<MappingManagerProps> = ({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold text-gray-800">Existing Column Mappings</h3>
+      <h3 className="text-lg font-semibold text-gray-800">
+        Existing Column Mappings
+      </h3>
       <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white shadow-sm">
-        {mappings.map((mapping) => (
-          <li key={mapping.id} className="p-4 flex items-center justify-between">
+        {mappings.map(mapping => (
+          <li
+            key={mapping.id}
+            className="flex items-center justify-between p-4"
+          >
             <div>
-              <p className="font-medium text-gray-900">{mapping.mapping_name}</p>
+              <p className="font-medium text-gray-900">
+                {mapping.mapping_name}
+              </p>
               <p className="text-sm text-gray-500">
                 {Object.keys(mapping.column_mapping).length} columns mapped
               </p>
               <p className="text-xs text-gray-400">
-                Last updated: {new Date(mapping.updated_at).toLocaleDateString()}
+                Last updated:{" "}
+                {new Date(mapping.updated_at).toLocaleDateString()}
               </p>
             </div>
             <div className="flex space-x-2">

@@ -1,96 +1,96 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from "react";
 import {
   ExcelConfig,
   ExcelColumnConfig,
   ExcelBrandedHeader,
   ExcelBrandedFooter,
-} from '../lib/report-dto';
+} from "../lib/report-dto";
 
 // Default column configurations for each sheet
 const DEFAULT_KPI_COLUMNS: ExcelColumnConfig[] = [
-  { key: 'report_id', visible: true },
-  { key: 'metric', visible: true },
-  { key: 'current_value', visible: true },
-  { key: 'previous_value', visible: true },
-  { key: 'change_fraction', visible: true },
-  { key: 'trend', visible: true },
-  { key: 'trend_arrow', visible: true },
-  { key: 'confidence_score', visible: true },
-  { key: 'confidence_level', visible: true },
-  { key: 'factors_volume', visible: false },
-  { key: 'factors_stability', visible: false },
-  { key: 'factors_recency', visible: false },
-  { key: 'factors_anomalies', visible: false },
-  { key: 'factors_backtest_quality', visible: false },
-  { key: 'factors_forecast_agreement', visible: false },
-  { key: 'reliability_flag', visible: true },
-  { key: 'reliability_codes', visible: false },
-  { key: 'reliability_levels', visible: false },
-  { key: 'reliability_note', visible: false },
+  { key: "report_id", visible: true },
+  { key: "metric", visible: true },
+  { key: "current_value", visible: true },
+  { key: "previous_value", visible: true },
+  { key: "change_fraction", visible: true },
+  { key: "trend", visible: true },
+  { key: "trend_arrow", visible: true },
+  { key: "confidence_score", visible: true },
+  { key: "confidence_level", visible: true },
+  { key: "factors_volume", visible: false },
+  { key: "factors_stability", visible: false },
+  { key: "factors_recency", visible: false },
+  { key: "factors_anomalies", visible: false },
+  { key: "factors_backtest_quality", visible: false },
+  { key: "factors_forecast_agreement", visible: false },
+  { key: "reliability_flag", visible: true },
+  { key: "reliability_codes", visible: false },
+  { key: "reliability_levels", visible: false },
+  { key: "reliability_note", visible: false },
 ];
 
 const DEFAULT_FORECAST_COLUMNS: ExcelColumnConfig[] = [
-  { key: 'report_id', visible: true },
-  { key: 'metric', visible: true },
-  { key: 'horizon_days', visible: true },
-  { key: 'date', visible: true },
-  { key: 'q10', visible: true },
-  { key: 'q50', visible: true },
-  { key: 'q90', visible: true },
-  { key: 'backtest_sMAPE', visible: false },
-  { key: 'backtest_mae', visible: false },
-  { key: 'coverage_p90', visible: false },
-  { key: 'change_point', visible: false },
-  { key: 'anomaly', visible: false },
-  { key: 'reliability_flag', visible: true },
-  { key: 'reliability_codes', visible: false },
-  { key: 'reliability_levels', visible: false },
+  { key: "report_id", visible: true },
+  { key: "metric", visible: true },
+  { key: "horizon_days", visible: true },
+  { key: "date", visible: true },
+  { key: "q10", visible: true },
+  { key: "q50", visible: true },
+  { key: "q90", visible: true },
+  { key: "backtest_sMAPE", visible: false },
+  { key: "backtest_mae", visible: false },
+  { key: "coverage_p90", visible: false },
+  { key: "change_point", visible: false },
+  { key: "anomaly", visible: false },
+  { key: "reliability_flag", visible: true },
+  { key: "reliability_codes", visible: false },
+  { key: "reliability_levels", visible: false },
 ];
 
 const DEFAULT_REC_COLUMNS: ExcelColumnConfig[] = [
-  { key: 'report_id', visible: true },
-  { key: 'horizon', visible: true },
-  { key: 'title', visible: true },
-  { key: 'actions', visible: true },
-  { key: 'success_metric', visible: true },
-  { key: 'confidence_score', visible: true },
-  { key: 'confidence_level', visible: true },
+  { key: "report_id", visible: true },
+  { key: "horizon", visible: true },
+  { key: "title", visible: true },
+  { key: "actions", visible: true },
+  { key: "success_metric", visible: true },
+  { key: "confidence_score", visible: true },
+  { key: "confidence_level", visible: true },
 ];
 
 const COLUMN_LABELS: Record<string, string> = {
-  report_id: 'Report ID',
-  metric: 'Metric',
-  current_value: 'Current Value',
-  previous_value: 'Previous Value',
-  change_fraction: 'Change %',
-  trend: 'Trend',
-  trend_arrow: 'Trend Arrow',
-  confidence_score: 'Confidence Score',
-  confidence_level: 'Confidence Level',
-  factors_volume: 'Volume Factor',
-  factors_stability: 'Stability Factor',
-  factors_recency: 'Recency Factor',
-  factors_anomalies: 'Anomaly Penalty',
-  factors_backtest_quality: 'Backtest Quality',
-  factors_forecast_agreement: 'Forecast Agreement',
-  reliability_flag: 'Reliability Flag',
-  reliability_codes: 'Reliability Codes',
-  reliability_levels: 'Reliability Levels',
-  reliability_note: 'Reliability Note',
-  horizon_days: 'Horizon (Days)',
-  date: 'Date',
-  q10: 'Q10 (Low)',
-  q50: 'Q50 (Median)',
-  q90: 'Q90 (High)',
-  backtest_sMAPE: 'Backtest sMAPE',
-  backtest_mae: 'Backtest MAE',
-  coverage_p90: 'Coverage P90',
-  change_point: 'Change Point',
-  anomaly: 'Anomaly',
-  horizon: 'Horizon',
-  title: 'Title',
-  actions: 'Actions',
-  success_metric: 'Success Metric',
+  report_id: "Report ID",
+  metric: "Metric",
+  current_value: "Current Value",
+  previous_value: "Previous Value",
+  change_fraction: "Change %",
+  trend: "Trend",
+  trend_arrow: "Trend Arrow",
+  confidence_score: "Confidence Score",
+  confidence_level: "Confidence Level",
+  factors_volume: "Volume Factor",
+  factors_stability: "Stability Factor",
+  factors_recency: "Recency Factor",
+  factors_anomalies: "Anomaly Penalty",
+  factors_backtest_quality: "Backtest Quality",
+  factors_forecast_agreement: "Forecast Agreement",
+  reliability_flag: "Reliability Flag",
+  reliability_codes: "Reliability Codes",
+  reliability_levels: "Reliability Levels",
+  reliability_note: "Reliability Note",
+  horizon_days: "Horizon (Days)",
+  date: "Date",
+  q10: "Q10 (Low)",
+  q50: "Q50 (Median)",
+  q90: "Q90 (High)",
+  backtest_sMAPE: "Backtest sMAPE",
+  backtest_mae: "Backtest MAE",
+  coverage_p90: "Coverage P90",
+  change_point: "Change Point",
+  anomaly: "Anomaly",
+  horizon: "Horizon",
+  title: "Title",
+  actions: "Actions",
+  success_metric: "Success Metric",
 };
 
 interface ExcelSettingsModalProps {
@@ -98,10 +98,15 @@ interface ExcelSettingsModalProps {
   onClose: () => void;
 }
 
-export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsModalProps) {
-  const [activeTab, setActiveTab] = useState<'general' | 'columns' | 'branding'>('general');
+export default function ExcelSettingsModal({
+  isOpen,
+  onClose,
+}: ExcelSettingsModalProps) {
+  const [activeTab, setActiveTab] = useState<
+    "general" | "columns" | "branding"
+  >("general");
   const [config, setConfig] = useState<ExcelConfig>({
-    themeColor: '#EFF6FF',
+    themeColor: "#EFF6FF",
     sections: {
       meta: true,
       kpis: true,
@@ -119,17 +124,19 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
       showDate: true,
     },
     brandedFooter: {
-      tagline: 'Powered by FunnelLift',
+      tagline: "Powered by FunnelLift",
       showPageNumbers: true,
       confidential: false,
     },
   });
   const [loading, setLoading] = useState(false);
-  const [selectedSheet, setSelectedSheet] = useState<'kpis' | 'forecasts' | 'recommendations'>('kpis');
+  const [selectedSheet, setSelectedSheet] = useState<
+    "kpis" | "forecasts" | "recommendations"
+  >("kpis");
 
   useEffect(() => {
     if (isOpen) {
-      fetch('/api/org/settings')
+      fetch("/api/org/settings")
         .then(res => res.json())
         .then(data => {
           if (data.settings?.excel_config) {
@@ -138,9 +145,18 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
               ...prev,
               ...savedConfig,
               sections: { ...prev.sections, ...savedConfig.sections },
-              columnConfig: { ...prev.columnConfig, ...savedConfig.columnConfig },
-              brandedHeader: { ...prev.brandedHeader, ...savedConfig.brandedHeader },
-              brandedFooter: { ...prev.brandedFooter, ...savedConfig.brandedFooter },
+              columnConfig: {
+                ...prev.columnConfig,
+                ...savedConfig.columnConfig,
+              },
+              brandedHeader: {
+                ...prev.brandedHeader,
+                ...savedConfig.brandedHeader,
+              },
+              brandedFooter: {
+                ...prev.brandedFooter,
+                ...savedConfig.brandedFooter,
+              },
             }));
           }
         })
@@ -151,49 +167,59 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
   const handleSave = async () => {
     setLoading(true);
     try {
-      await fetch('/api/org/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      await fetch("/api/org/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ excel_config: config }),
       });
       onClose();
     } catch {
-      alert('Failed to save settings');
+      alert("Failed to save settings");
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleColumn = useCallback((sheet: 'kpis' | 'forecasts' | 'recommendations', key: string) => {
-    setConfig(prev => {
-      const columns = prev.columnConfig?.[sheet] || [];
-      const updatedColumns = columns.map(col =>
-        col.key === key ? { ...col, visible: !col.visible } : col
-      );
-      return {
-        ...prev,
-        columnConfig: {
-          ...prev.columnConfig,
-          [sheet]: updatedColumns,
-        },
-      };
-    });
-  }, []);
+  const toggleColumn = useCallback(
+    (sheet: "kpis" | "forecasts" | "recommendations", key: string) => {
+      setConfig(prev => {
+        const columns = prev.columnConfig?.[sheet] || [];
+        const updatedColumns = columns.map(col =>
+          col.key === key ? { ...col, visible: !col.visible } : col
+        );
+        return {
+          ...prev,
+          columnConfig: {
+            ...prev.columnConfig,
+            [sheet]: updatedColumns,
+          },
+        };
+      });
+    },
+    []
+  );
 
-  const moveColumn = useCallback((sheet: 'kpis' | 'forecasts' | 'recommendations', fromIdx: number, toIdx: number) => {
-    setConfig(prev => {
-      const columns = [...(prev.columnConfig?.[sheet] || [])];
-      const [removed] = columns.splice(fromIdx, 1);
-      columns.splice(toIdx, 0, removed);
-      return {
-        ...prev,
-        columnConfig: {
-          ...prev.columnConfig,
-          [sheet]: columns,
-        },
-      };
-    });
-  }, []);
+  const moveColumn = useCallback(
+    (
+      sheet: "kpis" | "forecasts" | "recommendations",
+      fromIdx: number,
+      toIdx: number
+    ) => {
+      setConfig(prev => {
+        const columns = [...(prev.columnConfig?.[sheet] || [])];
+        const [removed] = columns.splice(fromIdx, 1);
+        columns.splice(toIdx, 0, removed);
+        return {
+          ...prev,
+          columnConfig: {
+            ...prev.columnConfig,
+            [sheet]: columns,
+          },
+        };
+      });
+    },
+    []
+  );
 
   if (!isOpen) return null;
 
@@ -201,19 +227,19 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
         <h2 className="mb-4 text-xl font-bold">Excel Export Settings</h2>
 
         {/* Tab Navigation */}
-        <div className="flex border-b mb-4">
-          {(['general', 'columns', 'branding'] as const).map(tab => (
+        <div className="mb-4 flex border-b">
+          {(["general", "columns", "branding"] as const).map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2 text-sm font-medium capitalize ${
                 activeTab === tab
-                  ? 'border-b-2 border-blue-600 text-blue-600'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? "border-b-2 border-blue-600 text-blue-600"
+                  : "text-gray-500 hover:text-gray-700"
               }`}
             >
               {tab}
@@ -222,42 +248,66 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
         </div>
 
         {/* General Tab */}
-        {activeTab === 'general' && (
+        {activeTab === "general" && (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Header Theme Color</label>
+              <label className="block text-sm font-medium text-gray-700">
+                Header Theme Color
+              </label>
               <div className="mt-2 flex items-center gap-2">
                 <input
                   type="color"
-                  value={config.themeColor || '#EFF6FF'}
-                  onChange={e => setConfig({ ...config, themeColor: e.target.value })}
+                  value={config.themeColor || "#EFF6FF"}
+                  onChange={e =>
+                    setConfig({ ...config, themeColor: e.target.value })
+                  }
                   className="h-10 w-20 rounded border p-1"
                 />
-                <span className="text-sm text-gray-500">{config.themeColor}</span>
+                <span className="text-sm text-gray-500">
+                  {config.themeColor}
+                </span>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Include Sections</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                Include Sections
+              </label>
               <div className="space-y-2">
-                {['meta', 'kpis', 'forecasts', 'recommendations', 'quality'].map(section => (
+                {[
+                  "meta",
+                  "kpis",
+                  "forecasts",
+                  "recommendations",
+                  "quality",
+                ].map(section => (
                   <label key={section} className="flex items-center gap-2">
                     <input
                       type="checkbox"
-                      checked={config.sections?.[section as keyof typeof config.sections] !== false}
-                      onChange={e => setConfig({
-                        ...config,
-                        sections: {
-                          ...config.sections,
-                          [section]: e.target.checked
-                        }
-                      })}
+                      checked={
+                        config.sections?.[
+                          section as keyof typeof config.sections
+                        ] !== false
+                      }
+                      onChange={e =>
+                        setConfig({
+                          ...config,
+                          sections: {
+                            ...config.sections,
+                            [section]: e.target.checked,
+                          },
+                        })
+                      }
                       className="rounded border-gray-300 text-blue-600"
                     />
                     <span className="text-sm capitalize text-gray-700">
-                      {section === 'meta' ? 'Report Metadata' :
-                       section === 'kpis' ? 'KPIs' :
-                       section === 'quality' ? 'Quality & Methodology' : section}
+                      {section === "meta"
+                        ? "Report Metadata"
+                        : section === "kpis"
+                          ? "KPIs"
+                          : section === "quality"
+                            ? "Quality & Methodology"
+                            : section}
                     </span>
                   </label>
                 ))}
@@ -267,13 +317,19 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
         )}
 
         {/* Columns Tab */}
-        {activeTab === 'columns' && (
+        {activeTab === "columns" && (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Select Sheet</label>
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                Select Sheet
+              </label>
               <select
                 value={selectedSheet}
-                onChange={e => setSelectedSheet(e.target.value as 'kpis' | 'forecasts' | 'recommendations')}
+                onChange={e =>
+                  setSelectedSheet(
+                    e.target.value as "kpis" | "forecasts" | "recommendations"
+                  )
+                }
                 className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
               >
                 <option value="kpis">KPIs</option>
@@ -283,15 +339,18 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="mb-2 block text-sm font-medium text-gray-700">
                 Column Visibility & Order
               </label>
-              <p className="text-xs text-gray-500 mb-2">
+              <p className="mb-2 text-xs text-gray-500">
                 Check to include column. Use arrows to reorder.
               </p>
-              <div className="border rounded divide-y max-h-64 overflow-y-auto">
+              <div className="max-h-64 divide-y overflow-y-auto rounded border">
                 {currentColumns.map((col, idx) => (
-                  <div key={col.key} className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50">
+                  <div
+                    key={col.key}
+                    className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50"
+                  >
                     <input
                       type="checkbox"
                       checked={col.visible}
@@ -303,7 +362,9 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
                     </span>
                     <div className="flex gap-1">
                       <button
-                        onClick={() => idx > 0 && moveColumn(selectedSheet, idx, idx - 1)}
+                        onClick={() =>
+                          idx > 0 && moveColumn(selectedSheet, idx, idx - 1)
+                        }
                         disabled={idx === 0}
                         className="p-1 text-gray-400 hover:text-gray-600 disabled:opacity-30"
                         title="Move up"
@@ -311,7 +372,10 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
                         <span className="text-xs">^</span>
                       </button>
                       <button
-                        onClick={() => idx < currentColumns.length - 1 && moveColumn(selectedSheet, idx, idx + 1)}
+                        onClick={() =>
+                          idx < currentColumns.length - 1 &&
+                          moveColumn(selectedSheet, idx, idx + 1)
+                        }
                         disabled={idx === currentColumns.length - 1}
                         className="p-1 text-gray-400 hover:text-gray-600 disabled:opacity-30"
                         title="Move down"
@@ -327,44 +391,67 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
         )}
 
         {/* Branding Tab */}
-        {activeTab === 'branding' && (
+        {activeTab === "branding" && (
           <div className="space-y-4">
             <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-2">Header Settings</h3>
+              <h3 className="mb-2 text-sm font-medium text-gray-700">
+                Header Settings
+              </h3>
               <div className="space-y-2 pl-2">
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={config.brandedHeader?.showLogo ?? false}
-                    onChange={e => setConfig({
-                      ...config,
-                      brandedHeader: { ...config.brandedHeader, showLogo: e.target.checked }
-                    })}
+                    onChange={e =>
+                      setConfig({
+                        ...config,
+                        brandedHeader: {
+                          ...config.brandedHeader,
+                          showLogo: e.target.checked,
+                        },
+                      })
+                    }
                     className="rounded border-gray-300 text-blue-600"
                   />
-                  <span className="text-sm text-gray-700">Show organization logo</span>
+                  <span className="text-sm text-gray-700">
+                    Show organization logo
+                  </span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={config.brandedHeader?.showDate ?? true}
-                    onChange={e => setConfig({
-                      ...config,
-                      brandedHeader: { ...config.brandedHeader, showDate: e.target.checked }
-                    })}
+                    onChange={e =>
+                      setConfig({
+                        ...config,
+                        brandedHeader: {
+                          ...config.brandedHeader,
+                          showDate: e.target.checked,
+                        },
+                      })
+                    }
                     className="rounded border-gray-300 text-blue-600"
                   />
-                  <span className="text-sm text-gray-700">Show generation date</span>
+                  <span className="text-sm text-gray-700">
+                    Show generation date
+                  </span>
                 </label>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">Custom Title (optional)</label>
+                  <label className="mb-1 block text-xs text-gray-500">
+                    Custom Title (optional)
+                  </label>
                   <input
                     type="text"
-                    value={config.brandedHeader?.title || ''}
-                    onChange={e => setConfig({
-                      ...config,
-                      brandedHeader: { ...config.brandedHeader, title: e.target.value || undefined }
-                    })}
+                    value={config.brandedHeader?.title || ""}
+                    onChange={e =>
+                      setConfig({
+                        ...config,
+                        brandedHeader: {
+                          ...config.brandedHeader,
+                          title: e.target.value || undefined,
+                        },
+                      })
+                    }
                     placeholder="Report - {client_name}"
                     className="w-full rounded border border-gray-300 px-3 py-1.5 text-sm"
                   />
@@ -373,17 +460,26 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
             </div>
 
             <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-2">Footer Settings</h3>
+              <h3 className="mb-2 text-sm font-medium text-gray-700">
+                Footer Settings
+              </h3>
               <div className="space-y-2 pl-2">
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">Tagline</label>
+                  <label className="mb-1 block text-xs text-gray-500">
+                    Tagline
+                  </label>
                   <input
                     type="text"
-                    value={config.brandedFooter?.tagline || ''}
-                    onChange={e => setConfig({
-                      ...config,
-                      brandedFooter: { ...config.brandedFooter, tagline: e.target.value || undefined }
-                    })}
+                    value={config.brandedFooter?.tagline || ""}
+                    onChange={e =>
+                      setConfig({
+                        ...config,
+                        brandedFooter: {
+                          ...config.brandedFooter,
+                          tagline: e.target.value || undefined,
+                        },
+                      })
+                    }
                     placeholder="Powered by FunnelLift"
                     className="w-full rounded border border-gray-300 px-3 py-1.5 text-sm"
                   />
@@ -392,25 +488,39 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
                   <input
                     type="checkbox"
                     checked={config.brandedFooter?.showPageNumbers ?? true}
-                    onChange={e => setConfig({
-                      ...config,
-                      brandedFooter: { ...config.brandedFooter, showPageNumbers: e.target.checked }
-                    })}
+                    onChange={e =>
+                      setConfig({
+                        ...config,
+                        brandedFooter: {
+                          ...config.brandedFooter,
+                          showPageNumbers: e.target.checked,
+                        },
+                      })
+                    }
                     className="rounded border-gray-300 text-blue-600"
                   />
-                  <span className="text-sm text-gray-700">Show page numbers when printed</span>
+                  <span className="text-sm text-gray-700">
+                    Show page numbers when printed
+                  </span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={config.brandedFooter?.confidential ?? false}
-                    onChange={e => setConfig({
-                      ...config,
-                      brandedFooter: { ...config.brandedFooter, confidential: e.target.checked }
-                    })}
+                    onChange={e =>
+                      setConfig({
+                        ...config,
+                        brandedFooter: {
+                          ...config.brandedFooter,
+                          confidential: e.target.checked,
+                        },
+                      })
+                    }
                     className="rounded border-gray-300 text-blue-600"
                   />
-                  <span className="text-sm text-gray-700">Add confidentiality notice</span>
+                  <span className="text-sm text-gray-700">
+                    Add confidentiality notice
+                  </span>
                 </label>
               </div>
             </div>
@@ -429,7 +539,7 @@ export default function ExcelSettingsModal({ isOpen, onClose }: ExcelSettingsMod
             disabled={loading}
             className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
-            {loading ? 'Saving...' : 'Save Settings'}
+            {loading ? "Saving..." : "Save Settings"}
           </button>
         </div>
       </div>

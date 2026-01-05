@@ -1,27 +1,29 @@
-import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
-import { EssentialsOnboarding } from '@/components/simplified/EssentialsOnboarding';
+import React from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { EssentialsOnboarding } from "@/components/simplified/EssentialsOnboarding";
 
 // Mock fetch
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
 
-describe('EssentialsOnboarding', () => {
+describe("EssentialsOnboarding", () => {
   beforeEach(() => {
     mockFetch.mockClear();
   });
 
-  describe('saved answers loading', () => {
-    it('shows loading state while fetching saved answers', async () => {
+  describe("saved answers loading", () => {
+    it("shows loading state while fetching saved answers", async () => {
       // Setup fetch to delay
       mockFetch.mockImplementation(() => new Promise(() => {})); // Never resolves
 
-      render(<EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />);
+      render(
+        <EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />
+      );
 
       expect(screen.getByText(/loading your settings/i)).toBeInTheDocument();
     });
 
-    it('fetches saved onboarding answers on mount', async () => {
+    it("fetches saved onboarding answers on mount", async () => {
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
@@ -32,20 +34,22 @@ describe('EssentialsOnboarding', () => {
           json: () => Promise.resolve({ sources: [] }),
         });
 
-      render(<EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />);
+      render(
+        <EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />
+      );
 
       await waitFor(() => {
-        expect(mockFetch).toHaveBeenCalledWith('/api/onboarding/answers');
+        expect(mockFetch).toHaveBeenCalledWith("/api/onboarding/answers");
       });
     });
 
-    it('pre-populates form with saved answers when available', async () => {
+    it("pre-populates form with saved answers when available", async () => {
       const savedAnswers = {
-        industry: 'saas',
-        geography: { type: 'national' },
-        goals: ['leads', 'revenue'],
-        experience_level: 'intermediate',
-        budget_range: '$5000-10000',
+        industry: "saas",
+        geography: { type: "national" },
+        goals: ["leads", "revenue"],
+        experience_level: "intermediate",
+        budget_range: "$5000-10000",
       };
 
       mockFetch
@@ -58,11 +62,15 @@ describe('EssentialsOnboarding', () => {
           json: () => Promise.resolve({ sources: [] }),
         });
 
-      render(<EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />);
+      render(
+        <EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />
+      );
 
       // Wait for loading to complete
       await waitFor(() => {
-        expect(screen.queryByText(/loading your settings/i)).not.toBeInTheDocument();
+        expect(
+          screen.queryByText(/loading your settings/i)
+        ).not.toBeInTheDocument();
       });
 
       // Verify the component renders (form is shown after loading)
@@ -71,23 +79,27 @@ describe('EssentialsOnboarding', () => {
       });
     });
 
-    it('handles fetch errors gracefully', async () => {
+    it("handles fetch errors gracefully", async () => {
       mockFetch
-        .mockRejectedValueOnce(new Error('Network error'))
+        .mockRejectedValueOnce(new Error("Network error"))
         .mockResolvedValueOnce({
           ok: true,
           json: () => Promise.resolve({ sources: [] }),
         });
 
-      render(<EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />);
+      render(
+        <EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />
+      );
 
       // Should still render the form after error
       await waitFor(() => {
-        expect(screen.queryByText(/loading your settings/i)).not.toBeInTheDocument();
+        expect(
+          screen.queryByText(/loading your settings/i)
+        ).not.toBeInTheDocument();
       });
     });
 
-    it('handles empty/null response gracefully', async () => {
+    it("handles empty/null response gracefully", async () => {
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
@@ -98,7 +110,9 @@ describe('EssentialsOnboarding', () => {
           json: () => Promise.resolve({ sources: [] }),
         });
 
-      render(<EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />);
+      render(
+        <EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />
+      );
 
       // Should render form with empty state
       await waitFor(() => {
@@ -107,8 +121,8 @@ describe('EssentialsOnboarding', () => {
     });
   });
 
-  describe('connection status loading', () => {
-    it('fetches connection status on mount', async () => {
+  describe("connection status loading", () => {
+    it("fetches connection status on mount", async () => {
       mockFetch
         .mockResolvedValueOnce({
           ok: true,
@@ -119,10 +133,12 @@ describe('EssentialsOnboarding', () => {
           json: () => Promise.resolve({ sources: [] }),
         });
 
-      render(<EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />);
+      render(
+        <EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />
+      );
 
       await waitFor(() => {
-        expect(mockFetch).toHaveBeenCalledWith('/api/data-sources/status');
+        expect(mockFetch).toHaveBeenCalledWith("/api/data-sources/status");
       });
     });
   });

@@ -35,8 +35,12 @@ describe("UpgradeCTA", () => {
     it("renders title and description", () => {
       render(<UpgradeCTA {...defaultProps} />);
 
-      expect(screen.getByText("Unlock All Recommendations")).toBeInTheDocument();
-      expect(screen.getByText("Upgrade to see all AI-powered recommendations")).toBeInTheDocument();
+      expect(
+        screen.getByText("Unlock All Recommendations")
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Upgrade to see all AI-powered recommendations")
+      ).toBeInTheDocument();
     });
 
     it("shows lock icon by default", () => {
@@ -59,13 +63,17 @@ describe("UpgradeCTA", () => {
     it("displays tier-specific button text", () => {
       render(<UpgradeCTA {...defaultProps} targetTier="pro" />);
 
-      expect(screen.getByRole("button", { name: /upgrade to pro/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /upgrade to pro/i })
+      ).toBeInTheDocument();
     });
 
     it("uses custom button text when provided", () => {
       render(<UpgradeCTA {...defaultProps} buttonText="Get Started" />);
 
-      expect(screen.getByRole("button", { name: /get started/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /get started/i })
+      ).toBeInTheDocument();
     });
 
     it("tracks analytics and navigates on click", () => {
@@ -117,14 +125,20 @@ describe("UpgradeCTA", () => {
       render(<UpgradeCTA {...defaultProps} variant="banner" />);
 
       expect(screen.getByRole("alert")).toBeInTheDocument();
-      expect(screen.getByText("Unlock All Recommendations")).toBeInTheDocument();
+      expect(
+        screen.getByText("Unlock All Recommendations")
+      ).toBeInTheDocument();
     });
 
     it("displays both title and description", () => {
       render(<UpgradeCTA {...defaultProps} variant="banner" />);
 
-      expect(screen.getByText("Unlock All Recommendations")).toBeInTheDocument();
-      expect(screen.getByText("Upgrade to see all AI-powered recommendations")).toBeInTheDocument();
+      expect(
+        screen.getByText("Unlock All Recommendations")
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Upgrade to see all AI-powered recommendations")
+      ).toBeInTheDocument();
     });
   });
 
@@ -132,7 +146,9 @@ describe("UpgradeCTA", () => {
     it("renders as centered overlay", () => {
       render(<UpgradeCTA {...defaultProps} variant="overlay" />);
 
-      expect(screen.getByText("Unlock All Recommendations")).toBeInTheDocument();
+      expect(
+        screen.getByText("Unlock All Recommendations")
+      ).toBeInTheDocument();
       // Overlay has backdrop blur
       const overlay = document.querySelector(".backdrop-blur-\\[2px\\]");
       expect(overlay).toBeInTheDocument();
@@ -141,7 +157,9 @@ describe("UpgradeCTA", () => {
     it("centers content in overlay", () => {
       render(<UpgradeCTA {...defaultProps} variant="overlay" />);
 
-      const overlay = document.querySelector(".flex.flex-col.items-center.justify-center");
+      const overlay = document.querySelector(
+        ".flex.flex-col.items-center.justify-center"
+      );
       expect(overlay).toBeInTheDocument();
     });
   });
@@ -184,7 +202,9 @@ describe("LockedFeatureOverlay", () => {
     render(<LockedFeatureOverlay {...defaultProps} locked={false} />);
 
     expect(screen.getByTestId("child-content")).toBeInTheDocument();
-    expect(screen.queryByText("Access Scenario Simulator")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Access Scenario Simulator")
+    ).not.toBeInTheDocument();
   });
 
   it("renders children with blur when locked", () => {
@@ -198,7 +218,9 @@ describe("LockedFeatureOverlay", () => {
     render(<LockedFeatureOverlay {...defaultProps} locked={true} />);
 
     expect(screen.getByText("Access Scenario Simulator")).toBeInTheDocument();
-    expect(screen.getByText("Model budget scenarios with projected outcomes")).toBeInTheDocument();
+    expect(
+      screen.getByText("Model budget scenarios with projected outcomes")
+    ).toBeInTheDocument();
   });
 
   it("makes children non-interactive when locked", () => {
@@ -217,7 +239,9 @@ describe("LockedFeatureOverlay", () => {
 
   it("passes onUpgradeClick to overlay", () => {
     const onUpgradeClick = jest.fn();
-    render(<LockedFeatureOverlay {...defaultProps} onUpgradeClick={onUpgradeClick} />);
+    render(
+      <LockedFeatureOverlay {...defaultProps} onUpgradeClick={onUpgradeClick} />
+    );
 
     fireEvent.click(screen.getByRole("button"));
 

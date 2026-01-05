@@ -62,7 +62,9 @@ describe("API /send-email", () => {
       expect.objectContaining({ orgId: "org_123" }),
       "report",
       "download",
-      expect.objectContaining({ fallbackRoles: expect.arrayContaining(["ADMIN"]) })
+      expect.objectContaining({
+        fallbackRoles: expect.arrayContaining(["ADMIN"]),
+      })
     );
     expect(mockLogAudit).toHaveBeenCalledWith(
       expect.objectContaining({

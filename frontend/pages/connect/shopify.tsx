@@ -34,15 +34,23 @@ export default function ConnectShopifyPage() {
 
       <div className="mx-auto max-w-md space-y-6 px-4 py-12">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Connect Shopify</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">
+            Connect Shopify
+          </h1>
           <p className="mt-2 text-sm text-gray-600">
-            Complete the simple form below to authorize BenchBot to read orders and customers from Shopify. You will be
-            redirected to Shopify to approve the request.
+            Complete the simple form below to authorize BenchBot to read orders
+            and customers from Shopify. You will be redirected to Shopify to
+            approve the request.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-          <label className="text-sm font-semibold text-gray-800">Shop Domain</label>
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+        >
+          <label className="text-sm font-semibold text-gray-800">
+            Shop Domain
+          </label>
           <input
             type="text"
             value={shopDomain}
@@ -63,7 +71,8 @@ export default function ConnectShopifyPage() {
 
         <div className="rounded-lg border border-dashed border-gray-200 bg-white p-4 text-sm text-gray-600 shadow-sm">
           <p>
-            Need to go back? <Link className="text-blue-600" href="/connectors">
+            Need to go back?{" "}
+            <Link className="text-blue-600" href="/connectors">
               Return to the connector catalog
             </Link>
             .

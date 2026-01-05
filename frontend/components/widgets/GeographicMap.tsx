@@ -1,13 +1,13 @@
-import React from 'react';
-import dynamic from 'next/dynamic';
+import React from "react";
+import dynamic from "next/dynamic";
 
 // Dynamically import GeoMapWidget to avoid SSR issues with Leaflet
 const GeoMapWidget = dynamic(
-  () => import('@/components/GeoMapWidget').then(mod => mod.GeoMapWidget),
+  () => import("@/components/GeoMapWidget").then(mod => mod.GeoMapWidget),
   {
     ssr: false,
     loading: () => (
-      <div className="bg-white p-6 rounded-lg shadow h-96 flex items-center justify-center">
+      <div className="flex h-96 items-center justify-center rounded-lg bg-white p-6 shadow">
         <div className="text-gray-500">Loading map...</div>
       </div>
     ),
@@ -15,21 +15,21 @@ const GeoMapWidget = dynamic(
 );
 
 interface GeographicMapProps {
-  mode?: 'essentials' | 'pro' | 'simplified';
+  mode?: "essentials" | "pro" | "simplified";
   geoType?: string;
   category?: string;
-  resolution?: 'state' | 'county' | 'zip';
+  resolution?: "state" | "county" | "zip";
   geoPrefix?: string;
   defaultMetric?: string;
 }
 
 export const GeographicMap = ({
-  mode = 'essentials',
+  mode = "essentials",
   geoType,
   category,
-  resolution = 'state',
+  resolution = "state",
   geoPrefix,
-  defaultMetric = 'spend',
+  defaultMetric = "spend",
 }: GeographicMapProps) => {
   return (
     <GeoMapWidget

@@ -1,13 +1,16 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '../../../lib/server/auth';
-import { withPgClient } from '../../../lib/server/db';
+import { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { withPgClient } from "../../../lib/server/db";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
-    const auth = await authenticateApiRequest(req, ['ADMIN', 'OWNER']);
+    const auth = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
     const { orgId } = auth;
 
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       return await withPgClient(async client => {
         const result = await client.query(
           `SELECT excel_config FROM org_settings WHERE org_id = $1`,
@@ -17,7 +20,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    if (req.method === 'PUT') {
+    if (req.method === "PUT") {
       const { excel_config } = req.body;
       return await withPgClient(async client => {
         // Upsert org_settings
@@ -32,9 +35,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    res.setHeader('Allow', 'GET, PUT');
+    res.setHeader("Allow", "GET, PUT");
     return res.status(405).json({ error: "Method not allowed" });
-
   } catch (error) {
     console.error("Org Settings API Error:", error);
     return res.status(500).json({ error: "Internal server error" });

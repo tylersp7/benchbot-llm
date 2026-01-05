@@ -1,2 +1,2 @@
-export { AudioSummaryPlayer } from './AudioSummaryPlayer';
-export type { AudioSummaryPlayerProps } from './AudioSummaryPlayer';
+export { AudioSummaryPlayer } from "./AudioSummaryPlayer";
+export type { AudioSummaryPlayerProps } from "./AudioSummaryPlayer";

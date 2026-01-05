@@ -474,16 +474,19 @@ npm run test:ci -- --reporters=default --reporters=jest-html-reporters
 The project includes comprehensive accessibility tests for WCAG 2.1 AA compliance:
 
 **Test Files:**
+
 - `__tests__/accessibility/messaging-a11y.test.tsx` - Sales/marketing component accessibility
 - `__tests__/accessibility/simplified-components-a11y.test.tsx` - Simplified dashboard components
 - `__tests__/accessibility/color-contrast-validation.test.tsx` - Color contrast compliance
 
 **Running Accessibility Tests:**
+
 ```bash
 npm test -- --testPathPattern="accessibility" --no-watch
 ```
 
 **Coverage Areas:**
+
 1. **ARIA Attributes**: `role`, `aria-expanded`, `aria-describedby`, `aria-hidden`, `aria-labelledby`
 2. **Keyboard Navigation**: Focus management, Escape key handlers, Tab order
 3. **Screen Reader Support**: sr-only text, text alternatives for visual indicators
@@ -491,6 +494,7 @@ npm test -- --testPathPattern="accessibility" --no-watch
 5. **Semantic Structure**: Proper heading hierarchy, landmark regions
 
 **Key Components Tested:**
+
 - `GlossaryTooltip` - ARIA tooltip pattern with keyboard support
 - `TrendArrow` - Screen reader descriptions for trend indicators
 - `SimpleNarrative` - Decorative icons hidden from assistive tech

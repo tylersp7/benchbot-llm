@@ -49,6 +49,7 @@ TEST_BASE_URL=http://localhost:3000 npm run test:smoke
 **When**: After every deployment
 
 **Tests**:
+
 - ✅ Application availability (homepage, health endpoint)
 - ✅ Core API endpoints respond correctly
 - ✅ Authentication middleware active
@@ -56,6 +57,7 @@ TEST_BASE_URL=http://localhost:3000 npm run test:smoke
 - ✅ Error handling doesn't leak internals
 
 **Run**:
+
 ```bash
 npm run test:smoke
 
@@ -70,6 +72,7 @@ TEST_BASE_URL=https://your-url.vercel.app jest __tests__/production/smoke --test
 **When**: Scheduled (every 6 hours) + manual
 
 **Tests**:
+
 - ✅ Health endpoint structure validation
 - ✅ Response time performance
 - ✅ Memory usage monitoring
@@ -77,6 +80,7 @@ TEST_BASE_URL=https://your-url.vercel.app jest __tests__/production/smoke --test
 - ✅ Database connection pooling
 
 **Run**:
+
 ```bash
 npm run test:health
 
@@ -91,6 +95,7 @@ TEST_BASE_URL=https://your-url.vercel.app jest __tests__/production/health --tes
 **When**: After every deployment
 
 **Tests**:
+
 - ✅ `/api/jobs/recent` - No server-only errors (uses lib/server/job-ledger)
 - ✅ `/api/reports/history` - No server-only errors (uses lib/server/db)
 - ✅ `/api/generate-report` - No server-only errors (uses lib/server/auth)
@@ -98,6 +103,7 @@ TEST_BASE_URL=https://your-url.vercel.app jest __tests__/production/health --tes
 - ✅ Error responses don't expose server-only stack traces
 
 **Why This Matters**:
+
 - Prevents "This module cannot be imported from a Client Component" errors
 - Ensures proper server/client code separation
 - Validates production bundle correctness
@@ -111,6 +117,7 @@ TEST_BASE_URL=https://your-url.vercel.app jest __tests__/production/health --tes
 **File**: `.github/workflows/post-deploy-health-checks.yml`
 
 **Triggers**:
+
 1. **Vercel Deployment Webhook** (automatic)
 2. **Manual Trigger** (workflow_dispatch)
 3. **Scheduled** (every 6 hours)
@@ -217,6 +224,7 @@ Update `.github/workflows/post-deploy-health-checks.yml` to run after deployment
 ### Jest Setup
 
 Production tests use a separate Jest configuration optimized for:
+
 - ✅ Real network requests (no mocks for production tests)
 - ✅ Extended timeouts (10-30s per test)
 - ✅ Retry logic for transient failures
@@ -284,6 +292,7 @@ For critical failures, integrate with PagerDuty:
 **Problem**: API routes return 500 with "This module cannot be imported from a Client Component"
 
 **Solution**:
+
 1. Check that all files importing from `lib/server/*` have `'server-only'` at line 1
 2. Run local check: `npm run check:imports`
 3. Clear Next.js cache: `rm -rf .next && npm run build`
@@ -294,6 +303,7 @@ For critical failures, integrate with PagerDuty:
 **Problem**: Tests exceed timeout limits
 
 **Solution**:
+
 1. Check Vercel deployment status (might still be building)
 2. Increase timeout in test file: `jest.setTimeout(60000);`
 3. Verify `TEST_BASE_URL` is correct
@@ -306,6 +316,7 @@ For critical failures, integrate with PagerDuty:
 **Expected**: Many endpoints require authentication. Tests should accept both 200 (authenticated) and 401 (not authenticated) as valid responses.
 
 **Solution** (if you need to test authenticated endpoints):
+
 1. Get a valid Clerk session cookie from browser
 2. Set `TEST_AUTH_COOKIE` environment variable
 3. Tests will include cookie in requests
@@ -315,6 +326,7 @@ For critical failures, integrate with PagerDuty:
 **Problem**: Tests succeed on your machine but fail in GitHub Actions
 
 **Solution**:
+
 1. Verify `TEST_BASE_URL` is set correctly in workflow
 2. Check GitHub Actions secrets are configured
 3. Ensure Vercel deployment completed before tests run
@@ -367,13 +379,13 @@ on:
   workflow_dispatch:
     inputs:
       deployment_url:
-        description: 'Deployment URL'
+        description: "Deployment URL"
         required: true
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: "0 */6 * * *"
 
 env:
-  PRODUCTION_URL: 'https://www.benchbotreporting.ai'
+  PRODUCTION_URL: "https://www.benchbotreporting.ai"
 
 jobs:
   health-checks:
@@ -387,8 +399,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: "20"
+          cache: "npm"
 
       - name: Install dependencies
         run: npm ci

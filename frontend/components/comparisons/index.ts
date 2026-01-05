@@ -1,2 +1,2 @@
-export { MultiClientComparison } from './MultiClientComparison';
-export type { MultiClientComparisonProps } from './MultiClientComparison';
+export { MultiClientComparison } from "./MultiClientComparison";
+export type { MultiClientComparisonProps } from "./MultiClientComparison";

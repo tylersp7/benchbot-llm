@@ -140,12 +140,15 @@ async function scrapeLandingPage(url: string): Promise<ScrapedCreative> {
     return {
       url,
       title: `Landing Page: ${new URL(url).hostname}`,
-      description: "Placeholder creative description - implement actual scraping logic",
+      description:
+        "Placeholder creative description - implement actual scraping logic",
       images: [],
       platform: "web",
     };
   } catch (error) {
-    throw new Error(`Scraping failed: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `Scraping failed: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 
@@ -333,7 +336,8 @@ export async function scrapeCompetitorCreatives(
             domain: competitor.domain,
             url,
             status: "error",
-            errorMessage: error instanceof Error ? error.message : String(error),
+            errorMessage:
+              error instanceof Error ? error.message : String(error),
             fetchedAt: new Date().toISOString(),
           };
 
@@ -362,7 +366,10 @@ export async function scrapeCompetitorCreatives(
  *
  * Creatives older than `staleDays` are marked as stale and can be re-scraped.
  */
-export async function markStaleCreatives(orgId: string, staleDays = 30): Promise<number> {
+export async function markStaleCreatives(
+  orgId: string,
+  staleDays = 30
+): Promise<number> {
   return withPgClient(async client => {
     const { rows } = await client.query<{ count: number }>(
       `UPDATE ext_competitor_creatives

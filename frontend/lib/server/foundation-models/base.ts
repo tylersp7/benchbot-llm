@@ -16,16 +16,16 @@
 // Core Types
 // ============================================================================
 
-export type FoundationModelProvider = 'timegpt' | 'chronos' | 'dev';
+export type FoundationModelProvider = "timegpt" | "chronos" | "dev";
 
-export type TimeSeriesFrequency = 'D' | 'W' | 'M' | 'Q' | 'Y';  // Daily, Weekly, Monthly, Quarterly, Yearly
+export type TimeSeriesFrequency = "D" | "W" | "M" | "Q" | "Y"; // Daily, Weekly, Monthly, Quarterly, Yearly
 
 export interface ForecastInput {
   series: number[];
   horizon: number;
   frequency?: TimeSeriesFrequency;
-  level?: number[];  // Confidence levels (e.g., [80, 90] for 80% and 90% intervals)
-  exogenous?: Record<string, number[]>;  // External features/covariates
+  level?: number[]; // Confidence levels (e.g., [80, 90] for 80% and 90% intervals)
+  exogenous?: Record<string, number[]>; // External features/covariates
 }
 
 export interface ForecastOutput {
@@ -34,7 +34,7 @@ export interface ForecastOutput {
     lower: number[];
     median: number[];
     upper: number[];
-    level: number;  // Confidence level (e.g., 80, 90)
+    level: number; // Confidence level (e.g., 80, 90)
   }[];
   metadata: {
     provider: FoundationModelProvider;
@@ -110,38 +110,42 @@ export class FoundationModelError extends Error {
     public retryable: boolean = false
   ) {
     super(message);
-    this.name = 'FoundationModelError';
+    this.name = "FoundationModelError";
   }
 }
 
 export class BudgetExceededError extends FoundationModelError {
-  constructor(provider: FoundationModelProvider, currentSpend: number, budget: number) {
+  constructor(
+    provider: FoundationModelProvider,
+    currentSpend: number,
+    budget: number
+  ) {
     super(
       `Budget exceeded for ${provider}: $${currentSpend.toFixed(2)} / $${budget.toFixed(2)}`,
       provider,
       429,
       false
     );
-    this.name = 'BudgetExceededError';
+    this.name = "BudgetExceededError";
   }
 }
 
 export class RateLimitError extends FoundationModelError {
   constructor(provider: FoundationModelProvider, retryAfterSeconds?: number) {
     super(
-      `Rate limit exceeded for ${provider}${retryAfterSeconds ? ` (retry after ${retryAfterSeconds}s)` : ''}`,
+      `Rate limit exceeded for ${provider}${retryAfterSeconds ? ` (retry after ${retryAfterSeconds}s)` : ""}`,
       provider,
       429,
       true
     );
-    this.name = 'RateLimitError';
+    this.name = "RateLimitError";
   }
 }
 
 export class InsufficientDataError extends FoundationModelError {
   constructor(provider: FoundationModelProvider, message: string) {
     super(message, provider, 400, false);
-    this.name = 'InsufficientDataError';
+    this.name = "InsufficientDataError";
   }
 }
 
@@ -167,7 +171,7 @@ export function generateCacheKey(
  */
 export function hashSeriesData(series: number[]): string {
   // Simple hash for cache key generation
-  const dataString = series.join(',');
+  const dataString = series.join(",");
   let hash = 0;
   for (let i = 0; i < dataString.length; i++) {
     const char = dataString.charCodeAt(i);
@@ -180,25 +184,30 @@ export function hashSeriesData(series: number[]): string {
 /**
  * Validate forecast input data
  */
-export function validateForecastInput(input: ForecastInput): { valid: boolean; error?: string } {
+export function validateForecastInput(input: ForecastInput): {
+  valid: boolean;
+  error?: string;
+} {
   if (!input.series || input.series.length === 0) {
-    return { valid: false, error: 'Series data is required' };
+    return { valid: false, error: "Series data is required" };
   }
 
   if (input.series.length < 3) {
-    return { valid: false, error: 'Series must have at least 3 data points' };
+    return { valid: false, error: "Series must have at least 3 data points" };
   }
 
   if (input.horizon <= 0 || input.horizon > 365) {
-    return { valid: false, error: 'Horizon must be between 1 and 365 days' };
+    return { valid: false, error: "Horizon must be between 1 and 365 days" };
   }
 
-  if (input.series.some(val => typeof val !== 'number' || !Number.isFinite(val))) {
-    return { valid: false, error: 'Series must contain only finite numbers' };
+  if (
+    input.series.some(val => typeof val !== "number" || !Number.isFinite(val))
+  ) {
+    return { valid: false, error: "Series must contain only finite numbers" };
   }
 
   if (input.series.every(val => val === 0)) {
-    return { valid: false, error: 'Series cannot be all zeros' };
+    return { valid: false, error: "Series cannot be all zeros" };
   }
 
   return { valid: true };
@@ -209,34 +218,34 @@ export function validateForecastInput(input: ForecastInput): { valid: boolean; e
  */
 export function formatSeriesForAPI(
   series: number[],
-  frequency: TimeSeriesFrequency | undefined = 'D'
+  frequency: TimeSeriesFrequency | undefined = "D"
 ): { ds: string[]; y: number[] } {
   const now = new Date();
   const dates: string[] = [];
-  const resolvedFrequency: TimeSeriesFrequency = frequency ?? 'D';
+  const resolvedFrequency: TimeSeriesFrequency = frequency ?? "D";
 
   for (let i = 0; i < series.length; i++) {
     const date = new Date(now);
 
     switch (resolvedFrequency) {
-      case 'D':
+      case "D":
         date.setDate(date.getDate() - (series.length - 1 - i));
         break;
-      case 'W':
+      case "W":
         date.setDate(date.getDate() - (series.length - 1 - i) * 7);
         break;
-      case 'M':
+      case "M":
         date.setMonth(date.getMonth() - (series.length - 1 - i));
         break;
-      case 'Q':
+      case "Q":
         date.setMonth(date.getMonth() - (series.length - 1 - i) * 3);
         break;
-      case 'Y':
+      case "Y":
         date.setFullYear(date.getFullYear() - (series.length - 1 - i));
         break;
     }
 
-    const isoParts = date.toISOString().split('T');
+    const isoParts = date.toISOString().split("T");
     const isoDate = isoParts[0] ?? date.toISOString();
     dates.push(isoDate); // YYYY-MM-DD fallback
   }
@@ -254,12 +263,12 @@ export function calculatePredictionIntervals(
   predictions: number[],
   residualStd: number,
   confidenceLevels: number[] = [80, 90]
-): ForecastOutput['confidenceIntervals'] {
+): ForecastOutput["confidenceIntervals"] {
   // Z-scores for confidence levels
   const zScores: Record<number, number> = {
-    80: 1.28,  // 80% CI
+    80: 1.28, // 80% CI
     90: 1.645, // 90% CI
-    95: 1.96,  // 95% CI
+    95: 1.96, // 95% CI
     99: 2.576, // 99% CI
   };
 

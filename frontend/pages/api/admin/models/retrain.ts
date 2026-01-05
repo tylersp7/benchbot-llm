@@ -68,7 +68,13 @@ export default async function handler(
     }
 
     // Validate metric name
-    const validMetrics = ["Leads", "Conversions", "Spend", "Clicks", "Impressions"];
+    const validMetrics = [
+      "Leads",
+      "Conversions",
+      "Spend",
+      "Clicks",
+      "Impressions",
+    ];
     if (!validMetrics.includes(metric)) {
       return res.status(400).json({
         ok: false,
@@ -80,7 +86,8 @@ export default async function handler(
     const jobRecord = await createJob({
       orgId: auth.orgId!,
       kind: "model_retraining", // Corrected from jobType
-      payload: { // Corrected from params
+      payload: {
+        // Corrected from params
         metric,
         campaignId: campaignId || null,
         triggeredBy: "alert_action",
@@ -96,7 +103,8 @@ export default async function handler(
       action: "model.retrain_queued",
       resource: "forecast_model", // Corrected from resourceId
       refId: metric,
-      meta: { // Corrected from metadata
+      meta: {
+        // Corrected from metadata
         jobId,
         metric,
         campaignId: campaignId || null,
@@ -121,14 +129,10 @@ export default async function handler(
       message: `Retraining job queued for ${metric}`,
     });
   } catch (error) {
-    logger.error(
-      "Failed to queue retraining job",
-      error as Error,
-      {
-        context: { metric: req.body?.metric, orgId: auth?.orgId },
-        tags: ["model-retraining", "error"],
-      }
-    );
+    logger.error("Failed to queue retraining job", error as Error, {
+      context: { metric: req.body?.metric, orgId: auth?.orgId },
+      tags: ["model-retraining", "error"],
+    });
 
     return res.status(500).json({
       ok: false,

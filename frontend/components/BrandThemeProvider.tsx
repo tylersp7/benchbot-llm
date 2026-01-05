@@ -5,8 +5,8 @@
  * Wrap your app or dashboard with this component to enable dynamic theming.
  */
 
-import { useEffect } from 'react';
-import { useBrandSettings } from '@/hooks/useBrandSettings';
+import { useEffect } from "react";
+import { useBrandSettings } from "@/hooks/useBrandSettings";
 
 /**
  * Convert hex color to space-separated RGB values for Tailwind CSS
@@ -14,7 +14,7 @@ import { useBrandSettings } from '@/hooks/useBrandSettings';
  */
 function hexToRgbValues(hex: string): string | null {
   // Remove # if present
-  const cleanHex = hex.replace('#', '');
+  const cleanHex = hex.replace("#", "");
 
   // Validate hex format
   if (!/^[0-9A-Fa-f]{6}$/.test(cleanHex)) {
@@ -33,7 +33,7 @@ function hexToRgbValues(hex: string): string | null {
  * Used for hover/active states
  */
 function darkenRgbValues(rgbValues: string, percent: number): string {
-  const [r, g, b] = rgbValues.split(' ').map(Number);
+  const [r, g, b] = rgbValues.split(" ").map(Number);
   const factor = 1 - percent / 100;
 
   return `${Math.round(r * factor)} ${Math.round(g * factor)} ${Math.round(b * factor)}`;
@@ -52,7 +52,7 @@ export function BrandThemeProvider({ children }: BrandThemeProviderProps) {
 
   useEffect(() => {
     // Only run in browser
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     const root = document.documentElement;
 
@@ -60,34 +60,40 @@ export function BrandThemeProvider({ children }: BrandThemeProviderProps) {
     if (settings.brand_primary_color) {
       const primaryRgb = hexToRgbValues(settings.brand_primary_color);
       if (primaryRgb) {
-        root.style.setProperty('--color-brand-primary', primaryRgb);
-        root.style.setProperty('--color-brand-primary-dark', darkenRgbValues(primaryRgb, 15));
+        root.style.setProperty("--color-brand-primary", primaryRgb);
+        root.style.setProperty(
+          "--color-brand-primary-dark",
+          darkenRgbValues(primaryRgb, 15)
+        );
       }
     } else {
       // Reset to defaults when no custom color
-      root.style.removeProperty('--color-brand-primary');
-      root.style.removeProperty('--color-brand-primary-dark');
+      root.style.removeProperty("--color-brand-primary");
+      root.style.removeProperty("--color-brand-primary-dark");
     }
 
     // Apply secondary color if configured
     if (settings.brand_secondary_color) {
       const secondaryRgb = hexToRgbValues(settings.brand_secondary_color);
       if (secondaryRgb) {
-        root.style.setProperty('--color-brand-secondary', secondaryRgb);
-        root.style.setProperty('--color-brand-secondary-dark', darkenRgbValues(secondaryRgb, 15));
+        root.style.setProperty("--color-brand-secondary", secondaryRgb);
+        root.style.setProperty(
+          "--color-brand-secondary-dark",
+          darkenRgbValues(secondaryRgb, 15)
+        );
       }
     } else {
       // Reset to defaults when no custom color
-      root.style.removeProperty('--color-brand-secondary');
-      root.style.removeProperty('--color-brand-secondary-dark');
+      root.style.removeProperty("--color-brand-secondary");
+      root.style.removeProperty("--color-brand-secondary-dark");
     }
 
     // Cleanup on unmount
     return () => {
-      root.style.removeProperty('--color-brand-primary');
-      root.style.removeProperty('--color-brand-primary-dark');
-      root.style.removeProperty('--color-brand-secondary');
-      root.style.removeProperty('--color-brand-secondary-dark');
+      root.style.removeProperty("--color-brand-primary");
+      root.style.removeProperty("--color-brand-primary-dark");
+      root.style.removeProperty("--color-brand-secondary");
+      root.style.removeProperty("--color-brand-secondary-dark");
     };
   }, [settings.brand_primary_color, settings.brand_secondary_color]);
 

@@ -27,7 +27,7 @@ export async function listAccessibleCustomers(
   const response = await fetch(url, {
     method: "GET",
     headers: {
-      "Authorization": `Bearer ${accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
       "developer-token": developerToken,
       "Content-Type": "application/json",
     },
@@ -39,7 +39,7 @@ export async function listAccessibleCustomers(
     throw new Error(`Failed to list accessible customers: ${response.status}`);
   }
 
-  const data = await response.json() as { resourceNames?: string[] };
+  const data = (await response.json()) as { resourceNames?: string[] };
   // resourceNames are in format "customers/1234567890"
   return (data.resourceNames || []).map(rn => rn.replace("customers/", ""));
 }
@@ -60,7 +60,7 @@ export async function getCustomerDetails(
   const response = await fetch(url, {
     method: "GET",
     headers: {
-      "Authorization": `Bearer ${accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
       "developer-token": developerToken,
       "Content-Type": "application/json",
     },
@@ -68,11 +68,14 @@ export async function getCustomerDetails(
 
   if (!response.ok) {
     // Customer might not be accessible directly (e.g., manager account)
-    console.warn(`[google-ads] getCustomerDetails failed for ${cleanId}:`, response.status);
+    console.warn(
+      `[google-ads] getCustomerDetails failed for ${cleanId}:`,
+      response.status
+    );
     return null;
   }
 
-  const data = await response.json() as {
+  const data = (await response.json()) as {
     resourceName?: string;
     id?: string;
     descriptiveName?: string;
@@ -103,7 +106,11 @@ export async function getMultipleCustomerDetails(
 
   for (const customerId of customerIds) {
     try {
-      const details = await getCustomerDetails(accessToken, developerToken, customerId);
+      const details = await getCustomerDetails(
+        accessToken,
+        developerToken,
+        customerId
+      );
       if (details) {
         results.push(details);
       } else {

@@ -10,20 +10,28 @@
  * @see specs/FunnelLift_Forecasting_Recommendation_Enhancements_FLA_Spec.md
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
-import { withPgClient } from '@/lib/server/db';
-import { cacheGetOrCompute, checkRateLimit, sendRateLimitResponse, setRateLimitHeaders } from '@/lib/redis';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@clerk/nextjs/server";
+import { withPgClient } from "@/lib/server/db";
+import {
+  cacheGetOrCompute,
+  checkRateLimit,
+  sendRateLimitResponse,
+  setRateLimitHeaders,
+} from "@/lib/redis";
 import {
   runMultiMetricPlatformForecast,
   batchCheckPlatformDataSufficiency,
-} from '@/lib/server/platform-forecaster';
-import { comparePlatforms, getLatestRanking } from '@/lib/server/platform-comparator';
-import { getSuitabilityGuidance } from '@/lib/server/suitability-advisor';
+} from "@/lib/server/platform-forecaster";
+import {
+  comparePlatforms,
+  getLatestRanking,
+} from "@/lib/server/platform-comparator";
+import { getSuitabilityGuidance } from "@/lib/server/suitability-advisor";
 import {
   generateForecastAwareRecommendations,
   generateRecommendationSummary,
-} from '@/lib/server/forecast-aware-recommendations';
+} from "@/lib/server/forecast-aware-recommendations";
 import type {
   Platform,
   Industry,
@@ -31,7 +39,7 @@ import type {
   PlatformForecastOutput,
   PlatformScore,
   PlatformFlag,
-} from '@/types/platform-forecast';
+} from "@/types/platform-forecast";
 
 interface ApiResponse {
   success: boolean;
@@ -47,7 +55,7 @@ const CACHE_DURATION_MS = 60 * 60 * 1000;
  * Get connected platforms for an organization
  */
 async function getConnectedPlatforms(orgId: string): Promise<Platform[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT DISTINCT p.name as platform
        FROM org_provider_connections opc
@@ -60,15 +68,15 @@ async function getConnectedPlatforms(orgId: string): Promise<Platform[]> {
 
     // Map provider names to Platform type
     const platformMap: Record<string, Platform> = {
-      'Google Ads': 'google_ads',
-      'Meta Ads': 'meta_ads',
-      'LinkedIn Ads': 'linkedin_ads',
-      'TikTok Ads': 'tiktok_ads',
-      'Microsoft Ads': 'microsoft_ads',
-      'Amazon Ads': 'amazon_ads',
-      'Pinterest Ads': 'pinterest_ads',
-      'Snapchat Ads': 'snapchat_ads',
-      'Reddit Ads': 'reddit_ads',
+      "Google Ads": "google_ads",
+      "Meta Ads": "meta_ads",
+      "LinkedIn Ads": "linkedin_ads",
+      "TikTok Ads": "tiktok_ads",
+      "Microsoft Ads": "microsoft_ads",
+      "Amazon Ads": "amazon_ads",
+      "Pinterest Ads": "pinterest_ads",
+      "Snapchat Ads": "snapchat_ads",
+      "Reddit Ads": "reddit_ads",
     };
 
     return result.rows
@@ -81,7 +89,7 @@ async function getConnectedPlatforms(orgId: string): Promise<Platform[]> {
  * Get organization industry from onboarding answers
  */
 async function getOrgIndustry(orgId: string): Promise<Industry | null> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT industry FROM user_onboarding_answers
        WHERE org_id = $1
@@ -95,29 +103,31 @@ async function getOrgIndustry(orgId: string): Promise<Industry | null> {
 
     // Map common industry values to our enum
     const industryMap: Record<string, Industry> = {
-      ecommerce: 'ecommerce',
-      'e-commerce': 'ecommerce',
-      b2b_saas: 'b2b_saas',
-      saas: 'b2b_saas',
-      real_estate: 'real_estate',
-      healthcare: 'healthcare',
-      professional_services: 'professional_services',
-      home_services: 'home_services',
-      finance: 'finance',
-      education: 'education',
-      travel: 'travel',
-      automotive: 'automotive',
-      retail: 'retail',
+      ecommerce: "ecommerce",
+      "e-commerce": "ecommerce",
+      b2b_saas: "b2b_saas",
+      saas: "b2b_saas",
+      real_estate: "real_estate",
+      healthcare: "healthcare",
+      professional_services: "professional_services",
+      home_services: "home_services",
+      finance: "finance",
+      education: "education",
+      travel: "travel",
+      automotive: "automotive",
+      retail: "retail",
     };
 
-    return industryMap[industry.toLowerCase()] || 'other';
+    return industryMap[industry.toLowerCase()] || "other";
   });
 }
 
 /**
  * Check if we have a recent cached ranking
  */
-async function getCachedRanking(orgId: string): Promise<PlatformScore[] | null> {
+async function getCachedRanking(
+  orgId: string
+): Promise<PlatformScore[] | null> {
   const latest = await getLatestRanking(orgId);
   if (!latest) return null;
 
@@ -136,7 +146,7 @@ async function getCachedRanking(orgId: string): Promise<PlatformScore[] | null> 
  */
 async function computeRecommendations(
   orgId: string,
-  query: NextApiRequest['query']
+  query: NextApiRequest["query"]
 ): Promise<ForecastRecommendationsResponse> {
   const {
     date_range_start,
@@ -158,7 +168,7 @@ async function computeRecommendations(
     const cached = await getCachedRanking(orgId);
     if (cached) {
       return {
-        platforms: cached.map((p) => ({
+        platforms: cached.map(p => ({
           name: p.platform,
           score: p.score,
           forecast: p.forecast,
@@ -167,7 +177,7 @@ async function computeRecommendations(
           reason: p.reason,
           flags: p.flags,
         })),
-        methodology: 'weighted_performance',
+        methodology: "weighted_performance",
         generated_at: new Date().toISOString(),
       };
     }
@@ -178,18 +188,18 @@ async function computeRecommendations(
   if (platformsParam) {
     const specified = Array.isArray(platformsParam)
       ? platformsParam
-      : platformsParam.split(',');
+      : platformsParam.split(",");
     platforms = specified.filter((p): p is Platform =>
       [
-        'google_ads',
-        'meta_ads',
-        'linkedin_ads',
-        'tiktok_ads',
-        'microsoft_ads',
-        'amazon_ads',
-        'pinterest_ads',
-        'snapchat_ads',
-        'reddit_ads',
+        "google_ads",
+        "meta_ads",
+        "linkedin_ads",
+        "tiktok_ads",
+        "microsoft_ads",
+        "amazon_ads",
+        "pinterest_ads",
+        "snapchat_ads",
+        "reddit_ads",
       ].includes(p)
     );
   } else {
@@ -199,14 +209,14 @@ async function computeRecommendations(
   if (platforms.length === 0) {
     return {
       platforms: [],
-      methodology: 'no_platforms_connected',
+      methodology: "no_platforms_connected",
       generated_at: new Date().toISOString(),
     };
   }
 
   // Get industry (from query or onboarding)
-  let industry: Industry = 'other';
-  if (industry_tag && typeof industry_tag === 'string') {
+  let industry: Industry = "other";
+  if (industry_tag && typeof industry_tag === "string") {
     industry = industry_tag as Industry;
   } else {
     const onboardingIndustry = await getOrgIndustry(orgId);
@@ -216,14 +226,17 @@ async function computeRecommendations(
   }
 
   // Check data sufficiency for all platforms in a single batch query
-  const sufficiencyMap = await batchCheckPlatformDataSufficiency(orgId, platforms);
-  const sufficiencyResults = platforms.map((platform) => ({
+  const sufficiencyMap = await batchCheckPlatformDataSufficiency(
+    orgId,
+    platforms
+  );
+  const sufficiencyResults = platforms.map(platform => ({
     platform,
     ...(sufficiencyMap.get(platform) || {
       sufficient: false,
       dataPoints: 0,
       conversionVolume: 0,
-      status: 'insufficient_data' as const,
+      status: "insufficient_data" as const,
     }),
   }));
 
@@ -235,21 +248,30 @@ async function computeRecommendations(
     confidence: number;
   }> = [];
 
-  for (const { platform, sufficient, dataPoints, conversionVolume, status } of sufficiencyResults) {
-    if (sufficient || status === 'industry_only') {
+  for (const {
+    platform,
+    sufficient,
+    dataPoints,
+    conversionVolume,
+    status,
+  } of sufficiencyResults) {
+    if (sufficient || status === "industry_only") {
       // Run forecast for this platform
       try {
         const forecast = await runMultiMetricPlatformForecast(
           orgId,
           platform,
           30, // 30-day horizon
-          'pro',
+          "pro",
           industry,
-          typeof geo === 'string' ? geo : 'US'
+          typeof geo === "string" ? geo : "US"
         );
         forecasts.push(forecast);
       } catch (error) {
-        console.warn(`[recommendations] Failed to forecast ${platform}:`, error);
+        console.warn(
+          `[recommendations] Failed to forecast ${platform}:`,
+          error
+        );
         // Get guidance instead
         const guidance = await getSuitabilityGuidance({
           orgId,
@@ -288,7 +310,7 @@ async function computeRecommendations(
       orgId,
       platformForecasts: forecasts,
       industry,
-      geo: typeof geo === 'string' ? geo : 'US',
+      geo: typeof geo === "string" ? geo : "US",
     });
   }
 
@@ -301,8 +323,8 @@ async function computeRecommendations(
       reason: guidance,
       forecast: { conversions: 0, roas: 0, spend: 0 },
       confidence,
-      industryDelta: 'N/A',
-      flags: ['insufficient_data'],
+      industryDelta: "N/A",
+      flags: ["insufficient_data"],
     });
   }
 
@@ -313,7 +335,10 @@ async function computeRecommendations(
   });
 
   // Generate forecast-aware recommendations
-  const forecastAwareRecs = generateForecastAwareRecommendations(rankings, forecasts);
+  const forecastAwareRecs = generateForecastAwareRecommendations(
+    rankings,
+    forecasts
+  );
   const summary = generateRecommendationSummary(forecastAwareRecs);
 
   return {
@@ -321,9 +346,14 @@ async function computeRecommendations(
       name: rec.platform,
       score: rec.adjustedScore,
       originalScore: rec.originalScore,
-      forecast: rankings.find((r) => r.platform === rec.platform)?.forecast ?? { conversions: 0, roas: 0, spend: 0 },
+      forecast: rankings.find(r => r.platform === rec.platform)?.forecast ?? {
+        conversions: 0,
+        roas: 0,
+        spend: 0,
+      },
       confidence: rec.forecastContext.confidence,
-      industry_delta: rankings.find((r) => r.platform === rec.platform)?.industryDelta ?? 'N/A',
+      industry_delta:
+        rankings.find(r => r.platform === rec.platform)?.industryDelta ?? "N/A",
       reason: rec.reason,
       flags: rec.flags as PlatformFlag[],
       action: rec.action,
@@ -332,14 +362,16 @@ async function computeRecommendations(
       trendMagnitude: rec.forecastContext.trendMagnitude,
       rank: index + 1,
     })),
-    methodology: 'forecast_aware_weighted_performance',
+    methodology: "forecast_aware_weighted_performance",
     generated_at: new Date().toISOString(),
     summary: {
-      topAction: summary.topAction ? {
-        platform: summary.topAction.platform,
-        action: summary.topAction.action,
-        reason: summary.topAction.reason,
-      } : null,
+      topAction: summary.topAction
+        ? {
+            platform: summary.topAction.platform,
+            action: summary.topAction.action,
+            reason: summary.topAction.reason,
+          }
+        : null,
       scaleCount: summary.scaleCount,
       optimizeCount: summary.optimizeCount,
       monitorCount: summary.monitorCount,
@@ -357,11 +389,11 @@ export default async function handler(
   res: NextApiResponse<ApiResponse>
 ) {
   // Only allow GET requests
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
     return res.status(405).json({
       success: false,
-      error: 'Method not allowed',
+      error: "Method not allowed",
     });
   }
 
@@ -371,14 +403,17 @@ export default async function handler(
     if (!auth.userId || !auth.orgId) {
       return res.status(401).json({
         success: false,
-        error: 'Unauthorized',
+        error: "Unauthorized",
       });
     }
 
     const orgId = auth.orgId;
 
     // Check rate limit (20 req/60s for forecast endpoints)
-    const rateLimitResult = await checkRateLimit(auth.userId, 'api/forecast/recommendations');
+    const rateLimitResult = await checkRateLimit(
+      auth.userId,
+      "api/forecast/recommendations"
+    );
     setRateLimitHeaders(res, rateLimitResult);
     if (!rateLimitResult.allowed) {
       return sendRateLimitResponse(res, rateLimitResult);
@@ -388,32 +423,32 @@ export default async function handler(
     const { force_refresh } = req.query;
 
     // Skip cache on force_refresh
-    if (force_refresh === 'true') {
+    if (force_refresh === "true") {
       const data = await computeRecommendations(orgId, req.query);
-      res.setHeader('X-Cache', 'BYPASS');
+      res.setHeader("X-Cache", "BYPASS");
       return res.status(200).json({ success: true, data });
     }
 
     // Build cache key params from query
     const cacheParams = {
-      dateRangeStart: req.query.date_range_start || '',
-      dateRangeEnd: req.query.date_range_end || '',
-      industryTag: req.query.industry_tag || '',
-      geo: req.query.geo || '',
-      platforms: req.query.platforms || '',
+      dateRangeStart: req.query.date_range_start || "",
+      dateRangeEnd: req.query.date_range_end || "",
+      industryTag: req.query.industry_tag || "",
+      geo: req.query.geo || "",
+      platforms: req.query.platforms || "",
     };
 
     // Use Redis cache for recommendations (900s / 15 min TTL)
     const cacheResult = await cacheGetOrCompute(
       orgId,
-      'recommendations',
+      "recommendations",
       cacheParams,
       async () => computeRecommendations(orgId, req.query),
       { ttl: 900 } // 15 minute TTL for recommendations
     );
 
     // Set cache status header for debugging
-    res.setHeader('X-Cache', cacheResult.cached ? 'HIT' : 'MISS');
+    res.setHeader("X-Cache", cacheResult.cached ? "HIT" : "MISS");
 
     return res.status(200).json({
       success: true,
@@ -421,10 +456,10 @@ export default async function handler(
       data: cacheResult.data,
     });
   } catch (error) {
-    console.error('[forecast/recommendations] Error:', error);
+    console.error("[forecast/recommendations] Error:", error);
     return res.status(500).json({
       success: false,
-      error: 'Internal server error',
+      error: "Internal server error",
     });
   }
 }

@@ -15,16 +15,16 @@
  * @module pages/api/attribution/performance-explanation
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@clerk/nextjs/server";
+import { withPgClient } from "@/lib/server/db";
 
 export interface AttributionFactor {
-  factor: 'external_signal' | 'internal_action' | 'seasonal' | 'unexplained';
+  factor: "external_signal" | "internal_action" | "seasonal" | "unexplained";
   source: string;
   label: string;
   contributionPct: number;
-  direction: 'positive' | 'negative';
+  direction: "positive" | "negative";
   explanation: string;
 }
 
@@ -33,7 +33,7 @@ export interface PerformanceExplanation {
   currentValue: number;
   previousValue: number;
   changePct: number;
-  changeDirection: 'improved' | 'worsened' | 'stable';
+  changeDirection: "improved" | "worsened" | "stable";
   periodStart: string;
   periodEnd: string;
   attributions: AttributionFactor[];
@@ -41,23 +41,26 @@ export interface PerformanceExplanation {
   confidenceScore: number;
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   // Authenticate
   const { userId, orgId } = getAuth(req);
   if (!userId || !orgId) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
-  const metricType = (req.query.metric as string) || 'cpa';
+  const metricType = (req.query.metric as string) || "cpa";
   const days = parseInt(req.query.days as string, 10) || 7;
 
   try {
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // Get current and previous period metrics
       const metricsResult = await client.query<{
         current_value: string;
@@ -103,17 +106,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       const currentValue = parseFloat(metrics.current_value);
-      const previousValue = parseFloat(metrics.previous_value || '0');
-      const changePct = previousValue > 0
-        ? ((currentValue - previousValue) / previousValue) * 100
-        : 0;
+      const previousValue = parseFloat(metrics.previous_value || "0");
+      const changePct =
+        previousValue > 0
+          ? ((currentValue - previousValue) / previousValue) * 100
+          : 0;
 
       // Determine if change is good or bad based on metric type
-      const lowerIsBetter = ['cpa', 'cpc'].includes(metricType);
-      const changeDirection: 'improved' | 'worsened' | 'stable' =
-        Math.abs(changePct) < 2 ? 'stable' :
-        (lowerIsBetter ? (changePct < 0 ? 'improved' : 'worsened') :
-                         (changePct > 0 ? 'improved' : 'worsened'));
+      const lowerIsBetter = ["cpa", "cpc"].includes(metricType);
+      const changeDirection: "improved" | "worsened" | "stable" =
+        Math.abs(changePct) < 2
+          ? "stable"
+          : lowerIsBetter
+            ? changePct < 0
+              ? "improved"
+              : "worsened"
+            : changePct > 0
+              ? "improved"
+              : "worsened";
 
       // Get relevant signal correlations
       const correlationsResult = await client.query<{
@@ -123,10 +133,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         correlation_coefficient: string;
         typical_impact_pct: string | null;
         example_explanation: string | null;
-      }>(
-        `SELECT * FROM get_top_signal_correlations($1, $2, $3, 5)`,
-        [metricType, metrics.industry, metrics.platform]
-      );
+      }>(`SELECT * FROM get_top_signal_correlations($1, $2, $3, 5)`, [
+        metricType,
+        metrics.industry,
+        metrics.platform,
+      ]);
 
       // Get recent signal values to see if they moved
       const recentSignalsResult = await client.query<{
@@ -173,26 +184,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const isHolidaySeason = month === 10 || month === 11; // Nov/Dec
       const isQ4 = month >= 9;
 
-      if (isHolidaySeason && ['cpa', 'cpc'].includes(metricType) && changePct > 0) {
+      if (
+        isHolidaySeason &&
+        ["cpa", "cpc"].includes(metricType) &&
+        changePct > 0
+      ) {
         const seasonalContribution = Math.min(changePct * 0.3, 15);
         attributions.push({
-          factor: 'seasonal',
-          source: 'calendar',
-          label: 'Holiday Season Competition',
+          factor: "seasonal",
+          source: "calendar",
+          label: "Holiday Season Competition",
           contributionPct: seasonalContribution,
-          direction: 'negative',
-          explanation: 'Holiday season typically increases competition and costs',
+          direction: "negative",
+          explanation:
+            "Holiday season typically increases competition and costs",
         });
         explainedPct += seasonalContribution;
-      } else if (isQ4 && ['roas', 'conversions'].includes(metricType) && changePct > 0) {
+      } else if (
+        isQ4 &&
+        ["roas", "conversions"].includes(metricType) &&
+        changePct > 0
+      ) {
         const seasonalContribution = Math.min(changePct * 0.25, 12);
         attributions.push({
-          factor: 'seasonal',
-          source: 'calendar',
-          label: 'Q4 Shopping Season',
+          factor: "seasonal",
+          source: "calendar",
+          label: "Q4 Shopping Season",
           contributionPct: seasonalContribution,
-          direction: 'positive',
-          explanation: 'Q4 typically sees higher purchase intent',
+          direction: "positive",
+          explanation: "Q4 typically sees higher purchase intent",
         });
         explainedPct += seasonalContribution;
       }
@@ -200,13 +220,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Attribute to correlated signals that moved
       for (const corr of correlationsResult.rows) {
         const signalChange = recentSignalsResult.rows.find(
-          s => s.source === corr.signal_source && s.metric === corr.signal_metric
+          s =>
+            s.source === corr.signal_source && s.metric === corr.signal_metric
         );
 
         if (signalChange && Math.abs(parseFloat(signalChange.change_pct)) > 2) {
           const coefficient = parseFloat(corr.correlation_coefficient);
           const signalChangePct = parseFloat(signalChange.change_pct);
-          const impactPct = parseFloat(corr.typical_impact_pct || '0');
+          const impactPct = parseFloat(corr.typical_impact_pct || "0");
 
           // Estimate contribution
           const contribution = Math.min(
@@ -216,12 +237,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
           if (contribution > 1) {
             attributions.push({
-              factor: 'external_signal',
+              factor: "external_signal",
               source: corr.signal_source,
               label: corr.signal_label,
               contributionPct: contribution,
-              direction: (coefficient * signalChangePct * changePct > 0) ? 'positive' : 'negative',
-              explanation: corr.example_explanation ||
+              direction:
+                coefficient * signalChangePct * changePct > 0
+                  ? "positive"
+                  : "negative",
+              explanation:
+                corr.example_explanation ||
                 `${corr.signal_label} changed ${signalChangePct.toFixed(1)}%`,
             });
             explainedPct += contribution;
@@ -239,16 +264,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         [orgId, days]
       );
 
-      const actionCount = parseInt(actionsResult.rows[0]?.action_count || '0', 10);
-      if (actionCount > 0 && changeDirection === 'improved') {
+      const actionCount = parseInt(
+        actionsResult.rows[0]?.action_count || "0",
+        10
+      );
+      if (actionCount > 0 && changeDirection === "improved") {
         const actionContribution = Math.min(Math.abs(changePct) * 0.2, 10);
         attributions.push({
-          factor: 'internal_action',
-          source: 'recommendations',
-          label: 'Actions Taken',
+          factor: "internal_action",
+          source: "recommendations",
+          label: "Actions Taken",
           contributionPct: actionContribution,
-          direction: 'positive',
-          explanation: `You acted on ${actionCount} recommendation${actionCount > 1 ? 's' : ''} this period`,
+          direction: "positive",
+          explanation: `You acted on ${actionCount} recommendation${actionCount > 1 ? "s" : ""} this period`,
         });
         explainedPct += actionContribution;
       }
@@ -257,12 +285,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const unexplained = Math.max(0, Math.abs(changePct) - explainedPct);
       if (unexplained > 2) {
         attributions.push({
-          factor: 'unexplained',
-          source: 'other',
-          label: 'Other Factors',
+          factor: "unexplained",
+          source: "other",
+          label: "Other Factors",
           contributionPct: unexplained,
-          direction: changePct > 0 ? 'positive' : 'negative',
-          explanation: 'Other market or campaign factors',
+          direction: changePct > 0 ? "positive" : "negative",
+          explanation: "Other market or campaign factors",
         });
       }
 
@@ -271,10 +299,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // Build summary
       const primaryDriver = attributions[0];
-      const summary = buildSummary(metricType, changePct, changeDirection, primaryDriver);
+      const summary = buildSummary(
+        metricType,
+        changePct,
+        changeDirection,
+        primaryDriver
+      );
 
       // Calculate confidence score
-      const confidenceScore = Math.min(1, explainedPct / Math.abs(changePct || 1));
+      const confidenceScore = Math.min(
+        1,
+        explainedPct / Math.abs(changePct || 1)
+      );
 
       return {
         metricType,
@@ -282,8 +318,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         previousValue,
         changePct,
         changeDirection,
-        periodStart: new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        periodEnd: new Date().toISOString().split('T')[0],
+        periodStart: new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .split("T")[0],
+        periodEnd: new Date().toISOString().split("T")[0],
         attributions,
         summary,
         confidenceScore,
@@ -294,39 +332,39 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({
         ok: true,
         explanation: null,
-        message: 'Insufficient data for attribution analysis',
+        message: "Insufficient data for attribution analysis",
       });
     }
 
     return res.status(200).json({ ok: true, explanation: result });
   } catch (error) {
-    console.error('[api/attribution/performance-explanation] Error:', error);
-    return res.status(500).json({ error: 'Failed to generate explanation' });
+    console.error("[api/attribution/performance-explanation] Error:", error);
+    return res.status(500).json({ error: "Failed to generate explanation" });
   }
 }
 
 function buildSummary(
   metricType: string,
   changePct: number,
-  changeDirection: 'improved' | 'worsened' | 'stable',
+  changeDirection: "improved" | "worsened" | "stable",
   primaryDriver?: AttributionFactor
 ): string {
   const metricName = metricType.toUpperCase();
   const changeDesc = Math.abs(changePct).toFixed(1);
 
-  if (changeDirection === 'stable') {
+  if (changeDirection === "stable") {
     return `Your ${metricName} remained stable this period.`;
   }
 
-  const directionWord = changePct > 0 ? 'increased' : 'decreased';
+  const directionWord = changePct > 0 ? "increased" : "decreased";
   let summary = `Your ${metricName} ${directionWord} ${changeDesc}% this period.`;
 
   if (primaryDriver) {
-    if (primaryDriver.factor === 'seasonal') {
+    if (primaryDriver.factor === "seasonal") {
       summary += ` ${primaryDriver.explanation}.`;
-    } else if (primaryDriver.factor === 'external_signal') {
+    } else if (primaryDriver.factor === "external_signal") {
       summary += ` This appears to be primarily driven by ${primaryDriver.label.toLowerCase()}.`;
-    } else if (primaryDriver.factor === 'internal_action') {
+    } else if (primaryDriver.factor === "internal_action") {
       summary += ` Your recent optimizations likely contributed to this.`;
     }
   }

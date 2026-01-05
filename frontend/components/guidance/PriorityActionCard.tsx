@@ -26,7 +26,10 @@ export function PriorityActionCard({
   const display = getTierDisplay(action.tier);
 
   // Tier-based styling
-  const tierStyles: Record<string, { border: string; bg: string; text: string }> = {
+  const tierStyles: Record<
+    string,
+    { border: string; bg: string; text: string }
+  > = {
     CRITICAL: {
       border: "border-red-300",
       bg: "bg-red-50",
@@ -64,15 +67,15 @@ export function PriorityActionCard({
   if (compact) {
     return (
       <div
-        className={`flex items-center gap-2 px-3 py-2 rounded-md border ${style.border} ${style.bg}`}
+        className={`flex items-center gap-2 rounded-md border px-3 py-2 ${style.border} ${style.bg}`}
       >
         <span
-          className={`text-xs font-semibold px-1.5 py-0.5 rounded ${style.text}`}
+          className={`rounded px-1.5 py-0.5 text-xs font-semibold ${style.text}`}
           style={{ backgroundColor: display.bgColor }}
         >
           {display.label}
         </span>
-        <span className="text-sm text-gray-700 flex-1">{action.title}</span>
+        <span className="flex-1 text-sm text-gray-700">{action.title}</span>
         {action.accuracyGated && (
           <AccuracyGatingBadge
             confidenceLevel={action.confidenceLevel}
@@ -88,11 +91,11 @@ export function PriorityActionCard({
       className={`rounded-lg border ${style.border} ${style.bg} overflow-hidden`}
     >
       {/* Header */}
-      <div className="px-4 py-3 flex items-start justify-between">
+      <div className="flex items-start justify-between px-4 py-3">
         <div className="flex items-start gap-3">
           {/* Priority badge */}
           <span
-            className={`text-xs font-bold px-2 py-1 rounded ${style.text}`}
+            className={`rounded px-2 py-1 text-xs font-bold ${style.text}`}
             style={{ backgroundColor: display.bgColor }}
           >
             {display.label}
@@ -101,7 +104,7 @@ export function PriorityActionCard({
           <div className="flex-1">
             <h3 className="font-medium text-gray-900">{action.title}</h3>
             {action.accuracyGated && action.originalTier && (
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="mt-0.5 text-xs text-gray-500">
                 Originally {getTierDisplay(action.originalTier).label} priority
                 {action.adjustmentReason && ` • ${action.adjustmentReason}`}
               </p>
@@ -119,11 +122,11 @@ export function PriorityActionCard({
           {showDetails && (
             <button
               onClick={() => setExpanded(!expanded)}
-              className="text-gray-400 hover:text-gray-600 p-1"
+              className="p-1 text-gray-400 hover:text-gray-600"
               aria-label={expanded ? "Collapse" : "Expand"}
             >
               <svg
-                className={`w-5 h-5 transition-transform ${expanded ? "rotate-180" : ""}`}
+                className={`h-5 w-5 transition-transform ${expanded ? "rotate-180" : ""}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -147,23 +150,23 @@ export function PriorityActionCard({
 
       {/* Expanded details */}
       {expanded && showDetails && (
-        <div className="px-4 py-3 border-t border-gray-200 bg-white/50">
+        <div className="border-t border-gray-200 bg-white/50 px-4 py-3">
           {/* Signals */}
           {action.signals.length > 0 && (
             <div className="mb-3">
-              <h4 className="text-xs font-semibold text-gray-500 uppercase mb-2">
+              <h4 className="mb-2 text-xs font-semibold uppercase text-gray-500">
                 Contributing Signals
               </h4>
               <div className="flex flex-wrap gap-2">
                 {action.signals.map((signal, idx) => (
                   <span
                     key={idx}
-                    className={`text-xs px-2 py-1 rounded ${
+                    className={`rounded px-2 py-1 text-xs ${
                       signal.impact === "negative"
                         ? "bg-red-100 text-red-700"
                         : signal.impact === "positive"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-600"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-gray-100 text-gray-600"
                     }`}
                   >
                     {signal.source.replace(/_/g, " ")}:{" "}
@@ -186,7 +189,7 @@ export function PriorityActionCard({
             >
               Take action
               <svg
-                className="w-4 h-4"
+                className="h-4 w-4"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

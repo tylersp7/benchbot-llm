@@ -73,7 +73,10 @@ export default clerkMiddleware(async (auth, req) => {
   const pathname = req.nextUrl.pathname;
 
   // 1. If user is signed in and trying to access sign-in/sign-up, redirect to destination
-  if (userId && (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up"))) {
+  if (
+    userId &&
+    (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up"))
+  ) {
     const redirectUrl = req.nextUrl.searchParams.get("redirect_url");
     if (redirectUrl && redirectUrl.startsWith("/")) {
       return NextResponse.redirect(new URL(redirectUrl, req.url));

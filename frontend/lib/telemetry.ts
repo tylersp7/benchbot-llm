@@ -32,7 +32,10 @@ const DEV_WARNING_PREFIX = "[telemetry] emit failed";
  *   "ts": "2025-01-07T12:34:56.789Z"
  * }
  */
-export function emitTelemetry(evt: TelemetryEvent, payload: TelemetryPayload = {}): void {
+export function emitTelemetry(
+  evt: TelemetryEvent,
+  payload: TelemetryPayload = {}
+): void {
   try {
     const { evt: _ignoredEvt, ts: _ignoredTs, ...rest } = payload;
 
@@ -79,15 +82,15 @@ export function emitMetricSuppressed(params: {
   periodStart: string;
   periodEnd: string;
   reason: string;
-  severity?: 'block' | 'warn' | 'info';
+  severity?: "block" | "warn" | "info";
 }): void {
-  emitTelemetry('metric_suppressed', {
+  emitTelemetry("metric_suppressed", {
     orgId: params.orgId,
     metric: params.metric,
     periodStart: params.periodStart,
     periodEnd: params.periodEnd,
     reason: params.reason,
-    severity: params.severity || 'warn',
+    severity: params.severity || "warn",
   });
 }
 
@@ -113,7 +116,7 @@ export function emitConfidenceAdjusted(params: {
   adjustedScore: number;
   reasons: string[];
 }): void {
-  emitTelemetry('confidence_adjusted', {
+  emitTelemetry("confidence_adjusted", {
     orgId: params.orgId,
     metric: params.metric,
     baseScore: params.baseScore,
@@ -141,12 +144,12 @@ export function emitConfidenceAdjusted(params: {
 export function emitExternalFetch(params: {
   orgId: string;
   source: string;
-  status: 'success' | 'error';
+  status: "success" | "error";
   durationMs: number;
   error?: string;
   signalCount?: number;
 }): void {
-  emitTelemetry('external_fetch', {
+  emitTelemetry("external_fetch", {
     orgId: params.orgId,
     source: params.source,
     status: params.status,
@@ -172,12 +175,12 @@ export function emitExternalFetch(params: {
  */
 export function emitCronRun(params: {
   jobName: string;
-  status: 'success' | 'error';
+  status: "success" | "error";
   durationMs: number;
   error?: string;
   processed?: number;
 }): void {
-  emitTelemetry('cron_run', {
+  emitTelemetry("cron_run", {
     jobName: params.jobName,
     status: params.status,
     durationMs: params.durationMs,
@@ -204,11 +207,11 @@ export function emitCronError(params: {
   error: string;
   durationMs?: number;
 }): void {
-  emitTelemetry('cron_error', {
+  emitTelemetry("cron_error", {
     jobName: params.jobName,
     error: params.error,
     durationMs: params.durationMs,
-    status: 'error',
+    status: "error",
   });
 }
 
@@ -231,12 +234,12 @@ export function emitCronError(params: {
 export function emitReadinessWarning(params: {
   orgId: string;
   metric: string;
-  readinessState: 'gathering' | 'limited' | 'ready';
+  readinessState: "gathering" | "limited" | "ready";
   reason: string;
   currentValue?: number;
   requiredValue?: number;
 }): void {
-  emitTelemetry('readiness_warning', {
+  emitTelemetry("readiness_warning", {
     orgId: params.orgId,
     metric: params.metric,
     readinessState: params.readinessState,
@@ -271,7 +274,7 @@ export function emitForecastGenerated(params: {
   durationMs: number;
   externalSignalsUsed?: boolean;
 }): void {
-  emitTelemetry('forecast_generated', {
+  emitTelemetry("forecast_generated", {
     orgId: params.orgId,
     metric: params.metric,
     model: params.model,

@@ -231,7 +231,9 @@ export async function retrainAndSelectModel(
     const ensembleResult = ensembleForecasters(series, forecasters, horizon);
 
     // Determine best single model
-    const sortedModels = [...ensembleResult.models].sort((a, b) => a.mae - b.mae);
+    const sortedModels = [...ensembleResult.models].sort(
+      (a, b) => a.mae - b.mae
+    );
     const bestModel = sortedModels[0];
     const newModel = bestModel?.modelName ?? "Ensemble";
     const fallbackMae = sortedModels[0]?.mae ?? Infinity;

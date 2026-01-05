@@ -61,7 +61,11 @@ export const METRIC_MAPPINGS: ProviderMetricMapping[] = [
       accountId: ["customer_id", "customer.id", "account_id"],
       campaignId: ["campaign_id", "campaign.id"],
       adGroupId: ["ad_group_id", "ad_group.id"],
-      geoCode: ["geo_target_constant", "geographic_view.country_criterion_id", "geo_code"],
+      geoCode: [
+        "geo_target_constant",
+        "geographic_view.country_criterion_id",
+        "geo_code",
+      ],
       device: ["device", "segments.device"],
     },
     transforms: {
@@ -163,7 +167,10 @@ export const METRIC_MAPPINGS: ProviderMetricMapping[] = [
       accountId: ["shop_id"],
       campaignId: ["source_name", "referring_site"],
       adGroupId: [],
-      geoCode: ["billing_address.country_code", "shipping_address.country_code"],
+      geoCode: [
+        "billing_address.country_code",
+        "shipping_address.country_code",
+      ],
       device: [],
     },
   },
@@ -256,8 +263,21 @@ export const METRIC_MAPPINGS: ProviderMetricMapping[] = [
       impressions: ["impressions", "Impressions", "imps", "views"],
       clicks: ["clicks", "Clicks", "click_count"],
       leads: ["leads", "Leads", "lead_count"],
-      conversions: ["conversions", "Conversions", "sales", "transactions", "orders"],
-      revenue: ["revenue", "Revenue", "total", "amount", "value", "sales_amount"],
+      conversions: [
+        "conversions",
+        "Conversions",
+        "sales",
+        "transactions",
+        "orders",
+      ],
+      revenue: [
+        "revenue",
+        "Revenue",
+        "total",
+        "amount",
+        "value",
+        "sales_amount",
+      ],
       accountId: ["account_id", "accountId", "account"],
       campaignId: ["campaign_id", "campaignId", "campaign", "Campaign"],
       adGroupId: ["ad_group_id", "adGroupId", "ad_group", "adset_id"],
@@ -271,10 +291,10 @@ export const METRIC_MAPPINGS: ProviderMetricMapping[] = [
  * Get metric mapping for a specific provider
  */
 export function getProviderMapping(provider: string): ProviderMetricMapping {
-  const mapping = METRIC_MAPPINGS.find((m) => m.provider === provider);
+  const mapping = METRIC_MAPPINGS.find(m => m.provider === provider);
   if (mapping) return mapping;
   // Fall back to default mapping
-  return METRIC_MAPPINGS.find((m) => m.provider === "_default")!;
+  return METRIC_MAPPINGS.find(m => m.provider === "_default")!;
 }
 
 /**
@@ -385,10 +405,14 @@ export function extractDevice(
   const normalized = String(value).toLowerCase().trim();
 
   // Normalize to standard device types
-  if (normalized.includes("mobile") || normalized.includes("phone")) return "mobile";
-  if (normalized.includes("tablet") || normalized.includes("ipad")) return "tablet";
-  if (normalized.includes("desktop") || normalized.includes("computer")) return "desktop";
-  if (normalized.includes("tv") || normalized.includes("connected")) return "connected_tv";
+  if (normalized.includes("mobile") || normalized.includes("phone"))
+    return "mobile";
+  if (normalized.includes("tablet") || normalized.includes("ipad"))
+    return "tablet";
+  if (normalized.includes("desktop") || normalized.includes("computer"))
+    return "desktop";
+  if (normalized.includes("tv") || normalized.includes("connected"))
+    return "connected_tv";
 
   return normalized;
 }

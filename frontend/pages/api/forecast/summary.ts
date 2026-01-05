@@ -18,8 +18,14 @@ export default async function handler(
   try {
     const projections = req.body?.projections as TrendProjection[] | undefined;
 
-    if (!projections || !Array.isArray(projections) || projections.length === 0) {
-      return res.status(400).json({ error: "Request body must include non-empty projections array." });
+    if (
+      !projections ||
+      !Array.isArray(projections) ||
+      projections.length === 0
+    ) {
+      return res.status(400).json({
+        error: "Request body must include non-empty projections array.",
+      });
     }
 
     const summaries = buildForecastSummaries(projections);

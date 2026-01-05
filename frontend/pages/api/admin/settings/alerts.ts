@@ -64,7 +64,7 @@ async function handleGet(
   orgId: string
 ) {
   try {
-    const settings = await withPgClient(async (client) => {
+    const settings = await withPgClient(async client => {
       const result = await client.query(
         `
         SELECT
@@ -111,14 +111,10 @@ async function handleGet(
       settings,
     });
   } catch (error) {
-    logger.error(
-      "Failed to retrieve alert settings",
-      error as Error,
-      {
-        context: { orgId },
-        tags: ["alert-settings", "error"],
-      }
-    );
+    logger.error("Failed to retrieve alert settings", error as Error, {
+      context: { orgId },
+      tags: ["alert-settings", "error"],
+    });
 
     return res.status(500).json({
       ok: false,
@@ -176,7 +172,7 @@ async function handlePost(
     }
 
     // Upsert settings
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `
         INSERT INTO org_settings (
@@ -206,8 +202,12 @@ async function handlePost(
           updates.alertSlackWebhookUrl || null,
           updates.alertThresholdPercent || null,
           updates.alertEnabled !== undefined ? updates.alertEnabled : null,
-          updates.notifyOnWarning !== undefined ? updates.notifyOnWarning : null,
-          updates.notifyOnCritical !== undefined ? updates.notifyOnCritical : null,
+          updates.notifyOnWarning !== undefined
+            ? updates.notifyOnWarning
+            : null,
+          updates.notifyOnCritical !== undefined
+            ? updates.notifyOnCritical
+            : null,
         ]
       );
     });
@@ -219,7 +219,8 @@ async function handlePost(
       action: "alert_settings.updated",
       resource: "org_settings", // Corrected from resourceId
       refId: orgId,
-      meta: { // Corrected from metadata
+      meta: {
+        // Corrected from metadata
         updates: {
           ...updates,
           // Mask sensitive data in audit log
@@ -243,14 +244,10 @@ async function handlePost(
       message: "Alert settings updated successfully",
     });
   } catch (error) {
-    logger.error(
-      "Failed to update alert settings",
-      error as Error,
-      {
-        context: { orgId },
-        tags: ["alert-settings", "error"],
-      }
-    );
+    logger.error("Failed to update alert settings", error as Error, {
+      context: { orgId },
+      tags: ["alert-settings", "error"],
+    });
 
     return res.status(500).json({
       ok: false,

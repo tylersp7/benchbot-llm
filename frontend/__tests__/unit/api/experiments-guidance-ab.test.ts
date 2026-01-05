@@ -19,7 +19,8 @@ const mockCalculateResults = jest.fn();
 jest.mock("@/lib/server/ab-testing", () => ({
   fetchExperiments: (...args: unknown[]) => mockFetchExperiments(...args),
   fetchObservations: (...args: unknown[]) => mockFetchObservations(...args),
-  calculateExperimentResults: (...args: unknown[]) => mockCalculateResults(...args),
+  calculateExperimentResults: (...args: unknown[]) =>
+    mockCalculateResults(...args),
 }));
 
 // Mock authentication
@@ -80,7 +81,8 @@ describe("Guidance A/B Experiment API", () => {
 
   describe("HTTP Method Enforcement", () => {
     it("should reject POST requests", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "POST",
       });
@@ -92,7 +94,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should reject PUT requests", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "PUT",
       });
@@ -103,7 +106,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should reject DELETE requests", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "DELETE",
       });
@@ -121,7 +125,8 @@ describe("Guidance A/B Experiment API", () => {
         message: "Unauthorized",
       });
 
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -133,18 +138,23 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should require ADMIN or OWNER role", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
 
       await handler(req, res);
 
-      expect(authenticateApiRequest).toHaveBeenCalledWith(req, ["ADMIN", "OWNER"]);
+      expect(authenticateApiRequest).toHaveBeenCalledWith(req, [
+        "ADMIN",
+        "OWNER",
+      ]);
     });
 
     it("should check experiments read access", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -165,7 +175,8 @@ describe("Guidance A/B Experiment API", () => {
         message: "Forbidden",
       });
 
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -178,7 +189,8 @@ describe("Guidance A/B Experiment API", () => {
 
   describe("Response Structure", () => {
     it("should return complete response structure", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -204,7 +216,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should include experiment details", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -218,7 +231,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should include statistical results", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -235,7 +249,8 @@ describe("Guidance A/B Experiment API", () => {
 
   describe("Summary Calculation", () => {
     it("should calculate total observations correctly", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -247,7 +262,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should sum control visitors correctly", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -259,7 +275,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should sum variant visitors correctly", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -271,7 +288,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should calculate days running", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -283,7 +301,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should reflect significance from results", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -300,7 +319,8 @@ describe("Guidance A/B Experiment API", () => {
     it("should return empty response when experiment not found", async () => {
       mockFetchExperiments.mockResolvedValue([]); // No experiments
 
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -327,7 +347,8 @@ describe("Guidance A/B Experiment API", () => {
         },
       ]);
 
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -349,7 +370,8 @@ describe("Guidance A/B Experiment API", () => {
         },
       ]);
 
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -366,7 +388,8 @@ describe("Guidance A/B Experiment API", () => {
     it("should handle fetchExperiments errors gracefully", async () => {
       mockFetchExperiments.mockRejectedValue(new Error("Database error"));
 
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -382,7 +405,8 @@ describe("Guidance A/B Experiment API", () => {
     it("should handle fetchObservations errors gracefully", async () => {
       mockFetchObservations.mockRejectedValue(new Error("Query failed"));
 
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -395,7 +419,8 @@ describe("Guidance A/B Experiment API", () => {
     it("should handle calculateResults errors gracefully", async () => {
       mockCalculateResults.mockRejectedValue(new Error("Calculation error"));
 
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -408,7 +433,8 @@ describe("Guidance A/B Experiment API", () => {
 
   describe("Data Fetching", () => {
     it("should fetch experiments for correct org", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -422,7 +448,8 @@ describe("Guidance A/B Experiment API", () => {
     });
 
     it("should fetch observations and results in parallel", async () => {
-      const handler = (await import("@/pages/api/experiments/guidance-ab")).default;
+      const handler = (await import("@/pages/api/experiments/guidance-ab"))
+        .default;
       const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
         method: "GET",
       });
@@ -430,8 +457,14 @@ describe("Guidance A/B Experiment API", () => {
       await handler(req, res);
 
       // Both should be called with correct experiment ID
-      expect(mockFetchObservations).toHaveBeenCalledWith("org_test", "zero-lead-guidance-v1");
-      expect(mockCalculateResults).toHaveBeenCalledWith("org_test", "zero-lead-guidance-v1");
+      expect(mockFetchObservations).toHaveBeenCalledWith(
+        "org_test",
+        "zero-lead-guidance-v1"
+      );
+      expect(mockCalculateResults).toHaveBeenCalledWith(
+        "org_test",
+        "zero-lead-guidance-v1"
+      );
     });
   });
 });

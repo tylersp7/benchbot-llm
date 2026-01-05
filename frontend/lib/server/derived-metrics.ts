@@ -114,8 +114,10 @@ export const DERIVED_METRICS: DerivedMetricDef[] = [
 /**
  * Get a derived metric definition by name
  */
-export function getDerivedMetricDef(name: string): DerivedMetricDef | undefined {
-  return DERIVED_METRICS.find((m) => m.name === name);
+export function getDerivedMetricDef(
+  name: string
+): DerivedMetricDef | undefined {
+  return DERIVED_METRICS.find(m => m.name === name);
 }
 
 /**
@@ -162,12 +164,20 @@ export function calculateAllDerivedMetrics(
   const results: Array<{ metricType: string; metricValue: number }> = [];
 
   for (const metric of DERIVED_METRICS) {
-    const numerator = base[metric.numerator as keyof AggregatedMetrics] as number;
-    const denominator = base[metric.denominator as keyof AggregatedMetrics] as number;
+    const numerator = base[
+      metric.numerator as keyof AggregatedMetrics
+    ] as number;
+    const denominator = base[
+      metric.denominator as keyof AggregatedMetrics
+    ] as number;
 
     if (numerator === undefined || denominator === undefined) continue;
 
-    const value = calculateDerivedMetric(numerator, denominator, metric.multiplier);
+    const value = calculateDerivedMetric(
+      numerator,
+      denominator,
+      metric.multiplier
+    );
     if (value !== null) {
       results.push({ metricType: metric.name, metricValue: value });
     }
@@ -331,9 +341,13 @@ export async function getDerivedMetricsSummary(
     metrics: Record<string, number | null>;
   }>
 > {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const groupColumn =
-      groupBy === "channel" ? "channel" : groupBy === "campaign" ? "campaign" : "date::text";
+      groupBy === "channel"
+        ? "channel"
+        : groupBy === "campaign"
+          ? "campaign"
+          : "date::text";
 
     const result = await client.query<{
       dimension: string;
@@ -401,14 +415,19 @@ export function calculateDerivedMetricsInMemory(baseMetrics: {
 
   for (const metric of DERIVED_METRICS) {
     const numerator = baseMetrics[metric.numerator as keyof typeof baseMetrics];
-    const denominator = baseMetrics[metric.denominator as keyof typeof baseMetrics];
+    const denominator =
+      baseMetrics[metric.denominator as keyof typeof baseMetrics];
 
     if (numerator === undefined || denominator === undefined) {
       result[metric.name] = null;
       continue;
     }
 
-    result[metric.name] = calculateDerivedMetric(numerator, denominator, metric.multiplier);
+    result[metric.name] = calculateDerivedMetric(
+      numerator,
+      denominator,
+      metric.multiplier
+    );
   }
 
   return result;

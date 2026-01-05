@@ -9,12 +9,20 @@
 
 import { withPgClient } from "./db";
 import type { PoolClient } from "pg";
-import { calculateDerivedMetricsInMemory, DERIVED_METRICS } from "./derived-metrics";
+import {
+  calculateDerivedMetricsInMemory,
+  DERIVED_METRICS,
+} from "./derived-metrics";
 
 /**
  * Time period for aggregation
  */
-export type TimePeriod = "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
+export type TimePeriod =
+  | "daily"
+  | "weekly"
+  | "monthly"
+  | "quarterly"
+  | "yearly";
 
 /**
  * Aggregation dimension
@@ -129,7 +137,7 @@ export async function aggregateByTime(
       params
     );
 
-    return result.rows.map((row) => {
+    return result.rows.map(row => {
       const totals: Record<BaseMetric, number> = {
         spend: parseFloat(row.spend),
         impressions: parseFloat(row.impressions),
@@ -198,7 +206,7 @@ export async function aggregateByDimension(
       [orgId, startDate, endDate]
     );
 
-    return result.rows.map((row) => {
+    return result.rows.map(row => {
       const totals: Record<BaseMetric, number> = {
         spend: parseFloat(row.spend),
         impressions: parseFloat(row.impressions),
@@ -360,7 +368,7 @@ export async function aggregateByGeo(
       [orgId, startDate, endDate, geoPattern]
     );
 
-    return result.rows.map((row) => {
+    return result.rows.map(row => {
       const metrics: Record<BaseMetric, number> = {
         spend: parseFloat(row.spend),
         impressions: parseFloat(row.impressions),
@@ -453,8 +461,14 @@ export async function comparePeriods(
   previousEnd: string,
   client?: PoolClient
 ): Promise<{
-  current: { totals: Record<BaseMetric, number>; derived: Record<string, number | null> };
-  previous: { totals: Record<BaseMetric, number>; derived: Record<string, number | null> };
+  current: {
+    totals: Record<BaseMetric, number>;
+    derived: Record<string, number | null>;
+  };
+  previous: {
+    totals: Record<BaseMetric, number>;
+    derived: Record<string, number | null>;
+  };
   changes: Record<string, { absolute: number; percent: number | null }>;
 }> {
   const execute = async (pgClient: PoolClient) => {
@@ -463,7 +477,10 @@ export async function comparePeriods(
       getOrgTotals(orgId, previousStart, previousEnd, pgClient),
     ]);
 
-    const changes: Record<string, { absolute: number; percent: number | null }> = {};
+    const changes: Record<
+      string,
+      { absolute: number; percent: number | null }
+    > = {};
 
     // Calculate changes for base metrics
     for (const metric of BASE_METRICS) {

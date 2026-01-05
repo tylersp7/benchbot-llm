@@ -88,7 +88,7 @@ async function runInternalJob(
       method,
       headers: {
         "x-cron-token": cronToken,
-        "Authorization": `Bearer ${cronToken}`,
+        Authorization: `Bearer ${cronToken}`,
         "Content-Type": "application/json",
       },
     });
@@ -143,7 +143,9 @@ export default async function handler(
   // Validate authorization
   const auth = validateCronRequest(req);
   if (!auth.authorized) {
-    return res.status(auth.status).json({ error: auth.error ?? "Unauthorized" });
+    return res
+      .status(auth.status)
+      .json({ error: auth.error ?? "Unauthorized" });
   }
 
   const timer = createCronTimer();
@@ -169,19 +171,68 @@ export default async function handler(
     method?: "GET" | "POST";
     condition?: () => boolean;
   }> = [
-    { path: "/api/cron/refresh-metrics", name: "refresh-metrics", method: "GET" },
-    { path: "/api/cron/process-report-queue", name: "process-report-queue", method: "POST" },
-    { path: "/api/cron/calculate-benchmarks", name: "calculate-benchmarks", method: "POST" },
-    { path: "/api/cron/update-cohort-benchmarks", name: "update-cohort-benchmarks", method: "POST" },
-    { path: "/api/cron/competitor-creatives", name: "competitor-creatives", method: "POST" },
-    { path: "/api/cron/calculate-signal-correlations", name: "calculate-signal-correlations", method: "POST" },
-    { path: "/api/cron/sync-simulation-outcomes", name: "sync-simulation-outcomes", method: "POST" },
-    { path: "/api/cron/measure-forecast-accuracy", name: "measure-forecast-accuracy", method: "POST" },
-    { path: "/api/cron/measure-recommendation-outcomes", name: "measure-recommendation-outcomes", method: "POST" },
-    { path: "/api/cron/calculate-health-check-analytics", name: "calculate-health-check-analytics", method: "POST" },
-    { path: "/api/cron/detect-anomalies", name: "detect-anomalies", method: "POST" },
+    {
+      path: "/api/cron/refresh-metrics",
+      name: "refresh-metrics",
+      method: "GET",
+    },
+    {
+      path: "/api/cron/process-report-queue",
+      name: "process-report-queue",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/calculate-benchmarks",
+      name: "calculate-benchmarks",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/update-cohort-benchmarks",
+      name: "update-cohort-benchmarks",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/competitor-creatives",
+      name: "competitor-creatives",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/calculate-signal-correlations",
+      name: "calculate-signal-correlations",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/sync-simulation-outcomes",
+      name: "sync-simulation-outcomes",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/measure-forecast-accuracy",
+      name: "measure-forecast-accuracy",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/measure-recommendation-outcomes",
+      name: "measure-recommendation-outcomes",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/calculate-health-check-analytics",
+      name: "calculate-health-check-analytics",
+      method: "POST",
+    },
+    {
+      path: "/api/cron/detect-anomalies",
+      name: "detect-anomalies",
+      method: "POST",
+    },
     // Weekly job - only runs on Monday
-    { path: "/api/cron/weekly-report-card", name: "weekly-report-card", method: "POST", condition: isMonday },
+    {
+      path: "/api/cron/weekly-report-card",
+      name: "weekly-report-card",
+      method: "POST",
+      condition: isMonday,
+    },
   ];
 
   // Execute jobs sequentially
@@ -206,7 +257,12 @@ export default async function handler(
       })
     );
 
-    const result = await runInternalJob(job.path, job.name, cronToken, job.method || "POST");
+    const result = await runInternalJob(
+      job.path,
+      job.name,
+      cronToken,
+      job.method || "POST"
+    );
     results.push(result);
 
     console.log(
@@ -225,9 +281,9 @@ export default async function handler(
   }
 
   const totalDurationMs = timer.getResult().durationMs;
-  const jobsSucceeded = results.filter((r) => r.status === "success").length;
-  const jobsFailed = results.filter((r) => r.status === "error").length;
-  const jobsSkipped = results.filter((r) => r.status === "skipped").length;
+  const jobsSucceeded = results.filter(r => r.status === "success").length;
+  const jobsFailed = results.filter(r => r.status === "error").length;
+  const jobsSkipped = results.filter(r => r.status === "skipped").length;
 
   // Log completion
   timer.logComplete("orchestrator-daily", {

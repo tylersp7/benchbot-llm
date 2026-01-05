@@ -1,4 +1,4 @@
-export type Role = 'OWNER' | 'ADMIN' | 'ANALYST' | 'VIEWER' | 'CLIENT';
+export type Role = "OWNER" | "ADMIN" | "ANALYST" | "VIEWER" | "CLIENT";
 
 export type AuthContext = {
   userId: string;
@@ -12,32 +12,38 @@ export type AuthContext = {
  * Role hierarchy for permission checks
  * Higher index = more permissions
  */
-export const ROLE_HIERARCHY: Role[] = ['CLIENT', 'VIEWER', 'ANALYST', 'ADMIN', 'OWNER'];
+export const ROLE_HIERARCHY: Role[] = [
+  "CLIENT",
+  "VIEWER",
+  "ANALYST",
+  "ADMIN",
+  "OWNER",
+];
 
 /**
  * Permission matrix by role
  */
 export const PERMISSIONS = {
-  canView: ['CLIENT', 'VIEWER', 'ANALYST', 'ADMIN', 'OWNER'] as Role[],
-  canDownload: ['CLIENT', 'VIEWER', 'ANALYST', 'ADMIN', 'OWNER'] as Role[],
-  canCreate: ['ANALYST', 'ADMIN', 'OWNER'] as Role[],
-  canManageMembers: ['ADMIN', 'OWNER'] as Role[],
-  canConfigure: ['ADMIN', 'OWNER'] as Role[],
-  canTransferOwnership: ['OWNER'] as Role[],
+  canView: ["CLIENT", "VIEWER", "ANALYST", "ADMIN", "OWNER"] as Role[],
+  canDownload: ["CLIENT", "VIEWER", "ANALYST", "ADMIN", "OWNER"] as Role[],
+  canCreate: ["ANALYST", "ADMIN", "OWNER"] as Role[],
+  canManageMembers: ["ADMIN", "OWNER"] as Role[],
+  canConfigure: ["ADMIN", "OWNER"] as Role[],
+  canTransferOwnership: ["OWNER"] as Role[],
 } as const;
 
 // Also need to move AuditAction and AuditLogEntry types here
 export type AuditAction =
-  | 'report.view'
-  | 'report.download'
-  | 'report.generate'
-  | 'report.delete'
-  | 'member.invite'
-  | 'member.remove'
-  | 'member.role_change'
-  | 'settings.update'
-  | 'org.create'
-  | 'org.delete';
+  | "report.view"
+  | "report.download"
+  | "report.generate"
+  | "report.delete"
+  | "member.invite"
+  | "member.remove"
+  | "member.role_change"
+  | "settings.update"
+  | "org.create"
+  | "org.delete";
 
 export interface AuditLogEntry {
   orgId: string;

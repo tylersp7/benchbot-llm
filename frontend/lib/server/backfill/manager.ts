@@ -12,7 +12,13 @@
  * @module lib/server/backfill/manager
  */
 
-import { createJob, updateJobStatus, queryJobs, getJobById, type JobRecord } from "../job-ledger";
+import {
+  createJob,
+  updateJobStatus,
+  queryJobs,
+  getJobById,
+  type JobRecord,
+} from "../job-ledger";
 import { withPgClient } from "../db";
 
 export const BACKFILL_JOB_KIND = "backfill";
@@ -20,8 +26,8 @@ const CHUNK_SIZE_DAYS = 30;
 
 export interface BackfillJobPayload {
   provider: string;
-  startDate: string;       // YYYY-MM-DD
-  endDate: string;         // YYYY-MM-DD
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
   chunksTotal: number;
   chunksCompleted: number;
   currentChunkStart?: string;
@@ -76,7 +82,10 @@ function daysBetween(start: Date, end: Date): number {
  * @param endDate - End date (YYYY-MM-DD)
  * @returns Array of date chunks with index
  */
-export function chunkDateRange(startDate: string, endDate: string): DateChunk[] {
+export function chunkDateRange(
+  startDate: string,
+  endDate: string
+): DateChunk[] {
   const chunks: DateChunk[] = [];
   const start = parseDate(startDate);
   const end = parseDate(endDate);
@@ -112,7 +121,9 @@ export function chunkDateRange(startDate: string, endDate: string): DateChunk[] 
  * @param params - Backfill parameters
  * @returns The created job record
  */
-export async function createBackfillJob(params: BackfillParams): Promise<JobRecord> {
+export async function createBackfillJob(
+  params: BackfillParams
+): Promise<JobRecord> {
   const { orgId, provider, startDate, endDate } = params;
 
   // Calculate chunks
@@ -212,7 +223,10 @@ export async function failBackfillJob(
  * @param jobId - Job ID
  * @param orgId - Organization ID
  */
-export async function cancelBackfillJob(jobId: string, orgId: string): Promise<void> {
+export async function cancelBackfillJob(
+  jobId: string,
+  orgId: string
+): Promise<void> {
   await updateJobStatus({
     jobId,
     orgId,
@@ -229,7 +243,10 @@ export async function cancelBackfillJob(jobId: string, orgId: string): Promise<v
  * @param limit - Maximum number of jobs to return
  * @returns Array of backfill job records
  */
-export async function listBackfillJobs(orgId: string, limit = 20): Promise<JobRecord[]> {
+export async function listBackfillJobs(
+  orgId: string,
+  limit = 20
+): Promise<JobRecord[]> {
   return queryJobs(orgId, { kind: BACKFILL_JOB_KIND, limit });
 }
 
@@ -240,7 +257,10 @@ export async function listBackfillJobs(orgId: string, limit = 20): Promise<JobRe
  * @param orgId - Organization ID for validation
  * @returns Job record or null
  */
-export async function getBackfillJob(jobId: string, orgId: string): Promise<JobRecord | null> {
+export async function getBackfillJob(
+  jobId: string,
+  orgId: string
+): Promise<JobRecord | null> {
   const job = await getJobById(jobId);
 
   if (!job) {
@@ -267,7 +287,10 @@ export async function getBackfillJob(jobId: string, orgId: string): Promise<JobR
  * @param provider - Provider name
  * @returns True if there's an active backfill
  */
-export async function hasActiveBackfill(orgId: string, provider: string): Promise<boolean> {
+export async function hasActiveBackfill(
+  orgId: string,
+  provider: string
+): Promise<boolean> {
   const jobs = await queryJobs(orgId, {
     kind: BACKFILL_JOB_KIND,
     status: ["queued", "running"],
@@ -287,7 +310,12 @@ export async function hasActiveBackfill(orgId: string, provider: string): Promis
  * @returns Array of provider codes with connection info
  */
 export async function getBackfillableProviders(orgId: string): Promise<
-  Array<{ provider: string; name: string; icon: string; lastSyncAt: string | null }>
+  Array<{
+    provider: string;
+    name: string;
+    icon: string;
+    lastSyncAt: string | null;
+  }>
 > {
   // Providers that support date range queries
   const BACKFILLABLE_PROVIDERS = new Set([
@@ -317,7 +345,9 @@ export async function getBackfillableProviders(orgId: string): Promise<
     );
 
     // Import provider registry for display names
-    const { getProviderByDataSourceType } = await import("../../provider-registry");
+    const { getProviderByDataSourceType } = await import(
+      "../../provider-registry"
+    );
 
     return result.rows
       .filter(row => BACKFILLABLE_PROVIDERS.has(row.type))

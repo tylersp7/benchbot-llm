@@ -11,7 +11,12 @@ import { withPgClient } from "./db";
 export type SubscriptionTier = "free" | "essentials" | "pro" | "enterprise";
 
 // Order for tier comparison (higher index = higher tier)
-const TIER_ORDER: SubscriptionTier[] = ["free", "essentials", "pro", "enterprise"];
+const TIER_ORDER: SubscriptionTier[] = [
+  "free",
+  "essentials",
+  "pro",
+  "enterprise",
+];
 
 export interface TierLimits {
   tier: SubscriptionTier;
@@ -81,7 +86,9 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 /**
  * Fetch tier limits from database with caching
  */
-export async function getTierLimits(): Promise<Record<SubscriptionTier, TierLimits>> {
+export async function getTierLimits(): Promise<
+  Record<SubscriptionTier, TierLimits>
+> {
   const now = Date.now();
 
   if (cachedLimits && now < cacheExpiry) {
@@ -89,7 +96,7 @@ export async function getTierLimits(): Promise<Record<SubscriptionTier, TierLimi
   }
 
   try {
-    const limits = await withPgClient(async (client) => {
+    const limits = await withPgClient(async client => {
       const result = await client.query<{
         tier: string;
         max_data_sources: number;
@@ -102,7 +109,9 @@ export async function getTierLimits(): Promise<Record<SubscriptionTier, TierLimi
         can_white_label: boolean;
       }>("SELECT * FROM tier_limits");
 
-      const limitsMap: Record<SubscriptionTier, TierLimits> = { ...DEFAULT_TIER_LIMITS };
+      const limitsMap: Record<SubscriptionTier, TierLimits> = {
+        ...DEFAULT_TIER_LIMITS,
+      };
 
       for (const row of result.rows) {
         const tier = row.tier as SubscriptionTier;
@@ -129,7 +138,10 @@ export async function getTierLimits(): Promise<Record<SubscriptionTier, TierLimi
     return limits;
   } catch (error) {
     // If DB fails, return defaults
-    console.warn("[tier-limits] Failed to fetch from DB, using defaults:", error);
+    console.warn(
+      "[tier-limits] Failed to fetch from DB, using defaults:",
+      error
+    );
     return DEFAULT_TIER_LIMITS;
   }
 }
@@ -139,7 +151,7 @@ export async function getTierLimits(): Promise<Record<SubscriptionTier, TierLimi
  */
 export async function getOrgTier(orgId: string): Promise<SubscriptionTier> {
   try {
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       const res = await client.query<{ subscription_tier: string }>(
         "SELECT subscription_tier FROM orgs WHERE id = $1",
         [orgId]
@@ -163,28 +175,36 @@ export async function getOrgTier(orgId: string): Promise<SubscriptionTier> {
  * Get limits for an organization by fetching its tier
  */
 export async function getOrgLimits(orgId: string): Promise<TierLimits> {
-  const [tier, allLimits] = await Promise.all([getOrgTier(orgId), getTierLimits()]);
+  const [tier, allLimits] = await Promise.all([
+    getOrgTier(orgId),
+    getTierLimits(),
+  ]);
   return allLimits[tier];
 }
 
 /**
  * Check if a tier is at or above a minimum tier
  */
-export function isTierAtLeast(tier: SubscriptionTier, minTier: SubscriptionTier): boolean {
+export function isTierAtLeast(
+  tier: SubscriptionTier,
+  minTier: SubscriptionTier
+): boolean {
   return TIER_ORDER.indexOf(tier) >= TIER_ORDER.indexOf(minTier);
 }
 
 /**
  * Check if org can add another data source
  */
-export async function canAddDataSource(orgId: string): Promise<{ allowed: boolean; reason?: string }> {
+export async function canAddDataSource(
+  orgId: string
+): Promise<{ allowed: boolean; reason?: string }> {
   const limits = await getOrgLimits(orgId);
 
   if (limits.maxDataSources === -1) {
     return { allowed: true };
   }
 
-  const currentCount = await withPgClient(async (client) => {
+  const currentCount = await withPgClient(async client => {
     const res = await client.query<{ count: string }>(
       "SELECT COUNT(DISTINCT provider_id) as count FROM org_provider_connections WHERE org_id = $1 AND status = 'connected'",
       [orgId]
@@ -205,14 +225,16 @@ export async function canAddDataSource(orgId: string): Promise<{ allowed: boolea
 /**
  * Check if org can add another team member
  */
-export async function canAddTeamMember(orgId: string): Promise<{ allowed: boolean; reason?: string }> {
+export async function canAddTeamMember(
+  orgId: string
+): Promise<{ allowed: boolean; reason?: string }> {
   const limits = await getOrgLimits(orgId);
 
   if (limits.maxTeamMembers === -1) {
     return { allowed: true };
   }
 
-  const currentCount = await withPgClient(async (client) => {
+  const currentCount = await withPgClient(async client => {
     const res = await client.query<{ count: string }>(
       "SELECT COUNT(*) as count FROM org_members WHERE org_id = $1",
       [orgId]
@@ -239,11 +261,26 @@ export async function canAccessFeature(
 ): Promise<{ allowed: boolean; reason?: string }> {
   const limits = await getOrgLimits(orgId);
 
-  const featureMap: Record<typeof feature, { allowed: boolean; name: string; minTier: SubscriptionTier }> = {
-    simulator: { allowed: limits.canAccessSimulator, name: "Scenario Simulator", minTier: "essentials" },
-    reports: { allowed: limits.canExportReports, name: "Report exports", minTier: "essentials" },
+  const featureMap: Record<
+    typeof feature,
+    { allowed: boolean; name: string; minTier: SubscriptionTier }
+  > = {
+    simulator: {
+      allowed: limits.canAccessSimulator,
+      name: "Scenario Simulator",
+      minTier: "essentials",
+    },
+    reports: {
+      allowed: limits.canExportReports,
+      name: "Report exports",
+      minTier: "essentials",
+    },
     api: { allowed: limits.canUseApi, name: "API access", minTier: "pro" },
-    white_label: { allowed: limits.canWhiteLabel, name: "White-labeling", minTier: "pro" },
+    white_label: {
+      allowed: limits.canWhiteLabel,
+      name: "White-labeling",
+      minTier: "pro",
+    },
   };
 
   const { allowed, name, minTier } = featureMap[feature];
@@ -261,7 +298,9 @@ export async function canAccessFeature(
 /**
  * Get the number of recommendations that should be unlocked for an org
  */
-export async function getUnlockedRecommendationCount(orgId: string): Promise<number> {
+export async function getUnlockedRecommendationCount(
+  orgId: string
+): Promise<number> {
   const limits = await getOrgLimits(orgId);
   return limits.maxRecommendationsUnlocked;
 }
@@ -277,7 +316,10 @@ export async function getForecastDaysAllowed(orgId: string): Promise<number> {
 /**
  * Check if a specific recommendation index should be locked
  */
-export async function isRecommendationLocked(orgId: string, index: number): Promise<boolean> {
+export async function isRecommendationLocked(
+  orgId: string,
+  index: number
+): Promise<boolean> {
   const unlockedCount = await getUnlockedRecommendationCount(orgId);
 
   // -1 means unlimited
@@ -293,32 +335,47 @@ export async function isRecommendationLocked(orgId: string, index: number): Prom
  * Get upgrade CTA info for a feature
  */
 export function getUpgradeCTA(
-  feature: "data_sources" | "team_members" | "recommendations" | "simulator" | "reports" | "api" | "forecast"
+  feature:
+    | "data_sources"
+    | "team_members"
+    | "recommendations"
+    | "simulator"
+    | "reports"
+    | "api"
+    | "forecast"
 ): { title: string; description: string; targetTier: SubscriptionTier } {
-  const ctaMap: Record<typeof feature, { title: string; description: string; targetTier: SubscriptionTier }> = {
+  const ctaMap: Record<
+    typeof feature,
+    { title: string; description: string; targetTier: SubscriptionTier }
+  > = {
     data_sources: {
       title: "Connect More Platforms",
-      description: "Upgrade to connect additional ad platforms and get a complete picture of your marketing performance.",
+      description:
+        "Upgrade to connect additional ad platforms and get a complete picture of your marketing performance.",
       targetTier: "essentials",
     },
     team_members: {
       title: "Grow Your Team",
-      description: "Upgrade to invite more team members and collaborate on your marketing analytics.",
+      description:
+        "Upgrade to invite more team members and collaborate on your marketing analytics.",
       targetTier: "essentials",
     },
     recommendations: {
       title: "Unlock All Recommendations",
-      description: "Upgrade to see all AI-powered recommendations and maximize your ad performance.",
+      description:
+        "Upgrade to see all AI-powered recommendations and maximize your ad performance.",
       targetTier: "essentials",
     },
     simulator: {
       title: "Access Scenario Simulator",
-      description: "Model different budget scenarios and see projected outcomes before you spend.",
+      description:
+        "Model different budget scenarios and see projected outcomes before you spend.",
       targetTier: "essentials",
     },
     reports: {
       title: "Export Custom Reports",
-      description: "Generate and download professional reports to share with stakeholders.",
+      description:
+        "Generate and download professional reports to share with stakeholders.",
       targetTier: "essentials",
     },
     api: {
@@ -328,7 +385,8 @@ export function getUpgradeCTA(
     },
     forecast: {
       title: "Extend Forecast Horizon",
-      description: "Get longer-range forecasts to plan your marketing strategy months ahead.",
+      description:
+        "Get longer-range forecasts to plan your marketing strategy months ahead.",
       targetTier: "essentials",
     },
   };

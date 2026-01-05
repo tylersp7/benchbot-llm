@@ -57,7 +57,11 @@ function hexToRgb(hex: string): [number, number, number] {
   });
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result
-    ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
+    ? [
+        parseInt(result[1], 16),
+        parseInt(result[2], 16),
+        parseInt(result[3], 16),
+      ]
     : [0, 0, 0];
 }
 
@@ -70,7 +74,11 @@ export function setMobileFont(
   doc.setFontSize(size);
 }
 
-export function mobileAddPageIfNeeded(doc: jsPDF, y: number, needed: number): number {
+export function mobileAddPageIfNeeded(
+  doc: jsPDF,
+  y: number,
+  needed: number
+): number {
   if (y + needed > MOBILE_PAGE.height - MOBILE_PAGE.marginY) {
     doc.addPage([MOBILE_PAGE.width, MOBILE_PAGE.height]);
     return MOBILE_PAGE.marginY;
@@ -182,9 +190,11 @@ export function renderMobileCallout(
   const sanitizedTitle = sanitizePdfText(title);
   const titleText = icon ? `${icon} ${sanitizedTitle}` : sanitizedTitle;
   const titleLines = doc.splitTextToSize(titleText, contentWidth);
-  const bodyLines = body ? doc.splitTextToSize(sanitizePdfText(body), contentWidth) : [];
-  const sanitizedBullets = bullets.map((b) => sanitizePdfText(b));
-  const bulletLines = sanitizedBullets.flatMap((item) =>
+  const bodyLines = body
+    ? doc.splitTextToSize(sanitizePdfText(body), contentWidth)
+    : [];
+  const sanitizedBullets = bullets.map(b => sanitizePdfText(b));
+  const bulletLines = sanitizedBullets.flatMap(item =>
     doc.splitTextToSize(`- ${item}`, contentWidth)
   );
 
@@ -233,7 +243,7 @@ export function renderMobileCallout(
   }
 
   if (sanitizedBullets.length) {
-    sanitizedBullets.forEach((item) => {
+    sanitizedBullets.forEach(item => {
       const lines = doc.splitTextToSize(`- ${item}`, contentWidth);
       doc.text(lines, MOBILE_PAGE.marginX + 7, cursorY);
       cursorY += lines.length * lineHeight;
@@ -304,7 +314,8 @@ export function renderMobileKpiTable(
             ? MOBILE_COLORS.bad
             : MOBILE_COLORS.muted;
       doc.setTextColor(...color);
-      const trendIcon = row.trend === "up" ? "+" : row.trend === "down" ? "-" : "=";
+      const trendIcon =
+        row.trend === "up" ? "+" : row.trend === "down" ? "-" : "=";
       doc.text(`${sanitizePdfText(row.change)} ${trendIcon}`, cellX, y);
       doc.setTextColor(...MOBILE_COLORS.text);
     } else {
@@ -343,7 +354,9 @@ export async function drawMobileHeaderBand(
 
   if (report.period_label) {
     setMobileFont(doc, MOBILE_FONTS.small);
-    doc.text(report.period_label, MOBILE_PAGE.width / 2, 24, { align: "center" });
+    doc.text(report.period_label, MOBILE_PAGE.width / 2, 24, {
+      align: "center",
+    });
   }
 
   doc.setTextColor(...MOBILE_COLORS.text);
@@ -417,7 +430,13 @@ export function drawQrCodeSection(
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 3; col++) {
       if (row === 1 && col === 1) continue;
-      doc.rect(brX + col * moduleSize, brY + row * moduleSize, moduleSize, moduleSize, "F");
+      doc.rect(
+        brX + col * moduleSize,
+        brY + row * moduleSize,
+        moduleSize,
+        moduleSize,
+        "F"
+      );
     }
   }
 
@@ -430,7 +449,9 @@ export function drawQrCodeSection(
   setMobileFont(doc, MOBILE_FONTS.small);
   doc.setTextColor(...MOBILE_COLORS.info);
   const displayUrl =
-    webReportUrl.length > 40 ? webReportUrl.substring(0, 37) + "..." : webReportUrl;
+    webReportUrl.length > 40
+      ? webReportUrl.substring(0, 37) + "..."
+      : webReportUrl;
   doc.text(displayUrl, MOBILE_PAGE.width / 2, y + 38, { align: "center" });
 
   doc.setTextColor(...MOBILE_COLORS.text);
@@ -449,9 +470,14 @@ export function applyMobileFooter(doc: jsPDF, tagline?: string): void {
     const footerY = MOBILE_PAGE.height - 6;
     const tag = tagline ?? "FunnelLift - Mobile Report";
     doc.text(tag, MOBILE_PAGE.marginX, footerY);
-    doc.text(`${page}/${totalPages}`, MOBILE_PAGE.width - MOBILE_PAGE.marginX, footerY, {
-      align: "right",
-    });
+    doc.text(
+      `${page}/${totalPages}`,
+      MOBILE_PAGE.width - MOBILE_PAGE.marginX,
+      footerY,
+      {
+        align: "right",
+      }
+    );
   }
   doc.setTextColor(...MOBILE_COLORS.text);
 }

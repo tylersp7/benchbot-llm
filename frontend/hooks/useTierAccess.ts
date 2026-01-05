@@ -56,7 +56,9 @@ export interface UseTierAccessResult {
   isTierAtLeast: (minTier: SubscriptionTier) => boolean;
 
   // Upgrade CTAs (ready to pass to UpgradeCTA component)
-  getUpgradeCTA: (feature: "dataSources" | "recommendations" | "simulator" | "reports" | "api") => {
+  getUpgradeCTA: (
+    feature: "dataSources" | "recommendations" | "simulator" | "reports" | "api"
+  ) => {
     title: string;
     description: string;
     targetTier: SubscriptionTier;
@@ -67,7 +69,12 @@ export interface UseTierAccessResult {
 }
 
 // Tier order for comparison
-const TIER_ORDER: SubscriptionTier[] = ["free", "essentials", "pro", "enterprise"];
+const TIER_ORDER: SubscriptionTier[] = [
+  "free",
+  "essentials",
+  "pro",
+  "enterprise",
+];
 
 // Module-level cache to share across hook instances
 let cachedData: TierAccessResponse | null = null;
@@ -78,7 +85,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const subscribers = new Set<() => void>();
 
 function notifySubscribers() {
-  subscribers.forEach((cb) => cb());
+  subscribers.forEach(cb => cb());
 }
 
 /**
@@ -145,7 +152,8 @@ export function useTierAccess(): UseTierAccessResult {
       setData(result);
       notifySubscribers();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to fetch tier access";
+      const message =
+        err instanceof Error ? err.message : "Failed to fetch tier access";
       setError(message);
       console.error("[useTierAccess] Error:", err);
     } finally {
@@ -195,8 +203,17 @@ export function useTierAccess(): UseTierAccessResult {
   // Helper: Get upgrade CTA for a feature
   const getUpgradeCTA = useCallback(
     (
-      feature: "dataSources" | "recommendations" | "simulator" | "reports" | "api"
-    ): { title: string; description: string; targetTier: SubscriptionTier } | null => {
+      feature:
+        | "dataSources"
+        | "recommendations"
+        | "simulator"
+        | "reports"
+        | "api"
+    ): {
+      title: string;
+      description: string;
+      targetTier: SubscriptionTier;
+    } | null => {
       if (!data) return null;
       return data.upgradeCTAs[feature] || null;
     },
@@ -229,7 +246,15 @@ export function useTierAccess(): UseTierAccessResult {
       getUpgradeCTA,
       refresh: fetchTierAccess,
     }),
-    [loading, error, data, isRecommendationLocked, isTierAtLeast, getUpgradeCTA, fetchTierAccess]
+    [
+      loading,
+      error,
+      data,
+      isRecommendationLocked,
+      isTierAtLeast,
+      getUpgradeCTA,
+      fetchTierAccess,
+    ]
   );
 
   return result;

@@ -1,2 +1,2 @@
-export { LiveUpdatesIndicator } from './LiveUpdatesIndicator';
-export type { LiveUpdatesIndicatorProps } from './LiveUpdatesIndicator';
+export { LiveUpdatesIndicator } from "./LiveUpdatesIndicator";
+export type { LiveUpdatesIndicatorProps } from "./LiveUpdatesIndicator";

@@ -21,12 +21,12 @@ export const prisma = {
 
 const walk = (value: unknown, setter: (fn: MockFn) => void) => {
   if (typeof value === "object" && value !== null) {
-    Object.values(value).forEach((child) => walk(child, setter));
+    Object.values(value).forEach(child => walk(child, setter));
   } else if (typeof value === "function" && "mockReset" in value) {
     setter(value as MockFn);
   }
 };
 
 export const resetPrismaMock = () => {
-  walk(prisma, (fn) => fn.mockReset());
+  walk(prisma, fn => fn.mockReset());
 };

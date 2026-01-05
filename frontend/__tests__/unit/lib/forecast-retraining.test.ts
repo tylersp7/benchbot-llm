@@ -21,7 +21,7 @@ import {
 
 // Mock dependencies
 jest.mock("@/lib/server/db", () => ({
-  withPgClient: jest.fn((callback) => {
+  withPgClient: jest.fn(callback => {
     return callback(mockPgClient);
   }),
 }));
@@ -29,7 +29,7 @@ jest.mock("@/lib/server/db", () => ({
 jest.mock("@/lib/forecasting-advanced", () => ({
   ...jest.requireActual("@/lib/forecasting-advanced"),
   detectIntermittent: jest.fn((series: number[]) => {
-    const zeroRate = series.filter((v) => v === 0).length / series.length;
+    const zeroRate = series.filter(v => v === 0).length / series.length;
     return zeroRate > 0.3;
   }),
   computeDataQuality: jest.fn((series: number[]) => ({
@@ -37,14 +37,16 @@ jest.mock("@/lib/forecasting-advanced", () => ({
     missingness: 0,
     variance: 10,
     sampleSize: series.length,
-    zeroRate: series.filter((v) => v === 0).length / series.length,
-    isIntermittent: series.filter((v) => v === 0).length / series.length > 0.3,
+    zeroRate: series.filter(v => v === 0).length / series.length,
+    isIntermittent: series.filter(v => v === 0).length / series.length > 0.3,
   })),
 }));
 
 import { withPgClient } from "@/lib/server/db";
 
-const mockWithPgClient = withPgClient as jest.MockedFunction<typeof withPgClient>;
+const mockWithPgClient = withPgClient as jest.MockedFunction<
+  typeof withPgClient
+>;
 
 // Mock PostgreSQL client
 const mockPgClient = {
@@ -59,17 +61,32 @@ describe("Forecast Retraining Service", () => {
 
   describe("shouldRetrain()", () => {
     test("always retrains for scheduled_daily trigger", async () => {
-      const result = await shouldRetrain("org_123", "campaign_abc", "conversions", "scheduled_daily");
+      const result = await shouldRetrain(
+        "org_123",
+        "campaign_abc",
+        "conversions",
+        "scheduled_daily"
+      );
       expect(result).toBe(true);
     });
 
     test("always retrains for scheduled_weekly trigger", async () => {
-      const result = await shouldRetrain("org_123", "campaign_abc", "conversions", "scheduled_weekly");
+      const result = await shouldRetrain(
+        "org_123",
+        "campaign_abc",
+        "conversions",
+        "scheduled_weekly"
+      );
       expect(result).toBe(true);
     });
 
     test("always retrains for manual trigger", async () => {
-      const result = await shouldRetrain("org_123", "campaign_abc", "conversions", "manual");
+      const result = await shouldRetrain(
+        "org_123",
+        "campaign_abc",
+        "conversions",
+        "manual"
+      );
       expect(result).toBe(true);
     });
 
@@ -150,14 +167,22 @@ describe("Forecast Retraining Service", () => {
         rows: [{ model_used: "MovingAverage", mae: 50 }],
       });
 
-      const result = await retrainAndSelectModel("org_123", "campaign_abc", "conversions");
+      const result = await retrainAndSelectModel(
+        "org_123",
+        "campaign_abc",
+        "conversions"
+      );
 
       expect(result.org_id).toBe("org_123");
       expect(result.campaign_id).toBe("campaign_abc");
       expect(result.metric).toBe("conversions");
-      expect(["Croston", "SBA", "Ensemble", "CrostonForecaster", "SBAForecaster"]).toContain(
-        result.new_model
-      );
+      expect([
+        "Croston",
+        "SBA",
+        "Ensemble",
+        "CrostonForecaster",
+        "SBAForecaster",
+      ]).toContain(result.new_model);
       expect(result.data_quality_score).toBeGreaterThan(0);
     });
 
@@ -174,7 +199,9 @@ describe("Forecast Retraining Service", () => {
 
       const result = await retrainAndSelectModel("org_123", null, "spend");
 
-      expect(["MovingAverage", "Ensemble", "Object"]).toContain(result.new_model);
+      expect(["MovingAverage", "Ensemble", "Object"]).toContain(
+        result.new_model
+      );
       expect(result.previous_model).toBe("MovingAverage");
     });
 
@@ -183,9 +210,9 @@ describe("Forecast Retraining Service", () => {
         rows: [{ value: 100 }, { value: 110 }], // Only 2 points
       });
 
-      await expect(retrainAndSelectModel("org_123", "campaign_abc", "conversions")).rejects.toThrow(
-        "Insufficient data"
-      );
+      await expect(
+        retrainAndSelectModel("org_123", "campaign_abc", "conversions")
+      ).rejects.toThrow("Insufficient data");
     });
 
     test("tracks MAE improvement correctly", async () => {
@@ -211,7 +238,11 @@ describe("Forecast Retraining Service", () => {
         rows: [{ model_used: "Croston", mae: 50, retrain_date: new Date() }],
       });
 
-      const decision = await evaluateModelSwitching("org_123", "campaign_abc", "conversions");
+      const decision = await evaluateModelSwitching(
+        "org_123",
+        "campaign_abc",
+        "conversions"
+      );
 
       expect(decision.shouldSwitch).toBe(false);
       expect(decision.reason).toContain("Insufficient history");
@@ -226,7 +257,11 @@ describe("Forecast Retraining Service", () => {
         ],
       });
 
-      const decision = await evaluateModelSwitching("org_123", "campaign_abc", "conversions");
+      const decision = await evaluateModelSwitching(
+        "org_123",
+        "campaign_abc",
+        "conversions"
+      );
 
       expect(decision.shouldSwitch).toBe(false);
       expect(decision.reason).toContain("performing adequately");
@@ -241,7 +276,11 @@ describe("Forecast Retraining Service", () => {
         ],
       });
 
-      const decision = await evaluateModelSwitching("org_123", "campaign_abc", "conversions");
+      const decision = await evaluateModelSwitching(
+        "org_123",
+        "campaign_abc",
+        "conversions"
+      );
 
       expect(decision.shouldSwitch).toBe(true);
       expect(decision.newModel).toBe("MovingAverage");
@@ -257,7 +296,11 @@ describe("Forecast Retraining Service", () => {
         ],
       });
 
-      const decision = await evaluateModelSwitching("org_123", "campaign_abc", "conversions");
+      const decision = await evaluateModelSwitching(
+        "org_123",
+        "campaign_abc",
+        "conversions"
+      );
 
       expect(decision.shouldSwitch).toBe(false);
       expect(decision.reason).toContain("Already using simplest model");
@@ -281,7 +324,8 @@ describe("Forecast Retraining Service", () => {
         sample_size: 30,
         trigger: "scheduled_daily",
         switched: true,
-        notes: "Model switched from MovingAverage to Croston. MAE improved by 30.0%.",
+        notes:
+          "Model switched from MovingAverage to Croston. MAE improved by 30.0%.",
       };
 
       await logRetrainingResult(result, "scheduled_daily");
@@ -307,8 +351,12 @@ describe("Forecast Retraining Service", () => {
 
   describe("retrainAllActiveSeries()", () => {
     test("retrains all active series for an organization", async () => {
-      const historicalSeriesA = Array.from({ length: 30 }, (_, i) => ({ value: 100 + i * 10 }));
-      const historicalSeriesB = Array.from({ length: 30 }, (_, i) => ({ value: 200 + i * 5 }));
+      const historicalSeriesA = Array.from({ length: 30 }, (_, i) => ({
+        value: 100 + i * 10,
+      }));
+      const historicalSeriesB = Array.from({ length: 30 }, (_, i) => ({
+        value: 200 + i * 5,
+      }));
 
       mockPgClient.query
         .mockResolvedValueOnce({
@@ -318,13 +366,18 @@ describe("Forecast Retraining Service", () => {
           ],
         })
         .mockResolvedValueOnce({ rows: historicalSeriesA })
-        .mockResolvedValueOnce({ rows: [{ model_used: "MovingAverage", mae: 50 }] })
+        .mockResolvedValueOnce({
+          rows: [{ model_used: "MovingAverage", mae: 50 }],
+        })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: historicalSeriesB })
         .mockResolvedValueOnce({ rows: [{ model_used: "Croston", mae: 65 }] })
         .mockResolvedValueOnce({ rows: [] });
 
-      const results = await retrainAllActiveSeries("org_123", "scheduled_daily");
+      const results = await retrainAllActiveSeries(
+        "org_123",
+        "scheduled_daily"
+      );
 
       expect(results).toHaveLength(2);
       results.forEach(result => {
@@ -334,7 +387,9 @@ describe("Forecast Retraining Service", () => {
     });
 
     test("handles errors gracefully and continues with other series", async () => {
-      const historicalSeries = Array.from({ length: 30 }, (_, i) => ({ value: 150 + i * 6 }));
+      const historicalSeries = Array.from({ length: 30 }, (_, i) => ({
+        value: 150 + i * 6,
+      }));
 
       mockPgClient.query
         .mockResolvedValueOnce({
@@ -345,10 +400,15 @@ describe("Forecast Retraining Service", () => {
         })
         .mockRejectedValueOnce(new Error("Database connection lost"))
         .mockResolvedValueOnce({ rows: historicalSeries })
-        .mockResolvedValueOnce({ rows: [{ model_used: "MovingAverage", mae: 55 }] })
+        .mockResolvedValueOnce({
+          rows: [{ model_used: "MovingAverage", mae: 55 }],
+        })
         .mockResolvedValueOnce({ rows: [] });
 
-      const results = await retrainAllActiveSeries("org_123", "scheduled_daily");
+      const results = await retrainAllActiveSeries(
+        "org_123",
+        "scheduled_daily"
+      );
 
       expect(results).toHaveLength(1);
       expect(results[0]?.metric).toBe("clicks");
@@ -359,7 +419,10 @@ describe("Forecast Retraining Service", () => {
         rows: [],
       });
 
-      const results = await retrainAllActiveSeries("org_123", "scheduled_daily");
+      const results = await retrainAllActiveSeries(
+        "org_123",
+        "scheduled_daily"
+      );
 
       expect(results).toEqual([]);
     });

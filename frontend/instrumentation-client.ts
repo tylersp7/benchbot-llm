@@ -85,9 +85,12 @@ Sentry.init({
   tunnel: "/api/monitoring",
 
   // Set deployment context tags
-  initialScope: (scope) => {
+  initialScope: scope => {
     if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA) {
-      scope.setTag("commit", process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.substring(0, 8));
+      scope.setTag(
+        "commit",
+        process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA.substring(0, 8)
+      );
     }
     if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF) {
       scope.setTag("branch", process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF);

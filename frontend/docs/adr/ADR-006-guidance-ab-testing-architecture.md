@@ -55,17 +55,20 @@ The actual variant index (0, 1, 2) is preserved in `additionalMetrics.variantInd
 
 ```typescript
 function assignGuidanceVariant(orgId: string): GuidanceVariant {
-  const hash = createHash('sha256').update(orgId + SALT).digest();
+  const hash = createHash("sha256")
+    .update(orgId + SALT)
+    .digest();
   const hashInt = hash.readUInt32BE(0);
   const bucket = hashInt % 100;
 
-  if (bucket < 33) return 'control';
-  if (bucket < 66) return 'actionable';
-  return 'educational';
+  if (bucket < 33) return "control";
+  if (bucket < 66) return "actionable";
+  return "educational";
 }
 ```
 
 **Rationale:**
+
 - SHA-256 provides uniform distribution
 - Salt prevents predictable assignment
 - Org-level (not user-level) assignment ensures consistent experience within organizations
@@ -95,6 +98,7 @@ function assignGuidanceVariant(orgId: string): GuidanceVariant {
 ```
 
 **Rationale:**
+
 - Fire-and-forget pattern keeps API latency low
 - Retry with exponential backoff handles transient failures
 - Dead letter queue enables manual recovery and monitoring
@@ -114,6 +118,7 @@ ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
 ```
 
 **Rationale:**
+
 - Multiple observations on same (date, variant) tuple must accumulate, not overwrite
 - Numeric values (counts) should sum
 - JSONB `||` operator overwrites keys, causing data loss
@@ -121,13 +126,14 @@ ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
 
 ### 5. Redis Caching for Performance
 
-| Data | TTL | Rationale |
-|------|-----|-----------|
-| KPIs | 60s | Frequently accessed, low staleness tolerance |
+| Data     | TTL  | Rationale                                    |
+| -------- | ---- | -------------------------------------------- |
+| KPIs     | 60s  | Frequently accessed, low staleness tolerance |
 | Warnings | 120s | Less volatile, moderate staleness acceptable |
-| Accuracy | 300s | Expensive query, high stability |
+| Accuracy | 300s | Expensive query, high stability              |
 
 **Rationale:**
+
 - P99 latency without cache: ~900ms
 - P99 latency with cache (85% hit rate): ~400ms
 - Tiered TTLs balance freshness vs performance
@@ -137,10 +143,12 @@ ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
 ### Alternative 1: Extend Database Schema to 3 Variants
 
 **Pros:**
+
 - Clean data model
 - Direct statistical analysis
 
 **Cons:**
+
 - Requires migration
 - Changes generic A/B framework
 - Delays deployment by 1-2 sprints
@@ -150,10 +158,12 @@ ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
 ### Alternative 2: User-Level Variant Assignment
 
 **Pros:**
+
 - More granular data
 - Per-user personalization possible
 
 **Cons:**
+
 - Same org sees different variants (confusing)
 - Requires user ID propagation
 - More complex assignment logic
@@ -163,10 +173,12 @@ ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
 ### Alternative 3: Synchronous Observation Recording
 
 **Pros:**
+
 - Guaranteed data capture
 - Simpler error handling
 
 **Cons:**
+
 - Adds 50-100ms to P99 latency
 - Single point of failure
 
@@ -175,11 +187,13 @@ ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
 ### Alternative 4: External A/B Service (LaunchDarkly, Split.io)
 
 **Pros:**
+
 - Feature-rich
 - Managed infrastructure
 - Advanced targeting
 
 **Cons:**
+
 - Additional cost ($500-2000/month)
 - External dependency
 - Vendor lock-in
@@ -205,24 +219,24 @@ ON CONFLICT (experiment_id, date, variant) DO UPDATE SET
 
 ### Risks & Mitigations
 
-| Risk | Mitigation |
-|------|------------|
-| Hash collision causing imbalanced assignment | Validated uniform distribution in unit tests |
-| Dead letter queue overflow | Capped at 100 entries + alerts on size > 10 |
-| Redis unavailable | Graceful degradation - cache miss triggers DB query |
-| Statistical power insufficient | Sample size calculator integrated; experiment auto-extends |
+| Risk                                         | Mitigation                                                 |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| Hash collision causing imbalanced assignment | Validated uniform distribution in unit tests               |
+| Dead letter queue overflow                   | Capped at 100 entries + alerts on size > 10                |
+| Redis unavailable                            | Graceful degradation - cache miss triggers DB query        |
+| Statistical power insufficient               | Sample size calculator integrated; experiment auto-extends |
 
 ## Implementation
 
 ### Key Files
 
-| File | Purpose |
-|------|---------|
-| `lib/guidance-experiment.ts` | Variant assignment, messaging config |
-| `lib/server/ab-testing.ts` | CRUD, statistics, observation accumulation |
-| `lib/server/observation-queue.ts` | Retry logic, dead letter queue |
-| `pages/api/guidance/enhanced.ts` | API endpoint with caching |
-| `pages/api/experiments/guidance-ab.ts` | Results dashboard API |
+| File                                   | Purpose                                    |
+| -------------------------------------- | ------------------------------------------ |
+| `lib/guidance-experiment.ts`           | Variant assignment, messaging config       |
+| `lib/server/ab-testing.ts`             | CRUD, statistics, observation accumulation |
+| `lib/server/observation-queue.ts`      | Retry logic, dead letter queue             |
+| `pages/api/guidance/enhanced.ts`       | API endpoint with caching                  |
+| `pages/api/experiments/guidance-ab.ts` | Results dashboard API                      |
 
 ### Database Tables
 

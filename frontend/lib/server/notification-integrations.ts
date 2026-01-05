@@ -137,7 +137,13 @@ export function formatSlackAlert(
 
 export interface ZendutyEventPayload {
   message: string; // Required: Becomes the incident title
-  alert_type: "critical" | "warning" | "info" | "error" | "acknowledged" | "resolved"; // Required
+  alert_type:
+    | "critical"
+    | "warning"
+    | "info"
+    | "error"
+    | "acknowledged"
+    | "resolved"; // Required
   summary?: string;
   entity_id?: string; // For deduplication/grouping
   payload?: Record<string, unknown>; // Additional custom details
@@ -194,9 +200,7 @@ export function formatZendutyAlert(
 /**
  * Format alert resolution for Zenduty
  */
-export function formatZendutyResolution(
-  alertId: string
-): ZendutyEventPayload {
+export function formatZendutyResolution(alertId: string): ZendutyEventPayload {
   return {
     message: "Forecast accuracy alert resolved",
     alert_type: "resolved",
@@ -246,7 +250,10 @@ export function formatGenericWebhook(
       currentMae: alert.currentMae,
       baselineMae: alert.baselineMae,
       degradationPercent: alert.degradationPercent,
-      detectedAt: alert.detectedAt instanceof Date ? alert.detectedAt.toISOString() : alert.detectedAt,
+      detectedAt:
+        alert.detectedAt instanceof Date
+          ? alert.detectedAt.toISOString()
+          : alert.detectedAt,
     },
     orgId,
     timestamp: new Date().toISOString(),
@@ -280,7 +287,10 @@ export async function dispatchAlertWebhooks(
 
   for (const webhook of webhooks) {
     try {
-      let payload: ReturnType<typeof formatSlackAlert> | ReturnType<typeof formatZendutyAlert> | ReturnType<typeof formatGenericWebhook>;
+      let payload:
+        | ReturnType<typeof formatSlackAlert>
+        | ReturnType<typeof formatZendutyAlert>
+        | ReturnType<typeof formatGenericWebhook>;
 
       switch (webhook.type) {
         case "slack":

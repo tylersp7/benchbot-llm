@@ -12,13 +12,13 @@ import {
   formatGoalValue,
   type GoalProgressInput,
   type GoalProgress,
-} from '@/lib/server/goal-progress';
+} from "@/lib/server/goal-progress";
 
-describe('Goal Progress Edge Cases', () => {
-  describe('Boundary Values', () => {
-    it('should handle exactly 0% progress', () => {
+describe("Goal Progress Edge Cases", () => {
+  describe("Boundary Values", () => {
+    it("should handle exactly 0% progress", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 0 },
         previousPeriodMetrics: { conversions: 50 },
         userTarget: 100,
@@ -27,12 +27,12 @@ describe('Goal Progress Edge Cases', () => {
       const result = calculateGoalProgress(input);
 
       expect(result.progressPercent).toBe(0);
-      expect(result.status).toBe('off_track');
+      expect(result.status).toBe("off_track");
     });
 
-    it('should handle exactly 25% threshold', () => {
+    it("should handle exactly 25% threshold", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 25 },
         previousPeriodMetrics: { conversions: 20 },
         userTarget: 100,
@@ -45,9 +45,9 @@ describe('Goal Progress Edge Cases', () => {
       expect(result.milestones[1].achieved).toBe(false);
     });
 
-    it('should handle exactly 50% threshold', () => {
+    it("should handle exactly 50% threshold", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 50 },
         previousPeriodMetrics: { conversions: 40 },
         userTarget: 100,
@@ -61,9 +61,9 @@ describe('Goal Progress Edge Cases', () => {
       expect(result.milestones[2].achieved).toBe(false);
     });
 
-    it('should handle exactly 100% threshold', () => {
+    it("should handle exactly 100% threshold", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 100 },
         previousPeriodMetrics: { conversions: 80 },
         userTarget: 100,
@@ -72,13 +72,13 @@ describe('Goal Progress Edge Cases', () => {
       const result = calculateGoalProgress(input);
 
       expect(result.progressPercent).toBe(100);
-      expect(result.status).toBe('achieved');
+      expect(result.status).toBe("achieved");
       expect(result.milestones.every(m => m.achieved)).toBe(true);
     });
 
-    it('should handle progress exceeding 100%', () => {
+    it("should handle progress exceeding 100%", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 200 },
         previousPeriodMetrics: { conversions: 80 },
         userTarget: 100,
@@ -87,12 +87,12 @@ describe('Goal Progress Edge Cases', () => {
       const result = calculateGoalProgress(input);
 
       expect(result.progressPercent).toBe(200);
-      expect(result.status).toBe('achieved');
+      expect(result.status).toBe("achieved");
     });
 
-    it('should handle exactly 5% change (improving threshold boundary)', () => {
+    it("should handle exactly 5% change (improving threshold boundary)", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 105 },
         previousPeriodMetrics: { conversions: 100 },
         userTarget: 200,
@@ -102,12 +102,12 @@ describe('Goal Progress Edge Cases', () => {
 
       expect(result.changePercent).toBe(5);
       // 5% is >= threshold, so it's improving (stable is < 5%)
-      expect(result.trend).toBe('improving');
+      expect(result.trend).toBe("improving");
     });
 
-    it('should handle just above 5% change (improving boundary)', () => {
+    it("should handle just above 5% change (improving boundary)", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 106 },
         previousPeriodMetrics: { conversions: 100 },
         userTarget: 200,
@@ -116,14 +116,14 @@ describe('Goal Progress Edge Cases', () => {
       const result = calculateGoalProgress(input);
 
       expect(result.changePercent).toBe(6);
-      expect(result.trend).toBe('improving');
+      expect(result.trend).toBe("improving");
     });
   });
 
-  describe('Invalid and Unusual Inputs', () => {
-    it('should handle negative current value', () => {
+  describe("Invalid and Unusual Inputs", () => {
+    it("should handle negative current value", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: -10 },
         previousPeriodMetrics: { conversions: 50 },
         userTarget: 100,
@@ -136,9 +136,9 @@ describe('Goal Progress Edge Cases', () => {
       expect(result.progressPercent).toBe(-10);
     });
 
-    it('should handle negative target value', () => {
+    it("should handle negative target value", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 50 },
         previousPeriodMetrics: { conversions: 40 },
         userTarget: -100,
@@ -148,12 +148,15 @@ describe('Goal Progress Edge Cases', () => {
 
       // Negative target produces negative progress percent (may be null or number)
       // The implementation handles this by calculating (50 / -100) * 100 = -50
-      expect(result.progressPercent === null || typeof result.progressPercent === 'number').toBe(true);
+      expect(
+        result.progressPercent === null ||
+          typeof result.progressPercent === "number"
+      ).toBe(true);
     });
 
-    it('should handle zero target value', () => {
+    it("should handle zero target value", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 50 },
         previousPeriodMetrics: { conversions: 40 },
         userTarget: 0,
@@ -165,9 +168,9 @@ describe('Goal Progress Edge Cases', () => {
       expect(isFinite(result.progressPercent || 0)).toBe(true);
     });
 
-    it('should handle very large numbers without overflow', () => {
+    it("should handle very large numbers without overflow", () => {
       const input: GoalProgressInput = {
-        goal: 'revenue',
+        goal: "revenue",
         currentPeriodMetrics: { revenue: 1_000_000_000_000 },
         previousPeriodMetrics: { revenue: 800_000_000_000 },
         userTarget: 1_500_000_000_000,
@@ -180,9 +183,9 @@ describe('Goal Progress Edge Cases', () => {
       expect(result.currentValue).toBe(1_000_000_000_000);
     });
 
-    it('should handle very small decimal values', () => {
+    it("should handle very small decimal values", () => {
       const input: GoalProgressInput = {
-        goal: 'roas',
+        goal: "roas",
         currentPeriodMetrics: { roas: 0.0001 },
         previousPeriodMetrics: { roas: 0.00008 },
         userTarget: 0.001,
@@ -194,9 +197,9 @@ describe('Goal Progress Edge Cases', () => {
       expect(isFinite(result.progressPercent || 0)).toBe(true);
     });
 
-    it('should handle both current and previous as zero', () => {
+    it("should handle both current and previous as zero", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: { conversions: 0 },
         previousPeriodMetrics: { conversions: 0 },
         userTarget: 100,
@@ -210,9 +213,9 @@ describe('Goal Progress Edge Cases', () => {
       expect(isFinite(result.changePercent)).toBe(true);
     });
 
-    it('should handle undefined metrics in input', () => {
+    it("should handle undefined metrics in input", () => {
       const input: GoalProgressInput = {
-        goal: 'leads',
+        goal: "leads",
         currentPeriodMetrics: {},
         previousPeriodMetrics: {},
         userTarget: 100,
@@ -221,24 +224,24 @@ describe('Goal Progress Edge Cases', () => {
       const result = calculateGoalProgress(input);
 
       // Should handle gracefully with zeros or defaults
-      expect(typeof result.currentValue).toBe('number');
-      expect(typeof result.previousValue).toBe('number');
+      expect(typeof result.currentValue).toBe("number");
+      expect(typeof result.previousValue).toBe("number");
     });
   });
 
-  describe('Goal Type Variations', () => {
-    it('should handle all valid goal types', () => {
+  describe("Goal Type Variations", () => {
+    it("should handle all valid goal types", () => {
       // Only test goal types that exist in GOAL_METRIC_CONFIG
       const goalTypes = [
-        'leads',
-        'revenue',
-        'roas',
-        'awareness',
-        'sales',
-        'cost_optimization',
-        'calls',
-        'store_visits',
-        'channel_optimization',
+        "leads",
+        "revenue",
+        "roas",
+        "awareness",
+        "sales",
+        "cost_optimization",
+        "calls",
+        "store_visits",
+        "channel_optimization",
       ];
 
       goalTypes.forEach(goal => {
@@ -268,14 +271,14 @@ describe('Goal Progress Edge Cases', () => {
         const result = calculateGoalProgress(input);
 
         expect(result.goal).toBe(goal);
-        expect(typeof result.goalLabel).toBe('string');
+        expect(typeof result.goalLabel).toBe("string");
         expect(result.goalLabel.length).toBeGreaterThan(0);
       });
     });
 
-    it('should throw for unknown goal type', () => {
+    it("should throw for unknown goal type", () => {
       const input: GoalProgressInput = {
-        goal: 'unknown_goal_type' as any,
+        goal: "unknown_goal_type" as any,
         currentPeriodMetrics: { conversions: 50 },
         previousPeriodMetrics: { conversions: 40 },
         userTarget: 100,
@@ -286,46 +289,46 @@ describe('Goal Progress Edge Cases', () => {
     });
   });
 
-  describe('Format Edge Cases', () => {
-    it('should format zero currency correctly', () => {
-      expect(formatGoalValue(0, 'currency', '')).toBe('$0');
+  describe("Format Edge Cases", () => {
+    it("should format zero currency correctly", () => {
+      expect(formatGoalValue(0, "currency", "")).toBe("$0");
     });
 
-    it('should format negative currency correctly', () => {
-      const result = formatGoalValue(-1234.56, 'currency', '');
-      expect(result).toContain('-');
-      expect(result).toContain('1,235');
+    it("should format negative currency correctly", () => {
+      const result = formatGoalValue(-1234.56, "currency", "");
+      expect(result).toContain("-");
+      expect(result).toContain("1,235");
     });
 
-    it('should format very large numbers with commas', () => {
-      expect(formatGoalValue(1234567890, 'number', '')).toBe('1,234,567,890');
+    it("should format very large numbers with commas", () => {
+      expect(formatGoalValue(1234567890, "number", "")).toBe("1,234,567,890");
     });
 
-    it('should format zero percentage', () => {
+    it("should format zero percentage", () => {
       // Implementation uses toFixed(1) so always shows one decimal
-      expect(formatGoalValue(0, 'percent', '')).toBe('0.0%');
+      expect(formatGoalValue(0, "percent", "")).toBe("0.0%");
     });
 
-    it('should format 100% percentage', () => {
+    it("should format 100% percentage", () => {
       // Implementation uses toFixed(1) so always shows one decimal
-      expect(formatGoalValue(100, 'percent', '')).toBe('100.0%');
+      expect(formatGoalValue(100, "percent", "")).toBe("100.0%");
     });
 
-    it('should format decimal percentages correctly', () => {
-      expect(formatGoalValue(33.333, 'percent', '')).toBe('33.3%');
+    it("should format decimal percentages correctly", () => {
+      expect(formatGoalValue(33.333, "percent", "")).toBe("33.3%");
     });
 
-    it('should format ratio of 1x', () => {
-      expect(formatGoalValue(1, 'ratio', 'x')).toBe('1.00x');
+    it("should format ratio of 1x", () => {
+      expect(formatGoalValue(1, "ratio", "x")).toBe("1.00x");
     });
 
-    it('should format zero ratio', () => {
-      expect(formatGoalValue(0, 'ratio', 'x')).toBe('0.00x');
+    it("should format zero ratio", () => {
+      expect(formatGoalValue(0, "ratio", "x")).toBe("0.00x");
     });
   });
 
-  describe('Multi-Goal Edge Cases', () => {
-    it('should handle empty goals array', () => {
+  describe("Multi-Goal Edge Cases", () => {
+    it("should handle empty goals array", () => {
       const results = calculateMultiGoalProgress(
         [],
         { conversions: 50 },
@@ -336,33 +339,33 @@ describe('Goal Progress Edge Cases', () => {
       expect(results).toHaveLength(0);
     });
 
-    it('should handle single goal array', () => {
+    it("should handle single goal array", () => {
       const results = calculateMultiGoalProgress(
-        ['leads'],
+        ["leads"],
         { conversions: 50 },
         { conversions: 40 },
         { leads: 100 }
       );
 
       expect(results).toHaveLength(1);
-      expect(results[0].goal).toBe('leads');
+      expect(results[0].goal).toBe("leads");
     });
 
-    it('should handle duplicate goals', () => {
+    it("should handle duplicate goals", () => {
       const results = calculateMultiGoalProgress(
-        ['leads', 'leads', 'leads'],
+        ["leads", "leads", "leads"],
         { conversions: 50 },
         { conversions: 40 },
         { leads: 100 }
       );
 
       expect(results).toHaveLength(3);
-      results.forEach(r => expect(r.goal).toBe('leads'));
+      results.forEach(r => expect(r.goal).toBe("leads"));
     });
   });
 
-  describe('Summary Edge Cases', () => {
-    it('should handle empty progress array', () => {
+  describe("Summary Edge Cases", () => {
+    it("should handle empty progress array", () => {
       const summary = getOverallProgressSummary([]);
 
       expect(summary.totalGoals).toBe(0);
@@ -372,65 +375,75 @@ describe('Goal Progress Edge Cases', () => {
       expect(summary.offTrack).toBe(0);
     });
 
-    it('should handle all goals achieved', () => {
-      const progressItems: GoalProgress[] = Array(5).fill(null).map((_, i) => ({
-        goal: `goal_${i}` as any,
-        goalLabel: `Goal ${i}`,
-        currentValue: 100,
-        previousValue: 80,
-        targetValue: 100,
-        progressPercent: 100,
-        changePercent: 25,
-        trend: 'improving' as const,
-        status: 'achieved' as const,
-        statusMessage: 'Achieved!',
-        milestones: [],
-        format: 'number' as const,
-      }));
+    it("should handle all goals achieved", () => {
+      const progressItems: GoalProgress[] = Array(5)
+        .fill(null)
+        .map((_, i) => ({
+          goal: `goal_${i}` as any,
+          goalLabel: `Goal ${i}`,
+          currentValue: 100,
+          previousValue: 80,
+          targetValue: 100,
+          progressPercent: 100,
+          changePercent: 25,
+          trend: "improving" as const,
+          status: "achieved" as const,
+          statusMessage: "Achieved!",
+          milestones: [],
+          format: "number" as const,
+        }));
 
       const summary = getOverallProgressSummary(progressItems);
 
       expect(summary.achieved).toBe(5);
-      expect(summary.overallStatus).toBe('excellent');
+      expect(summary.overallStatus).toBe("excellent");
     });
 
-    it('should handle all goals off track', () => {
-      const progressItems: GoalProgress[] = Array(5).fill(null).map((_, i) => ({
-        goal: `goal_${i}` as any,
-        goalLabel: `Goal ${i}`,
-        currentValue: 10,
-        previousValue: 20,
-        targetValue: 100,
-        progressPercent: 10,
-        changePercent: -50,
-        trend: 'declining' as const,
-        status: 'off_track' as const,
-        statusMessage: 'Off track',
-        milestones: [],
-        format: 'number' as const,
-      }));
+    it("should handle all goals off track", () => {
+      const progressItems: GoalProgress[] = Array(5)
+        .fill(null)
+        .map((_, i) => ({
+          goal: `goal_${i}` as any,
+          goalLabel: `Goal ${i}`,
+          currentValue: 10,
+          previousValue: 20,
+          targetValue: 100,
+          progressPercent: 10,
+          changePercent: -50,
+          trend: "declining" as const,
+          status: "off_track" as const,
+          statusMessage: "Off track",
+          milestones: [],
+          format: "number" as const,
+        }));
 
       const summary = getOverallProgressSummary(progressItems);
 
       expect(summary.offTrack).toBe(5);
-      expect(summary.overallStatus).toBe('critical');
+      expect(summary.overallStatus).toBe("critical");
     });
 
-    it('should handle mixed statuses', () => {
-      const statuses = ['achieved', 'on_track', 'at_risk', 'off_track', 'no_target'] as const;
+    it("should handle mixed statuses", () => {
+      const statuses = [
+        "achieved",
+        "on_track",
+        "at_risk",
+        "off_track",
+        "no_target",
+      ] as const;
       const progressItems: GoalProgress[] = statuses.map((status, i) => ({
         goal: `goal_${i}` as any,
         goalLabel: `Goal ${i}`,
         currentValue: 50,
         previousValue: 40,
-        targetValue: status === 'no_target' ? null : 100,
-        progressPercent: status === 'no_target' ? null : 50,
+        targetValue: status === "no_target" ? null : 100,
+        progressPercent: status === "no_target" ? null : 50,
         changePercent: 25,
-        trend: 'stable' as const,
+        trend: "stable" as const,
         status,
         statusMessage: status,
         milestones: [],
-        format: 'number' as const,
+        format: "number" as const,
       }));
 
       const summary = getOverallProgressSummary(progressItems);

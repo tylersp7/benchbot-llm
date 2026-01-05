@@ -96,18 +96,18 @@ paths:
                   enum: [ecommerce, saas, services, local, other]
                   example: ecommerce
       responses:
-        '200':
+        "200":
           description: Successfully generated report
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ClientReportV2'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: "#/components/schemas/ClientReportV2"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /generate-report-json:
     post:
@@ -134,16 +134,16 @@ paths:
                 industry:
                   type: string
       responses:
-        '200':
+        "200":
           description: Generated report
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ClientReportV2'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: "#/components/schemas/ClientReportV2"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== EXPORTS ====================
   /generate-pdf-report:
@@ -157,9 +157,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClientReportV2'
+              $ref: "#/components/schemas/ClientReportV2"
       responses:
-        '200':
+        "200":
           description: PDF report file
           content:
             application/pdf:
@@ -171,10 +171,10 @@ paths:
               schema:
                 type: string
               description: Attachment filename
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /generate-report-csv:
     post:
@@ -187,19 +187,19 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClientReportV2'
+              $ref: "#/components/schemas/ClientReportV2"
       responses:
-        '200':
+        "200":
           description: CSV export file
           content:
             text/csv:
               schema:
                 type: string
                 format: binary
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /generate-report-xlsx:
     post:
@@ -214,19 +214,19 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClientReportV2'
+              $ref: "#/components/schemas/ClientReportV2"
       responses:
-        '200':
+        "200":
           description: Excel workbook file
           content:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
                 type: string
                 format: binary
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== FORECAST ACCURACY ====================
   /accuracy/summary:
@@ -259,16 +259,16 @@ paths:
             type: string
           description: Organization ID (for multi-tenancy)
       responses:
-        '200':
+        "200":
           description: Accuracy metrics
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AccuracySummary'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: "#/components/schemas/AccuracySummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /forecast/accuracy:
     get:
@@ -286,7 +286,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Detailed accuracy metrics
           content:
             application/json:
@@ -302,8 +302,8 @@ paths:
                   coverage:
                     type: number
                     description: Interval coverage percentage
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /forecast/summary:
     post:
@@ -322,10 +322,10 @@ paths:
                 projections:
                   type: array
                   items:
-                    $ref: '#/components/schemas/TrendProjection'
+                    $ref: "#/components/schemas/TrendProjection"
                   description: Raw forecast projections generated by the forecasting service.
       responses:
-        '200':
+        "200":
           description: Forecast summaries generated successfully
           content:
             application/json:
@@ -335,34 +335,11 @@ paths:
                   summaries:
                     type: array
                     items:
-                      $ref: '#/components/schemas/ForecastSummaryEntry'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
-      tags: [Forecast Accuracy]
-      summary: Get forecast summary with explainability
-      description: |
-        Provides a forecast summary with explainability features, including the model used,
-        confidence intervals, trend reasoning, seasonality comments, and data quality metrics.
-      operationId: getForecastSummary
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ForecastSummaryRequest'
-      responses:
-        '200':
-          description: Forecast summary
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForecastSummaryResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                      $ref: "#/components/schemas/ForecastSummaryEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== JOB MANAGEMENT ====================
   /jobs/recent:
@@ -385,18 +362,18 @@ paths:
             enum: [ingest, forecast_accuracy, report_generation, maintenance]
           description: Filter by job type
       responses:
-        '200':
+        "200":
           description: List of recent jobs
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Job'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                  $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /jobs/{id}:
     get:
@@ -412,16 +389,16 @@ paths:
             type: string
           description: Job ID
       responses:
-        '200':
+        "200":
           description: Job details
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: "#/components/schemas/Job"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== ADMIN ====================
   /admin/jobs:
@@ -444,18 +421,18 @@ paths:
             type: integer
             default: 50
       responses:
-        '200':
+        "200":
           description: List of jobs
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Job'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                  $ref: "#/components/schemas/Job"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /admin/jobs/{id}/retry:
     post:
@@ -472,7 +449,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Job retried successfully
           content:
             application/json:
@@ -483,12 +460,12 @@ paths:
                     type: boolean
                   jobId:
                     type: string
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== EXTERNAL SIGNALS ====================
   /external/signals:
@@ -518,7 +495,7 @@ paths:
                   enum: [stub, cheap, live]
                   default: stub
       responses:
-        '200':
+        "200":
           description: External signals data
           content:
             application/json:
@@ -533,10 +510,10 @@ paths:
                     type: array
                     items:
                       type: object
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /ingest/commit:
     post:
@@ -558,7 +535,7 @@ paths:
                   items:
                     type: object
       responses:
-        '200':
+        "200":
           description: Data ingested successfully
           content:
             application/json:
@@ -569,10 +546,10 @@ paths:
                     type: boolean
                   recordsInserted:
                     type: integer
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== MAINTENANCE ====================
   /maintenance/refresh-metrics:
@@ -584,16 +561,16 @@ paths:
       security:
         - MaintenanceKey: []
       responses:
-        '200':
+        "200":
           description: Metrics refreshed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MaintenanceResult'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: "#/components/schemas/MaintenanceResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /maintenance/run-forecast-accuracy:
     post:
@@ -604,16 +581,16 @@ paths:
       security:
         - MaintenanceKey: []
       responses:
-        '200':
+        "200":
           description: Accuracy reconciliation completed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MaintenanceResult'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: "#/components/schemas/MaintenanceResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /maintenance/process-report-queue:
     post:
@@ -624,16 +601,16 @@ paths:
       security:
         - MaintenanceKey: []
       responses:
-        '200':
+        "200":
           description: Queue processed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MaintenanceResult'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: "#/components/schemas/MaintenanceResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== CRON JOBS ====================
   /cron/health:
@@ -645,7 +622,7 @@ paths:
       security:
         - CronToken: []
       responses:
-        '200':
+        "200":
           description: Cron system healthy
           content:
             application/json:
@@ -658,8 +635,8 @@ paths:
                   timestamp:
                     type: string
                     format: date-time
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /cron/external-advance:
     get:
@@ -670,14 +647,14 @@ paths:
       security:
         - CronToken: []
       responses:
-        '200':
+        "200":
           description: External signals fetched
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CronResult'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: "#/components/schemas/CronResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /cron/forecast-accuracy:
     get:
@@ -688,14 +665,14 @@ paths:
       security:
         - CronToken: []
       responses:
-        '200':
+        "200":
           description: Forecast accuracy processed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CronResult'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: "#/components/schemas/CronResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /cron/refresh-metrics:
     get:
@@ -706,14 +683,14 @@ paths:
       security:
         - CronToken: []
       responses:
-        '200':
+        "200":
           description: Metrics refreshed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CronResult'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: "#/components/schemas/CronResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /cron/process-report-queue:
     get:
@@ -724,14 +701,14 @@ paths:
       security:
         - CronToken: []
       responses:
-        '200':
+        "200":
           description: Report queue processed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CronResult'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: "#/components/schemas/CronResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /cron/forecast-retrain:
     post:
@@ -747,18 +724,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ForecastRetrainRequest'
+              $ref: "#/components/schemas/ForecastRetrainRequest"
       responses:
-        '200':
+        "200":
           description: Forecast retraining completed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ForecastRetrainResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/ServerError'
+                $ref: "#/components/schemas/ForecastRetrainResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== HEALTH & MONITORING ====================
   /health:
@@ -768,7 +745,7 @@ paths:
       description: Returns overall system health status
       operationId: healthCheck
       responses:
-        '200':
+        "200":
           description: System healthy
           content:
             application/json:
@@ -790,8 +767,8 @@ paths:
                       openai:
                         type: string
                         example: healthy
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /health/db:
     get:
@@ -800,7 +777,7 @@ paths:
       description: Returns database connection and pool status
       operationId: dbHealthCheck
       responses:
-        '200':
+        "200":
           description: Database healthy
           content:
             application/json:
@@ -819,8 +796,8 @@ paths:
                         type: integer
                       waiting:
                         type: integer
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== SAMPLE DATA ====================
   /sample-report:
@@ -830,12 +807,12 @@ paths:
       description: Returns a sample report in JSON format for testing
       operationId: getSampleReport
       responses:
-        '200':
+        "200":
           description: Sample report
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ClientReportV2'
+                $ref: "#/components/schemas/ClientReportV2"
 
   /sample-report.pdf:
     get:
@@ -844,7 +821,7 @@ paths:
       description: Returns a sample report in PDF format
       operationId: getSamplePdf
       responses:
-        '200':
+        "200":
           description: Sample PDF report
           content:
             application/pdf:
@@ -859,7 +836,7 @@ paths:
       description: Returns a sample report in Excel format
       operationId: getSampleXlsx
       responses:
-        '200':
+        "200":
           description: Sample Excel report
           content:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
@@ -875,7 +852,7 @@ paths:
       deprecated: true
       operationId: getLegacySamplePdf
       responses:
-        '200':
+        "200":
           description: Sample PDF
           content:
             application/pdf:
@@ -891,7 +868,7 @@ paths:
       deprecated: true
       operationId: createLegacySamplePdf
       responses:
-        '200':
+        "200":
           description: Created PDF
           content:
             application/pdf:
@@ -921,7 +898,7 @@ paths:
             type: integer
             default: 0
       responses:
-        '200':
+        "200":
           description: Report history
           content:
             application/json:
@@ -937,10 +914,10 @@ paths:
                     createdAt:
                       type: string
                       format: date-time
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /uploads/csv:
     post:
@@ -959,7 +936,7 @@ paths:
                   type: string
                   format: binary
       responses:
-        '200':
+        "200":
           description: CSV uploaded and validated
           content:
             application/json:
@@ -970,10 +947,10 @@ paths:
                     type: boolean
                   fileId:
                     type: string
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /verify-docs-password:
     post:
@@ -991,7 +968,7 @@ paths:
                 password:
                   type: string
       responses:
-        '200':
+        "200":
           description: Password verified
           content:
             application/json:
@@ -1000,8 +977,8 @@ paths:
                 properties:
                   success:
                     type: boolean
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /send-email:
     post:
@@ -1024,7 +1001,7 @@ paths:
                 body:
                   type: string
       responses:
-        '200':
+        "200":
           description: Email sent
           content:
             application/json:
@@ -1033,8 +1010,8 @@ paths:
                 properties:
                   success:
                     type: boolean
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   # ==================== OBSERVABILITY ====================
   /observability/self-test:
@@ -1052,7 +1029,7 @@ paths:
           description: Set to '1' or 'true' to trigger test event
           schema:
             type: string
-            enum: ['1', 'true']
+            enum: ["1", "true"]
         - name: token
           in: query
           description: Optional authentication token (if OBSERVABILITY_SELF_TEST_TOKEN is set)
@@ -1064,7 +1041,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Observability status
           content:
             application/json:
@@ -1093,8 +1070,8 @@ paths:
                   message:
                     type: string
                     description: Helpful message about testing observability
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        "401":
+          $ref: "#/components/responses/Unauthorized"
     post:
       tags: [Health]
       summary: Trigger observability test event
@@ -1107,7 +1084,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Test event triggered
           content:
             application/json:
@@ -1131,10 +1108,10 @@ paths:
                         type: boolean
                   message:
                     type: string
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
-# ==================== GUIDANCE & A/B TESTING ====================
+  # ==================== GUIDANCE & A/B TESTING ====================
   /guidance/enhanced:
     get:
       tags: [Guidance]
@@ -1174,12 +1151,12 @@ paths:
             maximum: 365
             default: 30
       responses:
-        '200':
+        "200":
           description: Enhanced guidance with priority actions
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EnhancedGuidanceResponse'
+                $ref: "#/components/schemas/EnhancedGuidanceResponse"
           headers:
             X-RateLimit-Limit:
               description: Request limit per window
@@ -1193,9 +1170,9 @@ paths:
               description: Unix timestamp when limit resets
               schema:
                 type: integer
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '429':
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
           description: Rate limit exceeded
           content:
             application/json:
@@ -1210,8 +1187,8 @@ paths:
               description: Seconds until rate limit resets
               schema:
                 type: integer
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "500":
+          $ref: "#/components/responses/ServerError"
 
   /experiments/guidance-ab:
     get:
@@ -1229,15 +1206,15 @@ paths:
       security:
         - ClerkAuth: []
       responses:
-        '200':
+        "200":
           description: Experiment results with statistical analysis
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExperimentResults'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
+                $ref: "#/components/schemas/ExperimentResults"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
           description: Experiment not found
           content:
             application/json:
@@ -1247,8 +1224,8 @@ paths:
                   error:
                     type: string
                     example: Experiment not found
-        '500':
-          $ref: '#/components/responses/ServerError'
+        "500":
+          $ref: "#/components/responses/ServerError"
 
 # ==================== COMPONENTS ====================
 components:
@@ -1382,7 +1359,7 @@ components:
           nullable: true
           description: Human-readable summary of forecast projections with model attribution and seasonal context
           items:
-            $ref: '#/components/schemas/ForecastSummaryEntry'
+            $ref: "#/components/schemas/ForecastSummaryEntry"
         confidence_summary:
           type: object
           nullable: true
@@ -1636,15 +1613,15 @@ components:
       description: Enhanced guidance response with priority actions and A/B testing variant
       properties:
         guidance:
-          $ref: '#/components/schemas/ZeroLeadGuidance'
+          $ref: "#/components/schemas/ZeroLeadGuidance"
           nullable: true
         actions:
           type: array
           description: Priority-ordered actions with accuracy gating
           items:
-            $ref: '#/components/schemas/PriorityAction'
+            $ref: "#/components/schemas/PriorityAction"
         accuracyContext:
-          $ref: '#/components/schemas/AccuracyContext'
+          $ref: "#/components/schemas/AccuracyContext"
         experimentVariant:
           type: string
           enum: [control, actionable, educational]
@@ -1726,7 +1703,7 @@ components:
           type: array
           description: Data signals that contributed to this action
           items:
-            $ref: '#/components/schemas/SignalContribution'
+            $ref: "#/components/schemas/SignalContribution"
         confidenceLevel:
           type: string
           enum: [high, medium, low, unknown]
@@ -1940,49 +1917,3 @@ components:
 
 security:
   - ClerkAuth: []
-  ForecastSummaryEntry:
-    type: object
-    properties:
-      metric:
-        type: string
-        example: Spend
-      period:
-        type: string
-        example: 7_day
-      modelUsed:
-        type: string
-        description: Identifier describing the model/provider used (e.g., foundation:timegpt)
-        example: foundation:timegpt
-      trendDirection:
-        type: string
-        enum: [increasing, decreasing, stable]
-        example: increasing
-      growthRate:
-        type: number
-        format: float
-        description: Percentage change across the forecast horizon
-        example: 5.4
-      confidence:
-        type: number
-        format: float
-        nullable: true
-        example: 0.82
-      confidenceInterval:
-        type: object
-        nullable: true
-        properties:
-          lower:
-            type: number
-            format: float
-          median:
-            type: number
-            format: float
-          upper:
-            type: number
-            format: float
-      reason:
-        type: string
-        description: Narrative explaining why the trend is expected.
-      seasonality:
-        type: string
-        description: Summary of seasonal adjustments applied.

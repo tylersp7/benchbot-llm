@@ -24,7 +24,10 @@ export type DataQualityIssue = {
   hint?: string;
 };
 
-export type CsvMapping = Record<string, keyof Omit<UnifiedFact, "orgId" | "date" | "source">>;
+export type CsvMapping = Record<
+  string,
+  keyof Omit<UnifiedFact, "orgId" | "date" | "source">
+>;
 
 const normalizeDate = (value: string | Date): string => {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -36,7 +39,9 @@ const normalizeDate = (value: string | Date): string => {
   return parsed.toISOString().slice(0, 10);
 };
 
-export const computeDataQualityIssues = (rows: UnifiedFact[]): DataQualityIssue[] => {
+export const computeDataQualityIssues = (
+  rows: UnifiedFact[]
+): DataQualityIssue[] => {
   if (!rows.length) {
     return [{ severity: "block", reason: "No data rows provided" }];
   }
@@ -44,7 +49,9 @@ export const computeDataQualityIssues = (rows: UnifiedFact[]): DataQualityIssue[
   const issues: DataQualityIssue[] = [];
   const uniqueDays = new Set(rows.map(r => r.date));
   const missingDate = rows.some(r => !r.date);
-  const missingSpend = rows.some(r => r.spend === null || r.spend === undefined);
+  const missingSpend = rows.some(
+    r => r.spend === null || r.spend === undefined
+  );
   const zeroConversions = rows.every(r => (r.conversions ?? 0) === 0);
 
   if (missingDate) {
@@ -96,7 +103,7 @@ export const transformGoogleAds = (
     campaignId: (row.campaign_id as number | undefined) ?? null,
     spend: row.cost_micros
       ? Number(row.cost_micros) / 1_000_000
-      : (row.spend as number | undefined) ?? null,
+      : ((row.spend as number | undefined) ?? null),
     impressions: (row.impressions as number | undefined) ?? null,
     clicks: (row.clicks as number | undefined) ?? null,
     conversions: (row.conversions as number | undefined) ?? null,
@@ -172,10 +179,9 @@ export const transformCsvGeneric = (
     Object.entries(mapping).forEach(([csvKey, targetField]) => {
       const value = row[csvKey];
       if (value === undefined || value === null) return;
-      (fact as Record<string, unknown>)[targetField] = typeof value === "string" ? Number(value) : value;
+      (fact as Record<string, unknown>)[targetField] =
+        typeof value === "string" ? Number(value) : value;
     });
 
     return fact;
   });
-
-

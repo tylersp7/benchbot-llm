@@ -3,12 +3,15 @@
   "$id": "https://funnellift.com/schemas/widgets/recommendations.schema.json",
   "title": "Recommendations Widget",
   "description": "AI-generated actionable recommendations",
-  "allOf": [
-    { "$ref": "widget-base.schema.json" }
-  ],
+  "allOf": [{ "$ref": "widget-base.schema.json" }],
   "properties": {
     "type": {
-      "enum": ["recommendations", "platform_recs", "turbo_recommendation", "weekly_tips"]
+      "enum": [
+        "recommendations",
+        "platform_recs",
+        "turbo_recommendation",
+        "weekly_tips"
+      ]
     },
     "config": {
       "type": "object",

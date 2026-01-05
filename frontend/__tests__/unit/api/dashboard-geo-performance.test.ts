@@ -23,7 +23,10 @@ import { withPgClient } from "@/lib/server/db";
 describe("/api/dashboard/geo-performance", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (authenticateApiRequest as jest.Mock).mockResolvedValue({ orgId: "org_1", userId: "user_1" });
+    (authenticateApiRequest as jest.Mock).mockResolvedValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
   });
 
   it("rejects non-GET methods", async () => {
@@ -35,7 +38,7 @@ describe("/api/dashboard/geo-performance", () => {
   it("returns sample data when no geo column exists", async () => {
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
       return fn({
-        query: jest.fn().mockResolvedValue({ rows: [] }) // No geo column found
+        query: jest.fn().mockResolvedValue({ rows: [] }), // No geo column found
       });
     });
 
@@ -48,23 +51,36 @@ describe("/api/dashboard/geo-performance", () => {
     expect(body.isSampleData).toBe(true);
     expect(body.data).toBeInstanceOf(Array);
     expect(body.data.length).toBeGreaterThan(0);
-    expect(body.data[0]).toHaveProperty('code');
-    expect(body.data[0]).toHaveProperty('name');
-    expect(body.data[0]).toHaveProperty('leads');
-    expect(body.data[0]).toHaveProperty('spend');
-    expect(body.data[0]).toHaveProperty('costPerLead');
-    expect(body.data[0]).toHaveProperty('roas');
+    expect(body.data[0]).toHaveProperty("code");
+    expect(body.data[0]).toHaveProperty("name");
+    expect(body.data[0]).toHaveProperty("leads");
+    expect(body.data[0]).toHaveProperty("spend");
+    expect(body.data[0]).toHaveProperty("costPerLead");
+    expect(body.data[0]).toHaveProperty("roas");
   });
 
   it("returns real data when geo column exists", async () => {
     const mockGeoData = [
-      { region: 'CA', leads: '100', spend: '1500', conversions: '100', revenue: '5000' },
-      { region: 'TX', leads: '80', spend: '1200', conversions: '80', revenue: '4000' },
+      {
+        region: "CA",
+        leads: "100",
+        spend: "1500",
+        conversions: "100",
+        revenue: "5000",
+      },
+      {
+        region: "TX",
+        leads: "80",
+        spend: "1200",
+        conversions: "80",
+        revenue: "4000",
+      },
     ];
 
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
-      const mockQuery = jest.fn()
-        .mockResolvedValueOnce({ rows: [{ column_name: 'region' }] }) // Geo column check
+      const mockQuery = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ column_name: "region" }] }) // Geo column check
         .mockResolvedValueOnce({ rows: mockGeoData }); // Actual geo data
       return fn({ query: mockQuery });
     });
@@ -77,15 +93,15 @@ describe("/api/dashboard/geo-performance", () => {
     expect(body.ok).toBe(true);
     expect(body.isSampleData).toBe(false);
     expect(body.data).toHaveLength(2);
-    expect(body.data[0].code).toBe('CA');
-    expect(body.data[0].name).toBe('California');
+    expect(body.data[0].code).toBe("CA");
+    expect(body.data[0].name).toBe("California");
     expect(body.data[0].leads).toBe(100);
   });
 
   it("accepts days query parameter", async () => {
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
       return fn({
-        query: jest.fn().mockResolvedValue({ rows: [] })
+        query: jest.fn().mockResolvedValue({ rows: [] }),
       });
     });
 
@@ -101,7 +117,7 @@ describe("/api/dashboard/geo-performance", () => {
   it("accepts metric query parameter", async () => {
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
       return fn({
-        query: jest.fn().mockResolvedValue({ rows: [] })
+        query: jest.fn().mockResolvedValue({ rows: [] }),
       });
     });
 
@@ -116,12 +132,19 @@ describe("/api/dashboard/geo-performance", () => {
 
   it("calculates costPerLead correctly", async () => {
     const mockGeoData = [
-      { region: 'FL', leads: '50', spend: '1000', conversions: '50', revenue: '3000' },
+      {
+        region: "FL",
+        leads: "50",
+        spend: "1000",
+        conversions: "50",
+        revenue: "3000",
+      },
     ];
 
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
-      const mockQuery = jest.fn()
-        .mockResolvedValueOnce({ rows: [{ column_name: 'region' }] })
+      const mockQuery = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ column_name: "region" }] })
         .mockResolvedValueOnce({ rows: mockGeoData });
       return fn({ query: mockQuery });
     });
@@ -135,12 +158,19 @@ describe("/api/dashboard/geo-performance", () => {
 
   it("calculates ROAS correctly", async () => {
     const mockGeoData = [
-      { region: 'NY', leads: '40', spend: '800', conversions: '40', revenue: '2400' },
+      {
+        region: "NY",
+        leads: "40",
+        spend: "800",
+        conversions: "40",
+        revenue: "2400",
+      },
     ];
 
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
-      const mockQuery = jest.fn()
-        .mockResolvedValueOnce({ rows: [{ column_name: 'region' }] })
+      const mockQuery = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ column_name: "region" }] })
         .mockResolvedValueOnce({ rows: mockGeoData });
       return fn({ query: mockQuery });
     });
@@ -154,12 +184,19 @@ describe("/api/dashboard/geo-performance", () => {
 
   it("handles zero leads gracefully", async () => {
     const mockGeoData = [
-      { region: 'WY', leads: '0', spend: '100', conversions: '0', revenue: '0' },
+      {
+        region: "WY",
+        leads: "0",
+        spend: "100",
+        conversions: "0",
+        revenue: "0",
+      },
     ];
 
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
-      const mockQuery = jest.fn()
-        .mockResolvedValueOnce({ rows: [{ column_name: 'region' }] })
+      const mockQuery = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ column_name: "region" }] })
         .mockResolvedValueOnce({ rows: mockGeoData });
       return fn({ query: mockQuery });
     });
@@ -173,12 +210,19 @@ describe("/api/dashboard/geo-performance", () => {
 
   it("handles zero spend gracefully", async () => {
     const mockGeoData = [
-      { region: 'MT', leads: '10', spend: '0', conversions: '10', revenue: '500' },
+      {
+        region: "MT",
+        leads: "10",
+        spend: "0",
+        conversions: "10",
+        revenue: "500",
+      },
     ];
 
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
-      const mockQuery = jest.fn()
-        .mockResolvedValueOnce({ rows: [{ column_name: 'region' }] })
+      const mockQuery = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ column_name: "region" }] })
         .mockResolvedValueOnce({ rows: mockGeoData });
       return fn({ query: mockQuery });
     });
@@ -192,12 +236,19 @@ describe("/api/dashboard/geo-performance", () => {
 
   it("maps state names from codes", async () => {
     const mockGeoData = [
-      { region: 'CA', leads: '10', spend: '100', conversions: '10', revenue: '500' },
+      {
+        region: "CA",
+        leads: "10",
+        spend: "100",
+        conversions: "10",
+        revenue: "500",
+      },
     ];
 
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
-      const mockQuery = jest.fn()
-        .mockResolvedValueOnce({ rows: [{ column_name: 'region' }] })
+      const mockQuery = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ column_name: "region" }] })
         .mockResolvedValueOnce({ rows: mockGeoData });
       return fn({ query: mockQuery });
     });
@@ -206,18 +257,25 @@ describe("/api/dashboard/geo-performance", () => {
     await handler(req, res);
 
     const body = JSON.parse(res._getData());
-    expect(body.data[0].code).toBe('CA');
-    expect(body.data[0].name).toBe('California');
+    expect(body.data[0].code).toBe("CA");
+    expect(body.data[0].name).toBe("California");
   });
 
   it("handles full state names", async () => {
     const mockGeoData = [
-      { region: 'California', leads: '10', spend: '100', conversions: '10', revenue: '500' },
+      {
+        region: "California",
+        leads: "10",
+        spend: "100",
+        conversions: "10",
+        revenue: "500",
+      },
     ];
 
     (withPgClient as jest.Mock).mockImplementation(async (fn: any) => {
-      const mockQuery = jest.fn()
-        .mockResolvedValueOnce({ rows: [{ column_name: 'region' }] })
+      const mockQuery = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ column_name: "region" }] })
         .mockResolvedValueOnce({ rows: mockGeoData });
       return fn({ query: mockQuery });
     });
@@ -226,12 +284,14 @@ describe("/api/dashboard/geo-performance", () => {
     await handler(req, res);
 
     const body = JSON.parse(res._getData());
-    expect(body.data[0].code).toBe('CA');
-    expect(body.data[0].name).toBe('California');
+    expect(body.data[0].code).toBe("CA");
+    expect(body.data[0].name).toBe("California");
   });
 
   it("returns 500 on database error", async () => {
-    (withPgClient as jest.Mock).mockRejectedValue(new Error("Database connection failed"));
+    (withPgClient as jest.Mock).mockRejectedValue(
+      new Error("Database connection failed")
+    );
 
     const { req, res } = createMocks({ method: "GET" });
     await handler(req, res);

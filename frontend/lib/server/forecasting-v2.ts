@@ -3,7 +3,11 @@ import { addDays, subDays, format } from "date-fns";
 import { getIndustryBaselines } from "./industry-baselines";
 import { withPgClient } from "@/lib/server/db";
 import { loadSignalsForWeek } from "@/lib/external/signals-db";
-import { recordPredictions, getBestModel, type ForecastModel } from "./forecast-model-selector";
+import {
+  recordPredictions,
+  getBestModel,
+  type ForecastModel,
+} from "./forecast-model-selector";
 
 export type HistoricalPoint = { date: string; value: number };
 
@@ -19,7 +23,7 @@ export interface ExternalSignalAdjustment {
     metric: string;
     value: number | null;
     changeWk: number | null;
-    impact: 'positive' | 'negative' | 'neutral';
+    impact: "positive" | "negative" | "neutral";
   }>;
   /** Human-readable explanation */
   rationale: string;
@@ -29,7 +33,12 @@ export type ForecastV2Result = {
   runId: string;
   modelUsed: string;
   confidence: number;
-  points: Array<{ date: string; forecast: number; lower: number; upper: number }>;
+  points: Array<{
+    date: string;
+    forecast: number;
+    lower: number;
+    upper: number;
+  }>;
   explainability: {
     window: { start: string; end: string; length: number };
     fallbackUsed: boolean;
@@ -43,7 +52,12 @@ export type ForecastV2Result = {
   };
 };
 
-type ModelChoice = "holt_winters" | "arima_auto" | "regression" | "ses" | "naive";
+type ModelChoice =
+  | "holt_winters"
+  | "arima_auto"
+  | "regression"
+  | "ses"
+  | "naive";
 
 /**
  * Map internal model choice to D3 forecast model type for prediction tracking.
@@ -71,7 +85,8 @@ const computeVolatility = (values: number[]): number => {
   if (values.length < 2) return 0;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   const variance =
-    values.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) / (values.length - 1);
+    values.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) /
+    (values.length - 1);
   const stddev = Math.sqrt(Math.max(variance, 0));
   return mean !== 0 ? Math.abs(stddev / mean) : 0;
 };
@@ -127,7 +142,12 @@ async function selectModel(
 
   // Try to get the best model from historical performance data
   try {
-    const bestModel = await getBestModel(metric, industry, undefined, horizonDays);
+    const bestModel = await getBestModel(
+      metric,
+      industry,
+      undefined,
+      horizonDays
+    );
     // If we got a non-default response, use it
     if (bestModel !== "ensemble") {
       return {
@@ -137,7 +157,10 @@ async function selectModel(
     }
   } catch (error) {
     // Fall through to heuristics on error
-    console.warn("[forecasting-v2] getBestModel failed, using heuristics:", error);
+    console.warn(
+      "[forecasting-v2] getBestModel failed, using heuristics:",
+      error
+    );
   }
 
   // Fall back to heuristics
@@ -153,7 +176,12 @@ const simpleSmoothForecast = (
   alpha = 0.4
 ) => {
   const values = series.map(p => p.value);
-  if (!values.length) return { points: [] as ForecastV2Result["points"], residuals: [] as number[], fallbackUsed: true };
+  if (!values.length)
+    return {
+      points: [] as ForecastV2Result["points"],
+      residuals: [] as number[],
+      fallbackUsed: true,
+    };
 
   let smooth = values[0];
   const residuals: number[] = [];
@@ -168,7 +196,8 @@ const simpleSmoothForecast = (
   const spread = Math.max(Math.abs(base) * 0.12, 1);
 
   const points: ForecastV2Result["points"] = [];
-  const lastDate = series.length > 0 ? new Date(series[series.length - 1].date) : new Date();
+  const lastDate =
+    series.length > 0 ? new Date(series[series.length - 1].date) : new Date();
   for (let i = 1; i <= horizonDays; i += 1) {
     const targetDate = addDays(lastDate, i);
     const date = targetDate.toISOString().slice(0, 10);
@@ -186,13 +215,17 @@ const simpleSmoothForecast = (
 };
 
 const naiveForecast = (series: HistoricalPoint[], horizonDays: number) => {
-  const values = series.map(point => point.value).filter(v => Number.isFinite(v));
-  const avg = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+  const values = series
+    .map(point => point.value)
+    .filter(v => Number.isFinite(v));
+  const avg =
+    values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
   const fallback = values[values.length - 1] ?? avg;
   const forecastBase = Number.isFinite(avg) && avg > 0 ? avg : fallback;
   const points: ForecastV2Result["points"] = [];
 
-  const lastDate = series.length > 0 ? new Date(series[series.length - 1].date) : new Date();
+  const lastDate =
+    series.length > 0 ? new Date(series[series.length - 1].date) : new Date();
   for (let i = 1; i <= horizonDays; i += 1) {
     const targetDate = addDays(lastDate, i);
     const date = targetDate.toISOString().slice(0, 10);
@@ -206,7 +239,11 @@ const naiveForecast = (series: HistoricalPoint[], horizonDays: number) => {
     });
   }
 
-  return { points, fallbackUsed: values.length < 14, residuals: [] as number[] };
+  return {
+    points,
+    fallbackUsed: values.length < 14,
+    residuals: [] as number[],
+  };
 };
 
 /**
@@ -216,7 +253,7 @@ const getLastSunday = (fromDate: Date = new Date()): string => {
   const day = fromDate.getUTCDay();
   const diff = (day + 7) % 7; // Days since last Sunday
   const sunday = subDays(fromDate, diff);
-  return format(sunday, 'yyyy-MM-dd');
+  return format(sunday, "yyyy-MM-dd");
 };
 
 /**
@@ -242,7 +279,7 @@ async function computeExternalSignalAdjustment(
       return null;
     }
 
-    const signalImpacts: ExternalSignalAdjustment['signals'] = [];
+    const signalImpacts: ExternalSignalAdjustment["signals"] = [];
     let totalAdjustment = 0;
     let signalCount = 0;
 
@@ -252,58 +289,65 @@ async function computeExternalSignalAdjustment(
         if (signal.value === null) continue;
 
         // Compute impact based on metric type and week-over-week change
-        let impact: 'positive' | 'negative' | 'neutral' = 'neutral';
+        let impact: "positive" | "negative" | "neutral" = "neutral";
         let adjustment = 0;
 
         // Google Trends signals
-        if (run.source === 'gtrends') {
+        if (run.source === "gtrends") {
           // demand_index and category_interest influence demand forecasts
-          if (signal.metric === 'demand_index' || signal.metric === 'category_interest') {
+          if (
+            signal.metric === "demand_index" ||
+            signal.metric === "category_interest"
+          ) {
             if (signal.changeWk !== null && signal.changeWk !== undefined) {
               // WoW change > 5% is significant
               const changeWk = signal.changeWk;
               if (changeWk > 0.05) {
-                impact = 'positive';
+                impact = "positive";
                 adjustment = Math.min(changeWk * 0.5, 0.1); // Cap at 10% boost
               } else if (changeWk < -0.05) {
-                impact = 'negative';
+                impact = "negative";
                 adjustment = Math.max(changeWk * 0.5, -0.1); // Cap at 10% reduction
               }
             } else if (signal.value > 0.7) {
               // High absolute interest is positive
-              impact = 'positive';
+              impact = "positive";
               adjustment = 0.03;
             } else if (signal.value < 0.3) {
               // Low absolute interest is cautionary
-              impact = 'negative';
+              impact = "negative";
               adjustment = -0.02;
             }
           }
 
           // Seasonality signal
-          if (signal.metric === 'seasonality' && signal.changeYr !== null && signal.changeYr !== undefined) {
+          if (
+            signal.metric === "seasonality" &&
+            signal.changeYr !== null &&
+            signal.changeYr !== undefined
+          ) {
             // Year-over-year comparison for seasonality
             const changeYr = signal.changeYr;
             if (changeYr > 0.1) {
-              impact = 'positive';
+              impact = "positive";
               adjustment = Math.min(changeYr * 0.3, 0.08);
             } else if (changeYr < -0.1) {
-              impact = 'negative';
+              impact = "negative";
               adjustment = Math.max(changeYr * 0.3, -0.08);
             }
           }
         }
 
         // FRED economic signals (consumer confidence, inflation, etc.)
-        if (run.source === 'fred') {
+        if (run.source === "fred") {
           // Economic indicators affect all metrics
           if (signal.changeWk !== null && signal.changeWk !== undefined) {
             // Consumer sentiment up → positive for ad spending
             if (signal.changeWk > 0.02) {
-              impact = 'positive';
+              impact = "positive";
               adjustment = Math.min(signal.changeWk * 0.3, 0.05);
             } else if (signal.changeWk < -0.02) {
-              impact = 'negative';
+              impact = "negative";
               adjustment = Math.max(signal.changeWk * 0.3, -0.05);
             }
           }
@@ -332,10 +376,14 @@ async function computeExternalSignalAdjustment(
     const factor = 1 + clamp(avgAdjustment, -0.15, 0.15); // Cap total adjustment at ±15%
 
     // Generate rationale
-    const positiveCount = signalImpacts.filter(s => s.impact === 'positive').length;
-    const negativeCount = signalImpacts.filter(s => s.impact === 'negative').length;
+    const positiveCount = signalImpacts.filter(
+      s => s.impact === "positive"
+    ).length;
+    const negativeCount = signalImpacts.filter(
+      s => s.impact === "negative"
+    ).length;
 
-    let rationale = '';
+    let rationale = "";
     if (positiveCount > negativeCount) {
       rationale = `External signals suggest favorable conditions: ${positiveCount} positive indicators found (Google Trends, FRED economic data).`;
     } else if (negativeCount > positiveCount) {
@@ -351,7 +399,7 @@ async function computeExternalSignalAdjustment(
     };
   } catch (error) {
     // Don't fail forecasting if signal loading fails
-    console.warn('[forecast-v2] Failed to load external signals:', error);
+    console.warn("[forecast-v2] Failed to load external signals:", error);
     return null;
   }
 }
@@ -368,8 +416,10 @@ export async function runForecastV2(
   const sorted = [...series].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
-  const lookbackStart = sorted[0]?.date ?? new Date().toISOString().slice(0, 10);
-  const lookbackEnd = sorted[sorted.length - 1]?.date ?? new Date().toISOString().slice(0, 10);
+  const lookbackStart =
+    sorted[0]?.date ?? new Date().toISOString().slice(0, 10);
+  const lookbackEnd =
+    sorted[sorted.length - 1]?.date ?? new Date().toISOString().slice(0, 10);
 
   const values = sorted.map(p => p.value).filter(v => Number.isFinite(v));
   const volatility = computeVolatility(values);
@@ -384,25 +434,31 @@ export async function runForecastV2(
   );
 
   const usingFallback = modelChoice === "naive" || modelChoice === "ses";
-  const {
-    points,
-    residuals,
-    fallbackUsed,
-  } =
+  const { points, residuals, fallbackUsed } =
     modelChoice === "naive"
       ? naiveForecast(sorted, horizonDays)
-      : simpleSmoothForecast(sorted, horizonDays, modelChoice === "ses" ? 0.35 : 0.4);
+      : simpleSmoothForecast(
+          sorted,
+          horizonDays,
+          modelChoice === "ses" ? 0.35 : 0.4
+        );
 
   const issuedAt = new Date();
   const targetStart = points[0]?.date ?? lookbackEnd;
   const targetEnd = points[points.length - 1]?.date ?? lookbackEnd;
   const modelUsed = usingFallback ? modelChoice : modelChoice;
 
-  const baselines = industry ? await getIndustryBaselines(industry, geo, [metric]) : [];
+  const baselines = industry
+    ? await getIndustryBaselines(industry, geo, [metric])
+    : [];
   const baselineValue = baselines.find(b => b.metric === metric)?.value;
 
   // Load external signals (Google Trends, FRED) to enhance forecast
-  const externalSignalAdjustment = await computeExternalSignalAdjustment(orgId, metric, lookbackEnd);
+  const externalSignalAdjustment = await computeExternalSignalAdjustment(
+    orgId,
+    metric,
+    lookbackEnd
+  );
 
   // Apply external signal adjustment to forecast points if available
   let adjustedPoints = points;
@@ -421,14 +477,23 @@ export async function runForecastV2(
   const residualRmse =
     residuals && residuals.length
       ? Math.sqrt(
-          residuals.reduce((sum, r) => sum + r * r, 0) / Math.max(residuals.length, 1)
+          residuals.reduce((sum, r) => sum + r * r, 0) /
+            Math.max(residuals.length, 1)
         )
       : 0;
-  const rmseScore = clamp(1 - residualRmse / Math.max(Math.abs(values[values.length - 1] ?? 1), 1), 0, 1);
+  const rmseScore = clamp(
+    1 - residualRmse / Math.max(Math.abs(values[values.length - 1] ?? 1), 1),
+    0,
+    1
+  );
   const baselineBoost = baselineValue ? 0.05 : 0; // small bump if baseline available
   const externalSignalBoost = externalSignalAdjustment ? 0.03 : 0; // small bump if external signals available
   const confidence =
-    0.45 * historyScore + 0.35 * (1 - volatilityPenalty) + 0.2 * rmseScore + baselineBoost + externalSignalBoost;
+    0.45 * historyScore +
+    0.35 * (1 - volatilityPenalty) +
+    0.2 * rmseScore +
+    baselineBoost +
+    externalSignalBoost;
 
   const runId = randomUUID();
 
@@ -473,7 +538,8 @@ export async function runForecastV2(
   // Build rationale including model selection and external signal info
   let rationale: string;
   if (usingFallback) {
-    rationale = "Low data volume or unstable series; applied smoothing/naive fallback.";
+    rationale =
+      "Low data volume or unstable series; applied smoothing/naive fallback.";
   } else if (usedLearnedModel) {
     rationale = `Model selected based on historical accuracy data (${modelChoice}). Applied optimized forecast.`;
   } else {
@@ -507,8 +573,11 @@ export async function runForecastV2(
   }));
 
   // Fire and forget - don't block on prediction recording
-  recordPredictions(predictions).catch((err) => {
-    console.warn('[forecast-v2] Failed to record predictions for D3 feedback:', err);
+  recordPredictions(predictions).catch(err => {
+    console.warn(
+      "[forecast-v2] Failed to record predictions for D3 feedback:",
+      err
+    );
   });
 
   return {

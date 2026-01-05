@@ -34,7 +34,9 @@ export default function ReportsPage() {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Sign In Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Sign In Required
+            </h1>
             <p className="mb-6 text-gray-600">
               Please sign in to access the Report Builder.
             </p>
@@ -58,13 +60,15 @@ export default function ReportsPage() {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Organization Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Organization Required
+            </h1>
             <p className="mb-6 text-gray-600">
               Please select or create an organization to use the Report Builder.
             </p>
             <Link
               href="/onboarding"
-              className="rounded-lg bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-700 inline-block"
+              className="inline-block rounded-lg bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-700"
             >
               Go to Onboarding
             </Link>
@@ -77,7 +81,9 @@ export default function ReportsPage() {
   const handleExport = (format: "pdf" | "xlsx" | "json", config: any) => {
     console.log("Exporting report:", format, config);
     // In production, this would call an API to generate the actual report
-    alert(`Report export initiated (${format.toUpperCase()}). This feature will generate the actual report in production.`);
+    alert(
+      `Report export initiated (${format.toUpperCase()}). This feature will generate the actual report in production.`
+    );
   };
 
   return (
@@ -97,8 +103,10 @@ export default function ReportsPage() {
           <div className="p-6 lg:p-8">
             {/* Page Header */}
             <div className="mb-6">
-              <h1 className="text-2xl font-bold text-gray-900">Report Builder</h1>
-              <p className="text-gray-600 mt-1">
+              <h1 className="text-2xl font-bold text-gray-900">
+                Report Builder
+              </h1>
+              <p className="mt-1 text-gray-600">
                 Create custom white-label reports for your clients.
               </p>
             </div>
@@ -110,13 +118,18 @@ export default function ReportsPage() {
             />
 
             {/* Help Section */}
-            <div className="mt-8 bg-emerald-50 border border-emerald-200 rounded-xl p-5">
-              <h3 className="font-semibold text-emerald-800 mb-2">Building Great Reports</h3>
-              <ul className="text-sm text-emerald-700 space-y-1">
+            <div className="mt-8 rounded-xl border border-emerald-200 bg-emerald-50 p-5">
+              <h3 className="mb-2 font-semibold text-emerald-800">
+                Building Great Reports
+              </h3>
+              <ul className="space-y-1 text-sm text-emerald-700">
                 <li>1. Upload your client's logo for white-label branding</li>
                 <li>2. Drag sections to reorder the report layout</li>
                 <li>3. Toggle sections on/off based on client needs</li>
-                <li>4. Export as PDF for presentations, Excel for data, or JSON for integrations</li>
+                <li>
+                  4. Export as PDF for presentations, Excel for data, or JSON
+                  for integrations
+                </li>
               </ul>
             </div>
           </div>

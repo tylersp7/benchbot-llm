@@ -43,7 +43,9 @@ const fetcher = async (url: string): Promise<BackfillResponse> => {
 
   if (!response.ok) {
     const error = new Error(
-      typeof payload.error === "string" ? payload.error : `Request failed (${response.status})`
+      typeof payload.error === "string"
+        ? payload.error
+        : `Request failed (${response.status})`
     ) as FetchError;
     error.status = response.status;
     throw error;
@@ -71,18 +73,24 @@ const formatRelativeTime = (timestamp: string): string => {
   return date.toLocaleDateString();
 };
 
-const ProgressBar = ({ completed, total }: { completed: number; total: number }) => {
+const ProgressBar = ({
+  completed,
+  total,
+}: {
+  completed: number;
+  total: number;
+}) => {
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-200">
         <div
           className="h-full bg-blue-600 transition-all duration-300"
           style={{ width: `${percent}%` }}
         />
       </div>
-      <span className="text-xs text-gray-500 w-10 text-right">{percent}%</span>
+      <span className="w-10 text-right text-xs text-gray-500">{percent}%</span>
     </div>
   );
 };
@@ -97,14 +105,19 @@ const StatusBadge = ({ status }: { status: BackfillJob["status"] }) => {
   const { bg, text, label } = config[status] || config.error;
 
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${bg} ${text}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${bg} ${text}`}
+    >
       {label}
     </span>
   );
 };
 
 const BackfillCard = () => {
-  const { data, error, isLoading, mutate } = useSWR<BackfillResponse, FetchError>(
+  const { data, error, isLoading, mutate } = useSWR<
+    BackfillResponse,
+    FetchError
+  >(
     "/api/admin/backfill",
     fetcher,
     { revalidateOnFocus: false, refreshInterval: 10000 } // Refresh every 10s for progress
@@ -159,26 +172,29 @@ const BackfillCard = () => {
     }
   }, [selectedProvider, startDate, endDate, mutate]);
 
-  const handleCancel = useCallback(async (jobId: string) => {
-    setCancelling(jobId);
+  const handleCancel = useCallback(
+    async (jobId: string) => {
+      setCancelling(jobId);
 
-    try {
-      const response = await fetch(`/api/admin/backfill/${jobId}`, {
-        method: "DELETE",
-      });
+      try {
+        const response = await fetch(`/api/admin/backfill/${jobId}`, {
+          method: "DELETE",
+        });
 
-      if (!response.ok) {
-        const result = await response.json();
-        console.error("[BackfillCard] Cancel failed", result.error);
+        if (!response.ok) {
+          const result = await response.json();
+          console.error("[BackfillCard] Cancel failed", result.error);
+        }
+
+        await mutate();
+      } catch (err) {
+        console.error("[BackfillCard] Cancel failed", err);
+      } finally {
+        setCancelling(null);
       }
-
-      await mutate();
-    } catch (err) {
-      console.error("[BackfillCard] Cancel failed", err);
-    } finally {
-      setCancelling(null);
-    }
-  }, [mutate]);
+    },
+    [mutate]
+  );
 
   if (unauthorized) {
     return (
@@ -209,12 +225,18 @@ const BackfillCard = () => {
 
   const providers = data?.providers ?? [];
   const jobs = data?.jobs ?? [];
-  const activeJobs = jobs.filter(j => j.status === "queued" || j.status === "running");
-  const recentJobs = jobs.filter(j => j.status === "success" || j.status === "error").slice(0, 10);
+  const activeJobs = jobs.filter(
+    j => j.status === "queued" || j.status === "running"
+  );
+  const recentJobs = jobs
+    .filter(j => j.status === "success" || j.status === "error")
+    .slice(0, 10);
 
   // Default date range: last 6 months
   const defaultEndDate = new Date().toISOString().slice(0, 10);
-  const defaultStartDate = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const defaultStartDate = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
 
   return (
     <div className="space-y-4">
@@ -227,15 +249,16 @@ const BackfillCard = () => {
           </p>
         </div>
 
-        <div className="p-4 space-y-4">
+        <div className="space-y-4 p-4">
           {providers.length === 0 ? (
-            <div className="text-center text-sm text-gray-500 py-4">
-              No connected providers support backfill. Connect a data source first.
+            <div className="py-4 text-center text-sm text-gray-500">
+              No connected providers support backfill. Connect a data source
+              first.
             </div>
           ) : (
             <>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-gray-700">
                   Provider
                 </label>
                 <select
@@ -254,7 +277,7 @@ const BackfillCard = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
                     Start Date
                   </label>
                   <input
@@ -266,7 +289,7 @@ const BackfillCard = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
                     End Date
                   </label>
                   <input
@@ -307,13 +330,17 @@ const BackfillCard = () => {
           </div>
           <div className="divide-y">
             {activeJobs.map(job => {
-              const provider = providers.find(p => p.provider === job.payload.provider);
+              const provider = providers.find(
+                p => p.provider === job.payload.provider
+              );
               return (
                 <div key={job.id} className="px-4 py-3">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="mb-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-lg">{provider?.icon || "📦"}</span>
-                      <span className="font-medium">{provider?.name || job.payload.provider}</span>
+                      <span className="font-medium">
+                        {provider?.name || job.payload.provider}
+                      </span>
                       <StatusBadge status={job.status} />
                     </div>
                     <button
@@ -325,14 +352,15 @@ const BackfillCard = () => {
                       {cancelling === job.id ? "Cancelling..." : "Cancel"}
                     </button>
                   </div>
-                  <div className="text-xs text-gray-500 mb-2">
-                    {formatDate(job.payload.startDate)} - {formatDate(job.payload.endDate)}
+                  <div className="mb-2 text-xs text-gray-500">
+                    {formatDate(job.payload.startDate)} -{" "}
+                    {formatDate(job.payload.endDate)}
                   </div>
                   <ProgressBar
                     completed={job.payload.chunksCompleted}
                     total={job.payload.chunksTotal}
                   />
-                  <div className="text-xs text-gray-500 mt-1">
+                  <div className="mt-1 text-xs text-gray-500">
                     {job.payload.rowsInserted.toLocaleString()} rows imported
                   </div>
                 </div>
@@ -357,21 +385,26 @@ const BackfillCard = () => {
           </div>
           <div className="divide-y">
             {recentJobs.map(job => {
-              const provider = providers.find(p => p.provider === job.payload.provider);
+              const provider = providers.find(
+                p => p.provider === job.payload.provider
+              );
               return (
                 <div key={job.id} className="px-4 py-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span>{provider?.icon || "📦"}</span>
-                      <span className="font-medium">{provider?.name || job.payload.provider}</span>
+                      <span className="font-medium">
+                        {provider?.name || job.payload.provider}
+                      </span>
                       <StatusBadge status={job.status} />
                     </div>
                     <span className="text-xs text-gray-500">
                       {formatRelativeTime(job.updatedAt)}
                     </span>
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    {formatDate(job.payload.startDate)} - {formatDate(job.payload.endDate)}
+                  <div className="mt-1 text-xs text-gray-500">
+                    {formatDate(job.payload.startDate)} -{" "}
+                    {formatDate(job.payload.endDate)}
                     {job.status === "success" && (
                       <span className="ml-2 text-green-600">
                         {job.payload.rowsInserted.toLocaleString()} rows
@@ -379,7 +412,7 @@ const BackfillCard = () => {
                     )}
                   </div>
                   {job.status === "error" && job.errorMessage && (
-                    <div className="text-xs text-red-600 mt-1">
+                    <div className="mt-1 text-xs text-red-600">
                       {job.errorMessage}
                     </div>
                   )}

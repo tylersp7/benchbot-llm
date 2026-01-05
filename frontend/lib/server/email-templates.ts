@@ -1,4 +1,4 @@
-import { getPool } from '@/lib/server/db';
+import { getPool } from "@/lib/server/db";
 
 /**
  * Email Template Service for Weekly Summary Emails
@@ -14,15 +14,15 @@ export interface BrandingConfig {
 }
 
 // Default brand colors when none configured
-const DEFAULT_PRIMARY_COLOR = '#3b82f6';
-const DEFAULT_SECONDARY_COLOR = '#10b981';
+const DEFAULT_PRIMARY_COLOR = "#3b82f6";
+const DEFAULT_SECONDARY_COLOR = "#10b981";
 
 /**
  * Darken a hex color by a percentage
  */
 function darkenHexColor(hex: string, percent: number): string {
   // Remove # if present
-  const cleanHex = hex.replace('#', '');
+  const cleanHex = hex.replace("#", "");
 
   // Parse RGB
   const r = parseInt(cleanHex.substring(0, 2), 16);
@@ -36,13 +36,13 @@ function darkenHexColor(hex: string, percent: number): string {
   const newB = Math.round(b * factor);
 
   // Convert back to hex
-  return `#${newR.toString(16).padStart(2, '0')}${newG.toString(16).padStart(2, '0')}${newB.toString(16).padStart(2, '0')}`;
+  return `#${newR.toString(16).padStart(2, "0")}${newG.toString(16).padStart(2, "0")}${newB.toString(16).padStart(2, "0")}`;
 }
 
 interface WeeklySummaryData {
   orgId: string;
   orgName: string;
-  tier: 'essentials' | 'pro';
+  tier: "essentials" | "pro";
   dateRange: {
     start: string;
     end: string;
@@ -63,7 +63,7 @@ interface WeeklySummaryData {
   forecastSummary?: string;
   platformPerformance?: Array<{
     platform: string;
-    status: 'excellent' | 'good' | 'ok' | 'needs_attention';
+    status: "excellent" | "good" | "ok" | "needs_attention";
     spend: number;
     leads: number;
   }>;
@@ -86,12 +86,13 @@ export function generateWeeklySummaryEmail(
     topInsights,
     recommendations,
     forecastSummary,
-    platformPerformance
+    platformPerformance,
   } = data;
 
   // Apply custom branding or use defaults
   const primaryColor = branding?.brand_primary_color || DEFAULT_PRIMARY_COLOR;
-  const secondaryColor = branding?.brand_secondary_color || DEFAULT_SECONDARY_COLOR;
+  const secondaryColor =
+    branding?.brand_secondary_color || DEFAULT_SECONDARY_COLOR;
   const logoUrl = branding?.logo_url;
 
   // Generate gradient for header (darken primary by 10%)
@@ -100,14 +101,14 @@ export function generateWeeklySummaryEmail(
   const statusColors = {
     excellent: secondaryColor,
     good: primaryColor,
-    ok: '#f59e0b',
-    needs_attention: '#ef4444',
+    ok: "#f59e0b",
+    needs_attention: "#ef4444",
   };
 
   // Logo HTML if available
   const logoHtml = logoUrl
     ? `<img src="${logoUrl}" alt="${orgName}" style="max-height: 40px; max-width: 150px; margin-bottom: 15px;" />`
-    : '';
+    : "";
 
   return `
 <!DOCTYPE html>
@@ -269,22 +270,22 @@ export function generateWeeklySummaryEmail(
           <div class="metric-card">
             <div class="metric-label">Total Spend</div>
             <div class="metric-value">$${keyMetrics.totalSpend.toLocaleString()}</div>
-            <div class="metric-change ${keyMetrics.weekOverWeekChange.spend >= 0 ? 'positive' : 'negative'}">
-              ${keyMetrics.weekOverWeekChange.spend >= 0 ? '↑' : '↓'} ${Math.abs(keyMetrics.weekOverWeekChange.spend).toFixed(1)}% vs last week
+            <div class="metric-change ${keyMetrics.weekOverWeekChange.spend >= 0 ? "positive" : "negative"}">
+              ${keyMetrics.weekOverWeekChange.spend >= 0 ? "↑" : "↓"} ${Math.abs(keyMetrics.weekOverWeekChange.spend).toFixed(1)}% vs last week
             </div>
           </div>
           <div class="metric-card">
             <div class="metric-label">Total Leads</div>
             <div class="metric-value">${keyMetrics.totalLeads.toLocaleString()}</div>
-            <div class="metric-change ${keyMetrics.weekOverWeekChange.leads >= 0 ? 'positive' : 'negative'}">
-              ${keyMetrics.weekOverWeekChange.leads >= 0 ? '↑' : '↓'} ${Math.abs(keyMetrics.weekOverWeekChange.leads).toFixed(1)}% vs last week
+            <div class="metric-change ${keyMetrics.weekOverWeekChange.leads >= 0 ? "positive" : "negative"}">
+              ${keyMetrics.weekOverWeekChange.leads >= 0 ? "↑" : "↓"} ${Math.abs(keyMetrics.weekOverWeekChange.leads).toFixed(1)}% vs last week
             </div>
           </div>
           <div class="metric-card">
             <div class="metric-label">Cost Per Lead</div>
             <div class="metric-value">$${keyMetrics.costPerLead.toFixed(2)}</div>
-            <div class="metric-change ${keyMetrics.weekOverWeekChange.cpl <= 0 ? 'positive' : 'negative'}">
-              ${keyMetrics.weekOverWeekChange.cpl <= 0 ? '↓' : '↑'} ${Math.abs(keyMetrics.weekOverWeekChange.cpl).toFixed(1)}% vs last week
+            <div class="metric-change ${keyMetrics.weekOverWeekChange.cpl <= 0 ? "positive" : "negative"}">
+              ${keyMetrics.weekOverWeekChange.cpl <= 0 ? "↓" : "↑"} ${Math.abs(keyMetrics.weekOverWeekChange.cpl).toFixed(1)}% vs last week
             </div>
           </div>
           <div class="metric-card">
@@ -298,16 +299,24 @@ export function generateWeeklySummaryEmail(
       <!-- Top Insights -->
       <div class="section">
         <div class="section-title">💡 Top Insights</div>
-        ${topInsights.map(insight => `
+        ${topInsights
+          .map(
+            insight => `
           <div class="insight-item">${insight}</div>
-        `).join('')}
+        `
+          )
+          .join("")}
       </div>
 
       <!-- Platform Performance (Pro tier only) -->
-      ${tier === 'pro' && platformPerformance && platformPerformance.length > 0 ? `
+      ${
+        tier === "pro" && platformPerformance && platformPerformance.length > 0
+          ? `
         <div class="section">
           <div class="section-title">🎯 Platform Performance</div>
-          ${platformPerformance.map(platform => `
+          ${platformPerformance
+            .map(
+              platform => `
             <div class="platform-item">
               <div>
                 <span class="platform-status" style="background-color: ${statusColors[platform.status]}"></span>
@@ -318,29 +327,41 @@ export function generateWeeklySummaryEmail(
                 <div style="font-size: 12px; color: #6b7280;">${platform.leads} leads</div>
               </div>
             </div>
-          `).join('')}
+          `
+            )
+            .join("")}
         </div>
-      ` : ''}
+      `
+          : ""
+      }
 
       <!-- Forecast Summary (Pro tier only) -->
-      ${tier === 'pro' && forecastSummary ? `
+      ${
+        tier === "pro" && forecastSummary
+          ? `
         <div class="section">
           <div class="section-title">🔮 7-Day Forecast</div>
           <div class="insight-item">${forecastSummary}</div>
         </div>
-      ` : ''}
+      `
+          : ""
+      }
 
       <!-- Recommendations -->
       <div class="section">
         <div class="section-title">✅ Recommended Actions</div>
-        ${recommendations.map(rec => `
+        ${recommendations
+          .map(
+            rec => `
           <div class="recommendation-item">${rec}</div>
-        `).join('')}
+        `
+          )
+          .join("")}
       </div>
 
       <!-- CTA -->
       <div style="text-align: center;">
-        <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://app.funnellift.ai'}/dashboard" class="cta-button">
+        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://app.funnellift.ai"}/dashboard" class="cta-button">
           View Full Dashboard →
         </a>
       </div>
@@ -364,7 +385,9 @@ export function generateWeeklySummaryEmail(
 /**
  * Fetch weekly summary data for an organization
  */
-export async function fetchWeeklySummaryData(orgId: string): Promise<WeeklySummaryData | null> {
+export async function fetchWeeklySummaryData(
+  orgId: string
+): Promise<WeeklySummaryData | null> {
   const pool = getPool();
 
   try {
@@ -386,8 +409,8 @@ export async function fetchWeeklySummaryData(orgId: string): Promise<WeeklySumma
       return null;
     }
 
-    const orgName = orgRows[0].org_name || 'Your Team';
-    const tier = orgRows[0].subscription_tier || 'essentials';
+    const orgName = orgRows[0].org_name || "Your Team";
+    const tier = orgRows[0].subscription_tier || "essentials";
 
     // Fetch current week metrics
     const { rows: currentMetrics } = await pool.query(
@@ -398,7 +421,11 @@ export async function fetchWeeklySummaryData(orgId: string): Promise<WeeklySumma
          AVG(CASE WHEN metric_type = 'roas' THEN metric_value ELSE NULL END) as avg_roas
        FROM normalized_metrics_unified
        WHERE org_id = $1 AND date >= $2 AND date <= $3`,
-      [orgId, startDate.toISOString().split('T')[0], endDate.toISOString().split('T')[0]]
+      [
+        orgId,
+        startDate.toISOString().split("T")[0],
+        endDate.toISOString().split("T")[0],
+      ]
     );
 
     // Fetch previous week metrics for comparison
@@ -409,7 +436,11 @@ export async function fetchWeeklySummaryData(orgId: string): Promise<WeeklySumma
          AVG(CASE WHEN metric_type = 'cost_per_lead' THEN metric_value ELSE NULL END) as avg_cpl
        FROM normalized_metrics_unified
        WHERE org_id = $1 AND date >= $2 AND date < $3`,
-      [orgId, previousStartDate.toISOString().split('T')[0], startDate.toISOString().split('T')[0]]
+      [
+        orgId,
+        previousStartDate.toISOString().split("T")[0],
+        startDate.toISOString().split("T")[0],
+      ]
     );
 
     const current = currentMetrics[0];
@@ -417,58 +448,81 @@ export async function fetchWeeklySummaryData(orgId: string): Promise<WeeklySumma
 
     // Calculate week-over-week changes
     const weekOverWeekChange = {
-      spend: previous.total_spend > 0 
-        ? ((current.total_spend - previous.total_spend) / previous.total_spend) * 100 
-        : 0,
-      leads: previous.total_leads > 0 
-        ? ((current.total_leads - previous.total_leads) / previous.total_leads) * 100 
-        : 0,
-      cpl: previous.avg_cpl > 0 
-        ? ((current.avg_cpl - previous.avg_cpl) / previous.avg_cpl) * 100 
-        : 0,
+      spend:
+        previous.total_spend > 0
+          ? ((current.total_spend - previous.total_spend) /
+              previous.total_spend) *
+            100
+          : 0,
+      leads:
+        previous.total_leads > 0
+          ? ((current.total_leads - previous.total_leads) /
+              previous.total_leads) *
+            100
+          : 0,
+      cpl:
+        previous.avg_cpl > 0
+          ? ((current.avg_cpl - previous.avg_cpl) / previous.avg_cpl) * 100
+          : 0,
     };
 
     // Generate insights based on data
     const topInsights: string[] = [];
-    
+
     if (weekOverWeekChange.leads > 10) {
-      topInsights.push(`🎉 Great news! Your leads increased by ${weekOverWeekChange.leads.toFixed(1)}% this week.`);
+      topInsights.push(
+        `🎉 Great news! Your leads increased by ${weekOverWeekChange.leads.toFixed(1)}% this week.`
+      );
     } else if (weekOverWeekChange.leads < -10) {
-      topInsights.push(`⚠️ Leads dropped by ${Math.abs(weekOverWeekChange.leads).toFixed(1)}% - time to review your campaigns.`);
+      topInsights.push(
+        `⚠️ Leads dropped by ${Math.abs(weekOverWeekChange.leads).toFixed(1)}% - time to review your campaigns.`
+      );
     }
 
     if (weekOverWeekChange.cpl < -10) {
-      topInsights.push(`💰 Your cost per lead improved by ${Math.abs(weekOverWeekChange.cpl).toFixed(1)}% - excellent optimization!`);
+      topInsights.push(
+        `💰 Your cost per lead improved by ${Math.abs(weekOverWeekChange.cpl).toFixed(1)}% - excellent optimization!`
+      );
     }
 
     if (current.avg_roas > 3.0) {
-      topInsights.push(`🚀 Your ROAS of ${current.avg_roas.toFixed(2)}x is excellent - keep up the great work!`);
+      topInsights.push(
+        `🚀 Your ROAS of ${current.avg_roas.toFixed(2)}x is excellent - keep up the great work!`
+      );
     }
 
     if (topInsights.length === 0) {
-      topInsights.push(`📊 Your performance is stable. Review the recommendations below for optimization opportunities.`);
+      topInsights.push(
+        `📊 Your performance is stable. Review the recommendations below for optimization opportunities.`
+      );
     }
 
     // Generate recommendations
     const recommendations: string[] = [];
-    
+
     if (current.avg_cpl > 100) {
-      recommendations.push(`Consider A/B testing new ad copy to improve your cost per lead.`);
+      recommendations.push(
+        `Consider A/B testing new ad copy to improve your cost per lead.`
+      );
     }
-    
+
     if (current.avg_roas < 2.0) {
-      recommendations.push(`Review your targeting to improve ROI - aim for ROAS above 2.0x.`);
+      recommendations.push(
+        `Review your targeting to improve ROI - aim for ROAS above 2.0x.`
+      );
     }
-    
-    recommendations.push(`Schedule a weekly review to stay on top of trends and opportunities.`);
+
+    recommendations.push(
+      `Schedule a weekly review to stay on top of trends and opportunities.`
+    );
 
     return {
       orgId,
       orgName,
       tier,
       dateRange: {
-        start: startDate.toISOString().split('T')[0] || '',
-        end: endDate.toISOString().split('T')[0] || '',
+        start: startDate.toISOString().split("T")[0] || "",
+        end: endDate.toISOString().split("T")[0] || "",
       },
       keyMetrics: {
         totalSpend: parseFloat(current.total_spend) || 0,
@@ -479,12 +533,14 @@ export async function fetchWeeklySummaryData(orgId: string): Promise<WeeklySumma
       },
       topInsights,
       recommendations,
-      ...(tier === 'pro' ? {
-        forecastSummary: `Based on current trends, we forecast ${Math.round(current.total_leads * 1.05)} leads next week.`
-      } : {}),
+      ...(tier === "pro"
+        ? {
+            forecastSummary: `Based on current trends, we forecast ${Math.round(current.total_leads * 1.05)} leads next week.`,
+          }
+        : {}),
     };
   } catch (error) {
-    console.error('Error fetching weekly summary data:', error);
+    console.error("Error fetching weekly summary data:", error);
     return null;
   }
 }
@@ -492,7 +548,9 @@ export async function fetchWeeklySummaryData(orgId: string): Promise<WeeklySumma
 /**
  * Fetch branding settings for an organization
  */
-export async function fetchOrgBranding(orgId: string): Promise<BrandingConfig | null> {
+export async function fetchOrgBranding(
+  orgId: string
+): Promise<BrandingConfig | null> {
   const pool = getPool();
 
   try {
@@ -513,7 +571,7 @@ export async function fetchOrgBranding(orgId: string): Promise<BrandingConfig | 
       email_from_name: rows[0].email_from_name,
     };
   } catch (error) {
-    console.error('Error fetching org branding:', error);
+    console.error("Error fetching org branding:", error);
     return null;
   }
 }

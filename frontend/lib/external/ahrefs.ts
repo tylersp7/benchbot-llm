@@ -80,13 +80,14 @@ async function fetchDirectAhrefs(
     // Also try to fetch backlinks/referring domains for competition index
     // For now, estimate competition from DR (higher DR = more competitive niche)
     // A more accurate approach would call the backlinks endpoint separately
-    const competitionIndex = domainRating !== null
-      ? Math.min(1, Math.max(0, domainRating / 100 * 0.8 + 0.1))
-      : null;
+    const competitionIndex =
+      domainRating !== null
+        ? Math.min(1, Math.max(0, (domainRating / 100) * 0.8 + 0.1))
+        : null;
 
     return {
-      domainRating: typeof domainRating === 'number' ? domainRating : null,
-      competitionIndex
+      domainRating: typeof domainRating === "number" ? domainRating : null,
+      competitionIndex,
     };
   } catch (error) {
     console.warn("Ahrefs direct fetch error:", error);
@@ -100,7 +101,10 @@ export async function fetchAhrefs(
 ): Promise<ExternalSignal[]> {
   const liveConfig = resolveLiveConfig("ahrefs", opts);
 
-  const buildSignals = (domainRating: number, competitionIndex: number): ExternalSignal[] => {
+  const buildSignals = (
+    domainRating: number,
+    competitionIndex: number
+  ): ExternalSignal[] => {
     const out: ExternalSignal[] = [];
 
     const dr = scale01(domainRating, 0, 100);
@@ -138,14 +142,19 @@ export async function fetchAhrefs(
         liveConfig.rateLimitQps ??
         opts.rateLimitQps ??
         (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
-      await throttle("external:ahrefs", requestedQps && requestedQps > 0 ? requestedQps : 3);
+      await throttle(
+        "external:ahrefs",
+        requestedQps && requestedQps > 0 ? requestedQps : 3
+      );
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,
         {
           headers: {
             Accept: "application/json",
-            ...(liveConfig.apiKey ? { Authorization: `Bearer ${liveConfig.apiKey}` } : {}),
+            ...(liveConfig.apiKey
+              ? { Authorization: `Bearer ${liveConfig.apiKey}` }
+              : {}),
             ...(liveConfig.headers ?? {}),
           },
         }
@@ -160,8 +169,12 @@ export async function fetchAhrefs(
         competitionIndex?: unknown;
       };
 
-      const domainRating = typeof payload.domainRating === "number" ? payload.domainRating : null;
-      const competitionIndex = typeof payload.competitionIndex === "number" ? payload.competitionIndex : null;
+      const domainRating =
+        typeof payload.domainRating === "number" ? payload.domainRating : null;
+      const competitionIndex =
+        typeof payload.competitionIndex === "number"
+          ? payload.competitionIndex
+          : null;
 
       if (domainRating !== null && competitionIndex !== null) {
         return buildSignals(domainRating, competitionIndex);
@@ -175,11 +188,24 @@ export async function fetchAhrefs(
 
   // Case 2: Direct Vendor Integration (API key, no proxy endpoint)
   // Note: Check 'requested' not 'enabled' because live-config returns enabled=false when no endpoint
-  else if (liveConfig.requested && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl && input.domain) {
+  else if (
+    liveConfig.requested &&
+    !liveConfig.endpoint &&
+    liveConfig.apiKey &&
+    liveConfig.fetchImpl &&
+    input.domain
+  ) {
     try {
-      const directData = await fetchDirectAhrefs(liveConfig.apiKey, input.domain, liveConfig.fetchImpl);
+      const directData = await fetchDirectAhrefs(
+        liveConfig.apiKey,
+        input.domain,
+        liveConfig.fetchImpl
+      );
       if (directData && directData.domainRating !== null) {
-        return buildSignals(directData.domainRating, directData.competitionIndex ?? 0.5);
+        return buildSignals(
+          directData.domainRating,
+          directData.competitionIndex ?? 0.5
+        );
       }
     } catch (error) {
       reportLiveFallback("ahrefs", "direct-fetch-failed", error);

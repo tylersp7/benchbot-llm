@@ -60,7 +60,8 @@ export function computeAccuracySummary(
   windowSize = MAX_SAMPLES
 ): ForecastAccuracySummary | null {
   // Filter to completed samples only
-  const completedSamples: CompletedAccuracySample[] = samples.filter(isCompletedSample);
+  const completedSamples: CompletedAccuracySample[] =
+    samples.filter(isCompletedSample);
 
   // Check minimum sample count
   if (completedSamples.length < MIN_SAMPLES) {
@@ -94,11 +95,14 @@ export function computeAccuracySummary(
 
   // Winsorize to prevent outliers from dominating
   const winsorizedMAPE = winsorize(mapeValues, 0.05, 0.95);
-  const winsorizedSMAPE = smapeValues.length > 0 ? winsorize(smapeValues, 0.05, 0.95) : [];
-  const winsorizedCoverage = coverageValues.length > 0 ? winsorize(coverageValues, 0.05, 0.95) : [];
+  const winsorizedSMAPE =
+    smapeValues.length > 0 ? winsorize(smapeValues, 0.05, 0.95) : [];
+  const winsorizedCoverage =
+    coverageValues.length > 0 ? winsorize(coverageValues, 0.05, 0.95) : [];
 
   // Compute aggregated statistics
-  const avgMAPE = winsorizedMAPE.reduce((sum, v) => sum + v, 0) / winsorizedMAPE.length;
+  const avgMAPE =
+    winsorizedMAPE.reduce((sum, v) => sum + v, 0) / winsorizedMAPE.length;
   const avgsMAPE =
     winsorizedSMAPE.length > 0
       ? winsorizedSMAPE.reduce((sum, v) => sum + v, 0) / winsorizedSMAPE.length
@@ -106,7 +110,8 @@ export function computeAccuracySummary(
 
   const avgCoverage =
     winsorizedCoverage.length > 0
-      ? winsorizedCoverage.reduce((sum, v) => sum + v, 0) / winsorizedCoverage.length
+      ? winsorizedCoverage.reduce((sum, v) => sum + v, 0) /
+        winsorizedCoverage.length
       : 0.8; // Default to target if not available
 
   // Compute min/max/median for diagnostics
@@ -167,7 +172,7 @@ export async function updateAccuracySummary(
     clientSlug,
     metric,
     horizonDays,
-    status: 'complete',
+    status: "complete",
   });
 
   // Compute new summary
@@ -213,7 +218,7 @@ export async function backfillActuals(
   // Fetch pending samples
   const pendingSamples = await store.list({
     clientSlug,
-    status: 'pending',
+    status: "pending",
   });
 
   let updatedCount = 0;
@@ -237,7 +242,7 @@ export async function backfillActuals(
     sample.actual = actuals;
 
     // Compute accuracy metrics
-    const { computeAllMetrics } = await import('./accuracy-metrics');
+    const { computeAllMetrics } = await import("./accuracy-metrics");
     const metrics = computeAllMetrics(
       sample.actual,
       sample.forecastP50,
@@ -255,14 +260,19 @@ export async function backfillActuals(
 
     // Update status
     const hasPartialData = sample.actual.length < sample.forecastP50.length;
-    sample.status = hasPartialData ? 'partial' : 'complete';
+    sample.status = hasPartialData ? "partial" : "complete";
 
     // Save updated sample
     await store.save(sample);
     updatedCount++;
 
     // Trigger summary update
-    await updateAccuracySummary(store, clientSlug, sample.metric, sample.horizonDays);
+    await updateAccuracySummary(
+      store,
+      clientSlug,
+      sample.metric,
+      sample.horizonDays
+    );
   }
 
   return updatedCount;
@@ -299,7 +309,8 @@ export async function getOrComputeSummary(
   if (cached) {
     const lastUpdated = new Date(cached.lastUpdated);
     const now = new Date();
-    const hoursSinceUpdate = (now.getTime() - lastUpdated.getTime()) / (1000 * 60 * 60);
+    const hoursSinceUpdate =
+      (now.getTime() - lastUpdated.getTime()) / (1000 * 60 * 60);
 
     if (hoursSinceUpdate < 24) {
       return cached; // Use cached summary

@@ -3,9 +3,7 @@
   "$id": "https://funnellift.com/schemas/widgets/map-widget.schema.json",
   "title": "Map Widget",
   "description": "Geographic heatmap with drill-down capabilities",
-  "allOf": [
-    { "$ref": "widget-base.schema.json" }
-  ],
+  "allOf": [{ "$ref": "widget-base.schema.json" }],
   "properties": {
     "type": {
       "enum": ["map_widget", "geo_map"]

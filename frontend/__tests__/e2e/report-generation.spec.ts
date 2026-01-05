@@ -64,7 +64,9 @@ test.describe("Report Generation", () => {
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
     // Wait for report to load
-    await expect(page.locator('[data-testid="report-results"], .report-container')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="report-results"], .report-container')
+    ).toBeVisible({
       timeout: 30000,
     });
 
@@ -137,14 +139,22 @@ test.describe("Report Generation", () => {
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
     // Wait for results
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Verify forecasting section exists
-    await expect(page.locator('[data-testid="forecasting-insights"], .forecasting')).toBeVisible();
+    await expect(
+      page.locator('[data-testid="forecasting-insights"], .forecasting')
+    ).toBeVisible();
 
     // Verify predictions are shown
-    await expect(page.getByText(/Leads.*1,?200|predicted.*1200/i)).toBeVisible();
-    await expect(page.getByText(/Conversions.*280|predicted.*280/i)).toBeVisible();
+    await expect(
+      page.getByText(/Leads.*1,?200|predicted.*1200/i)
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Conversions.*280|predicted.*280/i)
+    ).toBeVisible();
 
     // Verify confidence scores
     await expect(page.getByText(/85%|confidence.*85/i)).toBeVisible();
@@ -202,15 +212,21 @@ test.describe("Report Generation", () => {
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
     // Wait for results
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Verify warnings are displayed
     await expect(page.getByText(/Low sample size|Limited data/i)).toBeVisible();
     await expect(page.getByText(/High outliers|winsorized/i)).toBeVisible();
 
     // Verify warning severity indicators
-    await expect(page.locator('.warning, [data-severity="warn"], .text-amber-600')).toBeVisible();
-    await expect(page.locator('.info, [data-severity="info"], .text-blue-600')).toBeVisible();
+    await expect(
+      page.locator('.warning, [data-severity="warn"], .text-amber-600')
+    ).toBeVisible();
+    await expect(
+      page.locator('.info, [data-severity="info"], .text-blue-600')
+    ).toBeVisible();
   });
 
   test("Report displays different data quality warnings", async ({ page }) => {
@@ -263,17 +279,29 @@ test.describe("Report Generation", () => {
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
     // Wait for results
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Verify warnings are displayed
     await expect(page.getByText(/Tracking issue detected/i)).toBeVisible();
-    await expect(page.getByText(/High fluctuation in click-through rate/i)).toBeVisible();
-    await expect(page.getByText(/Data source changed mid-period/i)).toBeVisible();
+    await expect(
+      page.getByText(/High fluctuation in click-through rate/i)
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Data source changed mid-period/i)
+    ).toBeVisible();
 
     // Verify warning severity indicators
-    await expect(page.locator('[data-severity="block"], .text-red-600')).toBeVisible();
-    await expect(page.locator('[data-severity="warn"], .text-amber-600')).toBeVisible();
-    await expect(page.locator('[data-severity="info"], .text-blue-600')).toBeVisible();
+    await expect(
+      page.locator('[data-severity="block"], .text-red-600')
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-severity="warn"], .text-amber-600')
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-severity="info"], .text-blue-600')
+    ).toBeVisible();
   });
 
   test("Report shows growth opportunities", async ({ page }) => {
@@ -321,10 +349,14 @@ test.describe("Report Generation", () => {
 
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Verify growth opportunities section
-    await expect(page.locator('[data-testid="growth-opportunities"], .opportunities')).toBeVisible();
+    await expect(
+      page.locator('[data-testid="growth-opportunities"], .opportunities')
+    ).toBeVisible();
 
     // Verify recommendations
     await expect(page.getByText(/CTR Optimization/i)).toBeVisible();
@@ -377,16 +409,24 @@ test.describe("Report Generation", () => {
 
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Verify zero-lead guidance is shown
-    await expect(page.locator('[data-testid="zero-lead-guidance"], .zero-lead-banner')).toBeVisible();
+    await expect(
+      page.locator('[data-testid="zero-lead-guidance"], .zero-lead-banner')
+    ).toBeVisible();
 
     // Verify recommendations
-    await expect(page.getByText(/keyword relevance|tracking implementation/i)).toBeVisible();
+    await expect(
+      page.getByText(/keyword relevance|tracking implementation/i)
+    ).toBeVisible();
 
     // Verify severity indicator
-    await expect(page.locator('[data-severity="critical"], .text-red-600')).toBeVisible();
+    await expect(
+      page.locator('[data-severity="critical"], .text-red-600')
+    ).toBeVisible();
   });
 
   test("Report shows industry benchmarks", async ({ page }) => {
@@ -428,7 +468,9 @@ test.describe("Report Generation", () => {
 
     await page.getByRole("button", { name: /Upload|Generate/i }).click();
 
-    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('[data-testid="report-results"]')).toBeVisible({
+      timeout: 30000,
+    });
 
     // Verify benchmark comparisons
     await expect(page.getByText(/Industry.*5\.0|benchmark.*5/i)).toBeVisible();

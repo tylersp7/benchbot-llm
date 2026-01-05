@@ -1,4 +1,8 @@
-import { acquireLock, releaseLock, __resetLocksForTest } from "../../lib/worker-lock";
+import {
+  acquireLock,
+  releaseLock,
+  __resetLocksForTest,
+} from "../../lib/worker-lock";
 
 describe("worker lock helper", () => {
   afterEach(() => {

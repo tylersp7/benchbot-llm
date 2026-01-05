@@ -1,11 +1,21 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { adaptReportToV2 } from "@/lib/report-dto";
-import { buildPptxBuffer, BrandingSettings, PptxExportConfig } from "@/lib/pptx-export";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import {
+  buildPptxBuffer,
+  BrandingSettings,
+  PptxExportConfig,
+} from "@/lib/pptx-export";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 import { withPgClient } from "@/lib/server/db";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -46,7 +56,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     };
 
     try {
-      await withPgClient(async (client) => {
+      await withPgClient(async client => {
         const result = await client.query(
           `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
           [auth.orgId]
@@ -64,7 +74,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Continue without custom branding if fetching fails
     }
 
-    const buffer = await buildPptxBuffer(reportV2, brandingSettings, pptxConfig);
+    const buffer = await buildPptxBuffer(
+      reportV2,
+      brandingSettings,
+      pptxConfig
+    );
     const filename = `${reportV2.client_slug ?? "funnellift"}_${new Date().toISOString().split("T")[0]}_Presentation.pptx`;
 
     await logAudit({
@@ -83,12 +97,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     });
 
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    );
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).send(buffer);
   } catch (error) {
     console.error("PPTX generation error:", error);
-    return res.status(500).json({ error: "Failed to generate PowerPoint report" });
+    return res
+      .status(500)
+      .json({ error: "Failed to generate PowerPoint report" });
   }
 }

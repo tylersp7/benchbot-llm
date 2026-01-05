@@ -14,12 +14,12 @@
  * - Mobile-responsive layout
  */
 
-import type { BrandingConfig } from './email-templates';
+import type { BrandingConfig } from "./email-templates";
 import type {
   ReportCardGrade,
   WhatChangedItem,
   Recommendation,
-} from './report-card-grading';
+} from "./report-card-grading";
 
 // ============================================================================
 // Types
@@ -28,7 +28,7 @@ import type {
 export interface ReportCardEmailData {
   orgId: string;
   orgName: string;
-  tier: 'free' | 'essentials' | 'pro';
+  tier: "free" | "essentials" | "pro";
   weekStart: string;
   weekEnd: string;
   reportCard: ReportCardGrade;
@@ -39,82 +39,82 @@ export interface ReportCardEmailData {
 // ============================================================================
 
 const GRADE_COLORS = {
-  A: '#10b981', // Green
-  B: '#3b82f6', // Blue
-  C: '#f59e0b', // Amber
-  D: '#f97316', // Orange
-  F: '#ef4444', // Red
+  A: "#10b981", // Green
+  B: "#3b82f6", // Blue
+  C: "#f59e0b", // Amber
+  D: "#f97316", // Orange
+  F: "#ef4444", // Red
 } as const;
 
 const GRADE_MESSAGES = {
-  A: 'Excellent performance! Keep it up.',
-  B: 'Good performance with room to grow.',
-  C: 'Moderate performance. Review recommendations.',
-  D: 'Below average. Action recommended.',
-  F: 'Needs attention. See recommendations below.',
+  A: "Excellent performance! Keep it up.",
+  B: "Good performance with room to grow.",
+  C: "Moderate performance. Review recommendations.",
+  D: "Below average. Action recommended.",
+  F: "Needs attention. See recommendations below.",
 } as const;
 
-const DEFAULT_PRIMARY_COLOR = '#3b82f6';
-const DEFAULT_SECONDARY_COLOR = '#10b981';
+const DEFAULT_PRIMARY_COLOR = "#3b82f6";
+const DEFAULT_SECONDARY_COLOR = "#10b981";
 
 // ============================================================================
 // Helper Functions
 // ============================================================================
 
 function formatCurrency(value: number | null): string {
-  if (value === null) return 'N/A';
-  return `$${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  if (value === null) return "N/A";
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 }
 
 function formatNumber(value: number | null): string {
-  if (value === null) return 'N/A';
-  return value.toLocaleString('en-US');
+  if (value === null) return "N/A";
+  return value.toLocaleString("en-US");
 }
 
 function formatPercent(value: number | null): string {
-  if (value === null) return '-';
+  if (value === null) return "-";
   const pct = value * 100;
-  const sign = pct >= 0 ? '+' : '';
+  const sign = pct >= 0 ? "+" : "";
   return `${sign}${pct.toFixed(1)}%`;
 }
 
 function formatRoas(value: number | null): string {
-  if (value === null) return 'N/A';
+  if (value === null) return "N/A";
   return `${value.toFixed(2)}x`;
 }
 
 function getChangeClass(value: number | null, invertPositive = false): string {
-  if (value === null) return '';
+  if (value === null) return "";
   const isPositive = invertPositive ? value < 0 : value >= 0;
-  return isPositive ? 'positive' : 'negative';
+  return isPositive ? "positive" : "negative";
 }
 
 function getChangeArrow(value: number | null): string {
-  if (value === null) return '';
-  return value >= 0 ? '↑' : '↓';
+  if (value === null) return "";
+  return value >= 0 ? "↑" : "↓";
 }
 
-function getWhatChangedIcon(type: WhatChangedItem['type']): string {
+function getWhatChangedIcon(type: WhatChangedItem["type"]): string {
   switch (type) {
-    case 'improvement':
-      return '✅';
-    case 'decline':
-      return '⚠️';
-    case 'neutral':
+    case "improvement":
+      return "✅";
+    case "decline":
+      return "⚠️";
+    case "neutral":
     default:
-      return 'ℹ️';
+      return "ℹ️";
   }
 }
 
-function getWhatChangedColor(type: WhatChangedItem['type']): string {
+function getWhatChangedColor(type: WhatChangedItem["type"]): string {
   switch (type) {
-    case 'improvement':
-      return '#10b981';
-    case 'decline':
-      return '#ef4444';
-    case 'neutral':
+    case "improvement":
+      return "#10b981";
+    case "decline":
+      return "#ef4444";
+    case "neutral":
     default:
-      return '#6b7280';
+      return "#6b7280";
   }
 }
 
@@ -130,11 +130,13 @@ export function generateReportCardEmail(
   branding?: BrandingConfig
 ): string {
   const { orgName, tier, weekStart, weekEnd, reportCard } = data;
-  const { grade, score, metrics, changes, whatChanged, recommendations } = reportCard;
+  const { grade, score, metrics, changes, whatChanged, recommendations } =
+    reportCard;
 
   // Apply custom branding or use defaults
   const primaryColor = branding?.brand_primary_color || DEFAULT_PRIMARY_COLOR;
-  const secondaryColor = branding?.brand_secondary_color || DEFAULT_SECONDARY_COLOR;
+  const secondaryColor =
+    branding?.brand_secondary_color || DEFAULT_SECONDARY_COLOR;
   const logoUrl = branding?.logo_url;
 
   const gradeColor = GRADE_COLORS[grade];
@@ -142,9 +144,9 @@ export function generateReportCardEmail(
 
   const logoHtml = logoUrl
     ? `<img src="${logoUrl}" alt="${orgName}" style="max-height: 40px; max-width: 150px; margin-bottom: 15px;" />`
-    : '';
+    : "";
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://app.funnellift.ai';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.funnellift.ai";
 
   return `
 <!DOCTYPE html>
@@ -400,7 +402,7 @@ export function generateReportCardEmail(
           </div>
           <div class="metric-card">
             <div class="metric-label">CPA</div>
-            <div class="metric-value">${metrics.avgCpa !== null ? formatCurrency(metrics.avgCpa) : 'N/A'}</div>
+            <div class="metric-value">${metrics.avgCpa !== null ? formatCurrency(metrics.avgCpa) : "N/A"}</div>
             <div class="metric-change ${getChangeClass(changes.cpaChangePct, true)}">
               ${getChangeArrow(changes.cpaChangePct)} ${formatPercent(changes.cpaChangePct)} vs last week
             </div>
@@ -418,36 +420,49 @@ export function generateReportCardEmail(
       <!-- What Changed -->
       <div class="section">
         <div class="section-title">📝 What Changed</div>
-        ${whatChanged.map(item => `
+        ${whatChanged
+          .map(
+            item => `
           <div class="what-changed-item">
             <span class="what-changed-icon">${getWhatChangedIcon(item.type)}</span>
             <span class="what-changed-text" style="color: ${getWhatChangedColor(item.type)}">${item.message}</span>
           </div>
-        `).join('')}
+        `
+          )
+          .join("")}
       </div>
 
       <!-- Recommendations -->
       <div class="section">
         <div class="section-title">💡 Recommendations</div>
-        ${recommendations.map(rec => `
+        ${recommendations
+          .map(
+            rec => `
           <div class="recommendation-item">
             <div class="recommendation-title">${rec.title}</div>
-            ${rec.locked
-              ? `<div class="recommendation-locked"><span class="lock-icon">🔒</span>Upgrade to see full recommendation</div>`
-              : `<div class="recommendation-action">${rec.action}</div>
+            ${
+              rec.locked
+                ? `<div class="recommendation-locked"><span class="lock-icon">🔒</span>Upgrade to see full recommendation</div>`
+                : `<div class="recommendation-action">${rec.action}</div>
                  <div class="recommendation-impact">Expected impact: ${rec.impact}</div>`
             }
           </div>
-        `).join('')}
+        `
+          )
+          .join("")}
       </div>
 
-      ${tier === 'free' ? `
+      ${
+        tier === "free"
+          ? `
         <!-- Upgrade Banner -->
         <div class="upgrade-banner">
           <p>🚀 <strong>Unlock full recommendations</strong> and detailed campaign insights</p>
           <a href="${appUrl}/pricing" class="upgrade-link">Upgrade to Pro →</a>
         </div>
-      ` : ''}
+      `
+          : ""
+      }
 
       <!-- CTA -->
       <div style="text-align: center; margin-top: 25px;">
@@ -478,7 +493,7 @@ export function generateReportCardEmail(
  * Darken a hex color by a percentage.
  */
 function darkenColor(hex: string, percent: number): string {
-  const cleanHex = hex.replace('#', '');
+  const cleanHex = hex.replace("#", "");
   const r = parseInt(cleanHex.substring(0, 2), 16);
   const g = parseInt(cleanHex.substring(2, 4), 16);
   const b = parseInt(cleanHex.substring(4, 6), 16);
@@ -488,57 +503,61 @@ function darkenColor(hex: string, percent: number): string {
   const newG = Math.round(g * factor);
   const newB = Math.round(b * factor);
 
-  return `#${newR.toString(16).padStart(2, '0')}${newG.toString(16).padStart(2, '0')}${newB.toString(16).padStart(2, '0')}`;
+  return `#${newR.toString(16).padStart(2, "0")}${newG.toString(16).padStart(2, "0")}${newB.toString(16).padStart(2, "0")}`;
 }
 
 /**
  * Generate plain text version of the email for clients that don't support HTML.
  */
-export function generateReportCardEmailPlainText(data: ReportCardEmailData): string {
+export function generateReportCardEmailPlainText(
+  data: ReportCardEmailData
+): string {
   const { orgName, weekStart, weekEnd, reportCard } = data;
-  const { grade, score, metrics, changes, whatChanged, recommendations } = reportCard;
+  const { grade, score, metrics, changes, whatChanged, recommendations } =
+    reportCard;
 
   const lines: string[] = [
     `📊 Weekly Report Card - ${weekStart} to ${weekEnd}`,
-    '',
+    "",
     `Hi ${orgName} Team,`,
-    '',
+    "",
     `Your Grade: ${grade} (${score}/100)`,
     GRADE_MESSAGES[grade],
-    '',
-    '--- KPI Snapshot ---',
+    "",
+    "--- KPI Snapshot ---",
     `Total Spend: ${formatCurrency(metrics.totalSpend)} (${formatPercent(changes.spendChangePct)} vs last week)`,
     `Conversions: ${formatNumber(metrics.totalConversions)} (${formatPercent(changes.conversionsChangePct)} vs last week)`,
-    `CPA: ${metrics.avgCpa !== null ? formatCurrency(metrics.avgCpa) : 'N/A'} (${formatPercent(changes.cpaChangePct)} vs last week)`,
+    `CPA: ${metrics.avgCpa !== null ? formatCurrency(metrics.avgCpa) : "N/A"} (${formatPercent(changes.cpaChangePct)} vs last week)`,
     `ROAS: ${formatRoas(metrics.avgRoas)} (${formatPercent(changes.roasChangePct)} vs last week)`,
-    '',
-    '--- What Changed ---',
+    "",
+    "--- What Changed ---",
     ...whatChanged.map(item => `• ${item.message}`),
-    '',
-    '--- Recommendations ---',
+    "",
+    "--- Recommendations ---",
     ...recommendations.map(rec =>
       rec.locked
         ? `• ${rec.title} [🔒 Upgrade to unlock]`
         : `• ${rec.title}: ${rec.action} (${rec.impact})`
     ),
-    '',
-    'View your full dashboard: https://app.funnellift.ai/dashboard',
-    '',
-    '---',
-    'FunnelLIFT AI | Manage preferences: https://app.funnellift.ai/settings/notifications',
+    "",
+    "View your full dashboard: https://app.funnellift.ai/dashboard",
+    "",
+    "---",
+    "FunnelLIFT AI | Manage preferences: https://app.funnellift.ai/settings/notifications",
   ];
 
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 /**
  * Generate email subject line based on grade.
  */
 export function generateReportCardSubject(
-  grade: 'A' | 'B' | 'C' | 'D' | 'F',
+  grade: "A" | "B" | "C" | "D" | "F",
   weekStart: string,
   weekEnd: string
 ): string {
-  const emoji = grade === 'A' || grade === 'B' ? '📈' : grade === 'C' ? '📊' : '⚠️';
+  const emoji =
+    grade === "A" || grade === "B" ? "📈" : grade === "C" ? "📊" : "⚠️";
   return `${emoji} Your Week: Grade ${grade} - ${weekStart} to ${weekEnd}`;
 }

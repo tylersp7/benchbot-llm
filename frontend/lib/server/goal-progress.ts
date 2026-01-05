@@ -7,7 +7,7 @@
  * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #6
  */
 
-import type { PrimaryGoal } from './goal-widget-mapping';
+import type { PrimaryGoal } from "./goal-widget-mapping";
 
 // Re-export for convenience
 export type { PrimaryGoal };
@@ -23,9 +23,9 @@ interface GoalMetricConfig {
   /** Database column or computed field */
   metric: string;
   /** How to interpret higher values */
-  direction: 'up' | 'down';
+  direction: "up" | "down";
   /** Display format */
-  format: 'currency' | 'number' | 'percent' | 'ratio';
+  format: "currency" | "number" | "percent" | "ratio";
   /** Default target if user hasn't set one */
   defaultTarget?: number;
   /** Unit label for display */
@@ -49,15 +49,15 @@ export interface GoalProgress {
   /** Period-over-period change */
   changePercent: number;
   /** Trend direction */
-  trend: 'improving' | 'stable' | 'declining';
+  trend: "improving" | "stable" | "declining";
   /** Status for traffic light display */
-  status: 'on_track' | 'at_risk' | 'off_track' | 'achieved' | 'no_target';
+  status: "on_track" | "at_risk" | "off_track" | "achieved" | "no_target";
   /** Human-readable status message */
   statusMessage: string;
   /** Milestones achieved */
   milestones: GoalMilestone[];
   /** Format configuration */
-  format: GoalMetricConfig['format'];
+  format: GoalMetricConfig["format"];
   unit?: string;
 }
 
@@ -92,67 +92,67 @@ export interface GoalProgressInput {
  */
 const GOAL_METRIC_CONFIG: Record<PrimaryGoal, GoalMetricConfig> = {
   leads: {
-    metric: 'conversions',
-    direction: 'up',
-    format: 'number',
+    metric: "conversions",
+    direction: "up",
+    format: "number",
     defaultTarget: 100,
-    unit: 'leads',
+    unit: "leads",
   },
   sales: {
-    metric: 'revenue',
-    direction: 'up',
-    format: 'currency',
+    metric: "revenue",
+    direction: "up",
+    format: "currency",
     defaultTarget: 10000,
-    unit: '',
+    unit: "",
   },
   revenue: {
-    metric: 'revenue',
-    direction: 'up',
-    format: 'currency',
+    metric: "revenue",
+    direction: "up",
+    format: "currency",
     defaultTarget: 25000,
-    unit: '',
+    unit: "",
   },
   roas: {
-    metric: 'roas',
-    direction: 'up',
-    format: 'ratio',
+    metric: "roas",
+    direction: "up",
+    format: "ratio",
     defaultTarget: 3.0,
-    unit: 'x',
+    unit: "x",
   },
   awareness: {
-    metric: 'impressions',
-    direction: 'up',
-    format: 'number',
+    metric: "impressions",
+    direction: "up",
+    format: "number",
     defaultTarget: 100000,
-    unit: 'impressions',
+    unit: "impressions",
   },
   calls: {
-    metric: 'calls',
-    direction: 'up',
-    format: 'number',
+    metric: "calls",
+    direction: "up",
+    format: "number",
     defaultTarget: 50,
-    unit: 'calls',
+    unit: "calls",
   },
   store_visits: {
-    metric: 'store_visits',
-    direction: 'up',
-    format: 'number',
+    metric: "store_visits",
+    direction: "up",
+    format: "number",
     defaultTarget: 200,
-    unit: 'visits',
+    unit: "visits",
   },
   cost_optimization: {
-    metric: 'cpa',
-    direction: 'down',
-    format: 'currency',
+    metric: "cpa",
+    direction: "down",
+    format: "currency",
     defaultTarget: 25,
-    unit: '',
+    unit: "",
   },
   channel_optimization: {
-    metric: 'roas',
-    direction: 'up',
-    format: 'ratio',
+    metric: "roas",
+    direction: "up",
+    format: "ratio",
     defaultTarget: 2.5,
-    unit: 'x',
+    unit: "x",
   },
 };
 
@@ -160,15 +160,15 @@ const GOAL_METRIC_CONFIG: Record<PrimaryGoal, GoalMetricConfig> = {
  * Human-readable goal labels
  */
 const GOAL_LABELS: Record<PrimaryGoal, string> = {
-  leads: 'Lead Generation',
-  sales: 'Sales Growth',
-  revenue: 'Revenue Growth',
-  roas: 'Return on Ad Spend',
-  awareness: 'Brand Awareness',
-  calls: 'Call Volume',
-  store_visits: 'Store Visits',
-  cost_optimization: 'Cost Efficiency',
-  channel_optimization: 'Channel Performance',
+  leads: "Lead Generation",
+  sales: "Sales Growth",
+  revenue: "Revenue Growth",
+  roas: "Return on Ad Spend",
+  awareness: "Brand Awareness",
+  calls: "Call Volume",
+  store_visits: "Store Visits",
+  cost_optimization: "Cost Efficiency",
+  channel_optimization: "Channel Performance",
 };
 
 // ============================================================================
@@ -188,9 +188,12 @@ export function calculateGoalProgress(input: GoalProgressInput): GoalProgress {
   const targetValue = input.userTarget ?? config.defaultTarget ?? null;
 
   // Calculate change
-  const changePercent = previousValue > 0
-    ? ((currentValue - previousValue) / previousValue) * 100
-    : currentValue > 0 ? 100 : 0;
+  const changePercent =
+    previousValue > 0
+      ? ((currentValue - previousValue) / previousValue) * 100
+      : currentValue > 0
+        ? 100
+        : 0;
 
   // Determine trend (accounting for direction preference)
   const trend = determineTrend(changePercent, config.direction);
@@ -198,20 +201,31 @@ export function calculateGoalProgress(input: GoalProgressInput): GoalProgress {
   // Calculate progress toward target
   let progressPercent: number | null = null;
   if (targetValue !== null && targetValue > 0) {
-    if (config.direction === 'up') {
+    if (config.direction === "up") {
       progressPercent = (currentValue / targetValue) * 100;
     } else {
       // For "down" metrics (like CPA), lower is better
-      progressPercent = targetValue > 0 ? (targetValue / currentValue) * 100 : 0;
+      progressPercent =
+        targetValue > 0 ? (targetValue / currentValue) * 100 : 0;
     }
   }
 
   // Determine status
   const status = determineStatus(progressPercent, trend, config.direction);
-  const statusMessage = generateStatusMessage(status, input.goal, changePercent, progressPercent);
+  const statusMessage = generateStatusMessage(
+    status,
+    input.goal,
+    changePercent,
+    progressPercent
+  );
 
   // Generate milestones
-  const milestones = generateMilestones(input.goal, currentValue, targetValue, config);
+  const milestones = generateMilestones(
+    input.goal,
+    currentValue,
+    targetValue,
+    config
+  );
 
   return {
     goal: input.goal,
@@ -235,19 +249,19 @@ export function calculateGoalProgress(input: GoalProgressInput): GoalProgress {
  */
 function determineTrend(
   changePercent: number,
-  direction: 'up' | 'down'
-): 'improving' | 'stable' | 'declining' {
+  direction: "up" | "down"
+): "improving" | "stable" | "declining" {
   const threshold = 5; // 5% change threshold for "stable"
 
   if (Math.abs(changePercent) < threshold) {
-    return 'stable';
+    return "stable";
   }
 
-  if (direction === 'up') {
-    return changePercent > 0 ? 'improving' : 'declining';
+  if (direction === "up") {
+    return changePercent > 0 ? "improving" : "declining";
   } else {
     // For "down" metrics, decreasing is improving
-    return changePercent < 0 ? 'improving' : 'declining';
+    return changePercent < 0 ? "improving" : "declining";
   }
 }
 
@@ -256,53 +270,53 @@ function determineTrend(
  */
 function determineStatus(
   progressPercent: number | null,
-  trend: 'improving' | 'stable' | 'declining',
-  direction: 'up' | 'down'
-): GoalProgress['status'] {
+  trend: "improving" | "stable" | "declining",
+  direction: "up" | "down"
+): GoalProgress["status"] {
   if (progressPercent === null) {
-    return 'no_target';
+    return "no_target";
   }
 
   if (progressPercent >= 100) {
-    return 'achieved';
+    return "achieved";
   }
 
-  if (progressPercent >= 75 || trend === 'improving') {
-    return 'on_track';
+  if (progressPercent >= 75 || trend === "improving") {
+    return "on_track";
   }
 
-  if (progressPercent >= 50 || trend === 'stable') {
-    return 'at_risk';
+  if (progressPercent >= 50 || trend === "stable") {
+    return "at_risk";
   }
 
-  return 'off_track';
+  return "off_track";
 }
 
 /**
  * Generate human-readable status message
  */
 function generateStatusMessage(
-  status: GoalProgress['status'],
+  status: GoalProgress["status"],
   goal: PrimaryGoal,
   changePercent: number,
   progressPercent: number | null
 ): string {
-  const changeDir = changePercent >= 0 ? 'up' : 'down';
+  const changeDir = changePercent >= 0 ? "up" : "down";
   const absChange = Math.abs(Math.round(changePercent));
 
   switch (status) {
-    case 'achieved':
+    case "achieved":
       return `Goal achieved! You've hit your ${GOAL_LABELS[goal].toLowerCase()} target.`;
-    case 'on_track':
+    case "on_track":
       return `On track - ${absChange}% ${changeDir} this period. Keep it up!`;
-    case 'at_risk':
+    case "at_risk":
       return `Needs attention - progress has slowed. Consider adjusting strategy.`;
-    case 'off_track':
+    case "off_track":
       return `Off track - ${absChange}% ${changeDir}. Review your approach.`;
-    case 'no_target':
+    case "no_target":
       return `${absChange}% ${changeDir} this period. Set a target to track progress.`;
     default:
-      return '';
+      return "";
   }
 }
 
@@ -322,16 +336,19 @@ function generateMilestones(
 
   for (const pct of thresholds) {
     let threshold: number;
-    if (config.direction === 'up') {
+    if (config.direction === "up") {
       threshold = (targetValue * pct) / 100;
     } else {
       // For "down" metrics, milestones are reductions
-      threshold = targetValue + ((config.defaultTarget ?? targetValue) - targetValue) * (1 - pct / 100);
+      threshold =
+        targetValue +
+        ((config.defaultTarget ?? targetValue) - targetValue) * (1 - pct / 100);
     }
 
-    const achieved = config.direction === 'up'
-      ? currentValue >= threshold
-      : currentValue <= threshold;
+    const achieved =
+      config.direction === "up"
+        ? currentValue >= threshold
+        : currentValue <= threshold;
 
     milestones.push({
       id: `${goal}_${pct}`,
@@ -358,7 +375,7 @@ export function calculateMultiGoalProgress(
   previousMetrics: Record<string, number>,
   userTargets?: Partial<Record<PrimaryGoal, number>>
 ): GoalProgress[] {
-  return goals.map((goal) =>
+  return goals.map(goal =>
     calculateGoalProgress({
       goal,
       currentPeriodMetrics: currentMetrics,
@@ -377,7 +394,7 @@ export function getOverallProgressSummary(progressItems: GoalProgress[]): {
   onTrack: number;
   atRisk: number;
   offTrack: number;
-  overallStatus: 'excellent' | 'good' | 'needs_attention' | 'critical';
+  overallStatus: "excellent" | "good" | "needs_attention" | "critical";
   summary: string;
 } {
   const counts = {
@@ -395,25 +412,24 @@ export function getOverallProgressSummary(progressItems: GoalProgress[]): {
   const totalGoals = progressItems.length;
   const activeGoals = totalGoals - counts.no_target;
 
-  let overallStatus: 'excellent' | 'good' | 'needs_attention' | 'critical';
+  let overallStatus: "excellent" | "good" | "needs_attention" | "critical";
   let summary: string;
 
-  const successRate = activeGoals > 0
-    ? (counts.achieved + counts.on_track) / activeGoals
-    : 0;
+  const successRate =
+    activeGoals > 0 ? (counts.achieved + counts.on_track) / activeGoals : 0;
 
   if (successRate >= 0.8) {
-    overallStatus = 'excellent';
-    summary = 'Great progress! Most goals are on track or achieved.';
+    overallStatus = "excellent";
+    summary = "Great progress! Most goals are on track or achieved.";
   } else if (successRate >= 0.5) {
-    overallStatus = 'good';
-    summary = 'Making progress on your goals. Some areas need attention.';
+    overallStatus = "good";
+    summary = "Making progress on your goals. Some areas need attention.";
   } else if (successRate >= 0.25) {
-    overallStatus = 'needs_attention';
-    summary = 'Several goals need attention. Review your strategy.';
+    overallStatus = "needs_attention";
+    summary = "Several goals need attention. Review your strategy.";
   } else {
-    overallStatus = 'critical';
-    summary = 'Goals are off track. Consider adjusting targets or approach.';
+    overallStatus = "critical";
+    summary = "Goals are off track. Consider adjusting targets or approach.";
   }
 
   return {
@@ -434,27 +450,31 @@ export function getOverallProgressSummary(progressItems: GoalProgress[]): {
 /**
  * Format value for display based on goal type
  */
-export function formatGoalValue(value: number, format: GoalMetricConfig['format'], unit?: string): string {
+export function formatGoalValue(
+  value: number,
+  format: GoalMetricConfig["format"],
+  unit?: string
+): string {
   let formatted: string;
 
   switch (format) {
-    case 'currency':
-      formatted = new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
+    case "currency":
+      formatted = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
         minimumFractionDigits: 0,
         maximumFractionDigits: 0,
       }).format(value);
       break;
-    case 'percent':
+    case "percent":
       formatted = `${value.toFixed(1)}%`;
       break;
-    case 'ratio':
-      formatted = `${value.toFixed(2)}${unit || 'x'}`;
+    case "ratio":
+      formatted = `${value.toFixed(2)}${unit || "x"}`;
       break;
-    case 'number':
+    case "number":
     default:
-      formatted = new Intl.NumberFormat('en-US').format(Math.round(value));
+      formatted = new Intl.NumberFormat("en-US").format(Math.round(value));
       if (unit) formatted += ` ${unit}`;
       break;
   }

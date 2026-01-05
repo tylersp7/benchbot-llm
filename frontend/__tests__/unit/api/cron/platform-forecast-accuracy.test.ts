@@ -1,17 +1,18 @@
-import { createMocks } from 'node-mocks-http';
-import handler from '../../../../pages/api/cron/platform-forecast-accuracy';
-import { processPlatformForecastAccuracy } from '@/lib/server/platform-forecast-accuracy';
+import { createMocks } from "node-mocks-http";
+import handler from "../../../../pages/api/cron/platform-forecast-accuracy";
+import { processPlatformForecastAccuracy } from "@/lib/server/platform-forecast-accuracy";
 
 // Mock the accuracy processing function
-jest.mock('@/lib/server/platform-forecast-accuracy', () => ({
+jest.mock("@/lib/server/platform-forecast-accuracy", () => ({
   processPlatformForecastAccuracy: jest.fn(),
 }));
 
-const mockProcessAccuracy = processPlatformForecastAccuracy as jest.MockedFunction<
-  typeof processPlatformForecastAccuracy
->;
+const mockProcessAccuracy =
+  processPlatformForecastAccuracy as jest.MockedFunction<
+    typeof processPlatformForecastAccuracy
+  >;
 
-describe('/api/cron/platform-forecast-accuracy', () => {
+describe("/api/cron/platform-forecast-accuracy", () => {
   const originalEnv = process.env;
 
   beforeEach(() => {
@@ -23,9 +24,9 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     process.env = originalEnv;
   });
 
-  it('should return 405 for non-GET/POST requests', async () => {
+  it("should return 405 for non-GET/POST requests", async () => {
     const { req, res } = createMocks({
-      method: 'DELETE',
+      method: "DELETE",
     });
 
     await handler(req, res);
@@ -33,15 +34,15 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     expect(res._getStatusCode()).toBe(405);
     expect(JSON.parse(res._getData())).toEqual({
       success: false,
-      error: 'Method not allowed',
+      error: "Method not allowed",
     });
   });
 
-  it('should return 401 when cron secret is required but missing', async () => {
-    process.env.CRON_SECRET = 'secret123';
+  it("should return 401 when cron secret is required but missing", async () => {
+    process.env.CRON_SECRET = "secret123";
 
     const { req, res } = createMocks({
-      method: 'GET',
+      method: "GET",
     });
 
     await handler(req, res);
@@ -49,17 +50,17 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     expect(res._getStatusCode()).toBe(401);
     expect(JSON.parse(res._getData())).toEqual({
       success: false,
-      error: 'Unauthorized',
+      error: "Unauthorized",
     });
   });
 
-  it('should return 401 when cron secret is incorrect', async () => {
-    process.env.CRON_SECRET = 'secret123';
+  it("should return 401 when cron secret is incorrect", async () => {
+    process.env.CRON_SECRET = "secret123";
 
     const { req, res } = createMocks({
-      method: 'GET',
+      method: "GET",
       headers: {
-        'x-cron-secret': 'wrong-secret',
+        "x-cron-secret": "wrong-secret",
       },
     });
 
@@ -68,8 +69,8 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     expect(res._getStatusCode()).toBe(401);
   });
 
-  it('should process accuracy samples with valid secret in header', async () => {
-    process.env.CRON_SECRET = 'secret123';
+  it("should process accuracy samples with valid secret in header", async () => {
+    process.env.CRON_SECRET = "secret123";
 
     mockProcessAccuracy.mockResolvedValue({
       processed: 5,
@@ -79,9 +80,9 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     });
 
     const { req, res } = createMocks({
-      method: 'POST',
+      method: "POST",
       headers: {
-        'x-cron-secret': 'secret123',
+        "x-cron-secret": "secret123",
       },
     });
 
@@ -96,8 +97,8 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     expect(data.duration_ms).toBeDefined();
   });
 
-  it('should process accuracy samples with valid secret in query', async () => {
-    process.env.CRON_SECRET = 'secret123';
+  it("should process accuracy samples with valid secret in query", async () => {
+    process.env.CRON_SECRET = "secret123";
 
     mockProcessAccuracy.mockResolvedValue({
       processed: 3,
@@ -107,9 +108,9 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     });
 
     const { req, res } = createMocks({
-      method: 'GET',
+      method: "GET",
       query: {
-        cron_secret: 'secret123',
+        cron_secret: "secret123",
       },
     });
 
@@ -121,7 +122,7 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     expect(data.processed).toBe(3);
   });
 
-  it('should work without secret when CRON_SECRET is not set', async () => {
+  it("should work without secret when CRON_SECRET is not set", async () => {
     delete process.env.CRON_SECRET;
 
     mockProcessAccuracy.mockResolvedValue({
@@ -132,7 +133,7 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     });
 
     const { req, res } = createMocks({
-      method: 'GET',
+      method: "GET",
     });
 
     await handler(req, res);
@@ -141,16 +142,19 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     expect(JSON.parse(res._getData()).success).toBe(true);
   });
 
-  it('should include errors in response when some samples fail', async () => {
+  it("should include errors in response when some samples fail", async () => {
     mockProcessAccuracy.mockResolvedValue({
       processed: 3,
       completed: 1,
       skipped: 0,
-      errors: ['Sample abc: Database error', 'Sample def: Missing forecast data'],
+      errors: [
+        "Sample abc: Database error",
+        "Sample def: Missing forecast data",
+      ],
     });
 
     const { req, res } = createMocks({
-      method: 'POST',
+      method: "POST",
     });
 
     await handler(req, res);
@@ -159,14 +163,16 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     const data = JSON.parse(res._getData());
     expect(data.success).toBe(true);
     expect(data.errors).toHaveLength(2);
-    expect(data.errors).toContain('Sample abc: Database error');
+    expect(data.errors).toContain("Sample abc: Database error");
   });
 
-  it('should return 500 on processing error', async () => {
-    mockProcessAccuracy.mockRejectedValue(new Error('Database connection failed'));
+  it("should return 500 on processing error", async () => {
+    mockProcessAccuracy.mockRejectedValue(
+      new Error("Database connection failed")
+    );
 
     const { req, res } = createMocks({
-      method: 'POST',
+      method: "POST",
     });
 
     await handler(req, res);
@@ -174,7 +180,7 @@ describe('/api/cron/platform-forecast-accuracy', () => {
     expect(res._getStatusCode()).toBe(500);
     const data = JSON.parse(res._getData());
     expect(data.success).toBe(false);
-    expect(data.error).toBe('Database connection failed');
+    expect(data.error).toBe("Database connection failed");
     expect(data.duration_ms).toBeDefined();
   });
 });

@@ -18,10 +18,15 @@ import {
   type BackfillJobPayload,
 } from "@/lib/server/backfill/manager";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     const auth = await requireAuthOrg(req);
-    await requireAccess(auth, "connector", "sync", { fallbackRoles: ["OWNER", "ADMIN"] });
+    await requireAccess(auth, "connector", "sync", {
+      fallbackRoles: ["OWNER", "ADMIN"],
+    });
 
     const jobId = req.query.id as string;
     if (!jobId) {

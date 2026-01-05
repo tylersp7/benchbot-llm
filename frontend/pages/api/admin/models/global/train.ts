@@ -33,7 +33,9 @@ export default async function handler(
   res: NextApiResponse<TrainResponse>
 ) {
   if (req.method !== "POST") {
-    return res.status(405).json({ success: false, message: "Method not allowed" });
+    return res
+      .status(405)
+      .json({ success: false, message: "Method not allowed" });
   }
 
   try {
@@ -57,7 +59,13 @@ export default async function handler(
     const config: GlobalModelConfig = {
       modelType: body.modelType || "statistical_ensemble",
       version,
-      metrics: body.metrics || ["spend", "impressions", "clicks", "leads", "conversions"],
+      metrics: body.metrics || [
+        "spend",
+        "impressions",
+        "clicks",
+        "leads",
+        "conversions",
+      ],
       minCampaignsPerOrg: body.minCampaignsPerOrg || 5,
       minDataPoints: body.minDataPoints || 14,
       industryAggregation: body.industryAggregation ?? true,
@@ -72,7 +80,7 @@ export default async function handler(
       success: true,
       modelId,
       message: `Global model ${version} trained successfully`,
-      estimatedDurationSeconds: 0,  // Completed
+      estimatedDurationSeconds: 0, // Completed
     });
   } catch (error) {
     console.error("Global model training error:", error);

@@ -151,7 +151,10 @@ describe("Audit Logging Integration", () => {
     });
 
     it("does not log when authorization fails", async () => {
-      mockRequireAccess.mockRejectedValueOnce({ status: 403, message: "Forbidden" });
+      mockRequireAccess.mockRejectedValueOnce({
+        status: 403,
+        message: "Forbidden",
+      });
 
       const { req, res } = createMocks({
         method: "POST",
@@ -165,7 +168,9 @@ describe("Audit Logging Integration", () => {
     });
 
     it("does not log when operation fails", async () => {
-      const { ingestForecastReport } = require("../../../lib/ingest/orchestrator");
+      const {
+        ingestForecastReport,
+      } = require("../../../lib/ingest/orchestrator");
       ingestForecastReport.mockRejectedValueOnce(new Error("Ingestion failed"));
 
       const { req, res } = createMocks({
@@ -305,7 +310,9 @@ describe("Audit Logging Integration", () => {
 
   describe("Audit log timing", () => {
     it("logs after successful operation completion", async () => {
-      const { ingestForecastReport } = require("../../../lib/ingest/orchestrator");
+      const {
+        ingestForecastReport,
+      } = require("../../../lib/ingest/orchestrator");
       let operationCompleted = false;
 
       ingestForecastReport.mockImplementation(async () => {
@@ -326,7 +333,9 @@ describe("Audit Logging Integration", () => {
     });
 
     it("does not log before operation completes", async () => {
-      const { ingestForecastReport } = require("../../../lib/ingest/orchestrator");
+      const {
+        ingestForecastReport,
+      } = require("../../../lib/ingest/orchestrator");
 
       ingestForecastReport.mockImplementation(async () => {
         expect(mockLogAudit).not.toHaveBeenCalled();

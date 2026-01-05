@@ -42,7 +42,9 @@ describe("AccuracySparkline Component", () => {
 
     // Should show loading skeleton
     const loadingElements = screen.getAllByRole("generic");
-    expect(loadingElements.some(el => el.className.includes("animate-pulse"))).toBe(true);
+    expect(
+      loadingElements.some(el => el.className.includes("animate-pulse"))
+    ).toBe(true);
   });
 
   it("renders error state when fetch fails", () => {
@@ -106,7 +108,9 @@ describe("AccuracySparkline Component", () => {
     const { container } = render(<AccuracySparkline metric="leads" />);
 
     expect(screen.getByText("Good")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /accuracy trend for leads/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /accuracy trend for leads/i })
+    ).toBeInTheDocument();
     // Check container text content for metrics
     expect(container.textContent).toContain("15.0");
     expect(container.textContent).toContain("sMAPE");
@@ -170,7 +174,9 @@ describe("AccuracySparkline Component", () => {
         metric: "leads",
         window: 8,
         count: 1,
-        points: [{ computedAt: "2025-01-01T00:00:00Z", smape: 15, coverage: 85 }],
+        points: [
+          { computedAt: "2025-01-01T00:00:00Z", smape: 15, coverage: 85 },
+        ],
         badge: "good" as const,
         averageSmape: 15,
         averageCoverage: 85,
@@ -192,7 +198,9 @@ describe("AccuracySparkline Component", () => {
         metric: "leads",
         window: 8,
         count: 1,
-        points: [{ computedAt: "2025-01-01T00:00:00Z", smape: 15, coverage: 85 }],
+        points: [
+          { computedAt: "2025-01-01T00:00:00Z", smape: 15, coverage: 85 },
+        ],
         badge: "good" as const,
         averageSmape: 15,
         averageCoverage: 85,
@@ -326,7 +334,9 @@ describe("AccuracySparkline Component", () => {
         metric: "leads",
         window: 8,
         count: 1,
-        points: [{ computedAt: "2025-01-01T00:00:00Z", smape: 15, coverage: 85 }],
+        points: [
+          { computedAt: "2025-01-01T00:00:00Z", smape: 15, coverage: 85 },
+        ],
         badge: "good" as const,
         averageSmape: 15,
         averageCoverage: 85,
@@ -337,7 +347,9 @@ describe("AccuracySparkline Component", () => {
       mutate: jest.fn(),
     });
 
-    const { container } = render(<AccuracySparkline metric="leads" className="custom-class" />);
+    const { container } = render(
+      <AccuracySparkline metric="leads" className="custom-class" />
+    );
 
     const wrapper = container.firstChild as HTMLElement;
     expect(wrapper.className).toContain("custom-class");
@@ -349,7 +361,9 @@ describe("AccuracySparkline Component", () => {
         metric: "leads",
         window: 8,
         count: 1,
-        points: [{ computedAt: "2025-01-01T00:00:00Z", smape: 15, coverage: 85 }],
+        points: [
+          { computedAt: "2025-01-01T00:00:00Z", smape: 15, coverage: 85 },
+        ],
         badge: "good" as const,
         averageSmape: 15,
         averageCoverage: 85,

@@ -19,6 +19,8 @@ describe("kpi inference service", () => {
     });
 
     expect(recommendation.kpis.length).toBeLessThanOrEqual(8);
-    expect(recommendation.widgetHints).toEqual(expect.arrayContaining(["Show pipeline and lead flow"]));
+    expect(recommendation.widgetHints).toEqual(
+      expect.arrayContaining(["Show pipeline and lead flow"])
+    );
   });
 });

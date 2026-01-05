@@ -80,10 +80,11 @@ describe("Zero-Lead Scenarios - Integration", () => {
 
       // Verify guidance includes tracking verification
       expect(
-        guidance?.actions.some(action =>
-          action.toLowerCase().includes("verify") ||
-          action.toLowerCase().includes("test lead") ||
-          action.toLowerCase().includes("tracking")
+        guidance?.actions.some(
+          action =>
+            action.toLowerCase().includes("verify") ||
+            action.toLowerCase().includes("test lead") ||
+            action.toLowerCase().includes("tracking")
         )
       ).toBe(true);
 

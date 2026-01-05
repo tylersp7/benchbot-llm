@@ -21,7 +21,7 @@
  * - Growth opportunities: < 100ms
  */
 
-describe('Forecasting Performance Tests', () => {
+describe("Forecasting Performance Tests", () => {
   // Simple linear regression for testing
   const linearRegression = (
     data: Array<{ x: number; y: number }>
@@ -61,7 +61,7 @@ describe('Forecasting Performance Tests', () => {
   const analyzeTrend = (
     data: number[]
   ): { direction: string; strength: number } => {
-    if (data.length < 2) return { direction: 'stable', strength: 0 };
+    if (data.length < 2) return { direction: "stable", strength: 0 };
 
     const firstHalf = data.slice(0, Math.floor(data.length / 2));
     const secondHalf = data.slice(Math.floor(data.length / 2));
@@ -72,16 +72,13 @@ describe('Forecasting Performance Tests', () => {
     const change = ((avg2 - avg1) / avg1) * 100;
 
     return {
-      direction: change > 5 ? 'up' : change < -5 ? 'down' : 'stable',
+      direction: change > 5 ? "up" : change < -5 ? "down" : "stable",
       strength: Math.abs(change),
     };
   };
 
   // Seasonal adjustment
-  const seasonalAdjust = (
-    data: number[],
-    period: number = 7
-  ): number[] => {
+  const seasonalAdjust = (data: number[], period: number = 7): number[] => {
     return data.map((value, i) => {
       const seasonalIndex = i % period;
       const seasonalFactor = 1 + (seasonalIndex / period - 0.5) * 0.2;
@@ -104,8 +101,8 @@ describe('Forecasting Performance Tests', () => {
     });
   };
 
-  describe('Linear Regression Performance', () => {
-    it('should compute regression for 30 days in < 100ms', () => {
+  describe("Linear Regression Performance", () => {
+    it("should compute regression for 30 days in < 100ms", () => {
       const data = Array.from({ length: 30 }, (_, i) => ({
         x: i,
         y: 100 + Math.random() * 50,
@@ -124,7 +121,7 @@ describe('Forecasting Performance Tests', () => {
       expect(avgTime).toBeLessThan(100);
     });
 
-    it('should compute regression for 90 days in < 200ms', () => {
+    it("should compute regression for 90 days in < 200ms", () => {
       const data = Array.from({ length: 90 }, (_, i) => ({
         x: i,
         y: 100 + Math.random() * 50,
@@ -143,7 +140,7 @@ describe('Forecasting Performance Tests', () => {
       expect(avgTime).toBeLessThan(200);
     });
 
-    it('should compute regression for 365 days in < 500ms', () => {
+    it("should compute regression for 365 days in < 500ms", () => {
       const data = Array.from({ length: 365 }, (_, i) => ({
         x: i,
         y: 100 + Math.random() * 50,
@@ -163,8 +160,8 @@ describe('Forecasting Performance Tests', () => {
     });
   });
 
-  describe('Confidence Interval Performance', () => {
-    it('should calculate confidence intervals in < 50ms', () => {
+  describe("Confidence Interval Performance", () => {
+    it("should calculate confidence intervals in < 50ms", () => {
       const data = Array.from({ length: 100 }, () => Math.random() * 1000);
 
       const iterations = 100;
@@ -180,7 +177,7 @@ describe('Forecasting Performance Tests', () => {
       expect(avgTime).toBeLessThan(50);
     });
 
-    it('should handle large datasets efficiently', () => {
+    it("should handle large datasets efficiently", () => {
       const data = Array.from({ length: 1000 }, () => Math.random() * 1000);
 
       const start = performance.now();
@@ -192,19 +189,19 @@ describe('Forecasting Performance Tests', () => {
     });
   });
 
-  describe('Industry Benchmark Performance', () => {
+  describe("Industry Benchmark Performance", () => {
     const industryBenchmarks: Record<
       string,
       { ctr: number; cvr: number; cpc: number }
     > = {
-      'E-Commerce': { ctr: 2.5, cvr: 3.0, cpc: 1.2 },
-      'B2B SaaS': { ctr: 3.2, cvr: 2.5, cpc: 3.5 },
-      'Healthcare': { ctr: 2.1, cvr: 4.2, cpc: 2.8 },
-      'Finance': { ctr: 1.8, cvr: 5.1, cpc: 4.2 },
-      'Education': { ctr: 2.9, cvr: 3.8, cpc: 2.1 },
+      "E-Commerce": { ctr: 2.5, cvr: 3.0, cpc: 1.2 },
+      "B2B SaaS": { ctr: 3.2, cvr: 2.5, cpc: 3.5 },
+      Healthcare: { ctr: 2.1, cvr: 4.2, cpc: 2.8 },
+      Finance: { ctr: 1.8, cvr: 5.1, cpc: 4.2 },
+      Education: { ctr: 2.9, cvr: 3.8, cpc: 2.1 },
     };
 
-    it('should lookup benchmark in < 50ms', () => {
+    it("should lookup benchmark in < 50ms", () => {
       const iterations = 1000;
       const start = performance.now();
 
@@ -220,9 +217,9 @@ describe('Forecasting Performance Tests', () => {
       expect(avgTime).toBeLessThan(50);
     });
 
-    it('should compare metrics to benchmarks efficiently', () => {
+    it("should compare metrics to benchmarks efficiently", () => {
       const metrics = { ctr: 2.8, cvr: 3.2, cpc: 1.5 };
-      const industry = 'E-Commerce';
+      const industry = "E-Commerce";
 
       const iterations = 1000;
       const start = performance.now();
@@ -244,23 +241,22 @@ describe('Forecasting Performance Tests', () => {
     });
   });
 
-  describe('Growth Opportunity Generation Performance', () => {
+  describe("Growth Opportunity Generation Performance", () => {
     const generateOpportunities = (
       metrics: Record<string, number>,
       benchmarks: Record<string, number>
     ): Array<{ metric: string; gap: number; priority: string }> => {
       return Object.keys(metrics)
-        .map((metric) => ({
+        .map(metric => ({
           metric,
           gap: Math.abs(metrics[metric] - benchmarks[metric]),
-          priority: Math.abs(metrics[metric] - benchmarks[metric]) > 1
-            ? 'high'
-            : 'low',
+          priority:
+            Math.abs(metrics[metric] - benchmarks[metric]) > 1 ? "high" : "low",
         }))
         .sort((a, b) => b.gap - a.gap);
     };
 
-    it('should generate opportunities in < 100ms', () => {
+    it("should generate opportunities in < 100ms", () => {
       const metrics = {
         ctr: 2.8,
         cvr: 3.2,
@@ -290,7 +286,7 @@ describe('Forecasting Performance Tests', () => {
       expect(avgTime).toBeLessThan(100);
     });
 
-    it('should prioritize opportunities correctly', () => {
+    it("should prioritize opportunities correctly", () => {
       const metrics = { a: 10, b: 50, c: 100 };
       const benchmarks = { a: 15, b: 45, c: 90 };
 
@@ -298,13 +294,13 @@ describe('Forecasting Performance Tests', () => {
       const opportunities = generateOpportunities(metrics, benchmarks);
       const end = performance.now();
 
-      expect(opportunities[0].metric).toBe('c'); // Largest gap
+      expect(opportunities[0].metric).toBe("c"); // Largest gap
       expect(end - start).toBeLessThan(50);
     });
   });
 
-  describe('Trend Analysis Performance', () => {
-    it('should analyze trends in < 50ms', () => {
+  describe("Trend Analysis Performance", () => {
+    it("should analyze trends in < 50ms", () => {
       const data = Array.from({ length: 60 }, (_, i) => 100 + i * 2);
 
       const iterations = 100;
@@ -320,7 +316,7 @@ describe('Forecasting Performance Tests', () => {
       expect(avgTime).toBeLessThan(50);
     });
 
-    it('should detect trend direction correctly', () => {
+    it("should detect trend direction correctly", () => {
       const upwardData = [100, 110, 120, 130, 140];
       const downwardData = [140, 130, 120, 110, 100];
       const stableData = [100, 101, 99, 100, 101];
@@ -333,15 +329,15 @@ describe('Forecasting Performance Tests', () => {
 
       const end = performance.now();
 
-      expect(upTrend.direction).toBe('up');
-      expect(downTrend.direction).toBe('down');
-      expect(stableTrend.direction).toBe('stable');
+      expect(upTrend.direction).toBe("up");
+      expect(downTrend.direction).toBe("down");
+      expect(stableTrend.direction).toBe("stable");
       expect(end - start).toBeLessThan(50);
     });
   });
 
-  describe('Seasonal Adjustment Performance', () => {
-    it('should adjust for seasonality in < 100ms', () => {
+  describe("Seasonal Adjustment Performance", () => {
+    it("should adjust for seasonality in < 100ms", () => {
       const data = Array.from({ length: 90 }, () => Math.random() * 1000);
 
       const iterations = 100;
@@ -357,7 +353,7 @@ describe('Forecasting Performance Tests', () => {
       expect(avgTime).toBeLessThan(100);
     });
 
-    it('should handle different periods efficiently', () => {
+    it("should handle different periods efficiently", () => {
       const data = Array.from({ length: 365 }, () => Math.random() * 1000);
 
       const start = performance.now();
@@ -372,12 +368,9 @@ describe('Forecasting Performance Tests', () => {
     });
   });
 
-  describe('Forecast Projection Performance', () => {
-    it('should project 30-day forecast in < 100ms', () => {
-      const historicalData = Array.from(
-        { length: 60 },
-        (_, i) => 100 + i * 2
-      );
+  describe("Forecast Projection Performance", () => {
+    it("should project 30-day forecast in < 100ms", () => {
+      const historicalData = Array.from({ length: 60 }, (_, i) => 100 + i * 2);
 
       const iterations = 50;
       const start = performance.now();
@@ -392,11 +385,8 @@ describe('Forecasting Performance Tests', () => {
       expect(avgTime).toBeLessThan(100);
     });
 
-    it('should project 90-day forecast in < 200ms', () => {
-      const historicalData = Array.from(
-        { length: 90 },
-        (_, i) => 100 + i * 2
-      );
+    it("should project 90-day forecast in < 200ms", () => {
+      const historicalData = Array.from({ length: 90 }, (_, i) => 100 + i * 2);
 
       const iterations = 20;
       const start = performance.now();
@@ -412,8 +402,8 @@ describe('Forecasting Performance Tests', () => {
     });
   });
 
-  describe('Complete Forecasting Pipeline Performance', () => {
-    it('should complete full forecast in < 1s', () => {
+  describe("Complete Forecasting Pipeline Performance", () => {
+    it("should complete full forecast in < 1s", () => {
       const historicalData = Array.from(
         { length: 60 },
         (_, i) => 100 + i * 2 + Math.random() * 10
@@ -449,8 +439,8 @@ describe('Forecasting Performance Tests', () => {
     });
   });
 
-  describe('Memory Efficiency', () => {
-    it('should not leak memory during forecasting', () => {
+  describe("Memory Efficiency", () => {
+    it("should not leak memory during forecasting", () => {
       const initialMemory = process.memoryUsage().heapUsed;
 
       for (let i = 0; i < 100; i++) {
@@ -471,8 +461,8 @@ describe('Forecasting Performance Tests', () => {
     });
   });
 
-  describe('Performance Baselines', () => {
-    it('should track forecasting operation baselines', () => {
+  describe("Performance Baselines", () => {
+    it("should track forecasting operation baselines", () => {
       const data60 = Array.from({ length: 60 }, (_, i) => 100 + i * 2);
       const data90 = Array.from({ length: 90 }, (_, i) => 100 + i * 2);
 
@@ -503,13 +493,13 @@ describe('Forecasting Performance Tests', () => {
       projectForecast(data60, 30);
       timings.forecast30 = performance.now() - start;
 
-      console.log('Forecasting Performance Baselines:');
+      console.log("Forecasting Performance Baselines:");
       Object.entries(timings).forEach(([name, time]) => {
         console.log(`  ${name}: ${time.toFixed(2)}ms`);
       });
 
       // All operations should be fast
-      Object.values(timings).forEach((time) => {
+      Object.values(timings).forEach(time => {
         expect(time).toBeLessThan(500);
       });
     });

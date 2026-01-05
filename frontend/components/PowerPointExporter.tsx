@@ -8,7 +8,10 @@ interface PowerPointExporterProps {
   className?: string;
 }
 
-export default function PowerPointExporter({ report, className }: PowerPointExporterProps) {
+export default function PowerPointExporter({
+  report,
+  className,
+}: PowerPointExporterProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [showModal, setShowModal] = useState(false);
 
@@ -42,7 +45,9 @@ export default function PowerPointExporter({ report, className }: PowerPointExpo
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "") ||
         "benchbot";
-      const date = report.period_dates?.current?.split(" to ")[1] ?? new Date().toISOString().split("T")[0];
+      const date =
+        report.period_dates?.current?.split(" to ")[1] ??
+        new Date().toISOString().split("T")[0];
       link.download = `${slug}_${date}_BenchBot_Presentation.pptx`;
       document.body.appendChild(link);
       link.click();

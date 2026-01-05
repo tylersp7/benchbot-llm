@@ -40,12 +40,12 @@ describe("Production Smoke Tests - Basic Functionality", () => {
 
     test("upload functionality redirects correctly", async () => {
       const response = await fetch(`${BASE_URL}/upload`, {
-        redirect: 'follow'
+        redirect: "follow",
       });
 
       expect(response.status).toBe(200);
       expect(response.headers.get("content-type")).toContain("text/html");
-      expect(response.url).toContain('/'); // Should redirect to root
+      expect(response.url).toContain("/"); // Should redirect to root
     });
   });
 

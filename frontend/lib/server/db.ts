@@ -21,7 +21,15 @@ declare global {
  * - XX000: Internal error (includes Supabase db_termination)
  * - 57P01: Admin shutdown
  */
-const TRANSIENT_ERROR_CODES = ['40001', '40P01', '08003', '08006', '57P03', 'XX000', '57P01'];
+const TRANSIENT_ERROR_CODES = [
+  "40001",
+  "40P01",
+  "08003",
+  "08006",
+  "57P03",
+  "XX000",
+  "57P01",
+];
 
 const resolveConnectionString = (): string => {
   const connectionString =
@@ -80,7 +88,8 @@ const createPool = (): Pool => {
 
   const caPem = normalizePem(process.env.SUPABASE_CA_PEM);
   const allowSelfSigned =
-    (process.env.BENCHBOT_DB_ALLOW_SELF_SIGNED ?? "false").toLowerCase() === "true";
+    (process.env.BENCHBOT_DB_ALLOW_SELF_SIGNED ?? "false").toLowerCase() ===
+    "true";
 
   if (!caPem && !allowSelfSigned) {
     console.warn(
@@ -100,16 +109,17 @@ const createPool = (): Pool => {
     connectionString,
     max: Number(process.env.BENCHBOT_PG_POOL_MAX ?? 2), // OPTIMIZED: Reduced to 2 for serverless to avoid Supabase limits
     idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 10000), // Reduced from 30s to 10s
-    connectionTimeoutMillis: Number(process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 5000), // Increased from 3s to 5s
+    connectionTimeoutMillis: Number(
+      process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 5000
+    ), // Increased from 3s to 5s
     // Note: statement_timeout is set per-query in critical sections
-    ssl:
-      caPem
-        ? { ca: caPem, rejectUnauthorized: true }
-        : { rejectUnauthorized: !allowSelfSigned },
+    ssl: caPem
+      ? { ca: caPem, rejectUnauthorized: true }
+      : { rejectUnauthorized: !allowSelfSigned },
   });
 
   // Handle pool errors to prevent uncaught exceptions from crashing the process
-  pool.on("error", (err) => {
+  pool.on("error", err => {
     console.error("[BenchBot] Unexpected pool error:", err.message);
     // Don't throw - let the pool handle reconnection
   });
@@ -199,8 +209,8 @@ export async function withRetry<T>(
 export const getPoolStats = () => {
   const pool = getPool();
   return {
-    totalCount: pool.totalCount,      // Total connections in pool
-    idleCount: pool.idleCount,        // Available connections
-    waitingCount: pool.waitingCount,  // Requests waiting for connection
+    totalCount: pool.totalCount, // Total connections in pool
+    idleCount: pool.idleCount, // Available connections
+    waitingCount: pool.waitingCount, // Requests waiting for connection
   };
 };

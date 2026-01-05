@@ -18,7 +18,15 @@ export interface BrandingSettings {
 }
 
 // Re-export imported types for convenience if needed, or just use them
-export type { MetricReliability, ReliabilityWarning, DataReadiness, ZeroLeadGuidance, SimplifiedDashboardData, DisclaimerBlock, SalesFAQ };
+export type {
+  MetricReliability,
+  ReliabilityWarning,
+  DataReadiness,
+  ZeroLeadGuidance,
+  SimplifiedDashboardData,
+  DisclaimerBlock,
+  SalesFAQ,
+};
 
 export type ConfidenceBand = "high" | "medium" | "low";
 
@@ -32,7 +40,7 @@ export interface MetricDelta {
   label: string;
   current: number;
   previous: number;
-  pct_change?: number | null;  // Allow null for division by zero cases
+  pct_change?: number | null; // Allow null for division by zero cases
   definition?: string;
   confidence?: ConfidenceBand;
   trend_direction?: "up" | "down" | "flat";

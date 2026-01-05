@@ -18,9 +18,11 @@ const mockMetrics = {
   Impressions: Array.from({ length: 14 }, (_, i) => 5000 + i * 100),
 };
 
-jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementation(async () => {
-  return Promise.resolve(mockMetrics);
-});
+jest
+  .spyOn(service as any, "fetchNormalizedMetrics")
+  .mockImplementation(async () => {
+    return Promise.resolve(mockMetrics);
+  });
 
 describe("ForecastingService", () => {
   it("returns structured forecast data for populated series", async () => {
@@ -37,8 +39,14 @@ describe("ForecastingService", () => {
   });
 
   it("handles empty datasets gracefully", async () => {
-    jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementationOnce(async () => Promise.resolve({}));
-    const result = await service.generateForecast("test-org-empty", "b2b_saas", ["7_day"]);
+    jest
+      .spyOn(service as any, "fetchNormalizedMetrics")
+      .mockImplementationOnce(async () => Promise.resolve({}));
+    const result = await service.generateForecast(
+      "test-org-empty",
+      "b2b_saas",
+      ["7_day"]
+    );
 
     expect(result.trend_projections.length).toBeGreaterThanOrEqual(0);
     expect(result.forecast_insights.length).toBeGreaterThanOrEqual(0);
@@ -49,9 +57,7 @@ describe("ForecastingService", () => {
     const result = await service.generateForecast(
       "test-org-unknown",
       "unknown_industry",
-      [
-        "7_day",
-      ]
+      ["7_day"]
     );
 
     expect(result.industry_benchmarks.length).toBeGreaterThan(0);

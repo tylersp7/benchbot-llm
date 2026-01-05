@@ -109,7 +109,10 @@ declare global {
   }
 }
 
-export const track = (event: AnalyticsEvent, props: AnalyticsPayload = {}): void => {
+export const track = (
+  event: AnalyticsEvent,
+  props: AnalyticsPayload = {}
+): void => {
   if (typeof window === "undefined") return;
   try {
     window.analytics?.track?.(event, props);
@@ -131,7 +134,8 @@ export const trackServerEvent = (
       timestamp: new Date().toISOString(),
       props: {
         ...props,
-        timestamp: (props.timestamp as string | undefined) ?? new Date().toISOString(),
+        timestamp:
+          (props.timestamp as string | undefined) ?? new Date().toISOString(),
       },
     };
     // eslint-disable-next-line no-console

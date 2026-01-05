@@ -47,7 +47,10 @@ describe("Postgres performance pack", () => {
   });
 
   it("refresh_kpi_matviews_concurrently aggregates daily KPIs", async () => {
-    await pool.query("INSERT INTO orgs (org_id, name) VALUES ($1, $2)", ["org_perf", "Perf Org"]);
+    await pool.query("INSERT INTO orgs (org_id, name) VALUES ($1, $2)", [
+      "org_perf",
+      "Perf Org",
+    ]);
     const account = await pool.query(
       `INSERT INTO dim_accounts (org_id, platform, external_account_id)
        VALUES ($1, 'google', 'acc-1') RETURNING id`,
@@ -96,7 +99,10 @@ describe("Postgres performance pack", () => {
   });
 
   it("apply_dq_rules inserts quality flags based on thresholds", async () => {
-    await pool.query("INSERT INTO orgs (org_id, name) VALUES ($1, $2)", ["org_dq", "DQ Org"]);
+    await pool.query("INSERT INTO orgs (org_id, name) VALUES ($1, $2)", [
+      "org_dq",
+      "DQ Org",
+    ]);
     const account = await pool.query(
       `INSERT INTO dim_accounts (org_id, platform, external_account_id)
        VALUES ($1, 'meta', 'acc-2') RETURNING id`,
@@ -118,10 +124,11 @@ describe("Postgres performance pack", () => {
       [accountId, campaignId]
     );
 
-    await pool.query(
-      "SELECT apply_dq_rules($1::text, $2::date, $3::date)",
-      ["org_dq", "2025-01-01", "2025-01-07"]
-    );
+    await pool.query("SELECT apply_dq_rules($1::text, $2::date, $3::date)", [
+      "org_dq",
+      "2025-01-01",
+      "2025-01-07",
+    ]);
 
     const flags = await pool.query(
       `SELECT metric, severity

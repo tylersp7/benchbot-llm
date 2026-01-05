@@ -3,8 +3,8 @@
  * Compares forecast_snapshots predictions with actual metrics
  * and stores results in forecast_accuracy table.
  */
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
 export interface ForecastAccuracyResult {
   processed: number;
@@ -35,10 +35,10 @@ interface ForecastSnapshot {
  */
 export async function processForecastAccuracySimplified(): Promise<ForecastAccuracyResult> {
   const logger = createLogger();
-  logger.setContext('service', 'forecast-accuracy-simplified');
+  logger.setContext("service", "forecast-accuracy-simplified");
 
-  return withPgClient(async (client) => {
-    await client.query('BEGIN');
+  return withPgClient(async client => {
+    await client.query("BEGIN");
 
     try {
       // Find all forecast snapshots that have matured (end date <= today)
@@ -57,8 +57,8 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
       );
 
       if (snapshots.rows.length === 0) {
-        await client.query('COMMIT');
-        logger.info('No matured forecasts to process');
+        await client.query("COMMIT");
+        logger.info("No matured forecasts to process");
         return { processed: 0, completed: 0, skipped: 0, errors: 0 };
       }
 
@@ -79,7 +79,9 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
           // Get actual values from normalized_metrics_unified for the forecast period
           const metricColumn = getMetricColumn(snapshot.metric_key);
           if (!metricColumn) {
-            logger.warn('Unknown metric key', { context: { metricKey: snapshot.metric_key } });
+            logger.warn("Unknown metric key", {
+              context: { metricKey: snapshot.metric_key },
+            });
             skipped++;
             continue;
           }
@@ -90,22 +92,31 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
              WHERE org_id = $1
                AND day >= $2
                AND day <= $3`,
-            [snapshot.org_id, snapshot.forecast_start_date, snapshot.forecast_end_date]
+            [
+              snapshot.org_id,
+              snapshot.forecast_start_date,
+              snapshot.forecast_end_date,
+            ]
           );
 
           const actualValue = Number(actualResult.rows[0]?.actual_value ?? 0);
 
           // Calculate error metrics
           const errorAbsolute = Math.abs(actualValue - predictedValue);
-          const errorPercentage = actualValue !== 0
-            ? (errorAbsolute / actualValue) * 100
-            : (predictedValue !== 0 ? 100 : 0);
+          const errorPercentage =
+            actualValue !== 0
+              ? (errorAbsolute / actualValue) * 100
+              : predictedValue !== 0
+                ? 100
+                : 0;
 
           // Calculate additional error metrics
           const mape = actualValue !== 0 ? errorPercentage : null;
-          const smape = (actualValue + predictedValue) !== 0
-            ? (200 * errorAbsolute) / (Math.abs(actualValue) + Math.abs(predictedValue))
-            : null;
+          const smape =
+            actualValue + predictedValue !== 0
+              ? (200 * errorAbsolute) /
+                (Math.abs(actualValue) + Math.abs(predictedValue))
+              : null;
 
           // Insert into forecast_accuracy
           await client.query(
@@ -139,7 +150,7 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
           );
 
           completed++;
-          logger.debug('Processed forecast accuracy', {
+          logger.debug("Processed forecast accuracy", {
             context: {
               snapshotId: snapshot.id,
               orgId: snapshot.org_id,
@@ -147,28 +158,27 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
               predicted: predictedValue,
               actual: actualValue,
               errorPct: errorPercentage.toFixed(2),
-            }
+            },
           });
-
         } catch (err) {
           errors++;
           logger.error(
-            'Error processing forecast snapshot',
+            "Error processing forecast snapshot",
             err instanceof Error ? err : new Error(String(err)),
             { context: { snapshotId: snapshot.id } }
           );
         }
       }
 
-      await client.query('COMMIT');
+      await client.query("COMMIT");
 
-      logger.info('Forecast accuracy processing complete', {
+      logger.info("Forecast accuracy processing complete", {
         context: {
           processed: snapshots.rows.length,
           completed,
           skipped,
           errors,
-        }
+        },
       });
 
       return {
@@ -177,9 +187,8 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
         skipped,
         errors,
       };
-
     } catch (error) {
-      await client.query('ROLLBACK');
+      await client.query("ROLLBACK");
       throw error;
     }
   });
@@ -190,12 +199,12 @@ export async function processForecastAccuracySimplified(): Promise<ForecastAccur
  */
 function getMetricColumn(metricKey: string): string | null {
   const mapping: Record<string, string> = {
-    spend: 'spend',
-    revenue: 'revenue',
-    conversions: 'conversions',
-    clicks: 'clicks',
-    impressions: 'impressions',
-    leads: 'conversions', // Leads often map to conversions
+    spend: "spend",
+    revenue: "revenue",
+    conversions: "conversions",
+    clicks: "clicks",
+    impressions: "impressions",
+    leads: "conversions", // Leads often map to conversions
   };
 
   return mapping[metricKey.toLowerCase()] ?? null;
@@ -217,9 +226,9 @@ export async function getForecastAccuracyStats(
   accurateForecasts: number; // Within 20% error
   accuracyRate: number;
 }> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const params: unknown[] = [orgId];
-    let whereClause = 'org_id = $1';
+    let whereClause = "org_id = $1";
     let paramIndex = 2;
 
     if (options.metricKey) {
@@ -251,15 +260,18 @@ export async function getForecastAccuracyStats(
     );
 
     const row = result.rows[0];
-    const totalForecasts = parseInt(row?.total_forecasts ?? '0', 10);
-    const accurateForecasts = parseInt(row?.accurate_forecasts ?? '0', 10);
+    const totalForecasts = parseInt(row?.total_forecasts ?? "0", 10);
+    const accurateForecasts = parseInt(row?.accurate_forecasts ?? "0", 10);
 
     return {
       averageMape: row?.avg_mape ? Number(row.avg_mape) : null,
-      averageErrorPercentage: row?.avg_error_pct ? Number(row.avg_error_pct) : null,
+      averageErrorPercentage: row?.avg_error_pct
+        ? Number(row.avg_error_pct)
+        : null,
       totalForecasts,
       accurateForecasts,
-      accuracyRate: totalForecasts > 0 ? (accurateForecasts / totalForecasts) * 100 : 0,
+      accuracyRate:
+        totalForecasts > 0 ? (accurateForecasts / totalForecasts) * 100 : 0,
     };
   });
 }

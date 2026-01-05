@@ -7,6 +7,7 @@
 **Vulnerability**: The unsubscribe token validation used direct string comparison (`===`) which is vulnerable to timing attacks. An attacker could measure response times to gradually guess each character of a valid token.
 
 **Fix Applied**:
+
 1. **Token Generation**: Changed from reversible base64 encoding to HMAC-SHA256
    - Tokens are now cryptographically signed and cannot be forged without the secret
    - Uses `crypto.createHmac('sha256', secret)` for secure token generation
@@ -18,9 +19,11 @@
 3. **Fail Closed**: If `UNSUBSCRIBE_SECRET` is not set, validation fails (returns `false`)
 
 **Files Modified**:
+
 - `/pages/api/email/unsubscribe.ts`
 
 **Required Environment Variable**:
+
 ```bash
 UNSUBSCRIBE_SECRET=<generate-a-strong-random-secret>
 ```

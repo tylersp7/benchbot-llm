@@ -73,7 +73,9 @@ describe("JobActivity Component", () => {
 
   it("displays error message for failed jobs", () => {
     render(<JobActivity jobs={mockJobs} />);
-    expect(screen.getByText("Failed to generate PDF: Out of memory")).toBeInTheDocument();
+    expect(
+      screen.getByText("Failed to generate PDF: Out of memory")
+    ).toBeInTheDocument();
   });
 
   it("only shows error message for error status jobs", () => {
@@ -105,13 +107,15 @@ describe("JobActivity Component", () => {
 
   it("has data-pdf-exclude attribute on container", () => {
     const { container } = render(<JobActivity jobs={mockJobs} />);
-    const mainDiv = container.querySelector('[data-pdf-exclude]');
+    const mainDiv = container.querySelector("[data-pdf-exclude]");
     expect(mainDiv).toBeInTheDocument();
   });
 
   it("renders jobs in the order provided", () => {
     render(<JobActivity jobs={mockJobs} />);
-    const jobKinds = screen.getAllByText(/ingest|forecast_accuracy|report_generation/);
+    const jobKinds = screen.getAllByText(
+      /ingest|forecast_accuracy|report_generation/
+    );
     expect(jobKinds[0]).toHaveTextContent("ingest");
     expect(jobKinds[1]).toHaveTextContent("forecast_accuracy");
     expect(jobKinds[2]).toHaveTextContent("report_generation");

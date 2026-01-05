@@ -4,5 +4,5 @@
  * Public ad spend health check tool for lead capture.
  */
 
-export * from './scoring';
-export * from './insights';
+export * from "./scoring";
+export * from "./insights";

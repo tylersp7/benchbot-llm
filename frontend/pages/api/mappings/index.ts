@@ -18,7 +18,6 @@ export default async function handler(
 ) {
   const authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
 
-
   const { orgId } = authContext;
 
   if (req.method === "GET") {
@@ -36,7 +35,9 @@ export default async function handler(
     const { mapping_name, column_mapping, provider_connection_id } = req.body;
 
     if (!mapping_name || !column_mapping) {
-      return res.status(400).json({ error: "Missing mapping_name or column_mapping" });
+      return res
+        .status(400)
+        .json({ error: "Missing mapping_name or column_mapping" });
     }
 
     return withPgClient(async client => {
@@ -50,11 +51,17 @@ export default async function handler(
         return res.status(201).json(result.rows[0]);
       } catch (error) {
         const dbErr = error as { code?: string };
-        if (dbErr.code === "23505") { // Unique violation
-          return res.status(409).json({ error: "Mapping with this name already exists for your organization." });
+        if (dbErr.code === "23505") {
+          // Unique violation
+          return res.status(409).json({
+            error:
+              "Mapping with this name already exists for your organization.",
+          });
         }
         console.error("Error creating column mapping:", error);
-        return res.status(500).json({ error: "Failed to create column mapping" });
+        return res
+          .status(500)
+          .json({ error: "Failed to create column mapping" });
       }
     });
   } else {

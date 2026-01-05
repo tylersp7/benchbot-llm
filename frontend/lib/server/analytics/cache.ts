@@ -41,7 +41,10 @@ export function getCachedResult(key: string): GenerateReportResponse | null {
   return entry.result;
 }
 
-export function setCachedResult(key: string, result: GenerateReportResponse): void {
+export function setCachedResult(
+  key: string,
+  result: GenerateReportResponse
+): void {
   // Limit cache size to prevent memory issues
   if (cache.size > 100) {
     const firstKey = cache.keys().next().value;

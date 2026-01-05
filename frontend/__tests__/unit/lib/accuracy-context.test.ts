@@ -184,7 +184,9 @@ describe("accuracy-context", () => {
     });
 
     it("uses the provided metric type", () => {
-      expect(createEmptyAccuracyContext("conversions").metric).toBe("conversions");
+      expect(createEmptyAccuracyContext("conversions").metric).toBe(
+        "conversions"
+      );
       expect(createEmptyAccuracyContext("revenue").metric).toBe("revenue");
     });
   });

@@ -1,11 +1,11 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
-import { getPool } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@clerk/nextjs/server";
+import { getPool } from "@/lib/server/db";
 
 /**
  * API Route: /api/email/preferences
  * Manage email notification preferences
- * 
+ *
  * GET: Fetch current preferences
  * POST: Update preferences
  */
@@ -33,13 +33,13 @@ export default async function handler(
     if (!userId || !orgId) {
       return res.status(401).json({
         success: false,
-        error: 'Unauthorized',
+        error: "Unauthorized",
       });
     }
 
     const pool = getPool();
 
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       // Fetch current preferences
       const { rows } = await pool.query(
         `SELECT email_preferences FROM orgs WHERE org_id = $1`,
@@ -49,7 +49,7 @@ export default async function handler(
       if (rows.length === 0) {
         return res.status(404).json({
           success: false,
-          error: 'Organization not found',
+          error: "Organization not found",
         });
       }
 
@@ -66,7 +66,7 @@ export default async function handler(
       });
     }
 
-    if (req.method === 'POST') {
+    if (req.method === "POST") {
       // Update preferences
       const updates = req.body as Partial<EmailPreferences>;
 
@@ -82,7 +82,7 @@ export default async function handler(
       if (rows.length === 0) {
         return res.status(404).json({
           success: false,
-          error: 'Organization not found',
+          error: "Organization not found",
         });
       }
 
@@ -94,13 +94,13 @@ export default async function handler(
 
     return res.status(405).json({
       success: false,
-      error: 'Method not allowed',
+      error: "Method not allowed",
     });
   } catch (error) {
-    console.error('Error in email preferences API:', error);
+    console.error("Error in email preferences API:", error);
     return res.status(500).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 }

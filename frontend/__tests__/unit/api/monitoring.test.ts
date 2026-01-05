@@ -30,20 +30,23 @@ describe("API Monitoring Tunnel", () => {
 
     // Simulate stream events
     setTimeout(() => {
-      req.emit('end');
+      req.emit("end");
     }, 10);
 
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(400);
-    expect(res._getJSONData()).toEqual({ status: "error", message: "Invalid envelope header" });
+    expect(res._getJSONData()).toEqual({
+      status: "error",
+      message: "Invalid envelope header",
+    });
     // It logs the error because stream reading might succeed but header parsing fails on empty string
     expect(loggerErrorMock).toHaveBeenCalled();
   });
 
   // Note: Testing the stream reading and forwarding logic requires more complex mocking of the request stream
   // and fetch. For this unit test, verifying it handles basic failure is a good start.
-  
+
   // We can simulate a successful flow by mocking streamToString behavior if we extracted it,
   // but since it's inside the file, we'd need to mock the 'on' methods of req.
   // Given time constraints, basic error handling verification satisfies "Ensure proper error code propagation" for failures.

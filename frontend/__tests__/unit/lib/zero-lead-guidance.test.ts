@@ -1,6 +1,12 @@
-import { buildZeroLeadGuidance, buildEnhancedGuidance } from "../../../lib/zero-lead-guidance";
+import {
+  buildZeroLeadGuidance,
+  buildEnhancedGuidance,
+} from "../../../lib/zero-lead-guidance";
 import { DEFAULT_READINESS_CONFIG } from "../../../lib/data-readiness";
-import { buildAccuracyContext, createEmptyAccuracyContext } from "../../../lib/accuracy-context";
+import {
+  buildAccuracyContext,
+  createEmptyAccuracyContext,
+} from "../../../lib/accuracy-context";
 import type { AccuracyContext } from "../../../lib/accuracy-context";
 
 describe("buildZeroLeadGuidance", () => {
@@ -21,9 +27,13 @@ describe("buildZeroLeadGuidance", () => {
 
     expect(result).not.toBeNull();
     expect(result?.variant).toBe("gathering");
-    expect(result?.bullets.some(bullet => bullet.includes("No verified leads"))).toBe(true);
     expect(
-      result?.actions.some(action => action.toLowerCase().includes("test conversion tracking"))
+      result?.bullets.some(bullet => bullet.includes("No verified leads"))
+    ).toBe(true);
+    expect(
+      result?.actions.some(action =>
+        action.toLowerCase().includes("test conversion tracking")
+      )
     ).toBe(true);
   });
 
@@ -59,7 +69,9 @@ describe("buildZeroLeadGuidance", () => {
 
     expect(result).not.toBeNull();
     expect(
-      result?.bullets.some(bullet => bullet.toLowerCase().includes("tracking health"))
+      result?.bullets.some(bullet =>
+        bullet.toLowerCase().includes("tracking health")
+      )
     ).toBe(true);
   });
 });
@@ -94,7 +106,7 @@ describe("buildEnhancedGuidance", () => {
       });
 
       expect(result.actions).toBeInstanceOf(Array);
-      result.actions.forEach((action) => {
+      result.actions.forEach(action => {
         expect(action).toHaveProperty("id");
         expect(action).toHaveProperty("tier");
         expect(action).toHaveProperty("title");
@@ -115,7 +127,7 @@ describe("buildEnhancedGuidance", () => {
         ],
       });
 
-      const criticalAction = result.actions.find((a) => a.tier === "CRITICAL");
+      const criticalAction = result.actions.find(a => a.tier === "CRITICAL");
       expect(criticalAction).toBeDefined();
       expect(criticalAction?.id).toBe("tracking_issue");
     });
@@ -128,7 +140,7 @@ describe("buildEnhancedGuidance", () => {
       });
 
       const pixelAction = result.actions.find(
-        (a) => a.id === "pixel_verification"
+        a => a.id === "pixel_verification"
       );
       expect(pixelAction).toBeDefined();
       expect(pixelAction?.tier).toBe("CRITICAL");
@@ -139,7 +151,7 @@ describe("buildEnhancedGuidance", () => {
         kpis: { Leads: 0, Conversions: 0, Clicks: 0 },
       });
 
-      const urgentAction = result.actions.find((a) => a.tier === "URGENT");
+      const urgentAction = result.actions.find(a => a.tier === "URGENT");
       expect(urgentAction).toBeDefined();
     });
 
@@ -149,7 +161,7 @@ describe("buildEnhancedGuidance", () => {
         thresholds: { minClicksForCVR: 100 },
       });
 
-      const highAction = result.actions.find((a) => a.tier === "HIGH");
+      const highAction = result.actions.find(a => a.tier === "HIGH");
       expect(highAction).toBeDefined();
     });
 
@@ -159,7 +171,7 @@ describe("buildEnhancedGuidance", () => {
         thresholds: { minLeadsForCPL: 10 },
       });
 
-      const mediumAction = result.actions.find((a) => a.tier === "MEDIUM");
+      const mediumAction = result.actions.find(a => a.tier === "MEDIUM");
       expect(mediumAction).toBeDefined();
     });
   });
@@ -181,7 +193,7 @@ describe("buildEnhancedGuidance", () => {
       });
 
       expect(result.confidenceAdjusted).toBe(true);
-      expect(result.actions.some((a) => a.accuracyGated)).toBe(true);
+      expect(result.actions.some(a => a.accuracyGated)).toBe(true);
     });
 
     it("does not adjust exempt actions (tracking issues)", () => {
@@ -202,7 +214,7 @@ describe("buildEnhancedGuidance", () => {
       });
 
       const trackingAction = result.actions.find(
-        (a) => a.id === "tracking_issue"
+        a => a.id === "tracking_issue"
       );
       expect(trackingAction?.tier).toBe("CRITICAL");
       expect(trackingAction?.accuracyGated).toBe(false);
@@ -222,7 +234,7 @@ describe("buildEnhancedGuidance", () => {
         accuracyContext: highConfidenceContext,
       });
 
-      result.actions.forEach((action) => {
+      result.actions.forEach(action => {
         expect(action.confidenceLevel).toBe("high");
       });
     });
@@ -233,7 +245,7 @@ describe("buildEnhancedGuidance", () => {
       });
 
       expect(result.confidenceAdjusted).toBe(false);
-      result.actions.forEach((action) => {
+      result.actions.forEach(action => {
         expect(action.accuracyGated).toBe(false);
       });
     });
@@ -245,10 +257,10 @@ describe("buildEnhancedGuidance", () => {
         kpis: { Leads: 0, Conversions: 0, Clicks: 50 },
       });
 
-      const urgentAction = result.actions.find((a) => a.tier === "URGENT");
-      expect(
-        urgentAction?.signals.some((s) => s.source === "leads_count")
-      ).toBe(true);
+      const urgentAction = result.actions.find(a => a.tier === "URGENT");
+      expect(urgentAction?.signals.some(s => s.source === "leads_count")).toBe(
+        true
+      );
     });
 
     it("sets confidence level from accuracy context", () => {
@@ -267,7 +279,7 @@ describe("buildEnhancedGuidance", () => {
       });
 
       // Confidence level from context is applied to all actions
-      result.actions.forEach((action) => {
+      result.actions.forEach(action => {
         expect(action.confidenceLevel).toBe(context.confidenceLevel);
       });
     });
@@ -281,10 +293,10 @@ describe("buildEnhancedGuidance", () => {
       });
 
       const trackingAction = result.actions.find(
-        (a) => a.id === "tracking_issue"
+        a => a.id === "tracking_issue"
       );
       expect(
-        trackingAction?.signals.some((s) => s.source === "reliability_warnings")
+        trackingAction?.signals.some(s => s.source === "reliability_warnings")
       ).toBe(true);
     });
   });

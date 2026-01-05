@@ -67,12 +67,18 @@ const StatusBadge = ({ status }: { status: string }) => {
     active: { bg: "bg-green-100", text: "text-green-700", label: "Active" },
     error: { bg: "bg-red-100", text: "text-red-700", label: "Error" },
     pending: { bg: "bg-yellow-100", text: "text-yellow-700", label: "Pending" },
-    disconnected: { bg: "bg-gray-100", text: "text-gray-700", label: "Disconnected" },
+    disconnected: {
+      bg: "bg-gray-100",
+      text: "text-gray-700",
+      label: "Disconnected",
+    },
   };
   const { bg, text, label } = config[status] || config.disconnected;
 
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${bg} ${text}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${bg} ${text}`}
+    >
       {label}
     </span>
   );
@@ -161,7 +167,8 @@ const SyncStatusCard = () => {
           <div>
             <h3 className="text-base font-semibold">Data Source Sync Status</h3>
             <p className="text-xs text-gray-500">
-              {activeCount} active{errorCount > 0 && `, ${errorCount} with errors`}
+              {activeCount} active
+              {errorCount > 0 && `, ${errorCount} with errors`}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -196,32 +203,39 @@ const SyncStatusCard = () => {
                     <span className="text-xl">{summary.icon}</span>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-medium">{summary.displayName}</span>
+                        <span className="font-medium">
+                          {summary.displayName}
+                        </span>
                         <StatusBadge status={summary.status} />
                       </div>
                       <div className="text-xs text-gray-500">
                         Last sync: {formatRelativeTime(summary.lastSyncAt)}
-                        {summary.lastSuccessAt && summary.lastSyncAt !== summary.lastSuccessAt && (
-                          <span className="ml-2">
-                            (Last success: {formatRelativeTime(summary.lastSuccessAt)})
-                          </span>
-                        )}
+                        {summary.lastSuccessAt &&
+                          summary.lastSyncAt !== summary.lastSuccessAt && (
+                            <span className="ml-2">
+                              (Last success:{" "}
+                              {formatRelativeTime(summary.lastSuccessAt)})
+                            </span>
+                          )}
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {summary.status === "error" && summary.lastErrorMessage && (
-                  <div className="mt-2 ml-9 rounded bg-red-50 px-3 py-2 text-xs text-red-700">
-                    <span className="font-medium">Error:</span> {summary.lastErrorMessage}
+                  <div className="ml-9 mt-2 rounded bg-red-50 px-3 py-2 text-xs text-red-700">
+                    <span className="font-medium">Error:</span>{" "}
+                    {summary.lastErrorMessage}
                     {summary.retryHint && (
-                      <span className="ml-1 text-red-600">({summary.retryHint})</span>
+                      <span className="ml-1 text-red-600">
+                        ({summary.retryHint})
+                      </span>
                     )}
                   </div>
                 )}
 
                 {summary.status === "pending" && summary.retryHint && (
-                  <div className="mt-2 ml-9 rounded bg-yellow-50 px-3 py-2 text-xs text-yellow-700">
+                  <div className="ml-9 mt-2 rounded bg-yellow-50 px-3 py-2 text-xs text-yellow-700">
                     {summary.retryHint}
                   </div>
                 )}
@@ -254,22 +268,33 @@ const SyncStatusCard = () => {
               </thead>
               <tbody className="divide-y">
                 {logs.slice(0, 20).map((log, idx) => {
-                  const eventConfig: Record<string, { icon: string; color: string }> = {
+                  const eventConfig: Record<
+                    string,
+                    { icon: string; color: string }
+                  > = {
                     sync_start: { icon: "🔄", color: "text-blue-600" },
                     sync_success: { icon: "✓", color: "text-green-600" },
                     sync_error: { icon: "✗", color: "text-red-600" },
                   };
-                  const { icon, color } = eventConfig[log.event_type] || { icon: "•", color: "text-gray-600" };
+                  const { icon, color } = eventConfig[log.event_type] || {
+                    icon: "•",
+                    color: "text-gray-600",
+                  };
                   const details = log.details;
                   const detailText = details
                     ? (details.message as string) ||
-                      (details.raw_rows_ingested ? `${details.raw_rows_ingested} rows` : "") ||
+                      (details.raw_rows_ingested
+                        ? `${details.raw_rows_ingested} rows`
+                        : "") ||
                       (details.error as string) ||
                       ""
                     : "";
 
                   return (
-                    <tr key={`${log.org_provider_connection_id}-${idx}`} className="hover:bg-gray-50">
+                    <tr
+                      key={`${log.org_provider_connection_id}-${idx}`}
+                      className="hover:bg-gray-50"
+                    >
                       <td className={`px-4 py-2 ${color}`}>
                         <span className="mr-1">{icon}</span>
                         {log.event_type.replace("sync_", "")}
@@ -277,7 +302,10 @@ const SyncStatusCard = () => {
                       <td className="px-4 py-2 text-gray-500">
                         {formatRelativeTime(log.timestamp)}
                       </td>
-                      <td className="px-4 py-2 text-gray-600 truncate max-w-xs" title={detailText}>
+                      <td
+                        className="max-w-xs truncate px-4 py-2 text-gray-600"
+                        title={detailText}
+                      >
                         {detailText || "-"}
                       </td>
                     </tr>

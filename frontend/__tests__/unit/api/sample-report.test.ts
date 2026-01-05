@@ -79,7 +79,9 @@ describe("API /sample-report.xlsx", () => {
     await sampleXlsxHandler(req, res);
 
     expect(res._getStatusCode()).toBe(200);
-    expect(res.getHeader("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(res.getHeader("Content-Type")).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
     const buffer = res._getBuffer();
     expect(Buffer.isBuffer(buffer)).toBe(true);
     expect(buildXlsxBuffer).toHaveBeenCalled();

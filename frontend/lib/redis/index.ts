@@ -38,9 +38,9 @@ export {
   getIdempotencyTtl,
   validateRedisEnv,
   isRedisAvailable,
-} from './config';
+} from "./config";
 
-export type { RedisConfig, NamespaceConfig } from './config';
+export type { RedisConfig, NamespaceConfig } from "./config";
 
 // ============================================================================
 // Client Operations
@@ -56,9 +56,9 @@ export {
   redisExists,
   redisSetNx,
   redisHealthCheck,
-} from './client';
+} from "./client";
 
-export type { RedisResult } from './client';
+export type { RedisResult } from "./client";
 
 // ============================================================================
 // Key Utilities
@@ -75,9 +75,9 @@ export {
   stableHash,
   hashRequest,
   shortKey,
-} from './keys';
+} from "./keys";
 
-export type { KeyParts, BuildKeyOptions } from './keys';
+export type { KeyParts, BuildKeyOptions } from "./keys";
 
 // ============================================================================
 // Cache Version Management
@@ -92,7 +92,7 @@ export {
   invalidateOrgCaches,
   clearMemoryVersions,
   getMemoryVersions,
-} from './cache-version';
+} from "./cache-version";
 
 // ============================================================================
 // Cache Operations
@@ -106,9 +106,9 @@ export {
   checkCacheStatus,
   withCache,
   withCacheInvalidation,
-} from './cache';
+} from "./cache";
 
-export type { CacheOptions, CacheResult, WithCacheOptions } from './cache';
+export type { CacheOptions, CacheResult, WithCacheOptions } from "./cache";
 
 // ============================================================================
 // Rate Limiting
@@ -122,9 +122,13 @@ export {
   getRateLimitStatus,
   hasRateLimitConfig,
   getConfiguredEndpoints as getConfiguredRateLimitEndpoints,
-} from './rate-limit';
+} from "./rate-limit";
 
-export type { RateLimitResult, RateLimitOptions, WithRateLimitOptions } from './rate-limit';
+export type {
+  RateLimitResult,
+  RateLimitOptions,
+  WithRateLimitOptions,
+} from "./rate-limit";
 
 // ============================================================================
 // Idempotency
@@ -138,20 +142,24 @@ export {
   hasIdempotencyConfig,
   getConfiguredIdempotencyEndpoints,
   generateIdempotencyKey,
-} from './idempotency';
+} from "./idempotency";
 
-export type { IdempotencyResult, IdempotencyOptions, WithIdempotencyOptions } from './idempotency';
+export type {
+  IdempotencyResult,
+  IdempotencyOptions,
+  WithIdempotencyOptions,
+} from "./idempotency";
 
 // ============================================================================
 // Default Export
 // ============================================================================
 
-import { REDIS_CONFIG, isRedisAvailable, validateRedisEnv } from './config';
-import { redisHealthCheck } from './client';
-import { getCacheVersion, bumpCacheVersion } from './cache-version';
-import { cacheGet, cacheSet, cacheGetOrCompute, withCache } from './cache';
-import { checkRateLimit, withRateLimit } from './rate-limit';
-import { executeWithIdempotency, withIdempotencyHandler } from './idempotency';
+import { REDIS_CONFIG, isRedisAvailable, validateRedisEnv } from "./config";
+import { redisHealthCheck } from "./client";
+import { getCacheVersion, bumpCacheVersion } from "./cache-version";
+import { cacheGet, cacheSet, cacheGetOrCompute, withCache } from "./cache";
+import { checkRateLimit, withRateLimit } from "./rate-limit";
+import { executeWithIdempotency, withIdempotencyHandler } from "./idempotency";
 
 /**
  * Redis module default export with commonly used functions

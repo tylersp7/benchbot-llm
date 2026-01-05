@@ -30,7 +30,10 @@ describe("/api/platforms/comparison", () => {
   });
 
   it("returns platform comparison data with status calculations", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
     mockQuery.mockResolvedValue({
       rows: [
         {
@@ -48,7 +51,11 @@ describe("/api/platforms/comparison", () => {
 
     const { req, res } = createMocks({
       method: "GET",
-      query: { startDate: "2024-01-01", endDate: "2024-01-31", platforms: "google,meta" },
+      query: {
+        startDate: "2024-01-01",
+        endDate: "2024-01-31",
+        platforms: "google,meta",
+      },
     });
 
     await handler(req, res);
@@ -71,7 +78,10 @@ describe("/api/platforms/comparison", () => {
   });
 
   it("returns empty list with date range metadata when no rows", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
     mockQuery.mockResolvedValue({ rows: [] });
 
     const { req, res } = createMocks({ method: "GET" });
@@ -86,7 +96,10 @@ describe("/api/platforms/comparison", () => {
   });
 
   it("rejects non-GET methods", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
     const { req, res } = createMocks({ method: "POST" });
 
     await handler(req, res);

@@ -42,12 +42,12 @@ function getRelease(): string | undefined {
 
 export async function register() {
   // Only run on server
-  if (process.env.NEXT_RUNTIME === 'nodejs') {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
     // Import Sentry dynamically to avoid client bundle inclusion
-    const Sentry = await import('@sentry/nextjs');
+    const Sentry = await import("@sentry/nextjs");
 
     const clampRate = (value: string | undefined, fallback: number): number => {
-      const parsed = Number.parseFloat(value ?? '');
+      const parsed = Number.parseFloat(value ?? "");
       if (!Number.isFinite(parsed)) {
         return fallback;
       }
@@ -65,26 +65,31 @@ export async function register() {
       enabled: Boolean(dsn),
       release,
       environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
-      tracesSampleRate: pickRate('SENTRY_TRACES_SAMPLE_RATE', 0.1),
-      profilesSampleRate: pickRate('SENTRY_PROFILES_SAMPLE_RATE', 0),
-      debug: process.env.SENTRY_DEBUG === 'true',
+      tracesSampleRate: pickRate("SENTRY_TRACES_SAMPLE_RATE", 0.1),
+      profilesSampleRate: pickRate("SENTRY_PROFILES_SAMPLE_RATE", 0),
+      debug: process.env.SENTRY_DEBUG === "true",
 
       // Set deployment context for better error grouping
-      initialScope: (scope) => {
+      initialScope: scope => {
         if (process.env.VERCEL_GIT_COMMIT_SHA) {
-          scope.setTag('commit', process.env.VERCEL_GIT_COMMIT_SHA.substring(0, 8));
+          scope.setTag(
+            "commit",
+            process.env.VERCEL_GIT_COMMIT_SHA.substring(0, 8)
+          );
         }
         if (process.env.VERCEL_GIT_COMMIT_REF) {
-          scope.setTag('branch', process.env.VERCEL_GIT_COMMIT_REF);
+          scope.setTag("branch", process.env.VERCEL_GIT_COMMIT_REF);
         }
         if (process.env.VERCEL_REGION) {
-          scope.setTag('region', process.env.VERCEL_REGION);
+          scope.setTag("region", process.env.VERCEL_REGION);
         }
         return scope;
       },
     });
 
-    console.log(`[Instrumentation] Sentry initialized (release: ${release ?? 'unset'})`);
+    console.log(
+      `[Instrumentation] Sentry initialized (release: ${release ?? "unset"})`
+    );
   }
 }
 

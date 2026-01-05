@@ -1,10 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  useOrganization,
-  useUser,
-} from "@clerk/nextjs";
+import { useOrganization, useUser } from "@clerk/nextjs";
 
 interface TeamMember {
   id: string;
@@ -26,8 +23,16 @@ interface PendingInvitation {
 }
 
 const ROLE_OPTIONS = [
-  { value: "org:admin", label: "Admin", description: "Full access to all settings and data" },
-  { value: "org:member", label: "Member", description: "Can view data and create reports" },
+  {
+    value: "org:admin",
+    label: "Admin",
+    description: "Full access to all settings and data",
+  },
+  {
+    value: "org:member",
+    label: "Member",
+    description: "Can view data and create reports",
+  },
 ];
 
 const RoleBadge = ({ role }: { role: string }) => {
@@ -37,9 +42,12 @@ const RoleBadge = ({ role }: { role: string }) => {
     admin: { label: "Admin", color: "bg-purple-100 text-purple-700" },
     basic_member: { label: "Member", color: "bg-blue-100 text-blue-700" },
   };
-  const config = roleConfig[role] || { label: role, color: "bg-gray-100 text-gray-700" };
+  const config = roleConfig[role] || {
+    label: role,
+    color: "bg-gray-100 text-gray-700",
+  };
   return (
-    <span className={`px-2 py-1 rounded text-xs font-medium ${config.color}`}>
+    <span className={`rounded px-2 py-1 text-xs font-medium ${config.color}`}>
       {config.label}
     </span>
   );
@@ -88,10 +96,10 @@ const MemberRow = ({
         {canManage && !isCurrentUser ? (
           <select
             value={member.role}
-            onChange={(e) => onRoleChange(member.id, e.target.value)}
-            className="px-2 py-1 border rounded text-sm"
+            onChange={e => onRoleChange(member.id, e.target.value)}
+            className="rounded border px-2 py-1 text-sm"
           >
-            {ROLE_OPTIONS.map((opt) => (
+            {ROLE_OPTIONS.map(opt => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -108,7 +116,7 @@ const MemberRow = ({
         {canManage && !isCurrentUser && (
           <button
             onClick={() => onRemove(member.id)}
-            className="text-red-600 hover:text-red-800 text-sm"
+            className="text-sm text-red-600 hover:text-red-800"
           >
             Remove
           </button>
@@ -131,11 +139,13 @@ const InvitationRow = ({
     <tr className="hover:bg-gray-50">
       <td className="px-4 py-3">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
-            <span className="text-gray-500 text-sm">?</span>
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-200">
+            <span className="text-sm text-gray-500">?</span>
           </div>
           <div>
-            <div className="font-medium text-gray-900">{invitation.emailAddress}</div>
+            <div className="font-medium text-gray-900">
+              {invitation.emailAddress}
+            </div>
             <div className="text-xs text-amber-600">Invitation pending</div>
           </div>
         </div>
@@ -150,13 +160,13 @@ const InvitationRow = ({
         <div className="flex gap-2">
           <button
             onClick={() => onResend(invitation.id)}
-            className="text-blue-600 hover:text-blue-800 text-sm"
+            className="text-sm text-blue-600 hover:text-blue-800"
           >
             Resend
           </button>
           <button
             onClick={() => onRevoke(invitation.id)}
-            className="text-red-600 hover:text-red-800 text-sm"
+            className="text-sm text-red-600 hover:text-red-800"
           >
             Revoke
           </button>
@@ -168,10 +178,11 @@ const InvitationRow = ({
 
 export const TeamManagement = () => {
   const { user } = useUser();
-  const { organization, membership, invitations, memberships } = useOrganization({
-    invitations: { pageSize: 50 },
-    memberships: { pageSize: 100 },
-  });
+  const { organization, membership, invitations, memberships } =
+    useOrganization({
+      invitations: { pageSize: 50 },
+      memberships: { pageSize: 100 },
+    });
 
   const [showInviteForm, setShowInviteForm] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -180,7 +191,8 @@ export const TeamManagement = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const canManage = membership?.role === "org:admin" || membership?.role === "admin";
+  const canManage =
+    membership?.role === "org:admin" || membership?.role === "admin";
 
   const handleInvite = async () => {
     if (!organization || !inviteEmail) return;
@@ -200,7 +212,10 @@ export const TeamManagement = () => {
       invitations?.revalidate?.();
     } catch (err) {
       const clerkErr = err as { errors?: Array<{ message?: string }> };
-      setError(clerkErr.errors?.[0]?.message || (err instanceof Error ? err.message : 'Internal server error'));
+      setError(
+        clerkErr.errors?.[0]?.message ||
+          (err instanceof Error ? err.message : "Internal server error")
+      );
     } finally {
       setIsInviting(false);
     }
@@ -216,7 +231,7 @@ export const TeamManagement = () => {
       });
       memberships?.revalidate?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Internal server error');
+      setError(err instanceof Error ? err.message : "Internal server error");
     }
   };
 
@@ -229,7 +244,7 @@ export const TeamManagement = () => {
       memberships?.revalidate?.();
       setSuccess("Member removed successfully");
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Internal server error');
+      setError(err instanceof Error ? err.message : "Internal server error");
     }
   };
 
@@ -237,12 +252,12 @@ export const TeamManagement = () => {
     if (!organization) return;
 
     try {
-      const invitation = invitations?.data?.find((i) => i.id === invitationId);
+      const invitation = invitations?.data?.find(i => i.id === invitationId);
       await invitation?.revoke();
       invitations?.revalidate?.();
       setSuccess("Invitation revoked");
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Internal server error');
+      setError(err instanceof Error ? err.message : "Internal server error");
     }
   };
 
@@ -252,7 +267,7 @@ export const TeamManagement = () => {
   };
 
   const members: TeamMember[] =
-    memberships?.data?.map((m) => ({
+    memberships?.data?.map(m => ({
       id: m.publicUserData?.userId || m.id,
       userId: m.publicUserData?.userId || "",
       email: m.publicUserData?.identifier || "",
@@ -265,8 +280,8 @@ export const TeamManagement = () => {
 
   const pendingInvitations: PendingInvitation[] =
     invitations?.data
-      ?.filter((i) => i.status === "pending")
-      .map((i) => ({
+      ?.filter(i => i.status === "pending")
+      .map(i => ({
         id: i.id,
         emailAddress: i.emailAddress,
         role: i.role,
@@ -276,7 +291,7 @@ export const TeamManagement = () => {
 
   if (!organization) {
     return (
-      <div className="p-6 bg-white rounded-lg border text-center">
+      <div className="rounded-lg border bg-white p-6 text-center">
         <p className="text-gray-500">Loading organization...</p>
       </div>
     );
@@ -285,19 +300,21 @@ export const TeamManagement = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white rounded-lg border">
-        <div className="p-6 border-b">
+      <div className="rounded-lg border bg-white">
+        <div className="border-b p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-semibold text-gray-900">Team Members</h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <h2 className="text-xl font-semibold text-gray-900">
+                Team Members
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
                 Manage your organization's team members and their access levels.
               </p>
             </div>
             {canManage && (
               <button
                 onClick={() => setShowInviteForm(true)}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
               >
                 Invite Member
               </button>
@@ -307,17 +324,23 @@ export const TeamManagement = () => {
 
         {/* Messages */}
         {error && (
-          <div className="mx-6 mt-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm flex justify-between">
+          <div className="mx-6 mt-4 flex justify-between rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <span>{error}</span>
-            <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
+            <button
+              onClick={() => setError(null)}
+              className="text-red-500 hover:text-red-700"
+            >
               Dismiss
             </button>
           </div>
         )}
         {success && (
-          <div className="mx-6 mt-4 p-3 bg-green-50 border border-green-200 rounded text-green-700 text-sm flex justify-between">
+          <div className="mx-6 mt-4 flex justify-between rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">
             <span>{success}</span>
-            <button onClick={() => setSuccess(null)} className="text-green-500 hover:text-green-700">
+            <button
+              onClick={() => setSuccess(null)}
+              className="text-green-500 hover:text-green-700"
+            >
               Dismiss
             </button>
           </div>
@@ -325,29 +348,33 @@ export const TeamManagement = () => {
 
         {/* Invite Form */}
         {showInviteForm && (
-          <div className="p-6 bg-blue-50 border-b">
-            <h3 className="font-medium text-gray-900 mb-4">Invite New Team Member</h3>
-            <div className="flex gap-4 items-end">
+          <div className="border-b bg-blue-50 p-6">
+            <h3 className="mb-4 font-medium text-gray-900">
+              Invite New Team Member
+            </h3>
+            <div className="flex items-end gap-4">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-gray-700">
                   Email Address
                 </label>
                 <input
                   type="email"
                   value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  className="w-full px-3 py-2 border rounded"
+                  onChange={e => setInviteEmail(e.target.value)}
+                  className="w-full rounded border px-3 py-2"
                   placeholder="colleague@company.com"
                 />
               </div>
               <div className="w-48">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Role
+                </label>
                 <select
                   value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value)}
-                  className="w-full px-3 py-2 border rounded"
+                  onChange={e => setInviteRole(e.target.value)}
+                  className="w-full rounded border px-3 py-2"
                 >
-                  {ROLE_OPTIONS.map((opt) => (
+                  {ROLE_OPTIONS.map(opt => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -357,7 +384,7 @@ export const TeamManagement = () => {
               <button
                 onClick={handleInvite}
                 disabled={isInviting || !inviteEmail}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
               >
                 {isInviting ? "Sending..." : "Send Invite"}
               </button>
@@ -366,13 +393,13 @@ export const TeamManagement = () => {
                   setShowInviteForm(false);
                   setInviteEmail("");
                 }}
-                className="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+                className="rounded bg-gray-200 px-4 py-2 text-gray-700 hover:bg-gray-300"
               >
                 Cancel
               </button>
             </div>
             <div className="mt-2 text-sm text-gray-500">
-              {ROLE_OPTIONS.find((r) => r.value === inviteRole)?.description}
+              {ROLE_OPTIONS.find(r => r.value === inviteRole)?.description}
             </div>
           </div>
         )}
@@ -382,22 +409,22 @@ export const TeamManagement = () => {
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                   Member
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                   Role
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                   Joined
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {members.map((member) => (
+              {members.map(member => (
                 <MemberRow
                   key={member.id}
                   member={member}
@@ -407,7 +434,7 @@ export const TeamManagement = () => {
                   onRemove={handleRemoveMember}
                 />
               ))}
-              {pendingInvitations.map((invitation) => (
+              {pendingInvitations.map(invitation => (
                 <InvitationRow
                   key={invitation.id}
                   invitation={invitation}
@@ -427,15 +454,15 @@ export const TeamManagement = () => {
       </div>
 
       {/* Role Descriptions */}
-      <div className="bg-white rounded-lg border p-6">
-        <h3 className="font-medium text-gray-900 mb-4">Role Permissions</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 border rounded">
-            <div className="flex items-center gap-2 mb-2">
+      <div className="rounded-lg border bg-white p-6">
+        <h3 className="mb-4 font-medium text-gray-900">Role Permissions</h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded border p-4">
+            <div className="mb-2 flex items-center gap-2">
               <RoleBadge role="org:admin" />
               <span className="font-medium">Admin</span>
             </div>
-            <ul className="text-sm text-gray-600 space-y-1">
+            <ul className="space-y-1 text-sm text-gray-600">
               <li>View all dashboards and reports</li>
               <li>Connect and manage data sources</li>
               <li>Invite and remove team members</li>
@@ -443,12 +470,12 @@ export const TeamManagement = () => {
               <li>Configure branding and preferences</li>
             </ul>
           </div>
-          <div className="p-4 border rounded">
-            <div className="flex items-center gap-2 mb-2">
+          <div className="rounded border p-4">
+            <div className="mb-2 flex items-center gap-2">
               <RoleBadge role="org:member" />
               <span className="font-medium">Member</span>
             </div>
-            <ul className="text-sm text-gray-600 space-y-1">
+            <ul className="space-y-1 text-sm text-gray-600">
               <li>View all dashboards and reports</li>
               <li>Create and export reports</li>
               <li>Use Ask the Analyst feature</li>

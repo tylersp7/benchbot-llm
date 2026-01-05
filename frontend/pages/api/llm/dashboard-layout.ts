@@ -9,16 +9,16 @@
  * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { z } from 'zod';
-import { getAuth } from '@clerk/nextjs/server';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { z } from "zod";
+import { getAuth } from "@clerk/nextjs/server";
 import {
   getLlmOrchestrator,
   type DashboardLayoutResponse,
   type AudienceTier,
   type BusinessContext,
   type ConnectionInventory,
-} from '../../../lib/llm';
+} from "../../../lib/llm";
 
 // ============================================================================
 // Request Validation
@@ -26,7 +26,7 @@ import {
 
 const RequestSchema = z.object({
   orgId: z.string().min(1),
-  tier: z.enum(['simplified', 'pro', 'enterprise']).default('simplified'),
+  tier: z.enum(["simplified", "pro", "enterprise"]).default("simplified"),
   business: z.object({
     industryTags: z.array(z.string()).optional(),
     goals: z.array(z.string()).optional(),
@@ -72,10 +72,10 @@ export default async function handler(
   res: NextApiResponse<ApiResponse>
 ) {
   // Only allow POST
-  if (req.method !== 'POST') {
+  if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
-      error: 'Method not allowed',
+      error: "Method not allowed",
     });
   }
 
@@ -84,7 +84,7 @@ export default async function handler(
   if (!userId) {
     return res.status(401).json({
       success: false,
-      error: 'Unauthorized',
+      error: "Unauthorized",
     });
   }
 
@@ -104,7 +104,7 @@ export default async function handler(
   if (clerkOrgId && clerkOrgId !== requestedOrgId) {
     return res.status(403).json({
       success: false,
-      error: 'Forbidden: You do not have access to this organization',
+      error: "Forbidden: You do not have access to this organization",
     });
   }
 
@@ -129,11 +129,11 @@ export default async function handler(
       data: result,
     });
   } catch (error) {
-    console.error('[API] dashboard-layout error:', error);
+    console.error("[API] dashboard-layout error:", error);
 
     return res.status(500).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Internal server error',
+      error: error instanceof Error ? error.message : "Internal server error",
     });
   }
 }

@@ -191,11 +191,13 @@ describe("Metric Readiness Assessment", () => {
         spend: 1000,
       };
 
-      ["Spend", "Impressions", "Clicks", "Leads", "Conversions"].forEach((metric) => {
-        const result = assessMetricReadiness(metric, data);
-        expect(result.suppressed).toBeFalsy();
-        expect(result.readiness).toBe("ready");
-      });
+      ["Spend", "Impressions", "Clicks", "Leads", "Conversions"].forEach(
+        metric => {
+          const result = assessMetricReadiness(metric, data);
+          expect(result.suppressed).toBeFalsy();
+          expect(result.readiness).toBe("ready");
+        }
+      );
     });
 
     it("should mark Leads as gathering when zero but not suppress", () => {
@@ -463,9 +465,15 @@ describe("Metric Enhancement", () => {
 describe("UI Helper Functions", () => {
   describe("getReadinessBadgeColor", () => {
     it("should return correct colors for each readiness state", () => {
-      expect(getReadinessBadgeColor("gathering")).toBe("bg-yellow-100 text-yellow-800");
-      expect(getReadinessBadgeColor("limited")).toBe("bg-orange-100 text-orange-800");
-      expect(getReadinessBadgeColor("ready")).toBe("bg-green-100 text-green-800");
+      expect(getReadinessBadgeColor("gathering")).toBe(
+        "bg-yellow-100 text-yellow-800"
+      );
+      expect(getReadinessBadgeColor("limited")).toBe(
+        "bg-orange-100 text-orange-800"
+      );
+      expect(getReadinessBadgeColor("ready")).toBe(
+        "bg-green-100 text-green-800"
+      );
     });
   });
 

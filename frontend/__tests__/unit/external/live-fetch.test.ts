@@ -29,16 +29,16 @@ describe("External live fetch adapters", () => {
     process.env.SEMRUSH_API_KEY = "test-key";
 
     const fetchMock = jest.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          categoryVolumeIdx: [
-            { ts: "2025-01-01", value: 120 },
-            { ts: "2025-01-08", value: 140 },
-          ],
-          competitionIndex: 55,
-        }),
-      } as unknown as Response);
+      ok: true,
+      status: 200,
+      json: async () => ({
+        categoryVolumeIdx: [
+          { ts: "2025-01-01", value: 120 },
+          { ts: "2025-01-08", value: 140 },
+        ],
+        competitionIndex: 55,
+      }),
+    } as unknown as Response);
 
     const signals = await fetchSemrush(
       { categoryTerms: ["crm"], weekEnd: "2025-01-08" },
@@ -57,16 +57,16 @@ describe("External live fetch adapters", () => {
     process.env.SEMRUSH_API_KEY = "test-key";
 
     const fetchMock = jest.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          categoryVolumeIdx: [
-            { ts: "2025-01-01", value: 110 },
-            { ts: "2025-01-08", value: 150 },
-          ],
-          competitionIndex: 45,
-        }),
-      } as unknown as Response);
+      ok: true,
+      status: 200,
+      json: async () => ({
+        categoryVolumeIdx: [
+          { ts: "2025-01-01", value: 110 },
+          { ts: "2025-01-08", value: 150 },
+        ],
+        competitionIndex: 45,
+      }),
+    } as unknown as Response);
 
     const signals = await fetchSemrush(
       { categoryTerms: ["crm"], weekEnd: "2025-01-08" },
@@ -81,7 +81,9 @@ describe("External live fetch adapters", () => {
     process.env.EXTERNAL_LIVE_FETCH = "1";
     delete process.env.SEMRUSH_LIVE_ENDPOINT;
 
-    const fetchMock = jest.fn(() => Promise.reject(new Error("should not call fetch")));
+    const fetchMock = jest.fn(() =>
+      Promise.reject(new Error("should not call fetch"))
+    );
 
     const signals = await fetchSemrush(
       { categoryTerms: ["crm"], weekEnd: "2025-01-08" },
@@ -97,19 +99,19 @@ describe("External live fetch adapters", () => {
     process.env.GTRENDS_LIVE_ENDPOINT = "https://trends.test/api";
 
     const fetchMock = jest.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          categorySeries: [
-            { ts: "2025-01-01", value: 80 },
-            { ts: "2025-01-08", value: 90 },
-          ],
-          brandSeries: [
-            { ts: "2025-01-01", value: 60 },
-            { ts: "2025-01-08", value: 70 },
-          ],
-        }),
-      } as unknown as Response);
+      ok: true,
+      status: 200,
+      json: async () => ({
+        categorySeries: [
+          { ts: "2025-01-01", value: 80 },
+          { ts: "2025-01-08", value: 90 },
+        ],
+        brandSeries: [
+          { ts: "2025-01-01", value: 60 },
+          { ts: "2025-01-08", value: 70 },
+        ],
+      }),
+    } as unknown as Response);
 
     const signals = await fetchGTrends(
       {
@@ -132,16 +134,16 @@ describe("External live fetch adapters", () => {
     process.env.GTRENDS_LIVE_ENDPOINT = "https://trends.test/api";
 
     const fetchMock = jest.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          categorySeries: [
-            { ts: "2025-01-01", value: 80 },
-            { ts: "2025-01-08", value: 90 },
-          ],
-          brandSeries: [],
-        }),
-      } as unknown as Response);
+      ok: true,
+      status: 200,
+      json: async () => ({
+        categorySeries: [
+          { ts: "2025-01-01", value: 80 },
+          { ts: "2025-01-08", value: 90 },
+        ],
+        brandSeries: [],
+      }),
+    } as unknown as Response);
 
     const signals = await fetchGTrends(
       {

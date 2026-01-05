@@ -171,7 +171,10 @@ export class ForecastingServiceWithTransferLearning extends ForecastingService {
       for (const period of periods) {
         const [periodToken] = period.split("_");
         const parsedHorizon = Number.parseInt(periodToken ?? "", 10);
-        const horizon = Number.isFinite(parsedHorizon) && parsedHorizon > 0 ? parsedHorizon : data.length;
+        const horizon =
+          Number.isFinite(parsedHorizon) && parsedHorizon > 0
+            ? parsedHorizon
+            : data.length;
 
         // Create campaign time series
         const metadataFields: CampaignTimeSeries["metadata"] = {};

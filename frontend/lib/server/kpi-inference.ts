@@ -57,7 +57,9 @@ const CATEGORY_WIDGET_HINTS: Record<ProviderCategory, string[]> = {
 const sliceMax = <T>(items: T[], max = 8): T[] => items.slice(0, max);
 
 const providerCategoriesByCode = new Map<string, ProviderCategory>();
-PROVIDERS.forEach(provider => providerCategoriesByCode.set(provider.code, provider.category));
+PROVIDERS.forEach(provider =>
+  providerCategoriesByCode.set(provider.code, provider.category)
+);
 
 export function inferKPIs(input: KPIInferenceInput): KPIInferenceResult {
   const { goals, industry, dataSources = [] } = input;
@@ -96,10 +98,7 @@ export function inferKPIs(input: KPIInferenceInput): KPIInferenceResult {
 
   const kpis = sliceMax(Array.from(targets));
   return {
-    kpis:
-      kpis.length > 0
-        ? kpis
-        : ["revenue", "cost", "conversion_rate"],
+    kpis: kpis.length > 0 ? kpis : ["revenue", "cost", "conversion_rate"],
     widgetHints: sliceMax(Array.from(widgetHints), 4),
   };
 }

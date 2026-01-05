@@ -146,7 +146,7 @@ export default function AlertSettingsCard() {
             <input
               type="checkbox"
               checked={settings.alertEnabled ?? true}
-              onChange={(e) =>
+              onChange={e =>
                 setSettings({ ...settings, alertEnabled: e.target.checked })
               }
               className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
@@ -170,7 +170,7 @@ export default function AlertSettingsCard() {
             min="1"
             max="100"
             value={settings.alertThresholdPercent ?? 20}
-            onChange={(e) =>
+            onChange={e =>
               setSettings({
                 ...settings,
                 alertThresholdPercent: parseInt(e.target.value),
@@ -194,7 +194,7 @@ export default function AlertSettingsCard() {
               <input
                 type="checkbox"
                 checked={settings.notifyOnWarning ?? true}
-                onChange={(e) =>
+                onChange={e =>
                   setSettings({
                     ...settings,
                     notifyOnWarning: e.target.checked,
@@ -211,7 +211,7 @@ export default function AlertSettingsCard() {
               <input
                 type="checkbox"
                 checked={settings.notifyOnCritical ?? true}
-                onChange={(e) =>
+                onChange={e =>
                   setSettings({
                     ...settings,
                     notifyOnCritical: e.target.checked,
@@ -235,7 +235,7 @@ export default function AlertSettingsCard() {
           <input
             type="email"
             value={settings.alertEmail || ""}
-            onChange={(e) =>
+            onChange={e =>
               setSettings({ ...settings, alertEmail: e.target.value })
             }
             disabled={!settings.alertEnabled}
@@ -255,7 +255,7 @@ export default function AlertSettingsCard() {
           <input
             type="url"
             value={settings.alertSlackWebhookUrl || ""}
-            onChange={(e) =>
+            onChange={e =>
               setSettings({ ...settings, alertSlackWebhookUrl: e.target.value })
             }
             disabled={!settings.alertEnabled}
@@ -275,7 +275,7 @@ export default function AlertSettingsCard() {
           <input
             type="url"
             value={settings.alertWebhookUrl || ""}
-            onChange={(e) =>
+            onChange={e =>
               setSettings({ ...settings, alertWebhookUrl: e.target.value })
             }
             disabled={!settings.alertEnabled}

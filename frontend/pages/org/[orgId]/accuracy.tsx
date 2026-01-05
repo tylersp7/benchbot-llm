@@ -41,7 +41,8 @@ const METHODOLOGY_CONTENT = {
     title: "sMAPE (Symmetric Mean Absolute Percentage Error)",
     description:
       "Measures forecast accuracy as a percentage. Unlike MAPE, sMAPE treats over-predictions and under-predictions symmetrically and handles zero values gracefully. Range: 0-200%, where lower is better.",
-    formula: "sMAPE = (200 / n) * Σ |actual - forecast| / (|actual| + |forecast|)",
+    formula:
+      "sMAPE = (200 / n) * Σ |actual - forecast| / (|actual| + |forecast|)",
   },
   mape: {
     title: "MAPE (Mean Absolute Percentage Error)",
@@ -53,7 +54,8 @@ const METHODOLOGY_CONTENT = {
     title: "Interval Coverage",
     description:
       "Percentage of actual values that fall within the predicted confidence interval. Target: 80-90%. Too high may indicate over-fitting; too low suggests under-confident predictions.",
-    formula: "Coverage = (predictions within interval) / (total predictions) * 100",
+    formula:
+      "Coverage = (predictions within interval) / (total predictions) * 100",
   },
 };
 
@@ -140,12 +142,12 @@ export default function AccuracyReportPage() {
 
     const recipients = emailRecipients
       .split(",")
-      .map((e) => e.trim())
-      .filter((e) => e);
+      .map(e => e.trim())
+      .filter(e => e);
 
     // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const invalidEmails = recipients.filter((e) => !emailRegex.test(e));
+    const invalidEmails = recipients.filter(e => !emailRegex.test(e));
     if (invalidEmails.length > 0) {
       setEmailError(`Invalid email(s): ${invalidEmails.join(", ")}`);
       return;
@@ -178,7 +180,9 @@ export default function AccuracyReportPage() {
         setEmailRecipients("");
       }, 2000);
     } catch (err) {
-      setEmailError(err instanceof Error ? err.message : "Failed to send email");
+      setEmailError(
+        err instanceof Error ? err.message : "Failed to send email"
+      );
     } finally {
       setIsSending(false);
     }
@@ -187,8 +191,8 @@ export default function AccuracyReportPage() {
   // Loading state
   if (!isLoaded) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600" />
       </div>
     );
   }
@@ -196,12 +200,12 @@ export default function AccuracyReportPage() {
   // No organization
   if (!organization) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
           <h1 className="text-xl font-semibold text-gray-900">
             No organization selected
           </h1>
-          <p className="text-gray-500 mt-2">
+          <p className="mt-2 text-gray-500">
             Please select an organization to continue.
           </p>
         </div>
@@ -217,8 +221,8 @@ export default function AccuracyReportPage() {
 
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
-        <header className="bg-white border-b">
-          <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
+        <header className="border-b bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-4">
               <Link
                 href="/dashboard"
@@ -233,7 +237,7 @@ export default function AccuracyReportPage() {
         </header>
 
         {/* Main Content */}
-        <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="space-y-6">
             {/* Report Header with controls */}
             <AccuracyReportHeader
@@ -252,7 +256,7 @@ export default function AccuracyReportPage() {
             {/* Error State */}
             {error && (
               <div
-                className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700"
                 role="alert"
               >
                 <strong className="font-bold">Error: </strong>
@@ -263,8 +267,10 @@ export default function AccuracyReportPage() {
             {/* Loading State */}
             {isLoading && (
               <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
-                <span className="ml-3 text-gray-500">Loading accuracy data...</span>
+                <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600" />
+                <span className="ml-3 text-gray-500">
+                  Loading accuracy data...
+                </span>
               </div>
             )}
 
@@ -281,16 +287,16 @@ export default function AccuracyReportPage() {
                 <MetricBreakdownTable dataPoints={reportData.dataPoints} />
 
                 {/* Methodology Section */}
-                <div className="bg-white rounded-lg border border-gray-200">
+                <div className="rounded-lg border border-gray-200 bg-white">
                   <button
                     onClick={() => setShowMethodology(!showMethodology)}
-                    className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition-colors"
+                    className="flex w-full items-center justify-between px-6 py-4 text-left transition-colors hover:bg-gray-50"
                   >
                     <span className="text-md font-medium text-gray-900">
                       Methodology
                     </span>
                     <svg
-                      className={`w-5 h-5 text-gray-500 transition-transform ${
+                      className={`h-5 w-5 text-gray-500 transition-transform ${
                         showMethodology ? "rotate-180" : ""
                       }`}
                       fill="none"
@@ -307,20 +313,22 @@ export default function AccuracyReportPage() {
                   </button>
 
                   {showMethodology && (
-                    <div className="px-6 pb-6 space-y-6 border-t border-gray-100">
-                      {Object.entries(METHODOLOGY_CONTENT).map(([key, content]) => (
-                        <div key={key} className="pt-4">
-                          <h4 className="text-sm font-medium text-gray-900">
-                            {content.title}
-                          </h4>
-                          <p className="mt-1 text-sm text-gray-600">
-                            {content.description}
-                          </p>
-                          <code className="mt-2 block text-xs bg-gray-50 p-2 rounded text-gray-700 font-mono">
-                            {content.formula}
-                          </code>
-                        </div>
-                      ))}
+                    <div className="space-y-6 border-t border-gray-100 px-6 pb-6">
+                      {Object.entries(METHODOLOGY_CONTENT).map(
+                        ([key, content]) => (
+                          <div key={key} className="pt-4">
+                            <h4 className="text-sm font-medium text-gray-900">
+                              {content.title}
+                            </h4>
+                            <p className="mt-1 text-sm text-gray-600">
+                              {content.description}
+                            </p>
+                            <code className="mt-2 block rounded bg-gray-50 p-2 font-mono text-xs text-gray-700">
+                              {content.formula}
+                            </code>
+                          </div>
+                        )
+                      )}
                     </div>
                   )}
                 </div>
@@ -332,18 +340,18 @@ export default function AccuracyReportPage() {
 
       {/* Email Modal */}
       {emailModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div className="px-6 py-4 border-b border-gray-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="mx-4 w-full max-w-md rounded-lg bg-white shadow-xl">
+            <div className="border-b border-gray-200 px-6 py-4">
               <h3 className="text-lg font-medium text-gray-900">
                 Send Accuracy Report
               </h3>
             </div>
 
-            <div className="px-6 py-4 space-y-4">
+            <div className="space-y-4 px-6 py-4">
               {emailSuccess ? (
-                <div className="text-center py-4">
-                  <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100">
+                <div className="py-4 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
                     <svg
                       className="h-6 w-6 text-green-600"
                       fill="none"
@@ -375,7 +383,7 @@ export default function AccuracyReportPage() {
                       type="text"
                       id="recipients"
                       value={emailRecipients}
-                      onChange={(e) => setEmailRecipients(e.target.value)}
+                      onChange={e => setEmailRecipients(e.target.value)}
                       placeholder="email@example.com, another@example.com"
                       className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                     />
@@ -389,7 +397,8 @@ export default function AccuracyReportPage() {
                   )}
 
                   <div className="text-sm text-gray-500">
-                    Report: {selectedMetric} accuracy, last {selectedWindow} days
+                    Report: {selectedMetric} accuracy, last {selectedWindow}{" "}
+                    days
                     <br />
                     PDF attachment will be included.
                   </div>
@@ -397,7 +406,7 @@ export default function AccuracyReportPage() {
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-gray-200 flex justify-end gap-3">
+            <div className="flex justify-end gap-3 border-t border-gray-200 px-6 py-4">
               <button
                 onClick={() => {
                   setEmailModalOpen(false);
@@ -412,7 +421,7 @@ export default function AccuracyReportPage() {
                 <button
                   onClick={submitEmail}
                   disabled={isSending}
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {isSending ? "Sending..." : "Send Email"}
                 </button>

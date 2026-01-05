@@ -7,9 +7,9 @@
  * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #6
  */
 
-import React, { memo } from 'react';
-import useSWR from 'swr';
-import { formatGoalValue, type GoalProgress } from '@/lib/server/goal-progress';
+import React, { memo } from "react";
+import useSWR from "swr";
+import { formatGoalValue, type GoalProgress } from "@/lib/server/goal-progress";
 
 interface GoalProgressData {
   goals: GoalProgress[];
@@ -19,42 +19,42 @@ interface GoalProgressData {
     onTrack: number;
     atRisk: number;
     offTrack: number;
-    overallStatus: 'excellent' | 'good' | 'needs_attention' | 'critical';
+    overallStatus: "excellent" | "good" | "needs_attention" | "critical";
     summary: string;
   };
   periodLabel: string;
 }
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json());
+const fetcher = (url: string) => fetch(url).then(r => r.json());
 
 /**
  * Status badge colors and icons
  */
 const STATUS_CONFIG = {
   achieved: {
-    color: 'bg-green-100 text-green-800 border-green-200',
-    icon: '✓',
-    label: 'Achieved',
+    color: "bg-green-100 text-green-800 border-green-200",
+    icon: "✓",
+    label: "Achieved",
   },
   on_track: {
-    color: 'bg-blue-100 text-blue-800 border-blue-200',
-    icon: '↗',
-    label: 'On Track',
+    color: "bg-blue-100 text-blue-800 border-blue-200",
+    icon: "↗",
+    label: "On Track",
   },
   at_risk: {
-    color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-    icon: '⚠',
-    label: 'At Risk',
+    color: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    icon: "⚠",
+    label: "At Risk",
   },
   off_track: {
-    color: 'bg-red-100 text-red-800 border-red-200',
-    icon: '↓',
-    label: 'Off Track',
+    color: "bg-red-100 text-red-800 border-red-200",
+    icon: "↓",
+    label: "Off Track",
   },
   no_target: {
-    color: 'bg-gray-100 text-gray-600 border-gray-200',
-    icon: '—',
-    label: 'No Target',
+    color: "bg-gray-100 text-gray-600 border-gray-200",
+    icon: "—",
+    label: "No Target",
   },
 };
 
@@ -62,10 +62,10 @@ const STATUS_CONFIG = {
  * Overall status colors
  */
 const OVERALL_STATUS_CONFIG = {
-  excellent: { color: 'text-green-600', bg: 'bg-green-50', icon: '🎯' },
-  good: { color: 'text-blue-600', bg: 'bg-blue-50', icon: '👍' },
-  needs_attention: { color: 'text-yellow-600', bg: 'bg-yellow-50', icon: '⚡' },
-  critical: { color: 'text-red-600', bg: 'bg-red-50', icon: '🚨' },
+  excellent: { color: "text-green-600", bg: "bg-green-50", icon: "🎯" },
+  good: { color: "text-blue-600", bg: "bg-blue-50", icon: "👍" },
+  needs_attention: { color: "text-yellow-600", bg: "bg-yellow-50", icon: "⚡" },
+  critical: { color: "text-red-600", bg: "bg-red-50", icon: "🚨" },
 };
 
 /**
@@ -76,22 +76,22 @@ const ProgressBar = memo(function ProgressBar({
   status,
 }: {
   percent: number | null;
-  status: GoalProgress['status'];
+  status: GoalProgress["status"];
 }) {
   if (percent === null) return null;
 
   const cappedPercent = Math.min(percent, 100);
   const barColor =
-    status === 'achieved'
-      ? 'bg-green-500'
-      : status === 'on_track'
-      ? 'bg-blue-500'
-      : status === 'at_risk'
-      ? 'bg-yellow-500'
-      : 'bg-red-500';
+    status === "achieved"
+      ? "bg-green-500"
+      : status === "on_track"
+        ? "bg-blue-500"
+        : status === "at_risk"
+          ? "bg-yellow-500"
+          : "bg-red-500";
 
   return (
-    <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+    <div className="mt-2 h-2 w-full rounded-full bg-gray-200">
       <div
         className={`${barColor} h-2 rounded-full transition-all duration-500`}
         style={{ width: `${cappedPercent}%` }}
@@ -103,32 +103,36 @@ const ProgressBar = memo(function ProgressBar({
 /**
  * Single goal progress item - memoized to prevent unnecessary re-renders
  */
-const GoalProgressItem = memo(function GoalProgressItem({ goal }: { goal: GoalProgress }) {
+const GoalProgressItem = memo(function GoalProgressItem({
+  goal,
+}: {
+  goal: GoalProgress;
+}) {
   const statusConfig = STATUS_CONFIG[goal.status];
   const trendIcon =
-    goal.trend === 'improving' ? '↑' : goal.trend === 'declining' ? '↓' : '→';
+    goal.trend === "improving" ? "↑" : goal.trend === "declining" ? "↓" : "→";
   const trendColor =
-    goal.trend === 'improving'
-      ? 'text-green-600'
-      : goal.trend === 'declining'
-      ? 'text-red-600'
-      : 'text-gray-500';
+    goal.trend === "improving"
+      ? "text-green-600"
+      : goal.trend === "declining"
+        ? "text-red-600"
+        : "text-gray-500";
 
   return (
-    <div className="border border-gray-200 rounded-lg p-4 bg-white">
-      <div className="flex items-start justify-between mb-2">
+    <div className="rounded-lg border border-gray-200 bg-white p-4">
+      <div className="mb-2 flex items-start justify-between">
         <div>
           <h4 className="font-medium text-gray-900">{goal.goalLabel}</h4>
-          <p className="text-sm text-gray-500 mt-0.5">{goal.statusMessage}</p>
+          <p className="mt-0.5 text-sm text-gray-500">{goal.statusMessage}</p>
         </div>
         <span
-          className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full border ${statusConfig.color}`}
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium ${statusConfig.color}`}
         >
           {statusConfig.icon} {statusConfig.label}
         </span>
       </div>
 
-      <div className="flex items-baseline gap-3 mt-3">
+      <div className="mt-3 flex items-baseline gap-3">
         <span className="text-2xl font-bold text-gray-900">
           {formatGoalValue(goal.currentValue, goal.format, goal.unit)}
         </span>
@@ -145,11 +149,12 @@ const GoalProgressItem = memo(function GoalProgressItem({ goal }: { goal: GoalPr
       {goal.progressPercent !== null && (
         <>
           <ProgressBar percent={goal.progressPercent} status={goal.status} />
-          <div className="flex justify-between mt-1 text-xs text-gray-500">
+          <div className="mt-1 flex justify-between text-xs text-gray-500">
             <span>{Math.round(goal.progressPercent)}% of target</span>
-            {goal.milestones.filter((m) => m.achieved).length > 0 && (
+            {goal.milestones.filter(m => m.achieved).length > 0 && (
               <span>
-                {goal.milestones.filter((m) => m.achieved).length}/{goal.milestones.length} milestones
+                {goal.milestones.filter(m => m.achieved).length}/
+                {goal.milestones.length} milestones
               </span>
             )}
           </div>
@@ -162,21 +167,28 @@ const GoalProgressItem = memo(function GoalProgressItem({ goal }: { goal: GoalPr
 /**
  * Main Goal Progress Card component
  */
-export const GoalProgressCard: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const { data, error, isLoading } = useSWR<{ ok: boolean; data: GoalProgressData }>(
-    '/api/dashboard/goal-progress',
+export const GoalProgressCard: React.FC<{ className?: string }> = ({
+  className = "",
+}) => {
+  const { data, error, isLoading } = useSWR<{
+    ok: boolean;
+    data: GoalProgressData;
+  }>(
+    "/api/dashboard/goal-progress",
     fetcher,
     { refreshInterval: 60000 } // Refresh every minute
   );
 
   if (isLoading) {
     return (
-      <div className={`bg-white rounded-xl border border-gray-200 p-6 ${className}`}>
+      <div
+        className={`rounded-xl border border-gray-200 bg-white p-6 ${className}`}
+      >
         <div className="animate-pulse">
-          <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
+          <div className="mb-4 h-6 w-1/3 rounded bg-gray-200"></div>
           <div className="space-y-4">
-            <div className="h-24 bg-gray-100 rounded"></div>
-            <div className="h-24 bg-gray-100 rounded"></div>
+            <div className="h-24 rounded bg-gray-100"></div>
+            <div className="h-24 rounded bg-gray-100"></div>
           </div>
         </div>
       </div>
@@ -185,7 +197,9 @@ export const GoalProgressCard: React.FC<{ className?: string }> = ({ className =
 
   if (error || !data?.ok || !data?.data) {
     return (
-      <div className={`bg-white rounded-xl border border-gray-200 p-6 ${className}`}>
+      <div
+        className={`rounded-xl border border-gray-200 bg-white p-6 ${className}`}
+      >
         <div className="text-center text-gray-500">
           <p>Unable to load goal progress</p>
         </div>
@@ -197,9 +211,11 @@ export const GoalProgressCard: React.FC<{ className?: string }> = ({ className =
   const overallConfig = OVERALL_STATUS_CONFIG[summary.overallStatus];
 
   return (
-    <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
+    <div
+      className={`rounded-xl border border-gray-200 bg-white shadow-sm ${className}`}
+    >
       {/* Header */}
-      <div className={`px-6 py-4 border-b border-gray-100 ${overallConfig.bg}`}>
+      <div className={`border-b border-gray-100 px-6 py-4 ${overallConfig.bg}`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-2xl">{overallConfig.icon}</span>
@@ -210,37 +226,48 @@ export const GoalProgressCard: React.FC<{ className?: string }> = ({ className =
           </div>
           <div className="text-right">
             <div className={`text-sm font-medium ${overallConfig.color}`}>
-              {summary.achieved + summary.onTrack} of {summary.totalGoals} on track
+              {summary.achieved + summary.onTrack} of {summary.totalGoals} on
+              track
             </div>
-            <div className="text-xs text-gray-500 mt-0.5">{summary.summary}</div>
+            <div className="mt-0.5 text-xs text-gray-500">
+              {summary.summary}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Goal List */}
-      <div className="p-4 space-y-3">
-        {goals.map((goal) => (
+      <div className="space-y-3 p-4">
+        {goals.map(goal => (
           <GoalProgressItem key={goal.goal} goal={goal} />
         ))}
       </div>
 
       {/* Footer with quick stats */}
-      <div className="px-6 py-3 bg-gray-50 border-t border-gray-100 rounded-b-xl">
+      <div className="rounded-b-xl border-t border-gray-100 bg-gray-50 px-6 py-3">
         <div className="flex justify-around text-center text-xs">
           <div>
-            <span className="block text-lg font-bold text-green-600">{summary.achieved}</span>
+            <span className="block text-lg font-bold text-green-600">
+              {summary.achieved}
+            </span>
             <span className="text-gray-500">Achieved</span>
           </div>
           <div>
-            <span className="block text-lg font-bold text-blue-600">{summary.onTrack}</span>
+            <span className="block text-lg font-bold text-blue-600">
+              {summary.onTrack}
+            </span>
             <span className="text-gray-500">On Track</span>
           </div>
           <div>
-            <span className="block text-lg font-bold text-yellow-600">{summary.atRisk}</span>
+            <span className="block text-lg font-bold text-yellow-600">
+              {summary.atRisk}
+            </span>
             <span className="text-gray-500">At Risk</span>
           </div>
           <div>
-            <span className="block text-lg font-bold text-red-600">{summary.offTrack}</span>
+            <span className="block text-lg font-bold text-red-600">
+              {summary.offTrack}
+            </span>
             <span className="text-gray-500">Off Track</span>
           </div>
         </div>

@@ -33,7 +33,10 @@ interface JourneyRow {
   journey_path: unknown[];
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     const auth = await requireAuthOrg(req);
 
@@ -112,11 +115,11 @@ async function handleGetJourneys(
   query += ` LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}`;
   params.push(parseInt(limit as string, 10), parseInt(offset as string, 10));
 
-  const result = await withPgClient(async (client) => {
+  const result = await withPgClient(async client => {
     return client.query<JourneyRow>(query, params);
   });
 
-  const journeys = result.rows.map((row) => ({
+  const journeys = result.rows.map(row => ({
     id: row.id,
     visitorId: row.visitor_id,
     customerId: row.customer_id,
@@ -129,13 +132,15 @@ async function handleGetJourneys(
     totalSessions: row.total_sessions,
     platformsInvolved: row.platforms_involved,
     conversionType: row.conversion_type,
-    conversionValue: row.conversion_value ? parseFloat(row.conversion_value) : null,
+    conversionValue: row.conversion_value
+      ? parseFloat(row.conversion_value)
+      : null,
     status: row.status,
     journeyPath: row.journey_path,
   }));
 
   // Get total count
-  const countResult = await withPgClient(async (client) => {
+  const countResult = await withPgClient(async client => {
     return client.query<{ count: string }>(
       `SELECT COUNT(*) as count FROM customer_journeys WHERE org_id = $1`,
       [orgId]
@@ -156,7 +161,12 @@ async function handleCreateJourney(
   res: NextApiResponse,
   orgId: string
 ) {
-  const { visitorId, conversionType, conversionValue, status = "open" } = req.body;
+  const {
+    visitorId,
+    conversionType,
+    conversionValue,
+    status = "open",
+  } = req.body;
 
   if (!visitorId) {
     return res.status(400).json({
@@ -166,7 +176,7 @@ async function handleCreateJourney(
   }
 
   // Use the database function to rebuild the journey
-  const result = await withPgClient(async (client) => {
+  const result = await withPgClient(async client => {
     // First check if there are touchpoints
     const touchpointCheck = await client.query(
       `SELECT COUNT(*) as count FROM ad_touchpoints WHERE org_id = $1 AND visitor_id = $2`,
@@ -178,10 +188,9 @@ async function handleCreateJourney(
     }
 
     // Rebuild the journey
-    const journeyResult = await client.query<{ rebuild_customer_journey: string }>(
-      `SELECT rebuild_customer_journey($1, $2)`,
-      [orgId, visitorId]
-    );
+    const journeyResult = await client.query<{
+      rebuild_customer_journey: string;
+    }>(`SELECT rebuild_customer_journey($1, $2)`, [orgId, visitorId]);
 
     const journeyId = journeyResult.rows[0].rebuild_customer_journey;
 

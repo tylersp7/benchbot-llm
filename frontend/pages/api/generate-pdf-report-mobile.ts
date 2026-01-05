@@ -35,16 +35,32 @@ import {
   formatMetricValue,
   ClientReportV2,
 } from "../../lib/report-dto";
-import { authenticateApiRequest, validateOrgScopedRequest } from "../../lib/server/auth";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "../../lib/server/auth";
 import { requireAccess, logAudit } from "../../lib/server/authz";
 import { withPgClient } from "../../lib/server/db";
 import { canAccessFeature, getUpgradeCTA } from "../../lib/server/tier-limits";
 
-const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
-const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
-const FONT_REGULAR_PUBLIC = path.join(process.cwd(), "public", "fonts", "NotoSans-Regular.ttf");
-const FONT_BOLD_PUBLIC = path.join(process.cwd(), "public", "fonts", "NotoSans-Bold.ttf");
-const FONT_REGULAR_FALLBACK = "next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf";
+const FONT_REGULAR_PATH =
+  "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
+const FONT_BOLD_PATH =
+  "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
+const FONT_REGULAR_PUBLIC = path.join(
+  process.cwd(),
+  "public",
+  "fonts",
+  "NotoSans-Regular.ttf"
+);
+const FONT_BOLD_PUBLIC = path.join(
+  process.cwd(),
+  "public",
+  "fonts",
+  "NotoSans-Bold.ttf"
+);
+const FONT_REGULAR_FALLBACK =
+  "next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf";
 
 function loadFontSource(candidates: string[]): string {
   for (const candidate of candidates) {
@@ -60,7 +76,9 @@ function loadFontSource(candidates: string[]): string {
     }
   }
 
-  throw new Error(`Unable to load font from candidates: ${candidates.join(", ")}`);
+  throw new Error(
+    `Unable to load font from candidates: ${candidates.join(", ")}`
+  );
 }
 
 const cachedFonts: { regular?: string; bold?: string } = {};
@@ -120,7 +138,8 @@ const normalizeZero = (value: number, epsilon = 1e-6) =>
   Math.abs(value) < epsilon ? 0 : value;
 
 const fmtPercent = (value?: number | null) => {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "-";
+  if (value === null || value === undefined || !Number.isFinite(value))
+    return "-";
   const normalized = normalizeZero(value);
   if (normalized === 0) return "0%";
   const sign = normalized > 0 ? "+" : "";
@@ -135,8 +154,11 @@ function renderMobileExecutiveSummary(
   const summary = report.ai?.executive_summary;
   const interpretation = sanitizeText(report.interpretation);
 
-  const bulletPoints = summary?.what_happened?.map(sanitizeText).slice(0, 3) ?? [];
-  const body = sanitizeText(summary?.efficiency || summary?.interpretation || interpretation);
+  const bulletPoints =
+    summary?.what_happened?.map(sanitizeText).slice(0, 3) ?? [];
+  const body = sanitizeText(
+    summary?.efficiency || summary?.interpretation || interpretation
+  );
 
   if (bulletPoints.length === 0 && !body) {
     return y;
@@ -153,7 +175,11 @@ function renderMobileExecutiveSummary(
   return drawMobileDivider(doc, y);
 }
 
-function renderMobileMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): number {
+function renderMobileMetricsTable(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
   if (!Array.isArray(report.high_level) || report.high_level.length === 0) {
     return y;
   }
@@ -163,9 +189,10 @@ function renderMobileMetricsTable(doc: jsPDF, report: ClientReportV2, y: number)
   // Take top 8 metrics for mobile (avoid scrolling)
   const topMetrics = report.high_level.slice(0, 8);
 
-  const rows: MobileKpiRow[] = topMetrics.map((metric) => {
+  const rows: MobileKpiRow[] = topMetrics.map(metric => {
     const suppressValues = metric.suppressed ?? false;
-    const isGatheringData = metric.readiness === "gathering" && metric.current === 0;
+    const isGatheringData =
+      metric.readiness === "gathering" && metric.current === 0;
 
     let currentDisplay = suppressValues
       ? "N/A"
@@ -183,7 +210,9 @@ function renderMobileMetricsTable(doc: jsPDF, report: ClientReportV2, y: number)
     }
 
     const changeValue =
-      suppressValues || metric.pct_change === null || metric.pct_change === undefined
+      suppressValues ||
+      metric.pct_change === null ||
+      metric.pct_change === undefined
         ? null
         : normalizeZero(metric.pct_change);
 
@@ -192,7 +221,7 @@ function renderMobileMetricsTable(doc: jsPDF, report: ClientReportV2, y: number)
       current: currentDisplay,
       change: suppressValues ? "N/A" : fmtPercent(metric.pct_change),
       changeValue,
-      trend: suppressValues ? "flat" : metric.trend_direction ?? "flat",
+      trend: suppressValues ? "flat" : (metric.trend_direction ?? "flat"),
     };
   });
 
@@ -239,7 +268,9 @@ function renderMobileRecommendations(
 
   topRecs.forEach((rec, index) => {
     const icon = numberIcons[index] ?? "-";
-    const title = sanitizeText(rec.title || rec.actions?.[0] || "Recommendation");
+    const title = sanitizeText(
+      rec.title || rec.actions?.[0] || "Recommendation"
+    );
     const actions = rec.actions?.slice(0, 2).map(sanitizeText) ?? [];
 
     y = renderMobileCallout(doc, y, {
@@ -265,7 +296,7 @@ function renderMobileForecastSummary(
   // Show simplified forecast info for top 2 metrics
   const topForecasts = report.forecasts.slice(0, 2);
 
-  topForecasts.forEach((forecast) => {
+  topForecasts.forEach(forecast => {
     const mainBlock = forecast.blocks?.[0];
     if (!mainBlock) return;
 
@@ -286,7 +317,10 @@ function renderMobileForecastSummary(
 export async function buildMobilePdfBuffer(
   report: ClientReportV2,
   webReportUrl: string,
-  brandingSettings?: { logo_url: string | null; brand_primary_color: string | null }
+  brandingSettings?: {
+    logo_url: string | null;
+    brand_primary_color: string | null;
+  }
 ): Promise<Buffer> {
   // Create A5-sized document for mobile
   const doc = new jsPDF({
@@ -298,7 +332,11 @@ export async function buildMobilePdfBuffer(
   setMobileFont(doc, MOBILE_FONTS.body);
   doc.setTextColor(...MOBILE_COLORS.text);
 
-  await drawMobileHeaderBand(doc, report, brandingSettings?.brand_primary_color);
+  await drawMobileHeaderBand(
+    doc,
+    report,
+    brandingSettings?.brand_primary_color
+  );
 
   let y = 34;
 
@@ -329,7 +367,10 @@ export async function buildMobilePdfBuffer(
   return Buffer.from(pdfOutput);
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -370,15 +411,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     validateOrgScopedRequest(report, auth);
 
     // Default web report URL if not provided
-    const fullReportUrl = webReportUrl || `https://app.funnellift.ai/reports/${report.report_id || "latest"}`;
+    const fullReportUrl =
+      webReportUrl ||
+      `https://app.funnellift.ai/reports/${report.report_id || "latest"}`;
 
     // Fetch branding settings for the organization
-    let brandingSettings: { logo_url: string | null; brand_primary_color: string | null } = {
+    let brandingSettings: {
+      logo_url: string | null;
+      brand_primary_color: string | null;
+    } = {
       logo_url: null,
       brand_primary_color: null,
     };
     try {
-      const orgSettings = await withPgClient(async (client) => {
+      const orgSettings = await withPgClient(async client => {
         const result = await client.query(
           `SELECT logo_url, brand_primary_color FROM org_settings WHERE org_id = $1`,
           [auth.orgId]
@@ -392,16 +438,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         };
       }
     } catch (dbError) {
-      console.error("Failed to fetch org branding settings for mobile PDF:", dbError);
+      console.error(
+        "Failed to fetch org branding settings for mobile PDF:",
+        dbError
+      );
     }
 
     const reportV2 = adaptReportToV2(report);
-    const buffer = await buildMobilePdfBuffer(reportV2, fullReportUrl, brandingSettings);
+    const buffer = await buildMobilePdfBuffer(
+      reportV2,
+      fullReportUrl,
+      brandingSettings
+    );
     const filename = `${(reportV2.client_name ?? "FunnelLift")
       .replace(/\s+/g, "_")
-      .replace(/[^A-Za-z0-9_]/g, "")}_Mobile_Report_${new Date()
-      .toISOString()
-      .split("T")[0]}.pdf`;
+      .replace(/[^A-Za-z0-9_]/g, "")}_Mobile_Report_${
+      new Date().toISOString().split("T")[0]
+    }.pdf`;
 
     await logAudit({
       orgId: auth.orgId,

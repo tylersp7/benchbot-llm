@@ -48,12 +48,13 @@ function hasValidClerkConfig(): boolean {
 
 const clerkAvailable = hasValidClerkConfig();
 
-export function SafeClerkProvider({ children, ...props }: SafeClerkProviderProps) {
+export function SafeClerkProvider({
+  children,
+  ...props
+}: SafeClerkProviderProps) {
   return (
     <ClerkAvailabilityContext.Provider value={clerkAvailable}>
-      <ClerkProvider {...props}>
-        {children}
-      </ClerkProvider>
+      <ClerkProvider {...props}>{children}</ClerkProvider>
     </ClerkAvailabilityContext.Provider>
   );
 }

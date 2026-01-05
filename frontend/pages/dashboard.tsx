@@ -5,7 +5,7 @@ import { SimplifiedDashboard } from "@/components/SimplifiedDashboard";
 import { ProDashboard } from "@/components/ProDashboard";
 import Link from "next/link";
 
-type PlanTier = 'essentials' | 'pro' | null;
+type PlanTier = "essentials" | "pro" | null;
 
 const DashboardPage = () => {
   const { isSignedIn, isLoaded: userLoaded } = useUser();
@@ -32,7 +32,9 @@ const DashboardPage = () => {
         const data = await response.json();
         setPlanTier(data.planTier);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+        setError(
+          err instanceof Error ? err.message : "An unexpected error occurred"
+        );
       } finally {
         setIsLoading(false);
       }
@@ -44,7 +46,7 @@ const DashboardPage = () => {
   // Show loading while Clerk loads
   if (!userLoaded || !orgLoaded) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
       </div>
     );
@@ -59,7 +61,9 @@ const DashboardPage = () => {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Sign In Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Sign In Required
+            </h1>
             <p className="mb-6 text-gray-600">
               Please sign in to access your dashboard.
             </p>
@@ -83,13 +87,16 @@ const DashboardPage = () => {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Organization Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Organization Required
+            </h1>
             <p className="mb-6 text-gray-600">
-              Please complete onboarding to create an organization and access your dashboard.
+              Please complete onboarding to create an organization and access
+              your dashboard.
             </p>
             <Link
               href="/onboarding"
-              className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 inline-block"
+              className="inline-block rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
             >
               Complete Onboarding
             </Link>
@@ -101,9 +108,9 @@ const DashboardPage = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mx-auto mb-4"></div>
+          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
           <p className="text-gray-600">Loading dashboard...</p>
         </div>
       </div>
@@ -112,17 +119,17 @@ const DashboardPage = () => {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex min-h-screen items-center justify-center">
         <p className="text-red-500">Error: {error}</p>
       </div>
     );
   }
 
-  if (planTier === 'essentials') {
+  if (planTier === "essentials") {
     return <SimplifiedDashboard />;
   }
 
-  if (planTier === 'pro') {
+  if (planTier === "pro") {
     return <ProDashboard />;
   }
 

@@ -118,7 +118,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateWidget(widget);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "required")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "required")).toBe(true);
     });
 
     it("rejects widget with invalid position values", () => {
@@ -131,7 +131,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateWidget(widget);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.path.includes("position"))).toBe(true);
+      expect(result.errors.some(e => e.path.includes("position"))).toBe(true);
     });
 
     it("rejects KPI tile with invalid format", () => {
@@ -146,7 +146,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateWidget(widget);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "enum")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "enum")).toBe(true);
     });
 
     it("rejects chart with invalid granularity", () => {
@@ -161,7 +161,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateWidget(widget);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "enum")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "enum")).toBe(true);
     });
 
     it("rejects map widget with invalid mapLevel", () => {
@@ -176,7 +176,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateWidget(widget);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "enum")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "enum")).toBe(true);
     });
 
     it("falls back to base schema for unknown widget types", () => {
@@ -190,7 +190,7 @@ describe("Widget Schema Validation", () => {
       const result = validateWidget(widget);
       // Base schema validates id and type - both are present
       // Unknown types fall back to base and should pass basic validation
-      expect(result.errors.every((e) => e.keyword !== "required")).toBe(true);
+      expect(result.errors.every(e => e.keyword !== "required")).toBe(true);
     });
 
     it("allows explicit widget type override", () => {
@@ -253,7 +253,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateDashboardConfig(config);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "required")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "required")).toBe(true);
     });
 
     it("rejects dashboard with invalid version format", () => {
@@ -264,7 +264,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateDashboardConfig(config);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "pattern")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "pattern")).toBe(true);
     });
 
     it("rejects dashboard with empty widgets array", () => {
@@ -275,7 +275,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateDashboardConfig(config);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "minItems")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "minItems")).toBe(true);
     });
 
     it("rejects dashboard with invalid tier", () => {
@@ -287,7 +287,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateDashboardConfig(config);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "enum")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "enum")).toBe(true);
     });
 
     it("validates dashboard sections", () => {
@@ -333,7 +333,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateDashboardConfig(config);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "pattern")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "pattern")).toBe(true);
     });
 
     it("validates filters configuration", () => {
@@ -377,7 +377,7 @@ describe("Widget Schema Validation", () => {
 
       const result = validateDashboardConfig(config);
       expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.keyword === "maximum")).toBe(true);
+      expect(result.errors.some(e => e.keyword === "maximum")).toBe(true);
     });
   });
 
@@ -420,7 +420,9 @@ describe("Widget Schema Validation", () => {
         widgets: [], // empty - violates minItems
       };
 
-      expect(() => parseDashboardConfig(config)).toThrow("Invalid dashboard configuration");
+      expect(() => parseDashboardConfig(config)).toThrow(
+        "Invalid dashboard configuration"
+      );
     });
   });
 
@@ -459,7 +461,7 @@ describe("Widget Schema Validation", () => {
         "dashboard",
       ];
 
-      expectedTypes.forEach((type) => {
+      expectedTypes.forEach(type => {
         expect(WIDGET_SCHEMAS).toHaveProperty(type);
       });
     });
@@ -473,7 +475,9 @@ describe("Widget Schema Validation", () => {
 
       // recommendation variants use same schema
       expect(WIDGET_SCHEMAS.platform_recs).toBe(WIDGET_SCHEMAS.recommendations);
-      expect(WIDGET_SCHEMAS.turbo_recommendation).toBe(WIDGET_SCHEMAS.recommendations);
+      expect(WIDGET_SCHEMAS.turbo_recommendation).toBe(
+        WIDGET_SCHEMAS.recommendations
+      );
       expect(WIDGET_SCHEMAS.weekly_tips).toBe(WIDGET_SCHEMAS.recommendations);
     });
   });

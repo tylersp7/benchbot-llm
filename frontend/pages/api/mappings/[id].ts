@@ -18,7 +18,6 @@ export default async function handler(
 ) {
   const authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
 
-
   const { orgId } = authContext;
   const { id } = req.query;
 
@@ -73,16 +72,24 @@ export default async function handler(
         );
 
         if (result.rows.length === 0) {
-          return res.status(404).json({ error: "Mapping not found or not authorized" });
+          return res
+            .status(404)
+            .json({ error: "Mapping not found or not authorized" });
         }
         return res.status(200).json(result.rows[0]);
       } catch (error) {
         const dbErr = error as { code?: string };
-        if (dbErr.code === "23505") { // Unique violation
-          return res.status(409).json({ error: "Mapping with this name already exists for your organization." });
+        if (dbErr.code === "23505") {
+          // Unique violation
+          return res.status(409).json({
+            error:
+              "Mapping with this name already exists for your organization.",
+          });
         }
         console.error("Error updating column mapping:", error);
-        return res.status(500).json({ error: "Failed to update column mapping" });
+        return res
+          .status(500)
+          .json({ error: "Failed to update column mapping" });
       }
     });
   } else if (req.method === "DELETE") {
@@ -94,7 +101,9 @@ export default async function handler(
       );
 
       if (result.rowCount === 0) {
-        return res.status(404).json({ error: "Mapping not found or not authorized" });
+        return res
+          .status(404)
+          .json({ error: "Mapping not found or not authorized" });
       }
       return res.status(204).end();
     });

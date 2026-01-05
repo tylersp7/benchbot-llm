@@ -51,7 +51,12 @@
  * @cost variable (free mock, paid SerpAPI)
  */
 
-import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
+import type {
+  ContextPackInput,
+  ExternalSignal,
+  FetcherOpts,
+  SeriesPoint,
+} from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
@@ -74,11 +79,19 @@ type SerpApiTrendsResponse = {
 };
 
 /** MOCK: Simulates Google Trends data. */
-async function mockTrends(_terms: string[], weeks = 60): Promise<SeriesPoint[]> {
+async function mockTrends(
+  _terms: string[],
+  weeks = 60
+): Promise<SeriesPoint[]> {
   const base = 40 + Math.random() * 30;
   return Array.from({ length: weeks }, (_, i) => ({
-    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5).toISOString().slice(0, 10),
-    value: Math.max(0, base + Math.sin(i / 4) * 25 + (Math.random() - 0.5) * 10),
+    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5)
+      .toISOString()
+      .slice(0, 10),
+    value: Math.max(
+      0,
+      base + Math.sin(i / 4) * 25 + (Math.random() - 0.5) * 10
+    ),
   }));
 }
 
@@ -116,7 +129,9 @@ async function fetchSerpApiTrends(
   try {
     await throttle("external:gtrends:serpapi", 0.5); // Conservative rate limit
 
-    const response = await fetchImpl(`${SERPAPI_TRENDS_BASE}?${params.toString()}`);
+    const response = await fetchImpl(
+      `${SERPAPI_TRENDS_BASE}?${params.toString()}`
+    );
 
     if (!response.ok) {
       console.warn(`SerpAPI Trends fetch failed: ${response.status}`);
@@ -146,7 +161,9 @@ async function fetchSerpApiTrends(
       // Parse date from "Dec 31 - Jan 6, 2024" or timestamp
       let ts: string;
       if (point.timestamp) {
-        ts = new Date(parseInt(point.timestamp, 10) * 1000).toISOString().slice(0, 10);
+        ts = new Date(parseInt(point.timestamp, 10) * 1000)
+          .toISOString()
+          .slice(0, 10);
       } else {
         // Extract end date from range or use current date
         const dateMatch = point.date.match(/\d{4}/);
@@ -166,7 +183,10 @@ async function fetchSerpApiTrends(
 }
 
 export async function fetchGTrends(
-  input: Pick<ContextPackInput, "brandTerms" | "categoryTerms" | "weekEnd" | "geo">,
+  input: Pick<
+    ContextPackInput,
+    "brandTerms" | "categoryTerms" | "weekEnd" | "geo"
+  >,
   opts: FetcherOpts = {}
 ): Promise<ExternalSignal[]> {
   const liveConfig = resolveLiveConfig("gtrends", opts);
@@ -188,7 +208,10 @@ export async function fetchGTrends(
       .filter((point): point is SeriesPoint => Boolean(point));
   };
 
-  const buildSignals = (categorySeries: SeriesPoint[], brandSeries: SeriesPoint[]): ExternalSignal[] => {
+  const buildSignals = (
+    categorySeries: SeriesPoint[],
+    brandSeries: SeriesPoint[]
+  ): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
 
     if (categorySeries.length) {
@@ -243,14 +266,19 @@ export async function fetchGTrends(
         liveConfig.rateLimitQps ??
         opts.rateLimitQps ??
         (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
-      await throttle("external:gtrends", requestedQps && requestedQps > 0 ? requestedQps : 5);
+      await throttle(
+        "external:gtrends",
+        requestedQps && requestedQps > 0 ? requestedQps : 5
+      );
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,
         {
           headers: {
             Accept: "application/json",
-            ...(liveConfig.apiKey ? { Authorization: `Bearer ${liveConfig.apiKey}` } : {}),
+            ...(liveConfig.apiKey
+              ? { Authorization: `Bearer ${liveConfig.apiKey}` }
+              : {}),
             ...(liveConfig.headers ?? {}),
           },
         }
@@ -283,10 +311,20 @@ export async function fetchGTrends(
       try {
         const [catSeries, brandSeries] = await Promise.all([
           input.categoryTerms.length
-            ? fetchSerpApiTrends(serpApiKey, input.categoryTerms, input.geo, liveConfig.fetchImpl)
+            ? fetchSerpApiTrends(
+                serpApiKey,
+                input.categoryTerms,
+                input.geo,
+                liveConfig.fetchImpl
+              )
             : Promise.resolve([]),
           input.brandTerms.length
-            ? fetchSerpApiTrends(serpApiKey, input.brandTerms, input.geo, liveConfig.fetchImpl)
+            ? fetchSerpApiTrends(
+                serpApiKey,
+                input.brandTerms,
+                input.geo,
+                liveConfig.fetchImpl
+              )
             : Promise.resolve([]),
         ]);
 
@@ -321,7 +359,9 @@ export async function fetchTrendingTopics(
   const serpApiKey = process.env.SERPAPI_API_KEY;
   if (!serpApiKey) return [];
 
-  const fetchImpl = opts.fetchImpl ?? (typeof fetch === "function" ? fetch.bind(globalThis) : null);
+  const fetchImpl =
+    opts.fetchImpl ??
+    (typeof fetch === "function" ? fetch.bind(globalThis) : null);
   if (!fetchImpl) return [];
 
   try {
@@ -333,11 +373,13 @@ export async function fetchTrendingTopics(
       api_key: serpApiKey,
     });
 
-    const response = await fetchImpl(`${SERPAPI_TRENDS_BASE}?${params.toString()}`);
+    const response = await fetchImpl(
+      `${SERPAPI_TRENDS_BASE}?${params.toString()}`
+    );
 
     if (!response.ok) return [];
 
-    const data = await response.json() as {
+    const data = (await response.json()) as {
       trending_searches?: Array<{
         query: string;
         traffic?: string;

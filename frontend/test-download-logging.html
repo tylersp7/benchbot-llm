@@ -1,28 +1,36 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head>
+  <head>
     <title>Test Download Logging</title>
-</head>
-<body>
+  </head>
+  <body>
     <h1>Testing Download Component Logging</h1>
-    
+
     <script>
-        // Simulate the same logging that our components do
-        console.log("[TEST] Testing PDF logging...");
-        console.log("[PDFGenerator] Button clicked - PDF generation requested");
-        
-        console.log("[TEST] Testing CSV logging...");
-        console.log("[CSVExporter] Button clicked - CSV export requested");
-        
-        console.log("[TEST] All logging tests completed. Check console for the above messages.");
-        
-        // Also test the browser APIs our components check
-        console.log("[TEST] Browser API availability:");
-        console.log("- Blob available:", !!window.Blob);
-        console.log("- URL.createObjectURL available:", !!(window.URL && window.URL.createObjectURL));
-        console.log("- document.createElement available:", !!document.createElement);
-        
-        alert("Test completed - check browser console for logs");
+      // Simulate the same logging that our components do
+      console.log("[TEST] Testing PDF logging...");
+      console.log("[PDFGenerator] Button clicked - PDF generation requested");
+
+      console.log("[TEST] Testing CSV logging...");
+      console.log("[CSVExporter] Button clicked - CSV export requested");
+
+      console.log(
+        "[TEST] All logging tests completed. Check console for the above messages."
+      );
+
+      // Also test the browser APIs our components check
+      console.log("[TEST] Browser API availability:");
+      console.log("- Blob available:", !!window.Blob);
+      console.log(
+        "- URL.createObjectURL available:",
+        !!(window.URL && window.URL.createObjectURL)
+      );
+      console.log(
+        "- document.createElement available:",
+        !!document.createElement
+      );
+
+      alert("Test completed - check browser console for logs");
     </script>
-</body>
+  </body>
 </html>

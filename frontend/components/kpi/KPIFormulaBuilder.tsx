@@ -117,7 +117,8 @@ export function KPIFormulaBuilder() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           formula: formData.formula,
-          testValues: Object.keys(testValues).length > 0 ? testValues : undefined,
+          testValues:
+            Object.keys(testValues).length > 0 ? testValues : undefined,
         }),
       });
 
@@ -165,7 +166,7 @@ export function KPIFormulaBuilder() {
 
   // Insert metric into formula
   const insertMetric = (metricName: string) => {
-    setFormData((prev) => ({
+    setFormData(prev => ({
       ...prev,
       formula: prev.formula + (prev.formula ? " " : "") + metricName,
     }));
@@ -227,7 +228,7 @@ export function KPIFormulaBuilder() {
 
     try {
       await fetch(`/api/kpis/${kpiId}`, { method: "DELETE" });
-      setKpis((prev) => prev.filter((k) => k.id !== kpiId));
+      setKpis(prev => prev.filter(k => k.id !== kpiId));
     } catch (error) {
       console.error("Delete failed:", error);
     }
@@ -254,8 +255,8 @@ export function KPIFormulaBuilder() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
+      <div className="flex h-64 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-500" />
       </div>
     );
   }
@@ -277,7 +278,7 @@ export function KPIFormulaBuilder() {
             setShowForm(true);
             setEditingKpi(null);
           }}
-          className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+          className="rounded-lg bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
         >
           Create KPI
         </button>
@@ -285,21 +286,21 @@ export function KPIFormulaBuilder() {
 
       {/* Templates */}
       {!showForm && (
-        <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
-          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+        <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
+          <h3 className="mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
             Quick Start Templates
           </h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
-            {templates.map((template) => (
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+            {templates.map(template => (
               <button
                 key={template.name}
                 onClick={() => applyTemplate(template)}
-                className="p-3 bg-white dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 text-left transition-colors"
+                className="rounded-lg border border-gray-200 bg-white p-3 text-left transition-colors hover:border-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:hover:border-blue-400"
               >
-                <div className="font-medium text-gray-900 dark:text-white text-sm">
+                <div className="text-sm font-medium text-gray-900 dark:text-white">
                   {template.displayName}
                 </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   {template.description}
                 </div>
               </button>
@@ -310,7 +311,7 @@ export function KPIFormulaBuilder() {
 
       {/* Form */}
       {showForm && (
-        <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-6 space-y-6">
+        <div className="space-y-6 rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-medium text-gray-900 dark:text-white">
               {editingKpi ? "Edit KPI" : "Create New KPI"}
@@ -326,85 +327,88 @@ export function KPIFormulaBuilder() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Internal Name
               </label>
               <input
                 type="text"
                 value={formData.name}
-                onChange={(e) =>
-                  setFormData((prev) => ({
+                onChange={e =>
+                  setFormData(prev => ({
                     ...prev,
                     name: e.target.value.toLowerCase().replace(/\s+/g, "_"),
                   }))
                 }
                 placeholder="e.g., custom_roas"
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Display Name
               </label>
               <input
                 type="text"
                 value={formData.displayName}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, displayName: e.target.value }))
+                onChange={e =>
+                  setFormData(prev => ({
+                    ...prev,
+                    displayName: e.target.value,
+                  }))
                 }
                 placeholder="e.g., Custom ROAS"
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
               Description
             </label>
             <input
               type="text"
               value={formData.description}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, description: e.target.value }))
+              onChange={e =>
+                setFormData(prev => ({ ...prev, description: e.target.value }))
               }
               placeholder="Brief description of what this KPI measures"
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
             />
           </div>
 
           {/* Formula Builder */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
               Formula
             </label>
             <div className="space-y-2">
               <textarea
                 value={formData.formula}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, formula: e.target.value }))
+                onChange={e =>
+                  setFormData(prev => ({ ...prev, formula: e.target.value }))
                 }
                 placeholder="e.g., revenue / cost or (revenue - cost) / revenue * 100"
                 rows={2}
-                className={`w-full px-3 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-mono text-sm ${
+                className={`w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm text-gray-900 dark:bg-gray-800 dark:text-white ${
                   validation?.isValid === false
                     ? "border-red-500"
                     : validation?.isValid
-                    ? "border-green-500"
-                    : "border-gray-300 dark:border-gray-600"
+                      ? "border-green-500"
+                      : "border-gray-300 dark:border-gray-600"
                 }`}
               />
 
               {/* Available Metrics */}
               <div className="flex flex-wrap gap-1">
-                {AVAILABLE_METRICS.map((metric) => (
+                {AVAILABLE_METRICS.map(metric => (
                   <button
                     key={metric.name}
                     onClick={() => insertMetric(metric.name)}
-                    className="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600"
+                    className="rounded bg-gray-100 px-2 py-1 text-xs text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
                   >
                     {metric.displayName}
                   </button>
@@ -420,10 +424,10 @@ export function KPIFormulaBuilder() {
               {/* Validation Status */}
               {validation && (
                 <div
-                  className={`p-3 rounded-lg text-sm ${
+                  className={`rounded-lg p-3 text-sm ${
                     validation.isValid
-                      ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400"
-                      : "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400"
+                      ? "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
+                      : "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
                   }`}
                 >
                   {validation.isValid ? (
@@ -446,37 +450,42 @@ export function KPIFormulaBuilder() {
 
               {/* Test Calculator */}
               {validation?.isValid && validation.variables.length > 0 && (
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg space-y-2">
+                <div className="space-y-2 rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
                   <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
                     Test Calculator
                   </div>
-                  <div className="flex flex-wrap gap-2 items-center">
-                    {validation.variables.map((variable) => (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {validation.variables.map(variable => (
                       <div key={variable} className="flex items-center gap-1">
-                        <label className="text-xs text-gray-500">{variable}:</label>
+                        <label className="text-xs text-gray-500">
+                          {variable}:
+                        </label>
                         <input
                           type="number"
                           value={testValues[variable] ?? 100}
-                          onChange={(e) =>
-                            setTestValues((prev) => ({
+                          onChange={e =>
+                            setTestValues(prev => ({
                               ...prev,
                               [variable]: parseFloat(e.target.value) || 0,
                             }))
                           }
-                          className="w-20 px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700"
+                          className="w-20 rounded border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-700"
                         />
                       </div>
                     ))}
                     <button
                       onClick={validateFormula}
                       disabled={validating}
-                      className="px-3 py-1 text-sm bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
+                      className="rounded bg-blue-500 px-3 py-1 text-sm text-white hover:bg-blue-600 disabled:opacity-50"
                     >
                       Calculate
                     </button>
                     {validation.testResult !== undefined && (
                       <span className="text-sm font-medium text-gray-900 dark:text-white">
-                        = {validation.testResult?.toFixed(formData.decimalPlaces) ?? "N/A"}
+                        ={" "}
+                        {validation.testResult?.toFixed(
+                          formData.decimalPlaces
+                        ) ?? "N/A"}
                       </span>
                     )}
                   </div>
@@ -486,20 +495,20 @@ export function KPIFormulaBuilder() {
           </div>
 
           {/* Format Settings */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Format
               </label>
               <select
                 value={formData.formatType}
-                onChange={(e) =>
-                  setFormData((prev) => ({
+                onChange={e =>
+                  setFormData(prev => ({
                     ...prev,
                     formatType: e.target.value as typeof formData.formatType,
                   }))
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800"
               >
                 <option value="number">Number</option>
                 <option value="currency">Currency</option>
@@ -509,64 +518,64 @@ export function KPIFormulaBuilder() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Decimals
               </label>
               <input
                 type="number"
                 value={formData.decimalPlaces}
-                onChange={(e) =>
-                  setFormData((prev) => ({
+                onChange={e =>
+                  setFormData(prev => ({
                     ...prev,
                     decimalPlaces: parseInt(e.target.value) || 0,
                   }))
                 }
                 min={0}
                 max={6}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Prefix
               </label>
               <input
                 type="text"
                 value={formData.prefix}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, prefix: e.target.value }))
+                onChange={e =>
+                  setFormData(prev => ({ ...prev, prefix: e.target.value }))
                 }
                 placeholder="$"
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Suffix
               </label>
               <input
                 type="text"
                 value={formData.suffix}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, suffix: e.target.value }))
+                onChange={e =>
+                  setFormData(prev => ({ ...prev, suffix: e.target.value }))
                 }
                 placeholder="% or x"
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Category
               </label>
               <select
                 value={formData.category}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, category: e.target.value }))
+                onChange={e =>
+                  setFormData(prev => ({ ...prev, category: e.target.value }))
                 }
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800"
               >
                 <option value="">Select...</option>
                 <option value="performance">Performance</option>
@@ -584,14 +593,14 @@ export function KPIFormulaBuilder() {
                 setShowForm(false);
                 setEditingKpi(null);
               }}
-              className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
+              className="rounded-lg px-4 py-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving || !validation?.isValid}
-              className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50"
+              className="rounded-lg bg-blue-500 px-6 py-2 text-white hover:bg-blue-600 disabled:opacity-50"
             >
               {saving ? "Saving..." : editingKpi ? "Update KPI" : "Create KPI"}
             </button>
@@ -607,18 +616,18 @@ export function KPIFormulaBuilder() {
           </h3>
 
           {kpis.length === 0 ? (
-            <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+            <div className="py-12 text-center text-gray-500 dark:text-gray-400">
               No custom KPIs yet. Create one or use a template above.
             </div>
           ) : (
             <div className="grid gap-4">
-              {kpis.map((kpi) => (
+              {kpis.map(kpi => (
                 <div
                   key={kpi.id}
-                  className={`p-4 border rounded-lg ${
+                  className={`rounded-lg border p-4 ${
                     kpi.isValid
                       ? "border-gray-200 dark:border-gray-700"
-                      : "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/10"
+                      : "border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/10"
                   }`}
                 >
                   <div className="flex items-start justify-between">
@@ -628,31 +637,31 @@ export function KPIFormulaBuilder() {
                           {kpi.displayName}
                         </h4>
                         {!kpi.isActive && (
-                          <span className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">
+                          <span className="rounded bg-gray-100 px-2 py-0.5 text-xs dark:bg-gray-700">
                             Inactive
                           </span>
                         )}
                         {!kpi.isValid && (
-                          <span className="text-xs px-2 py-0.5 bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-400 rounded">
+                          <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-700 dark:bg-red-900 dark:text-red-400">
                             Invalid
                           </span>
                         )}
                         {kpi.category && (
-                          <span className="text-xs px-2 py-0.5 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-400 rounded">
+                          <span className="rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900 dark:text-blue-400">
                             {kpi.category}
                           </span>
                         )}
                       </div>
-                      <code className="text-sm text-gray-600 dark:text-gray-400 mt-1 block">
+                      <code className="mt-1 block text-sm text-gray-600 dark:text-gray-400">
                         {kpi.formula}
                       </code>
                       {kpi.description && (
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                           {kpi.description}
                         </p>
                       )}
                       {!kpi.isValid && kpi.validationError && (
-                        <p className="text-sm text-red-600 dark:text-red-400 mt-1">
+                        <p className="mt-1 text-sm text-red-600 dark:text-red-400">
                           Error: {kpi.validationError}
                         </p>
                       )}
@@ -661,13 +670,13 @@ export function KPIFormulaBuilder() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleEdit(kpi)}
-                        className="px-3 py-1 text-sm text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded"
+                        className="rounded px-3 py-1 text-sm text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
                       >
                         Edit
                       </button>
                       <button
                         onClick={() => handleDelete(kpi.id)}
-                        className="px-3 py-1 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
+                        className="rounded px-3 py-1 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
                       >
                         Delete
                       </button>

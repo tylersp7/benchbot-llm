@@ -6,7 +6,10 @@ const LEVEL_META: Record<
   { icon: string; classes: string }
 > = {
   info: { icon: "ℹ️", classes: "border-blue-200 bg-blue-50 text-blue-900" },
-  caution: { icon: "⚠️", classes: "border-amber-200 bg-amber-50 text-amber-900" },
+  caution: {
+    icon: "⚠️",
+    classes: "border-amber-200 bg-amber-50 text-amber-900",
+  },
   critical: { icon: "⛔", classes: "border-red-200 bg-red-50 text-red-900" },
 };
 
@@ -14,7 +17,9 @@ interface ReliabilityWarningsProps {
   warnings: ReliabilityWarning[];
 }
 
-export default function ReliabilityWarnings({ warnings }: ReliabilityWarningsProps) {
+export default function ReliabilityWarnings({
+  warnings,
+}: ReliabilityWarningsProps) {
   if (!warnings || warnings.length === 0) return null;
 
   return (
@@ -43,7 +48,9 @@ export default function ReliabilityWarnings({ warnings }: ReliabilityWarningsPro
                 <span className="text-xl">{meta.icon}</span>
                 <div className="space-y-1">
                   <div className="font-semibold">{warning.message}</div>
-                  {details && <div className="text-xs opacity-80">{details}</div>}
+                  {details && (
+                    <div className="text-xs opacity-80">{details}</div>
+                  )}
                   <div className="text-xs uppercase tracking-wide text-amber-700">
                     Code: {warning.code}
                   </div>

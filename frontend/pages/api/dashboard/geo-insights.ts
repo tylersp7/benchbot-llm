@@ -9,17 +9,17 @@
  * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #4
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger, toError } from '@/lib/logger';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger, toError } from "@/lib/logger";
 import {
   enrichGeoMetrics,
   getEnrichmentSummary,
   type EnrichedGeoMetric,
-} from '@/lib/server/geo-signal-enrichment';
-import type { GeoMetric, GeoLevel } from '@/lib/server/geo-recommendations';
-import type { ExternalSignal } from '@/lib/external/types';
+} from "@/lib/server/geo-signal-enrichment";
+import type { GeoMetric, GeoLevel } from "@/lib/server/geo-recommendations";
+import type { ExternalSignal } from "@/lib/external/types";
 
 interface GeoInsightsResponse {
   ok: boolean;
@@ -28,7 +28,7 @@ interface GeoInsightsResponse {
     summary: {
       regionsWithSignals: number;
       totalRegions: number;
-      dominantTrend: 'improving' | 'stable' | 'declining';
+      dominantTrend: "improving" | "stable" | "declining";
       keyInsight: string;
     };
     topInsights: GeoInsight[];
@@ -44,7 +44,7 @@ interface GeoInsightsResponse {
 
 interface GeoInsight {
   region: string;
-  type: 'opportunity' | 'risk' | 'divergence';
+  type: "opportunity" | "risk" | "divergence";
   headline: string;
   detail: string;
   confidence: number;
@@ -56,11 +56,11 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<GeoInsightsResponse>
 ) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "GET") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
-  logger.setContext('route', 'api/dashboard/geo-insights');
+  logger.setContext("route", "api/dashboard/geo-insights");
 
   try {
     const { orgId } = await authenticateApiRequest(req);
@@ -79,22 +79,31 @@ export default async function handler(
           summary: {
             regionsWithSignals: 0,
             totalRegions: 0,
-            dominantTrend: 'stable',
-            keyInsight: 'No geographic data available yet. Upload data with location information to see regional insights.',
+            dominantTrend: "stable",
+            keyInsight:
+              "No geographic data available yet. Upload data with location information to see regional insights.",
           },
           topInsights: [],
-          _meta: { hasGeoData: false, hasExternalSignals: externalSignals.length > 0 },
+          _meta: {
+            hasGeoData: false,
+            hasExternalSignals: externalSignals.length > 0,
+          },
         },
       });
     }
 
     // Enrich geo metrics with economic signals
-    const enrichedMetrics = enrichGeoMetrics(geoMetrics, externalSignals, 'state');
+    const enrichedMetrics = enrichGeoMetrics(
+      geoMetrics,
+      externalSignals,
+      "state"
+    );
 
     // If no external signals, provide guidance
-    const noSignalsMessage = externalSignals.length === 0
-      ? 'External economic signals not yet available. Regional performance data shown without BLS/Census/FRED context.'
-      : null;
+    const noSignalsMessage =
+      externalSignals.length === 0
+        ? "External economic signals not yet available. Regional performance data shown without BLS/Census/FRED context."
+        : null;
 
     // Get summary
     const summary = getEnrichmentSummary(enrichedMetrics);
@@ -103,7 +112,7 @@ export default async function handler(
     const topInsights = generateTopInsights(enrichedMetrics);
 
     // Add caching headers for performance (60s cache, 5min stale-while-revalidate)
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+    res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=300");
 
     return res.status(200).json({
       ok: true,
@@ -123,11 +132,13 @@ export default async function handler(
   } catch (err) {
     const authError = err as { status?: number; message?: string };
     if (authError.status && authError.message) {
-      return res.status(authError.status).json({ ok: false, error: authError.message });
+      return res
+        .status(authError.status)
+        .json({ ok: false, error: authError.message });
     }
 
     const error = toError(err);
-    logger.error('Error fetching geo insights:', error);
+    logger.error("Error fetching geo insights:", error);
     return res.status(500).json({ ok: false, error: error.message });
   }
 }
@@ -136,7 +147,7 @@ export default async function handler(
  * Fetch geo metrics from the database
  */
 async function fetchGeoMetrics(orgId: string): Promise<GeoMetric[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Try to fetch from geo_metrics table
     const result = await client.query(
       `SELECT
@@ -190,7 +201,7 @@ async function fetchGeoMetrics(orgId: string): Promise<GeoMetric[]> {
 
     return fallbackResult.rows.map(row => ({
       ...row,
-      geoType: 'state' as GeoLevel,
+      geoType: "state" as GeoLevel,
       trend: undefined,
       trendPercent: undefined,
     }));
@@ -201,7 +212,7 @@ async function fetchGeoMetrics(orgId: string): Promise<GeoMetric[]> {
  * Fetch external signals from the database
  */
 async function fetchExternalSignals(orgId: string): Promise<ExternalSignal[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT
         signal_type as source,
@@ -221,10 +232,10 @@ async function fetchExternalSignals(orgId: string): Promise<ExternalSignal[]> {
     return result.rows.map(row => ({
       source: mapSignalTypeToSource(row.source),
       metric: mapCategoryToMetric(row.metric),
-      label: row.label || '',
+      label: row.label || "",
       value: row.value,
       ts: row.ts,
-      raw: typeof row.raw === 'string' ? JSON.parse(row.raw) : row.raw,
+      raw: typeof row.raw === "string" ? JSON.parse(row.raw) : row.raw,
     }));
   });
 }
@@ -232,37 +243,39 @@ async function fetchExternalSignals(orgId: string): Promise<ExternalSignal[]> {
 /**
  * Map database signal types to ExternalSignal source types
  */
-function mapSignalTypeToSource(type: string): ExternalSignal['source'] {
-  const mapping: Record<string, ExternalSignal['source']> = {
-    'bls': 'bls',
-    'census': 'census',
-    'fred': 'fred',
-    'google_trends': 'gtrends',
-    'seasonality': 'calendar',
+function mapSignalTypeToSource(type: string): ExternalSignal["source"] {
+  const mapping: Record<string, ExternalSignal["source"]> = {
+    bls: "bls",
+    census: "census",
+    fred: "fred",
+    google_trends: "gtrends",
+    seasonality: "calendar",
   };
-  return mapping[type] || 'internal';
+  return mapping[type] || "internal";
 }
 
 /**
  * Map database categories to SignalMetric types
  */
-function mapCategoryToMetric(category: string): ExternalSignal['metric'] {
-  const mapping: Record<string, ExternalSignal['metric']> = {
-    'unemployment': 'unemployment_rate',
-    'unemployment_rate': 'unemployment_rate',
-    'retail': 'retail_sales',
-    'retail_sales': 'retail_sales',
-    'consumer_confidence': 'consumer_confidence',
-    'consumer_sentiment': 'consumer_sentiment',
-    'demand': 'demand_index',
+function mapCategoryToMetric(category: string): ExternalSignal["metric"] {
+  const mapping: Record<string, ExternalSignal["metric"]> = {
+    unemployment: "unemployment_rate",
+    unemployment_rate: "unemployment_rate",
+    retail: "retail_sales",
+    retail_sales: "retail_sales",
+    consumer_confidence: "consumer_confidence",
+    consumer_sentiment: "consumer_sentiment",
+    demand: "demand_index",
   };
-  return mapping[category] || 'demand_index';
+  return mapping[category] || "demand_index";
 }
 
 /**
  * Generate top actionable insights from enriched metrics
  */
-function generateTopInsights(enrichedMetrics: EnrichedGeoMetric[]): GeoInsight[] {
+function generateTopInsights(
+  enrichedMetrics: EnrichedGeoMetric[]
+): GeoInsight[] {
   const insights: GeoInsight[] = [];
 
   for (const metric of enrichedMetrics) {
@@ -273,14 +286,14 @@ function generateTopInsights(enrichedMetrics: EnrichedGeoMetric[]): GeoInsight[]
 
     // Look for divergence opportunities
     const perfTrend = metric.trend;
-    const econStrong = context.overall === 'strong';
-    const econWeak = context.overall === 'weak';
+    const econStrong = context.overall === "strong";
+    const econWeak = context.overall === "weak";
 
     // Performance down but economy strong = targeting/creative issue
-    if (perfTrend === 'down' && econStrong) {
+    if (perfTrend === "down" && econStrong) {
       insights.push({
         region: metric.geoName,
-        type: 'divergence',
+        type: "divergence",
         headline: `${metric.geoName}: Performance diverging from strong economy`,
         detail: `Conversions trending down despite ${context.summary}. This suggests targeting or creative issues rather than market weakness.`,
         confidence: 0.75,
@@ -288,44 +301,45 @@ function generateTopInsights(enrichedMetrics: EnrichedGeoMetric[]): GeoInsight[]
     }
 
     // Performance up in weak economy = competitive advantage
-    if (perfTrend === 'up' && econWeak) {
+    if (perfTrend === "up" && econWeak) {
       insights.push({
         region: metric.geoName,
-        type: 'opportunity',
+        type: "opportunity",
         headline: `${metric.geoName}: Outperforming despite headwinds`,
         detail: `Strong performance while ${context.summary.toLowerCase()} Consider increasing spend to capture market share.`,
-        confidence: 0.80,
+        confidence: 0.8,
       });
     }
 
     // Economy improving = opportunity
-    if (context.overall === 'strong' && metric.spend > 0) {
-      const unemploymentSignal = signals.find(s => s.type === 'unemployment');
-      if (unemploymentSignal?.trend === 'improving') {
+    if (context.overall === "strong" && metric.spend > 0) {
+      const unemploymentSignal = signals.find(s => s.type === "unemployment");
+      if (unemploymentSignal?.trend === "improving") {
         insights.push({
           region: metric.geoName,
-          type: 'opportunity',
+          type: "opportunity",
           headline: `${metric.geoName}: Economic tailwinds detected`,
           detail: `Unemployment improving (${unemploymentSignal.value.toFixed(1)}%). Good conditions for scaling.`,
-          confidence: 0.70,
+          confidence: 0.7,
         });
       }
     }
 
     // Economy declining = risk
-    if (context.overall === 'weak') {
+    if (context.overall === "weak") {
       insights.push({
         region: metric.geoName,
-        type: 'risk',
+        type: "risk",
         headline: `${metric.geoName}: Economic headwinds`,
-        detail: context.summary + ' ' + (context.implications[0] || 'Consider efficiency-focused strategy.'),
+        detail:
+          context.summary +
+          " " +
+          (context.implications[0] || "Consider efficiency-focused strategy."),
         confidence: 0.65,
       });
     }
   }
 
   // Sort by confidence and limit
-  return insights
-    .sort((a, b) => b.confidence - a.confidence)
-    .slice(0, 5);
+  return insights.sort((a, b) => b.confidence - a.confidence).slice(0, 5);
 }

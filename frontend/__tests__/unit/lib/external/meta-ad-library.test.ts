@@ -187,7 +187,9 @@ describe("meta-ad-library", () => {
         json: async () => ({ data: null }),
       });
 
-      const result = await searchMetaAds(mockConfig, { searchTerms: "nonexistent" });
+      const result = await searchMetaAds(mockConfig, {
+        searchTerms: "nonexistent",
+      });
 
       expect(result.data).toEqual([]);
     });

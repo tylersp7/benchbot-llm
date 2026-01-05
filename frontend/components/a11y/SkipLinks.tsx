@@ -6,7 +6,7 @@
  * WCAG 2.1 AA Success Criterion 2.4.1 (Bypass Blocks)
  */
 
-import React from 'react';
+import React from "react";
 
 export interface SkipLink {
   id: string;
@@ -18,19 +18,17 @@ export interface SkipLinksProps {
 }
 
 const defaultLinks: SkipLink[] = [
-  { id: 'main-content', label: 'Skip to main content' },
-  { id: 'main-navigation', label: 'Skip to navigation' },
+  { id: "main-content", label: "Skip to main content" },
+  { id: "main-navigation", label: "Skip to navigation" },
 ];
 
-export const SkipLinks: React.FC<SkipLinksProps> = ({ links = defaultLinks }) => {
+export const SkipLinks: React.FC<SkipLinksProps> = ({
+  links = defaultLinks,
+}) => {
   return (
     <nav className="skip-links" aria-label="Skip links">
-      {links.map((link) => (
-        <a
-          key={link.id}
-          href={`#${link.id}`}
-          className="skip-link"
-        >
+      {links.map(link => (
+        <a key={link.id} href={`#${link.id}`} className="skip-link">
           {link.label}
         </a>
       ))}
@@ -64,7 +62,7 @@ export const SkipLinks: React.FC<SkipLinksProps> = ({ links = defaultLinks }) =>
           left: 0;
           width: auto;
           height: auto;
-          outline: 2px solid #6366F1;
+          outline: 2px solid #6366f1;
           outline-offset: 2px;
         }
       `}</style>

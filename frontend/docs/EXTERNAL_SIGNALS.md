@@ -50,11 +50,11 @@ FRED_QPS=1
 
 ### Modes
 
-| Mode | Description | Cost | Use Case |
-|------|-------------|------|----------|
-| `stub` | Mock data only | Free | Development, CI/CD |
+| Mode    | Description                 | Cost | Use Case             |
+| ------- | --------------------------- | ---- | -------------------- |
+| `stub`  | Mock data only              | Free | Development, CI/CD   |
 | `cheap` | Free government APIs + mock | Free | Production (default) |
-| `live` | Paid vendor APIs | $$$ | Premium features |
+| `live`  | Paid vendor APIs            | $$$  | Premium features     |
 
 ## Data Sources
 
@@ -63,6 +63,7 @@ FRED_QPS=1
 **File**: `lib/external/bls.ts`
 
 Provides:
+
 - National unemployment rate
 - State-level unemployment (LAUS)
 - Employment levels
@@ -70,6 +71,7 @@ Provides:
 - Nonfarm payrolls
 
 **Key Series IDs**:
+
 ```typescript
 const BLS_SERIES = {
   UNEMPLOYMENT_NATIONAL: "LNS14000000",
@@ -80,6 +82,7 @@ const BLS_SERIES = {
 ```
 
 **State Unemployment**:
+
 ```typescript
 // Generate state-specific series ID
 getStateUnemploymentSeriesId("CA"); // Returns "LASST060000000000003"
@@ -92,11 +95,13 @@ getStateUnemploymentSeriesId("CA"); // Returns "LASST060000000000003"
 **File**: `lib/external/census.ts`
 
 Provides:
+
 - Monthly Retail Trade Survey (MRTS)
 - Advance Monthly Sales for Retail and Food Services
 - Industry-specific retail benchmarks
 
 **NAICS Codes**:
+
 ```typescript
 const RETAIL_NAICS = {
   TOTAL_RETAIL: "44X45",
@@ -110,11 +115,12 @@ const RETAIL_NAICS = {
 ```
 
 **Industry Mapping**:
+
 ```typescript
 const INDUSTRY_TO_NAICS = {
-  home_services: ["444", "442"],      // Building materials, Furniture
-  ecommerce: ["454", "44X45"],        // E-commerce, Total retail
-  professional_services: ["44X45"],   // General retail benchmark
+  home_services: ["444", "442"], // Building materials, Furniture
+  ecommerce: ["454", "44X45"], // E-commerce, Total retail
+  professional_services: ["44X45"], // General retail benchmark
 };
 ```
 
@@ -125,16 +131,19 @@ const INDUSTRY_TO_NAICS = {
 **File**: `lib/external/gtrends.ts`
 
 Provides:
+
 - Category interest trends
 - Brand interest trends
 - Real-time trending topics
 
 **Data Sources**:
+
 1. Custom proxy endpoint (if configured)
 2. SerpAPI Google Trends (if `SERPAPI_API_KEY` set)
 3. Mock data (fallback)
 
 **SerpAPI Integration**:
+
 ```typescript
 // Fetches interest over time for up to 5 terms
 fetchSerpApiTrends(apiKey, ["term1", "term2"], "US", fetch);
@@ -148,6 +157,7 @@ fetchTrendingTopics("US"); // Returns top 10 trending searches
 **File**: `lib/external/fred.ts`
 
 Provides:
+
 - E-commerce as percent of retail sales
 - Industrial production indices
 - Economic indicators
@@ -160,13 +170,13 @@ All external data is normalized to the `ExternalSignal` type:
 
 ```typescript
 type ExternalSignal = {
-  source: Source;          // "bls" | "census" | "gtrends" | etc.
-  metric: string;          // "unemployment_rate" | "retail_sales_index"
-  label: string;           // Human-readable label
-  value: number;           // Normalized 0-1 value
-  changeWk?: number;       // Week-over-week change
-  changeYr?: number;       // Year-over-year change
-  ts: string;              // ISO date string
+  source: Source; // "bls" | "census" | "gtrends" | etc.
+  metric: string; // "unemployment_rate" | "retail_sales_index"
+  label: string; // Human-readable label
+  value: number; // Normalized 0-1 value
+  changeWk?: number; // Week-over-week change
+  changeYr?: number; // Year-over-year change
+  ts: string; // ISO date string
   reliability: Reliability; // "high" | "medium" | "low"
   raw?: Record<string, unknown>; // Original data
 };
@@ -187,14 +197,14 @@ const overlays = await fetchBLSGeoOverlay(["CA", "TX", "NY"]);
 
 Geographic overlays are styled by category:
 
-| Category | Color | Emoji |
-|----------|-------|-------|
-| income | Blue (#1d4ed8) | 💰 |
-| density | Purple (#7c3aed) | 👥 |
-| growth | Green (#059669) | 📈 |
-| unemployment | Red (#dc2626) | 📉 |
-| retail | Orange (#ea580c) | 🛒 |
-| housing | Pink (#be185d) | 🏠 |
+| Category     | Color            | Emoji |
+| ------------ | ---------------- | ----- |
+| income       | Blue (#1d4ed8)   | 💰    |
+| density      | Purple (#7c3aed) | 👥    |
+| growth       | Green (#059669)  | 📈    |
+| unemployment | Red (#dc2626)    | 📉    |
+| retail       | Orange (#ea580c) | 🛒    |
+| housing      | Pink (#be185d)   | 🏠    |
 
 ## Rate Limiting
 
@@ -208,6 +218,7 @@ await throttle("external:bls", 0.5); // 0.5 QPS = 1 request per 2 seconds
 ```
 
 Default limits:
+
 - BLS: 0.5 QPS (without API key) / 2 QPS (with key)
 - Census: 1 QPS
 - FRED: 1 QPS
@@ -264,6 +275,7 @@ EXTERNAL_MODE=cheap npm run test:integration -- external
 ## Changelog
 
 ### v1.0.0 (2025-01)
+
 - Added BLS adapter with state-level unemployment support
 - Added Census Bureau adapter with NAICS industry mapping
 - Added SerpAPI integration for live Google Trends

@@ -3,7 +3,10 @@ import { SAMPLE_REPORT } from "../../lib/sample-report";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });

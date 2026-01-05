@@ -1,6 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { startExperiment, completeExperiment, updateExperiment } from "@/lib/server/ab-testing";
+import {
+  startExperiment,
+  completeExperiment,
+  updateExperiment,
+} from "@/lib/server/ab-testing";
 
 export default async function handler(
   req: NextApiRequest,
@@ -26,7 +30,9 @@ export default async function handler(
     switch (action) {
       case "start":
         await startExperiment(auth.orgId, experimentId, auth.userId);
-        return res.status(200).json({ ok: true, message: "Experiment started" });
+        return res
+          .status(200)
+          .json({ ok: true, message: "Experiment started" });
 
       case "pause":
         await updateExperiment(auth.orgId, experimentId, { status: "paused" });
@@ -34,24 +40,36 @@ export default async function handler(
 
       case "resume":
         await updateExperiment(auth.orgId, experimentId, { status: "running" });
-        return res.status(200).json({ ok: true, message: "Experiment resumed" });
+        return res
+          .status(200)
+          .json({ ok: true, message: "Experiment resumed" });
 
       case "complete":
-        if (!winner || !["control", "variant", "inconclusive"].includes(winner)) {
+        if (
+          !winner ||
+          !["control", "variant", "inconclusive"].includes(winner)
+        ) {
           return res.status(400).json({
             error: "winner must be 'control', 'variant', or 'inconclusive'",
           });
         }
         await completeExperiment(auth.orgId, experimentId, winner, auth.userId);
-        return res.status(200).json({ ok: true, message: "Experiment completed" });
+        return res
+          .status(200)
+          .json({ ok: true, message: "Experiment completed" });
 
       case "archive":
-        await updateExperiment(auth.orgId, experimentId, { status: "archived" });
-        return res.status(200).json({ ok: true, message: "Experiment archived" });
+        await updateExperiment(auth.orgId, experimentId, {
+          status: "archived",
+        });
+        return res
+          .status(200)
+          .json({ ok: true, message: "Experiment archived" });
 
       default:
         return res.status(400).json({
-          error: "Invalid action. Use: start, pause, resume, complete, or archive",
+          error:
+            "Invalid action. Use: start, pause, resume, complete, or archive",
         });
     }
   } catch (error) {

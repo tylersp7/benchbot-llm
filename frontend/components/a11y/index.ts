@@ -1,1 +1,6 @@
-export { SkipLinks, LiveRegion, type SkipLink, type SkipLinksProps } from './SkipLinks';
+export {
+  SkipLinks,
+  LiveRegion,
+  type SkipLink,
+  type SkipLinksProps,
+} from "./SkipLinks";

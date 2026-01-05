@@ -2,6 +2,13 @@
 
 This document summarizes the most important recent changes to the BenchBot project.
 
+## CI Workflow & Formatting Updates
+
+- **Verify workflow**: Added manual `workflow_dispatch` support and updated the Supabase CLI download to use the latest release tarball to avoid gzip failures.
+- **Formatting**: Fixed Prettier drift in `frontend/__tests__/performance/auth-performance.test.ts` so `npm run format:check` passes cleanly.
+- **Performance tests**: Relaxed local audit-log memory budget to reduce flaky failures in `frontend/__tests__/performance/auth-performance.test.ts`.
+- **CI test runner**: Switched `npm run test:ci` to use `http-get://localhost:3000` for a more reliable readiness check.
+
 ## Pro Dashboard UX & Widget Workflows
 
 - **Widget Editor/Library polish**: Edit-mode vs create-mode hints, success/error banners, per-action spinners (save/delete/reload/export/share), and inline "Saved" pill after layout persist. Widgets now open in edit mode directly from the library with prefilled values and toasts for save/update/delete.

@@ -36,7 +36,7 @@ export interface RedisConfig {
   /** Logging configuration */
   logging: {
     enabled: boolean;
-    level: 'debug' | 'info' | 'warn' | 'error';
+    level: "debug" | "info" | "warn" | "error";
   };
 }
 
@@ -44,7 +44,7 @@ export interface RedisConfig {
  * Get the current environment name
  */
 function getEnv(): string {
-  return process.env.NODE_ENV || 'development';
+  return process.env.NODE_ENV || "development";
 }
 
 /**
@@ -55,7 +55,7 @@ function getEnv(): string {
  */
 export const REDIS_CONFIG: RedisConfig = {
   // Feature flag - disabled by default for safe rollout
-  enabled: process.env.REDIS_ENABLED === 'true',
+  enabled: process.env.REDIS_ENABLED === "true",
 
   // Key prefix: benchbot:{env}
   keyPrefix: `benchbot:${getEnv()}`,
@@ -71,60 +71,60 @@ export const REDIS_CONFIG: RedisConfig = {
     // High-churn dashboard data - short TTL
     dashboard: {
       ttl: 30,
-      description: 'Dashboard metrics and summaries',
+      description: "Dashboard metrics and summaries",
     },
     // Guidance API data - short TTL for KPIs, slightly longer for derived data
     guidance: {
       ttl: 60,
-      description: 'Zero-lead guidance KPIs and context',
+      description: "Zero-lead guidance KPIs and context",
     },
     // Goal progress updates less frequently
     goals: {
       ttl: 60,
-      description: 'Goal progress tracking',
+      description: "Goal progress tracking",
     },
     // Alerts can have slightly longer TTL
     alerts: {
       ttl: 120,
-      description: 'Smart alerts and notifications',
+      description: "Smart alerts and notifications",
     },
     // Recommendations are moderately stable
     recommendations: {
       ttl: 900, // 15 minutes
-      description: 'Platform recommendations',
+      description: "Platform recommendations",
     },
     // Forecasts are expensive and change infrequently
     forecast: {
       ttl: 3600, // 1 hour
-      description: 'Forecast predictions',
+      description: "Forecast predictions",
     },
     // Benchmarks are very stable
     benchmark: {
       ttl: 7200, // 2 hours
-      description: 'Industry benchmark data',
+      description: "Industry benchmark data",
     },
   },
 
   // Rate limiting configurations by endpoint pattern
   rateLimits: {
     // AI endpoints are most expensive (LLM costs)
-    'api/ai': {
+    "api/ai": {
       limit: 10,
       windowSec: 60,
     },
     // Forecast endpoints are compute-intensive
-    'api/forecast': {
+    "api/forecast": {
       limit: 20,
       windowSec: 60,
     },
     // Export endpoints are resource-intensive
-    'api/export': {
+    "api/export": {
       limit: 5,
       windowSec: 60,
     },
     // Guidance endpoints (A/B testing, enhanced guidance)
     // Higher limit since it's frequently polled by dashboard
-    'api/guidance': {
+    "api/guidance": {
       limit: 30,
       windowSec: 60,
     },
@@ -132,15 +132,17 @@ export const REDIS_CONFIG: RedisConfig = {
 
   // Idempotency TTLs by endpoint (in seconds)
   idempotencyTtls: {
-    'api/ai/ask-analyst': 30 * 60, // 30 minutes
-    'api/export': 60 * 60, // 60 minutes
-    'api/data-sources/sync': 30 * 60, // 30 minutes
+    "api/ai/ask-analyst": 30 * 60, // 30 minutes
+    "api/export": 60 * 60, // 60 minutes
+    "api/data-sources/sync": 30 * 60, // 30 minutes
   },
 
   // Logging configuration
   logging: {
-    enabled: process.env.NODE_ENV === 'development',
-    level: (process.env.REDIS_LOG_LEVEL as RedisConfig['logging']['level']) || 'info',
+    enabled: process.env.NODE_ENV === "development",
+    level:
+      (process.env.REDIS_LOG_LEVEL as RedisConfig["logging"]["level"]) ||
+      "info",
   },
 };
 
@@ -151,7 +153,7 @@ export function getNamespaceConfig(namespace: string): NamespaceConfig {
   return (
     REDIS_CONFIG.namespaces[namespace] || {
       ttl: REDIS_CONFIG.defaultTtl,
-      description: 'Default namespace',
+      description: "Default namespace",
     }
   );
 }
@@ -205,10 +207,10 @@ export function validateRedisEnv(): string[] {
 
   if (REDIS_CONFIG.enabled) {
     if (!process.env.KV_REST_API_URL) {
-      missing.push('KV_REST_API_URL');
+      missing.push("KV_REST_API_URL");
     }
     if (!process.env.KV_REST_API_TOKEN) {
-      missing.push('KV_REST_API_TOKEN');
+      missing.push("KV_REST_API_TOKEN");
     }
   }
 

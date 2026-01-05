@@ -19,7 +19,11 @@ const OrgBrandingSettingsPage: React.FC = () => {
   const { orgId } = router.query;
   const { isLoaded, isSignedIn } = useUser();
   const { organization, membership } = useOrganization();
-  const { canWhiteLabel, getUpgradeCTA, loading: tierLoading } = useTierAccess();
+  const {
+    canWhiteLabel,
+    getUpgradeCTA,
+    loading: tierLoading,
+  } = useTierAccess();
 
   const [settings, setSettings] = useState<BrandingSettings>({
     logo_url: null,
@@ -60,7 +64,9 @@ const OrgBrandingSettingsPage: React.FC = () => {
           email_reply_to: data.email_reply_to || null,
         });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "An unknown error occurred.");
+        setError(
+          err instanceof Error ? err.message : "An unknown error occurred."
+        );
       } finally {
         setLoading(false);
       }
@@ -88,7 +94,11 @@ const OrgBrandingSettingsPage: React.FC = () => {
       setSuccess(data.message || "Settings saved successfully!");
       setSettings(data.settings); // Update with any server-side adjustments
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An unknown error occurred while saving.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "An unknown error occurred while saving."
+      );
     } finally {
       setSaving(false);
     }
@@ -103,7 +113,8 @@ const OrgBrandingSettingsPage: React.FC = () => {
       return;
     }
 
-    if (file.size > 500 * 1024) { // 500KB limit
+    if (file.size > 500 * 1024) {
+      // 500KB limit
       setError("Logo file size should be less than 500KB.");
       return;
     }
@@ -138,8 +149,8 @@ const OrgBrandingSettingsPage: React.FC = () => {
 
   if (loading || tierLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-indigo-600"></div>
       </div>
     );
   }
@@ -148,19 +159,19 @@ const OrgBrandingSettingsPage: React.FC = () => {
   if (!canWhiteLabel) {
     const cta = getUpgradeCTA("dataSources"); // Use dataSources as closest proxy for enterprise
     return (
-      <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
         <Head>
           <title>Branding Settings - {organization?.name || "BenchBot"}</title>
         </Head>
-        <div className="max-w-3xl mx-auto">
-          <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-            <span className="text-5xl mb-4 block">🎨</span>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+        <div className="mx-auto max-w-3xl">
+          <div className="rounded-lg bg-white p-8 text-center shadow-lg">
+            <span className="mb-4 block text-5xl">🎨</span>
+            <h2 className="mb-2 text-2xl font-bold text-gray-900">
               White-Label Branding
             </h2>
-            <p className="text-gray-500 mb-6 max-w-md mx-auto">
-              Customize your reports with your organization's logo, brand colors,
-              and custom email sender information.
+            <p className="mx-auto mb-6 max-w-md text-gray-500">
+              Customize your reports with your organization's logo, brand
+              colors, and custom email sender information.
             </p>
             <UpgradeCTA
               feature="whiteLabel"
@@ -178,22 +189,24 @@ const OrgBrandingSettingsPage: React.FC = () => {
   // Basic role check - only admins and owners can manage branding
   // Note: Full role checking should be done server-side with requireRole
   const userRole = membership?.role;
-  const canManageBranding = userRole === 'admin' || userRole === 'org:admin';
+  const canManageBranding = userRole === "admin" || userRole === "org:admin";
 
   if (!canManageBranding) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-red-500">Access Denied: Only organization admins can manage branding settings.</p>
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-red-500">
+          Access Denied: Only organization admins can manage branding settings.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
       <Head>
         <title>Branding Settings - {organization?.name || "BenchBot"}</title>
       </Head>
-      <div className="max-w-3xl mx-auto">
+      <div className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-extrabold text-gray-900">
           Organization Branding Settings
         </h1>
@@ -203,27 +216,40 @@ const OrgBrandingSettingsPage: React.FC = () => {
 
         <form onSubmit={handleSave} className="mt-8 space-y-6">
           {error && (
-            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <div
+              className="relative rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700"
+              role="alert"
+            >
               <strong className="font-bold">Error!</strong>
               <span className="block sm:inline"> {error}</span>
             </div>
           )}
           {success && (
-            <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+            <div
+              className="relative rounded border border-green-400 bg-green-100 px-4 py-3 text-green-700"
+              role="alert"
+            >
               <strong className="font-bold">Success!</strong>
               <span className="block sm:inline"> {success}</span>
             </div>
           )}
 
           <div>
-            <label htmlFor="logo-upload" className="block text-sm font-medium text-gray-700">
+            <label
+              htmlFor="logo-upload"
+              className="block text-sm font-medium text-gray-700"
+            >
               Organization Logo
             </label>
             <div className="mt-1 flex items-center space-x-4">
               {settings.logo_url ? (
-                <img src={settings.logo_url} alt="Organization Logo" className="h-20 w-20 object-contain" />
+                <img
+                  src={settings.logo_url}
+                  alt="Organization Logo"
+                  className="h-20 w-20 object-contain"
+                />
               ) : (
-                <div className="h-20 w-20 flex items-center justify-center border border-gray-300 rounded-md bg-gray-100 text-gray-500">
+                <div className="flex h-20 w-20 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-500">
                   No Logo
                 </div>
               )}
@@ -233,20 +259,20 @@ const OrgBrandingSettingsPage: React.FC = () => {
                 accept="image/*"
                 onChange={handleLogoUpload}
                 disabled={saving}
-                className="block w-full text-sm text-gray-500
-                  file:mr-4 file:py-2 file:px-4
-                  file:rounded-md file:border-0
-                  file:text-sm file:font-semibold
-                  file:bg-indigo-50 file:text-indigo-700
-                  hover:file:bg-indigo-100"
+                className="block w-full text-sm text-gray-500 file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
               />
             </div>
-            <p className="mt-2 text-xs text-gray-500">Upload a PNG, JPG, GIF, SVG, or WebP. Max 500KB.</p>
+            <p className="mt-2 text-xs text-gray-500">
+              Upload a PNG, JPG, GIF, SVG, or WebP. Max 500KB.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div>
-              <label htmlFor="brand-color" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="brand-color"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Primary Color
               </label>
               <div className="mt-1 flex items-center space-x-3">
@@ -254,23 +280,38 @@ const OrgBrandingSettingsPage: React.FC = () => {
                   id="brand-color"
                   type="color"
                   value={settings.brand_primary_color || "#6366F1"}
-                  onChange={(e) => setSettings({ ...settings, brand_primary_color: e.target.value })}
+                  onChange={e =>
+                    setSettings({
+                      ...settings,
+                      brand_primary_color: e.target.value,
+                    })
+                  }
                   disabled={saving}
-                  className="h-10 w-10 rounded-md border border-gray-300 cursor-pointer"
+                  className="h-10 w-10 cursor-pointer rounded-md border border-gray-300"
                 />
                 <input
                   type="text"
                   value={settings.brand_primary_color || "#6366F1"}
-                  onChange={(e) => setSettings({ ...settings, brand_primary_color: e.target.value })}
+                  onChange={e =>
+                    setSettings({
+                      ...settings,
+                      brand_primary_color: e.target.value,
+                    })
+                  }
                   disabled={saving}
                   className="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
                 />
               </div>
-              <p className="mt-2 text-xs text-gray-500">Main brand color for headers and buttons.</p>
+              <p className="mt-2 text-xs text-gray-500">
+                Main brand color for headers and buttons.
+              </p>
             </div>
 
             <div>
-              <label htmlFor="secondary-color" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="secondary-color"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Secondary Color
               </label>
               <div className="mt-1 flex items-center space-x-3">
@@ -278,24 +319,39 @@ const OrgBrandingSettingsPage: React.FC = () => {
                   id="secondary-color"
                   type="color"
                   value={settings.brand_secondary_color || "#10B981"}
-                  onChange={(e) => setSettings({ ...settings, brand_secondary_color: e.target.value })}
+                  onChange={e =>
+                    setSettings({
+                      ...settings,
+                      brand_secondary_color: e.target.value,
+                    })
+                  }
                   disabled={saving}
-                  className="h-10 w-10 rounded-md border border-gray-300 cursor-pointer"
+                  className="h-10 w-10 cursor-pointer rounded-md border border-gray-300"
                 />
                 <input
                   type="text"
                   value={settings.brand_secondary_color || "#10B981"}
-                  onChange={(e) => setSettings({ ...settings, brand_secondary_color: e.target.value })}
+                  onChange={e =>
+                    setSettings({
+                      ...settings,
+                      brand_secondary_color: e.target.value,
+                    })
+                  }
                   disabled={saving}
                   className="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
                 />
               </div>
-              <p className="mt-2 text-xs text-gray-500">Accent color for highlights and CTAs.</p>
+              <p className="mt-2 text-xs text-gray-500">
+                Accent color for highlights and CTAs.
+              </p>
             </div>
           </div>
 
           <div>
-            <label htmlFor="favicon-url" className="block text-sm font-medium text-gray-700">
+            <label
+              htmlFor="favicon-url"
+              className="block text-sm font-medium text-gray-700"
+            >
               Favicon URL
             </label>
             <input
@@ -303,20 +359,34 @@ const OrgBrandingSettingsPage: React.FC = () => {
               type="url"
               placeholder="https://example.com/favicon.ico"
               value={settings.favicon_url || ""}
-              onChange={(e) => setSettings({ ...settings, favicon_url: e.target.value || null })}
+              onChange={e =>
+                setSettings({
+                  ...settings,
+                  favicon_url: e.target.value || null,
+                })
+              }
               disabled={saving}
               className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
             />
-            <p className="mt-2 text-xs text-gray-500">Custom favicon for white-label reports (ICO, PNG, or SVG).</p>
+            <p className="mt-2 text-xs text-gray-500">
+              Custom favicon for white-label reports (ICO, PNG, or SVG).
+            </p>
           </div>
 
           <div className="border-t border-gray-200 pt-6">
-            <h3 className="text-lg font-medium text-gray-900">Email Customization</h3>
-            <p className="mt-1 text-sm text-gray-500">Customize how scheduled report emails appear to recipients.</p>
+            <h3 className="text-lg font-medium text-gray-900">
+              Email Customization
+            </h3>
+            <p className="mt-1 text-sm text-gray-500">
+              Customize how scheduled report emails appear to recipients.
+            </p>
 
-            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
-                <label htmlFor="email-from-name" className="block text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="email-from-name"
+                  className="block text-sm font-medium text-gray-700"
+                >
                   Sender Name
                 </label>
                 <input
@@ -324,15 +394,25 @@ const OrgBrandingSettingsPage: React.FC = () => {
                   type="text"
                   placeholder="Your Company Name"
                   value={settings.email_from_name || ""}
-                  onChange={(e) => setSettings({ ...settings, email_from_name: e.target.value || null })}
+                  onChange={e =>
+                    setSettings({
+                      ...settings,
+                      email_from_name: e.target.value || null,
+                    })
+                  }
                   disabled={saving}
                   className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
                 />
-                <p className="mt-2 text-xs text-gray-500">Display name for report emails.</p>
+                <p className="mt-2 text-xs text-gray-500">
+                  Display name for report emails.
+                </p>
               </div>
 
               <div>
-                <label htmlFor="email-reply-to" className="block text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="email-reply-to"
+                  className="block text-sm font-medium text-gray-700"
+                >
                   Reply-To Email
                 </label>
                 <input
@@ -340,11 +420,18 @@ const OrgBrandingSettingsPage: React.FC = () => {
                   type="email"
                   placeholder="reports@yourcompany.com"
                   value={settings.email_reply_to || ""}
-                  onChange={(e) => setSettings({ ...settings, email_reply_to: e.target.value || null })}
+                  onChange={e =>
+                    setSettings({
+                      ...settings,
+                      email_reply_to: e.target.value || null,
+                    })
+                  }
                   disabled={saving}
                   className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
                 />
-                <p className="mt-2 text-xs text-gray-500">Where replies to report emails should go.</p>
+                <p className="mt-2 text-xs text-gray-500">
+                  Where replies to report emails should go.
+                </p>
               </div>
             </div>
           </div>
@@ -353,7 +440,7 @@ const OrgBrandingSettingsPage: React.FC = () => {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Settings"}
             </button>

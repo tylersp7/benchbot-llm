@@ -1,4 +1,11 @@
-import { describe, expect, it, jest, beforeEach, afterEach } from "@jest/globals";
+import {
+  describe,
+  expect,
+  it,
+  jest,
+  beforeEach,
+  afterEach,
+} from "@jest/globals";
 import { createMocks } from "node-mocks-http";
 
 jest.mock("../../../lib/server/db", () => ({
@@ -42,7 +49,8 @@ describe("/api/health/db", () => {
 
   it("returns healthy when query succeeds quickly", async () => {
     mockWithPgClient.mockImplementation(async cb => {
-      const mockQuery = jest.fn()
+      const mockQuery = jest
+        .fn()
         .mockResolvedValueOnce({}) // SET statement_timeout
         .mockResolvedValueOnce({ rows: [{ version: "PostgreSQL 15.1" }] }); // SELECT version()
       return await cb({ query: mockQuery });
@@ -59,7 +67,8 @@ describe("/api/health/db", () => {
 
   it("returns degraded when latency exceeds threshold", async () => {
     mockWithPgClient.mockImplementation(async cb => {
-      const mockQuery = jest.fn()
+      const mockQuery = jest
+        .fn()
         .mockResolvedValueOnce({}) // SET statement_timeout
         .mockResolvedValueOnce({ rows: [{ version: "PostgreSQL 15.1" }] }); // SELECT version()
       return await cb({ query: mockQuery });

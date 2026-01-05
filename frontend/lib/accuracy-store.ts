@@ -24,7 +24,7 @@ import {
   ForecastAccuracySummary,
   AccuracyStore,
   isValidAccuracySample,
-} from './forecast-accuracy-types';
+} from "./forecast-accuracy-types";
 
 /**
  * LocalStorageAccuracyStore: Browser-based storage implementation
@@ -33,8 +33,8 @@ import {
  * Stores samples and summaries in separate localStorage keys.
  */
 export class LocalStorageAccuracyStore implements AccuracyStore {
-  private readonly SAMPLES_KEY = 'benchbot_accuracy_samples';
-  private readonly SUMMARIES_KEY = 'benchbot_accuracy_summaries';
+  private readonly SAMPLES_KEY = "benchbot_accuracy_samples";
+  private readonly SUMMARIES_KEY = "benchbot_accuracy_summaries";
 
   /**
    * Load all samples from localStorage
@@ -46,11 +46,11 @@ export class LocalStorageAccuracyStore implements AccuracyStore {
 
       const parsed = JSON.parse(data);
       // Validate data structure
-      if (typeof parsed !== 'object' || parsed === null) return {};
+      if (typeof parsed !== "object" || parsed === null) return {};
 
       return parsed;
     } catch (error) {
-      console.error('Error loading accuracy samples from localStorage:', error);
+      console.error("Error loading accuracy samples from localStorage:", error);
       return {};
     }
   }
@@ -62,7 +62,7 @@ export class LocalStorageAccuracyStore implements AccuracyStore {
     try {
       localStorage.setItem(this.SAMPLES_KEY, JSON.stringify(samples));
     } catch (error) {
-      console.error('Error saving accuracy samples to localStorage:', error);
+      console.error("Error saving accuracy samples to localStorage:", error);
     }
   }
 
@@ -71,7 +71,7 @@ export class LocalStorageAccuracyStore implements AccuracyStore {
    */
   async save(sample: AccuracySample): Promise<void> {
     if (!isValidAccuracySample(sample)) {
-      throw new Error('Invalid AccuracySample object');
+      throw new Error("Invalid AccuracySample object");
     }
 
     const samples = this.loadSamples();
@@ -94,7 +94,7 @@ export class LocalStorageAccuracyStore implements AccuracyStore {
     clientSlug?: string;
     metric?: string;
     horizonDays?: number;
-    status?: 'pending' | 'complete' | 'partial';
+    status?: "pending" | "complete" | "partial";
   }): Promise<AccuracySample[]> {
     const samples = this.loadSamples();
     let results = Object.values(samples);
@@ -136,7 +136,7 @@ export class LocalStorageAccuracyStore implements AccuracyStore {
 
     for (const sample of newSamples) {
       if (!isValidAccuracySample(sample)) {
-        console.warn('Skipping invalid sample in batch:', sample);
+        console.warn("Skipping invalid sample in batch:", sample);
         continue;
       }
       samples[sample.id] = sample;
@@ -157,12 +157,15 @@ export class LocalStorageAccuracyStore implements AccuracyStore {
       const data = localStorage.getItem(this.SUMMARIES_KEY);
       if (!data) return null;
 
-      const summaries = JSON.parse(data) as Record<string, ForecastAccuracySummary>;
+      const summaries = JSON.parse(data) as Record<
+        string,
+        ForecastAccuracySummary
+      >;
       const key = `${clientSlug}_${metric}_${horizonDays}d`;
 
       return summaries[key] || null;
     } catch (error) {
-      console.error('Error loading accuracy summary from localStorage:', error);
+      console.error("Error loading accuracy summary from localStorage:", error);
       return null;
     }
   }
@@ -183,7 +186,7 @@ export class LocalStorageAccuracyStore implements AccuracyStore {
 
       localStorage.setItem(this.SUMMARIES_KEY, JSON.stringify(summaries));
     } catch (error) {
-      console.error('Error saving accuracy summary to localStorage:', error);
+      console.error("Error saving accuracy summary to localStorage:", error);
     }
   }
 
@@ -218,7 +221,7 @@ export class InMemoryAccuracyStore implements AccuracyStore {
    */
   async save(sample: AccuracySample): Promise<void> {
     if (!isValidAccuracySample(sample)) {
-      throw new Error('Invalid AccuracySample object');
+      throw new Error("Invalid AccuracySample object");
     }
     this.samples.set(sample.id, sample);
   }
@@ -237,7 +240,7 @@ export class InMemoryAccuracyStore implements AccuracyStore {
     clientSlug?: string;
     metric?: string;
     horizonDays?: number;
-    status?: 'pending' | 'complete' | 'partial';
+    status?: "pending" | "complete" | "partial";
   }): Promise<AccuracySample[]> {
     let results = Array.from(this.samples.values());
 
@@ -274,7 +277,7 @@ export class InMemoryAccuracyStore implements AccuracyStore {
   async saveBatch(newSamples: AccuracySample[]): Promise<void> {
     for (const sample of newSamples) {
       if (!isValidAccuracySample(sample)) {
-        console.warn('Skipping invalid sample in batch:', sample);
+        console.warn("Skipping invalid sample in batch:", sample);
         continue;
       }
       this.samples.set(sample.id, sample);
@@ -307,7 +310,10 @@ export class InMemoryAccuracyStore implements AccuracyStore {
   /**
    * Export all data as JSON (for persistence)
    */
-  exportJSON(): { samples: AccuracySample[]; summaries: ForecastAccuracySummary[] } {
+  exportJSON(): {
+    samples: AccuracySample[];
+    summaries: ForecastAccuracySummary[];
+  } {
     return {
       samples: Array.from(this.samples.values()),
       summaries: Array.from(this.summaries.values()),
@@ -317,7 +323,10 @@ export class InMemoryAccuracyStore implements AccuracyStore {
   /**
    * Import data from JSON (for loading persisted data)
    */
-  importJSON(data: { samples: AccuracySample[]; summaries: ForecastAccuracySummary[] }): void {
+  importJSON(data: {
+    samples: AccuracySample[];
+    summaries: ForecastAccuracySummary[];
+  }): void {
     // Clear existing data
     this.samples.clear();
     this.summaries.clear();

@@ -5,7 +5,7 @@
  * Supports organization logo and colors from branding settings.
  */
 
-import type { ExportFormat } from '../../types/schedules';
+import type { ExportFormat } from "../../types/schedules";
 
 interface OrgBranding {
   logo_url: string | null;
@@ -16,7 +16,7 @@ interface OrgBranding {
 interface ScheduledReportEmailData {
   scheduleName: string;
   format: ExportFormat;
-  frequency: 'daily' | 'weekly' | 'monthly';
+  frequency: "daily" | "weekly" | "monthly";
   reportDate: string;
   recipientEmail: string;
   branding: OrgBranding;
@@ -30,28 +30,30 @@ interface ReportHighlight {
   value: string;
   change?: {
     value: number;
-    direction: 'up' | 'down' | 'neutral';
+    direction: "up" | "down" | "neutral";
   };
 }
 
 const FORMAT_LABELS: Record<ExportFormat, string> = {
-  pdf: 'PDF Report',
-  xlsx: 'Excel Spreadsheet',
-  pptx: 'PowerPoint Presentation',
-  csv: 'CSV Data Export',
+  pdf: "PDF Report",
+  xlsx: "Excel Spreadsheet",
+  pptx: "PowerPoint Presentation",
+  csv: "CSV Data Export",
 };
 
 const FORMAT_ICONS: Record<ExportFormat, string> = {
-  pdf: '📄',
-  xlsx: '📊',
-  pptx: '📽️',
-  csv: '📋',
+  pdf: "📄",
+  xlsx: "📊",
+  pptx: "📽️",
+  csv: "📋",
 };
 
 /**
  * Generate HTML email for scheduled report delivery
  */
-export function generateScheduledReportEmail(data: ScheduledReportEmailData): string {
+export function generateScheduledReportEmail(
+  data: ScheduledReportEmailData
+): string {
   const {
     scheduleName,
     format,
@@ -63,17 +65,17 @@ export function generateScheduledReportEmail(data: ScheduledReportEmailData): st
     unsubscribeUrl,
   } = data;
 
-  const primaryColor = branding.brand_primary_color || '#3b82f6';
-  const orgName = branding.org_name || 'FunnelLIFT AI';
+  const primaryColor = branding.brand_primary_color || "#3b82f6";
+  const orgName = branding.org_name || "FunnelLIFT AI";
 
   // Generate darker shade for hover states
   const darkenColor = (hex: string): string => {
-    const num = parseInt(hex.replace('#', ''), 16);
+    const num = parseInt(hex.replace("#", ""), 16);
     const amt = 30;
     const R = Math.max(0, (num >> 16) - amt);
     const G = Math.max(0, ((num >> 8) & 0x00ff) - amt);
     const B = Math.max(0, (num & 0x0000ff) - amt);
-    return `#${(1 << 24 | R << 16 | G << 8 | B).toString(16).slice(1)}`;
+    return `#${((1 << 24) | (R << 16) | (G << 8) | B).toString(16).slice(1)}`;
   };
 
   const primaryColorDark = darkenColor(primaryColor);
@@ -260,7 +262,7 @@ export function generateScheduledReportEmail(data: ScheduledReportEmailData): st
   <div class="container">
     <!-- Header -->
     <div class="header">
-      ${branding.logo_url ? `<img src="${branding.logo_url}" alt="${orgName}" class="logo" />` : ''}
+      ${branding.logo_url ? `<img src="${branding.logo_url}" alt="${orgName}" class="logo" />` : ""}
       <h1>${FORMAT_ICONS[format]} Your Report is Ready</h1>
       <p>${reportDate}</p>
     </div>
@@ -268,7 +270,7 @@ export function generateScheduledReportEmail(data: ScheduledReportEmailData): st
     <!-- Content -->
     <div class="content">
       <div class="greeting">
-        <p>Your scheduled <strong>${scheduleName || frequency + ' report'}</strong> has been generated and is attached to this email.</p>
+        <p>Your scheduled <strong>${scheduleName || frequency + " report"}</strong> has been generated and is attached to this email.</p>
       </div>
 
       <!-- Report Details Card -->
@@ -285,26 +287,39 @@ export function generateScheduledReportEmail(data: ScheduledReportEmailData): st
         </div>
       </div>
 
-      ${reportHighlights.length > 0 ? `
+      ${
+        reportHighlights.length > 0
+          ? `
       <!-- Key Highlights -->
       <div class="highlights">
         <div class="highlights-title">Quick Snapshot</div>
         <div class="highlights-grid">
-          ${reportHighlights.slice(0, 4).map(h => `
+          ${reportHighlights
+            .slice(0, 4)
+            .map(
+              h => `
             <div class="highlight-item">
               <div class="highlight-label">${h.label}</div>
               <div class="highlight-value">${h.value}</div>
-              ${h.change ? `
+              ${
+                h.change
+                  ? `
                 <div class="highlight-change ${h.change.direction}">
-                  ${h.change.direction === 'up' ? '↑' : h.change.direction === 'down' ? '↓' : '–'}
+                  ${h.change.direction === "up" ? "↑" : h.change.direction === "down" ? "↓" : "–"}
                   ${Math.abs(h.change.value).toFixed(1)}% vs prev
                 </div>
-              ` : ''}
+              `
+                  : ""
+              }
             </div>
-          `).join('')}
+          `
+            )
+            .join("")}
         </div>
       </div>
-      ` : ''}
+      `
+          : ""
+      }
 
       <!-- CTA -->
       <div class="cta-section">
@@ -333,7 +348,9 @@ export function generateScheduledReportEmail(data: ScheduledReportEmailData): st
 /**
  * Generate plain text fallback for scheduled report email
  */
-export function generateScheduledReportEmailText(data: ScheduledReportEmailData): string {
+export function generateScheduledReportEmailText(
+  data: ScheduledReportEmailData
+): string {
   const {
     scheduleName,
     format,
@@ -349,7 +366,7 @@ export function generateScheduledReportEmailText(data: ScheduledReportEmailData)
     ``,
     `Hi,`,
     ``,
-    `Your scheduled "${scheduleName || frequency + ' report'}" has been generated and is attached to this email.`,
+    `Your scheduled "${scheduleName || frequency + " report"}" has been generated and is attached to this email.`,
     ``,
     `Report Details:`,
     `- Format: ${FORMAT_LABELS[format]}`,
@@ -361,9 +378,14 @@ export function generateScheduledReportEmailText(data: ScheduledReportEmailData)
   if (reportHighlights.length > 0) {
     lines.push(`Quick Snapshot:`);
     reportHighlights.slice(0, 4).forEach(h => {
-      let changeStr = '';
+      let changeStr = "";
       if (h.change) {
-        const arrow = h.change.direction === 'up' ? '+' : h.change.direction === 'down' ? '-' : '';
+        const arrow =
+          h.change.direction === "up"
+            ? "+"
+            : h.change.direction === "down"
+              ? "-"
+              : "";
         changeStr = ` (${arrow}${Math.abs(h.change.value).toFixed(1)}%)`;
       }
       lines.push(`- ${h.label}: ${h.value}${changeStr}`);
@@ -376,10 +398,10 @@ export function generateScheduledReportEmailText(data: ScheduledReportEmailData)
     ``,
     `---`,
     `This report was automatically generated based on your schedule settings.`,
-    `Powered by FunnelLIFT AI for ${branding.org_name || 'your organization'}.`
+    `Powered by FunnelLIFT AI for ${branding.org_name || "your organization"}.`
   );
 
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 export type { ScheduledReportEmailData, OrgBranding, ReportHighlight };

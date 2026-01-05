@@ -36,7 +36,9 @@ export default function SignUpPage() {
       />
 
       <div className="mt-8 text-center text-sm text-gray-500">
-        <p>By signing up, you agree to our Terms of Service and Privacy Policy</p>
+        <p>
+          By signing up, you agree to our Terms of Service and Privacy Policy
+        </p>
       </div>
     </div>
   );

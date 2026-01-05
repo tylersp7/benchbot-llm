@@ -235,11 +235,17 @@ export const queryJobs = async (
   });
 };
 
-export const listJobs = async (orgId: string, kind?: string, limit = 20): Promise<JobRecord[]> => {
+export const listJobs = async (
+  orgId: string,
+  kind?: string,
+  limit = 20
+): Promise<JobRecord[]> => {
   return queryJobs(orgId, { kind, limit });
 };
 
-export const takeQueuedJob = async (kind: string): Promise<JobRecord | null> => {
+export const takeQueuedJob = async (
+  kind: string
+): Promise<JobRecord | null> => {
   return withPgClient(async client => {
     const result = await client.query<JobRow>(
       `WITH next_job AS (

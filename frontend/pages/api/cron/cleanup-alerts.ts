@@ -55,7 +55,7 @@ interface CleanupResult {
 async function archiveResolvedAlerts(
   retentionDays: number
 ): Promise<{ archived: number; deleted: number }> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Calculate cutoff date
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
@@ -201,16 +201,13 @@ export default async function handler(
       durationMs: duration.durationMs,
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
 
-    logger.error(
-      "Alert cleanup failed",
-      error as Error,
-      {
-        context: { jobId: job.id },
-        tags: ["cron", "alert-cleanup", "error"],
-      }
-    );
+    logger.error("Alert cleanup failed", error as Error, {
+      context: { jobId: job.id },
+      tags: ["cron", "alert-cleanup", "error"],
+    });
 
     // Update job status
     await updateJobStatus({

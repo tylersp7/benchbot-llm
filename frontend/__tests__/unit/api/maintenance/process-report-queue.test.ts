@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import { createMocks, RequestMethod } from "node-mocks-http";
 
 jest.mock("../../../../lib/server/job-ledger", () => ({
@@ -35,10 +42,16 @@ jest.mock("../../../../lib/worker-lock", () => ({
   releaseLock: jest.fn(),
 }));
 
-import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../../lib/server/job-ledger";
+import {
+  takeQueuedJob,
+  updateJobStatus,
+  type JobRecord,
+} from "../../../../lib/server/job-ledger";
 import { saveReportSnapshot } from "../../../../lib/server/reports";
 import { linkRunsToReport } from "../../../../lib/external/signals-db";
-import handler, { runReportQueueBatch } from "../../../../pages/api/maintenance/process-report-queue";
+import handler, {
+  runReportQueueBatch,
+} from "../../../../pages/api/maintenance/process-report-queue";
 import { trackServerEvent } from "../../../../lib/analytics";
 import { alertOps } from "../../../../lib/logger";
 import { acquireLock, releaseLock } from "../../../../lib/worker-lock";
@@ -71,7 +84,10 @@ const buildJob = (overrides: Partial<JobRecord> = {}): JobRecord => ({
   ...overrides,
 });
 
-const invoke = async (method: RequestMethod = "POST", headers: Record<string, string> = {}) => {
+const invoke = async (
+  method: RequestMethod = "POST",
+  headers: Record<string, string> = {}
+) => {
   const { req, res } = createMocks({ method, headers });
   await handler(req, res);
   return res;
@@ -109,7 +125,10 @@ describe("/api/maintenance/process-report-queue", () => {
   it("processes a queued job successfully", async () => {
     mockTakeQueuedJob.mockResolvedValueOnce(buildJob());
     mockTakeQueuedJob.mockResolvedValueOnce(null);
-    mockSaveSnapshot.mockResolvedValue({ id: "snapshot_1", createdAt: new Date() });
+    mockSaveSnapshot.mockResolvedValue({
+      id: "snapshot_1",
+      createdAt: new Date(),
+    });
 
     const res = await invoke("POST", { authorization: AUTH });
     expect(res._getStatusCode()).toBe(200);
@@ -195,7 +214,10 @@ describe("runReportQueueBatch utility", () => {
     mockTakeQueuedJob
       .mockResolvedValueOnce(buildJob({ id: "job_success" }))
       .mockResolvedValueOnce(null);
-    mockSaveSnapshot.mockResolvedValue({ id: "snap_success", createdAt: new Date() });
+    mockSaveSnapshot.mockResolvedValue({
+      id: "snap_success",
+      createdAt: new Date(),
+    });
 
     const result = await runReportQueueBatch(1);
 

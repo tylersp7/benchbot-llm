@@ -8,10 +8,10 @@
  * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #7
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger, toError } from '@/lib/logger';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger, toError } from "@/lib/logger";
 import {
   generateForecastAlerts,
   generateGoalProgressAlerts,
@@ -20,15 +20,18 @@ import {
   getAlertSummary,
   type SmartAlert,
   type ForecastAlertInput,
-} from '@/lib/server/smart-alerts';
+} from "@/lib/server/smart-alerts";
 import {
   calculateMultiGoalProgress,
   type GoalProgress,
   type PrimaryGoal,
-} from '@/lib/server/goal-progress';
-import { loadExternalSignals, type StoredExternalSignal } from '@/lib/server/external-signals-service';
-import type { ExternalSignal } from '@/lib/external/types';
-import { cacheGetOrCompute } from '@/lib/redis';
+} from "@/lib/server/goal-progress";
+import {
+  loadExternalSignals,
+  type StoredExternalSignal,
+} from "@/lib/server/external-signals-service";
+import type { ExternalSignal } from "@/lib/external/types";
+import { cacheGetOrCompute } from "@/lib/redis";
 
 /**
  * Convert stored external signals to the format expected by alert generation
@@ -36,25 +39,25 @@ import { cacheGetOrCompute } from '@/lib/redis';
 function mapStoredSignalsToExternalSignals(
   stored: StoredExternalSignal[]
 ): ExternalSignal[] {
-  const signalTypeToSource: Record<string, ExternalSignal['source']> = {
-    google_trends: 'gtrends',
-    bls: 'bls',
-    census: 'census',
-    fred: 'fred',
-    seasonality: 'calendar',
+  const signalTypeToSource: Record<string, ExternalSignal["source"]> = {
+    google_trends: "gtrends",
+    bls: "bls",
+    census: "census",
+    fred: "fred",
+    seasonality: "calendar",
   };
 
-  const signalTypeToMetric: Record<string, ExternalSignal['metric']> = {
-    google_trends: 'demand_index',
-    bls: 'unemployment_rate',
-    census: 'retail_sales',
-    fred: 'consumer_confidence',
-    seasonality: 'seasonality',
+  const signalTypeToMetric: Record<string, ExternalSignal["metric"]> = {
+    google_trends: "demand_index",
+    bls: "unemployment_rate",
+    census: "retail_sales",
+    fred: "consumer_confidence",
+    seasonality: "seasonality",
   };
 
-  return stored.map((s) => ({
-    source: signalTypeToSource[s.signalType] || 'internal',
-    metric: signalTypeToMetric[s.signalType] || 'demand_index',
+  return stored.map(s => ({
+    source: signalTypeToSource[s.signalType] || "internal",
+    metric: signalTypeToMetric[s.signalType] || "demand_index",
     label: s.category || s.signalType,
     value: s.signalValue,
     ts: s.signalDate,
@@ -70,7 +73,7 @@ interface SmartAlertsResponse {
       critical: number;
       warnings: number;
       opportunities: number;
-      overallStatus: 'healthy' | 'attention' | 'critical';
+      overallStatus: "healthy" | "attention" | "critical";
       headline: string;
     };
   };
@@ -81,12 +84,12 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<SmartAlertsResponse>
 ) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "GET") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   const logger = createLogger();
-  logger.setContext('route', 'api/dashboard/smart-alerts');
+  logger.setContext("route", "api/dashboard/smart-alerts");
 
   try {
     const { orgId } = await authenticateApiRequest(req);
@@ -94,19 +97,23 @@ export default async function handler(
     // Use Redis cache for smart alerts (120s TTL - alerts change less frequently)
     const cacheResult = await cacheGetOrCompute(
       orgId,
-      'alerts',
+      "alerts",
       {}, // No additional params needed - data is org-scoped
       async () => {
         // Fetch all data sources in parallel
-        const [forecastData, goalData, onboardingData, storedSignals] = await Promise.all([
-          fetchForecastData(orgId),
-          fetchGoalProgressData(orgId),
-          fetchOnboardingData(orgId),
-          loadExternalSignals(orgId).catch(() => [] as StoredExternalSignal[]),
-        ]);
+        const [forecastData, goalData, onboardingData, storedSignals] =
+          await Promise.all([
+            fetchForecastData(orgId),
+            fetchGoalProgressData(orgId),
+            fetchOnboardingData(orgId),
+            loadExternalSignals(orgId).catch(
+              () => [] as StoredExternalSignal[]
+            ),
+          ]);
 
         // Convert stored signals to the format expected by alert generation
-        const externalSignals = mapStoredSignalsToExternalSignals(storedSignals);
+        const externalSignals =
+          mapStoredSignalsToExternalSignals(storedSignals);
 
         // Generate forecast alerts
         const forecastAlerts = generateForecastAlerts(forecastData);
@@ -121,7 +128,11 @@ export default async function handler(
         );
 
         // Aggregate and prioritize all alerts
-        const allAlerts = aggregateAlerts(forecastAlerts, goalAlerts, externalAlerts);
+        const allAlerts = aggregateAlerts(
+          forecastAlerts,
+          goalAlerts,
+          externalAlerts
+        );
 
         // Get summary for dashboard header
         const summary = getAlertSummary(allAlerts);
@@ -134,7 +145,7 @@ export default async function handler(
       { ttl: 120 } // 120 second TTL for alerts
     );
 
-    logger.info('Smart alerts returned', {
+    logger.info("Smart alerts returned", {
       context: {
         orgId,
         cached: cacheResult.cached,
@@ -146,10 +157,10 @@ export default async function handler(
     });
 
     // Set cache status header for debugging
-    res.setHeader('X-Cache', cacheResult.cached ? 'HIT' : 'MISS');
+    res.setHeader("X-Cache", cacheResult.cached ? "HIT" : "MISS");
 
     // Add CDN caching headers (60s cache, 5min stale-while-revalidate)
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+    res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=300");
 
     return res.status(200).json({
       ok: true,
@@ -159,11 +170,13 @@ export default async function handler(
     // Check if this is an auth error with a status code
     const authError = err as { status?: number; message?: string };
     if (authError.status && authError.message) {
-      return res.status(authError.status).json({ ok: false, error: authError.message });
+      return res
+        .status(authError.status)
+        .json({ ok: false, error: authError.message });
     }
     // Otherwise treat as unexpected error
     const error = toError(err);
-    logger.error('Error generating smart alerts:', error);
+    logger.error("Error generating smart alerts:", error);
     return res.status(500).json({ ok: false, error: error.message });
   }
 }
@@ -172,7 +185,7 @@ export default async function handler(
  * Fetch forecast data for alert generation
  */
 async function fetchForecastData(orgId: string): Promise<ForecastAlertInput[]> {
-  const result = await withPgClient(async (client) => {
+  const result = await withPgClient(async client => {
     return client.query<{
       platform: string;
       metric: string;
@@ -196,16 +209,16 @@ async function fetchForecastData(orgId: string): Promise<ForecastAlertInput[]> {
     );
   });
 
-  return result.rows.map((row) => {
+  return result.rows.map(row => {
     const changePercent =
       row.current_value > 0
         ? ((row.forecast_value - row.current_value) / row.current_value) * 100
         : 0;
 
-    let trend: 'increasing' | 'stable' | 'declining';
-    if (changePercent > 5) trend = 'increasing';
-    else if (changePercent < -5) trend = 'declining';
-    else trend = 'stable';
+    let trend: "increasing" | "stable" | "declining";
+    if (changePercent > 5) trend = "increasing";
+    else if (changePercent < -5) trend = "declining";
+    else trend = "stable";
 
     return {
       platform: row.platform,
@@ -225,7 +238,7 @@ async function fetchForecastData(orgId: string): Promise<ForecastAlertInput[]> {
  */
 async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
   // Fetch user goals from onboarding
-  const goalsResult = await withPgClient(async (client) => {
+  const goalsResult = await withPgClient(async client => {
     return client.query<{ goals: string[]; primary_goal: string | null }>(
       `SELECT goals, primary_goal
        FROM user_onboarding_answers
@@ -255,7 +268,7 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
   }
 
   // Fetch targets
-  const targetsResult = await withPgClient(async (client) => {
+  const targetsResult = await withPgClient(async client => {
     return client.query<{ goal: string; target_value: number }>(
       `SELECT goal, target_value FROM goal_targets WHERE org_id = $1`,
       [orgId]
@@ -269,7 +282,7 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
 
   // Fetch current and previous period metrics
   const [currentResult, previousResult] = await Promise.all([
-    withPgClient(async (client) => {
+    withPgClient(async client => {
       return client.query<{
         spend: number;
         impressions: number;
@@ -289,7 +302,7 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
         [orgId]
       );
     }),
-    withPgClient(async (client) => {
+    withPgClient(async client => {
       return client.query<{
         spend: number;
         impressions: number;
@@ -340,8 +353,10 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
 /**
  * Fetch onboarding data for context
  */
-async function fetchOnboardingData(orgId: string): Promise<{ industry?: string }> {
-  const result = await withPgClient(async (client) => {
+async function fetchOnboardingData(
+  orgId: string
+): Promise<{ industry?: string }> {
+  const result = await withPgClient(async client => {
     return client.query<{ industry: string | null }>(
       `SELECT industry
        FROM user_onboarding_answers

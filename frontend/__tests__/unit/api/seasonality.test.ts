@@ -66,7 +66,7 @@ describe("/api/org/[orgId]/settings/seasonality", () => {
 
   describe("GET requests", () => {
     it("returns custom events when configured", async () => {
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         const mockClient = {
           query: jest.fn().mockResolvedValue({ rows: mockCustomEvents }),
         };
@@ -98,7 +98,7 @@ describe("/api/org/[orgId]/settings/seasonality", () => {
     });
 
     it("returns default events when none configured", async () => {
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         const mockClient = {
           query: jest.fn().mockResolvedValue({ rows: [] }),
         };
@@ -117,7 +117,9 @@ describe("/api/org/[orgId]/settings/seasonality", () => {
       expect(data.isDefault).toBe(true);
       expect(data.events.length).toBeGreaterThan(0);
       // Check default events include Black Friday
-      expect(data.events.some((e: any) => e.name.includes("Black Friday"))).toBe(true);
+      expect(
+        data.events.some((e: any) => e.name.includes("Black Friday"))
+      ).toBe(true);
     });
 
     it("requires authentication", async () => {
@@ -197,7 +199,7 @@ describe("/api/org/[orgId]/settings/seasonality", () => {
 
     it("saves events successfully", async () => {
       const queryMock = jest.fn().mockResolvedValue({ rows: [] });
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({ query: queryMock });
       });
 
@@ -274,7 +276,7 @@ describe("/api/org/[orgId]/settings/seasonality", () => {
 
     it("updates single event", async () => {
       const queryMock = jest.fn().mockResolvedValue({ rows: [] });
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({ query: queryMock });
       });
 
@@ -330,7 +332,7 @@ describe("/api/org/[orgId]/settings/seasonality", () => {
   describe("DELETE requests", () => {
     it("deletes single event", async () => {
       const queryMock = jest.fn().mockResolvedValue({ rows: [] });
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({ query: queryMock });
       });
 
@@ -347,7 +349,9 @@ describe("/api/org/[orgId]/settings/seasonality", () => {
         message: "Event deleted successfully",
       });
       expect(queryMock).toHaveBeenCalledWith(
-        expect.stringContaining("DELETE FROM org_seasonal_events WHERE id = $1"),
+        expect.stringContaining(
+          "DELETE FROM org_seasonal_events WHERE id = $1"
+        ),
         ["evt_1", mockOrgId]
       );
     });

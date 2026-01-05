@@ -40,7 +40,8 @@ import type { ExternalSignal, FetcherOpts, SeriesPoint } from "../types";
 import { normalizeIndex } from "../types";
 import { reportLiveFallback } from "../live-config";
 
-const API_ENDPOINT = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article";
+const API_ENDPOINT =
+  "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article";
 const DEFAULT_PROJECT = "en.wikipedia";
 const MAX_POINTS = 56; // ~8 weeks daily
 
@@ -51,7 +52,10 @@ const encodeTitle = (term: string): string =>
     .replace(/[^\w\-]/g, "_");
 
 const stubSeries = (term: string, weekEnd: string): SeriesPoint[] => {
-  const hash = Array.from(term + weekEnd).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const hash = Array.from(term + weekEnd).reduce(
+    (acc, ch) => acc + ch.charCodeAt(0),
+    0
+  );
   const base = 50 + (hash % 40);
   return Array.from({ length: MAX_POINTS }, (_, index) => {
     const value =
@@ -74,7 +78,9 @@ const fetchPageviews = async (
 ): Promise<SeriesPoint[]> => {
   const fetchFn = fetchImpl ?? fetch;
   try {
-    const end = formatISO(parseISO(weekEnd), { representation: "date" }).replace(/-/g, "");
+    const end = formatISO(parseISO(weekEnd), {
+      representation: "date",
+    }).replace(/-/g, "");
     const start = formatISO(subDays(parseISO(weekEnd), MAX_POINTS * 2), {
       representation: "date",
     }).replace(/-/g, "");
@@ -132,7 +138,9 @@ const buildSignal = (
   };
 };
 
-export async function fetchWikipediaSignals(options: WikipediaOptions): Promise<ExternalSignal[]> {
+export async function fetchWikipediaSignals(
+  options: WikipediaOptions
+): Promise<ExternalSignal[]> {
   const { brandTerms, categoryTerms, weekEnd, fetchImpl } = options;
   const signals: ExternalSignal[] = [];
 

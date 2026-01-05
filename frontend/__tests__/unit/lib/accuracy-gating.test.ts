@@ -11,7 +11,10 @@ import {
   getGatingSummary,
   hasSignificantGating,
 } from "@/lib/accuracy-gating";
-import { createEmptyAccuracyContext, buildAccuracyContext } from "@/lib/accuracy-context";
+import {
+  createEmptyAccuracyContext,
+  buildAccuracyContext,
+} from "@/lib/accuracy-context";
 import type { AccuracyContext } from "@/lib/accuracy-context";
 import type { PriorityAction } from "@/lib/priority-types";
 

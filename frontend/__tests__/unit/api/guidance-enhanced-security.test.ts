@@ -10,7 +10,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 // Mock dependencies before importing handler
 jest.mock("@/lib/server/db", () => ({
-  withPgClient: jest.fn((callback) =>
+  withPgClient: jest.fn(callback =>
     callback({
       query: jest.fn().mockResolvedValue({ rows: [] }),
     })

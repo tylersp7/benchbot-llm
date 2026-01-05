@@ -12,9 +12,15 @@ export default async function handler(
     switch (req.method) {
       case "GET": {
         const activeOnly = req.query.activeOnly !== "false";
-        const category = typeof req.query.category === "string" ? req.query.category : undefined;
+        const category =
+          typeof req.query.category === "string"
+            ? req.query.category
+            : undefined;
 
-        const kpis = await fetchCustomKPIs(auth.orgId, { activeOnly, category });
+        const kpis = await fetchCustomKPIs(auth.orgId, {
+          activeOnly,
+          category,
+        });
         return res.status(200).json({ ok: true, kpis });
       }
 
@@ -36,7 +42,9 @@ export default async function handler(
         } = req.body;
 
         if (!name || !displayName || !formula) {
-          return res.status(400).json({ error: "name, displayName, and formula are required" });
+          return res
+            .status(400)
+            .json({ error: "name, displayName, and formula are required" });
         }
 
         const result = await createCustomKPI(auth.orgId, {

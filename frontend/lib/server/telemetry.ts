@@ -109,7 +109,7 @@ export class ForecastTelemetryService {
     orgId: string,
     daysBack: number = 30
   ): Promise<ForecastTelemetryStats> {
-    return withPgClient(async (client) => {
+    return withPgClient(async client => {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - daysBack);
 
@@ -125,7 +125,10 @@ export class ForecastTelemetryService {
           AND forecast_date >= $2
           AND mae IS NOT NULL
       `;
-      const overallResult = await client.query(overallQuery, [orgId, cutoffDate]);
+      const overallResult = await client.query(overallQuery, [
+        orgId,
+        cutoffDate,
+      ]);
       const overall = overallResult.rows[0];
 
       // Model distribution
@@ -139,9 +142,12 @@ export class ForecastTelemetryService {
         GROUP BY model_used
         ORDER BY count DESC
       `;
-      const modelDistResult = await client.query(modelDistQuery, [orgId, cutoffDate]);
+      const modelDistResult = await client.query(modelDistQuery, [
+        orgId,
+        cutoffDate,
+      ]);
       const modelDistribution: Record<string, number> = {};
-      modelDistResult.rows.forEach((row) => {
+      modelDistResult.rows.forEach(row => {
         modelDistribution[row.model_used] = parseInt(row.count);
       });
 
@@ -161,7 +167,7 @@ export class ForecastTelemetryService {
         LIMIT 30
       `;
       const trendResult = await client.query(trendQuery, [orgId, cutoffDate]);
-      const accuracyTrend = trendResult.rows.map((row) => ({
+      const accuracyTrend = trendResult.rows.map(row => ({
         date: row.date,
         avgMae: parseFloat(row.avg_mae) || 0,
         avgSmape: parseFloat(row.avg_smape) || 0,
@@ -181,19 +187,23 @@ export class ForecastTelemetryService {
           AND augment_policy != 'none'
         GROUP BY augment_policy
       `;
-      const augmentResult = await client.query(augmentQuery, [orgId, cutoffDate]);
+      const augmentResult = await client.query(augmentQuery, [
+        orgId,
+        cutoffDate,
+      ]);
       const policyDistribution: Record<string, number> = {};
       let totalAugmented = 0;
       let avgSuccessRate = 0;
 
-      augmentResult.rows.forEach((row) => {
+      augmentResult.rows.forEach(row => {
         const count = parseInt(row.count);
         policyDistribution[row.augment_policy] = count;
         totalAugmented += count;
         avgSuccessRate += parseFloat(row.success_rate) * count;
       });
 
-      const successRate = totalAugmented > 0 ? avgSuccessRate / totalAugmented : 0;
+      const successRate =
+        totalAugmented > 0 ? avgSuccessRate / totalAugmented : 0;
 
       return {
         totalForecasts: parseInt(overall.total_forecasts) || 0,
@@ -222,7 +232,7 @@ export class ForecastTelemetryService {
     orgId: string,
     daysBack: number = 30
   ): Promise<FoundationModelTelemetry> {
-    return withPgClient(async (client) => {
+    return withPgClient(async client => {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - daysBack);
 
@@ -237,7 +247,10 @@ export class ForecastTelemetryService {
         WHERE org_id = $1
           AND created_at >= $2
       `;
-      const overallResult = await client.query(overallQuery, [orgId, cutoffDate]);
+      const overallResult = await client.query(overallQuery, [
+        orgId,
+        cutoffDate,
+      ]);
       const overall = overallResult.rows[0];
 
       // Provider breakdown
@@ -253,8 +266,11 @@ export class ForecastTelemetryService {
         GROUP BY provider
         ORDER BY calls DESC
       `;
-      const providerResult = await client.query(providerQuery, [orgId, cutoffDate]);
-      const providerBreakdown = providerResult.rows.map((row) => ({
+      const providerResult = await client.query(providerQuery, [
+        orgId,
+        cutoffDate,
+      ]);
+      const providerBreakdown = providerResult.rows.map(row => ({
         provider: row.provider,
         calls: parseInt(row.calls),
         costUsd: parseFloat(row.cost_usd) || 0,
@@ -278,7 +294,8 @@ export class ForecastTelemetryService {
         const budget = budgetResult.rows[0];
         const monthlyBudget = parseFloat(budget.monthly_budget_usd);
         const currentSpend = parseFloat(budget.current_spend_usd);
-        const percentUsed = monthlyBudget > 0 ? (currentSpend / monthlyBudget) * 100 : 0;
+        const percentUsed =
+          monthlyBudget > 0 ? (currentSpend / monthlyBudget) * 100 : 0;
 
         const lastReset = new Date(budget.last_reset_at);
         const nextReset = new Date(lastReset);
@@ -319,7 +336,7 @@ export class ForecastTelemetryService {
     modelName?: string,
     daysBack: number = 30
   ): Promise<ModelPerformanceTrend[]> {
-    return withPgClient(async (client) => {
+    return withPgClient(async client => {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - daysBack);
 
@@ -339,13 +356,15 @@ export class ForecastTelemetryService {
         ORDER BY model_used, metric, DATE(retrain_date) DESC
       `;
 
-      const params = modelName ? [orgId, cutoffDate, modelName] : [orgId, cutoffDate];
+      const params = modelName
+        ? [orgId, cutoffDate, modelName]
+        : [orgId, cutoffDate];
       const result = await client.query(query, params);
 
       // Group by model and metric
       const trendMap = new Map<string, ModelPerformanceTrend>();
 
-      result.rows.forEach((row) => {
+      result.rows.forEach(row => {
         const key = `${row.model_used}:${row.metric}`;
         if (!trendMap.has(key)) {
           trendMap.set(key, {
@@ -378,7 +397,7 @@ export class ForecastTelemetryService {
     orgId: string,
     thresholdPercent: number = 20
   ): Promise<AccuracyAlert[]> {
-    return withPgClient(async (client) => {
+    return withPgClient(async client => {
       // Compare recent accuracy (last 7 days) vs baseline (30-7 days ago)
       const recentQuery = `
         SELECT
@@ -417,7 +436,7 @@ export class ForecastTelemetryService {
 
       // Build baseline map
       const baselineMap = new Map<string, { mae: number; smape: number }>();
-      baselineResult.rows.forEach((row) => {
+      baselineResult.rows.forEach(row => {
         const key = `${row.metric}:${row.model_used}`;
         baselineMap.set(key, {
           mae: parseFloat(row.baseline_mae),
@@ -428,7 +447,7 @@ export class ForecastTelemetryService {
       // Detect degradation
       const alerts: AccuracyAlert[] = [];
 
-      recentResult.rows.forEach((row) => {
+      recentResult.rows.forEach(row => {
         const key = `${row.metric}:${row.model_used}`;
         const baseline = baselineMap.get(key);
 

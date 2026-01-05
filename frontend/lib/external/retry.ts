@@ -48,7 +48,11 @@ type RetryOptions = {
   retries?: number;
   initialDelayMs?: number;
   maxDelayMs?: number;
-  onRetry?: (meta: { attempt: number; retriesLeft: number; message?: string }) => void;
+  onRetry?: (meta: {
+    attempt: number;
+    retriesLeft: number;
+    message?: string;
+  }) => void;
 };
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -64,10 +68,12 @@ const TRANSIENT_MESSAGES = [
 const isTransientError = (error: unknown): boolean => {
   const message =
     error instanceof Error
-      ? error instanceof Error ? error.message : 'An unexpected error occurred'
+      ? error instanceof Error
+        ? error.message
+        : "An unexpected error occurred"
       : typeof error === "string"
-      ? error
-      : "";
+        ? error
+        : "";
   return TRANSIENT_MESSAGES.some(token =>
     message.toLowerCase().includes(token.toLowerCase())
   );

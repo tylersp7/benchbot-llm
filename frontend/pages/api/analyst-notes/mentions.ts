@@ -1,6 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { fetchUnreadMentions, markMentionsAsRead } from "@/lib/server/analyst-notes";
+import {
+  fetchUnreadMentions,
+  markMentionsAsRead,
+} from "@/lib/server/analyst-notes";
 
 export default async function handler(
   req: NextApiRequest,
@@ -25,7 +28,9 @@ export default async function handler(
           Array.isArray(mentionIds) ? mentionIds : undefined
         );
 
-        return res.status(200).json({ ok: true, message: "Mentions marked as read" });
+        return res
+          .status(200)
+          .json({ ok: true, message: "Mentions marked as read" });
       }
 
       default:

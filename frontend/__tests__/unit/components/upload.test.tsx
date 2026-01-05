@@ -23,7 +23,9 @@ describe("Upload redirect page", () => {
     expect(
       screen.getByText(/upload functionality has been integrated/i)
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /click here to continue/i })).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("link", { name: /click here to continue/i })
+    ).toHaveAttribute("href", "/");
   });
 
   it("triggers a redirect to the homepage", () => {

@@ -65,7 +65,12 @@ const normalize = (current: number, max: number): number => {
 };
 
 const computeChange = (current: number, prior: number, max: number): number => {
-  if (!Number.isFinite(current) || !Number.isFinite(prior) || !Number.isFinite(max) || max <= 0) {
+  if (
+    !Number.isFinite(current) ||
+    !Number.isFinite(prior) ||
+    !Number.isFinite(max) ||
+    max <= 0
+  ) {
     return 0;
   }
   return Math.max(-1, Math.min(1, (current - prior) / max));
@@ -77,7 +82,10 @@ const toWeeklyKey = (date: Date): string => {
   return datePart ?? iso;
 };
 
-const fetchWeeklySeries = async (orgId: string, weekEnd: string): Promise<WeeklyPoint[]> => {
+const fetchWeeklySeries = async (
+  orgId: string,
+  weekEnd: string
+): Promise<WeeklyPoint[]> => {
   const end = parseISO(weekEnd);
   const start = subWeeks(end, 12);
 
@@ -115,7 +123,9 @@ const fetchWeeklySeries = async (orgId: string, weekEnd: string): Promise<Weekly
   }));
 };
 
-export async function fetchInternalSignals(options: InternalSignalOptions): Promise<ExternalSignal[]> {
+export async function fetchInternalSignals(
+  options: InternalSignalOptions
+): Promise<ExternalSignal[]> {
   const { orgId, weekEnd } = options;
   const series = await fetchWeeklySeries(orgId, weekEnd);
 
@@ -127,15 +137,18 @@ export async function fetchInternalSignals(options: InternalSignalOptions): Prom
   if (!latest) {
     return [];
   }
-  const previousCandidate = series.length >= 2 ? series[series.length - 2] : undefined;
+  const previousCandidate =
+    series.length >= 2 ? series[series.length - 2] : undefined;
   const previous = previousCandidate ?? latest;
-  const yearAgoCandidate = series.length >= 5 ? series[series.length - 5] : undefined;
+  const yearAgoCandidate =
+    series.length >= 5 ? series[series.length - 5] : undefined;
   const yearAgo = yearAgoCandidate ?? previous;
 
   const spendMax = Math.max(...series.map(point => point.spend), 1);
   const leadsMax = Math.max(...series.map(point => point.leads), 1);
   const cpcLatest = latest.clicks > 0 ? latest.spend / latest.clicks : 0;
-  const cpcPrev = previous.clicks > 0 ? previous.spend / previous.clicks : cpcLatest;
+  const cpcPrev =
+    previous.clicks > 0 ? previous.spend / previous.clicks : cpcLatest;
 
   const demandSignal: ExternalSignal = {
     source: "internal",

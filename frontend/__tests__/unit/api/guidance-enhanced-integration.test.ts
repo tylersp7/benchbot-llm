@@ -37,7 +37,7 @@ const mockQuery = jest.fn().mockImplementation((sql: string) => {
 });
 
 jest.mock("@/lib/server/db", () => ({
-  withPgClient: jest.fn((callback) =>
+  withPgClient: jest.fn(callback =>
     callback({
       query: mockQuery,
     })
@@ -221,7 +221,10 @@ describe("Enhanced Guidance API Integration", () => {
       const handler = (await import("@/pages/api/guidance/enhanced")).default;
 
       // Test minimum bound
-      const { req: req1, res: res1 } = createMocks<NextApiRequest, NextApiResponse>({
+      const { req: req1, res: res1 } = createMocks<
+        NextApiRequest,
+        NextApiResponse
+      >({
         method: "GET",
         query: { windowDays: "1" },
       });
@@ -230,7 +233,10 @@ describe("Enhanced Guidance API Integration", () => {
       expect(response1.metadata.windowDays).toBeGreaterThanOrEqual(7);
 
       // Test maximum bound
-      const { req: req2, res: res2 } = createMocks<NextApiRequest, NextApiResponse>({
+      const { req: req2, res: res2 } = createMocks<
+        NextApiRequest,
+        NextApiResponse
+      >({
         method: "GET",
         query: { windowDays: "9999" },
       });
@@ -282,9 +288,19 @@ describe("Enhanced Guidance API Integration", () => {
       // Verify all three data sources were queried
       const queryCalls = mockQuery.mock.calls.map(([sql]: [string]) => sql);
 
-      expect(queryCalls.some((sql: string) => sql.includes("normalized_metrics_unified"))).toBe(true);
-      expect(queryCalls.some((sql: string) => sql.includes("reliability_warnings"))).toBe(true);
-      expect(queryCalls.some((sql: string) => sql.includes("forecast_accuracy_samples"))).toBe(true);
+      expect(
+        queryCalls.some((sql: string) =>
+          sql.includes("normalized_metrics_unified")
+        )
+      ).toBe(true);
+      expect(
+        queryCalls.some((sql: string) => sql.includes("reliability_warnings"))
+      ).toBe(true);
+      expect(
+        queryCalls.some((sql: string) =>
+          sql.includes("forecast_accuracy_samples")
+        )
+      ).toBe(true);
     });
 
     it("should handle database errors gracefully", async () => {

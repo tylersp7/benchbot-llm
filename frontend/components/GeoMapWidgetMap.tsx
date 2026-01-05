@@ -37,19 +37,26 @@ type Props = {
 const MAP_ID = "geo-map-widget-map";
 
 // Category-specific overlay colors matching the spec
-const OVERLAY_COLORS: Record<string, { color: string; fillColor: string; emoji: string }> = {
-  income: { color: "#1d4ed8", fillColor: "#93c5fd", emoji: "💰" },           // Blue - wealth
-  density: { color: "#7c3aed", fillColor: "#c4b5fd", emoji: "👥" },          // Purple - population
-  growth: { color: "#059669", fillColor: "#6ee7b7", emoji: "📈" },           // Green - positive trend
-  industry: { color: "#0891b2", fillColor: "#67e8f9", emoji: "🏭" },         // Cyan - business
-  unemployment: { color: "#dc2626", fillColor: "#fca5a5", emoji: "📉" },     // Red - negative indicator
-  retail: { color: "#ea580c", fillColor: "#fdba74", emoji: "🛒" },           // Orange - commerce
-  housing: { color: "#be185d", fillColor: "#f9a8d4", emoji: "🏠" },          // Pink - real estate
-  default: { color: "#ea580c", fillColor: "#fdba74", emoji: "📊" },          // Orange fallback
+const OVERLAY_COLORS: Record<
+  string,
+  { color: string; fillColor: string; emoji: string }
+> = {
+  income: { color: "#1d4ed8", fillColor: "#93c5fd", emoji: "💰" }, // Blue - wealth
+  density: { color: "#7c3aed", fillColor: "#c4b5fd", emoji: "👥" }, // Purple - population
+  growth: { color: "#059669", fillColor: "#6ee7b7", emoji: "📈" }, // Green - positive trend
+  industry: { color: "#0891b2", fillColor: "#67e8f9", emoji: "🏭" }, // Cyan - business
+  unemployment: { color: "#dc2626", fillColor: "#fca5a5", emoji: "📉" }, // Red - negative indicator
+  retail: { color: "#ea580c", fillColor: "#fdba74", emoji: "🛒" }, // Orange - commerce
+  housing: { color: "#be185d", fillColor: "#f9a8d4", emoji: "🏠" }, // Pink - real estate
+  default: { color: "#ea580c", fillColor: "#fdba74", emoji: "📊" }, // Orange fallback
 };
 
 // Get overlay styling based on category
-function getOverlayStyle(category: string): { color: string; fillColor: string; emoji: string } {
+function getOverlayStyle(category: string): {
+  color: string;
+  fillColor: string;
+  emoji: string;
+} {
   const key = category?.toLowerCase().replace(/[^a-z]/g, "");
   // Default is always defined in OVERLAY_COLORS
   return OVERLAY_COLORS[key] ?? OVERLAY_COLORS["default"]!;
@@ -64,7 +71,9 @@ export default function GeoMapWidgetMap({
   onDrillDown,
   canDrill = false,
 }: Props) {
-  const [centroids, setCentroids] = useState<Record<string, { lat: number; lng: number }>>({});
+  const [centroids, setCentroids] = useState<
+    Record<string, { lat: number; lng: number }>
+  >({});
 
   useEffect(() => {
     const countyUrl =
@@ -82,14 +91,23 @@ export default function GeoMapWidgetMap({
         const countyRes = await fetch(countyUrl);
         if (countyRes.ok) {
           const data = await countyRes.json();
-          (data.features ?? []).forEach((feat: { properties?: Record<string, unknown>; id?: string; geometry?: unknown }) => {
-            const code = feat?.properties?.GEOID ?? feat?.properties?.zip ?? feat?.id;
-            if (!code) return;
-            const centroid = computeCentroid(feat.geometry as { coordinates?: unknown });
-            if (centroid) {
-              map[String(code)] = centroid;
+          (data.features ?? []).forEach(
+            (feat: {
+              properties?: Record<string, unknown>;
+              id?: string;
+              geometry?: unknown;
+            }) => {
+              const code =
+                feat?.properties?.GEOID ?? feat?.properties?.zip ?? feat?.id;
+              if (!code) return;
+              const centroid = computeCentroid(
+                feat.geometry as { coordinates?: unknown }
+              );
+              if (centroid) {
+                map[String(code)] = centroid;
+              }
             }
-          });
+          );
         }
 
         // ZIP centroids CSV: expect columns Zipcode,Latitude,Longitude
@@ -148,7 +166,13 @@ export default function GeoMapWidgetMap({
 
     const maxValue = Math.max(...metrics.map(m => m.value || 0), 1);
     const baseRadius =
-      resolution === "state" ? 12000 : resolution === "county" ? 7000 : resolution === "zip" ? 3000 : 8000;
+      resolution === "state"
+        ? 12000
+        : resolution === "county"
+          ? 7000
+          : resolution === "zip"
+            ? 3000
+            : 8000;
 
     metrics.slice(0, 50).forEach(point => {
       const centroid = centroids[point.geoCode];
@@ -174,7 +198,9 @@ export default function GeoMapWidgetMap({
       }
 
       const displayName = point.geoName || point.geoCode;
-      const drillHint = canDrill ? "<br/><em class='text-blue-600'>Click to drill down</em>" : "";
+      const drillHint = canDrill
+        ? "<br/><em class='text-blue-600'>Click to drill down</em>"
+        : "";
       circle.bindPopup(
         `<strong>${point.geoType.toUpperCase()} ${displayName}</strong><br/>${point.metric}: ${point.value.toFixed(
           1
@@ -213,7 +239,9 @@ export default function GeoMapWidgetMap({
         bounds.push([lat, lng]);
 
         const unit = overlay.metadata?.unit ? ` ${overlay.metadata.unit}` : "";
-        const source = overlay.metadata?.source ? ` (${overlay.metadata.source})` : "";
+        const source = overlay.metadata?.source
+          ? ` (${overlay.metadata.source})`
+          : "";
 
         // Enhanced popup with category emoji
         marker.bindPopup(
@@ -239,20 +267,37 @@ export default function GeoMapWidgetMap({
     return () => {
       map.remove();
     };
-  }, [metrics, overlays, mode, centroids, resolution, fitKey, onDrillDown, canDrill]);
+  }, [
+    metrics,
+    overlays,
+    mode,
+    centroids,
+    resolution,
+    fitKey,
+    onDrillDown,
+    canDrill,
+  ]);
 
-  return <div id={MAP_ID} className="h-64 w-full rounded border border-gray-200" />;
+  return (
+    <div id={MAP_ID} className="h-64 w-full rounded border border-gray-200" />
+  );
 }
 
-function computeCentroid(geometry: { coordinates?: unknown } | null | undefined): { lat: number; lng: number } | null {
+function computeCentroid(
+  geometry: { coordinates?: unknown } | null | undefined
+): { lat: number; lng: number } | null {
   const coords = geometry?.coordinates;
   if (!coords || !Array.isArray(coords)) return null;
   const flatten = (arr: unknown[]): number[][] =>
-    arr.length > 0 && Array.isArray(arr[0]) && typeof (arr[0] as unknown[])[0] === "number"
+    arr.length > 0 &&
+    Array.isArray(arr[0]) &&
+    typeof (arr[0] as unknown[])[0] === "number"
       ? (arr as number[][])
       : arr.flatMap(child => (Array.isArray(child) ? flatten(child) : []));
 
-  const points = flatten(coords).filter(pt => Array.isArray(pt) && pt.length >= 2) as number[][];
+  const points = flatten(coords).filter(
+    pt => Array.isArray(pt) && pt.length >= 2
+  ) as number[][];
   if (points.length === 0) return null;
   const sum = points.reduce(
     (acc, [lng, lat]) => ({ lat: acc.lat + lat, lng: acc.lng + lng }),

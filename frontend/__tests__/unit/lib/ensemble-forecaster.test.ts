@@ -4,10 +4,14 @@
  * Tests for the multi-model ensemble forecasting system.
  */
 
-import { EnsembleForecaster, EnsembleConfig, ModelWeight } from '../../../lib/forecasting/ensemble-forecaster';
+import {
+  EnsembleForecaster,
+  EnsembleConfig,
+  ModelWeight,
+} from "../../../lib/forecasting/ensemble-forecaster";
 
 // Mock component predictors
-jest.mock('../../../lib/forecasting/arima-predictor', () => ({
+jest.mock("../../../lib/forecasting/arima-predictor", () => ({
   ARIMAPredictor: jest.fn().mockImplementation(() => ({
     predict: jest.fn().mockReturnValue({
       values: [100, 102, 104, 106, 108],
@@ -17,7 +21,7 @@ jest.mock('../../../lib/forecasting/arima-predictor', () => ({
   })),
 }));
 
-jest.mock('../../../lib/forecasting/lstm-predictor', () => ({
+jest.mock("../../../lib/forecasting/lstm-predictor", () => ({
   LSTMPredictor: jest.fn().mockImplementation(() => ({
     predict: jest.fn().mockResolvedValue({
       values: [101, 103, 105, 107, 109],
@@ -26,7 +30,7 @@ jest.mock('../../../lib/forecasting/lstm-predictor', () => ({
   })),
 }));
 
-jest.mock('../../../lib/forecasting/prophet-predictor', () => ({
+jest.mock("../../../lib/forecasting/prophet-predictor", () => ({
   ProphetPredictor: jest.fn().mockImplementation(() => ({
     predict: jest.fn().mockReturnValue({
       values: [99, 101, 103, 105, 107],
@@ -36,23 +40,23 @@ jest.mock('../../../lib/forecasting/prophet-predictor', () => ({
   })),
 }));
 
-jest.mock('../../../lib/accuracy-metrics', () => ({
+jest.mock("../../../lib/accuracy-metrics", () => ({
   computeMAPE: jest.fn().mockReturnValue(7),
 }));
 
-describe('EnsembleForecaster', () => {
-  describe('constructor', () => {
-    it('uses default configuration', () => {
+describe("EnsembleForecaster", () => {
+  describe("constructor", () => {
+    it("uses default configuration", () => {
       const forecaster = new EnsembleForecaster();
       expect(forecaster).toBeDefined();
     });
 
-    it('accepts custom configuration', () => {
+    it("accepts custom configuration", () => {
       const config: Partial<EnsembleConfig> = {
         useARIMA: true,
         useLSTM: false,
         useProphet: true,
-        weightingStrategy: 'accuracy',
+        weightingStrategy: "accuracy",
         minConfidenceThreshold: 0.2,
       };
       const forecaster = new EnsembleForecaster(config);
@@ -60,14 +64,14 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('predict', () => {
-    it('combines predictions from all enabled models', async () => {
+  describe("predict", () => {
+    it("combines predictions from all enabled models", async () => {
       const forecaster = new EnsembleForecaster();
 
       const dates = [
-        new Date('2024-01-01'),
-        new Date('2024-01-02'),
-        new Date('2024-01-03'),
+        new Date("2024-01-01"),
+        new Date("2024-01-02"),
+        new Date("2024-01-03"),
       ];
       const values = [100, 105, 110];
 
@@ -81,14 +85,14 @@ describe('EnsembleForecaster', () => {
       expect(result.modelContributions.prophet.values).toHaveLength(5);
     });
 
-    it('respects enabled/disabled models', async () => {
+    it("respects enabled/disabled models", async () => {
       const forecaster = new EnsembleForecaster({
         useARIMA: true,
         useLSTM: false, // Disable LSTM
         useProphet: true,
       });
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 3);
@@ -99,13 +103,15 @@ describe('EnsembleForecaster', () => {
 
       // Others should have values
       expect(result.modelContributions.arima.values.length).toBeGreaterThan(0);
-      expect(result.modelContributions.prophet.values.length).toBeGreaterThan(0);
+      expect(result.modelContributions.prophet.values.length).toBeGreaterThan(
+        0
+      );
     });
 
-    it('returns confidence intervals', async () => {
+    it("returns confidence intervals", async () => {
       const forecaster = new EnsembleForecaster();
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -121,10 +127,10 @@ describe('EnsembleForecaster', () => {
       }
     });
 
-    it('includes estimated MAPE', async () => {
+    it("includes estimated MAPE", async () => {
       const forecaster = new EnsembleForecaster();
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -135,13 +141,13 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('weighting strategies', () => {
-    it('equal weighting distributes evenly', async () => {
+  describe("weighting strategies", () => {
+    it("equal weighting distributes evenly", async () => {
       const forecaster = new EnsembleForecaster({
-        weightingStrategy: 'equal',
+        weightingStrategy: "equal",
       });
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -155,12 +161,12 @@ describe('EnsembleForecaster', () => {
       expect(totalWeight).toBeCloseTo(1, 2);
     });
 
-    it('confidence weighting favors high-confidence models', async () => {
+    it("confidence weighting favors high-confidence models", async () => {
       const forecaster = new EnsembleForecaster({
-        weightingStrategy: 'confidence',
+        weightingStrategy: "confidence",
       });
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -171,12 +177,12 @@ describe('EnsembleForecaster', () => {
       );
     });
 
-    it('accuracy weighting favors low-MAPE models', async () => {
+    it("accuracy weighting favors low-MAPE models", async () => {
       const forecaster = new EnsembleForecaster({
-        weightingStrategy: 'accuracy',
+        weightingStrategy: "accuracy",
       });
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -187,12 +193,12 @@ describe('EnsembleForecaster', () => {
       );
     });
 
-    it('adaptive weighting combines confidence and accuracy', async () => {
+    it("adaptive weighting combines confidence and accuracy", async () => {
       const forecaster = new EnsembleForecaster({
-        weightingStrategy: 'adaptive',
+        weightingStrategy: "adaptive",
       });
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -207,11 +213,11 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('confidence calculation', () => {
-    it('provides ensemble confidence as weighted average with agreement bonus', async () => {
+  describe("confidence calculation", () => {
+    it("provides ensemble confidence as weighted average with agreement bonus", async () => {
       const forecaster = new EnsembleForecaster();
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -222,12 +228,12 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('model agreement', () => {
-    it('boosts confidence when models agree', async () => {
+  describe("model agreement", () => {
+    it("boosts confidence when models agree", async () => {
       // All models return similar values, should boost confidence
       const forecaster = new EnsembleForecaster();
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -238,13 +244,13 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('minimum confidence threshold', () => {
-    it('filters out low-confidence models', async () => {
+  describe("minimum confidence threshold", () => {
+    it("filters out low-confidence models", async () => {
       const forecaster = new EnsembleForecaster({
         minConfidenceThreshold: 0.78, // Above ARIMA (0.75), below others
       });
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -256,8 +262,8 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('getModelWeights', () => {
-    it('returns current weight distribution', () => {
+  describe("getModelWeights", () => {
+    it("returns current weight distribution", () => {
       const forecaster = new EnsembleForecaster();
       const weights = forecaster.getModelWeights();
 
@@ -270,24 +276,24 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('updateAccuracy', () => {
-    it('tracks historical accuracy', () => {
+  describe("updateAccuracy", () => {
+    it("tracks historical accuracy", () => {
       const forecaster = new EnsembleForecaster();
 
       // Update accuracy several times
-      forecaster.updateAccuracy('arima', [100, 105, 110], [102, 107, 108]);
-      forecaster.updateAccuracy('arima', [100, 105, 110], [101, 106, 111]);
+      forecaster.updateAccuracy("arima", [100, 105, 110], [102, 107, 108]);
+      forecaster.updateAccuracy("arima", [100, 105, 110], [101, 106, 111]);
 
       // Should not throw
       expect(() => forecaster.getModelWeights()).not.toThrow();
     });
 
-    it('limits history to 10 measurements', () => {
+    it("limits history to 10 measurements", () => {
       const forecaster = new EnsembleForecaster();
 
       // Add more than 10 measurements
       for (let i = 0; i < 15; i++) {
-        forecaster.updateAccuracy('prophet', [100], [100 + i]);
+        forecaster.updateAccuracy("prophet", [100], [100 + i]);
       }
 
       // Should not throw and weights should still work
@@ -295,13 +301,13 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('weighted average calculation', () => {
-    it('correctly combines predictions', async () => {
+  describe("weighted average calculation", () => {
+    it("correctly combines predictions", async () => {
       const forecaster = new EnsembleForecaster({
-        weightingStrategy: 'equal',
+        weightingStrategy: "equal",
       });
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
@@ -315,28 +321,30 @@ describe('EnsembleForecaster', () => {
     });
   });
 
-  describe('confidence intervals', () => {
-    it('widens with forecast horizon', async () => {
+  describe("confidence intervals", () => {
+    it("widens with forecast horizon", async () => {
       const forecaster = new EnsembleForecaster();
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);
 
       const earlyWidth =
-        result.confidenceIntervals.upper[0] - result.confidenceIntervals.lower[0];
+        result.confidenceIntervals.upper[0] -
+        result.confidenceIntervals.lower[0];
       const lateWidth =
-        result.confidenceIntervals.upper[4] - result.confidenceIntervals.lower[4];
+        result.confidenceIntervals.upper[4] -
+        result.confidenceIntervals.lower[4];
 
       // Allow for some variance, but late should generally be >= early
       expect(lateWidth).toBeGreaterThanOrEqual(earlyWidth * 0.9);
     });
 
-    it('ensures lower bound is non-negative', async () => {
+    it("ensures lower bound is non-negative", async () => {
       const forecaster = new EnsembleForecaster();
 
-      const dates = [new Date('2024-01-01')];
+      const dates = [new Date("2024-01-01")];
       const values = [100];
 
       const result = await forecaster.predict(dates, values, 5);

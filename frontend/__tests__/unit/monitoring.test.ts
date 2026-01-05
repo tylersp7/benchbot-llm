@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-import { performance } from 'perf_hooks';
+import { performance } from "perf_hooks";
 
 import {
   ServerPerformanceMonitor,
@@ -59,9 +59,7 @@ describe("ServerPerformanceMonitor", () => {
   beforeEach(() => {
     monitor = new ServerPerformanceMonitor();
 
-    memorySpy = jest
-      .spyOn(process, "memoryUsage")
-      .mockReturnValue(startMemory);
+    memorySpy = jest.spyOn(process, "memoryUsage").mockReturnValue(startMemory);
 
     cpuSpy = jest.spyOn(process, "cpuUsage").mockReturnValue(startCpu);
 

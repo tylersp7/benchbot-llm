@@ -210,7 +210,11 @@ describe("External Adapters Direct API", () => {
       // Invalid key format (missing colon)
       const signals = await fetchMoz(
         { domain: "example.com", weekEnd: "2025-01-26" },
-        { fetchImpl: mockFetch, apiKey: "invalid-key-no-colon", forceLive: true }
+        {
+          fetchImpl: mockFetch,
+          apiKey: "invalid-key-no-colon",
+          forceLive: true,
+        }
       );
 
       // Should fall back to mock data

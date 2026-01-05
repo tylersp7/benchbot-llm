@@ -64,8 +64,11 @@ export function AnalystNotesPanel({
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<"content" | "insights" | "versions" | "comments">("content");
-  const [enhancedAnalysis, setEnhancedAnalysis] = useState<EnhancedAnalysis | null>(null);
+  const [activeTab, setActiveTab] = useState<
+    "content" | "insights" | "versions" | "comments"
+  >("content");
+  const [enhancedAnalysis, setEnhancedAnalysis] =
+    useState<EnhancedAnalysis | null>(null);
   const [generatingInsights, setGeneratingInsights] = useState(false);
 
   // Fetch notes
@@ -210,11 +213,14 @@ export function AnalystNotesPanel({
     if (!selectedNote) return;
 
     try {
-      const res = await fetch(`/api/analyst-notes/${selectedNote.id}/versions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ versionNumber }),
-      });
+      const res = await fetch(
+        `/api/analyst-notes/${selectedNote.id}/versions`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ versionNumber }),
+        }
+      );
 
       if (res.ok) {
         // Refresh the note
@@ -235,11 +241,14 @@ export function AnalystNotesPanel({
     if (!selectedNote || !newComment.trim()) return;
 
     try {
-      const res = await fetch(`/api/analyst-notes/${selectedNote.id}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: newComment }),
-      });
+      const res = await fetch(
+        `/api/analyst-notes/${selectedNote.id}/comments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: newComment }),
+        }
+      );
 
       if (res.ok) {
         setNewComment("");
@@ -267,17 +276,17 @@ export function AnalystNotesPanel({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
+      <div className="flex h-64 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-500" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-full bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+    <div className="flex h-full rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
       {/* Notes List Sidebar */}
-      <div className="w-80 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="flex w-80 flex-col border-r border-gray-200 dark:border-gray-700">
+        <div className="border-b border-gray-200 p-4 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
             Analyst Notes
           </h2>
@@ -287,35 +296,37 @@ export function AnalystNotesPanel({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {notes.map((note) => (
+          {notes.map(note => (
             <button
               key={note.id}
               onClick={() => handleNoteSelect(note)}
-              className={`w-full p-4 text-left border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors ${
+              className={`w-full border-b border-gray-100 p-4 text-left transition-colors hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800 ${
                 selectedNote?.id === note.id
-                  ? "bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500"
+                  ? "border-l-4 border-l-blue-500 bg-blue-50 dark:bg-blue-900/20"
                   : ""
               }`}
             >
               <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     {note.isPinned && (
-                      <span className="text-yellow-500 text-xs">📌</span>
+                      <span className="text-xs text-yellow-500">📌</span>
                     )}
-                    <h3 className="font-medium text-gray-900 dark:text-white truncate">
+                    <h3 className="truncate font-medium text-gray-900 dark:text-white">
                       {note.title || "Untitled Note"}
                     </h3>
                   </div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-2 mt-1">
+                  <p className="mt-1 line-clamp-2 text-sm text-gray-500 dark:text-gray-400">
                     {note.content.slice(0, 100)}...
                   </p>
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className="mt-2 flex items-center gap-2">
                     <span className="text-xs text-gray-400">
-                      {formatDistanceToNow(new Date(note.createdAt), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(note.createdAt), {
+                        addSuffix: true,
+                      })}
                     </span>
                     {note.tags && note.tags.length > 0 && (
-                      <span className="text-xs bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">
+                      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs dark:bg-gray-800">
                         {note.tags[0]}
                       </span>
                     )}
@@ -335,37 +346,38 @@ export function AnalystNotesPanel({
 
       {/* Note Detail */}
       {selectedNote ? (
-        <div className="flex-1 flex flex-col">
+        <div className="flex flex-1 flex-col">
           {/* Header */}
-          <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+          <div className="flex items-center justify-between border-b border-gray-200 p-4 dark:border-gray-700">
             <div>
               {isEditing ? (
                 <input
                   type="text"
                   value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
+                  onChange={e => setEditTitle(e.target.value)}
                   placeholder="Note title"
-                  className="text-xl font-semibold bg-transparent border-b border-gray-300 dark:border-gray-600 focus:border-blue-500 outline-none w-full text-gray-900 dark:text-white"
+                  className="w-full border-b border-gray-300 bg-transparent text-xl font-semibold text-gray-900 outline-none focus:border-blue-500 dark:border-gray-600 dark:text-white"
                 />
               ) : (
                 <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
                   {selectedNote.title || "Untitled Note"}
                 </h1>
               )}
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 Last edited{" "}
                 {formatDistanceToNow(
                   new Date(selectedNote.updatedAt || selectedNote.createdAt),
                   { addSuffix: true }
                 )}
-                {selectedNote.lastEditedBy && ` by ${selectedNote.lastEditedBy}`}
+                {selectedNote.lastEditedBy &&
+                  ` by ${selectedNote.lastEditedBy}`}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handleTogglePin(selectedNote)}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                className="rounded-lg p-2 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
                 title={selectedNote.isPinned ? "Unpin" : "Pin"}
               >
                 {selectedNote.isPinned ? "📌" : "📍"}
@@ -375,14 +387,14 @@ export function AnalystNotesPanel({
                 <>
                   <button
                     onClick={() => setIsEditing(false)}
-                    className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
+                    className="rounded-lg px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleSave}
                     disabled={saving}
-                    className="px-4 py-2 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50"
+                    className="rounded-lg bg-blue-500 px-4 py-2 text-sm text-white hover:bg-blue-600 disabled:opacity-50"
                   >
                     {saving ? "Saving..." : "Save"}
                   </button>
@@ -390,7 +402,7 @@ export function AnalystNotesPanel({
               ) : (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700"
+                  className="rounded-lg bg-gray-100 px-4 py-2 text-sm text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
                 >
                   Edit
                 </button>
@@ -401,22 +413,24 @@ export function AnalystNotesPanel({
           {/* Tabs */}
           <div className="border-b border-gray-200 dark:border-gray-700">
             <div className="flex">
-              {(["content", "insights", "versions", "comments"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-                    activeTab === tab
-                      ? "border-blue-500 text-blue-600 dark:text-blue-400"
-                      : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                  }`}
-                >
-                  {tab === "content" && "Content"}
-                  {tab === "insights" && "🔬 Insights"}
-                  {tab === "versions" && `Versions (${versions.length})`}
-                  {tab === "comments" && `Comments (${comments.length})`}
-                </button>
-              ))}
+              {(["content", "insights", "versions", "comments"] as const).map(
+                tab => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className={`border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                      activeTab === tab
+                        ? "border-blue-500 text-blue-600 dark:text-blue-400"
+                        : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                    }`}
+                  >
+                    {tab === "content" && "Content"}
+                    {tab === "insights" && "🔬 Insights"}
+                    {tab === "versions" && `Versions (${versions.length})`}
+                    {tab === "comments" && `Comments (${comments.length})`}
+                  </button>
+                )
+              )}
             </div>
           </div>
 
@@ -433,13 +447,13 @@ export function AnalystNotesPanel({
                     </div>
                     <textarea
                       value={editContent}
-                      onChange={(e) => setEditContent(e.target.value)}
-                      className="w-full h-full min-h-[400px] p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none resize-none font-mono text-sm"
+                      onChange={e => setEditContent(e.target.value)}
+                      className="h-full min-h-[400px] w-full resize-none rounded-lg border border-gray-200 bg-white p-4 font-mono text-sm text-gray-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                       placeholder="Write your note content here... Markdown supported."
                     />
                   </div>
                 ) : (
-                  <div className="prose dark:prose-invert max-w-none prose-headings:text-gray-900 dark:prose-headings:text-white prose-p:text-gray-700 dark:prose-p:text-gray-300 prose-li:text-gray-700 dark:prose-li:text-gray-300 prose-code:bg-gray-100 dark:prose-code:bg-gray-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded">
+                  <div className="prose dark:prose-invert prose-headings:text-gray-900 dark:prose-headings:text-white prose-p:text-gray-700 dark:prose-p:text-gray-300 prose-li:text-gray-700 dark:prose-li:text-gray-300 prose-code:bg-gray-100 dark:prose-code:bg-gray-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded max-w-none">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                       {selectedNote.content}
                     </ReactMarkdown>
@@ -452,15 +466,16 @@ export function AnalystNotesPanel({
               <div className="space-y-6">
                 {/* Generate Button */}
                 {!enhancedAnalysis && (
-                  <div className="text-center py-8">
-                    <p className="text-gray-500 dark:text-gray-400 mb-4">
-                      Generate AI-powered insights including statistical interpretation,
-                      experiment suggestions, and root cause analysis.
+                  <div className="py-8 text-center">
+                    <p className="mb-4 text-gray-500 dark:text-gray-400">
+                      Generate AI-powered insights including statistical
+                      interpretation, experiment suggestions, and root cause
+                      analysis.
                     </p>
                     <button
                       onClick={generateEnhancedInsights}
                       disabled={generatingInsights}
-                      className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 inline-flex items-center gap-2"
+                      className="inline-flex items-center gap-2 rounded-lg bg-blue-500 px-6 py-3 text-white hover:bg-blue-600 disabled:opacity-50"
                     >
                       {generatingInsights ? (
                         <>
@@ -468,9 +483,7 @@ export function AnalystNotesPanel({
                           Generating...
                         </>
                       ) : (
-                        <>
-                          🔬 Generate Enhanced Analysis
-                        </>
+                        <>🔬 Generate Enhanced Analysis</>
                       )}
                     </button>
                   </div>
@@ -479,30 +492,37 @@ export function AnalystNotesPanel({
                 {enhancedAnalysis && (
                   <div className="space-y-6">
                     {/* Statistical Interpretation */}
-                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                      <h3 className="text-sm font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-2 mb-3">
+                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+                      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
                         📊 Statistical Interpretation
                       </h3>
                       <div className="prose prose-sm dark:prose-invert max-w-none text-blue-900 dark:text-blue-100">
                         <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {enhancedAnalysis.statisticalInterpretation || "No statistical interpretation available."}
+                          {enhancedAnalysis.statisticalInterpretation ||
+                            "No statistical interpretation available."}
                         </ReactMarkdown>
                       </div>
                     </div>
 
                     {/* Experiment Suggestions */}
-                    <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-4">
-                      <h3 className="text-sm font-semibold text-purple-700 dark:text-purple-300 flex items-center gap-2 mb-3">
+                    <div className="rounded-lg border border-purple-200 bg-purple-50 p-4 dark:border-purple-800 dark:bg-purple-900/20">
+                      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-purple-700 dark:text-purple-300">
                         🧪 Experiment Suggestions
                       </h3>
-                      {enhancedAnalysis.experimentSuggestions && enhancedAnalysis.experimentSuggestions.length > 0 ? (
+                      {enhancedAnalysis.experimentSuggestions &&
+                      enhancedAnalysis.experimentSuggestions.length > 0 ? (
                         <ul className="space-y-2">
-                          {enhancedAnalysis.experimentSuggestions.map((suggestion, index) => (
-                            <li key={index} className="flex items-start gap-2 text-sm text-purple-900 dark:text-purple-100">
-                              <span className="text-purple-500 mt-1">•</span>
-                              <span>{suggestion}</span>
-                            </li>
-                          ))}
+                          {enhancedAnalysis.experimentSuggestions.map(
+                            (suggestion, index) => (
+                              <li
+                                key={index}
+                                className="flex items-start gap-2 text-sm text-purple-900 dark:text-purple-100"
+                              >
+                                <span className="mt-1 text-purple-500">•</span>
+                                <span>{suggestion}</span>
+                              </li>
+                            )
+                          )}
                         </ul>
                       ) : (
                         <p className="text-sm text-purple-700 dark:text-purple-300">
@@ -512,29 +532,36 @@ export function AnalystNotesPanel({
                     </div>
 
                     {/* Root Cause Analysis */}
-                    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
-                      <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-2 mb-3">
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
+                      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-300">
                         🔍 Root Cause Analysis
                       </h3>
                       <div className="prose prose-sm dark:prose-invert max-w-none text-amber-900 dark:text-amber-100">
                         <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {enhancedAnalysis.rootCauseAnalysis || "No root cause analysis available."}
+                          {enhancedAnalysis.rootCauseAnalysis ||
+                            "No root cause analysis available."}
                         </ReactMarkdown>
                       </div>
                     </div>
 
                     {/* Regenerate Button */}
-                    <div className="text-center pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <div className="border-t border-gray-200 pt-4 text-center dark:border-gray-700">
                       <button
                         onClick={generateEnhancedInsights}
                         disabled={generatingInsights}
                         className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                       >
-                        {generatingInsights ? "Regenerating..." : "↻ Regenerate Analysis"}
+                        {generatingInsights
+                          ? "Regenerating..."
+                          : "↻ Regenerate Analysis"}
                       </button>
                       {enhancedAnalysis.generatedAt && (
-                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                          Generated {formatDistanceToNow(new Date(enhancedAnalysis.generatedAt), { addSuffix: true })}
+                        <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                          Generated{" "}
+                          {formatDistanceToNow(
+                            new Date(enhancedAnalysis.generatedAt),
+                            { addSuffix: true }
+                          )}
                         </p>
                       )}
                     </div>
@@ -546,44 +573,50 @@ export function AnalystNotesPanel({
             {activeTab === "versions" && (
               <div className="space-y-4">
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Version history allows you to restore previous versions of this note.
+                  Version history allows you to restore previous versions of
+                  this note.
                 </p>
 
                 {versions.length === 0 ? (
-                  <p className="text-gray-400 dark:text-gray-500 text-center py-8">
+                  <p className="py-8 text-center text-gray-400 dark:text-gray-500">
                     No version history yet
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {versions.map((version) => (
+                    {versions.map(version => (
                       <div
                         key={version.id}
-                        className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800"
+                        className="rounded-lg border border-gray-200 p-4 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
                       >
                         <div className="flex items-center justify-between">
                           <div>
                             <span className="font-medium text-gray-900 dark:text-white">
                               Version {version.versionNumber}
                             </span>
-                            <span className="text-sm text-gray-500 dark:text-gray-400 ml-2">
-                              {formatDistanceToNow(new Date(version.createdAt), {
-                                addSuffix: true,
-                              })}
+                            <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">
+                              {formatDistanceToNow(
+                                new Date(version.createdAt),
+                                {
+                                  addSuffix: true,
+                                }
+                              )}
                             </span>
                           </div>
                           <button
-                            onClick={() => handleRestoreVersion(version.versionNumber)}
+                            onClick={() =>
+                              handleRestoreVersion(version.versionNumber)
+                            }
                             className="text-sm text-blue-500 hover:text-blue-600"
                           >
                             Restore
                           </button>
                         </div>
                         {version.editSummary && (
-                          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                             {version.editSummary}
                           </p>
                         )}
-                        <p className="text-sm text-gray-400 dark:text-gray-500 mt-2 line-clamp-2">
+                        <p className="mt-2 line-clamp-2 text-sm text-gray-400 dark:text-gray-500">
                           {version.content?.slice(0, 150)}...
                         </p>
                       </div>
@@ -599,15 +632,15 @@ export function AnalystNotesPanel({
                 <div className="flex gap-2">
                   <textarea
                     value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
+                    onChange={e => setNewComment(e.target.value)}
                     placeholder="Add a comment... Use @username to mention someone"
-                    className="flex-1 p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none resize-none text-sm"
+                    className="flex-1 resize-none rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                     rows={2}
                   />
                   <button
                     onClick={handleAddComment}
                     disabled={!newComment.trim()}
-                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 self-end"
+                    className="self-end rounded-lg bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 disabled:opacity-50"
                   >
                     Post
                   </button>
@@ -615,12 +648,12 @@ export function AnalystNotesPanel({
 
                 {/* Comments List */}
                 <div className="space-y-4">
-                  {comments.map((comment) => (
+                  {comments.map(comment => (
                     <div
                       key={comment.id}
-                      className={`p-4 border rounded-lg ${
+                      className={`rounded-lg border p-4 ${
                         comment.isResolved
-                          ? "border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20"
+                          ? "border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20"
                           : "border-gray-200 dark:border-gray-700"
                       }`}
                     >
@@ -629,7 +662,7 @@ export function AnalystNotesPanel({
                           <span className="font-medium text-gray-900 dark:text-white">
                             {comment.authorName || "Anonymous"}
                           </span>
-                          <span className="text-sm text-gray-500 dark:text-gray-400 ml-2">
+                          <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">
                             {formatDistanceToNow(new Date(comment.createdAt), {
                               addSuffix: true,
                             })}
@@ -644,29 +677,32 @@ export function AnalystNotesPanel({
                           </button>
                         )}
                       </div>
-                      <p className="text-gray-700 dark:text-gray-300 mt-2">
+                      <p className="mt-2 text-gray-700 dark:text-gray-300">
                         {comment.content}
                       </p>
                       {comment.isResolved && (
-                        <span className="text-xs text-green-600 dark:text-green-400 mt-2 inline-block">
+                        <span className="mt-2 inline-block text-xs text-green-600 dark:text-green-400">
                           ✓ Resolved
                         </span>
                       )}
 
                       {/* Nested replies */}
                       {comment.replies && comment.replies.length > 0 && (
-                        <div className="mt-4 pl-4 border-l-2 border-gray-200 dark:border-gray-700 space-y-3">
-                          {comment.replies.map((reply) => (
+                        <div className="mt-4 space-y-3 border-l-2 border-gray-200 pl-4 dark:border-gray-700">
+                          {comment.replies.map(reply => (
                             <div key={reply.id}>
-                              <span className="font-medium text-gray-900 dark:text-white text-sm">
+                              <span className="text-sm font-medium text-gray-900 dark:text-white">
                                 {reply.authorName || "Anonymous"}
                               </span>
-                              <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">
-                                {formatDistanceToNow(new Date(reply.createdAt), {
-                                  addSuffix: true,
-                                })}
+                              <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
+                                {formatDistanceToNow(
+                                  new Date(reply.createdAt),
+                                  {
+                                    addSuffix: true,
+                                  }
+                                )}
                               </span>
-                              <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
+                              <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">
                                 {reply.content}
                               </p>
                             </div>
@@ -677,7 +713,7 @@ export function AnalystNotesPanel({
                   ))}
 
                   {comments.length === 0 && (
-                    <p className="text-gray-400 dark:text-gray-500 text-center py-8">
+                    <p className="py-8 text-center text-gray-400 dark:text-gray-500">
                       No comments yet. Start a discussion!
                     </p>
                   )}
@@ -687,7 +723,7 @@ export function AnalystNotesPanel({
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center text-gray-500 dark:text-gray-400">
+        <div className="flex flex-1 items-center justify-center text-gray-500 dark:text-gray-400">
           Select a note to view details
         </div>
       )}

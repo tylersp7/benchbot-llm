@@ -13,7 +13,7 @@ import type {
   Platform,
   IndustryBenchmarks,
   GoalPlatformFit,
-} from '@/types/health-check';
+} from "@/types/health-check";
 
 // ============================================================================
 // INDUSTRY BENCHMARKS
@@ -105,23 +105,23 @@ export const GOAL_PLATFORM_FIT: Record<PrimaryGoal, GoalPlatformFit> = {
     both: 0.95, // Full funnel coverage
   },
   purchases: {
-    google: 0.80, // Shopping ads, search
-    meta: 0.90, // Strong for DTC e-commerce
+    google: 0.8, // Shopping ads, search
+    meta: 0.9, // Strong for DTC e-commerce
     both: 0.95, // Best coverage
   },
   calls: {
     google: 0.95, // Call extensions, local search
-    meta: 0.60, // Less optimal for calls
+    meta: 0.6, // Less optimal for calls
     both: 0.85, // Google dominant
   },
   installs: {
     google: 0.75, // UAC campaigns
-    meta: 0.90, // Strong for app installs
-    both: 0.90, // Meta often leads
+    meta: 0.9, // Strong for app installs
+    both: 0.9, // Meta often leads
   },
   awareness: {
-    google: 0.60, // Display/YouTube
-    meta: 0.90, // Reach campaigns excel
+    google: 0.6, // Display/YouTube
+    meta: 0.9, // Reach campaigns excel
     both: 0.85, // Meta often leads
   },
 };
@@ -156,12 +156,16 @@ function calculateSpendScore(
 
   // In optimal range
   if (monthlySpend >= optimalMin && monthlySpend <= optimalMax) {
-    return 90 + Math.round(10 * (monthlySpend - optimalMin) / (optimalMax - optimalMin));
+    return (
+      90 +
+      Math.round((10 * (monthlySpend - optimalMin)) / (optimalMax - optimalMin))
+    );
   }
 
   // Between minimum and optimal
   if (monthlySpend < optimalMin) {
-    const ratio = (monthlySpend - minEffectiveSpend) / (optimalMin - minEffectiveSpend);
+    const ratio =
+      (monthlySpend - minEffectiveSpend) / (optimalMin - minEffectiveSpend);
     return 40 + Math.round(50 * ratio); // 40-90
   }
 
@@ -185,9 +189,9 @@ function calculatePlatformFitScore(
   const fit = GOAL_PLATFORM_FIT[goal];
 
   // Normalize platforms array
-  const hasBoth = platforms.includes('both');
-  const hasGoogle = platforms.includes('google') || hasBoth;
-  const hasMeta = platforms.includes('meta') || hasBoth;
+  const hasBoth = platforms.includes("both");
+  const hasGoogle = platforms.includes("google") || hasBoth;
+  const hasMeta = platforms.includes("meta") || hasBoth;
 
   if (hasGoogle && hasMeta) {
     return Math.round(fit.both * 100);
@@ -263,7 +267,10 @@ export function calculateScore(input: HealthCheckInput): ScoreComponents {
   const benchmarks = INDUSTRY_BENCHMARKS[input.industry];
 
   const spendScore = calculateSpendScore(input.monthlyAdSpend, benchmarks);
-  const platformFitScore = calculatePlatformFitScore(input.platforms, input.primaryGoal);
+  const platformFitScore = calculatePlatformFitScore(
+    input.platforms,
+    input.primaryGoal
+  );
   const efficiencyScore = calculateEfficiencyScore(input, benchmarks);
 
   // Weight the components
@@ -294,7 +301,7 @@ export function calculateConfidence(input: HealthCheckInput): Confidence {
   const { advancedMetrics } = input;
 
   if (!advancedMetrics) {
-    return 'low';
+    return "low";
   }
 
   const metricsProvided = [
@@ -302,37 +309,37 @@ export function calculateConfidence(input: HealthCheckInput): Confidence {
     advancedMetrics.roas,
     advancedMetrics.ctr,
     advancedMetrics.cvr,
-  ].filter((m) => m !== undefined && m > 0).length;
+  ].filter(m => m !== undefined && m > 0).length;
 
   if (metricsProvided >= 3) {
-    return 'high';
+    return "high";
   }
 
   if (metricsProvided >= 1) {
-    return 'medium';
+    return "medium";
   }
 
-  return 'low';
+  return "low";
 }
 
 /**
  * Get score grade (A-F) for display
  */
-export function getScoreGrade(score: number): 'A' | 'B' | 'C' | 'D' | 'F' {
-  if (score >= 90) return 'A';
-  if (score >= 80) return 'B';
-  if (score >= 70) return 'C';
-  if (score >= 60) return 'D';
-  return 'F';
+export function getScoreGrade(score: number): "A" | "B" | "C" | "D" | "F" {
+  if (score >= 90) return "A";
+  if (score >= 80) return "B";
+  if (score >= 70) return "C";
+  if (score >= 60) return "D";
+  return "F";
 }
 
 /**
  * Get score color for UI
  */
 export function getScoreColor(score: number): string {
-  if (score >= 80) return 'green';
-  if (score >= 60) return 'yellow';
-  return 'red';
+  if (score >= 80) return "green";
+  if (score >= 60) return "yellow";
+  return "red";
 }
 
 // ============================================================================

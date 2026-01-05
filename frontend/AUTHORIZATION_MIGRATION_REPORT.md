@@ -1,4 +1,5 @@
 # Authorization Patterns Migration Report
+
 ## BenchBot Frontend - Role Checks & Access Control
 
 **Initial Analysis:** October 26, 2025
@@ -11,6 +12,7 @@
 ## Current State Analysis
 
 ### Authorization Framework Status
+
 The BenchBot application is implementing a **database-driven authorization system** with the following architecture:
 
 - **Current Pattern:** `authenticateApiRequest()` + `requireAccess()` + `logAudit()`
@@ -20,11 +22,13 @@ The BenchBot application is implementing a **database-driven authorization syste
 - **Fallback Mechanism:** Role-based authorization (OWNER/ADMIN default) when policies table unavailable
 
 ### Role Hierarchy
+
 ```
 CLIENT < VIEWER < ANALYST < ADMIN < OWNER
 ```
 
 **Permission Matrix (in `lib/shared/types.ts`):**
+
 - `canView`: All roles (CLIENT, VIEWER, ANALYST, ADMIN, OWNER)
 - `canDownload`: All roles
 - `canCreate`: ANALYST, ADMIN, OWNER
@@ -37,47 +41,58 @@ CLIENT < VIEWER < ANALYST < ADMIN < OWNER
 ## Current Helper Functions Status
 
 ### Already Migrated to `requireAccess()` ✅
+
 These files already use the database-driven pattern:
 
-| File | Auth Pattern | Resource | Action | Fallback Roles |
-|------|-------------|----------|--------|----------------|
-| `pages/api/generate-report.ts` | `authenticateApiRequest` + `requireAccess` | `report` | `download` | Not specified (defaults to OWNER/ADMIN) |
-| `pages/api/generate-pdf-report.ts` | `authenticateApiRequest` + `requireAccess` | `report` | `download` | Not specified |
-| `pages/api/generate-report-json.ts` | `authenticateApiRequest` + `requireAccess` | `report` | `write` | Not specified |
-| `pages/api/generate-report-csv.ts` | `authenticateApiRequest` + `requireAccess` | `report` | `download` | Not specified |
-| `pages/api/generate-report-xlsx.ts` | `authenticateApiRequest` + `requireAccess` | `report` | `download` | Not specified |
-| `pages/api/admin/jobs.ts` | `authenticateApiRequest` + `requireAccess` | `admin.jobs` | `read` | Not specified |
-| `pages/api/admin/jobs/[id]/retry.ts` | `authenticateApiRequest` + `requireAccess` | `admin.jobs` | `retry` | Not specified |
-| `pages/api/jobs/recent.ts` | `authenticateApiRequest` + `requireAccess` | `job` | `read` | `["VIEWER", "ANALYST", "ADMIN", "OWNER"]` |
-| `pages/api/jobs/[id].ts` | `authenticateApiRequest` + `requireAccess` | `job` | `read` | Not specified |
-| `pages/api/accuracy/summary.ts` | `authenticateApiRequest` + `requireAccess` | `forecast` | `read` | `["VIEWER", "ANALYST", "ADMIN", "OWNER"]` |
-| `pages/api/forecast/accuracy.ts` | `authenticateApiRequest` + `requireAccess` | `forecast` | `write` | Not specified |
-| `pages/api/external/signals.ts` | `authenticateApiRequest` + `requireAccess` | `external` | `write` | `["ANALYST", "ADMIN", "OWNER"]` |
-| `pages/api/uploads/csv.ts` | `authenticateApiRequest` + `requireAccess` | `ingest.upload` | `write` | Not specified |
-| `pages/api/ingest/commit.ts` | `authenticateApiRequest` + `requireAccess` | `ingest.commit` | `write` | Not specified |
+| File                                 | Auth Pattern                               | Resource        | Action     | Fallback Roles                            |
+| ------------------------------------ | ------------------------------------------ | --------------- | ---------- | ----------------------------------------- |
+| `pages/api/generate-report.ts`       | `authenticateApiRequest` + `requireAccess` | `report`        | `download` | Not specified (defaults to OWNER/ADMIN)   |
+| `pages/api/generate-pdf-report.ts`   | `authenticateApiRequest` + `requireAccess` | `report`        | `download` | Not specified                             |
+| `pages/api/generate-report-json.ts`  | `authenticateApiRequest` + `requireAccess` | `report`        | `write`    | Not specified                             |
+| `pages/api/generate-report-csv.ts`   | `authenticateApiRequest` + `requireAccess` | `report`        | `download` | Not specified                             |
+| `pages/api/generate-report-xlsx.ts`  | `authenticateApiRequest` + `requireAccess` | `report`        | `download` | Not specified                             |
+| `pages/api/admin/jobs.ts`            | `authenticateApiRequest` + `requireAccess` | `admin.jobs`    | `read`     | Not specified                             |
+| `pages/api/admin/jobs/[id]/retry.ts` | `authenticateApiRequest` + `requireAccess` | `admin.jobs`    | `retry`    | Not specified                             |
+| `pages/api/jobs/recent.ts`           | `authenticateApiRequest` + `requireAccess` | `job`           | `read`     | `["VIEWER", "ANALYST", "ADMIN", "OWNER"]` |
+| `pages/api/jobs/[id].ts`             | `authenticateApiRequest` + `requireAccess` | `job`           | `read`     | Not specified                             |
+| `pages/api/accuracy/summary.ts`      | `authenticateApiRequest` + `requireAccess` | `forecast`      | `read`     | `["VIEWER", "ANALYST", "ADMIN", "OWNER"]` |
+| `pages/api/forecast/accuracy.ts`     | `authenticateApiRequest` + `requireAccess` | `forecast`      | `write`    | Not specified                             |
+| `pages/api/external/signals.ts`      | `authenticateApiRequest` + `requireAccess` | `external`      | `write`    | `["ANALYST", "ADMIN", "OWNER"]`           |
+| `pages/api/uploads/csv.ts`           | `authenticateApiRequest` + `requireAccess` | `ingest.upload` | `write`    | Not specified                             |
+| `pages/api/ingest/commit.ts`         | `authenticateApiRequest` + `requireAccess` | `ingest.commit` | `write`    | Not specified                             |
 
 ---
 
 ## Authorization Pattern Summary
 
 ### Pattern 1: API Route Authentication + Database Authorization
+
 **Files using this pattern:** 19 API routes
 
 **Code Pattern:**
+
 ```typescript
 let auth;
 try {
-  auth = await authenticateApiRequest(req, ["VIEWER", "ANALYST", "ADMIN", "OWNER"]);
+  auth = await authenticateApiRequest(req, [
+    "VIEWER",
+    "ANALYST",
+    "ADMIN",
+    "OWNER",
+  ]);
   await requireAccess(auth, "resource.type", "action", {
     fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"],
   });
 } catch (error) {
   const err = error as { status?: number; message?: string };
-  return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });
+  return res
+    .status(err.status ?? 401)
+    .json({ error: err.message ?? "Unauthorized" });
 }
 ```
 
 **Key Characteristics:**
+
 - Uses `authenticateApiRequest()` to get auth context with roles
 - Calls `requireAccess()` with resource/action namespace
 - Optional `fallbackRoles` parameter for explicit fallback
@@ -85,6 +100,7 @@ try {
 - Logs sensitive actions with `logAudit()`
 
 **Files:**
+
 1. `/frontend/pages/api/generate-report.ts` (line 40-41, 950-951)
 2. `/frontend/pages/api/generate-pdf-report.ts` (line 38-39, 950-951)
 3. `/frontend/pages/api/generate-report-json.ts` (line 5-6, 487-488)
@@ -105,7 +121,9 @@ try {
 ## Helper Function Status
 
 ### Old Pattern: Direct Helper Calls (DEPRECATED)
+
 These functions in `lib/server/auth.ts` exist but should NOT be used in new code:
+
 - `canView(role)` - line 314
 - `canDownload(role)` - line 321
 - `canCreate(role)` - line 328
@@ -115,31 +133,33 @@ These functions in `lib/server/auth.ts` exist but should NOT be used in new code
 **Why deprecated:** These are static permission checkers that don't respect database policies. Use `requireAccess()` instead.
 
 ### Authentication Helpers (STILL USED)
+
 **Location:** `/frontend/lib/server/auth.ts`
 
-| Function | Purpose | Line | Status |
-|----------|---------|------|--------|
-| `getAuthContext()` | Get user + org from Clerk session (optional) | 22 | Active - for optional auth flows |
-| `requireAuthOrg()` | Get authenticated user with required org | 64 | Active - called by `requireRole()` |
-| `getAppRole()` | Map Clerk roles to app roles (OWNER/ADMIN/ANALYST/VIEWER/CLIENT) | 117 | Active - **needs enhancement** |
-| `requireRole()` | Enforce minimum role requirements | 181 | Active - basic fallback |
-| `hasPermission()` | Check role hierarchy for permission | 211 | Active - used internally |
-| `requireSameOrg()` | Prevent cross-org data access | 228 | Active - org-scoping enforcement |
-| `authenticateApiRequest()` | Extract auth context + role from request | 252 | **CRITICAL - Used in all API routes** |
-| `validateOrgScopedRequest()` | Prevent cross-org request payloads | 277 | **CRITICAL - Used in all data operations** |
-| `audit()` | Log security events | 361 | **CRITICAL - Compliance requirement** |
-| `auditReportDownload()` | Helper for report download events | 385 | Active |
-| `auditReportGeneration()` | Helper for report generation events | 404 | Active |
+| Function                     | Purpose                                                          | Line | Status                                     |
+| ---------------------------- | ---------------------------------------------------------------- | ---- | ------------------------------------------ |
+| `getAuthContext()`           | Get user + org from Clerk session (optional)                     | 22   | Active - for optional auth flows           |
+| `requireAuthOrg()`           | Get authenticated user with required org                         | 64   | Active - called by `requireRole()`         |
+| `getAppRole()`               | Map Clerk roles to app roles (OWNER/ADMIN/ANALYST/VIEWER/CLIENT) | 117  | Active - **needs enhancement**             |
+| `requireRole()`              | Enforce minimum role requirements                                | 181  | Active - basic fallback                    |
+| `hasPermission()`            | Check role hierarchy for permission                              | 211  | Active - used internally                   |
+| `requireSameOrg()`           | Prevent cross-org data access                                    | 228  | Active - org-scoping enforcement           |
+| `authenticateApiRequest()`   | Extract auth context + role from request                         | 252  | **CRITICAL - Used in all API routes**      |
+| `validateOrgScopedRequest()` | Prevent cross-org request payloads                               | 277  | **CRITICAL - Used in all data operations** |
+| `audit()`                    | Log security events                                              | 361  | **CRITICAL - Compliance requirement**      |
+| `auditReportDownload()`      | Helper for report download events                                | 385  | Active                                     |
+| `auditReportGeneration()`    | Helper for report generation events                              | 404  | Active                                     |
 
 ### Authorization System (NEW)
+
 **Location:** `/frontend/lib/server/authz.ts`
 
-| Function | Purpose | Line | Status |
-|----------|---------|------|--------|
-| `requireAccess()` | **DATABASE-DRIVEN access control** | 118 | **PRIMARY PATTERN** |
-| `clearPolicyCache()` | Invalidate cached policies for org | 95 | Active |
-| `logAudit()` | Persistent audit logging to database | 235 | **CRITICAL** |
-| `ForbiddenError`, `BadRequestError` | Custom error classes | 19-33 | Active |
+| Function                            | Purpose                              | Line  | Status              |
+| ----------------------------------- | ------------------------------------ | ----- | ------------------- |
+| `requireAccess()`                   | **DATABASE-DRIVEN access control**   | 118   | **PRIMARY PATTERN** |
+| `clearPolicyCache()`                | Invalidate cached policies for org   | 95    | Active              |
+| `logAudit()`                        | Persistent audit logging to database | 235   | **CRITICAL**        |
+| `ForbiddenError`, `BadRequestError` | Custom error classes                 | 19-33 | Active              |
 
 ---
 
@@ -147,7 +167,8 @@ These functions in `lib/server/auth.ts` exist but should NOT be used in new code
 
 ### Group A: Report Generation & Download (PRIMARY WORKFLOW)
 
-**Files:** 
+**Files:**
+
 - `pages/api/generate-report.ts`
 - `pages/api/generate-pdf-report.ts`
 - `pages/api/generate-report-json.ts`
@@ -155,6 +176,7 @@ These functions in `lib/server/auth.ts` exist but should NOT be used in new code
 - `pages/api/generate-report-xlsx.ts`
 
 **Current Pattern:**
+
 ```typescript
 // Line ~487-488
 auth = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
@@ -162,6 +184,7 @@ await requireAccess(authContext, "report", "write");
 ```
 
 **Resources:**
+
 - `report:write` - Create/generate reports
 - `report:download` - Export reports (PDF, CSV, Excel)
 
@@ -172,16 +195,19 @@ await requireAccess(authContext, "report", "write");
 ### Group B: Admin Operations
 
 **Files:**
+
 - `pages/api/admin/jobs.ts` (line 28-29)
 - `pages/api/admin/jobs/[id]/retry.ts` (line 26-27)
 
 **Current Pattern:**
+
 ```typescript
 auth = await authenticateApiRequest(req, ADMIN_ROLES);
 await requireAccess(auth, "admin.jobs", "read" | "retry");
 ```
 
 **Resources:**
+
 - `admin.jobs:read` - List all jobs
 - `admin.jobs:retry` - Retry failed jobs
 
@@ -192,16 +218,19 @@ await requireAccess(auth, "admin.jobs", "read" | "retry");
 ### Group C: Data Ingestion
 
 **Files:**
+
 - `pages/api/uploads/csv.ts` (line 62-63)
 - `pages/api/ingest/commit.ts`
 
 **Current Pattern:**
+
 ```typescript
 auth = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
 await requireAccess(authContext, "ingest.upload", "write");
 ```
 
 **Resources:**
+
 - `ingest.upload:write` - Upload CSV files
 - `ingest.commit:write` - Merge uploaded data
 
@@ -210,20 +239,28 @@ await requireAccess(authContext, "ingest.upload", "write");
 ### Group D: Analytics & Reporting
 
 **Files:**
+
 - `pages/api/accuracy/summary.ts` (line 252-255)
 - `pages/api/forecast/accuracy.ts` (line 18-19)
 - `pages/api/external/signals.ts` (line 29-32)
 - `pages/api/jobs/recent.ts` (line 15-18)
 
 **Current Pattern:**
+
 ```typescript
-auth = await authenticateApiRequest(req, ["VIEWER", "ANALYST", "ADMIN", "OWNER"]);
+auth = await authenticateApiRequest(req, [
+  "VIEWER",
+  "ANALYST",
+  "ADMIN",
+  "OWNER",
+]);
 await requireAccess(authContext, "forecast", "read", {
   fallbackRoles: ["VIEWER", "ANALYST", "ADMIN", "OWNER"],
 });
 ```
 
 **Resources:**
+
 - `forecast:read` - View accuracy summaries
 - `forecast:write` - Process accuracy computations
 - `external:write` - Save external signals
@@ -237,7 +274,11 @@ await requireAccess(authContext, "forecast", "read", {
 
 ```typescript
 // 1. Authenticate user and validate org membership
-const authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+const authContext = await authenticateApiRequest(req, [
+  "ANALYST",
+  "ADMIN",
+  "OWNER",
+]);
 
 // 2. Check database policies (if configured)
 await requireAccess(authContext, "resource", "action");
@@ -263,6 +304,7 @@ await logAudit({
 ## Migration Checklist
 
 ### Completed ✅ (October 26, 2025)
+
 - [x] `lib/server/auth.ts` - Authentication framework (Clerk integration)
 - [x] `lib/server/authz.ts` - Database-driven policy engine
 - [x] `lib/shared/types.ts` - Role/permission definitions
@@ -275,6 +317,7 @@ await logAudit({
 - [x] Fallback to role-based auth when policies table unavailable
 
 ### Future Enhancements (Not Required for MVP)
+
 - [ ] Policy management UI (admin dashboard for policy configuration)
 - [ ] SSO/SAML integration
 - [ ] Rate limiting per role
@@ -312,10 +355,12 @@ Added explicit `fallbackRoles` parameter to all `requireAccess()` calls for pred
   - `forecast/accuracy.ts` - fallbackRoles: `["ADMIN", "OWNER"]`
 
 **2. Enhanced Audit Logging**
+
 - Added `logAudit()` to `admin/jobs.ts` for comprehensive admin operation tracking
 - Verified all sensitive operations (report generation, downloads, admin actions) have audit logging
 
 **3. Build Verification**
+
 - ✅ Full TypeScript compilation successful
 - ✅ All 32 API routes building correctly
 - ✅ No type errors or compilation issues
@@ -333,6 +378,7 @@ Added explicit `fallbackRoles` parameter to all `requireAccess()` calls for pred
 ## Code Quality Observations
 
 ### Strengths ✅
+
 1. **Consistent Pattern:** All API routes follow same auth → authz → org-scoped → audit flow
 2. **Type Safety:** Strong TypeScript types with `AuthContext`, `AccessContext`, `Role`
 3. **Error Handling:** Explicit HTTP status codes (401, 403) with context
@@ -342,6 +388,7 @@ Added explicit `fallbackRoles` parameter to all `requireAccess()` calls for pred
 7. **Graceful Degradation:** Falls back to role-based auth if policies table missing
 
 ### Areas for Enhancement 🔄
+
 1. **getAppRole() Complexity:** Clerk v5 API returns `admin`/`basic_member` roles; mapping logic could be simplified
 2. **Fallback Role Specificity:** Some routes don't specify `fallbackRoles`, defaulting to OWNER/ADMIN only
 3. **Missing Audit Hooks:** A few routes (sample reports, email) don't call `logAudit()`
@@ -355,6 +402,7 @@ Added explicit `fallbackRoles` parameter to all `requireAccess()` calls for pred
 For consistency across all new features:
 
 **Resource Namespaces:**
+
 - `report:read`, `report:write`, `report:download`, `report:delete`
 - `ingest:read`, `ingest:write` (CSV uploads, merges)
 - `job:read`, `job:write` (job ledger operations)
@@ -370,20 +418,21 @@ For consistency across all new features:
 
 The BenchBot authorization system has successfully migrated to a **database-driven model** with the following characteristics:
 
-| Aspect | Status |
-|--------|--------|
-| Authentication Framework | ✅ Complete (Clerk integration) |
-| Authorization Engine | ✅ Complete (PostgreSQL policies) |
-| API Route Coverage | ✅ **19/19 routes fully migrated** |
-| Explicit Fallback Roles | ✅ **All routes specify fallbackRoles** |
-| Org-Scoping | ✅ Comprehensive |
-| Audit Logging | ✅ Structured JSON (admin operations) |
-| Policy Caching | ✅ 5-min TTL |
-| Error Handling | ✅ Consistent |
-| Type Safety | ✅ Strong |
-| Fallback Mechanism | ✅ Role-based fallback |
+| Aspect                   | Status                                  |
+| ------------------------ | --------------------------------------- |
+| Authentication Framework | ✅ Complete (Clerk integration)         |
+| Authorization Engine     | ✅ Complete (PostgreSQL policies)       |
+| API Route Coverage       | ✅ **19/19 routes fully migrated**      |
+| Explicit Fallback Roles  | ✅ **All routes specify fallbackRoles** |
+| Org-Scoping              | ✅ Comprehensive                        |
+| Audit Logging            | ✅ Structured JSON (admin operations)   |
+| Policy Caching           | ✅ 5-min TTL                            |
+| Error Handling           | ✅ Consistent                           |
+| Type Safety              | ✅ Strong                               |
+| Fallback Mechanism       | ✅ Role-based fallback                  |
 
 **All new routes should follow the pattern:**
+
 ```typescript
 const auth = await authenticateApiRequest(req, minRoles);
 await requireAccess(auth, "resource", "action", { fallbackRoles });

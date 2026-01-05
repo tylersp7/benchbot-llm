@@ -154,8 +154,7 @@ export const VARIANT_MESSAGING: Record<GuidanceVariant, VariantMessaging> = {
   },
   educational: {
     headlines: {
-      gathering:
-        "Learning phase: Here's what's happening behind the scenes",
+      gathering: "Learning phase: Here's what's happening behind the scenes",
       limited:
         "Building confidence: Why we need more data before showing full metrics",
     },
@@ -167,7 +166,9 @@ export const VARIANT_MESSAGING: Record<GuidanceVariant, VariantMessaging> = {
 /**
  * Get messaging configuration for a variant
  */
-export function getVariantMessaging(variant: GuidanceVariant): VariantMessaging {
+export function getVariantMessaging(
+  variant: GuidanceVariant
+): VariantMessaging {
   return VARIANT_MESSAGING[variant];
 }
 

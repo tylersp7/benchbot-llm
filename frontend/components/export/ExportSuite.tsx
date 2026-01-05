@@ -19,7 +19,8 @@ const EXPORT_FORMATS: ExportFormat[] = [
     description: "Professional presentation with charts and KPIs",
     icon: "📊",
     endpoint: "/api/generate-report-pptx",
-    mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     extension: ".pptx",
   },
   {
@@ -28,7 +29,8 @@ const EXPORT_FORMATS: ExportFormat[] = [
     description: "Detailed spreadsheet with raw data",
     icon: "📈",
     endpoint: "/api/generate-report-xlsx",
-    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     extension: ".xlsx",
   },
   {
@@ -67,8 +69,14 @@ export function ExportSuite({
   onExportError,
 }: ExportSuiteProps) {
   const [exporting, setExporting] = useState<string | null>(null);
-  const [recentExports, setRecentExports] = useState<{ format: string; time: Date }[]>([]);
-  const { canExportReports, getUpgradeCTA, loading: tierLoading } = useTierAccess();
+  const [recentExports, setRecentExports] = useState<
+    { format: string; time: Date }[]
+  >([]);
+  const {
+    canExportReports,
+    getUpgradeCTA,
+    loading: tierLoading,
+  } = useTierAccess();
 
   // Hook must be defined before any conditional returns (Rules of Hooks)
   const handleExport = useCallback(
@@ -103,7 +111,7 @@ export function ExportSuite({
         window.URL.revokeObjectURL(url);
 
         // Track export
-        setRecentExports((prev) => [
+        setRecentExports(prev => [
           { format: format.name, time: new Date() },
           ...prev.slice(0, 4),
         ]);
@@ -122,10 +130,10 @@ export function ExportSuite({
   // Tier gate: show upgrade CTA if user cannot export reports
   if (tierLoading) {
     return (
-      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <div className="animate-pulse flex flex-col items-center py-8">
-          <div className="h-8 w-8 bg-gray-200 dark:bg-gray-700 rounded-full mb-4" />
-          <div className="h-4 w-32 bg-gray-200 dark:bg-gray-700 rounded" />
+      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
+        <div className="flex animate-pulse flex-col items-center py-8">
+          <div className="mb-4 h-8 w-8 rounded-full bg-gray-200 dark:bg-gray-700" />
+          <div className="h-4 w-32 rounded bg-gray-200 dark:bg-gray-700" />
         </div>
       </div>
     );
@@ -134,13 +142,13 @@ export function ExportSuite({
   if (!canExportReports) {
     const cta = getUpgradeCTA("reports");
     return (
-      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-        <div className="text-center py-8">
-          <span className="text-4xl mb-4 block">📥</span>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+      <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
+        <div className="py-8 text-center">
+          <span className="mb-4 block text-4xl">📥</span>
+          <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
             Export Reports
           </h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+          <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
             Download your reports in PowerPoint, Excel, CSV, and JSON formats
           </p>
           {cta && (
@@ -158,7 +166,7 @@ export function ExportSuite({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+    <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
           Export Report
@@ -169,28 +177,28 @@ export function ExportSuite({
       </div>
 
       {/* Export Options Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        {EXPORT_FORMATS.map((format) => (
+      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+        {EXPORT_FORMATS.map(format => (
           <button
             key={format.id}
             onClick={() => handleExport(format)}
             disabled={exporting !== null}
-            className={`p-4 border rounded-lg text-left transition-all ${
+            className={`rounded-lg border p-4 text-left transition-all ${
               exporting === format.id
                 ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                : "border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400"
+                : "border-gray-200 hover:border-blue-500 dark:border-gray-700 dark:hover:border-blue-400"
             } ${exporting !== null && exporting !== format.id ? "opacity-50" : ""}`}
           >
-            <div className="text-2xl mb-2">{format.icon}</div>
+            <div className="mb-2 text-2xl">{format.icon}</div>
             <div className="font-medium text-gray-900 dark:text-white">
               {format.name}
             </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
               {format.description}
             </div>
             {exporting === format.id && (
               <div className="mt-2 flex items-center text-xs text-blue-500">
-                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-500 mr-2" />
+                <div className="mr-2 h-3 w-3 animate-spin rounded-full border-b-2 border-blue-500" />
                 Generating...
               </div>
             )}
@@ -199,11 +207,11 @@ export function ExportSuite({
       </div>
 
       {/* PowerPoint Preview Info */}
-      <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-6">
-        <h4 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">
+      <div className="mb-6 rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
+        <h4 className="mb-2 text-sm font-medium text-blue-900 dark:text-blue-100">
           📊 PowerPoint Presentation Includes:
         </h4>
-        <ul className="text-sm text-blue-700 dark:text-blue-300 space-y-1">
+        <ul className="space-y-1 text-sm text-blue-700 dark:text-blue-300">
           <li>• Title slide with client name and date range</li>
           <li>• Executive summary with AI-generated insights</li>
           <li>• KPI overview table with trends</li>
@@ -214,8 +222,8 @@ export function ExportSuite({
 
       {/* Recent Exports */}
       {recentExports.length > 0 && (
-        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-          <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <div className="border-t border-gray-200 pt-4 dark:border-gray-700">
+          <h4 className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
             Recent Exports
           </h4>
           <div className="space-y-2">

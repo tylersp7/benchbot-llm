@@ -104,7 +104,9 @@ const reliabilityLevelIcons: Record<
   critical: "⛔",
 };
 
-function renderReliability(reliability?: MetricReliability): JSX.Element | null {
+function renderReliability(
+  reliability?: MetricReliability
+): JSX.Element | null {
   if (!reliability || reliability.reasons.length === 0) {
     return null;
   }
@@ -112,7 +114,9 @@ function renderReliability(reliability?: MetricReliability): JSX.Element | null 
   return (
     <div className="mt-2 space-y-1 text-xs">
       {reliability.reasons.map((reason, index) => {
-        const classes = reliabilityLevelStyles[reason.level] ?? "border-gray-200 bg-gray-50 text-gray-700";
+        const classes =
+          reliabilityLevelStyles[reason.level] ??
+          "border-gray-200 bg-gray-50 text-gray-700";
         const icon = reliabilityLevelIcons[reason.level] ?? "ℹ️";
         return (
           <div
@@ -192,7 +196,8 @@ export default function MetricTable({ metrics }: MetricTableProps) {
             const trendIcon = getTrendIcon(metric.trend_direction);
             // SPEC #3: Use backend suppression flags instead of deriving from reliability
             const suppressValues = metric.suppressed ?? false;
-            const isGatheringData = metric.readiness === "gathering" && metric.current === 0;
+            const isGatheringData =
+              metric.readiness === "gathering" && metric.current === 0;
 
             const currentDisplay = suppressValues
               ? "N/A"
@@ -202,7 +207,9 @@ export default function MetricTable({ metrics }: MetricTableProps) {
             const previousDisplay = suppressValues
               ? "N/A"
               : formatValue(metric.label, metric.previous);
-            const changeDisplay = suppressValues ? "N/A" : formatDelta(metric.pct_change);
+            const changeDisplay = suppressValues
+              ? "N/A"
+              : formatDelta(metric.pct_change);
             const changeColor = suppressValues ? "text-gray-400" : deltaColor;
             const trendSymbol = suppressValues ? "→" : trendIcon;
 
@@ -217,7 +224,9 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                     <span className="font-medium text-gray-900">
                       {metric.label}
                     </span>
-                    {(metric.definition || metric.methodology || metric.suppressedReason) && (
+                    {(metric.definition ||
+                      metric.methodology ||
+                      metric.suppressedReason) && (
                       <div className="group relative">
                         <span
                           className="cursor-help text-sm text-gray-400"
@@ -240,7 +249,9 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                             </div>
                           )}
                           {metric.definition && (
-                            <div className="font-semibold">{metric.definition}</div>
+                            <div className="font-semibold">
+                              {metric.definition}
+                            </div>
                           )}
                           {metric.methodology && (
                             <div className="mt-2 space-y-1 text-gray-200">
@@ -289,7 +300,8 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                   <div>{currentDisplay}</div>
                   {metric.adjusted_value !== undefined && (
                     <div className="mt-1 text-xs text-gray-500">
-                      Smoothed: {formatValue(metric.label, metric.adjusted_value)}
+                      Smoothed:{" "}
+                      {formatValue(metric.label, metric.adjusted_value)}
                     </div>
                   )}
                 </td>
@@ -304,26 +316,31 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                     >
                       {trendSymbol}
                     </span>
-                    <span
-                      aria-label={`Change: ${changeDisplay}`}
-                    >
+                    <span aria-label={`Change: ${changeDisplay}`}>
                       {changeDisplay}
                     </span>
                   </span>
                 </td>
                 <td className="p-3 text-center align-top">
                   <div className="flex flex-col items-center gap-1 text-xs text-gray-500">
-                    {getConfidenceBadge(metric.confidence, metric.confidence_score)}
-                    {metric.confidence_factors && metric.confidence_factors.length > 0 && (
-                      <ul className="max-w-xs space-y-1 text-left leading-snug">
-                        {metric.confidence_factors.slice(0, 3).map((factor, factorIndex) => (
-                          <li key={factorIndex}>{factor}</li>
-                        ))}
-                      </ul>
+                    {getConfidenceBadge(
+                      metric.confidence,
+                      metric.confidence_score
                     )}
+                    {metric.confidence_factors &&
+                      metric.confidence_factors.length > 0 && (
+                        <ul className="max-w-xs space-y-1 text-left leading-snug">
+                          {metric.confidence_factors
+                            .slice(0, 3)
+                            .map((factor, factorIndex) => (
+                              <li key={factorIndex}>{factor}</li>
+                            ))}
+                        </ul>
+                      )}
                     {metric.stability_index !== undefined && (
                       <div>
-                        Stability: ±{Math.abs(metric.stability_index).toFixed(1)}%
+                        Stability: ±
+                        {Math.abs(metric.stability_index).toFixed(1)}%
                       </div>
                     )}
                     {metric.recent_change !== undefined && (
@@ -332,9 +349,10 @@ export default function MetricTable({ metrics }: MetricTableProps) {
                         {Math.abs(metric.recent_change).toFixed(1)}%
                       </div>
                     )}
-                    {metric.anomaly_count !== undefined && metric.anomaly_count > 0 && (
-                      <div>Anomalies: {metric.anomaly_count}</div>
-                    )}
+                    {metric.anomaly_count !== undefined &&
+                      metric.anomaly_count > 0 && (
+                        <div>Anomalies: {metric.anomaly_count}</div>
+                      )}
                   </div>
                 </td>
               </tr>

@@ -42,7 +42,12 @@
  * @cost free
  */
 
-import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
+import type {
+  ContextPackInput,
+  ExternalSignal,
+  FetcherOpts,
+  SeriesPoint,
+} from "./types";
 import { normalizeIndex } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
@@ -61,32 +66,32 @@ import { throttle } from "./ratelimit";
 
 // NAICS codes for retail categories relevant to marketing/advertising
 export const RETAIL_NAICS = {
-  TOTAL_RETAIL: "44X45",           // Total retail trade and food services
-  ECOMMERCE: "454",                // Nonstore retailers (mostly e-commerce)
-  MOTOR_VEHICLES: "441",           // Motor vehicle and parts dealers
-  FURNITURE: "442",                // Furniture and home furnishings
-  ELECTRONICS: "443",              // Electronics and appliance stores
-  BUILDING_MATERIALS: "444",       // Building material and garden equipment
-  FOOD_BEVERAGE: "445",            // Food and beverage stores
-  HEALTH_PERSONAL: "446",          // Health and personal care stores
-  GASOLINE: "447",                 // Gasoline stations
-  CLOTHING: "448",                 // Clothing and clothing accessories
-  SPORTING_GOODS: "451",           // Sporting goods, hobby, book, music
-  GENERAL_MERCHANDISE: "452",      // General merchandise stores
-  MISC_RETAIL: "453",              // Miscellaneous store retailers
-  FOOD_SERVICES: "722",            // Food services and drinking places
+  TOTAL_RETAIL: "44X45", // Total retail trade and food services
+  ECOMMERCE: "454", // Nonstore retailers (mostly e-commerce)
+  MOTOR_VEHICLES: "441", // Motor vehicle and parts dealers
+  FURNITURE: "442", // Furniture and home furnishings
+  ELECTRONICS: "443", // Electronics and appliance stores
+  BUILDING_MATERIALS: "444", // Building material and garden equipment
+  FOOD_BEVERAGE: "445", // Food and beverage stores
+  HEALTH_PERSONAL: "446", // Health and personal care stores
+  GASOLINE: "447", // Gasoline stations
+  CLOTHING: "448", // Clothing and clothing accessories
+  SPORTING_GOODS: "451", // Sporting goods, hobby, book, music
+  GENERAL_MERCHANDISE: "452", // General merchandise stores
+  MISC_RETAIL: "453", // Miscellaneous store retailers
+  FOOD_SERVICES: "722", // Food services and drinking places
 } as const;
 
 // Category mapping for industry-specific lookups
 export const INDUSTRY_TO_NAICS: Record<string, string[]> = {
-  "home_services": [RETAIL_NAICS.BUILDING_MATERIALS, RETAIL_NAICS.FURNITURE],
-  "ecommerce": [RETAIL_NAICS.ECOMMERCE, RETAIL_NAICS.TOTAL_RETAIL],
-  "automotive": [RETAIL_NAICS.MOTOR_VEHICLES],
-  "healthcare": [RETAIL_NAICS.HEALTH_PERSONAL],
-  "restaurants": [RETAIL_NAICS.FOOD_SERVICES, RETAIL_NAICS.FOOD_BEVERAGE],
-  "retail": [RETAIL_NAICS.TOTAL_RETAIL, RETAIL_NAICS.GENERAL_MERCHANDISE],
-  "apparel": [RETAIL_NAICS.CLOTHING],
-  "electronics": [RETAIL_NAICS.ELECTRONICS],
+  home_services: [RETAIL_NAICS.BUILDING_MATERIALS, RETAIL_NAICS.FURNITURE],
+  ecommerce: [RETAIL_NAICS.ECOMMERCE, RETAIL_NAICS.TOTAL_RETAIL],
+  automotive: [RETAIL_NAICS.MOTOR_VEHICLES],
+  healthcare: [RETAIL_NAICS.HEALTH_PERSONAL],
+  restaurants: [RETAIL_NAICS.FOOD_SERVICES, RETAIL_NAICS.FOOD_BEVERAGE],
+  retail: [RETAIL_NAICS.TOTAL_RETAIL, RETAIL_NAICS.GENERAL_MERCHANDISE],
+  apparel: [RETAIL_NAICS.CLOTHING],
+  electronics: [RETAIL_NAICS.ELECTRONICS],
 };
 
 type CensusDataPoint = {
@@ -103,11 +108,17 @@ type CensusApiResponse = [string[], ...CensusDataPoint[]];
 /**
  * MOCK: Simulates Census retail sales data.
  */
-async function mockCensus(naicsCode: string, months = 36): Promise<SeriesPoint[]> {
+async function mockCensus(
+  naicsCode: string,
+  months = 36
+): Promise<SeriesPoint[]> {
   // Simulate retail sales in millions of dollars
-  const baseValue = naicsCode === RETAIL_NAICS.TOTAL_RETAIL ? 500000 :
-                    naicsCode === RETAIL_NAICS.ECOMMERCE ? 100000 :
-                    50000;
+  const baseValue =
+    naicsCode === RETAIL_NAICS.TOTAL_RETAIL
+      ? 500000
+      : naicsCode === RETAIL_NAICS.ECOMMERCE
+        ? 100000
+        : 50000;
 
   const seasonality = (month: number): number => {
     // Holiday shopping spike in November/December
@@ -172,7 +183,8 @@ async function fetchDirectCensus(
   endYear: number,
   fetchImpl: (input: RequestInfo, init?: RequestInit) => Promise<Response>
 ): Promise<Map<string, SeriesPoint[]>> {
-  const CENSUS_API_BASE = "https://api.census.gov/data/timeseries/eits/mrtssales";
+  const CENSUS_API_BASE =
+    "https://api.census.gov/data/timeseries/eits/mrtssales";
 
   const result = new Map<string, SeriesPoint[]>();
 
@@ -239,7 +251,7 @@ async function fetchDirectCensus(
   return result;
 }
 
-export type CensusFetchInput = Pick<ContextPackInput, 'weekEnd' | 'category'>;
+export type CensusFetchInput = Pick<ContextPackInput, "weekEnd" | "category">;
 
 /**
  * Main Census fetcher for the external signals pipeline.
@@ -257,12 +269,12 @@ export async function fetchCensus(
 
   // Determine which NAICS codes to fetch based on category
   const categoryNaics = input.category
-    ? INDUSTRY_TO_NAICS[input.category.toLowerCase()] ?? []
+    ? (INDUSTRY_TO_NAICS[input.category.toLowerCase()] ?? [])
     : [];
 
   const naicsCodesToFetch = [
     RETAIL_NAICS.TOTAL_RETAIL, // Always include total retail
-    RETAIL_NAICS.ECOMMERCE,     // E-commerce is broadly relevant
+    RETAIL_NAICS.ECOMMERCE, // E-commerce is broadly relevant
     ...categoryNaics,
   ];
 
@@ -282,7 +294,9 @@ export async function fetchCensus(
     [RETAIL_NAICS.FOOD_SERVICES]: "Restaurant Sales",
   };
 
-  const buildSignals = (seriesMap: Map<string, SeriesPoint[]>): ExternalSignal[] => {
+  const buildSignals = (
+    seriesMap: Map<string, SeriesPoint[]>
+  ): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
 
     for (const naics of uniqueNaics) {
@@ -347,7 +361,11 @@ export async function fetchCensus(
           return buildSignals(seriesMap);
         }
       } catch (error) {
-        reportLiveFallback("census", liveConfig.reason ?? "fetch-failed", error);
+        reportLiveFallback(
+          "census",
+          liveConfig.reason ?? "fetch-failed",
+          error
+        );
       }
     } else {
       reportLiveFallback("census", liveConfig.reason ?? "not-configured");
@@ -379,10 +397,13 @@ export async function fetchCensusIndustryBenchmark(
     opts
   );
 
-  const totalSignal = signals.find(s => s.raw?.naicsCode === RETAIL_NAICS.TOTAL_RETAIL);
-  const industrySignal = signals.find(s =>
-    s.raw?.naicsCode !== RETAIL_NAICS.TOTAL_RETAIL &&
-    s.raw?.naicsCode !== RETAIL_NAICS.ECOMMERCE
+  const totalSignal = signals.find(
+    s => s.raw?.naicsCode === RETAIL_NAICS.TOTAL_RETAIL
+  );
+  const industrySignal = signals.find(
+    s =>
+      s.raw?.naicsCode !== RETAIL_NAICS.TOTAL_RETAIL &&
+      s.raw?.naicsCode !== RETAIL_NAICS.ECOMMERCE
   );
 
   return {

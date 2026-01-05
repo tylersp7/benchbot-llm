@@ -1,6 +1,9 @@
 import { ForecastingServiceWithFoundationModels } from "../../lib/server/forecasting-with-foundation-models";
 import { foundationModelManager } from "../../lib/server/foundation-models/manager";
-import type { IFoundationModelProvider, ForecastOutput } from "../../lib/server/foundation-models/base";
+import type {
+  IFoundationModelProvider,
+  ForecastOutput,
+} from "../../lib/server/foundation-models/base";
 
 const mockMetrics = {
   Spend: Array.from({ length: 6 }, (_, idx) => 100 + idx * 5),
@@ -13,7 +16,10 @@ const mockMetrics = {
 };
 
 describe("ForecastingServiceWithFoundationModels", () => {
-  const selectProviderSpy = jest.spyOn(foundationModelManager, "selectProvider");
+  const selectProviderSpy = jest.spyOn(
+    foundationModelManager,
+    "selectProvider"
+  );
 
   beforeEach(() => {
     process.env.FOUNDATION_MODELS_ENABLED = "true";
@@ -57,8 +63,14 @@ describe("ForecastingServiceWithFoundationModels", () => {
     selectProviderSpy.mockResolvedValue(provider);
 
     const service = new ForecastingServiceWithFoundationModels();
-    jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementation(async () => Promise.resolve({ Spend: mockMetrics.Spend }));
-    jest.spyOn(service as any, "generateMetricProjections").mockResolvedValue([]);
+    jest
+      .spyOn(service as any, "fetchNormalizedMetrics")
+      .mockImplementation(async () =>
+        Promise.resolve({ Spend: mockMetrics.Spend })
+      );
+    jest
+      .spyOn(service as any, "generateMetricProjections")
+      .mockResolvedValue([]);
 
     const result = await service.generateForecast(
       "org_test",
@@ -75,8 +87,14 @@ describe("ForecastingServiceWithFoundationModels", () => {
 
   it("skips foundation providers for unsupported metrics", async () => {
     const service = new ForecastingServiceWithFoundationModels();
-    jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementation(async () => Promise.resolve({ CTR: mockMetrics.CTR }));
-    jest.spyOn(service as any, "generateMetricProjections").mockResolvedValue([]);
+    jest
+      .spyOn(service as any, "fetchNormalizedMetrics")
+      .mockImplementation(async () =>
+        Promise.resolve({ CTR: mockMetrics.CTR })
+      );
+    jest
+      .spyOn(service as any, "generateMetricProjections")
+      .mockResolvedValue([]);
 
     await service.generateForecast(
       "org_test",
@@ -125,8 +143,14 @@ describe("ForecastingServiceWithFoundationModels", () => {
     selectProviderSpy.mockResolvedValue(devProvider);
 
     const service = new ForecastingServiceWithFoundationModels();
-    jest.spyOn(service as any, "fetchNormalizedMetrics").mockImplementation(async () => Promise.resolve({ Spend: mockMetrics.Spend }));
-    jest.spyOn(service as any, "generateMetricProjections").mockResolvedValue([]);
+    jest
+      .spyOn(service as any, "fetchNormalizedMetrics")
+      .mockImplementation(async () =>
+        Promise.resolve({ Spend: mockMetrics.Spend })
+      );
+    jest
+      .spyOn(service as any, "generateMetricProjections")
+      .mockResolvedValue([]);
 
     const result = await service.generateForecast(
       "org_dev",

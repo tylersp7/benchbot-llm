@@ -29,7 +29,7 @@ export async function getOrgToneConfig(
   orgId: string,
   planTier?: string
 ): Promise<GPTToneConfig> {
-  const customConfig = await withPgClient(async (client) => {
+  const customConfig = await withPgClient(async client => {
     const result = await client.query<{
       tone: GPTTone;
       max_length: "brief" | "standard" | "detailed";
@@ -77,7 +77,7 @@ export async function saveOrgToneConfig(
     ...config,
   };
 
-  const result = await withPgClient(async (client) => {
+  const result = await withPgClient(async client => {
     // Upsert the tone settings
     const upsert = await client.query<{
       org_id: string;
@@ -123,11 +123,10 @@ export async function saveOrgToneConfig(
  * Will revert to plan-level defaults.
  */
 export async function resetOrgToneConfig(orgId: string): Promise<void> {
-  await withPgClient(async (client) => {
-    await client.query(
-      `DELETE FROM org_tone_settings WHERE org_id = $1`,
-      [orgId]
-    );
+  await withPgClient(async client => {
+    await client.query(`DELETE FROM org_tone_settings WHERE org_id = $1`, [
+      orgId,
+    ]);
   });
 }
 

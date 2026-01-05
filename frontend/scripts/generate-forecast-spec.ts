@@ -48,7 +48,10 @@ function parseArgs(): SpecCliOptions {
     const token = args[i];
     if (token.startsWith("--")) {
       const key = token.replace(/^--/, "");
-      const value = args[i + 1]?.startsWith("--") || args[i + 1] === undefined ? "" : args[i + 1];
+      const value =
+        args[i + 1]?.startsWith("--") || args[i + 1] === undefined
+          ? ""
+          : args[i + 1];
       if (value !== "") {
         opts[key] = value;
         i += 1;
@@ -78,7 +81,8 @@ function formatNumber(value: number | null, fractionDigits = 3): string {
 }
 
 function buildProviderTable(providerUsage: Record<string, number>): string {
-  const total = Object.values(providerUsage).reduce((sum, count) => sum + count, 0) || 1;
+  const total =
+    Object.values(providerUsage).reduce((sum, count) => sum + count, 0) || 1;
   const rows = Object.entries(providerUsage)
     .sort(([, a], [, b]) => b - a)
     .map(([provider, count]) => {
@@ -88,7 +92,11 @@ function buildProviderTable(providerUsage: Record<string, number>): string {
   if (rows.length === 0) {
     rows.push("| — | 0 | 0% |");
   }
-  return ["| Provider | Count | Share |", "| --- | ---: | ---: |", ...rows].join("\n");
+  return [
+    "| Provider | Count | Share |",
+    "| --- | ---: | ---: |",
+    ...rows,
+  ].join("\n");
 }
 
 function deriveFindings(payload: BenchmarkPayload): string[] {
@@ -134,7 +142,8 @@ function buildSpecMarkdown(payload: BenchmarkPayload, title?: string): string {
     .slice(0, 5)
     .map(summary => {
       const mae = summary.mae !== null ? formatNumber(summary.mae, 4) : "n/a";
-      const smape = summary.smape !== null ? formatNumber(summary.smape, 4) : "n/a";
+      const smape =
+        summary.smape !== null ? formatNumber(summary.smape, 4) : "n/a";
       return `- ${summary.metric} (${summary.period}): provider=${summary.provider}, MAE=${mae}, sMAPE=${smape}`;
     })
     .join("\n");
@@ -199,8 +208,7 @@ async function main() {
   const defaultName = `_ForecastModel_${payload.meta.campaignId}_${Date.now()
     .toString(36)
     .toUpperCase()}.md`;
-  const outputPath =
-    options.output ?? path.join(specDir, defaultName);
+  const outputPath = options.output ?? path.join(specDir, defaultName);
 
   const markdown = buildSpecMarkdown(payload, options.title);
   await fs.writeFile(outputPath, markdown, "utf8");
@@ -211,6 +219,9 @@ async function main() {
 
 main().catch(error => {
   // eslint-disable-next-line no-console
-  console.error("[forecast:spec] failed:", error instanceof Error ? error.message : error);
+  console.error(
+    "[forecast:spec] failed:",
+    error instanceof Error ? error.message : error
+  );
   process.exitCode = 1;
 });

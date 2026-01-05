@@ -12,46 +12,70 @@
  * - Export results
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { AllocationSlider } from './simulator/AllocationSlider';
-import { OutcomeCard } from './simulator/OutcomeCard';
-import { ComparisonSummary } from './simulator/ComparisonSummary';
-import { ScenarioManager } from './simulator/ScenarioManager';
-import { UpgradeCTA } from '@/components/UpgradeCTA';
-import { useTierAccess } from '@/hooks/useTierAccess';
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { AllocationSlider } from "./simulator/AllocationSlider";
+import { OutcomeCard } from "./simulator/OutcomeCard";
+import { ComparisonSummary } from "./simulator/ComparisonSummary";
+import { ScenarioManager } from "./simulator/ScenarioManager";
+import { UpgradeCTA } from "@/components/UpgradeCTA";
+import { useTierAccess } from "@/hooks/useTierAccess";
 import type {
   PlatformBudget,
   ProjectedOutcome,
   SimulationResult,
   SimulationModel,
   SavedScenario,
-} from '@/types/budget-simulator';
+} from "@/types/budget-simulator";
 
 interface BudgetSimulatorProps {
   className?: string;
 }
 
-const MODEL_OPTIONS: { id: SimulationModel; label: string; description: string }[] = [
-  { id: 'linear', label: 'Linear', description: 'Simple scaling' },
-  { id: 'efficiency_curve', label: 'Efficiency Curve', description: 'Diminishing returns' },
-  { id: 'forecast_integrated', label: 'ML Forecast', description: 'Machine learning' },
+const MODEL_OPTIONS: {
+  id: SimulationModel;
+  label: string;
+  description: string;
+}[] = [
+  { id: "linear", label: "Linear", description: "Simple scaling" },
+  {
+    id: "efficiency_curve",
+    label: "Efficiency Curve",
+    description: "Diminishing returns",
+  },
+  {
+    id: "forecast_integrated",
+    label: "ML Forecast",
+    description: "Machine learning",
+  },
 ];
 
-export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
+export function BudgetSimulator({ className = "" }: BudgetSimulatorProps) {
   // Tier access check
-  const { canAccessSimulator, getUpgradeCTA, loading: tierLoading } = useTierAccess();
+  const {
+    canAccessSimulator,
+    getUpgradeCTA,
+    loading: tierLoading,
+  } = useTierAccess();
 
   // State
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currentAllocation, setCurrentAllocation] = useState<PlatformBudget[]>([]);
-  const [proposedAllocation, setProposedAllocation] = useState<PlatformBudget[]>([]);
-  const [simulationResult, setSimulationResult] = useState<SimulationResult | null>(null);
+  const [currentAllocation, setCurrentAllocation] = useState<PlatformBudget[]>(
+    []
+  );
+  const [proposedAllocation, setProposedAllocation] = useState<
+    PlatformBudget[]
+  >([]);
+  const [simulationResult, setSimulationResult] =
+    useState<SimulationResult | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<SimulationModel>('efficiency_curve');
+  const [selectedModel, setSelectedModel] =
+    useState<SimulationModel>("efficiency_curve");
   const [isZeroSum, setIsZeroSum] = useState(true);
   const [dateRange, setDateRange] = useState<{ start: string; end: string }>({
-    start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10),
     end: new Date().toISOString().slice(0, 10),
   });
   const [savedScenarios, setSavedScenarios] = useState<SavedScenario[]>([]);
@@ -70,8 +94,10 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
 
   const hasChanges = useMemo(() => {
     if (currentAllocation.length !== proposedAllocation.length) return true;
-    return proposedAllocation.some((proposed) => {
-      const current = currentAllocation.find((c) => c.platform === proposed.platform);
+    return proposedAllocation.some(proposed => {
+      const current = currentAllocation.find(
+        c => c.platform === proposed.platform
+      );
       return current && Math.abs(current.budget - proposed.budget) > 0.01;
     });
   }, [currentAllocation, proposedAllocation]);
@@ -88,15 +114,15 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
       const data = await res.json();
 
       if (!data.ok) {
-        throw new Error(data.error || 'Failed to fetch allocation');
+        throw new Error(data.error || "Failed to fetch allocation");
       }
 
       setCurrentAllocation(data.allocation || []);
       setProposedAllocation(data.allocation || []);
       setSimulationResult(null);
     } catch (err) {
-      console.error('[BudgetSimulator] Fetch error:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load data');
+      console.error("[BudgetSimulator] Fetch error:", err);
+      setError(err instanceof Error ? err.message : "Failed to load data");
     } finally {
       setIsLoading(false);
     }
@@ -105,13 +131,13 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
   // Fetch saved scenarios
   const fetchScenarios = useCallback(async () => {
     try {
-      const res = await fetch('/api/simulator/scenarios?limit=10');
+      const res = await fetch("/api/simulator/scenarios?limit=10");
       const data = await res.json();
       if (data.ok) {
         setSavedScenarios(data.scenarios || []);
       }
     } catch (err) {
-      console.error('[BudgetSimulator] Failed to fetch scenarios:', err);
+      console.error("[BudgetSimulator] Failed to fetch scenarios:", err);
     }
   }, []);
 
@@ -128,9 +154,9 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
     setError(null);
 
     try {
-      const res = await fetch('/api/simulator', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/simulator", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           currentAllocation,
           proposedAllocation,
@@ -142,17 +168,23 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
       const data = await res.json();
 
       if (!data.ok) {
-        throw new Error(data.error || 'Simulation failed');
+        throw new Error(data.error || "Simulation failed");
       }
 
       setSimulationResult(data.result);
     } catch (err) {
-      console.error('[BudgetSimulator] Simulation error:', err);
-      setError(err instanceof Error ? err.message : 'Simulation failed');
+      console.error("[BudgetSimulator] Simulation error:", err);
+      setError(err instanceof Error ? err.message : "Simulation failed");
     } finally {
       setIsSimulating(false);
     }
-  }, [currentAllocation, proposedAllocation, selectedModel, dateRange, hasChanges]);
+  }, [
+    currentAllocation,
+    proposedAllocation,
+    selectedModel,
+    dateRange,
+    hasChanges,
+  ]);
 
   // Auto-simulate on changes (debounced)
   useEffect(() => {
@@ -168,8 +200,8 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
   // Handle budget change for a platform
   const handleBudgetChange = useCallback(
     (platform: string, newBudget: number) => {
-      setProposedAllocation((prev) => {
-        const updated = prev.map((p) => {
+      setProposedAllocation(prev => {
+        const updated = prev.map(p => {
           if (p.platform === platform) {
             return { ...p, budget: newBudget };
           }
@@ -178,17 +210,22 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
 
         // Zero-sum mode: adjust other platforms proportionally
         if (isZeroSum && totalCurrentBudget > 0) {
-          const platformIndex = updated.findIndex((p) => p.platform === platform);
-          const currentPlatform = currentAllocation.find((p) => p.platform === platform);
+          const platformIndex = updated.findIndex(p => p.platform === platform);
+          const currentPlatform = currentAllocation.find(
+            p => p.platform === platform
+          );
           if (platformIndex === -1 || !currentPlatform) return updated;
 
           const budgetDelta = newBudget - currentPlatform.budget;
-          const otherPlatforms = updated.filter((p) => p.platform !== platform);
-          const otherTotal = otherPlatforms.reduce((sum, p) => sum + p.budget, 0);
+          const otherPlatforms = updated.filter(p => p.platform !== platform);
+          const otherTotal = otherPlatforms.reduce(
+            (sum, p) => sum + p.budget,
+            0
+          );
 
           if (otherTotal > 0 && budgetDelta !== 0) {
             // Distribute the delta proportionally among other platforms
-            return updated.map((p) => {
+            return updated.map(p => {
               if (p.platform === platform) return p;
 
               const share = p.budget / otherTotal;
@@ -219,9 +256,9 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
       if (!simulationResult) return;
 
       try {
-        const res = await fetch('/api/simulator/scenarios', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const res = await fetch("/api/simulator/scenarios", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             name,
             description,
@@ -240,10 +277,17 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
           setShowScenarioManager(false);
         }
       } catch (err) {
-        console.error('[BudgetSimulator] Save error:', err);
+        console.error("[BudgetSimulator] Save error:", err);
       }
     },
-    [currentAllocation, proposedAllocation, simulationResult, selectedModel, dateRange, fetchScenarios]
+    [
+      currentAllocation,
+      proposedAllocation,
+      simulationResult,
+      selectedModel,
+      dateRange,
+      fetchScenarios,
+    ]
   );
 
   // Load scenario
@@ -258,18 +302,31 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
   const handleExport = useCallback(() => {
     if (!simulationResult) return;
 
-    const headers = ['Platform', 'Current Budget', 'Proposed Budget', 'Change %', 'Projected Conversions', 'Projected CPA', 'Projected ROAS', 'Confidence'];
-    const rows = simulationResult.outcomes.map((o) => {
-      const current = currentAllocation.find((c) => c.platform === o.platform);
-      const proposed = proposedAllocation.find((p) => p.platform === o.platform);
-      const changePercent = current && current.budget > 0
-        ? (((proposed?.budget || 0) - current.budget) / current.budget * 100).toFixed(1)
-        : '0';
+    const headers = [
+      "Platform",
+      "Current Budget",
+      "Proposed Budget",
+      "Change %",
+      "Projected Conversions",
+      "Projected CPA",
+      "Projected ROAS",
+      "Confidence",
+    ];
+    const rows = simulationResult.outcomes.map(o => {
+      const current = currentAllocation.find(c => c.platform === o.platform);
+      const proposed = proposedAllocation.find(p => p.platform === o.platform);
+      const changePercent =
+        current && current.budget > 0
+          ? (
+              (((proposed?.budget || 0) - current.budget) / current.budget) *
+              100
+            ).toFixed(1)
+          : "0";
 
       return [
         o.platform,
-        current?.budget.toFixed(2) || '0',
-        proposed?.budget.toFixed(2) || '0',
+        current?.budget.toFixed(2) || "0",
+        proposed?.budget.toFixed(2) || "0",
         `${changePercent}%`,
         o.projectedConversions.toFixed(0),
         `$${o.projectedCPA.toFixed(2)}`,
@@ -278,10 +335,10 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
       ];
     });
 
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = `budget-simulation-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
@@ -291,12 +348,12 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
   // Loading state (both tier and data)
   if (tierLoading || isLoading) {
     return (
-      <div className={`bg-white rounded-lg shadow p-6 ${className}`}>
+      <div className={`rounded-lg bg-white p-6 shadow ${className}`}>
         <div className="animate-pulse">
-          <div className="h-8 bg-gray-200 rounded w-48 mb-6" />
+          <div className="mb-6 h-8 w-48 rounded bg-gray-200" />
           <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 bg-gray-100 rounded" />
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-16 rounded bg-gray-100" />
             ))}
           </div>
         </div>
@@ -306,13 +363,15 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
 
   // Tier gate: Show upgrade CTA if user doesn't have simulator access
   if (!canAccessSimulator) {
-    const cta = getUpgradeCTA('simulator');
+    const cta = getUpgradeCTA("simulator");
     return (
-      <div className={`bg-white rounded-lg shadow p-6 ${className}`}>
-        <div className="text-center py-8">
-          <span className="text-4xl mb-4 block">📊</span>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Budget Simulator</h2>
-          <p className="text-gray-600 max-w-md mx-auto mb-6">
+      <div className={`rounded-lg bg-white p-6 shadow ${className}`}>
+        <div className="py-8 text-center">
+          <span className="mb-4 block text-4xl">📊</span>
+          <h2 className="mb-2 text-xl font-bold text-gray-900">
+            Budget Simulator
+          </h2>
+          <p className="mx-auto mb-6 max-w-md text-gray-600">
             Run what-if scenarios to optimize your marketing budget allocation
             across platforms and forecast the impact on conversions and ROI.
           </p>
@@ -333,12 +392,12 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
   // Error state
   if (error && currentAllocation.length === 0) {
     return (
-      <div className={`bg-white rounded-lg shadow p-6 ${className}`}>
-        <div className="text-center py-8">
-          <p className="text-red-600 mb-4">{error}</p>
+      <div className={`rounded-lg bg-white p-6 shadow ${className}`}>
+        <div className="py-8 text-center">
+          <p className="mb-4 text-red-600">{error}</p>
           <button
             onClick={fetchAllocation}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
           >
             Retry
           </button>
@@ -350,12 +409,15 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
   // Empty state
   if (currentAllocation.length === 0) {
     return (
-      <div className={`bg-white rounded-lg shadow p-6 ${className}`}>
-        <div className="text-center py-12">
-          <span className="text-4xl mb-4 block">💰</span>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">No Budget Data</h3>
-          <p className="text-gray-600 max-w-md mx-auto">
-            Connect marketing platforms or upload data to start simulating budget reallocation scenarios.
+      <div className={`rounded-lg bg-white p-6 shadow ${className}`}>
+        <div className="py-12 text-center">
+          <span className="mb-4 block text-4xl">💰</span>
+          <h3 className="mb-2 text-lg font-semibold text-gray-900">
+            No Budget Data
+          </h3>
+          <p className="mx-auto max-w-md text-gray-600">
+            Connect marketing platforms or upload data to start simulating
+            budget reallocation scenarios.
           </p>
         </div>
       </div>
@@ -365,25 +427,28 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
   return (
     <div className={`space-y-6 ${className}`}>
       {/* Header */}
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="rounded-lg bg-white p-6 shadow">
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Budget Simulator</h2>
-            <p className="text-sm text-gray-600 mt-1">
-              Adjust budgets to see projected impact on conversions and efficiency
+            <h2 className="text-xl font-bold text-gray-900">
+              Budget Simulator
+            </h2>
+            <p className="mt-1 text-sm text-gray-600">
+              Adjust budgets to see projected impact on conversions and
+              efficiency
             </p>
           </div>
           <div className="flex items-center gap-3">
             <button
               onClick={() => setShowScenarioManager(true)}
-              className="px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
+              className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700 hover:bg-gray-200"
             >
               📁 Scenarios ({savedScenarios.length})
             </button>
             <button
               onClick={handleExport}
               disabled={!simulationResult}
-              className="px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50"
+              className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700 hover:bg-gray-200 disabled:opacity-50"
             >
               📥 Export
             </button>
@@ -391,16 +456,18 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
         </div>
 
         {/* Controls */}
-        <div className="flex flex-wrap items-center gap-4 pb-4 border-b border-gray-200">
+        <div className="flex flex-wrap items-center gap-4 border-b border-gray-200 pb-4">
           {/* Model selector */}
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-600">Model:</label>
             <select
               value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value as SimulationModel)}
-              className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg"
+              onChange={e =>
+                setSelectedModel(e.target.value as SimulationModel)
+              }
+              className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
             >
-              {MODEL_OPTIONS.map((m) => (
+              {MODEL_OPTIONS.map(m => (
                 <option key={m.id} value={m.id}>
                   {m.label}
                 </option>
@@ -409,11 +476,11 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
           </div>
 
           {/* Zero-sum toggle */}
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
               checked={isZeroSum}
-              onChange={(e) => setIsZeroSum(e.target.checked)}
+              onChange={e => setIsZeroSum(e.target.checked)}
               className="rounded text-blue-600"
             />
             <span className="text-sm text-gray-700">Lock total budget</span>
@@ -430,7 +497,7 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
 
           {/* Status indicator */}
           {isSimulating && (
-            <span className="text-sm text-blue-600 flex items-center gap-1">
+            <span className="flex items-center gap-1 text-sm text-blue-600">
               <span className="animate-spin">⏳</span> Calculating...
             </span>
           )}
@@ -439,34 +506,49 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
         {/* Budget totals */}
         <div className="mt-4 flex items-center gap-6 text-sm">
           <div>
-            <span className="text-gray-500">Current Total:</span>{' '}
-            <span className="font-semibold">${totalCurrentBudget.toLocaleString()}</span>
+            <span className="text-gray-500">Current Total:</span>{" "}
+            <span className="font-semibold">
+              ${totalCurrentBudget.toLocaleString()}
+            </span>
           </div>
           <div>
-            <span className="text-gray-500">Proposed Total:</span>{' '}
-            <span className={`font-semibold ${totalProposedBudget !== totalCurrentBudget ? 'text-blue-600' : ''}`}>
+            <span className="text-gray-500">Proposed Total:</span>{" "}
+            <span
+              className={`font-semibold ${totalProposedBudget !== totalCurrentBudget ? "text-blue-600" : ""}`}
+            >
               ${totalProposedBudget.toLocaleString()}
             </span>
           </div>
           {totalProposedBudget !== totalCurrentBudget && (
-            <span className={`text-xs px-2 py-0.5 rounded-full ${
-              totalProposedBudget > totalCurrentBudget
-                ? 'bg-green-100 text-green-700'
-                : 'bg-red-100 text-red-700'
-            }`}>
-              {totalProposedBudget > totalCurrentBudget ? '+' : ''}
-              {((totalProposedBudget - totalCurrentBudget) / totalCurrentBudget * 100).toFixed(1)}%
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs ${
+                totalProposedBudget > totalCurrentBudget
+                  ? "bg-green-100 text-green-700"
+                  : "bg-red-100 text-red-700"
+              }`}
+            >
+              {totalProposedBudget > totalCurrentBudget ? "+" : ""}
+              {(
+                ((totalProposedBudget - totalCurrentBudget) /
+                  totalCurrentBudget) *
+                100
+              ).toFixed(1)}
+              %
             </span>
           )}
         </div>
       </div>
 
       {/* Allocation Sliders */}
-      <div className="bg-white rounded-lg shadow p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Budget Allocation</h3>
+      <div className="rounded-lg bg-white p-6 shadow">
+        <h3 className="mb-4 text-lg font-semibold text-gray-900">
+          Budget Allocation
+        </h3>
         <div className="space-y-4">
-          {proposedAllocation.map((platform) => {
-            const current = currentAllocation.find((c) => c.platform === platform.platform);
+          {proposedAllocation.map(platform => {
+            const current = currentAllocation.find(
+              c => c.platform === platform.platform
+            );
             return (
               <AllocationSlider
                 key={platform.platform}
@@ -474,7 +556,7 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
                 currentBudget={current?.budget || 0}
                 proposedBudget={platform.budget}
                 totalBudget={totalCurrentBudget}
-                onChange={(value) => handleBudgetChange(platform.platform, value)}
+                onChange={value => handleBudgetChange(platform.platform, value)}
               />
             );
           })}
@@ -488,10 +570,12 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
           <ComparisonSummary result={simulationResult} />
 
           {/* Per-platform outcomes */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Platform Projections</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {simulationResult.outcomes.map((outcome) => (
+          <div className="rounded-lg bg-white p-6 shadow">
+            <h3 className="mb-4 text-lg font-semibold text-gray-900">
+              Platform Projections
+            </h3>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {simulationResult.outcomes.map(outcome => (
                 <OutcomeCard key={outcome.platform} outcome={outcome} />
               ))}
             </div>
@@ -499,9 +583,11 @@ export function BudgetSimulator({ className = '' }: BudgetSimulatorProps) {
 
           {/* Warnings */}
           {simulationResult.warnings.length > 0 && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <h4 className="text-sm font-semibold text-yellow-800 mb-2">⚠️ Warnings</h4>
-              <ul className="text-sm text-yellow-700 space-y-1">
+            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+              <h4 className="mb-2 text-sm font-semibold text-yellow-800">
+                ⚠️ Warnings
+              </h4>
+              <ul className="space-y-1 text-sm text-yellow-700">
                 {simulationResult.warnings.map((warning, idx) => (
                   <li key={idx}>• {warning}</li>
                 ))}

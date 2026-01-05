@@ -7,7 +7,8 @@ const CustomErrorComponent = (props: { statusCode: number }) => {
 };
 
 CustomErrorComponent.getInitialProps = async (contextData: NextPageContext) => {
-  const errorInitialProps = await NextErrorComponent.getInitialProps(contextData);
+  const errorInitialProps =
+    await NextErrorComponent.getInitialProps(contextData);
 
   const { res, err, asPath } = contextData;
 

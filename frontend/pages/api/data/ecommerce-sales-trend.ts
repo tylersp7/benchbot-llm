@@ -6,12 +6,12 @@
  * Returns revenue and order trends from normalized_metrics_unified.
  * Uses conversions as a proxy for orders when ecommerce-specific data isn't available.
  */
-import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
-const logger = createLogger('ecommerce-sales-trend-api');
+const logger = createLogger("ecommerce-sales-trend-api");
 
 interface SalesTrendDataPoint {
   date: string;
@@ -24,13 +24,13 @@ interface EcommerceSalesTrendData {
   totalOrders: string;
   avgOrderValue: string;
   revenueTrend: SalesTrendDataPoint[];
-  revenueChange: { value: string; trend: 'up' | 'down' | 'flat' };
-  ordersChange: { value: string; trend: 'up' | 'down' | 'flat' };
+  revenueChange: { value: string; trend: "up" | "down" | "flat" };
+  ordersChange: { value: string; trend: "up" | "down" | "flat" };
 }
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "GET") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   try {
@@ -38,7 +38,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     // Query last 30 days of revenue and conversions (as order proxy)
     // Group by week for trend visualization
-    const trendData = await withPgClient(async (client) => {
+    const trendData = await withPgClient(async client => {
       const result = await client.query<{
         week_start: string;
         revenue: string;
@@ -59,7 +59,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     });
 
     // Query totals for current period (last 30 days)
-    const totalsResult = await withPgClient(async (client) => {
+    const totalsResult = await withPgClient(async client => {
       const result = await client.query<{
         total_revenue: string;
         total_orders: string;
@@ -76,7 +76,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     });
 
     // Query previous period for comparison (30-60 days ago)
-    const previousResult = await withPgClient(async (client) => {
+    const previousResult = await withPgClient(async client => {
       const result = await client.query<{
         total_revenue: string;
         total_orders: string;
@@ -99,28 +99,26 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     const prevOrders = Number(previousResult?.total_orders) || 0;
 
     // Calculate period-over-period changes
-    const revenueChange = prevRevenue > 0
-      ? ((totalRevenue - prevRevenue) / prevRevenue) * 100
-      : 0;
-    const ordersChange = prevOrders > 0
-      ? ((totalOrders - prevOrders) / prevOrders) * 100
-      : 0;
+    const revenueChange =
+      prevRevenue > 0 ? ((totalRevenue - prevRevenue) / prevRevenue) * 100 : 0;
+    const ordersChange =
+      prevOrders > 0 ? ((totalOrders - prevOrders) / prevOrders) * 100 : 0;
 
-    const getTrend = (change: number): 'up' | 'down' | 'flat' => {
-      if (change > 1) return 'up';
-      if (change < -1) return 'down';
-      return 'flat';
+    const getTrend = (change: number): "up" | "down" | "flat" => {
+      if (change > 1) return "up";
+      if (change < -1) return "down";
+      return "flat";
     };
 
     const formatChange = (change: number): string => {
-      const sign = change > 0 ? '+' : '';
+      const sign = change > 0 ? "+" : "";
       return `${sign}${change.toFixed(1)}%`;
     };
 
     const formatCurrency = (value: number): string => {
       return `$${value.toLocaleString(undefined, {
         minimumFractionDigits: 0,
-        maximumFractionDigits: 0
+        maximumFractionDigits: 0,
       })}`;
     };
 
@@ -149,7 +147,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       },
     };
 
-    logger.info('Ecommerce sales trend returned', {
+    logger.info("Ecommerce sales trend returned", {
       context: {
         orgId,
         totalRevenue,
@@ -159,10 +157,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     });
 
     res.status(200).json({ ok: true, data: responseData });
-
   } catch (error) {
-    logger.error('Error fetching e-commerce sales trend data:', error instanceof Error ? error : undefined);
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+    logger.error(
+      "Error fetching e-commerce sales trend data:",
+      error instanceof Error ? error : undefined
+    );
+    const message =
+      error instanceof Error ? error.message : "An unexpected error occurred";
     res.status(500).json({ ok: false, error: message });
   }
 };

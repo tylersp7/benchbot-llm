@@ -8,25 +8,28 @@
  * @module pages/api/cron/update-cohort-benchmarks
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "@/lib/server/db";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Authenticate cron request
   const authHeader = req.headers.authorization;
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     const start = Date.now();
 
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // Step 1: Update org cohort attributes
       const attributesResult = await client.query<{ rows_updated: number }>(
         `SELECT update_org_cohort_attributes() as rows_updated`
@@ -62,12 +65,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return {
         orgsUpdated,
         cohortsCalculated,
-        totalCohorts: parseInt(summary?.total_cohorts || '0', 10),
-        totalOrgsInCohorts: parseInt(summary?.total_orgs_in_cohorts || '0', 10),
+        totalCohorts: parseInt(summary?.total_cohorts || "0", 10),
+        totalOrgsInCohorts: parseInt(summary?.total_orgs_in_cohorts || "0", 10),
         largestCohort: summary?.largest_cohort
           ? {
               key: summary.largest_cohort,
-              size: parseInt(summary.largest_cohort_size || '0', 10),
+              size: parseInt(summary.largest_cohort_size || "0", 10),
             }
           : null,
       };
@@ -75,7 +78,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const duration = Date.now() - start;
 
-    console.log('[cron/update-cohort-benchmarks] Complete:', {
+    console.log("[cron/update-cohort-benchmarks] Complete:", {
       ...result,
       duration_ms: duration,
     });
@@ -86,8 +89,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       duration_ms: duration,
     });
   } catch (error) {
-    console.error('[cron/update-cohort-benchmarks] Failed:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error("[cron/update-cohort-benchmarks] Failed:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
     return res.status(500).json({ error: message });
   }
 }

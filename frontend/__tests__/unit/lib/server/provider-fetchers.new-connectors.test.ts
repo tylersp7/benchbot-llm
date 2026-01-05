@@ -26,7 +26,9 @@ describe("new connectors", () => {
       name: "Zoho CRM",
       fn: fetchZohoCrmData,
       creds: { access_token: "token" },
-      response: { data: { data: [{ Closing_Date: "2025-01-01", Amount: 120 }] } },
+      response: {
+        data: { data: [{ Closing_Date: "2025-01-01", Amount: 120 }] },
+      },
       source: "zoho_crm",
     },
     {
@@ -39,29 +41,50 @@ describe("new connectors", () => {
     {
       name: "ActiveCampaign",
       fn: fetchActiveCampaignData,
-      creds: { access_token: "token", api_url: "https://example.activehosted.com" },
-      response: { data: { deals: [{ title: "dc", amount: 60, created_at: "2025-02-01" }] } },
+      creds: {
+        access_token: "token",
+        api_url: "https://example.activehosted.com",
+      },
+      response: {
+        data: {
+          deals: [{ title: "dc", amount: 60, created_at: "2025-02-01" }],
+        },
+      },
       source: "activecampaign",
     },
     {
       name: "Constant Contact",
       fn: fetchConstantContactData,
       creds: { access_token: "token" },
-      response: { data: { campaigns: [{ campaign_name: "summer", send_time: "2025-03-01", impressions: 300 }] } },
+      response: {
+        data: {
+          campaigns: [
+            {
+              campaign_name: "summer",
+              send_time: "2025-03-01",
+              impressions: 300,
+            },
+          ],
+        },
+      },
       source: "constant_contact",
     },
     {
       name: "QuickBooks",
       fn: fetchQuickBooksData,
       creds: { access_token: "token", realm_id: "realm-1" },
-      response: { data: { Rows: [{ closing_date: "2025-04-01", amount: 400 }] } },
+      response: {
+        data: { Rows: [{ closing_date: "2025-04-01", amount: 400 }] },
+      },
       source: "quickbooks",
     },
     {
       name: "Xero",
       fn: fetchXeroData,
       creds: { access_token: "token", tenant_id: "tenant-a" },
-      response: { data: { Reports: [{ Rows: [{ Date: "2025-05-01", Amount: 500 }] }] } },
+      response: {
+        data: { Reports: [{ Rows: [{ Date: "2025-05-01", Amount: 500 }] }] },
+      },
       source: "xero",
     },
     {
@@ -100,12 +123,17 @@ describe("new connectors", () => {
   httpCases.forEach(testCase => {
     describe(testCase.name, () => {
       it("throws when required credentials are missing", async () => {
-        await expect(testCase.fn("org", {} as Record<string, unknown>)).rejects.toThrow();
+        await expect(
+          testCase.fn("org", {} as Record<string, unknown>)
+        ).rejects.toThrow();
       });
 
       it("returns aggregated facts when the API responds", async () => {
         httpClient.mockResolvedValueOnce(testCase.response as any);
-        const facts = await testCase.fn("org", testCase.creds as Record<string, unknown>);
+        const facts = await testCase.fn(
+          "org",
+          testCase.creds as Record<string, unknown>
+        );
         expect(facts).toHaveLength(1);
         expect(facts[0].source).toBe(testCase.source);
         expect(facts[0].revenue).toBeDefined();
@@ -113,7 +141,10 @@ describe("new connectors", () => {
 
       it("falls back to stub when the API fails", async () => {
         httpClient.mockRejectedValueOnce(new Error("failure"));
-        const facts = await testCase.fn("org", testCase.creds as Record<string, unknown>);
+        const facts = await testCase.fn(
+          "org",
+          testCase.creds as Record<string, unknown>
+        );
         expect(facts[0].source).toBe(testCase.source);
       });
     });
@@ -122,19 +153,37 @@ describe("new connectors", () => {
   // Ad Platform connectors - now with real API implementations
   describe("Bing Ads", () => {
     it("throws when customer_id is missing", async () => {
-      await expect(fetchBingAdsData("org", { access_token: "token" })).rejects.toThrow("Missing Bing Ads customer_id");
+      await expect(
+        fetchBingAdsData("org", { access_token: "token" })
+      ).rejects.toThrow("Missing Bing Ads customer_id");
     });
 
     it("throws when account_id is missing", async () => {
-      await expect(fetchBingAdsData("org", { access_token: "token", customer_id: "cid" })).rejects.toThrow("Missing Bing Ads account_id");
+      await expect(
+        fetchBingAdsData("org", { access_token: "token", customer_id: "cid" })
+      ).rejects.toThrow("Missing Bing Ads account_id");
     });
 
     it("returns aggregated facts when the API responds", async () => {
       httpClient.mockResolvedValueOnce({
         data: {
           ReportRows: [
-            { TimePeriod: "2025-01-15", Spend: 150, Impressions: 5000, Clicks: 120, Conversions: 8, Revenue: 800 },
-            { TimePeriod: "2025-01-16", Spend: 175, Impressions: 5500, Clicks: 135, Conversions: 10, Revenue: 1000 },
+            {
+              TimePeriod: "2025-01-15",
+              Spend: 150,
+              Impressions: 5000,
+              Clicks: 120,
+              Conversions: 8,
+              Revenue: 800,
+            },
+            {
+              TimePeriod: "2025-01-16",
+              Spend: 175,
+              Impressions: 5500,
+              Clicks: 135,
+              Conversions: 10,
+              Revenue: 1000,
+            },
           ],
         },
       } as any);
@@ -167,7 +216,9 @@ describe("new connectors", () => {
 
   describe("Snapchat Ads", () => {
     it("throws when ad_account_id is missing", async () => {
-      await expect(fetchSnapchatAdsData("org", { access_token: "token" })).rejects.toThrow("Missing Snapchat ad_account_id");
+      await expect(
+        fetchSnapchatAdsData("org", { access_token: "token" })
+      ).rejects.toThrow("Missing Snapchat ad_account_id");
     });
 
     it("returns aggregated facts from timeseries format", async () => {
@@ -178,7 +229,13 @@ describe("new connectors", () => {
               timeseries: [
                 {
                   start_time: "2025-01-15T00:00:00Z",
-                  stats: { spend: 5000000, impressions: 10000, swipes: 250, total_conversions: 15, conversion_purchases_value: 1500000 },
+                  stats: {
+                    spend: 5000000,
+                    impressions: 10000,
+                    swipes: 250,
+                    total_conversions: 15,
+                    conversion_purchases_value: 1500000,
+                  },
                 },
               ],
             },
@@ -212,7 +269,9 @@ describe("new connectors", () => {
 
   describe("Pinterest Ads", () => {
     it("throws when ad_account_id is missing", async () => {
-      await expect(fetchPinterestAdsData("org", { access_token: "token" })).rejects.toThrow("Missing Pinterest ad_account_id");
+      await expect(
+        fetchPinterestAdsData("org", { access_token: "token" })
+      ).rejects.toThrow("Missing Pinterest ad_account_id");
     });
 
     it("returns aggregated facts when the API responds", async () => {
@@ -282,15 +341,29 @@ describe("new connectors", () => {
 
   describe("Reddit Ads", () => {
     it("throws when ad_account_id is missing", async () => {
-      await expect(fetchRedditAdsData("org", { access_token: "token" })).rejects.toThrow("Missing Reddit ad_account_id");
+      await expect(
+        fetchRedditAdsData("org", { access_token: "token" })
+      ).rejects.toThrow("Missing Reddit ad_account_id");
     });
 
     it("returns aggregated facts when the API responds", async () => {
       httpClient.mockResolvedValueOnce({
         data: {
           data: [
-            { date: "2025-01-15", impressions: 25000, clicks: 450, spend: 7500, conversions: 18 },
-            { date: "2025-01-16", impressions: 28000, clicks: 520, spend: 8200, conversions: 22 },
+            {
+              date: "2025-01-15",
+              impressions: 25000,
+              clicks: 450,
+              spend: 7500,
+              conversions: 18,
+            },
+            {
+              date: "2025-01-16",
+              impressions: 28000,
+              clicks: 520,
+              spend: 8200,
+              conversions: 22,
+            },
           ],
         },
       } as any);

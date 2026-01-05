@@ -1,9 +1,20 @@
-import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import React, {
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { Toast } from "../components/Toast";
 import Head from "next/head";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useUser, SignInButton, UserButton, useOrganization } from "@clerk/nextjs";
+import {
+  useUser,
+  SignInButton,
+  UserButton,
+  useOrganization,
+} from "@clerk/nextjs";
 import { useRouter } from "next/router";
 import OrgRequiredModal from "../components/OrgRequiredModal";
 
@@ -28,7 +39,7 @@ const OnboardingCta = ({ onboardingComplete }: OnboardingCtaProps) => {
         </div>
         <Link
           href="/onboarding"
-          className="rounded px-3 py-2 text-white shadow bg-primary-brand hover:bg-primary-brand-dark"
+          className="rounded bg-primary-brand px-3 py-2 text-white shadow hover:bg-primary-brand-dark"
         >
           Start onboarding
         </Link>
@@ -39,7 +50,7 @@ const OnboardingCta = ({ onboardingComplete }: OnboardingCtaProps) => {
 
 // Lazy load markdown renderer and components to reduce initial bundle size
 const ReactMarkdown = dynamic(() => import("react-markdown"), {
-  loading: () => <div className="animate-pulse bg-gray-100 h-48 rounded"></div>
+  loading: () => <div className="h-48 animate-pulse rounded bg-gray-100"></div>,
 });
 
 import remarkGfm from "remark-gfm";
@@ -60,74 +71,114 @@ import { DataSourceSyncButton } from "../components/DataSourceSyncButton";
 import { SimplifiedDashboard } from "../components/SimplifiedDashboard";
 
 // Lazy load heavy components to reduce initial bundle size
-const SpendChangeAnalysis = dynamic(() => import("../components/SpendChangeAnalysis"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-32 rounded"></div>
-});
+const SpendChangeAnalysis = dynamic(
+  () => import("../components/SpendChangeAnalysis"),
+  {
+    loading: () => (
+      <div className="h-32 animate-pulse rounded bg-gray-200"></div>
+    ),
+  }
+);
 
 const ClientCharts = dynamic(() => import("../components/ClientCharts"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
+  loading: () => <div className="h-64 animate-pulse rounded bg-gray-200"></div>,
 });
 
 const PDFGenerator = dynamic(() => import("../components/PDFGenerator"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+  loading: () => <div className="h-12 animate-pulse rounded bg-gray-200"></div>,
 });
 
 const CSVExporter = dynamic(() => import("../components/CSVExporter"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+  loading: () => <div className="h-12 animate-pulse rounded bg-gray-200"></div>,
 });
 
 const ExcelExporter = dynamic(() => import("../components/ExcelExporter"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
+  loading: () => <div className="h-12 animate-pulse rounded bg-gray-200"></div>,
 });
 
-const PowerPointExporter = dynamic(() => import("../components/PowerPointExporter"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-12 rounded"></div>
-});
+const PowerPointExporter = dynamic(
+  () => import("../components/PowerPointExporter"),
+  {
+    loading: () => (
+      <div className="h-12 animate-pulse rounded bg-gray-200"></div>
+    ),
+  }
+);
 
-const ScheduleReportModal = dynamic(() => import("../components/ScheduleReportModal"), {
-  ssr: false
-});
+const ScheduleReportModal = dynamic(
+  () => import("../components/ScheduleReportModal"),
+  {
+    ssr: false,
+  }
+);
 
-const ExcelSettingsModal = dynamic(() => import("../components/ExcelSettingsModal"), {
-  ssr: false
-});
+const ExcelSettingsModal = dynamic(
+  () => import("../components/ExcelSettingsModal"),
+  {
+    ssr: false,
+  }
+);
 
-const ReportComparison = dynamic(() => import("../components/ReportComparison"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-64 rounded"></div>
-});
+const ReportComparison = dynamic(
+  () => import("../components/ReportComparison"),
+  {
+    loading: () => (
+      <div className="h-64 animate-pulse rounded bg-gray-200"></div>
+    ),
+  }
+);
 
-const IntegrationsModal = dynamic(() => import("../components/IntegrationsModal"), {
-  ssr: false
-});
+const IntegrationsModal = dynamic(
+  () => import("../components/IntegrationsModal"),
+  {
+    ssr: false,
+  }
+);
 
-const ForecastingInsights = dynamic(() => import("../components/ForecastingInsights").then(mod => ({ default: mod.ForecastingInsights })), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
-});
+const ForecastingInsights = dynamic(
+  () =>
+    import("../components/ForecastingInsights").then(mod => ({
+      default: mod.ForecastingInsights,
+    })),
+  {
+    loading: () => (
+      <div className="h-48 animate-pulse rounded bg-gray-200"></div>
+    ),
+  }
+);
 
-const GlobalReadinessBanner = dynamic(() => import("../components/GlobalReadinessBanner"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-16 rounded"></div>
-});
+const GlobalReadinessBanner = dynamic(
+  () => import("../components/GlobalReadinessBanner"),
+  {
+    loading: () => (
+      <div className="h-16 animate-pulse rounded bg-gray-200"></div>
+    ),
+  }
+);
 
 const ZeroLeadGuidanceCallout = dynamic(
   () => import("../components/ZeroLeadGuidance"),
   {
-    loading: () => <div className="animate-pulse bg-amber-50 h-24 rounded border border-amber-200"></div>,
+    loading: () => (
+      <div className="h-24 animate-pulse rounded border border-amber-200 bg-amber-50"></div>
+    ),
   }
 );
 
-const DisclaimerCallout = dynamic(() => import("../components/DisclaimerCallout"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-20 rounded"></div>
-});
+const DisclaimerCallout = dynamic(
+  () => import("../components/DisclaimerCallout"),
+  {
+    loading: () => (
+      <div className="h-20 animate-pulse rounded bg-gray-200"></div>
+    ),
+  }
+);
 
 const SalesFAQ = dynamic(() => import("../components/SalesFAQ"), {
-  loading: () => <div className="animate-pulse bg-gray-200 h-48 rounded"></div>
+  loading: () => <div className="h-48 animate-pulse rounded bg-gray-200"></div>,
 });
 
-import {
-  isObject,
-  isValidCSVRow,
-  safeJsonParse,
-} from "../lib/type-guards";
+import { isObject, isValidCSVRow, safeJsonParse } from "../lib/type-guards";
 import type { ClientReportV2, BrandingSettings } from "../lib/report-dto";
 import type { Source } from "../lib/external/types";
 import type { CSVRow } from "../lib/type-guards";
@@ -196,7 +247,9 @@ type ReportHistoryItem = {
   externalRuns: HistoryRun[];
 };
 
-const isMetricEntry = (value: unknown): value is ClientReportV2["high_level"][number] => {
+const isMetricEntry = (
+  value: unknown
+): value is ClientReportV2["high_level"][number] => {
   if (!isObject(value)) return false;
   const entry = value as Record<string, unknown>;
   return (
@@ -235,7 +288,8 @@ const isErrorDetail = (value: unknown): value is ErrorDetail => {
   if (!isObject(value)) return false;
   const detail = value as Record<string, unknown>;
   return (
-    (detail.error_code === undefined || typeof detail.error_code === "string") &&
+    (detail.error_code === undefined ||
+      typeof detail.error_code === "string") &&
     (detail.message === undefined || typeof detail.message === "string") &&
     (detail.suggestions === undefined ||
       (Array.isArray(detail.suggestions) &&
@@ -260,7 +314,8 @@ const isSyncStatusPayload = (value: unknown): value is SyncStatusPayload => {
     typeof status.attempted === "boolean" &&
     (status.error === undefined || typeof status.error === "string") &&
     (status.results === undefined ||
-      (Array.isArray(status.results) && status.results.every(isSyncResultPayload)))
+      (Array.isArray(status.results) &&
+        status.results.every(isSyncResultPayload)))
   );
 };
 
@@ -280,7 +335,10 @@ const isReportApiResponse = (value: unknown): value is ReportApiResponse => {
     return false;
   }
 
-  if (candidate.sync_status !== undefined && !isSyncStatusPayload(candidate.sync_status)) {
+  if (
+    candidate.sync_status !== undefined &&
+    !isSyncStatusPayload(candidate.sync_status)
+  ) {
     return false;
   }
 
@@ -296,12 +354,16 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
       .filter(metric => metric.reliability && !metric.reliability.isReliable)
       .map(metric => metric.label.toLowerCase())
   );
-  const referencesUnreliableMetric = (content?: string | string[] | null): boolean => {
+  const referencesUnreliableMetric = (
+    content?: string | string[] | null
+  ): boolean => {
     if (!content || unreliableMetrics.size === 0) return false;
     const values = Array.isArray(content) ? content : [content];
     return values.some(entry => {
       const normalized = entry.toLowerCase();
-      return Array.from(unreliableMetrics).some(metric => normalized.includes(metric));
+      return Array.from(unreliableMetrics).some(metric =>
+        normalized.includes(metric)
+      );
     });
   };
 
@@ -331,7 +393,8 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     lines.push("");
     report.data_warnings.forEach(warning => {
       const severity = warning.severity ?? "low";
-      const emoji = severity === "high" ? "🔴" : severity === "medium" ? "🟡" : "🟢";
+      const emoji =
+        severity === "high" ? "🔴" : severity === "medium" ? "🟡" : "🟢";
       lines.push(`${emoji} **${warning.message}**`);
       if (warning.affected_metrics?.length) {
         lines.push(`   *Affects: ${warning.affected_metrics.join(", ")}*`);
@@ -345,7 +408,11 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     lines.push("");
     report.globalWarnings.forEach(warning => {
       const icon =
-        warning.level === "critical" ? "⛔" : warning.level === "caution" ? "⚠️" : "ℹ️";
+        warning.level === "critical"
+          ? "⛔"
+          : warning.level === "caution"
+            ? "⚠️"
+            : "ℹ️";
       lines.push(`${icon} **${warning.message}** _(code: ${warning.code})_`);
     });
     lines.push("");
@@ -364,16 +431,25 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     lines.push("");
     lines.push(
       `Base confidence: ${
-        report.confidence_summary.base_score ?? report.confidence_summary.average_score ?? "N/A"
+        report.confidence_summary.base_score ??
+        report.confidence_summary.average_score ??
+        "N/A"
       }%`
     );
     lines.push(
       `Adjusted confidence: ${
-        report.confidence_summary.adjusted_score ?? report.confidence_summary.average_score ?? "N/A"
+        report.confidence_summary.adjusted_score ??
+        report.confidence_summary.average_score ??
+        "N/A"
       }%`
     );
-    if (report.confidence_summary.reasons && report.confidence_summary.reasons.length > 0) {
-      report.confidence_summary.reasons.forEach(reason => lines.push(`- ${reason}`));
+    if (
+      report.confidence_summary.reasons &&
+      report.confidence_summary.reasons.length > 0
+    ) {
+      report.confidence_summary.reasons.forEach(reason =>
+        lines.push(`- ${reason}`)
+      );
     }
     lines.push("");
   }
@@ -382,7 +458,9 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     lines.push("## Data Quality Flags");
     lines.push("");
     report.data_quality_flags.forEach(flag => {
-      lines.push(`- ${flag.severity.toUpperCase()} (${flag.scope}${flag.metric ? ` · ${flag.metric}` : ""}): ${flag.reason}`);
+      lines.push(
+        `- ${flag.severity.toUpperCase()} (${flag.scope}${flag.metric ? ` · ${flag.metric}` : ""}): ${flag.reason}`
+      );
     });
     lines.push("");
   }
@@ -410,7 +488,8 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     lines.push("## 🚀 Strategic Recommendations");
     lines.push("");
     report.recommendations.forEach((rec, index) => {
-      const baseTitle = rec.title || rec.actions?.[0] || `Recommendation ${index + 1}`;
+      const baseTitle =
+        rec.title || rec.actions?.[0] || `Recommendation ${index + 1}`;
       const horizonSuffix = rec.horizon ? ` (${rec.horizon})` : "";
       const needsTag =
         referencesUnreliableMetric(baseTitle) ||
@@ -427,14 +506,19 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
         lines.push(`   *Success Metric:* ${rec.success_metric}`);
       }
       if (typeof rec.confidence === "number") {
-        const normalized = rec.confidence > 1 ? rec.confidence : rec.confidence * 100;
+        const normalized =
+          rec.confidence > 1 ? rec.confidence : rec.confidence * 100;
         lines.push(`   *Confidence:* ${normalized.toFixed(0)}%`);
       }
     });
     lines.push("");
   }
 
-  if (report.external && report.external.signals && report.external.signals.length > 0) {
+  if (
+    report.external &&
+    report.external.signals &&
+    report.external.signals.length > 0
+  ) {
     lines.push("## 🌐 External Signals Snapshot");
     lines.push("");
     lines.push(`Week ending ${report.external.weekEnd}`);
@@ -452,7 +536,9 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
     groupedBySource.forEach((signals, source) => {
       lines.push(`### ${source.toUpperCase()}`);
       signals.forEach(signal => {
-        const parts = [`${signal.label}: ${signal.value === null || signal.value === undefined ? "N/A" : (signal.value * 100).toFixed(1) + "%"}`];
+        const parts = [
+          `${signal.label}: ${signal.value === null || signal.value === undefined ? "N/A" : (signal.value * 100).toFixed(1) + "%"}`,
+        ];
         if (signal.changeWk !== null && signal.changeWk !== undefined) {
           parts.push(`WoW ${(signal.changeWk * 100).toFixed(1)}%`);
         }
@@ -524,16 +610,24 @@ export default function UnifiedHomepage() {
   const [_rankBy, _setRankBy] = useState<string>("spend");
   const [analystNotes, _setAnalystNotes] = useState<string>("");
   const [syncSources, setSyncSources] = useState<string[]>([]);
-  const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string>>({});
-  const [dataSourceStatus, setDataSourceStatus] = useState<{ sourceType: string; status: string }[]>(
-    []
-  );
-  const [_syncLogs, setSyncLogs] = useState<
-    Array<{ org_provider_connection_id: string; event_type: string; details: Record<string, unknown> | null; timestamp: string }>
+  const [connectorStatuses, setConnectorStatuses] = useState<
+    Record<string, string>
+  >({});
+  const [dataSourceStatus, setDataSourceStatus] = useState<
+    { sourceType: string; status: string }[]
   >([]);
-  const [_connectorToast, setConnectorToast] = useState<{ text: string; kind: "success" | "error" } | null>(
-    null
-  );
+  const [_syncLogs, setSyncLogs] = useState<
+    Array<{
+      org_provider_connection_id: string;
+      event_type: string;
+      details: Record<string, unknown> | null;
+      timestamp: string;
+    }>
+  >([]);
+  const [_connectorToast, setConnectorToast] = useState<{
+    text: string;
+    kind: "success" | "error";
+  } | null>(null);
   const [_dirty, setDirty] = useState(false);
   const [syncMessage, setSyncMessage] = useState<{
     text: string;
@@ -543,7 +637,9 @@ export default function UnifiedHomepage() {
   } | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const syncMessageTimer = useRef<NodeJS.Timeout | null>(null);
-  const [_mapResolution, _setMapResolution] = useState<'regions' | 'states'>('states');
+  const [_mapResolution, _setMapResolution] = useState<"regions" | "states">(
+    "states"
+  );
   const [_geoPrefix, _setGeoPrefix] = useState<string>("");
   const [_loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
@@ -555,7 +651,9 @@ export default function UnifiedHomepage() {
   const [reportHistory, setReportHistory] = useState<ReportHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
-  const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
+  const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(
+    null
+  );
   const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>([]);
   const [showComparison, setShowComparison] = useState(false);
   type ConnectorSummary = {
@@ -565,8 +663,13 @@ export default function UnifiedHomepage() {
     retryHint?: string | null;
     requiredFields?: string[];
   };
-  const [connectorSummaries, setConnectorSummaries] = useState<ConnectorSummary[]>([]);
-  const [_normalizedCoverage, setNormalizedCoverage] = useState<{ channels: string[]; metrics: string[] }>({
+  const [connectorSummaries, setConnectorSummaries] = useState<
+    ConnectorSummary[]
+  >([]);
+  const [_normalizedCoverage, setNormalizedCoverage] = useState<{
+    channels: string[];
+    metrics: string[];
+  }>({
     channels: [],
     metrics: [],
   });
@@ -588,12 +691,17 @@ export default function UnifiedHomepage() {
 
     const fetchBrandingSettings = async () => {
       try {
-        const response = await fetch(`/api/org/${organization.id}/settings/branding`);
+        const response = await fetch(
+          `/api/org/${organization.id}/settings/branding`
+        );
         if (response.ok) {
           const data = await response.json();
           setBrandingSettings(data);
         } else {
-          console.error("Failed to fetch branding settings:", response.statusText);
+          console.error(
+            "Failed to fetch branding settings:",
+            response.statusText
+          );
         }
       } catch (error) {
         console.error("Error fetching branding settings:", error);
@@ -637,9 +745,11 @@ export default function UnifiedHomepage() {
         setSyncLogs(json.logs ?? []);
         setConnectorSummaries(json.summaries ?? []);
         const statuses: Record<string, string> = {};
-        (json.dataSources ?? []).forEach((ds: { sourceType: string; status: string }) => {
-          statuses[ds.sourceType] = ds.status;
-        });
+        (json.dataSources ?? []).forEach(
+          (ds: { sourceType: string; status: string }) => {
+            statuses[ds.sourceType] = ds.status;
+          }
+        );
         setConnectorStatuses(statuses);
         if (json.normalizedCoverage) {
           setNormalizedCoverage({
@@ -648,7 +758,9 @@ export default function UnifiedHomepage() {
           });
         }
         if (Array.isArray(json.summaries)) {
-          const anyError = json.summaries.find((s: ConnectorSummary) => s.lastErrorMessage);
+          const anyError = json.summaries.find(
+            (s: ConnectorSummary) => s.lastErrorMessage
+          );
           if (anyError) {
             setSyncMessage({
               text: `Some connectors need attention (e.g., ${anyError.source}).`,
@@ -670,7 +782,9 @@ export default function UnifiedHomepage() {
     const connector = Array.isArray(router.query.connector)
       ? router.query.connector[0]
       : router.query.connector;
-    const status = Array.isArray(router.query.status) ? router.query.status[0] : router.query.status;
+    const status = Array.isArray(router.query.status)
+      ? router.query.status[0]
+      : router.query.status;
     if (connector && status) {
       setConnectorToast({
         text:
@@ -690,7 +804,9 @@ export default function UnifiedHomepage() {
 
   // UI State for progressive disclosure
   // Show landing page by default for unauthenticated users, upload for signed-in users
-  const [currentSection, setCurrentSection] = useState<'landing' | 'upload' | 'results'>('landing');
+  const [currentSection, setCurrentSection] = useState<
+    "landing" | "upload" | "results"
+  >("landing");
 
   // Organization required modal state
   const [showOrgModal, setShowOrgModal] = useState(false);
@@ -718,28 +834,28 @@ export default function UnifiedHomepage() {
 
   // Switch to upload section when user signs in
   useEffect(() => {
-    if (isSignedIn && isLoaded && currentSection === 'landing') {
-      setCurrentSection('upload');
+    if (isSignedIn && isLoaded && currentSection === "landing") {
+      setCurrentSection("upload");
     }
   }, [isSignedIn, isLoaded, currentSection]);
 
   // Reset to landing section when user signs out
   useEffect(() => {
-    if (!isSignedIn && isLoaded && currentSection !== 'landing') {
-      setCurrentSection('landing');
+    if (!isSignedIn && isLoaded && currentSection !== "landing") {
+      setCurrentSection("landing");
     }
   }, [isSignedIn, isLoaded, currentSection]);
 
   // Track landing page view for analytics
   useEffect(() => {
-    if (!isSignedIn && isLoaded && currentSection === 'landing') {
+    if (!isSignedIn && isLoaded && currentSection === "landing") {
       track("landing_page_viewed", {});
     }
   }, [isSignedIn, isLoaded, currentSection]);
 
   // Track dashboard view for analytics
   useEffect(() => {
-    if (isSignedIn && isLoaded && currentSection === 'upload') {
+    if (isSignedIn && isLoaded && currentSection === "upload") {
       track("dashboard_viewed", {});
     }
   }, [isSignedIn, isLoaded, currentSection]);
@@ -759,7 +875,9 @@ export default function UnifiedHomepage() {
       const response = await fetch(`/api/reports/history?limit=8`);
       if (!response.ok) {
         const message = await response.text();
-        throw new Error(message || `Request failed with status ${response.status}`);
+        throw new Error(
+          message || `Request failed with status ${response.status}`
+        );
       }
       const payload = (await response.json()) as {
         history?: ReportHistoryItem[];
@@ -807,14 +925,19 @@ export default function UnifiedHomepage() {
       if (!response.ok) {
         throw new Error(`Request failed (${response.status})`);
       }
-      const payload = (await response.json()) as { jobs?: JobEntry[]; error?: string };
+      const payload = (await response.json()) as {
+        jobs?: JobEntry[];
+        error?: string;
+      };
       if (payload.jobs) {
         setJobActivity(payload.jobs);
       } else if (payload.error) {
         setJobError(payload.error);
       }
     } catch (error) {
-      setJobError(error instanceof Error ? error.message : "Unable to load job ledger");
+      setJobError(
+        error instanceof Error ? error.message : "Unable to load job ledger"
+      );
     }
   }, [isSignedIn, isLoaded]);
 
@@ -842,13 +965,18 @@ export default function UnifiedHomepage() {
       if (!res.ok) return;
       const body = await res.json();
       const connected = (body.dataSources ?? [])
-        .filter((item: { status: string }) => item.status === "connected" || item.status === "pending")
+        .filter(
+          (item: { status: string }) =>
+            item.status === "connected" || item.status === "pending"
+        )
         .map((item: { sourceType: string }) => item.sourceType);
       setSyncSources(connected);
       const statusMap: Record<string, string> = {};
-      (body.dataSources ?? []).forEach((item: { sourceType: string; status: string }) => {
-        statusMap[item.sourceType] = item.status;
-      });
+      (body.dataSources ?? []).forEach(
+        (item: { sourceType: string; status: string }) => {
+          statusMap[item.sourceType] = item.status;
+        }
+      );
       setConnectorStatuses(statusMap);
       setDirty(false);
     } catch {
@@ -881,7 +1009,7 @@ export default function UnifiedHomepage() {
       setSummary(generateMarkdownFromReport(entry.dto));
       setRawData([]);
       setSelectedHistoryId(entry.id);
-      setCurrentSection('results');
+      setCurrentSection("results");
     },
     [setReportData, setSummary, setRawData, setCurrentSection]
   );
@@ -919,11 +1047,13 @@ export default function UnifiedHomepage() {
         }
         setSummary(generateMarkdownFromReport(data.report));
         // Only switch to results section if we have report data
-        setCurrentSection('results');
+        setCurrentSection("results");
         fetchReportHistory();
       } else {
         // No report data - stay on upload section with error message
-        setErrors(["No data available. Please ensure your data sources are connected and have data."]);
+        setErrors([
+          "No data available. Please ensure your data sources are connected and have data.",
+        ]);
       }
 
       if (data.rawData) {
@@ -931,7 +1061,9 @@ export default function UnifiedHomepage() {
       }
     } catch (e) {
       console.error(e);
-      setErrors([e instanceof Error ? e.message : "Error generating dashboard"]);
+      setErrors([
+        e instanceof Error ? e.message : "Error generating dashboard",
+      ]);
     } finally {
       setLoading(false);
     }
@@ -994,7 +1126,7 @@ export default function UnifiedHomepage() {
         const detail = data?.detail;
 
         // Check for NO_ORGANIZATION error (403 with specific code)
-        const errorMsg = typeof data?.error === 'string' ? data.error : '';
+        const errorMsg = typeof data?.error === "string" ? data.error : "";
         if (res.status === 403 && errorMsg.includes("Organization required")) {
           setShowOrgModal(true);
           track("csv_upload_failed", {
@@ -1025,20 +1157,28 @@ export default function UnifiedHomepage() {
       if (data?.sync_status?.attempted) {
         const failures = data.sync_status.results?.filter(r => r.error) ?? [];
         const totalInserted =
-          data.sync_status.results?.reduce((sum, r) => sum + (r.inserted || 0), 0) ?? 0;
+          data.sync_status.results?.reduce(
+            (sum, r) => sum + (r.inserted || 0),
+            0
+          ) ?? 0;
         const text = failures.length
           ? `Data sync finished with issues (${failures.map(f => f.source).join(", ")}).`
           : `Data sync refreshed ${totalInserted} rows.`;
         setSyncMessage({
           text,
           kind: failures.length ? "error" : "success",
-          ...(failures.length ? { linkText: "Check data sources", linkHref: "/onboarding?step=2" } : {}),
+          ...(failures.length
+            ? { linkText: "Check data sources", linkHref: "/onboarding?step=2" }
+            : {}),
         });
         if (syncMessageTimer.current) {
           clearTimeout(syncMessageTimer.current);
         }
         // Keep error messages visible longer so user can see the link
-        syncMessageTimer.current = setTimeout(() => setSyncMessage(null), failures.length ? 8000 : 3000);
+        syncMessageTimer.current = setTimeout(
+          () => setSyncMessage(null),
+          failures.length ? 8000 : 3000
+        );
       }
 
       // Handle response data from simplified API with validation
@@ -1064,7 +1204,7 @@ export default function UnifiedHomepage() {
         setRawData(data.rawData);
       }
 
-      if (data?.jobId && typeof data.jobId === 'string') {
+      if (data?.jobId && typeof data.jobId === "string") {
         setActiveJobId(data.jobId);
       }
 
@@ -1072,9 +1212,9 @@ export default function UnifiedHomepage() {
         rows: data?.rawData ? data.rawData.length : 0,
         jobId: data?.jobId ?? null,
       });
-      
+
       // Move to results section
-      setCurrentSection('results');
+      setCurrentSection("results");
       fetchReportHistory();
       fetchJobActivity();
     } catch (e) {
@@ -1101,7 +1241,10 @@ export default function UnifiedHomepage() {
       existing.push(signal);
       groupMap.set(key, existing);
     });
-    return Array.from(groupMap.entries()).map(([source, signals]) => ({ source, signals }));
+    return Array.from(groupMap.entries()).map(([source, signals]) => ({
+      source,
+      signals,
+    }));
   }, [reportData?.external]);
 
   const formatConfidence = (value: number | null) => {
@@ -1148,9 +1291,9 @@ export default function UnifiedHomepage() {
     }
     // Default gradient colors
     return {
-      from: '#EEF2FF', // indigo-50
-      via: '#FFFFFF', // white
-      to: '#F5F3FF', // purple-50
+      from: "#EEF2FF", // indigo-50
+      via: "#FFFFFF", // white
+      to: "#F5F3FF", // purple-50
     };
   };
 
@@ -1159,8 +1302,18 @@ export default function UnifiedHomepage() {
     const rA = reportHistory.find(r => r.id === selectedCompareIds[0])?.dto;
     const rB = reportHistory.find(r => r.id === selectedCompareIds[1])?.dto;
     if (!rA || !rB) return null;
-    const [older, newer] = [rA, rB].sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
-    return <ReportComparison reportA={older} reportB={newer} onClose={() => setShowComparison(false)} />;
+    const [older, newer] = [rA, rB].sort(
+      (a, b) =>
+        new Date(a.created_at || 0).getTime() -
+        new Date(b.created_at || 0).getTime()
+    );
+    return (
+      <ReportComparison
+        reportA={older}
+        reportB={newer}
+        onClose={() => setShowComparison(false)}
+      />
+    );
   };
 
   return (
@@ -1180,7 +1333,10 @@ export default function UnifiedHomepage() {
       />
 
       {/* Data Sources / Integrations Modal - Available from any section */}
-      <IntegrationsModal isOpen={showIntegrations} onClose={() => setShowIntegrations(false)} />
+      <IntegrationsModal
+        isOpen={showIntegrations}
+        onClose={() => setShowIntegrations(false)}
+      />
 
       {/* Alert Onboarding Modal */}
       <AlertOnboardingModal
@@ -1193,7 +1349,9 @@ export default function UnifiedHomepage() {
       />
 
       <Head>
-        <title>FunnelLIFT AI - AI-Powered Ads Forecasting for Smarter Campaigns</title>
+        <title>
+          FunnelLIFT AI - AI-Powered Ads Forecasting for Smarter Campaigns
+        </title>
         <meta
           name="description"
           content="Connect your ad platforms and get AI-powered forecasting and predictive insights for smarter marketing campaigns."
@@ -1220,11 +1378,17 @@ export default function UnifiedHomepage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               {brandingSettings.logo_url ? (
-                <img src={brandingSettings.logo_url} alt={`${organization?.name || "FunnelLIFT AI"} Logo`} className="h-10 w-auto object-contain" />
+                <img
+                  src={brandingSettings.logo_url}
+                  alt={`${organization?.name || "FunnelLIFT AI"} Logo`}
+                  className="h-10 w-auto object-contain"
+                />
               ) : (
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
               )}
-              <span className="text-2xl font-bold text-gray-900">FunnelLIFT AI</span>
+              <span className="text-2xl font-bold text-gray-900">
+                FunnelLIFT AI
+              </span>
             </div>
             <nav className="flex items-center space-x-6">
               {!isSignedIn && (
@@ -1247,10 +1411,16 @@ export default function UnifiedHomepage() {
               )}
               {isSignedIn ? (
                 <>
-                  <Link href="/batch" className="text-sm font-medium text-gray-700 hover:text-indigo-600">
+                  <Link
+                    href="/batch"
+                    className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+                  >
                     Batch Mode
                   </Link>
-                  <Link href="/mappings" className="text-sm font-medium text-gray-700 hover:text-indigo-600">
+                  <Link
+                    href="/mappings"
+                    className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+                  >
                     Column Mappings
                   </Link>
                   <UserButton afterSignOutUrl="/">
@@ -1264,12 +1434,18 @@ export default function UnifiedHomepage() {
                   </UserButton>
                 </>
               ) : (
-                <SignInButton mode="modal"><button
+                <SignInButton mode="modal">
+                  <button
                     className="rounded-lg px-5 py-2 text-white transition-all hover:scale-[1.02]"
-                    style={{ backgroundColor: brandingSettings.brand_primary_color || 'var(--color-brand-primary, #6366F1)' }}
+                    style={{
+                      backgroundColor:
+                        brandingSettings.brand_primary_color ||
+                        "var(--color-brand-primary, #6366F1)",
+                    }}
                   >
                     Sign In
-                  </button></SignInButton>
+                  </button>
+                </SignInButton>
               )}
             </nav>
           </div>
@@ -1283,18 +1459,18 @@ export default function UnifiedHomepage() {
 
         {/* Landing Section - Show when not signed in */}
         {/* Phase 1B: Outcome-driven messaging for competitive enhancement */}
-        {!isSignedIn && isLoaded && currentSection === 'landing' && (
+        {!isSignedIn && isLoaded && currentSection === "landing" && (
           <section className="mx-auto max-w-4xl px-6 py-16">
             {/* Hero Section */}
-            <div className="text-center mb-16">
-              <h1 className="mb-6 text-4xl md:text-5xl font-bold text-gray-900 leading-tight">
+            <div className="mb-16 text-center">
+              <h1 className="mb-6 text-4xl font-bold leading-tight text-gray-900 md:text-5xl">
                 {HOMEPAGE_HERO.headline}
                 <br />
                 <span className="bg-gradient-to-r from-[var(--color-brand-primary)] to-[color-mix(in_srgb,_var(--color-brand-primary),_black_20%)] bg-clip-text text-transparent">
                   {HOMEPAGE_HERO.headlineAccent}
                 </span>
               </h1>
-              <p className="mb-4 text-xl text-gray-600 max-w-2xl mx-auto">
+              <p className="mx-auto mb-4 max-w-2xl text-xl text-gray-600">
                 {HOMEPAGE_HERO.subheadline}
               </p>
               <div className="flex flex-wrap justify-center gap-4 text-sm text-gray-500">
@@ -1307,11 +1483,13 @@ export default function UnifiedHomepage() {
             </div>
 
             {/* Primary CTA */}
-            <div className="mx-auto max-w-md mb-16 text-center">
+            <div className="mx-auto mb-16 max-w-md text-center">
               <SignInButton mode="modal">
                 <button
-                  onClick={() => track("landing_cta_clicked", { cta: "get_started" })}
-                  className="w-full rounded-lg py-4 px-8 text-lg font-semibold text-white transition-all hover:scale-[1.02] bg-primary-brand hover:bg-primary-brand-dark shadow-lg"
+                  onClick={() =>
+                    track("landing_cta_clicked", { cta: "get_started" })
+                  }
+                  className="w-full rounded-lg bg-primary-brand px-8 py-4 text-lg font-semibold text-white shadow-lg transition-all hover:scale-[1.02] hover:bg-primary-brand-dark"
                 >
                   Get started — it&apos;s free
                 </button>
@@ -1323,20 +1501,22 @@ export default function UnifiedHomepage() {
 
             {/* How FunnelLIFT Thinks Section */}
             <div className="mb-16">
-              <h2 className="text-center text-2xl font-bold text-gray-900 mb-8">
+              <h2 className="mb-8 text-center text-2xl font-bold text-gray-900">
                 How FunnelLIFT Thinks
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {HOW_IT_WORKS_CARDS.map((card, i) => (
                   <div
                     key={card.title}
-                    className="relative rounded-xl bg-white p-6 shadow-sm border border-gray-100 text-center"
+                    className="relative rounded-xl border border-gray-100 bg-white p-6 text-center shadow-sm"
                   >
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
+                    <div className="absolute -top-3 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
                       {i + 1}
                     </div>
                     <div className="mb-3 text-4xl">{card.icon}</div>
-                    <h3 className="mb-2 text-lg font-semibold text-gray-900">{card.title}</h3>
+                    <h3 className="mb-2 text-lg font-semibold text-gray-900">
+                      {card.title}
+                    </h3>
                     <p className="text-sm text-gray-600">{card.description}</p>
                   </div>
                 ))}
@@ -1345,24 +1525,28 @@ export default function UnifiedHomepage() {
 
             {/* Why FunnelLIFT Comparison Table */}
             <div className="mb-16">
-              <h2 className="text-center text-2xl font-bold text-gray-900 mb-8">
+              <h2 className="mb-8 text-center text-2xl font-bold text-gray-900">
                 Why FunnelLIFT?
               </h2>
-              <div className="mx-auto max-w-2xl rounded-xl border border-gray-200 overflow-hidden">
-                <div className="grid grid-cols-2 text-sm font-semibold bg-gray-50 border-b border-gray-200">
-                  <div className="p-4 text-gray-500">Traditional Dashboards</div>
-                  <div className="p-4 text-blue-700 border-l border-gray-200">FunnelLIFT</div>
+              <div className="mx-auto max-w-2xl overflow-hidden rounded-xl border border-gray-200">
+                <div className="grid grid-cols-2 border-b border-gray-200 bg-gray-50 text-sm font-semibold">
+                  <div className="p-4 text-gray-500">
+                    Traditional Dashboards
+                  </div>
+                  <div className="border-l border-gray-200 p-4 text-blue-700">
+                    FunnelLIFT
+                  </div>
                 </div>
                 {COMPARISON_POINTS.map((point, i) => (
                   <div
                     key={i}
-                    className={`grid grid-cols-2 text-sm ${i < COMPARISON_POINTS.length - 1 ? 'border-b border-gray-100' : ''}`}
+                    className={`grid grid-cols-2 text-sm ${i < COMPARISON_POINTS.length - 1 ? "border-b border-gray-100" : ""}`}
                   >
-                    <div className="p-4 text-gray-500 flex items-center gap-2">
+                    <div className="flex items-center gap-2 p-4 text-gray-500">
                       <span className="text-red-400">✗</span>
                       {point.traditional}
                     </div>
-                    <div className="p-4 text-gray-900 border-l border-gray-100 flex items-center gap-2">
+                    <div className="flex items-center gap-2 border-l border-gray-100 p-4 text-gray-900">
                       <span className="text-green-500">✓</span>
                       {point.funnellift}
                     </div>
@@ -1372,17 +1556,19 @@ export default function UnifiedHomepage() {
             </div>
 
             {/* Health Check CTA */}
-            <div className="mx-auto max-w-xl rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 p-6 border border-blue-100 text-center">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            <div className="mx-auto max-w-xl rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-6 text-center">
+              <h3 className="mb-2 text-lg font-semibold text-gray-900">
                 {HEALTH_CHECK_CTA.title}
               </h3>
-              <p className="text-sm text-gray-600 mb-4">
+              <p className="mb-4 text-sm text-gray-600">
                 {HEALTH_CHECK_CTA.description}
               </p>
               <Link
                 href={HEALTH_CHECK_CTA.link}
-                onClick={() => track("landing_cta_clicked", { cta: "health_check" })}
-                className="inline-block rounded-lg py-3 px-6 text-sm font-semibold text-blue-700 bg-white border border-blue-200 hover:border-blue-300 hover:bg-blue-50 transition-all"
+                onClick={() =>
+                  track("landing_cta_clicked", { cta: "health_check" })
+                }
+                className="inline-block rounded-lg border border-blue-200 bg-white px-6 py-3 text-sm font-semibold text-blue-700 transition-all hover:border-blue-300 hover:bg-blue-50"
               >
                 {HEALTH_CHECK_CTA.buttonText}
               </Link>
@@ -1391,7 +1577,7 @@ export default function UnifiedHomepage() {
         )}
 
         {/* Upload Section - Show when signed in */}
-        {isSignedIn && currentSection === 'upload' && (
+        {isSignedIn && currentSection === "upload" && (
           <div className="mx-auto max-w-7xl space-y-4 p-6">
             <div className="mx-auto max-w-2xl space-y-6">
               <div className="flex items-center justify-between">
@@ -1413,9 +1599,13 @@ export default function UnifiedHomepage() {
 
               <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                 <div>
-                  <h3 className="text-lg font-medium text-gray-900">Data Connections</h3>
-                  <p className="text-sm text-gray-500 mb-4">Select active data sources for your report.</p>
-                
+                  <h3 className="text-lg font-medium text-gray-900">
+                    Data Connections
+                  </h3>
+                  <p className="mb-4 text-sm text-gray-500">
+                    Select active data sources for your report.
+                  </p>
+
                   <div className="flex flex-wrap items-center gap-3 text-sm text-gray-800">
                     {[
                       "google_ads",
@@ -1424,7 +1614,8 @@ export default function UnifiedHomepage() {
                       "tiktok_ads",
                     ].map(source => {
                       const checked = syncSources.includes(source);
-                      const status = connectorStatuses[source] ?? "disconnected";
+                      const status =
+                        connectorStatuses[source] ?? "disconnected";
                       const badge =
                         status === "connected"
                           ? "bg-green-100 text-green-700"
@@ -1432,19 +1623,26 @@ export default function UnifiedHomepage() {
                             ? "bg-yellow-100 text-yellow-700"
                             : "bg-gray-100 text-gray-700";
                       return (
-                        <label key={source} className="flex items-center gap-2 rounded border border-gray-200 px-2 py-1 cursor-pointer hover:bg-gray-50">
+                        <label
+                          key={source}
+                          className="flex cursor-pointer items-center gap-2 rounded border border-gray-200 px-2 py-1 hover:bg-gray-50"
+                        >
                           <input
                             type="checkbox"
                             checked={checked}
                             onChange={() => {
                               setSyncSources(prev =>
-                                checked ? prev.filter(s => s !== source) : [...prev, source]
+                                checked
+                                  ? prev.filter(s => s !== source)
+                                  : [...prev, source]
                               );
                               setDirty(true);
                             }}
                           />
                           <span>{source}</span>
-                          <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${badge}`}>
+                          <span
+                            className={`rounded px-2 py-0.5 text-[10px] font-semibold ${badge}`}
+                          >
                             {status}
                           </span>
                         </label>
@@ -1453,7 +1651,7 @@ export default function UnifiedHomepage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 text-[11px] text-gray-700 mt-2">
+                <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-gray-700">
                   {dataSourceStatus.map(ds => (
                     <span
                       key={ds.sourceType}
@@ -1481,13 +1679,16 @@ export default function UnifiedHomepage() {
                       <p className="font-semibold">Sync health</p>
                       <Link
                         href="/onboarding?step=2"
-                        className="text-amber-700 hover:text-amber-900 underline"
+                        className="text-amber-700 underline hover:text-amber-900"
                       >
                         Manage connections →
                       </Link>
                     </div>
                     {connectorSummaries.slice(0, 4).map(summary => (
-                      <div key={summary.source} className="flex flex-col border-b border-amber-100 py-1 last:border-b-0">
+                      <div
+                        key={summary.source}
+                        className="flex flex-col border-b border-amber-100 py-1 last:border-b-0"
+                      >
                         <div className="flex justify-between">
                           <span>{summary.source}</span>
                           {summary.lastEventAt && (
@@ -1497,45 +1698,52 @@ export default function UnifiedHomepage() {
                           )}
                         </div>
                         {summary.lastErrorMessage && (
-                          <span className="text-red-700">Error: {summary.lastErrorMessage}</span>
+                          <span className="text-red-700">
+                            Error: {summary.lastErrorMessage}
+                          </span>
                         )}
                       </div>
                     ))}
                   </div>
                 )}
-                
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                    <div className="flex items-center gap-2">
-                         <DataSourceSyncButton
-                            dataSources={syncSources}
-                            disabled={syncSources.length === 0}
-                            onResult={ok => {
-                                setDirty(!ok);
-                                setSyncMessage(
-                                ok
-                                    ? { text: `Data synced successfully.`, kind: "success" }
-                                    : { text: "Sync failed.", kind: "error" }
-                                );
-                                if (syncMessageTimer.current) {
-                                clearTimeout(syncMessageTimer.current);
-                                }
-                                syncMessageTimer.current = setTimeout(() => {
-                                setSyncMessage(null);
-                                }, 2500);
-                                if (ok) {
-                                setLastSyncedAt(new Date().toLocaleString());
-                                void fetchConnectorStatus();
-                                // Auto-regenerate dashboard after successful sync
-                                void handleGenerateFromDB();
-                                }
-                            }}
-                         />
-                         {lastSyncedAt && (
-                            <p className="text-xs text-gray-500">Last synced: {lastSyncedAt}</p>
-                         )}
-                    </div>
+
+                <div className="flex items-center justify-between border-t border-gray-100 pt-4">
+                  <div className="flex items-center gap-2">
+                    <DataSourceSyncButton
+                      dataSources={syncSources}
+                      disabled={syncSources.length === 0}
+                      onResult={ok => {
+                        setDirty(!ok);
+                        setSyncMessage(
+                          ok
+                            ? {
+                                text: `Data synced successfully.`,
+                                kind: "success",
+                              }
+                            : { text: "Sync failed.", kind: "error" }
+                        );
+                        if (syncMessageTimer.current) {
+                          clearTimeout(syncMessageTimer.current);
+                        }
+                        syncMessageTimer.current = setTimeout(() => {
+                          setSyncMessage(null);
+                        }, 2500);
+                        if (ok) {
+                          setLastSyncedAt(new Date().toLocaleString());
+                          void fetchConnectorStatus();
+                          // Auto-regenerate dashboard after successful sync
+                          void handleGenerateFromDB();
+                        }
+                      }}
+                    />
+                    {lastSyncedAt && (
+                      <p className="text-xs text-gray-500">
+                        Last synced: {lastSyncedAt}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                
+
                 {syncMessage && (
                   <div className="mt-2">
                     <Toast
@@ -1546,18 +1754,20 @@ export default function UnifiedHomepage() {
                     />
                   </div>
                 )}
-                
+
                 {errors.length > 0 && (
-                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
-                    <h3 className="mb-2 font-semibold text-red-800">⚠️ Issues Found</h3>
+                  <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                    <h3 className="mb-2 font-semibold text-red-800">
+                      ⚠️ Issues Found
+                    </h3>
                     <ul className="list-inside list-disc space-y-1 text-red-700">
-                        {errors.map((error, index) => (
+                      {errors.map((error, index) => (
                         <li key={index} className="text-sm">
-                            {error}
+                          {error}
                         </li>
-                        ))}
+                      ))}
                     </ul>
-                    </div>
+                  </div>
                 )}
               </div>
             </div>
@@ -1565,13 +1775,13 @@ export default function UnifiedHomepage() {
         )}
 
         {/* Results Section - Show when report generated */}
-        {currentSection === 'results' && reportData && (
+        {currentSection === "results" && reportData && (
           <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6" data-pdf-root>
             {!showComparison && (
               <div className="flex items-center justify-between">
                 <h1 className="text-2xl font-bold">📊 Report Results</h1>
                 <button
-                  onClick={() => setCurrentSection('upload')}
+                  onClick={() => setCurrentSection("upload")}
                   data-pdf-exclude
                   className="text-sm text-gray-600 hover:text-gray-900"
                 >
@@ -1586,349 +1796,446 @@ export default function UnifiedHomepage() {
               </div>
             )}
 
-            {showComparison ? renderComparison() : (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-              <div className="space-y-6">
-                {reportData.globalReadiness && (
-                  <GlobalReadinessBanner readiness={reportData.globalReadiness} />
-                )}
-
-                {reportData.zeroLeadGuidance && (
-                  <ZeroLeadGuidanceCallout guidance={reportData.zeroLeadGuidance} />
-                )}
-
-                <ConfidenceInsights
-                  summary={reportData.confidence_summary}
-                  baseConfidence={reportData.confidence_summary?.base_score ?? null}
-                  adjustedConfidence={reportData.confidence_summary?.adjusted_score ?? null}
-                />
-
-                <QualityFlags flags={reportData.data_quality_flags} />
-
-                <div className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4" data-pdf-exclude>
-                  <PDFGenerator report={reportData} className="flex-1 sm:flex-none" />
-                  <CSVExporter report={reportData} className="flex-1 sm:flex-none" />
-                  <div className="flex items-center gap-1">
-                    <ExcelExporter report={reportData} className="flex-1 sm:flex-none" />
-                    <button
-                      onClick={() => setShowExcelSettings(true)}
-                      className="rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                      title="Configure Excel Template"
-                    >
-                      ⚙️
-                    </button>
-                  </div>
-                  <PowerPointExporter report={reportData} className="flex-1 sm:flex-none" />
-                  <button
-                    onClick={() => setShowScheduleModal(true)}
-                    className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:flex-none"
-                  >
-                    📅 Schedule
-                  </button>
-                  <ScheduleReportModal isOpen={showScheduleModal} onClose={() => setShowScheduleModal(false)} />
-                  <ExcelSettingsModal isOpen={showExcelSettings} onClose={() => setShowExcelSettings(false)} />
-                </div>
-
-                {summary && (
-                  <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-xl font-bold text-gray-800">📈 Full Report</h2>
-                    </div>
-                    <div className="prose prose-sm max-w-none">
-                      <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        components={{
-                          p: ({ children }) => {
-                            const text = Array.isArray(children)
-                              ? children.join("")
-                              : String(children);
-
-                            if (
-                              text.includes(
-                                "Interactive charts are displayed above this section"
-                              )
-                            ) {
-                              return (
-                                <div className="not-prose rounded-lg border border-blue-200 bg-blue-50 p-4">
-                                  <p className="font-medium text-blue-800">
-                                    📊 Interactive charts are displayed in the section above
-                                  </p>
-                                </div>
-                              );
-                            }
-                            return <p>{children}</p>;
-                          },
-                        }}
-                      >
-                        {summary}
-                      </ReactMarkdown>
-                    </div>
-                  </div>
-                )}
-
-                {reportData.data_warnings && reportData.data_warnings.length > 0 && (
-                  <DataWarnings warnings={reportData.data_warnings} />
-                )}
-
-                {reportData.globalWarnings && reportData.globalWarnings.length > 0 && (
-                  <ReliabilityWarnings warnings={reportData.globalWarnings} />
-                )}
-
-                {reportData.spend_change_analysis &&
-                  reportData.spend_change_analysis.length > 0 && (
-                    <SpendChangeAnalysis reasons={reportData.spend_change_analysis} />
+            {showComparison ? (
+              renderComparison()
+            ) : (
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="space-y-6">
+                  {reportData.globalReadiness && (
+                    <GlobalReadinessBanner
+                      readiness={reportData.globalReadiness}
+                    />
                   )}
 
-                {reportData.high_level && (
-                  <div className="rounded-lg border border-gray-200 bg-white p-6">
-                    <h3 className="mb-4 text-lg font-semibold text-gray-900">KPI Summary</h3>
-                    {reportData.period_dates && (
-                      <div className="mb-4 space-y-1 text-sm text-gray-600">
-                        <div>📅 Current: {reportData.period_dates.current}</div>
-                        <div>📅 Previous: {reportData.period_dates.previous}</div>
-                        {reportData.data_freshness && (
-                          <div className="italic">🕐 {reportData.data_freshness}</div>
-                        )}
-                      </div>
-                    )}
-                    <MetricTable metrics={reportData.high_level} />
-                  </div>
-                )}
+                  {reportData.zeroLeadGuidance && (
+                    <ZeroLeadGuidanceCallout
+                      guidance={reportData.zeroLeadGuidance}
+                    />
+                  )}
 
-                {rawData && rawData.length > 0 && (
-                  <div className="rounded-lg border border-gray-200 bg-white p-6">
-                    <ClientCharts rawData={rawData} />
-                  </div>
-                )}
-
-                {reportData.forecasting_data && (
-                  <ForecastingInsights
-                    forecastingData={reportData.forecasting_data}
-                    globalReadiness={reportData.globalReadiness}
-                    className="mt-6"
+                  <ConfidenceInsights
+                    summary={reportData.confidence_summary}
+                    baseConfidence={
+                      reportData.confidence_summary?.base_score ?? null
+                    }
+                    adjustedConfidence={
+                      reportData.confidence_summary?.adjusted_score ?? null
+                    }
                   />
-                )}
 
-                {reportData.disclaimers && reportData.disclaimers.length > 0 && (
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Important Notes</h3>
-                    {reportData.disclaimers
-                      .filter(disclaimer => disclaimer.show !== false)
-                      .map((disclaimer, index) => (
-                        <DisclaimerCallout key={index} disclaimer={disclaimer} />
-                      ))}
-                  </div>
-                )}
+                  <QualityFlags flags={reportData.data_quality_flags} />
 
-                {reportData.salesFAQ && reportData.salesFAQ.length > 0 && (
-                  <div className="mt-2">
-                    <SalesFAQ faqs={reportData.salesFAQ} />
-                  </div>
-                )}
-              </div>
-
-              <aside className="space-y-4 lg:pl-2" data-pdf-exclude>
-                {currentExternalGroups.length > 0 && (
-                  <div className="rounded-lg border border-indigo-100 bg-white p-4 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-gray-900">External Signals</h3>
-                      <span className="text-xs text-gray-500">
-                        {reportData.external?.weekEnd}
-                      </span>
-                    </div>
-                    {reportData.external?.annotations && reportData.external.annotations.length > 0 && (
-                      <ul className="mt-2 space-y-1 text-xs text-gray-600">
-                        {reportData.external.annotations.slice(0, 3).map((note, index) => (
-                          <li key={`current-annotation-${index}`} className="flex items-start gap-2">
-                            <span className="pt-1 text-indigo-500">•</span>
-                            <span>{note}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <div className="mt-3 space-y-3">
-                      {currentExternalGroups.map(group => (
-                        <div key={`current-${group.source}`}>
-                          <div className="text-xs font-semibold uppercase text-indigo-600">
-                            {group.source}
-                          </div>
-                          <ul className="mt-1 space-y-1 text-xs text-gray-600">
-                            {group.signals.slice(0, 4).map(signal => (
-                              <li
-                                key={`${group.source}-${signal.metric}`}
-                                className="flex justify-between gap-2"
-                              >
-                                <span className="flex-1">{signal.label}</span>
-                                <span className="font-medium text-gray-900">
-                                  {signal.value === null || signal.value === undefined
-                                    ? "N/A"
-                                    : `${(signal.value * 100).toFixed(1)}%`}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-gray-900">Report History</h3>
-                    <div className="flex items-center gap-2">
-                      {selectedCompareIds.length === 2 && (
-                        <button
-                          onClick={() => setShowComparison(true)}
-                          className="rounded bg-green-50 px-2 py-1 text-xs font-bold text-green-700 hover:bg-green-100"
-                        >
-                          Compare (2)
-                        </button>
-                      )}
+                  <div
+                    className="flex flex-wrap gap-3 rounded-lg bg-gray-50 p-4"
+                    data-pdf-exclude
+                  >
+                    <PDFGenerator
+                      report={reportData}
+                      className="flex-1 sm:flex-none"
+                    />
+                    <CSVExporter
+                      report={reportData}
+                      className="flex-1 sm:flex-none"
+                    />
+                    <div className="flex items-center gap-1">
+                      <ExcelExporter
+                        report={reportData}
+                        className="flex-1 sm:flex-none"
+                      />
                       <button
-                        onClick={fetchReportHistory}
-                        disabled={historyLoading}
-                        className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={() => setShowExcelSettings(true)}
+                        className="rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                        title="Configure Excel Template"
                       >
-                        Refresh
+                        ⚙️
                       </button>
                     </div>
-                  </div>
-                  {historyError && (
-                    <p className="mt-2 text-xs text-red-600">{historyError}</p>
-                  )}
-                  {historyLoading ? (
-                    <div className="mt-4 flex items-center gap-2 text-xs text-gray-500">
-                      <div className="h-3 w-3 animate-spin rounded-full border-b-2 border-indigo-500"></div>
-                      Loading history…
-                    </div>
-                  ) : reportHistory.length === 0 ? (
-                    <p className="mt-3 text-xs text-gray-500">
-                      No saved reports yet. Generate a report to start your history.
-                    </p>
-                  ) : (
-                    <ul className="mt-3 space-y-3">
-                      {reportHistory.map(entry => {
-                        const highlights = entry.externalRuns
-                          .flatMap(run =>
-                            run.signals.slice(0, 1).map(signal => ({
-                              source: run.source,
-                              label: signal.label,
-                              value:
-                                signal.value === null || signal.value === undefined
-                                  ? "N/A"
-                                  : `${(signal.value * 100).toFixed(0)}%`,
-                            }))
-                          )
-                          .slice(0, 2);
-                        const isActive = selectedHistoryId === entry.id;
-                        const isSelected = selectedCompareIds.includes(entry.id);
-                        return (
-                          <li
-                            key={entry.id}
-                            className={`rounded-lg border p-3 text-xs transition ${
-                              isActive
-                                ? "border-indigo-500 bg-indigo-50"
-                                : "border-gray-200 bg-gray-50 hover:border-indigo-200"
-                            }`}
-                          >
-                            <div className="flex gap-2">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    if (selectedCompareIds.length < 2) {
-                                      setSelectedCompareIds(prev => [...prev, entry.id]);
-                                    }
-                                  } else {
-                                    setSelectedCompareIds(prev => prev.filter(id => id !== entry.id));
-                                  }
-                                }}
-                                className="mt-1 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                              />
-                              <div className="flex-1">
-                                <div className="flex items-center justify-between text-sm font-semibold text-gray-900">
-                                  <span>{entry.clientSlug ?? "Snapshot"}</span>
-                                  <span className="text-xs font-normal text-gray-500">
-                                    {new Date(entry.createdAt).toLocaleString()}
-                                  </span>
-                                </div>
-                                <div className="mt-1 text-xs text-gray-600">
-                                  Period: {formatIsoDate(entry.periodStart)} → {formatIsoDate(entry.periodEnd)}
-                                </div>
-                                <div className="mt-1 text-xs text-gray-600">
-                                  Confidence: {formatConfidence(entry.adjustedConfidence ?? entry.baseConfidence)}
-                                </div>
-                                {highlights.length > 0 && (
-                                  <ul className="mt-2 space-y-1 text-xs text-gray-600">
-                                    {highlights.map((highlight, index) => (
-                                      <li key={`${entry.id}-highlight-${index}`}>
-                                        {highlight.source.toUpperCase()} — {highlight.label} {highlight.value}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                )}
-                                <div className="mt-3 flex items-center gap-2">
-                                  <button
-                                    onClick={() => handleLoadSnapshot(entry)}
-                                    className="flex-1 rounded bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-                                  >
-                                    Load Snapshot
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-
-                <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-gray-900">Job Ledger</h3>
+                    <PowerPointExporter
+                      report={reportData}
+                      className="flex-1 sm:flex-none"
+                    />
                     <button
-                      onClick={fetchJobActivity}
-                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                      onClick={() => setShowScheduleModal(true)}
+                      className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:flex-none"
                     >
-                      Refresh
+                      📅 Schedule
                     </button>
+                    <ScheduleReportModal
+                      isOpen={showScheduleModal}
+                      onClose={() => setShowScheduleModal(false)}
+                    />
+                    <ExcelSettingsModal
+                      isOpen={showExcelSettings}
+                      onClose={() => setShowExcelSettings(false)}
+                    />
                   </div>
-                  {jobError ? (
-                    <p className="mt-2 text-xs text-red-600">{jobError}</p>
-                  ) : (
-                    <>
-                      {activeJobId && jobStatusData?.job && (
-                        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800" data-pdf-exclude>
-                          <div className="font-semibold">
-                            Export job {jobStatusData.job.status}
+
+                  {summary && (
+                    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                      <div className="mb-4 flex items-center justify-between">
+                        <h2 className="text-xl font-bold text-gray-800">
+                          📈 Full Report
+                        </h2>
+                      </div>
+                      <div className="prose prose-sm max-w-none">
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            p: ({ children }) => {
+                              const text = Array.isArray(children)
+                                ? children.join("")
+                                : String(children);
+
+                              if (
+                                text.includes(
+                                  "Interactive charts are displayed above this section"
+                                )
+                              ) {
+                                return (
+                                  <div className="not-prose rounded-lg border border-blue-200 bg-blue-50 p-4">
+                                    <p className="font-medium text-blue-800">
+                                      📊 Interactive charts are displayed in the
+                                      section above
+                                    </p>
+                                  </div>
+                                );
+                              }
+                              return <p>{children}</p>;
+                            },
+                          }}
+                        >
+                          {summary}
+                        </ReactMarkdown>
+                      </div>
+                    </div>
+                  )}
+
+                  {reportData.data_warnings &&
+                    reportData.data_warnings.length > 0 && (
+                      <DataWarnings warnings={reportData.data_warnings} />
+                    )}
+
+                  {reportData.globalWarnings &&
+                    reportData.globalWarnings.length > 0 && (
+                      <ReliabilityWarnings
+                        warnings={reportData.globalWarnings}
+                      />
+                    )}
+
+                  {reportData.spend_change_analysis &&
+                    reportData.spend_change_analysis.length > 0 && (
+                      <SpendChangeAnalysis
+                        reasons={reportData.spend_change_analysis}
+                      />
+                    )}
+
+                  {reportData.high_level && (
+                    <div className="rounded-lg border border-gray-200 bg-white p-6">
+                      <h3 className="mb-4 text-lg font-semibold text-gray-900">
+                        KPI Summary
+                      </h3>
+                      {reportData.period_dates && (
+                        <div className="mb-4 space-y-1 text-sm text-gray-600">
+                          <div>
+                            📅 Current: {reportData.period_dates.current}
                           </div>
-                          <div className="mt-1 text-gray-600">
-                            {jobStatusData.job.updatedAt
-                              ? new Date(jobStatusData.job.updatedAt).toLocaleTimeString()
-                              : "Awaiting updates"}
+                          <div>
+                            📅 Previous: {reportData.period_dates.previous}
                           </div>
-                          {jobStatusData.job.errorMessage && (
-                            <div className="mt-1 text-red-600">
-                              {jobStatusData.job.errorMessage}
+                          {reportData.data_freshness && (
+                            <div className="italic">
+                              🕐 {reportData.data_freshness}
                             </div>
                           )}
                         </div>
                       )}
-                    <JobActivity jobs={jobActivity} />
-                    </>
+                      <MetricTable metrics={reportData.high_level} />
+                    </div>
+                  )}
+
+                  {rawData && rawData.length > 0 && (
+                    <div className="rounded-lg border border-gray-200 bg-white p-6">
+                      <ClientCharts rawData={rawData} />
+                    </div>
+                  )}
+
+                  {reportData.forecasting_data && (
+                    <ForecastingInsights
+                      forecastingData={reportData.forecasting_data}
+                      globalReadiness={reportData.globalReadiness}
+                      className="mt-6"
+                    />
+                  )}
+
+                  {reportData.disclaimers &&
+                    reportData.disclaimers.length > 0 && (
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          Important Notes
+                        </h3>
+                        {reportData.disclaimers
+                          .filter(disclaimer => disclaimer.show !== false)
+                          .map((disclaimer, index) => (
+                            <DisclaimerCallout
+                              key={index}
+                              disclaimer={disclaimer}
+                            />
+                          ))}
+                      </div>
+                    )}
+
+                  {reportData.salesFAQ && reportData.salesFAQ.length > 0 && (
+                    <div className="mt-2">
+                      <SalesFAQ faqs={reportData.salesFAQ} />
+                    </div>
                   )}
                 </div>
-              </aside>
-            </div>
+
+                <aside className="space-y-4 lg:pl-2" data-pdf-exclude>
+                  {currentExternalGroups.length > 0 && (
+                    <div className="rounded-lg border border-indigo-100 bg-white p-4 shadow-sm">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-gray-900">
+                          External Signals
+                        </h3>
+                        <span className="text-xs text-gray-500">
+                          {reportData.external?.weekEnd}
+                        </span>
+                      </div>
+                      {reportData.external?.annotations &&
+                        reportData.external.annotations.length > 0 && (
+                          <ul className="mt-2 space-y-1 text-xs text-gray-600">
+                            {reportData.external.annotations
+                              .slice(0, 3)
+                              .map((note, index) => (
+                                <li
+                                  key={`current-annotation-${index}`}
+                                  className="flex items-start gap-2"
+                                >
+                                  <span className="pt-1 text-indigo-500">
+                                    •
+                                  </span>
+                                  <span>{note}</span>
+                                </li>
+                              ))}
+                          </ul>
+                        )}
+                      <div className="mt-3 space-y-3">
+                        {currentExternalGroups.map(group => (
+                          <div key={`current-${group.source}`}>
+                            <div className="text-xs font-semibold uppercase text-indigo-600">
+                              {group.source}
+                            </div>
+                            <ul className="mt-1 space-y-1 text-xs text-gray-600">
+                              {group.signals.slice(0, 4).map(signal => (
+                                <li
+                                  key={`${group.source}-${signal.metric}`}
+                                  className="flex justify-between gap-2"
+                                >
+                                  <span className="flex-1">{signal.label}</span>
+                                  <span className="font-medium text-gray-900">
+                                    {signal.value === null ||
+                                    signal.value === undefined
+                                      ? "N/A"
+                                      : `${(signal.value * 100).toFixed(1)}%`}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-gray-900">
+                        Report History
+                      </h3>
+                      <div className="flex items-center gap-2">
+                        {selectedCompareIds.length === 2 && (
+                          <button
+                            onClick={() => setShowComparison(true)}
+                            className="rounded bg-green-50 px-2 py-1 text-xs font-bold text-green-700 hover:bg-green-100"
+                          >
+                            Compare (2)
+                          </button>
+                        )}
+                        <button
+                          onClick={fetchReportHistory}
+                          disabled={historyLoading}
+                          className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Refresh
+                        </button>
+                      </div>
+                    </div>
+                    {historyError && (
+                      <p className="mt-2 text-xs text-red-600">
+                        {historyError}
+                      </p>
+                    )}
+                    {historyLoading ? (
+                      <div className="mt-4 flex items-center gap-2 text-xs text-gray-500">
+                        <div className="h-3 w-3 animate-spin rounded-full border-b-2 border-indigo-500"></div>
+                        Loading history…
+                      </div>
+                    ) : reportHistory.length === 0 ? (
+                      <p className="mt-3 text-xs text-gray-500">
+                        No saved reports yet. Generate a report to start your
+                        history.
+                      </p>
+                    ) : (
+                      <ul className="mt-3 space-y-3">
+                        {reportHistory.map(entry => {
+                          const highlights = entry.externalRuns
+                            .flatMap(run =>
+                              run.signals.slice(0, 1).map(signal => ({
+                                source: run.source,
+                                label: signal.label,
+                                value:
+                                  signal.value === null ||
+                                  signal.value === undefined
+                                    ? "N/A"
+                                    : `${(signal.value * 100).toFixed(0)}%`,
+                              }))
+                            )
+                            .slice(0, 2);
+                          const isActive = selectedHistoryId === entry.id;
+                          const isSelected = selectedCompareIds.includes(
+                            entry.id
+                          );
+                          return (
+                            <li
+                              key={entry.id}
+                              className={`rounded-lg border p-3 text-xs transition ${
+                                isActive
+                                  ? "border-indigo-500 bg-indigo-50"
+                                  : "border-gray-200 bg-gray-50 hover:border-indigo-200"
+                              }`}
+                            >
+                              <div className="flex gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={e => {
+                                    if (e.target.checked) {
+                                      if (selectedCompareIds.length < 2) {
+                                        setSelectedCompareIds(prev => [
+                                          ...prev,
+                                          entry.id,
+                                        ]);
+                                      }
+                                    } else {
+                                      setSelectedCompareIds(prev =>
+                                        prev.filter(id => id !== entry.id)
+                                      );
+                                    }
+                                  }}
+                                  className="mt-1 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                />
+                                <div className="flex-1">
+                                  <div className="flex items-center justify-between text-sm font-semibold text-gray-900">
+                                    <span>
+                                      {entry.clientSlug ?? "Snapshot"}
+                                    </span>
+                                    <span className="text-xs font-normal text-gray-500">
+                                      {new Date(
+                                        entry.createdAt
+                                      ).toLocaleString()}
+                                    </span>
+                                  </div>
+                                  <div className="mt-1 text-xs text-gray-600">
+                                    Period: {formatIsoDate(entry.periodStart)} →{" "}
+                                    {formatIsoDate(entry.periodEnd)}
+                                  </div>
+                                  <div className="mt-1 text-xs text-gray-600">
+                                    Confidence:{" "}
+                                    {formatConfidence(
+                                      entry.adjustedConfidence ??
+                                        entry.baseConfidence
+                                    )}
+                                  </div>
+                                  {highlights.length > 0 && (
+                                    <ul className="mt-2 space-y-1 text-xs text-gray-600">
+                                      {highlights.map((highlight, index) => (
+                                        <li
+                                          key={`${entry.id}-highlight-${index}`}
+                                        >
+                                          {highlight.source.toUpperCase()} —{" "}
+                                          {highlight.label} {highlight.value}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                  <div className="mt-3 flex items-center gap-2">
+                                    <button
+                                      onClick={() => handleLoadSnapshot(entry)}
+                                      className="flex-1 rounded bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                                    >
+                                      Load Snapshot
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-gray-900">
+                        Job Ledger
+                      </h3>
+                      <button
+                        onClick={fetchJobActivity}
+                        className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                      >
+                        Refresh
+                      </button>
+                    </div>
+                    {jobError ? (
+                      <p className="mt-2 text-xs text-red-600">{jobError}</p>
+                    ) : (
+                      <>
+                        {activeJobId && jobStatusData?.job && (
+                          <div
+                            className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800"
+                            data-pdf-exclude
+                          >
+                            <div className="font-semibold">
+                              Export job {jobStatusData.job.status}
+                            </div>
+                            <div className="mt-1 text-gray-600">
+                              {jobStatusData.job.updatedAt
+                                ? new Date(
+                                    jobStatusData.job.updatedAt
+                                  ).toLocaleTimeString()
+                                : "Awaiting updates"}
+                            </div>
+                            {jobStatusData.job.errorMessage && (
+                              <div className="mt-1 text-red-600">
+                                {jobStatusData.job.errorMessage}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        <JobActivity jobs={jobActivity} />
+                      </>
+                    )}
+                  </div>
+                </aside>
+              </div>
             )}
           </div>
         )}
 
         {/* Sample Report Preview - Show on landing page */}
-        {showDemo && currentSection === 'landing' && (
+        {showDemo && currentSection === "landing" && (
           <section id="sample-report" className="mx-auto max-w-4xl px-6 py-12">
             <div className="rounded-2xl bg-white p-8 shadow-xl">
               <h3 className="mb-4 text-xl font-bold">Sample Report Preview</h3>
@@ -2090,39 +2397,44 @@ export default function UnifiedHomepage() {
         )}
 
         {/* Social Proof - Show only on landing */}
-        {currentSection === 'landing' && (
+        {currentSection === "landing" && (
           <section className="mx-auto max-w-4xl px-6 py-16">
-          <div className="mb-12 text-center">
-            <h2 className="mb-4 text-3xl font-bold">
-              Trusted by Marketing Teams
-            </h2>
-            <p className="text-gray-600">
-              Join teams making smarter decisions with AI-powered forecasting
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-6">
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-              <p className="mb-4 text-gray-600">
-                "The forecasts helped us reallocate budget before our campaign tanked. Game changer."
+            <div className="mb-12 text-center">
+              <h2 className="mb-4 text-3xl font-bold">
+                Trusted by Marketing Teams
+              </h2>
+              <p className="text-gray-600">
+                Join teams making smarter decisions with AI-powered forecasting
               </p>
-              <p className="font-semibold">Sarah M.</p>
-              <p className="text-sm text-gray-500">Digital Marketing Agency</p>
             </div>
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-              <p className="mb-4 text-gray-600">
-                "Finally, I can show clients what to expect next month with real data behind it."
-              </p>
-              <p className="font-semibold">Mike R.</p>
-              <p className="text-sm text-gray-500">Performance Marketing</p>
+            <div className="grid grid-cols-3 gap-6">
+              <div className="rounded-xl bg-white p-6 shadow-sm">
+                <p className="mb-4 text-gray-600">
+                  "The forecasts helped us reallocate budget before our campaign
+                  tanked. Game changer."
+                </p>
+                <p className="font-semibold">Sarah M.</p>
+                <p className="text-sm text-gray-500">
+                  Digital Marketing Agency
+                </p>
+              </div>
+              <div className="rounded-xl bg-white p-6 shadow-sm">
+                <p className="mb-4 text-gray-600">
+                  "Finally, I can show clients what to expect next month with
+                  real data behind it."
+                </p>
+                <p className="font-semibold">Mike R.</p>
+                <p className="text-sm text-gray-500">Performance Marketing</p>
+              </div>
+              <div className="rounded-xl bg-white p-6 shadow-sm">
+                <p className="mb-4 text-gray-600">
+                  "Connecting all our ad platforms in one place with predictive
+                  insights is exactly what we needed."
+                </p>
+                <p className="font-semibold">Jennifer L.</p>
+                <p className="text-sm text-gray-500">Paid Media Manager</p>
+              </div>
             </div>
-            <div className="rounded-xl bg-white p-6 shadow-sm">
-              <p className="mb-4 text-gray-600">
-                "Connecting all our ad platforms in one place with predictive insights is exactly what we needed."
-              </p>
-              <p className="font-semibold">Jennifer L.</p>
-              <p className="text-sm text-gray-500">Paid Media Manager</p>
-            </div>
-          </div>
           </section>
         )}
 
@@ -2172,13 +2484,12 @@ export default function UnifiedHomepage() {
                 Privacy Policy
               </Link>
             </p>
-            <p className="text-sm mb-4">
-              © 2026 FunnelLIFT AI. AI-powered ads forecasting for smarter campaigns.
+            <p className="mb-4 text-sm">
+              © 2026 FunnelLIFT AI. AI-powered ads forecasting for smarter
+              campaigns.
             </p>
             {/* SPEC #4: Footer disclaimer */}
-            <p className="text-xs text-gray-500 italic">
-              {FOOTER_DISCLAIMER}
-            </p>
+            <p className="text-xs italic text-gray-500">{FOOTER_DISCLAIMER}</p>
           </div>
         </footer>
       </div>

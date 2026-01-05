@@ -44,9 +44,10 @@ describe("/api/billing", () => {
       orgId: "org_billing_test",
       role: "ADMIN",
     });
-    mockWithPgClient.mockImplementation(async (callback) => {
+    mockWithPgClient.mockImplementation(async callback => {
       const mockClient = {
-        query: jest.fn()
+        query: jest
+          .fn()
           .mockResolvedValueOnce({ rows: [mockSubscription] })
           .mockResolvedValueOnce({ rows: [mockUsage] }),
       };
@@ -122,9 +123,10 @@ describe("/api/billing", () => {
     });
 
     it("defaults to free plan when no subscription exists", async () => {
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         const mockClient = {
-          query: jest.fn()
+          query: jest
+            .fn()
             .mockResolvedValueOnce({ rows: [] }) // No subscription
             .mockResolvedValueOnce({ rows: [mockUsage] }),
         };

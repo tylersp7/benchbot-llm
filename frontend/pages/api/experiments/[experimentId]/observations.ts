@@ -24,16 +24,30 @@ export default async function handler(
       }
 
       case "POST": {
-        const { date, variant, visitors, conversions, revenue, additionalMetrics } = req.body;
+        const {
+          date,
+          variant,
+          visitors,
+          conversions,
+          revenue,
+          additionalMetrics,
+        } = req.body;
 
-        if (!date || !variant || visitors === undefined || conversions === undefined) {
+        if (
+          !date ||
+          !variant ||
+          visitors === undefined ||
+          conversions === undefined
+        ) {
           return res.status(400).json({
             error: "date, variant, visitors, and conversions are required",
           });
         }
 
         if (variant !== "control" && variant !== "variant") {
-          return res.status(400).json({ error: "variant must be 'control' or 'variant'" });
+          return res
+            .status(400)
+            .json({ error: "variant must be 'control' or 'variant'" });
         }
 
         await addObservation(auth.orgId, experimentId, {

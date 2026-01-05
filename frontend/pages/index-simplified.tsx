@@ -96,7 +96,9 @@ export default function SimplifiedHome() {
   return (
     <>
       <Head>
-        <title>FunnelLIFT AI - AI-Powered Ads Forecasting for Smarter Campaigns</title>
+        <title>
+          FunnelLIFT AI - AI-Powered Ads Forecasting for Smarter Campaigns
+        </title>
         <meta
           name="description"
           content="Connect your ad platforms and get AI-powered forecasting and predictive insights for smarter marketing campaigns."
@@ -110,7 +112,9 @@ export default function SimplifiedHome() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
-              <span className="text-2xl font-bold text-gray-900">FunnelLIFT AI</span>
+              <span className="text-2xl font-bold text-gray-900">
+                FunnelLIFT AI
+              </span>
             </div>
             <nav className="flex items-center space-x-6">
               <button
@@ -149,7 +153,9 @@ export default function SimplifiedHome() {
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <div className="mb-2 text-3xl">📈</div>
               <h3 className="mb-1 font-semibold">Predictive Forecasts</h3>
-              <p className="text-sm text-gray-600">See trends before they happen</p>
+              <p className="text-sm text-gray-600">
+                See trends before they happen
+              </p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <div className="mb-2 text-3xl">🔗</div>
@@ -161,7 +167,9 @@ export default function SimplifiedHome() {
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <div className="mb-2 text-3xl">🤖</div>
               <h3 className="mb-1 font-semibold">AI-Driven Insights</h3>
-              <p className="text-sm text-gray-600">Actionable recommendations</p>
+              <p className="text-sm text-gray-600">
+                Actionable recommendations
+              </p>
             </div>
           </div>
         </section>
@@ -443,21 +451,24 @@ export default function SimplifiedHome() {
           <div className="grid grid-cols-3 gap-6">
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "The forecasts helped us reallocate budget before our campaign tanked. Game changer."
+                "The forecasts helped us reallocate budget before our campaign
+                tanked. Game changer."
               </p>
               <p className="font-semibold">Sarah M.</p>
               <p className="text-sm text-gray-500">Digital Marketing Agency</p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "Finally, I can show clients what to expect next month with real data behind it."
+                "Finally, I can show clients what to expect next month with real
+                data behind it."
               </p>
               <p className="font-semibold">Mike R.</p>
               <p className="text-sm text-gray-500">Performance Marketing</p>
             </div>
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <p className="mb-4 text-gray-600">
-                "Connecting all our ad platforms in one place with predictive insights is exactly what we needed."
+                "Connecting all our ad platforms in one place with predictive
+                insights is exactly what we needed."
               </p>
               <p className="font-semibold">Jennifer L.</p>
               <p className="text-sm text-gray-500">Paid Media Manager</p>
@@ -478,7 +489,8 @@ export default function SimplifiedHome() {
               </a>
             </p>
             <p className="text-sm">
-              © 2025 FunnelLIFT AI. AI-powered ads forecasting for smarter campaigns.
+              © 2025 FunnelLIFT AI. AI-powered ads forecasting for smarter
+              campaigns.
             </p>
           </div>
         </footer>

@@ -9,13 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       deployment_url:
-        description: 'Deployment URL to test (leave empty for production)'
+        description: "Deployment URL to test (leave empty for production)"
         required: false
         type: string
       environment:
-        description: 'Environment name'
+        description: "Environment name"
         required: false
-        default: 'production'
+        default: "production"
         type: choice
         options:
           - production
@@ -24,10 +24,10 @@ on:
 
   # Run daily to ensure production health
   schedule:
-    - cron: '0 */6 * * *'  # Every 6 hours
+    - cron: "0 */6 * * *" # Every 6 hours
 
 env:
-  PRODUCTION_URL: 'https://www.benchbotreporting.ai'  # Production URL
+  PRODUCTION_URL: "https://www.benchbotreporting.ai" # Production URL
   HEALTH_CHECK_TIMEOUT: 30
   MAX_RETRIES: 3
   RETRY_DELAY: 10

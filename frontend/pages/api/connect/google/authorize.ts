@@ -7,11 +7,14 @@ const GOOGLE_SCOPES: Record<string, string[]> = {
   gsc: ["https://www.googleapis.com/auth/webmasters.readonly"],
   gbp_insights: [
     "https://www.googleapis.com/auth/business.manage",
-    "https://www.googleapis.com/auth/plus.business.manage"
+    "https://www.googleapis.com/auth/plus.business.manage",
   ],
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -20,7 +23,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     await requireAuthOrg(req);
 
-    const source = Array.isArray(req.query.source) ? req.query.source[0] : req.query.source;
+    const source = Array.isArray(req.query.source)
+      ? req.query.source[0]
+      : req.query.source;
     if (!source || !(source in GOOGLE_SCOPES)) {
       return res.status(400).json({ error: "Invalid source" });
     }
@@ -28,12 +33,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
     const redirectUri = process.env.GOOGLE_OAUTH_REDIRECT_URI;
     if (!clientId || !redirectUri) {
-      return res.status(400).json({ error: "Missing Google OAuth env (GOOGLE_OAUTH_CLIENT_ID/GOOGLE_OAUTH_REDIRECT_URI)" });
+      return res.status(400).json({
+        error:
+          "Missing Google OAuth env (GOOGLE_OAUTH_CLIENT_ID/GOOGLE_OAUTH_REDIRECT_URI)",
+      });
     }
 
     const nonce = crypto.randomUUID();
     const state = encodeURIComponent(JSON.stringify({ source, nonce }));
-    res.setHeader("Set-Cookie", `google_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
+    res.setHeader(
+      "Set-Cookie",
+      `google_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`
+    );
     const scope = encodeURIComponent(GOOGLE_SCOPES[source].join(" "));
 
     const url = `https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=${encodeURIComponent(

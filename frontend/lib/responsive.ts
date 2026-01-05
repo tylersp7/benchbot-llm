@@ -14,7 +14,7 @@ export const BREAKPOINTS = {
   md: 768,
   lg: 1024,
   xl: 1280,
-  '2xl': 1536,
+  "2xl": 1536,
 } as const;
 
 export type Breakpoint = keyof typeof BREAKPOINTS;
@@ -32,31 +32,31 @@ export const TOUCH_TARGETS = {
  * Mobile typography scale
  */
 export const MOBILE_TYPOGRAPHY = {
-  'heading-1': 'text-2xl font-bold', // Desktop: text-3xl
-  'heading-2': 'text-xl font-semibold', // Desktop: text-2xl
-  'heading-3': 'text-lg font-semibold', // Desktop: text-xl
-  body: 'text-base',
-  'body-sm': 'text-sm',
-  caption: 'text-xs',
+  "heading-1": "text-2xl font-bold", // Desktop: text-3xl
+  "heading-2": "text-xl font-semibold", // Desktop: text-2xl
+  "heading-3": "text-lg font-semibold", // Desktop: text-xl
+  body: "text-base",
+  "body-sm": "text-sm",
+  caption: "text-xs",
 } as const;
 
 /**
  * Safe area CSS variable names
  */
 export const SAFE_AREA_VARS = {
-  top: '--safe-area-inset-top',
-  right: '--safe-area-inset-right',
-  bottom: '--safe-area-inset-bottom',
-  left: '--safe-area-inset-left',
+  top: "--safe-area-inset-top",
+  right: "--safe-area-inset-right",
+  bottom: "--safe-area-inset-bottom",
+  left: "--safe-area-inset-left",
 } as const;
 
 /**
  * Mobile-first spacing scale
  */
 export const MOBILE_SPACING = {
-  cardPadding: 'p-4', // Standard card padding on mobile
-  sectionGap: 'gap-4', // Gap between sections
-  containerPadding: 'px-4', // Container horizontal padding
+  cardPadding: "p-4", // Standard card padding on mobile
+  sectionGap: "gap-4", // Gap between sections
+  containerPadding: "px-4", // Container horizontal padding
   bottomTabHeight: 64, // Height of bottom tab bar in pixels
   headerHeight: 48, // Height of mobile header in pixels
 } as const;
@@ -98,5 +98,5 @@ export function responsiveClass(
     }
   }
 
-  return classes.join(' ');
+  return classes.join(" ");
 }

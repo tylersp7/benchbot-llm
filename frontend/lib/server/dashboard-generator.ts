@@ -56,18 +56,33 @@ const WIDGET_REQUIREMENTS: Record<
   w_cost_curve: { categories: ["ads"], metrics: ["spend", "clicks"] },
   w_conversions: { categories: ["ads"], metrics: ["conversions"] },
   w_top_channels: { categories: ["ads", "analytics", "social"] },
-  w_web_traffic: { categories: ["analytics"], metrics: ["clicks", "impressions"] },
-  w_engagement: { categories: ["analytics"], metrics: ["clicks", "impressions"] },
+  w_web_traffic: {
+    categories: ["analytics"],
+    metrics: ["clicks", "impressions"],
+  },
+  w_engagement: {
+    categories: ["analytics"],
+    metrics: ["clicks", "impressions"],
+  },
   w_revenue_trend: { categories: ["ecommerce"], metrics: ["revenue"] },
-  w_cart_funnel: { categories: ["ecommerce"], metrics: ["conversions", "revenue"] },
+  w_cart_funnel: {
+    categories: ["ecommerce"],
+    metrics: ["conversions", "revenue"],
+  },
   w_aov: { categories: ["ecommerce"], metrics: ["revenue"] },
   w_pipeline: { categories: ["crm"], metrics: ["leads", "conversions"] },
   w_leads: { categories: ["crm"], metrics: ["leads"] },
-  w_email_engagement: { categories: ["email"], metrics: ["conversions", "clicks"] },
+  w_email_engagement: {
+    categories: ["email"],
+    metrics: ["conversions", "clicks"],
+  },
   w_deliverability: { categories: ["email"] },
   w_cashflow: { categories: ["payments"], metrics: ["revenue"] },
   w_market_trends: { categories: ["public"] },
-  w_social_reach: { categories: ["social"], metrics: ["impressions", "clicks"] },
+  w_social_reach: {
+    categories: ["social"],
+    metrics: ["impressions", "clicks"],
+  },
 };
 
 const pickIndustryWidgets = (industry?: string): string[] => {
@@ -76,7 +91,11 @@ const pickIndustryWidgets = (industry?: string): string[] => {
   return INDUSTRY_WIDGET_PRESETS[key] ?? [];
 };
 
-const buildKpis = (goals: string[], industry?: string, dataSources?: string[]): string[] => {
+const buildKpis = (
+  goals: string[],
+  industry?: string,
+  dataSources?: string[]
+): string[] => {
   const inferred = inferKPIs({ goals, industry, dataSources });
   return inferred.kpis.length > 0
     ? inferred.kpis
@@ -88,7 +107,9 @@ const withForecastWidget = (
   hasForecastData?: boolean,
   qualityWarnings: string[] = []
 ): string[] => {
-  const hasBlocker = hasForecastData === false || qualityWarnings.some(w => QUALITY_BLOCKERS.has(w));
+  const hasBlocker =
+    hasForecastData === false ||
+    qualityWarnings.some(w => QUALITY_BLOCKERS.has(w));
 
   // If blockers exist, remove any existing w_forecast widget
   if (hasBlocker) {
@@ -127,7 +148,9 @@ const filterWidgetsByCoverage = (
 ): string[] => {
   if (!coverage) return widgetIds;
 
-  const coverageCategories = new Set(toCoverageCategories(coverage.channels ?? []));
+  const coverageCategories = new Set(
+    toCoverageCategories(coverage.channels ?? [])
+  );
   const coverageMetrics = new Set(coverage.metrics ?? []);
 
   // If we have no coverage yet, return original widgets to avoid empty configs.
@@ -164,18 +187,29 @@ export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
   const widgetLimit = isEssentials ? 7 : 20;
 
   // Get goal-based widgets (highest priority)
-  const goalWidgets = input.goals.length > 0
-    ? pickMultiGoalWidgets(input.goals, widgetLimit, isEssentials ? "essentials" : "pro")
-    : [];
+  const goalWidgets =
+    input.goals.length > 0
+      ? pickMultiGoalWidgets(
+          input.goals,
+          widgetLimit,
+          isEssentials ? "essentials" : "pro"
+        )
+      : [];
 
   // Get industry and source widgets
   const presetWidgets = pickIndustryWidgets(input.industry);
   const sourceWidgets = pickSourceWidgets(input.dataSources);
 
   // Merge widget sources with goal widgets taking priority
-  const mergedWidgets = goalWidgets.length > 0
-    ? mergeWidgetSources(goalWidgets, presetWidgets, sourceWidgets, widgetLimit)
-    : [...DEFAULT_WIDGETS, ...presetWidgets, ...sourceWidgets];
+  const mergedWidgets =
+    goalWidgets.length > 0
+      ? mergeWidgetSources(
+          goalWidgets,
+          presetWidgets,
+          sourceWidgets,
+          widgetLimit
+        )
+      : [...DEFAULT_WIDGETS, ...presetWidgets, ...sourceWidgets];
 
   // Add forecast widget if applicable
   const withForecast = withForecastWidget(
@@ -188,7 +222,10 @@ export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
   const uniqueWidgetIds = Array.from(new Set(withForecast));
 
   // Filter by coverage (available data)
-  const coverageAwareIds = filterWidgetsByCoverage(uniqueWidgetIds, input.normalizedCoverage);
+  const coverageAwareIds = filterWidgetsByCoverage(
+    uniqueWidgetIds,
+    input.normalizedCoverage
+  );
 
   // Cap for Essentials mode
   const cappedWidgetIds = isEssentials

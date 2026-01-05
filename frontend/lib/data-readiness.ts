@@ -23,10 +23,10 @@ import { DataReadiness, MetricEntry, ReliabilityWarning } from "./report-dto";
  * Configurable thresholds for readiness assessment
  */
 export interface ReadinessConfig {
-  minClicksForCVR: number;      // Default: 200
+  minClicksForCVR: number; // Default: 200
   minConversionsForCVR: number; // Default: 5
-  minLeadsForCPL: number;       // Default: 5
-  minLookbackDays: number;      // Default: 7
+  minLeadsForCPL: number; // Default: 5
+  minLookbackDays: number; // Default: 7
   minSpendForEfficiency: number; // Default: 100
 }
 
@@ -76,7 +76,10 @@ export interface ReadinessResult {
  * @param den Denominator (can be null/undefined)
  * @returns Ratio or null if invalid
  */
-export const safeDivide = (num?: number | null, den?: number | null): number | null => {
+export const safeDivide = (
+  num?: number | null,
+  den?: number | null
+): number | null => {
   if (den === null || den === undefined || den === 0) return null;
   if (num === null || num === undefined) return null;
   if (!Number.isFinite(num) || !Number.isFinite(den)) return null;
@@ -110,11 +113,11 @@ export const normalizeZero = (v: number, eps = 1e-6): number => {
  * @returns Formatted percentage string
  */
 export const fmtPercent = (d?: number | null): string => {
-  if (d === null || d === undefined || !Number.isFinite(d)) return '—';
+  if (d === null || d === undefined || !Number.isFinite(d)) return "—";
   const normalized = normalizeZero(d);
-  if (normalized === 0) return '0.0%';
+  if (normalized === 0) return "0.0%";
   const abs = Math.abs(normalized * 100);
-  return `${normalized > 0 ? '+' : '−'}${abs.toFixed(1)}%`;
+  return `${normalized > 0 ? "+" : "−"}${abs.toFixed(1)}%`;
 };
 
 /**
@@ -124,7 +127,7 @@ export const fmtPercent = (d?: number | null): string => {
  * @returns Formatted currency string
  */
 export const fmtMoney = (v?: number | null): string => {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'N/A';
+  if (v === null || v === undefined || !Number.isFinite(v)) return "N/A";
   return `$${v.toFixed(2)}`;
 };
 
@@ -135,11 +138,12 @@ export const fmtMoney = (v?: number | null): string => {
  * @returns Human-readable trend description
  */
 export const growthCopy = (d?: number | null): string => {
-  if (d === null || d === undefined || !Number.isFinite(d)) return 'Trend is stable';
+  if (d === null || d === undefined || !Number.isFinite(d))
+    return "Trend is stable";
   const normalized = normalizeZero(d);
-  if (normalized === 0) return 'Trend is stable';
-  if (Math.abs(normalized) < 0.0005) return 'Trend is stable';
-  return normalized > 0 ? 'Trend is increasing' : 'Trend is decreasing';
+  if (normalized === 0) return "Trend is stable";
+  if (Math.abs(normalized) < 0.0005) return "Trend is stable";
+  return normalized > 0 ? "Trend is increasing" : "Trend is decreasing";
 };
 
 // ============================================================================
@@ -175,151 +179,157 @@ export function assessMetricReadiness(
   const spend = data.spend ?? 0;
 
   // ====== PRIMARY METRICS (never suppressed) ======
-  const primaryMetrics = ['Spend', 'Impressions', 'Clicks', 'Leads', 'Conversions'];
+  const primaryMetrics = [
+    "Spend",
+    "Impressions",
+    "Clicks",
+    "Leads",
+    "Conversions",
+  ];
   if (primaryMetrics.includes(metric)) {
     // Even if zero, we show the actual count
-    if (leads === 0 && metric === 'Leads') {
+    if (leads === 0 && metric === "Leads") {
       return {
-        readiness: 'gathering',
+        readiness: "gathering",
         suppressed: false, // Show "0 Leads"
       };
     }
-    if (conversions === 0 && metric === 'Conversions') {
+    if (conversions === 0 && metric === "Conversions") {
       return {
-        readiness: 'gathering',
+        readiness: "gathering",
         suppressed: false, // Show "0 Conversions"
       };
     }
-    return { readiness: 'ready' };
+    return { readiness: "ready" };
   }
 
   // ====== DERIVED METRICS (suppressed when denominators insufficient) ======
 
   // CPL (Cost Per Lead) - requires leads
-  if (metric === 'CPL') {
+  if (metric === "CPL") {
     if (leads === 0) {
       return {
-        readiness: 'gathering',
+        readiness: "gathering",
         suppressed: true,
-        suppressedReason: 'Gathering lead data',
+        suppressedReason: "Gathering lead data",
       };
     }
     if (leads < config.minLeadsForCPL) {
       return {
-        readiness: 'limited',
+        readiness: "limited",
         suppressed: true,
         suppressedReason: `Insufficient leads (${leads} < ${config.minLeadsForCPL})`,
       };
     }
     if (spend < config.minSpendForEfficiency) {
       return {
-        readiness: 'limited',
+        readiness: "limited",
         suppressed: false, // Show value but flag as limited
       };
     }
-    return { readiness: 'ready' };
+    return { readiness: "ready" };
   }
 
   // CVR (Conversion Rate) - requires clicks and conversions
-  if (metric === 'CVR') {
+  if (metric === "CVR") {
     if (conversions === 0) {
       return {
-        readiness: 'gathering',
+        readiness: "gathering",
         suppressed: true,
-        suppressedReason: 'Gathering conversion data',
+        suppressedReason: "Gathering conversion data",
       };
     }
     if (clicks < config.minClicksForCVR) {
       return {
-        readiness: 'limited',
+        readiness: "limited",
         suppressed: true,
         suppressedReason: `Insufficient clicks (${clicks} < ${config.minClicksForCVR})`,
       };
     }
     if (conversions < config.minConversionsForCVR) {
       return {
-        readiness: 'limited',
+        readiness: "limited",
         suppressed: false, // Show value but flag as limited
       };
     }
-    return { readiness: 'ready' };
+    return { readiness: "ready" };
   }
 
   // CPA (Cost Per Acquisition) - requires conversions
-  if (metric === 'CPA') {
+  if (metric === "CPA") {
     if (conversions === 0) {
       return {
-        readiness: 'gathering',
+        readiness: "gathering",
         suppressed: true,
-        suppressedReason: 'Gathering conversion data',
+        suppressedReason: "Gathering conversion data",
       };
     }
     if (conversions < config.minConversionsForCVR) {
       return {
-        readiness: 'limited',
+        readiness: "limited",
         suppressed: true,
         suppressedReason: `Insufficient conversions (${conversions} < ${config.minConversionsForCVR})`,
       };
     }
     if (spend < config.minSpendForEfficiency) {
       return {
-        readiness: 'limited',
+        readiness: "limited",
         suppressed: false,
       };
     }
-    return { readiness: 'ready' };
+    return { readiness: "ready" };
   }
 
   // CTR (Click-Through Rate) - requires impressions and clicks
-  if (metric === 'CTR') {
+  if (metric === "CTR") {
     if (clicks === 0) {
       return {
-        readiness: 'gathering',
+        readiness: "gathering",
         suppressed: true,
-        suppressedReason: 'Gathering click data',
+        suppressedReason: "Gathering click data",
       };
     }
-    return { readiness: 'ready' };
+    return { readiness: "ready" };
   }
 
   // CPC (Cost Per Click) - requires clicks
-  if (metric === 'CPC') {
+  if (metric === "CPC") {
     if (clicks === 0) {
       return {
-        readiness: 'gathering',
+        readiness: "gathering",
         suppressed: true,
-        suppressedReason: 'Gathering click data',
+        suppressedReason: "Gathering click data",
       };
     }
     if (spend < config.minSpendForEfficiency) {
       return {
-        readiness: 'limited',
+        readiness: "limited",
         suppressed: false,
       };
     }
-    return { readiness: 'ready' };
+    return { readiness: "ready" };
   }
 
   // CPM (Cost Per Mille) - requires impressions
-  if (metric === 'CPM') {
+  if (metric === "CPM") {
     if ((data.impressions ?? 0) === 0) {
       return {
-        readiness: 'gathering',
+        readiness: "gathering",
         suppressed: true,
-        suppressedReason: 'Gathering impression data',
+        suppressedReason: "Gathering impression data",
       };
     }
     if (spend < config.minSpendForEfficiency) {
       return {
-        readiness: 'limited',
+        readiness: "limited",
         suppressed: false,
       };
     }
-    return { readiness: 'ready' };
+    return { readiness: "ready" };
   }
 
   // Default: ready (for any unknown metrics)
-  return { readiness: 'ready' };
+  return { readiness: "ready" };
 }
 
 /**
@@ -342,29 +352,29 @@ export function calculateGlobalReadiness(
   warnings: ReliabilityWarning[]
 ): DataReadiness {
   if (!warnings || warnings.length === 0) {
-    return 'ready';
+    return "ready";
   }
 
   // Check for critical warnings that indicate "gathering" state
-  const criticalCodes = ['NO_LEADS', 'LOW_CONVERSIONS'];
+  const criticalCodes = ["NO_LEADS", "LOW_CONVERSIONS"];
   const hasCritical = warnings.some(
-    (w) => w.level === 'critical' && criticalCodes.includes(w.code)
+    w => w.level === "critical" && criticalCodes.includes(w.code)
   );
   if (hasCritical) {
-    return 'gathering';
+    return "gathering";
   }
 
   // Check for caution warnings that indicate "limited" state
-  const cautionCodes = ['LOW_CLICKS', 'SHORT_WINDOW', 'DATA_GAP'];
+  const cautionCodes = ["LOW_CLICKS", "SHORT_WINDOW", "DATA_GAP"];
   const hasCaution = warnings.some(
-    (w) => w.level === 'caution' && cautionCodes.includes(w.code)
+    w => w.level === "caution" && cautionCodes.includes(w.code)
   );
   if (hasCaution) {
-    return 'limited';
+    return "limited";
   }
 
   // If only info warnings, still ready
-  return 'ready';
+  return "ready";
 }
 
 /**
@@ -410,14 +420,14 @@ export function enhanceMetricWithReadiness(
  */
 export function getReadinessBadgeColor(readiness: DataReadiness): string {
   switch (readiness) {
-    case 'gathering':
-      return 'bg-yellow-100 text-yellow-800';
-    case 'limited':
-      return 'bg-orange-100 text-orange-800';
-    case 'ready':
-      return 'bg-green-100 text-green-800';
+    case "gathering":
+      return "bg-yellow-100 text-yellow-800";
+    case "limited":
+      return "bg-orange-100 text-orange-800";
+    case "ready":
+      return "bg-green-100 text-green-800";
     default:
-      return 'bg-gray-100 text-gray-800';
+      return "bg-gray-100 text-gray-800";
   }
 }
 
@@ -429,14 +439,14 @@ export function getReadinessBadgeColor(readiness: DataReadiness): string {
  */
 export function getReadinessLabel(readiness: DataReadiness): string {
   switch (readiness) {
-    case 'gathering':
-      return 'Gathering Data';
-    case 'limited':
-      return 'Limited Data';
-    case 'ready':
-      return 'Data Ready';
+    case "gathering":
+      return "Gathering Data";
+    case "limited":
+      return "Limited Data";
+    case "ready":
+      return "Data Ready";
     default:
-      return 'Unknown';
+      return "Unknown";
   }
 }
 
@@ -448,13 +458,13 @@ export function getReadinessLabel(readiness: DataReadiness): string {
  */
 export function getReadinessDescription(readiness: DataReadiness): string {
   switch (readiness) {
-    case 'gathering':
-      return 'Insufficient data for reliable calculations. Some metrics are suppressed.';
-    case 'limited':
-      return 'Limited data available. Metrics shown with caution.';
-    case 'ready':
-      return 'Sufficient data for reliable business decisions.';
+    case "gathering":
+      return "Insufficient data for reliable calculations. Some metrics are suppressed.";
+    case "limited":
+      return "Limited data available. Metrics shown with caution.";
+    case "ready":
+      return "Sufficient data for reliable business decisions.";
     default:
-      return '';
+      return "";
   }
 }

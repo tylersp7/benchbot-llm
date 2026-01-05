@@ -1,4 +1,5 @@
-const isJsdom = typeof window !== "undefined" && typeof window.document !== "undefined";
+const isJsdom =
+  typeof window !== "undefined" && typeof window.document !== "undefined";
 
 if (isJsdom) {
   jest.mock("jspdf", () => {

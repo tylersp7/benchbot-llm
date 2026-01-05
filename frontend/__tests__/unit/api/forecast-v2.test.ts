@@ -16,7 +16,10 @@ describe("/api/forecast/v2", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (requireAuthOrg as jest.Mock).mockResolvedValue({ orgId: "org_1" });
-    (runForecastV2 as jest.Mock).mockResolvedValue({ metric: "spend", projections: [] });
+    (runForecastV2 as jest.Mock).mockResolvedValue({
+      metric: "spend",
+      projections: [],
+    });
   });
 
   it("rejects non-POST methods", async () => {
@@ -44,7 +47,13 @@ describe("/api/forecast/v2", () => {
     await handler(req, res);
 
     expect(requireAuthOrg).toHaveBeenCalled();
-    expect(runForecastV2).toHaveBeenCalledWith("org_1", "spend", expect.any(Array), "pro", 7);
+    expect(runForecastV2).toHaveBeenCalledWith(
+      "org_1",
+      "spend",
+      expect.any(Array),
+      "pro",
+      7
+    );
     expect(res._getStatusCode()).toBe(200);
     expect(JSON.parse(res._getData()).forecast).toBeDefined();
   });

@@ -92,16 +92,16 @@ export class Logger {
         extras.push(`\n  Error: ${entry.error.name}: ${entry.error.message}`);
         if (entry.error.stack) {
           // Show first 3 stack frames for brevity
-          const stackLines = entry.error.stack.split('\n').slice(1, 4).join('\n');
+          const stackLines = entry.error.stack
+            .split("\n")
+            .slice(1, 4)
+            .join("\n");
           extras.push(`\n${stackLines}`);
         }
       }
 
       // eslint-disable-next-line no-console
-      console.log(
-        `${color}[${level}]\x1b[0m ${message}`,
-        ...extras
-      );
+      console.log(`${color}[${level}]\x1b[0m ${message}`, ...extras);
     } else {
       // eslint-disable-next-line no-console
       console.log(JSON.stringify(entry));
@@ -231,7 +231,10 @@ export function createLogger(correlationId?: string): Logger {
 // Alias for backwards compatibility
 export { Logger as BenchBotLogger };
 
-export function alertOps(message: string, context: Record<string, unknown> = {}): void {
+export function alertOps(
+  message: string,
+  context: Record<string, unknown> = {}
+): void {
   // eslint-disable-next-line no-console
   console.error("[ops-alert]", message, context);
 }
@@ -244,17 +247,18 @@ export function toError(err: unknown): Error {
   if (err instanceof Error) {
     return err;
   }
-  if (typeof err === 'string') {
+  if (typeof err === "string") {
     return new Error(err);
   }
-  if (typeof err === 'object' && err !== null) {
+  if (typeof err === "object" && err !== null) {
     // Handle objects with message property (like pg errors)
     const obj = err as Record<string, unknown>;
     const message = obj.message ?? obj.error ?? JSON.stringify(err);
     const error = new Error(String(message));
     // Preserve additional properties for debugging
     if (obj.code) (error as unknown as Record<string, unknown>).code = obj.code;
-    if (obj.detail) (error as unknown as Record<string, unknown>).detail = obj.detail;
+    if (obj.detail)
+      (error as unknown as Record<string, unknown>).detail = obj.detail;
     return error;
   }
   return new Error(String(err));

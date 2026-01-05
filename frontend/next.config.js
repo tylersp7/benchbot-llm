@@ -16,7 +16,7 @@ const { withSentryConfig } = require("@sentry/nextjs");
  */
 
 // Conditionally load bundle analyzer (only available in development)
-let withBundleAnalyzer = (config) => config; // No-op fallback
+let withBundleAnalyzer = config => config; // No-op fallback
 try {
   withBundleAnalyzer = require("@next/bundle-analyzer")({
     enabled: process.env.ANALYZE === "true",
@@ -228,7 +228,7 @@ const nextConfig = {
   experimental: {
     // Remove invalid options that cause warnings
     // optimizeFonts: true,    // Invalid in Next.js 14
-    // modern: true,           // Invalid in Next.js 14  
+    // modern: true,           // Invalid in Next.js 14
     // runtime: "nodejs",      // Invalid in Next.js 14
     // serverComponents: false, // Invalid in Next.js 14
   },

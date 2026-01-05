@@ -1,6 +1,9 @@
 /* eslint-disable no-console */
 import { httpRequest } from "./http-client";
-import { setDataSourceCredentials, markDataSourceError } from "./onboarding-config";
+import {
+  setDataSourceCredentials,
+  markDataSourceError,
+} from "./onboarding-config";
 
 type ProviderToken = {
   access_token: string;
@@ -47,10 +50,18 @@ export async function refreshGoogleToken(
       expires_at,
     });
 
-    console.info("[token-refresh] google success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] google success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token: refreshToken, expires_at };
   } catch (error) {
-    console.error("[token-refresh] google failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] google failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -70,7 +81,10 @@ export async function refreshMetaToken(
   }
 
   try {
-    const res = await httpRequest<{ access_token: string; expires_in?: number }>(
+    const res = await httpRequest<{
+      access_token: string;
+      expires_in?: number;
+    }>(
       `https://graph.facebook.com/v18.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${refreshToken}`,
       {
         method: "GET",
@@ -89,10 +103,18 @@ export async function refreshMetaToken(
       expires_at,
     });
 
-    console.info("[token-refresh] meta success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] meta success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token: refreshToken, expires_at };
   } catch (error) {
-    console.error("[token-refresh] meta failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] meta failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -112,21 +134,21 @@ export async function refreshLinkedInToken(
   }
 
   try {
-    const res = await httpRequest<{ access_token: string; expires_in?: number }>(
-      "https://www.linkedin.com/oauth/v2/accessToken",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          grant_type: "refresh_token",
-          refresh_token: refreshToken,
-          client_id: clientId,
-          client_secret: clientSecret,
-          redirect_uri: redirectUri,
-        }).toString(),
-        retries: 1,
-      }
-    );
+    const res = await httpRequest<{
+      access_token: string;
+      expires_in?: number;
+    }>("https://www.linkedin.com/oauth/v2/accessToken", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+      }).toString(),
+      retries: 1,
+    });
 
     const access_token = res.data.access_token;
     const expires_at = res.data.expires_in
@@ -139,10 +161,18 @@ export async function refreshLinkedInToken(
       expires_at,
     });
 
-    console.info("[token-refresh] linkedin success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] linkedin success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token: refreshToken, expires_at };
   } catch (error) {
-    console.error("[token-refresh] linkedin failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] linkedin failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -161,20 +191,24 @@ export async function refreshTikTokToken(
   }
 
   try {
-    const res = await httpRequest<{ data?: { access_token?: string; expires_in?: number; refresh_token?: string; refresh_expires_in?: number } }>(
-      "https://business-api.tiktok.com/open_api/v1.3/oauth2/refresh_token/",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          app_id: clientId,
-          secret: clientSecret,
-          grant_type: "refresh_token",
-          refresh_token: refreshToken,
-        }),
-        retries: 1,
-      }
-    );
+    const res = await httpRequest<{
+      data?: {
+        access_token?: string;
+        expires_in?: number;
+        refresh_token?: string;
+        refresh_expires_in?: number;
+      };
+    }>("https://business-api.tiktok.com/open_api/v1.3/oauth2/refresh_token/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        app_id: clientId,
+        secret: clientSecret,
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+      }),
+      retries: 1,
+    });
 
     const tokenData = res.data?.data ?? {};
     const access_token = tokenData.access_token ?? credentials.access_token;
@@ -190,10 +224,22 @@ export async function refreshTikTokToken(
       expires_at,
     });
 
-    console.info("[token-refresh] tiktok success", { orgId, sourceType, expires_at });
-    return { access_token: access_token as string, refresh_token: refresh_token as string, expires_at };
+    console.info("[token-refresh] tiktok success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
+    return {
+      access_token: access_token as string,
+      refresh_token: refresh_token as string,
+      expires_at,
+    };
   } catch (error) {
-    console.error("[token-refresh] tiktok failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] tiktok failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -241,10 +287,18 @@ export async function refreshHubSpotToken(
       expires_at,
     });
 
-    console.info("[token-refresh] hubspot success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] hubspot success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] hubspot failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] hubspot failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -263,7 +317,10 @@ export async function refreshMailchimpToken(
     throw new Error("Missing Mailchimp access token");
   }
 
-  console.info("[token-refresh] mailchimp - tokens don't expire", { orgId, sourceType });
+  console.info("[token-refresh] mailchimp - tokens don't expire", {
+    orgId,
+    sourceType,
+  });
   return { access_token };
 }
 
@@ -309,10 +366,18 @@ export async function refreshBingToken(
       expires_at,
     });
 
-    console.info("[token-refresh] bing success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] bing success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] bing failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] bing failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -331,7 +396,9 @@ export async function refreshSnapchatToken(
   }
 
   try {
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
+      "base64"
+    );
     const res = await httpRequest<{
       access_token: string;
       refresh_token?: string;
@@ -362,10 +429,18 @@ export async function refreshSnapchatToken(
       expires_at,
     });
 
-    console.info("[token-refresh] snapchat success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] snapchat success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] snapchat failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] snapchat failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -384,7 +459,9 @@ export async function refreshPinterestToken(
   }
 
   try {
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
+      "base64"
+    );
     const res = await httpRequest<{
       access_token: string;
       refresh_token?: string;
@@ -415,10 +492,18 @@ export async function refreshPinterestToken(
       expires_at,
     });
 
-    console.info("[token-refresh] pinterest success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] pinterest success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] pinterest failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] pinterest failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -437,7 +522,9 @@ export async function refreshRedditToken(
   }
 
   try {
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
+      "base64"
+    );
     const res = await httpRequest<{
       access_token: string;
       refresh_token?: string;
@@ -468,10 +555,18 @@ export async function refreshRedditToken(
       expires_at,
     });
 
-    console.info("[token-refresh] reddit success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] reddit success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] reddit failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] reddit failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -488,7 +583,10 @@ export async function refreshBigCommerceToken(
     throw new Error("Missing BigCommerce access token");
   }
 
-  console.info("[token-refresh] bigcommerce - tokens don't expire", { orgId, sourceType });
+  console.info("[token-refresh] bigcommerce - tokens don't expire", {
+    orgId,
+    sourceType,
+  });
   return { access_token };
 }
 
@@ -531,10 +629,18 @@ export async function refreshSalesforceToken(
       expires_at,
     });
 
-    console.info("[token-refresh] salesforce success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] salesforce success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token: refreshToken, expires_at };
   } catch (error) {
-    console.error("[token-refresh] salesforce failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] salesforce failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -579,10 +685,18 @@ export async function refreshZohoToken(
       expires_at,
     });
 
-    console.info("[token-refresh] zoho success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] zoho success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token: refreshToken, expires_at };
   } catch (error) {
-    console.error("[token-refresh] zoho failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] zoho failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -601,7 +715,9 @@ export async function refreshPipedriveToken(
   }
 
   try {
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
+      "base64"
+    );
     const res = await httpRequest<{
       access_token: string;
       refresh_token?: string;
@@ -632,10 +748,18 @@ export async function refreshPipedriveToken(
       expires_at,
     });
 
-    console.info("[token-refresh] pipedrive success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] pipedrive success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] pipedrive failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] pipedrive failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -683,10 +807,18 @@ export async function refreshActiveCampaignToken(
       expires_at,
     });
 
-    console.info("[token-refresh] activecampaign success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] activecampaign success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] activecampaign failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] activecampaign failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -705,7 +837,9 @@ export async function refreshConstantContactToken(
   }
 
   try {
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
+      "base64"
+    );
     const res = await httpRequest<{
       access_token: string;
       refresh_token?: string;
@@ -736,10 +870,18 @@ export async function refreshConstantContactToken(
       expires_at,
     });
 
-    console.info("[token-refresh] constantcontact success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] constantcontact success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] constantcontact failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] constantcontact failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -758,7 +900,9 @@ export async function refreshQuickBooksToken(
   }
 
   try {
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
+      "base64"
+    );
     const res = await httpRequest<{
       access_token: string;
       refresh_token?: string;
@@ -790,10 +934,18 @@ export async function refreshQuickBooksToken(
       expires_at,
     });
 
-    console.info("[token-refresh] quickbooks success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] quickbooks success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] quickbooks failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] quickbooks failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -812,7 +964,9 @@ export async function refreshXeroToken(
   }
 
   try {
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
+      "base64"
+    );
     const res = await httpRequest<{
       access_token: string;
       refresh_token?: string;
@@ -843,10 +997,18 @@ export async function refreshXeroToken(
       expires_at,
     });
 
-    console.info("[token-refresh] xero success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] xero success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] xero failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] xero failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }
@@ -864,7 +1026,10 @@ export async function refreshStripeToken(
     throw new Error("Missing Stripe access token");
   }
 
-  console.info("[token-refresh] stripe - connected account tokens don't expire", { orgId, sourceType });
+  console.info(
+    "[token-refresh] stripe - connected account tokens don't expire",
+    { orgId, sourceType }
+  );
   return { access_token };
 }
 
@@ -881,10 +1046,13 @@ export async function refreshPayPalToken(
   }
 
   try {
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-    const tokenUrl = process.env.PAYPAL_SANDBOX === "true"
-      ? "https://api-m.sandbox.paypal.com/v1/oauth2/token"
-      : "https://api-m.paypal.com/v1/oauth2/token";
+    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString(
+      "base64"
+    );
+    const tokenUrl =
+      process.env.PAYPAL_SANDBOX === "true"
+        ? "https://api-m.sandbox.paypal.com/v1/oauth2/token"
+        : "https://api-m.paypal.com/v1/oauth2/token";
 
     const res = await httpRequest<{
       access_token: string;
@@ -916,10 +1084,18 @@ export async function refreshPayPalToken(
       expires_at,
     });
 
-    console.info("[token-refresh] paypal success", { orgId, sourceType, expires_at });
+    console.info("[token-refresh] paypal success", {
+      orgId,
+      sourceType,
+      expires_at,
+    });
     return { access_token, refresh_token, expires_at };
   } catch (error) {
-    console.error("[token-refresh] paypal failed", { orgId, sourceType, error: (error as Error).message });
+    console.error("[token-refresh] paypal failed", {
+      orgId,
+      sourceType,
+      error: (error as Error).message,
+    });
     await markDataSourceError(orgId, sourceType, (error as Error).message);
     throw error;
   }

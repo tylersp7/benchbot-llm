@@ -34,7 +34,11 @@ interface CompetitorWithStats {
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<{ competitor: CompetitorWithStats } | { success: boolean } | { error: string }>
+  res: NextApiResponse<
+    | { competitor: CompetitorWithStats }
+    | { success: boolean }
+    | { error: string }
+  >
 ) {
   const { userId, orgId } = getAuth(req);
   if (!userId || !orgId) {
@@ -67,7 +71,7 @@ async function handleGet(
   res: NextApiResponse<{ competitor: CompetitorWithStats } | { error: string }>
 ) {
   try {
-    const competitor = await withPgClient(async (client) => {
+    const competitor = await withPgClient(async client => {
       // Get competitor with stats from the view
       const result = await client.query<{
         id: number;
@@ -85,7 +89,8 @@ async function handleGet(
         meta_ads_count: string;
         web_pages_count: string;
         last_fetched_at?: string;
-      }>(`
+      }>(
+        `
         SELECT
           c.id, c.org_id, c.domain, c.label, c.meta_page_id,
           c.google_ads_advertiser_id, c.metadata, c.created_at,
@@ -100,7 +105,9 @@ async function handleGet(
         LEFT JOIN v_competitor_creative_summary s
           ON c.id = s.competitor_id AND c.org_id = s.org_id
         WHERE c.org_id = $1 AND c.id = $2
-      `, [orgId, competitorId]);
+      `,
+        [orgId, competitorId]
+      );
 
       const row = result.rows[0];
       if (!row) {
@@ -148,7 +155,7 @@ async function handlePatch(
   const { label, metaPageId, googleAdsAdvertiserId, metadata } = req.body;
 
   try {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       const result = await client.query(
         `UPDATE ext_competitors
          SET label = COALESCE($3, label),
@@ -189,7 +196,7 @@ async function handleDelete(
   res: NextApiResponse<{ success: boolean } | { error: string }>
 ) {
   try {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       // Delete creatives first (cascade should handle this, but be explicit)
       await client.query(
         `DELETE FROM ext_competitor_creatives

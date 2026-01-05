@@ -44,8 +44,13 @@ export default function ClientCharts({ rawData }: ClientChartsProps) {
 
   // Process data for charts
   const chartData: ChartData[] = rawData
-    .filter((row): row is Required<Pick<RawMetricRow, "Date">> & RawMetricRow => Boolean(row.Date))
-    .sort((a, b) => new Date(a.Date ?? "").getTime() - new Date(b.Date ?? "").getTime())
+    .filter((row): row is Required<Pick<RawMetricRow, "Date">> & RawMetricRow =>
+      Boolean(row.Date)
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.Date ?? "").getTime() - new Date(b.Date ?? "").getTime()
+    )
     .map(row => ({
       date: new Date(row.Date ?? "").toLocaleDateString("en-US", {
         month: "short",
@@ -56,9 +61,7 @@ export default function ClientCharts({ rawData }: ClientChartsProps) {
       impressions: Number(row.Impressions) || 0,
       ctr:
         Number(row.Impressions) > 0
-          ? ((Number(row.Clicks) || 0) /
-              (Number(row.Impressions) || 1)) *
-            100
+          ? ((Number(row.Clicks) || 0) / (Number(row.Impressions) || 1)) * 100
           : 0,
     }));
 

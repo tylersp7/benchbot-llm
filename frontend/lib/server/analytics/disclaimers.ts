@@ -29,7 +29,7 @@ export function buildDisclaimers(
   if (forecastingEnabled) {
     const content = DISCLAIMERS.forecasts_are_projections;
     disclaimers.push({
-      id: 'forecasts_are_projections',
+      id: "forecasts_are_projections",
       title: content.title,
       body: content.body,
       style: content.style,
@@ -38,10 +38,10 @@ export function buildDisclaimers(
   }
 
   // Show data readiness disclaimer when not ready
-  if (globalReadiness && globalReadiness !== 'ready') {
+  if (globalReadiness && globalReadiness !== "ready") {
     const content = getReadinessDisclaimer(globalReadiness);
     disclaimers.push({
-      id: 'data_readiness',
+      id: "data_readiness",
       title: content.title,
       body: content.body,
       style: content.style,
@@ -53,7 +53,7 @@ export function buildDisclaimers(
   if (hasAccuracyData) {
     const content = DISCLAIMERS.confidence_adjusts;
     disclaimers.push({
-      id: 'confidence_adjusts',
+      id: "confidence_adjusts",
       title: content.title,
       body: content.body,
       style: content.style,
@@ -65,7 +65,7 @@ export function buildDisclaimers(
   if (externalEvents && externalEvents.length > 0) {
     const content = DISCLAIMERS.external_factors;
     disclaimers.push({
-      id: 'external_factors',
+      id: "external_factors",
       title: content.title,
       body: content.body,
       style: content.style,
@@ -76,7 +76,7 @@ export function buildDisclaimers(
   // Always show methodology summary for transparency
   const methodologyContent = DISCLAIMERS.methodology_summary;
   disclaimers.push({
-    id: 'methodology_summary',
+    id: "methodology_summary",
     title: methodologyContent.title,
     body: methodologyContent.body,
     style: methodologyContent.style,

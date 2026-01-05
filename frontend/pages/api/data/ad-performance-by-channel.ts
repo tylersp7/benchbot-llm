@@ -6,12 +6,12 @@
  * Returns aggregated ad metrics grouped by channel (Google Ads, Meta Ads, etc.)
  * from normalized_metrics_unified.
  */
-import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
-const logger = createLogger('ad-performance-by-channel-api');
+const logger = createLogger("ad-performance-by-channel-api");
 
 interface ChannelPerformance {
   channel: string;
@@ -32,35 +32,35 @@ interface ChannelPerformanceResponse {
 
 // Map database channel names to display names
 const CHANNEL_DISPLAY_NAMES: Record<string, string> = {
-  'google_ads': 'Google Ads',
-  'meta_ads': 'Meta Ads',
-  'facebook_ads': 'Meta Ads',
-  'instagram_ads': 'Meta Ads',
-  'linkedin_ads': 'LinkedIn Ads',
-  'tiktok_ads': 'TikTok Ads',
-  'bing_ads': 'Bing Ads',
-  'pinterest_ads': 'Pinterest Ads',
-  'snapchat_ads': 'Snapchat Ads',
-  'reddit_ads': 'Reddit Ads',
-  'amazon_ads': 'Amazon Ads',
-  'twitter_ads': 'Twitter Ads',
+  google_ads: "Google Ads",
+  meta_ads: "Meta Ads",
+  facebook_ads: "Meta Ads",
+  instagram_ads: "Meta Ads",
+  linkedin_ads: "LinkedIn Ads",
+  tiktok_ads: "TikTok Ads",
+  bing_ads: "Bing Ads",
+  pinterest_ads: "Pinterest Ads",
+  snapchat_ads: "Snapchat Ads",
+  reddit_ads: "Reddit Ads",
+  amazon_ads: "Amazon Ads",
+  twitter_ads: "Twitter Ads",
 };
 
 const getDisplayName = (channel: string): string => {
-  const normalized = channel.toLowerCase().replace(/\s+/g, '_');
+  const normalized = channel.toLowerCase().replace(/\s+/g, "_");
   return CHANNEL_DISPLAY_NAMES[normalized] || channel;
 };
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "GET") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   try {
     const { orgId } = await authenticateApiRequest(req);
 
     // Query last 30 days of metrics grouped by channel
-    const channelData = await withPgClient(async (client) => {
+    const channelData = await withPgClient(async client => {
       const result = await client.query<{
         channel: string;
         spend: string;
@@ -87,7 +87,10 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     });
 
     // Calculate totals for percentage calculation
-    const totalSpend = channelData.reduce((sum, row) => sum + Number(row.spend), 0);
+    const totalSpend = channelData.reduce(
+      (sum, row) => sum + Number(row.spend),
+      0
+    );
 
     // Transform data for response
     const channels: ChannelPerformance[] = channelData
@@ -121,8 +124,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       const existing = acc.find(c => c.channel === channel.channel);
       if (existing) {
         // Re-aggregate - this is a simple case, in production you'd want to track raw numbers
-        const existingSpend = parseFloat(existing.spend.replace(/[$,]/g, ''));
-        const newSpend = parseFloat(channel.spend.replace(/[$,]/g, ''));
+        const existingSpend = parseFloat(existing.spend.replace(/[$,]/g, ""));
+        const newSpend = parseFloat(channel.spend.replace(/[$,]/g, ""));
         existing.spend = `$${(existingSpend + newSpend).toLocaleString()}`;
         existing.spendPercent += channel.spendPercent;
       } else {
@@ -137,7 +140,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       topChannel: mergedChannels.length > 0 ? mergedChannels[0].channel : null,
     };
 
-    logger.info('Ad performance by channel returned', {
+    logger.info("Ad performance by channel returned", {
       context: {
         orgId,
         channelCount: mergedChannels.length,
@@ -146,10 +149,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     });
 
     res.status(200).json({ ok: true, data: responseData });
-
   } catch (error) {
-    logger.error('Error fetching ad performance by channel:', error instanceof Error ? error : undefined);
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+    logger.error(
+      "Error fetching ad performance by channel:",
+      error instanceof Error ? error : undefined
+    );
+    const message =
+      error instanceof Error ? error.message : "An unexpected error occurred";
     res.status(500).json({ ok: false, error: message });
   }
 };

@@ -8,13 +8,13 @@
  * dashboard with AI-personalized layouts.
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { z } from 'zod';
-import { requireAuthOrg } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { z } from "zod";
+import { requireAuthOrg } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
-const logger = createLogger('update-llm-strategy');
+const logger = createLogger("update-llm-strategy");
 
 const LlmStrategySchema = z.object({
   layoutTemplateId: z.string(),
@@ -26,7 +26,7 @@ const LlmStrategySchema = z.object({
       importance: z.string(),
     })
   ),
-  uiTone: z.enum(['plain', 'balanced', 'analyst']),
+  uiTone: z.enum(["plain", "balanced", "analyst"]),
   initialKpis: z.array(z.string()),
   recommendedDataSources: z.array(z.string()),
   nextSteps: z.array(z.string()).optional(),
@@ -40,9 +40,9 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
@@ -52,13 +52,13 @@ export default async function handler(
     if (!parsed.success) {
       return res
         .status(400)
-        .json({ error: 'Invalid request', details: parsed.error.flatten() });
+        .json({ error: "Invalid request", details: parsed.error.flatten() });
     }
 
     const { llmStrategy } = parsed.data;
 
     // Fetch existing dashboard config
-    const { rows: existingRows } = await withPgClient(async (client) => {
+    const { rows: existingRows } = await withPgClient(async client => {
       return client.query(
         `SELECT id, config FROM public.dashboard_configs WHERE org_id = $1`,
         [auth.orgId]
@@ -66,7 +66,7 @@ export default async function handler(
     });
 
     if (existingRows.length === 0) {
-      return res.status(404).json({ error: 'Dashboard config not found' });
+      return res.status(404).json({ error: "Dashboard config not found" });
     }
 
     const existingConfig = existingRows[0].config || {};
@@ -84,20 +84,20 @@ export default async function handler(
         generatedAt: new Date().toISOString(),
       },
       // Update widget selection based on LLM recommendations if in essentials mode
-      ...(existingConfig.mode === 'essentials' && {
-        widgets: llmStrategy.widgets.slice(0, 7).map((w) => ({
+      ...(existingConfig.mode === "essentials" && {
+        widgets: llmStrategy.widgets.slice(0, 7).map(w => ({
           id: w.id,
           name: w.title,
           type: w.type,
           importance: w.importance,
         })),
-        selection: llmStrategy.widgets.slice(0, 7).map((w) => w.id),
-        order: llmStrategy.widgets.slice(0, 7).map((w) => w.id),
+        selection: llmStrategy.widgets.slice(0, 7).map(w => w.id),
+        order: llmStrategy.widgets.slice(0, 7).map(w => w.id),
       }),
     };
 
     // Save updated config
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       return client.query(
         `UPDATE public.dashboard_configs
          SET config = $1, updated_at = NOW()
@@ -106,7 +106,9 @@ export default async function handler(
       );
     });
 
-    logger.info(`Updated dashboard config with LLM strategy for org: ${auth.orgId}`);
+    logger.info(
+      `Updated dashboard config with LLM strategy for org: ${auth.orgId}`
+    );
 
     return res.status(200).json({
       ok: true,
@@ -114,9 +116,12 @@ export default async function handler(
       config: updatedConfig,
     });
   } catch (error) {
-    logger.error('Error updating dashboard config with LLM strategy:', error instanceof Error ? error : undefined);
+    logger.error(
+      "Error updating dashboard config with LLM strategy:",
+      error instanceof Error ? error : undefined
+    );
     const status = (error as { status?: number }).status ?? 500;
-    const message = (error as Error).message ?? 'Unexpected error';
+    const message = (error as Error).message ?? "Unexpected error";
     return res.status(status).json({ error: message });
   }
 }

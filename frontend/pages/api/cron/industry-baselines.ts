@@ -4,7 +4,10 @@ import { httpRequest } from "@/lib/server/http-client";
 import { withPgClient } from "@/lib/server/db";
 import Papa from "papaparse";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -13,7 +16,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const startedAt = Date.now();
     const now = new Date();
-    const quarterStart = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
+    const quarterStart = new Date(
+      now.getFullYear(),
+      Math.floor(now.getMonth() / 3) * 3,
+      1
+    );
     const quarterEnd = new Date(quarterStart);
     quarterEnd.setMonth(quarterStart.getMonth() + 3);
     quarterEnd.setDate(quarterEnd.getDate() - 1);
@@ -98,16 +105,57 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const conversions = Number(derived.conversions ?? 0);
       const spend = Number(derived.spend ?? 0);
       const revenue = Number(derived.revenue ?? 0);
-      const safeDivide = (num: number, den: number) => (den > 0 ? num / den : 0);
+      const safeDivide = (num: number, den: number) =>
+        den > 0 ? num / den : 0;
 
       // Only add derived baselines if sufficient volume to be meaningful.
       if (impressions > 0 && clicks > 100 && conversions > 10 && spend > 0) {
         rows.push(
-          { industry: "aggregate", geo: "US", metric: "ctr", value: safeDivide(clicks, impressions), period_start, period_end, source: "facts_daily_90d" },
-          { industry: "aggregate", geo: "US", metric: "cvr", value: safeDivide(conversions, clicks), period_start, period_end, source: "facts_daily_90d" },
-          { industry: "aggregate", geo: "US", metric: "cpc", value: safeDivide(spend, clicks), period_start, period_end, source: "facts_daily_90d" },
-          { industry: "aggregate", geo: "US", metric: "cpa", value: safeDivide(spend, conversions), period_start, period_end, source: "facts_daily_90d" },
-          { industry: "aggregate", geo: "US", metric: "roas", value: safeDivide(revenue, spend), period_start, period_end, source: "facts_daily_90d" }
+          {
+            industry: "aggregate",
+            geo: "US",
+            metric: "ctr",
+            value: safeDivide(clicks, impressions),
+            period_start,
+            period_end,
+            source: "facts_daily_90d",
+          },
+          {
+            industry: "aggregate",
+            geo: "US",
+            metric: "cvr",
+            value: safeDivide(conversions, clicks),
+            period_start,
+            period_end,
+            source: "facts_daily_90d",
+          },
+          {
+            industry: "aggregate",
+            geo: "US",
+            metric: "cpc",
+            value: safeDivide(spend, clicks),
+            period_start,
+            period_end,
+            source: "facts_daily_90d",
+          },
+          {
+            industry: "aggregate",
+            geo: "US",
+            metric: "cpa",
+            value: safeDivide(spend, conversions),
+            period_start,
+            period_end,
+            source: "facts_daily_90d",
+          },
+          {
+            industry: "aggregate",
+            geo: "US",
+            metric: "roas",
+            value: safeDivide(revenue, spend),
+            period_start,
+            period_end,
+            source: "facts_daily_90d",
+          }
         );
       }
     }
@@ -115,7 +163,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Example FRED pull for CPI as macro baseline, if key provided
     if (process.env.FRED_API_KEY) {
       try {
-        const fred = await httpRequest<{ observations?: Array<{ value?: string }> }>(
+        const fred = await httpRequest<{
+          observations?: Array<{ value?: string }>;
+        }>(
           `https://api.stlouisfed.org/fred/series/observations?series_id=CPIAUCSL&api_key=${process.env.FRED_API_KEY}&file_type=json&limit=1`
         );
         const obs = fred.data?.observations?.[0];
@@ -139,20 +189,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (process.env.BLS_API_KEY) {
       try {
         const bls = await httpRequest<{
-          Results?: { series?: Array<{ data?: Array<{ year: string; periodName: string; value: string }> }> };
-        }>(
-          "https://api.bls.gov/publicAPI/v2/timeseries/data/",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              seriesid: ["LNS14000000"], // Unemployment rate
-              startyear: `${now.getFullYear() - 1}`,
-              endyear: `${now.getFullYear()}`,
-              registrationkey: process.env.BLS_API_KEY,
-            }),
-          }
-        );
+          Results?: {
+            series?: Array<{
+              data?: Array<{ year: string; periodName: string; value: string }>;
+            }>;
+          };
+        }>("https://api.bls.gov/publicAPI/v2/timeseries/data/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            seriesid: ["LNS14000000"], // Unemployment rate
+            startyear: `${now.getFullYear() - 1}`,
+            endyear: `${now.getFullYear()}`,
+            registrationkey: process.env.BLS_API_KEY,
+          }),
+        });
         const latestSeries = bls.data?.Results?.series?.[0]?.data ?? [];
         const latest = latestSeries[0];
         if (latest?.value) {
@@ -167,7 +218,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           });
         }
       } catch (err) {
-        console.error("[cron/industry-baselines] BLS fetch failed", (err as Error).message);
+        console.error(
+          "[cron/industry-baselines] BLS fetch failed",
+          (err as Error).message
+        );
       }
     }
 
@@ -195,15 +249,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         let externalRows: ExternalBaselineRow[] = [];
         if (typeof payload === "string") {
-          const parsed = Papa.parse<ExternalBaselineRow>(payload, { header: true });
+          const parsed = Papa.parse<ExternalBaselineRow>(payload, {
+            header: true,
+          });
           externalRows = parsed.data;
         } else if (Array.isArray(payload)) {
           externalRows = payload as ExternalBaselineRow[];
         }
 
         externalRows.forEach(item => {
-          const metric = (item.metric || item.Metric || "").toString().trim().toLowerCase();
-          const industry = (item.industry || item.Industry || "").toString().trim().toLowerCase();
+          const metric = (item.metric || item.Metric || "")
+            .toString()
+            .trim()
+            .toLowerCase();
+          const industry = (item.industry || item.Industry || "")
+            .toString()
+            .trim()
+            .toLowerCase();
           const geo = item.geo || item.country || item.Geo || "US";
           const value = Number(item.value ?? item.Value ?? item.baseline ?? 0);
           if (metric && industry && Number.isFinite(value)) {
@@ -220,13 +282,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         });
       } catch (err) {
         // Log and continue with seeds
-        console.error("[cron/industry-baselines] external baseline fetch failed", (err as Error).message);
+        console.error(
+          "[cron/industry-baselines] external baseline fetch failed",
+          (err as Error).message
+        );
       }
     }
     // Optional: pull Census retail sales YoY as a macro signal (requires CENSUS_API_KEY)
     if (process.env.CENSUS_API_KEY) {
       try {
-        const census = await httpRequest<{ BEARER_TOKEN?: string; data?: Array<Array<string | number>> }>(
+        const census = await httpRequest<{
+          BEARER_TOKEN?: string;
+          data?: Array<Array<string | number>>;
+        }>(
           `https://api.census.gov/data/timeseries/eits/mrtssales?get=cell_value,time,category_code&time=from+2023&seasonally_adj=yes&data_type_code=SM&key=${process.env.CENSUS_API_KEY}`
         );
         const rowsData = Array.isArray(census.data) ? census.data : [];
@@ -250,7 +318,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }
         }
       } catch (err) {
-        console.error("[cron/industry-baselines] Census fetch failed", (err as Error).message);
+        console.error(
+          "[cron/industry-baselines] Census fetch failed",
+          (err as Error).message
+        );
       }
     }
 

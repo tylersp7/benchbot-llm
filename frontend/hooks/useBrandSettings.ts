@@ -5,8 +5,8 @@
  * Uses Clerk's useOrganization for org context.
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { useOrganization } from '@clerk/nextjs';
+import { useState, useEffect, useCallback } from "react";
+import { useOrganization } from "@clerk/nextjs";
 
 export interface BrandSettings {
   logo_url: string | null;
@@ -29,7 +29,8 @@ const DEFAULT_SETTINGS: BrandSettings = {
 };
 
 // Simple in-memory cache to avoid refetching on every render
-const cache: Map<string, { settings: BrandSettings; timestamp: number }> = new Map();
+const cache: Map<string, { settings: BrandSettings; timestamp: number }> =
+  new Map();
 const CACHE_TTL_MS = 60000; // 1 minute
 
 /**
@@ -65,7 +66,7 @@ export function useBrandSettings(): UseBrandSettingsResult {
       const response = await fetch(`/api/org/${orgId}/settings/branding`);
 
       if (!response.ok) {
-        throw new Error('Failed to fetch branding settings');
+        throw new Error("Failed to fetch branding settings");
       }
 
       const data = await response.json();
@@ -79,8 +80,8 @@ export function useBrandSettings(): UseBrandSettingsResult {
       cache.set(orgId, { settings: fetchedSettings, timestamp: Date.now() });
       setSettings(fetchedSettings);
     } catch (err) {
-      console.error('Error fetching brand settings:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      console.error("Error fetching brand settings:", err);
+      setError(err instanceof Error ? err.message : "Unknown error");
       // Use defaults on error
       setSettings(DEFAULT_SETTINGS);
     } finally {

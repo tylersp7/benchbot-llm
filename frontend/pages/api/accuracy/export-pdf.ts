@@ -76,7 +76,7 @@ async function fetchDetailedSamples(
   windowDays: number,
   orgId: string
 ): Promise<AccuracyMetricPoint[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const query = `
       SELECT
         DATE(fas.computed_at) as sample_date,
@@ -105,8 +105,8 @@ async function fetchDetailedSamples(
     }>(query, [metric, orgId, windowDays]);
 
     return result.rows
-      .filter((row) => row.smape !== null && row.interval_coverage !== null)
-      .map((row) => ({
+      .filter(row => row.smape !== null && row.interval_coverage !== null)
+      .map(row => ({
         date: row.sample_date.toISOString().split("T")[0],
         smape: Math.round((row.smape ?? 0) * 10) / 10,
         mape: Math.round((row.mape ?? row.smape ?? 0) * 10) / 10,
@@ -170,7 +170,7 @@ function buildReportData(
 }
 
 async function getOrgName(orgId: string): Promise<string> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{ name: string }>(
       "SELECT name FROM organizations WHERE clerk_org_id = $1",
       [orgId]

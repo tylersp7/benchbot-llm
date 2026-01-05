@@ -29,7 +29,18 @@ describe("/api/geo-metrics (pro dashboard feed)", () => {
   it("returns DB rows when present", async () => {
     mockQuery.mockResolvedValue({
       rows: [
-        { geo_level: "state", geo_code: "CA", geo_name: "California", spend: 1000, clicks: 100, conversions: 10, roi: 2.5, conversion_rate: 10, data_points: 50, date: "2025-01-01" },
+        {
+          geo_level: "state",
+          geo_code: "CA",
+          geo_name: "California",
+          spend: 1000,
+          clicks: 100,
+          conversions: 10,
+          roi: 2.5,
+          conversion_rate: 10,
+          data_points: 50,
+          date: "2025-01-01",
+        },
       ],
     });
 
@@ -37,7 +48,10 @@ describe("/api/geo-metrics (pro dashboard feed)", () => {
     await handler(req, res);
 
     expect(authenticateApiRequest).toHaveBeenCalled();
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("FROM geo_metrics"), ["org_1"]);
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("FROM geo_metrics"),
+      ["org_1"]
+    );
     const body = JSON.parse(res._getData());
     expect(res._getStatusCode()).toBe(200);
     expect(body.data[0].geo_name).toBe("California");

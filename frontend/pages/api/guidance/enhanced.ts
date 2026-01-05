@@ -20,7 +20,10 @@ import { withPgClient } from "@/lib/server/db";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess } from "@/lib/server/authz";
 import { buildEnhancedGuidance } from "@/lib/zero-lead-guidance";
-import { buildAccuracyContext, createEmptyAccuracyContext } from "@/lib/accuracy-context";
+import {
+  buildAccuracyContext,
+  createEmptyAccuracyContext,
+} from "@/lib/accuracy-context";
 import type { AccuracyContext } from "@/lib/accuracy-context";
 import type { PriorityAction } from "@/lib/priority-types";
 import type { ZeroLeadGuidance, ReliabilityWarning } from "@/lib/report-dto";
@@ -58,7 +61,7 @@ const DEFAULT_WINDOW_DAYS = 30;
  * Fetch KPIs for the organization
  */
 async function fetchKpis(orgId: string): Promise<Record<string, number>> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const query = `
       SELECT
         COALESCE(SUM(CASE WHEN metric_type = 'leads' THEN metric_value ELSE 0 END), 0)::int AS leads,
@@ -97,7 +100,7 @@ async function fetchKpis(orgId: string): Promise<Record<string, number>> {
 async function fetchReliabilityWarnings(
   orgId: string
 ): Promise<ReliabilityWarning[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const query = `
       SELECT code, message, level, created_at
       FROM reliability_warnings
@@ -121,7 +124,7 @@ async function fetchReliabilityWarnings(
       created_at: Date;
     }>(query, [orgId]);
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       code: row.code as ReliabilityWarning["code"],
       message: row.message,
       level: row.level as ReliabilityWarning["level"],
@@ -140,7 +143,7 @@ async function fetchAccuracyMetrics(
   metric: AccuracyMetric,
   windowDays: number
 ): Promise<AccuracyContext | null> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const halfWindowDays = Math.floor(windowDays / 2);
 
     // Single CTE query computes all metrics + trend in one round-trip
@@ -214,7 +217,9 @@ async function fetchAccuracyMetrics(
       avgCoverage: Math.round((row.avg_coverage ?? 0) * 10) / 10,
       sampleCount: row.sample_count,
       windowDays,
-      smapeChange: row.smape_change ? Math.round(row.smape_change * 10) / 10 : undefined,
+      smapeChange: row.smape_change
+        ? Math.round(row.smape_change * 10) / 10
+        : undefined,
     });
   });
 }
@@ -317,13 +322,16 @@ async function handler(
 
   // Parse query params
   const metricParam = req.query.metric as string;
-  const metric: AccuracyMetric = VALID_METRICS.includes(metricParam as AccuracyMetric)
+  const metric: AccuracyMetric = VALID_METRICS.includes(
+    metricParam as AccuracyMetric
+  )
     ? (metricParam as AccuracyMetric)
     : "leads";
 
   const includeAccuracy = req.query.includeAccuracy !== "false";
   // Validate windowDays with bounds to prevent performance issues (min 7, max 365)
-  const rawWindowDays = parseInt(req.query.windowDays as string, 10) || DEFAULT_WINDOW_DAYS;
+  const rawWindowDays =
+    parseInt(req.query.windowDays as string, 10) || DEFAULT_WINDOW_DAYS;
   const windowDays = Math.max(7, Math.min(365, rawWindowDays));
 
   try {
@@ -358,7 +366,9 @@ async function handler(
       const abVariant = experimentVariant === "control" ? "control" : "variant";
 
       // Map experiment variant to numeric index for additionalMetrics
-      const variantIndex = { control: 0, actionable: 1, educational: 2 }[experimentVariant];
+      const variantIndex = { control: 0, actionable: 1, educational: 2 }[
+        experimentVariant
+      ];
 
       // Non-blocking with automatic retries and dead-letter logging on failure
       queueObservation(orgId, GUIDANCE_EXPERIMENT_KEY, {
@@ -410,5 +420,5 @@ async function handler(
  */
 export default withRateLimit({
   endpoint: "api/guidance",
-  getUserId: (req) => getAuth(req).userId,
+  getUserId: req => getAuth(req).userId,
 })(handler);

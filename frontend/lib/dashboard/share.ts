@@ -3,7 +3,11 @@ export type WidgetPositions = Record<
   { widgetId: number; row: number; col: number; width: number; height: number }
 >;
 
-export function createExportJson(config: unknown, positions: WidgetPositions, widgets: unknown) {
+export function createExportJson(
+  config: unknown,
+  positions: WidgetPositions,
+  widgets: unknown
+) {
   return {
     config,
     positions,

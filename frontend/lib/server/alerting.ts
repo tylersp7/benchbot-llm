@@ -35,11 +35,8 @@ interface AlertRecord {
   createdAt: Date;
 }
 
-async function saveAlert(
-  alert: AccuracyAlert,
-  orgId: string
-): Promise<void> {
-  await withPgClient(async (client) => {
+async function saveAlert(alert: AccuracyAlert, orgId: string): Promise<void> {
+  await withPgClient(async client => {
     await client.query(
       `
       INSERT INTO forecast_accuracy_alerts (
@@ -61,7 +58,7 @@ async function saveAlert(
 }
 
 async function markAlertNotified(alertId: string): Promise<void> {
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     await client.query(
       `
       UPDATE forecast_accuracy_alerts
@@ -75,7 +72,7 @@ async function markAlertNotified(alertId: string): Promise<void> {
 }
 
 async function getUnnotifiedAlerts(orgId: string): Promise<AlertRecord[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `
       SELECT
@@ -91,7 +88,7 @@ async function getUnnotifiedAlerts(orgId: string): Promise<AlertRecord[]> {
       [orgId]
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       id: row.id,
       orgId: row.org_id,
       severity: row.severity,
@@ -174,7 +171,9 @@ async function sendAlertNotification(
     // Zenduty notification (global platform-level incident management)
     const zendutyWebhookUrl = process.env.ZENDUTY_WEBHOOK_URL;
     if (zendutyWebhookUrl) {
-      const { formatZendutyAlert } = await import("./notification-integrations");
+      const { formatZendutyAlert } = await import(
+        "./notification-integrations"
+      );
       const zendutyPayload = formatZendutyAlert(alert, orgId);
 
       await fetch(zendutyWebhookUrl, {
@@ -191,7 +190,9 @@ async function sendAlertNotification(
 
     // Generic webhook notification (if configured)
     if (options.webhookUrl) {
-      const { formatGenericWebhook } = await import("./notification-integrations");
+      const { formatGenericWebhook } = await import(
+        "./notification-integrations"
+      );
       const webhookPayload = formatGenericWebhook(alert, orgId);
 
       await fetch(options.webhookUrl, {
@@ -208,14 +209,10 @@ async function sendAlertNotification(
 
     return true;
   } catch (error) {
-    logger.error(
-      "Failed to send alert notification",
-      error as Error,
-      {
-        context: { alertId: alert.id, orgId },
-        tags: ["alerting", "error"],
-      }
-    );
+    logger.error("Failed to send alert notification", error as Error, {
+      context: { alertId: alert.id, orgId },
+      tags: ["alerting", "error"],
+    });
     return false;
   }
 }
@@ -257,7 +254,7 @@ export class AlertingService {
     logger.warn(`Detected ${alerts.length} accuracy alerts`, {
       context: {
         orgId,
-        alerts: alerts.map((a) => ({
+        alerts: alerts.map(a => ({
           severity: a.severity,
           metric: a.metric,
           degradation: a.degradationPercent,
@@ -307,7 +304,7 @@ export class AlertingService {
    * @param alertId - Alert ID
    */
   async resolveAlert(alertId: string): Promise<void> {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `
         UPDATE forecast_accuracy_alerts

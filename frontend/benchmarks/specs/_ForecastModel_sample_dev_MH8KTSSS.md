@@ -1,4 +1,4 @@
-# _ForecastModel_sample_dev_2025-10-27_Spec
+# \_ForecastModel_sample_dev_2025-10-27_Spec
 
 ## Benchmark Summary
 
@@ -17,10 +17,10 @@
 
 ## Provider Usage
 
-| Provider | Count | Share |
-| --- | ---: | ---: |
-| dev | 8 | 57.1% |
-| traditional | 6 | 42.9% |
+| Provider    | Count | Share |
+| ----------- | ----: | ----: |
+| dev         |     8 | 57.1% |
+| traditional |     6 | 42.9% |
 
 ## Highlighted Projections
 

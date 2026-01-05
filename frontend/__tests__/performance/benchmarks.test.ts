@@ -19,20 +19,21 @@ const asNextApiRequest = (req: MockApiRequest): NextApiRequest =>
   req as unknown as NextApiRequest;
 
 // Helper to cast mock response to NextApiResponse
-const asNextApiResponse = (res: ReturnType<typeof createMockApiResponse>): NextApiResponse =>
-  res as unknown as NextApiResponse;
+const asNextApiResponse = (
+  res: ReturnType<typeof createMockApiResponse>
+): NextApiResponse => res as unknown as NextApiResponse;
 
 // Mock the new auth system for performance tests
-jest.mock('../../lib/server/auth', () => ({
+jest.mock("../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(async () => ({
-    userId: 'benchmark-user-id',
-    orgId: 'benchmark-org-id',
-    role: 'ADMIN',
+    userId: "benchmark-user-id",
+    orgId: "benchmark-org-id",
+    role: "ADMIN",
   })),
   validateOrgScopedRequest: jest.fn(),
 }));
 
-jest.mock('../../lib/server/authz', () => ({
+jest.mock("../../lib/server/authz", () => ({
   requireAccess: jest.fn(async () => undefined),
   logAudit: jest.fn(async () => undefined),
 }));

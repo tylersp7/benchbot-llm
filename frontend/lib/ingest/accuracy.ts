@@ -24,7 +24,8 @@ const queryActualMetrics = async (
   targetStart: Date,
   targetEnd: Date
 ): Promise<Map<string, number>> => {
-  const formatISODateLocal = (value: Date): string => value.toISOString().slice(0, 10);
+  const formatISODateLocal = (value: Date): string =>
+    value.toISOString().slice(0, 10);
   const actualMap = new Map<string, number>();
 
   // Try normalized_metrics_unified first (preferred for OAuth-connected sources)
@@ -85,15 +86,29 @@ const toDate = (value: string | Date): Date =>
 
 const formatISODate = (value: Date): string => value.toISOString().slice(0, 10);
 
-const pinballLoss = (actual: number, forecast: number, quantile: number): number => {
+const pinballLoss = (
+  actual: number,
+  forecast: number,
+  quantile: number
+): number => {
   const diff = actual - forecast;
   return (quantile - (diff < 0 ? 1 : 0)) * diff;
 };
 
 const LOG9 = Math.log(9);
 
-const calculateCrps = (actual: number, p10: number, p50: number, p90: number): number => {
-  if (!Number.isFinite(actual) || !Number.isFinite(p10) || !Number.isFinite(p50) || !Number.isFinite(p90)) {
+const calculateCrps = (
+  actual: number,
+  p10: number,
+  p50: number,
+  p90: number
+): number => {
+  if (
+    !Number.isFinite(actual) ||
+    !Number.isFinite(p10) ||
+    !Number.isFinite(p50) ||
+    !Number.isFinite(p90)
+  ) {
     return 0;
   }
 
@@ -223,7 +238,10 @@ export const processForecastAccuracy = async (): Promise<AccuracyJobResult> => {
         let totalP50 = 0;
         let totalP90 = 0;
 
-        const forecastMap = new Map<string, typeof forecastPoints.rows[number]>();
+        const forecastMap = new Map<
+          string,
+          (typeof forecastPoints.rows)[number]
+        >();
         for (const point of forecastPoints.rows) {
           forecastMap.set(formatISODate(new Date(point.day)), point);
         }

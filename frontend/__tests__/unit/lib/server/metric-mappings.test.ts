@@ -15,7 +15,7 @@ import {
 describe("metric-mappings", () => {
   describe("METRIC_MAPPINGS registry", () => {
     it("should contain mappings for major providers", () => {
-      const providers = METRIC_MAPPINGS.map((m) => m.provider);
+      const providers = METRIC_MAPPINGS.map(m => m.provider);
       expect(providers).toContain("google_ads");
       expect(providers).toContain("ga4");
       expect(providers).toContain("meta_ads");
@@ -75,7 +75,11 @@ describe("metric-mappings", () => {
 
     it("should apply transform function", () => {
       const row = { value: "123" };
-      const result = extractField(row, ["value"], (v) => parseInt(String(v), 10) * 2);
+      const result = extractField(
+        row,
+        ["value"],
+        v => parseInt(String(v), 10) * 2
+      );
       expect(result).toBe(246);
     });
   });
@@ -164,7 +168,9 @@ describe("metric-mappings", () => {
     });
 
     it("should normalize connected TV", () => {
-      expect(extractDevice({ device: "connected_tv" }, ["device"])).toBe("connected_tv");
+      expect(extractDevice({ device: "connected_tv" }, ["device"])).toBe(
+        "connected_tv"
+      );
       expect(extractDevice({ device: "TV" }, ["device"])).toBe("connected_tv");
     });
 

@@ -39,7 +39,7 @@ export function ensureNumber(value: unknown, label: string): number {
   return numeric;
 }
 
-import { ClientReport, MetricDelta } from '@/lib/server/reporting';
+import { ClientReport, MetricDelta } from "@/lib/server/reporting";
 
 /**
  * Validate report data transfer object structure and required fields

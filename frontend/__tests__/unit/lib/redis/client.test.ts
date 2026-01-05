@@ -12,35 +12,35 @@ import {
   redisExists,
   redisSetNx,
   redisHealthCheck,
-} from '../../../../lib/redis/client';
+} from "../../../../lib/redis/client";
 
 // Mock the config module to control availability
-jest.mock('../../../../lib/redis/config', () => ({
+jest.mock("../../../../lib/redis/config", () => ({
   REDIS_CONFIG: {
     enabled: true,
-    keyPrefix: 'benchbot:test',
+    keyPrefix: "benchbot:test",
     defaultTtl: 60,
-    env: 'test',
+    env: "test",
     logging: {
       enabled: false,
-      level: 'error',
+      level: "error",
     },
   },
   isRedisAvailable: jest.fn(),
 }));
 
-import { isRedisAvailable } from '../../../../lib/redis/config';
+import { isRedisAvailable } from "../../../../lib/redis/config";
 
 // Mock fetch
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
 
-describe('Redis Client', () => {
+describe("Redis Client", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (isRedisAvailable as jest.Mock).mockReturnValue(true);
-    process.env.KV_REST_API_URL = 'https://test.upstash.io';
-    process.env.KV_REST_API_TOKEN = 'test-token';
+    process.env.KV_REST_API_URL = "https://test.upstash.io";
+    process.env.KV_REST_API_TOKEN = "test-token";
   });
 
   afterEach(() => {
@@ -48,282 +48,282 @@ describe('Redis Client', () => {
     delete process.env.KV_REST_API_TOKEN;
   });
 
-  describe('redisGet', () => {
-    it('returns null when Redis is unavailable', async () => {
+  describe("redisGet", () => {
+    it("returns null when Redis is unavailable", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
-      const result = await redisGet('test-key');
+      const result = await redisGet("test-key");
 
       expect(result).toEqual({ data: null, cached: false, latencyMs: 0 });
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('returns cached data on hit', async () => {
+    it("returns cached data on hit", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        json: () => Promise.resolve({ result: JSON.stringify({ foo: 'bar' }) }),
+        json: () => Promise.resolve({ result: JSON.stringify({ foo: "bar" }) }),
       });
 
-      const result = await redisGet<{ foo: string }>('test-key');
+      const result = await redisGet<{ foo: string }>("test-key");
 
-      expect(result.data).toEqual({ foo: 'bar' });
+      expect(result.data).toEqual({ foo: "bar" });
       expect(result.cached).toBe(true);
       expect(result.latencyMs).toBeGreaterThanOrEqual(0);
     });
 
-    it('returns null on cache miss', async () => {
+    it("returns null on cache miss", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ result: null }),
       });
 
-      const result = await redisGet('missing-key');
+      const result = await redisGet("missing-key");
 
       expect(result.data).toBeNull();
       expect(result.cached).toBe(false);
     });
 
-    it('returns null on 404', async () => {
+    it("returns null on 404", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 404,
       });
 
-      const result = await redisGet('missing-key');
+      const result = await redisGet("missing-key");
 
       expect(result.data).toBeNull();
       expect(result.cached).toBe(false);
     });
 
-    it('handles errors gracefully', async () => {
-      mockFetch.mockRejectedValueOnce(new Error('Network error'));
+    it("handles errors gracefully", async () => {
+      mockFetch.mockRejectedValueOnce(new Error("Network error"));
 
-      const result = await redisGet('test-key');
+      const result = await redisGet("test-key");
 
       expect(result.data).toBeNull();
       expect(result.cached).toBe(false);
-      expect(result.error).toBe('Network error');
+      expect(result.error).toBe("Network error");
     });
   });
 
-  describe('redisSet', () => {
-    it('returns success when Redis is unavailable', async () => {
+  describe("redisSet", () => {
+    it("returns success when Redis is unavailable", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
-      const result = await redisSet('test-key', { foo: 'bar' }, 60);
+      const result = await redisSet("test-key", { foo: "bar" }, 60);
 
       expect(result.success).toBe(true);
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('sets value with TTL', async () => {
+    it("sets value with TTL", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        json: () => Promise.resolve({ result: 'OK' }),
+        json: () => Promise.resolve({ result: "OK" }),
       });
 
-      const result = await redisSet('test-key', { foo: 'bar' }, 60);
+      const result = await redisSet("test-key", { foo: "bar" }, 60);
 
       expect(result.success).toBe(true);
       expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/set/'),
+        expect.stringContaining("/set/"),
         expect.objectContaining({
-          method: 'POST',
+          method: "POST",
           body: expect.stringContaining('"ex":60'),
         })
       );
     });
 
-    it('handles errors gracefully', async () => {
-      mockFetch.mockRejectedValueOnce(new Error('Write failed'));
+    it("handles errors gracefully", async () => {
+      mockFetch.mockRejectedValueOnce(new Error("Write failed"));
 
-      const result = await redisSet('test-key', { foo: 'bar' }, 60);
+      const result = await redisSet("test-key", { foo: "bar" }, 60);
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Write failed');
+      expect(result.error).toBe("Write failed");
     });
   });
 
-  describe('redisDel', () => {
-    it('returns success when Redis is unavailable', async () => {
+  describe("redisDel", () => {
+    it("returns success when Redis is unavailable", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
-      const result = await redisDel('test-key');
+      const result = await redisDel("test-key");
 
       expect(result.success).toBe(true);
     });
 
-    it('deletes key successfully', async () => {
+    it("deletes key successfully", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ result: 1 }),
       });
 
-      const result = await redisDel('test-key');
+      const result = await redisDel("test-key");
 
       expect(result.success).toBe(true);
     });
 
-    it('handles errors gracefully', async () => {
-      mockFetch.mockRejectedValueOnce(new Error('Delete failed'));
+    it("handles errors gracefully", async () => {
+      mockFetch.mockRejectedValueOnce(new Error("Delete failed"));
 
-      const result = await redisDel('test-key');
+      const result = await redisDel("test-key");
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe('Delete failed');
+      expect(result.error).toBe("Delete failed");
     });
   });
 
-  describe('redisIncr', () => {
-    it('returns null when Redis is unavailable', async () => {
+  describe("redisIncr", () => {
+    it("returns null when Redis is unavailable", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
-      const result = await redisIncr('counter');
+      const result = await redisIncr("counter");
 
       expect(result.value).toBeNull();
     });
 
-    it('increments counter successfully', async () => {
+    it("increments counter successfully", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ result: 5 }),
       });
 
-      const result = await redisIncr('counter');
+      const result = await redisIncr("counter");
 
       expect(result.value).toBe(5);
     });
 
-    it('handles errors gracefully', async () => {
-      mockFetch.mockRejectedValueOnce(new Error('Incr failed'));
+    it("handles errors gracefully", async () => {
+      mockFetch.mockRejectedValueOnce(new Error("Incr failed"));
 
-      const result = await redisIncr('counter');
+      const result = await redisIncr("counter");
 
       expect(result.value).toBeNull();
-      expect(result.error).toBe('Incr failed');
+      expect(result.error).toBe("Incr failed");
     });
   });
 
-  describe('redisExpire', () => {
-    it('returns success when Redis is unavailable', async () => {
+  describe("redisExpire", () => {
+    it("returns success when Redis is unavailable", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
-      const result = await redisExpire('test-key', 60);
+      const result = await redisExpire("test-key", 60);
 
       expect(result.success).toBe(true);
     });
 
-    it('sets expiration successfully', async () => {
+    it("sets expiration successfully", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ result: 1 }),
       });
 
-      const result = await redisExpire('test-key', 60);
+      const result = await redisExpire("test-key", 60);
 
       expect(result.success).toBe(true);
     });
   });
 
-  describe('redisTtl', () => {
-    it('returns -2 when Redis is unavailable', async () => {
+  describe("redisTtl", () => {
+    it("returns -2 when Redis is unavailable", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
-      const result = await redisTtl('test-key');
+      const result = await redisTtl("test-key");
 
       expect(result.ttl).toBe(-2);
     });
 
-    it('returns TTL for key', async () => {
+    it("returns TTL for key", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ result: 300 }),
       });
 
-      const result = await redisTtl('test-key');
+      const result = await redisTtl("test-key");
 
       expect(result.ttl).toBe(300);
     });
   });
 
-  describe('redisExists', () => {
-    it('returns false when Redis is unavailable', async () => {
+  describe("redisExists", () => {
+    it("returns false when Redis is unavailable", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
-      const result = await redisExists('test-key');
+      const result = await redisExists("test-key");
 
       expect(result.exists).toBe(false);
     });
 
-    it('returns true when key exists', async () => {
+    it("returns true when key exists", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ result: 1 }),
       });
 
-      const result = await redisExists('test-key');
+      const result = await redisExists("test-key");
 
       expect(result.exists).toBe(true);
     });
 
-    it('returns false when key does not exist', async () => {
+    it("returns false when key does not exist", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ result: 0 }),
       });
 
-      const result = await redisExists('missing-key');
+      const result = await redisExists("missing-key");
 
       expect(result.exists).toBe(false);
     });
   });
 
-  describe('redisSetNx', () => {
-    it('returns true when Redis is unavailable', async () => {
+  describe("redisSetNx", () => {
+    it("returns true when Redis is unavailable", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
-      const result = await redisSetNx('test-key', 'value', 60);
+      const result = await redisSetNx("test-key", "value", 60);
 
       expect(result.set).toBe(true);
     });
 
-    it('returns true when key was set', async () => {
+    it("returns true when key was set", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        json: () => Promise.resolve({ result: 'OK' }),
+        json: () => Promise.resolve({ result: "OK" }),
       });
 
-      const result = await redisSetNx('test-key', 'value', 60);
+      const result = await redisSetNx("test-key", "value", 60);
 
       expect(result.set).toBe(true);
     });
 
-    it('returns false when key already exists', async () => {
+    it("returns false when key already exists", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ result: null }),
       });
 
-      const result = await redisSetNx('existing-key', 'value', 60);
+      const result = await redisSetNx("existing-key", "value", 60);
 
       expect(result.set).toBe(false);
     });
   });
 
-  describe('redisHealthCheck', () => {
-    it('returns unavailable when Redis is disabled', async () => {
+  describe("redisHealthCheck", () => {
+    it("returns unavailable when Redis is disabled", async () => {
       (isRedisAvailable as jest.Mock).mockReturnValue(false);
 
       const result = await redisHealthCheck();
 
       expect(result.available).toBe(false);
-      expect(result.error).toContain('disabled');
+      expect(result.error).toContain("disabled");
     });
 
-    it('returns available on successful ping', async () => {
+    it("returns available on successful ping", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        json: () => Promise.resolve({ result: 'PONG' }),
+        json: () => Promise.resolve({ result: "PONG" }),
       });
 
       const result = await redisHealthCheck();
@@ -332,13 +332,13 @@ describe('Redis Client', () => {
       expect(result.latencyMs).toBeGreaterThanOrEqual(0);
     });
 
-    it('returns unavailable on ping failure', async () => {
-      mockFetch.mockRejectedValueOnce(new Error('Connection refused'));
+    it("returns unavailable on ping failure", async () => {
+      mockFetch.mockRejectedValueOnce(new Error("Connection refused"));
 
       const result = await redisHealthCheck();
 
       expect(result.available).toBe(false);
-      expect(result.error).toBe('Connection refused');
+      expect(result.error).toBe("Connection refused");
     });
   });
 });

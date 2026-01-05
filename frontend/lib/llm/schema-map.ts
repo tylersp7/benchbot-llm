@@ -22,7 +22,7 @@ import type {
   ConnectionInventory,
   DeterministicForecast,
   DeterministicRecommendation,
-} from './contracts';
+} from "./contracts";
 
 // ============================================================================
 // Payload Types
@@ -30,7 +30,7 @@ import type {
 
 interface SanitizedOrgContext {
   orgId: string;
-  tier: 'simplified' | 'pro' | 'enterprise';
+  tier: "simplified" | "pro" | "enterprise";
   locale: string;
   timezone?: string;
 }
@@ -91,7 +91,7 @@ interface AccuracyPayload {
     horizonDays: number;
     mape?: number;
     coverage?: number;
-    trend: 'improving' | 'stable' | 'degrading';
+    trend: "improving" | "stable" | "degrading";
   }>;
 }
 
@@ -115,7 +115,7 @@ interface SanitizedRecommendation {
   rank: number;
   score: number;
   confidence: number;
-  basis: 'user_data' | 'industry_benchmark' | 'mixed';
+  basis: "user_data" | "industry_benchmark" | "mixed";
   deltaVsIndustry?: string;
   warnings: string[];
 }
@@ -133,23 +133,23 @@ export function buildPromptPayload(
   input: unknown
 ): unknown {
   switch (callType) {
-    case 'onboarding.strategy':
+    case "onboarding.strategy":
       return mapOnboardingStrategy(input as OnboardingStrategyRequest);
 
-    case 'onboarding.data_priority':
+    case "onboarding.data_priority":
       return mapDataPriority(input as DataPriorityRequest);
 
-    case 'forecast.narrative':
-    case 'recommendations.narrative':
+    case "forecast.narrative":
+    case "recommendations.narrative":
       return mapForecastNarrative(input as ForecastNarrativeRequest);
 
-    case 'dashboard.layout':
+    case "dashboard.layout":
       return mapDashboardLayout(input as DashboardLayoutRequest);
 
-    case 'guardrail.pass':
+    case "guardrail.pass":
       return mapGuardrail(input as GuardrailRequest);
 
-    case 'accuracy.summary':
+    case "accuracy.summary":
       return mapAccuracySummary(input as AccuracySummaryRequest);
 
     default:
@@ -161,7 +161,9 @@ export function buildPromptPayload(
 // Individual Mappers
 // ============================================================================
 
-function mapOnboardingStrategy(input: OnboardingStrategyRequest): OnboardingPayload {
+function mapOnboardingStrategy(
+  input: OnboardingStrategyRequest
+): OnboardingPayload {
   const tier = input.meta.tier;
 
   return {
@@ -169,8 +171,8 @@ function mapOnboardingStrategy(input: OnboardingStrategyRequest): OnboardingPayl
     business: sanitizeBusiness(input.business),
     connections: input.connections,
     constraints: {
-      keepSimple: tier === 'simplified',
-      maxWidgets: tier === 'simplified' ? 7 : tier === 'pro' ? 15 : 20,
+      keepSimple: tier === "simplified",
+      maxWidgets: tier === "simplified" ? 7 : tier === "pro" ? 15 : 20,
     },
   };
 }
@@ -183,7 +185,9 @@ function mapDataPriority(input: DataPriorityRequest): DataPriorityPayload {
   };
 }
 
-function mapForecastNarrative(input: ForecastNarrativeRequest): ForecastNarrativePayload {
+function mapForecastNarrative(
+  input: ForecastNarrativeRequest
+): ForecastNarrativePayload {
   return {
     org: sanitizeOrg(input.meta),
     business: sanitizeBusiness(input.business),
@@ -193,21 +197,23 @@ function mapForecastNarrative(input: ForecastNarrativeRequest): ForecastNarrativ
   };
 }
 
-function mapDashboardLayout(input: DashboardLayoutRequest): DashboardLayoutPayload {
-  const tier = input.meta.tier ?? 'simplified';
+function mapDashboardLayout(
+  input: DashboardLayoutRequest
+): DashboardLayoutPayload {
+  const tier = input.meta.tier ?? "simplified";
 
   return {
     org: sanitizeOrg(input.meta),
     business: sanitizeBusiness(input.business),
     connections: input.connections,
     kpiEnablement: input.kpiEnablement?.map(k => ({
-      kpi: k.kpi ?? 'unknown',
+      kpi: k.kpi ?? "unknown",
       enabled: k.enabled ?? false,
       confidence: k.confidence,
     })),
     constraints: {
-      maxWidgets: tier === 'simplified' ? 7 : 20,
-      preferSimple: tier === 'simplified',
+      maxWidgets: tier === "simplified" ? 7 : 20,
+      preferSimple: tier === "simplified",
     },
   };
 }
@@ -247,9 +253,9 @@ function sanitizeOrg(meta: {
   userId?: string;
 }): SanitizedOrgContext {
   return {
-    orgId: meta.orgId ?? 'unknown',
-    tier: (meta.tier ?? 'simplified') as 'simplified' | 'pro' | 'enterprise',
-    locale: 'en-US', // Default, could be passed from meta
+    orgId: meta.orgId ?? "unknown",
+    tier: (meta.tier ?? "simplified") as "simplified" | "pro" | "enterprise",
+    locale: "en-US", // Default, could be passed from meta
   };
 }
 
@@ -271,21 +277,31 @@ function sanitizeForecast(forecast: DeterministicForecast): SanitizedForecast {
     horizonDays: forecast.horizonDays,
     kpis: {
       spend: roundToSignificant(forecast.kpis.spend),
-      conversions: forecast.kpis.conversions ? Math.round(forecast.kpis.conversions) : undefined,
-      cpa: forecast.kpis.cpa ? roundToSignificant(forecast.kpis.cpa) : undefined,
-      roas: forecast.kpis.roas ? roundToDecimals(forecast.kpis.roas, 2) : undefined,
+      conversions: forecast.kpis.conversions
+        ? Math.round(forecast.kpis.conversions)
+        : undefined,
+      cpa: forecast.kpis.cpa
+        ? roundToSignificant(forecast.kpis.cpa)
+        : undefined,
+      roas: forecast.kpis.roas
+        ? roundToDecimals(forecast.kpis.roas, 2)
+        : undefined,
     },
     confidence: roundToDecimals(forecast.confidence, 2),
-    interval: forecast.confidenceBand ? {
-      low: roundToSignificant(forecast.confidenceBand.low),
-      high: roundToSignificant(forecast.confidenceBand.high),
-    } : undefined,
+    interval: forecast.confidenceBand
+      ? {
+          low: roundToSignificant(forecast.confidenceBand.low),
+          high: roundToSignificant(forecast.confidenceBand.high),
+        }
+      : undefined,
     warnings: forecast.sufficiencyFlags ?? [],
     seasonalityApplied: forecast.seasonalityApplied ?? false,
   };
 }
 
-function sanitizeRecommendation(rec: DeterministicRecommendation): SanitizedRecommendation {
+function sanitizeRecommendation(
+  rec: DeterministicRecommendation
+): SanitizedRecommendation {
   const delta = rec.deltas?.cpaVsIndustryPct ?? rec.deltas?.roasVsIndustryPct;
 
   return {
@@ -309,17 +325,17 @@ function sanitizeRecommendation(rec: DeterministicRecommendation): SanitizedReco
 function redactIfPII(value: string): string {
   // Check for email pattern
   if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(value)) {
-    return '[REDACTED]';
+    return "[REDACTED]";
   }
 
   // Check for phone pattern
   if (/(\+?1?\s*[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4})/.test(value)) {
-    return '[REDACTED]';
+    return "[REDACTED]";
   }
 
   // Check for SSN pattern
   if (/\d{3}[-\s]?\d{2}[-\s]?\d{4}/.test(value)) {
-    return '[REDACTED]';
+    return "[REDACTED]";
   }
 
   return value;
@@ -347,7 +363,7 @@ function roundToDecimals(value: number, decimals: number): number {
  * Format a delta as a human-readable string
  */
 function formatDelta(delta: number): string {
-  const sign = delta >= 0 ? '+' : '';
+  const sign = delta >= 0 ? "+" : "";
   return `${sign}${Math.round(delta)}%`;
 }
 
@@ -357,19 +373,19 @@ function formatDelta(delta: number): string {
 function determineTrend(
   mape?: number,
   biasPct?: number
-): 'improving' | 'stable' | 'degrading' {
-  if (mape === undefined) return 'stable';
+): "improving" | "stable" | "degrading" {
+  if (mape === undefined) return "stable";
 
   // Lower MAPE is better
-  if (mape < 15) return 'improving';
-  if (mape > 30) return 'degrading';
+  if (mape < 15) return "improving";
+  if (mape > 30) return "degrading";
 
   // Check bias as secondary signal
   if (biasPct !== undefined && Math.abs(biasPct) > 20) {
-    return 'degrading';
+    return "degrading";
   }
 
-  return 'stable';
+  return "stable";
 }
 
 // ============================================================================
@@ -422,7 +438,7 @@ export function truncatePayloadArrays<T extends Record<string, unknown>>(
         ...value.slice(0, maxArrayLength),
         { _truncated: true, _originalLength: value.length },
       ];
-    } else if (typeof value === 'object' && value !== null) {
+    } else if (typeof value === "object" && value !== null) {
       (truncated as Record<string, unknown>)[key] = truncatePayloadArrays(
         value as Record<string, unknown>,
         maxArrayLength

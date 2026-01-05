@@ -10,7 +10,9 @@ export interface IntervalTuning {
   computedAt: string;
 }
 
-export async function fetchIntervalTuning(orgId: string): Promise<IntervalTuning[]> {
+export async function fetchIntervalTuning(
+  orgId: string
+): Promise<IntervalTuning[]> {
   if (!orgId) {
     return [];
   }
@@ -49,7 +51,9 @@ export interface IntervalTuningUpsert {
   intervalScale: number;
 }
 
-export async function upsertIntervalTuning(rows: IntervalTuningUpsert[]): Promise<number> {
+export async function upsertIntervalTuning(
+  rows: IntervalTuningUpsert[]
+): Promise<number> {
   if (rows.length === 0) {
     return 0;
   }
@@ -67,7 +71,14 @@ export async function upsertIntervalTuning(rows: IntervalTuningUpsert[]): Promis
            crps = EXCLUDED.crps,
            interval_scale = EXCLUDED.interval_scale,
            computed_at = EXCLUDED.computed_at`,
-        [row.orgId, row.metric, row.horizonDays, row.crps, row.intervalScale, now]
+        [
+          row.orgId,
+          row.metric,
+          row.horizonDays,
+          row.crps,
+          row.intervalScale,
+          now,
+        ]
       );
 
       affected += result.rowCount ?? 0;

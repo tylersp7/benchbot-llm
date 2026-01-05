@@ -1,57 +1,85 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Test Browser Integration</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
-        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
-        .success { background-color: #d4edda; border-color: #c3e6cb; }
-        .error { background-color: #f8d7da; border-color: #f5c6cb; }
-        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      .test-section {
+        margin: 20px 0;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+      }
+      button {
+        padding: 10px 15px;
+        margin: 5px;
+        cursor: pointer;
+      }
+      .success {
+        background-color: #d4edda;
+        border-color: #c3e6cb;
+      }
+      .error {
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+      }
+      pre {
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 3px;
+        overflow-x: auto;
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
     <h1>🧪 BenchBot Download Components Test</h1>
     <p>This page tests the download button logging functionality locally.</p>
 
     <div class="test-section">
-        <h3>Test 1: Direct Console Logging</h3>
-        <button onclick="testDirectLogging()">Test Direct Logging</button>
-        <div id="directResult"></div>
+      <h3>Test 1: Direct Console Logging</h3>
+      <button onclick="testDirectLogging()">Test Direct Logging</button>
+      <div id="directResult"></div>
     </div>
 
     <div class="test-section">
-        <h3>Test 2: Simulate Download Button Clicks</h3>
-        <button onclick="simulateDownloadClicks()">Simulate PDF/CSV Clicks</button>
-        <div id="simulateResult"></div>
+      <h3>Test 2: Simulate Download Button Clicks</h3>
+      <button onclick="simulateDownloadClicks()">
+        Simulate PDF/CSV Clicks
+      </button>
+      <div id="simulateResult"></div>
     </div>
 
     <div class="test-section">
-        <h3>Test 3: Browser API Compatibility</h3>
-        <button onclick="testBrowserAPIs()">Test Browser APIs</button>
-        <div id="apiResult"></div>
+      <h3>Test 3: Browser API Compatibility</h3>
+      <button onclick="testBrowserAPIs()">Test Browser APIs</button>
+      <div id="apiResult"></div>
     </div>
 
     <div class="test-section">
-        <h3>Test 4: Open Upload Page</h3>
-        <p>Click to open the actual upload page in a new tab:</p>
-        <button onclick="window.open('http://localhost:3000/upload', '_blank')">Open Upload Page</button>
-        <p><strong>Instructions:</strong></p>
-        <ol>
-            <li>Open browser console (F12)</li>
-            <li>Upload the test CSV file</li>
-            <li>Generate a report</li>
-            <li>Click PDF/CSV download buttons</li>
-            <li>Look for red circle logs: 🔴</li>
-        </ol>
+      <h3>Test 4: Open Upload Page</h3>
+      <p>Click to open the actual upload page in a new tab:</p>
+      <button onclick="window.open('http://localhost:3000/upload', '_blank')">
+        Open Upload Page
+      </button>
+      <p><strong>Instructions:</strong></p>
+      <ol>
+        <li>Open browser console (F12)</li>
+        <li>Upload the test CSV file</li>
+        <li>Generate a report</li>
+        <li>Click PDF/CSV download buttons</li>
+        <li>Look for red circle logs: 🔴</li>
+      </ol>
     </div>
 
     <div class="test-section success">
-        <h3>Expected Logs in Console:</h3>
-        <pre>🔴 [PDFGenerator] HANDLE CLICK - Button handler triggered
+      <h3>Expected Logs in Console:</h3>
+      <pre>
+🔴 [PDFGenerator] HANDLE CLICK - Button handler triggered
 🔴 [PDFGenerator] WARNING LEVEL LOG - Button click detected
 [PDFGenerator] Button clicked - PDF generation requested
 [PDFGenerator] Report validation passed
@@ -59,98 +87,126 @@
 🔴 [CSVExporter] HANDLE CLICK - Button handler triggered  
 🔴 [CSVExporter] WARNING LEVEL LOG - Button click detected
 [CSVExporter] Button clicked - CSV export requested
-[CSVExporter] Data validation passed</pre>
+[CSVExporter] Data validation passed</pre
+      >
     </div>
 
     <script>
-        function testDirectLogging() {
-            console.log("🧪 [DIRECT TEST] Starting direct logging test...");
-            console.log("🔴 [PDFGenerator] HANDLE CLICK - Button handler triggered");
-            console.warn("🔴 [PDFGenerator] WARNING LEVEL LOG - Button click detected");
-            console.log("[PDFGenerator] Button clicked - PDF generation requested");
-            
-            console.log("🔴 [CSVExporter] HANDLE CLICK - Button handler triggered");
-            console.warn("🔴 [CSVExporter] WARNING LEVEL LOG - Button click detected");
-            console.log("[CSVExporter] Button clicked - CSV export requested");
-            
-            document.getElementById('directResult').innerHTML = 
-                '<div class="success">✅ Direct logging test completed. Check browser console!</div>';
-        }
+      function testDirectLogging() {
+        console.log("🧪 [DIRECT TEST] Starting direct logging test...");
+        console.log(
+          "🔴 [PDFGenerator] HANDLE CLICK - Button handler triggered"
+        );
+        console.warn(
+          "🔴 [PDFGenerator] WARNING LEVEL LOG - Button click detected"
+        );
+        console.log("[PDFGenerator] Button clicked - PDF generation requested");
 
-        function simulateDownloadClicks() {
-            console.log("🧪 [SIMULATION] Simulating actual download button behavior...");
-            
-            // Simulate the exact code from our components
-            const mockReport = {
-                client_name: "Test Client",
-                high_level: [{ label: "Spend", current: 1000, previous: 800 }],
-                forecasting_data: { overall_trend: "positive" }
-            };
-            
-            const mockRawData = [{ Channel: "Google Ads", Spend: 500 }];
-            
-            // PDF simulation
-            console.log("🔴 [PDFGenerator] HANDLE CLICK - Button handler triggered");
-            console.warn("🔴 [PDFGenerator] WARNING LEVEL LOG - Button click detected");
-            console.log("[PDFGenerator] Button clicked - PDF generation requested");
-            
-            if (!mockReport) {
-                console.error("[PDFGenerator] CRITICAL: No report data provided!");
-            } else {
-                console.log("[PDFGenerator] Report validation passed");
-            }
-            
-            // CSV simulation  
-            console.log("🔴 [CSVExporter] HANDLE CLICK - Button handler triggered");
-            console.warn("🔴 [CSVExporter] WARNING LEVEL LOG - Button click detected");
-            console.log("[CSVExporter] Button clicked - CSV export requested");
-            
-            if (!mockReport) {
-                console.error("[CSVExporter] CRITICAL: No report data provided!");
-            } else if (!mockRawData || mockRawData.length === 0) {
-                console.error("[CSVExporter] CRITICAL: No raw data provided!");
-            } else {
-                console.log("[CSVExporter] Data validation passed");
-            }
-            
-            document.getElementById('simulateResult').innerHTML = 
-                '<div class="success">✅ Download simulation completed. Check browser console!</div>';
-        }
+        console.log("🔴 [CSVExporter] HANDLE CLICK - Button handler triggered");
+        console.warn(
+          "🔴 [CSVExporter] WARNING LEVEL LOG - Button click detected"
+        );
+        console.log("[CSVExporter] Button clicked - CSV export requested");
 
-        function testBrowserAPIs() {
-            console.log("🧪 [API TEST] Testing browser API availability...");
-            
-            const apis = {
-                'Blob': typeof Blob !== 'undefined',
-                'URL.createObjectURL': typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function',
-                'document.createElement': typeof document !== 'undefined' && typeof document.createElement === 'function',
-                'console.log': typeof console !== 'undefined' && typeof console.log === 'function',
-                'console.warn': typeof console !== 'undefined' && typeof console.warn === 'function',
-                'console.error': typeof console !== 'undefined' && typeof console.error === 'function'
-            };
-            
-            let results = '<h4>Browser API Test Results:</h4><ul>';
-            for (const [api, available] of Object.entries(apis)) {
-                const status = available ? '✅' : '❌';
-                results += `<li>${status} ${api}: ${available}</li>`;
-                console.log(`${status} ${api}: ${available}`);
-            }
-            results += '</ul>';
-            
-            const allAvailable = Object.values(apis).every(Boolean);
-            results += allAvailable ? 
-                '<div class="success">🎉 All required APIs are available!</div>' :
-                '<div class="error">⚠️ Some APIs are missing. This may affect functionality.</div>';
-                
-            document.getElementById('apiResult').innerHTML = results;
-        }
+        document.getElementById("directResult").innerHTML =
+          '<div class="success">✅ Direct logging test completed. Check browser console!</div>';
+      }
 
-        // Auto-run tests when page loads
-        window.onload = function() {
-            console.log("🧪 [PAGE LOAD] BenchBot download component test page loaded");
-            console.log("🧪 [PAGE LOAD] Use the buttons above to run tests");
-            console.log("🧪 [PAGE LOAD] Check browser console for all test results");
+      function simulateDownloadClicks() {
+        console.log(
+          "🧪 [SIMULATION] Simulating actual download button behavior..."
+        );
+
+        // Simulate the exact code from our components
+        const mockReport = {
+          client_name: "Test Client",
+          high_level: [{ label: "Spend", current: 1000, previous: 800 }],
+          forecasting_data: { overall_trend: "positive" },
         };
+
+        const mockRawData = [{ Channel: "Google Ads", Spend: 500 }];
+
+        // PDF simulation
+        console.log(
+          "🔴 [PDFGenerator] HANDLE CLICK - Button handler triggered"
+        );
+        console.warn(
+          "🔴 [PDFGenerator] WARNING LEVEL LOG - Button click detected"
+        );
+        console.log("[PDFGenerator] Button clicked - PDF generation requested");
+
+        if (!mockReport) {
+          console.error("[PDFGenerator] CRITICAL: No report data provided!");
+        } else {
+          console.log("[PDFGenerator] Report validation passed");
+        }
+
+        // CSV simulation
+        console.log("🔴 [CSVExporter] HANDLE CLICK - Button handler triggered");
+        console.warn(
+          "🔴 [CSVExporter] WARNING LEVEL LOG - Button click detected"
+        );
+        console.log("[CSVExporter] Button clicked - CSV export requested");
+
+        if (!mockReport) {
+          console.error("[CSVExporter] CRITICAL: No report data provided!");
+        } else if (!mockRawData || mockRawData.length === 0) {
+          console.error("[CSVExporter] CRITICAL: No raw data provided!");
+        } else {
+          console.log("[CSVExporter] Data validation passed");
+        }
+
+        document.getElementById("simulateResult").innerHTML =
+          '<div class="success">✅ Download simulation completed. Check browser console!</div>';
+      }
+
+      function testBrowserAPIs() {
+        console.log("🧪 [API TEST] Testing browser API availability...");
+
+        const apis = {
+          Blob: typeof Blob !== "undefined",
+          "URL.createObjectURL":
+            typeof URL !== "undefined" &&
+            typeof URL.createObjectURL === "function",
+          "document.createElement":
+            typeof document !== "undefined" &&
+            typeof document.createElement === "function",
+          "console.log":
+            typeof console !== "undefined" && typeof console.log === "function",
+          "console.warn":
+            typeof console !== "undefined" &&
+            typeof console.warn === "function",
+          "console.error":
+            typeof console !== "undefined" &&
+            typeof console.error === "function",
+        };
+
+        let results = "<h4>Browser API Test Results:</h4><ul>";
+        for (const [api, available] of Object.entries(apis)) {
+          const status = available ? "✅" : "❌";
+          results += `<li>${status} ${api}: ${available}</li>`;
+          console.log(`${status} ${api}: ${available}`);
+        }
+        results += "</ul>";
+
+        const allAvailable = Object.values(apis).every(Boolean);
+        results += allAvailable
+          ? '<div class="success">🎉 All required APIs are available!</div>'
+          : '<div class="error">⚠️ Some APIs are missing. This may affect functionality.</div>';
+
+        document.getElementById("apiResult").innerHTML = results;
+      }
+
+      // Auto-run tests when page loads
+      window.onload = function () {
+        console.log(
+          "🧪 [PAGE LOAD] BenchBot download component test page loaded"
+        );
+        console.log("🧪 [PAGE LOAD] Use the buttons above to run tests");
+        console.log(
+          "🧪 [PAGE LOAD] Check browser console for all test results"
+        );
+      };
     </script>
-</body>
+  </body>
 </html>

@@ -21,7 +21,10 @@ import {
   isMetaAdLibraryConfigured,
   type MetaAdCreative,
 } from "@/lib/external/ad-libraries/meta-ad-library";
-import { scrapePage, type ScrapedPage } from "@/lib/external/scraping/html-scraper";
+import {
+  scrapePage,
+  type ScrapedPage,
+} from "@/lib/external/scraping/html-scraper";
 import type { CompetitorCreative } from "@/lib/external/competitor-creatives";
 
 interface CronResult {
@@ -36,7 +39,9 @@ interface CronResult {
 
 // Validate cron token
 function validateCronToken(req: NextApiRequest): boolean {
-  const cronToken = req.headers["x-cron-token"] || req.headers.authorization?.replace("Bearer ", "");
+  const cronToken =
+    req.headers["x-cron-token"] ||
+    req.headers.authorization?.replace("Bearer ", "");
   const expectedToken = process.env.X_CRON_TOKEN;
 
   if (!expectedToken) {
@@ -80,7 +85,10 @@ export default async function handler(
         errors += result.errors;
         orgsProcessed++;
       } catch (error) {
-        console.error(`[cron/competitor-creatives] Error processing org ${org.orgId}:`, error);
+        console.error(
+          `[cron/competitor-creatives] Error processing org ${org.orgId}:`,
+          error
+        );
         errors++;
       }
     }
@@ -128,10 +136,15 @@ interface OrgCompetitors {
 }
 
 async function getOrgsWithCompetitors(): Promise<OrgCompetitors[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{
       org_id: string;
-      competitors: Array<{ id: number; domain: string; label?: string; meta_page_id?: string }>;
+      competitors: Array<{
+        id: number;
+        domain: string;
+        label?: string;
+        meta_page_id?: string;
+      }>;
     }>(`
       SELECT
         org_id,
@@ -147,9 +160,9 @@ async function getOrgsWithCompetitors(): Promise<OrgCompetitors[]> {
       GROUP BY org_id
     `);
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       orgId: row.org_id,
-      competitors: row.competitors.map((c) => ({
+      competitors: row.competitors.map(c => ({
         id: c.id,
         domain: c.domain,
         label: c.label,
@@ -180,12 +193,21 @@ async function processOrgCompetitors(
       // 1. Fetch Meta ads if configured and we have a page ID
       if (metaConfig && competitor.metaPageId) {
         try {
-          const ads = await searchCompetitorAds(metaConfig, competitor.label || competitor.domain, {
-            limit: 10,
-          });
+          const ads = await searchCompetitorAds(
+            metaConfig,
+            competitor.label || competitor.domain,
+            {
+              limit: 10,
+            }
+          );
 
           for (const ad of ads) {
-            await storeMetaAdAsCreative(orgId, competitor.id, competitor.domain, ad);
+            await storeMetaAdAsCreative(
+              orgId,
+              competitor.id,
+              competitor.domain,
+              ad
+            );
             metaAdsFound++;
           }
         } catch (error) {
@@ -213,7 +235,12 @@ async function processOrgCompetitors(
             extractImages: true,
           });
 
-          await storeScrapedPageAsCreative(orgId, competitor.id, competitor.domain, page);
+          await storeScrapedPageAsCreative(
+            orgId,
+            competitor.id,
+            competitor.domain,
+            page
+          );
           pagesScraped++;
         } catch (error) {
           // Expected for some URLs (404, timeout, etc.)
@@ -231,12 +258,15 @@ async function processOrgCompetitors(
         }
 
         // Rate limiting
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 1000));
       }
 
       competitorsProcessed++;
     } catch (error) {
-      console.error(`[cron/competitor-creatives] Error processing ${competitor.domain}:`, error);
+      console.error(
+        `[cron/competitor-creatives] Error processing ${competitor.domain}:`,
+        error
+      );
       errors++;
     }
   }
@@ -332,7 +362,7 @@ async function storeErrorCreative(
 }
 
 async function storeCreative(creative: CompetitorCreative): Promise<void> {
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     await client.query(
       `INSERT INTO ext_competitor_creatives
        (org_id, competitor_id, domain, url, title, description, meta, fetched_at, status, error_message)
@@ -361,7 +391,7 @@ async function storeCreative(creative: CompetitorCreative): Promise<void> {
 }
 
 async function markStaleCreatives(): Promise<number> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{ count: string }>(
       `UPDATE ext_competitor_creatives
        SET status = 'stale'

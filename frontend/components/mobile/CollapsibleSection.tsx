@@ -5,7 +5,7 @@
  * Used for organizing widgets into logical groups.
  */
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from "react";
 
 interface CollapsibleSectionProps {
   /** Section title */
@@ -24,9 +24,9 @@ interface CollapsibleSectionProps {
  * Plus/Minus icon for expand/collapse
  */
 const ExpandIcon: React.FC<{ expanded: boolean }> = ({ expanded }) => (
-  <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center">
+  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-100">
     <svg
-      className="w-4 h-4 text-gray-600"
+      className="h-4 w-4 text-gray-600"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -49,11 +49,11 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   itemCount,
   defaultExpanded = true,
   children,
-  className = '',
+  className = "",
 }) => {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [contentHeight, setContentHeight] = useState<number | 'auto'>('auto');
+  const [contentHeight, setContentHeight] = useState<number | "auto">("auto");
 
   // Measure content height for smooth animation
   useEffect(() => {
@@ -68,27 +68,15 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
       {/* Section header */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="
-          w-full flex items-center justify-between
-          py-3 px-1
-          min-h-touch
-          text-left
-          active:bg-gray-50 rounded-lg
-          transition-colors
-        "
+        className="flex min-h-touch w-full items-center justify-between rounded-lg px-1 py-3 text-left transition-colors active:bg-gray-50"
         aria-expanded={isExpanded}
       >
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
             {title}
           </h2>
-          {typeof itemCount === 'number' && (
-            <span className="
-              inline-flex items-center justify-center
-              min-w-[20px] h-5 px-1.5
-              text-xs font-medium
-              text-gray-600 bg-gray-100 rounded-full
-            ">
+          {typeof itemCount === "number" && (
+            <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gray-100 px-1.5 text-xs font-medium text-gray-600">
               {itemCount}
             </span>
           )}
@@ -116,9 +104,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
  * Simple section divider for mobile layouts
  */
 export const SectionDivider: React.FC<{ className?: string }> = ({
-  className = '',
-}) => (
-  <div className={`h-2 bg-gray-100 -mx-4 ${className}`} />
-);
+  className = "",
+}) => <div className={`-mx-4 h-2 bg-gray-100 ${className}`} />;
 
 export default CollapsibleSection;

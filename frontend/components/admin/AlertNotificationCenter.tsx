@@ -44,7 +44,7 @@ interface AlertNotificationCenterProps {
   className?: string;
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = (url: string) => fetch(url).then(res => res.json());
 
 // ============================================================================
 // Component
@@ -55,7 +55,9 @@ export default function AlertNotificationCenter({
   alertThreshold = 20,
   className = "",
 }: AlertNotificationCenterProps) {
-  const [resolvingAlerts, setResolvingAlerts] = useState<Set<string>>(new Set());
+  const [resolvingAlerts, setResolvingAlerts] = useState<Set<string>>(
+    new Set()
+  );
   const [resolvedAlerts, setResolvedAlerts] = useState<Set<string>>(new Set());
 
   // Build API URL
@@ -77,7 +79,7 @@ export default function AlertNotificationCenter({
 
   // Handle alert resolution
   const handleResolveAlert = async (alertId: string) => {
-    setResolvingAlerts((prev) => new Set(prev).add(alertId));
+    setResolvingAlerts(prev => new Set(prev).add(alertId));
 
     try {
       const response = await fetch(`/api/alerts/${alertId}/resolve`, {
@@ -85,7 +87,7 @@ export default function AlertNotificationCenter({
       });
 
       if (response.ok) {
-        setResolvedAlerts((prev) => new Set(prev).add(alertId));
+        setResolvedAlerts(prev => new Set(prev).add(alertId));
         // Refresh alert list
         mutate();
       } else {
@@ -94,7 +96,7 @@ export default function AlertNotificationCenter({
     } catch (error) {
       console.error("Error resolving alert:", error);
     } finally {
-      setResolvingAlerts((prev) => {
+      setResolvingAlerts(prev => {
         const next = new Set(prev);
         next.delete(alertId);
         return next;
@@ -104,7 +106,11 @@ export default function AlertNotificationCenter({
 
   // Handle model retraining trigger
   const handleRetrain = async (alertId: string, metric: string) => {
-    if (!confirm(`Trigger retraining for ${metric}? This may take several minutes.`)) {
+    if (
+      !confirm(
+        `Trigger retraining for ${metric}? This may take several minutes.`
+      )
+    ) {
       return;
     }
 
@@ -130,7 +136,9 @@ export default function AlertNotificationCenter({
   // Loading state
   if (isLoading) {
     return (
-      <div className={`rounded-lg border border-gray-200 bg-white p-6 ${className}`}>
+      <div
+        className={`rounded-lg border border-gray-200 bg-white p-6 ${className}`}
+      >
         <div className="flex items-center gap-3">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600"></div>
           <span className="text-sm text-gray-600">Loading alerts...</span>
@@ -142,7 +150,9 @@ export default function AlertNotificationCenter({
   // Error state
   if (error || !data || !data.ok) {
     return (
-      <div className={`rounded-lg border border-red-200 bg-red-50 p-6 ${className}`}>
+      <div
+        className={`rounded-lg border border-red-200 bg-red-50 p-6 ${className}`}
+      >
         <div className="flex items-center gap-2">
           <svg
             className="h-5 w-5 text-red-600"
@@ -166,12 +176,14 @@ export default function AlertNotificationCenter({
   }
 
   const alerts: AccuracyAlert[] = data.alerts || [];
-  const activeAlerts = alerts.filter((alert) => !resolvedAlerts.has(alert.id));
+  const activeAlerts = alerts.filter(alert => !resolvedAlerts.has(alert.id));
 
   // Empty state
   if (activeAlerts.length === 0) {
     return (
-      <div className={`rounded-lg border border-green-200 bg-green-50 p-6 ${className}`}>
+      <div
+        className={`rounded-lg border border-green-200 bg-green-50 p-6 ${className}`}
+      >
         <div className="flex items-center gap-3">
           <svg
             className="h-6 w-6 text-green-600"
@@ -215,7 +227,7 @@ export default function AlertNotificationCenter({
           className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
         >
           <svg
-            className="inline-block h-4 w-4 mr-1"
+            className="mr-1 inline-block h-4 w-4"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -233,7 +245,7 @@ export default function AlertNotificationCenter({
 
       {/* Alert Cards */}
       <div className="space-y-3">
-        {activeAlerts.map((alert) => {
+        {activeAlerts.map(alert => {
           const isResolving = resolvingAlerts.has(alert.id);
 
           return (
@@ -276,8 +288,8 @@ export default function AlertNotificationCenter({
                       {alert.baselineMae.toFixed(2)}
                     </div>
                     <div>
-                      <span className="font-medium">Degradation:</span>{" "}
-                      +{alert.degradationPercent.toFixed(1)}%
+                      <span className="font-medium">Degradation:</span> +
+                      {alert.degradationPercent.toFixed(1)}%
                     </div>
                   </div>
                 </div>
@@ -337,10 +349,7 @@ export default function AlertNotificationCenter({
                 <button
                   className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                   onClick={() =>
-                    window.open(
-                      `/admin/alerts/${alert.id}`,
-                      "_blank"
-                    )
+                    window.open(`/admin/alerts/${alert.id}`, "_blank")
                   }
                 >
                   <svg

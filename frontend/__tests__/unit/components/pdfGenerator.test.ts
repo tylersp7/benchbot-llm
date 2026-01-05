@@ -1,4 +1,7 @@
-import { getDownloadFileName, sanitizeFilePart } from "../../../components/PDFGenerator";
+import {
+  getDownloadFileName,
+  sanitizeFilePart,
+} from "../../../components/PDFGenerator";
 import type { ClientReportV2 } from "../../../lib/report-dto";
 
 describe("PDFGenerator helpers", () => {

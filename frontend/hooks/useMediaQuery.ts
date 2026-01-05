@@ -5,7 +5,7 @@
  * Uses window.matchMedia for efficient media query detection.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 /**
  * Tailwind breakpoint values
@@ -15,7 +15,7 @@ export const BREAKPOINTS = {
   md: 768,
   lg: 1024,
   xl: 1280,
-  '2xl': 1536,
+  "2xl": 1536,
 } as const;
 
 /**
@@ -31,7 +31,7 @@ export function useMediaQuery(query: string): boolean {
 
   useEffect(() => {
     // Check if window is available (client-side only)
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     const mediaQuery = window.matchMedia(query);
 
@@ -45,8 +45,8 @@ export function useMediaQuery(query: string): boolean {
 
     // Modern browsers
     if (mediaQuery.addEventListener) {
-      mediaQuery.addEventListener('change', handleChange);
-      return () => mediaQuery.removeEventListener('change', handleChange);
+      mediaQuery.addEventListener("change", handleChange);
+      return () => mediaQuery.removeEventListener("change", handleChange);
     }
     // Legacy browsers (Safari < 14)
     mediaQuery.addListener(handleChange);
@@ -97,28 +97,28 @@ export function useMaxWidth(breakpoint: keyof typeof BREAKPOINTS): boolean {
  * Check if device prefers reduced motion
  */
 export function usePrefersReducedMotion(): boolean {
-  return useMediaQuery('(prefers-reduced-motion: reduce)');
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
 }
 
 /**
  * Check if device is in dark mode
  */
 export function usePrefersDarkMode(): boolean {
-  return useMediaQuery('(prefers-color-scheme: dark)');
+  return useMediaQuery("(prefers-color-scheme: dark)");
 }
 
 /**
  * Check if device supports hover (not touch-only)
  */
 export function useCanHover(): boolean {
-  return useMediaQuery('(hover: hover)');
+  return useMediaQuery("(hover: hover)");
 }
 
 /**
  * Check if device is in portrait orientation
  */
 export function useIsPortrait(): boolean {
-  return useMediaQuery('(orientation: portrait)');
+  return useMediaQuery("(orientation: portrait)");
 }
 
 export default useMediaQuery;

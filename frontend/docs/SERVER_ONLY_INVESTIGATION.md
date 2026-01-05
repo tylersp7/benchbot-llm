@@ -14,15 +14,18 @@ The `server-only` npm package was causing runtime errors in Vercel's serverless 
 ## Problem Description
 
 ### Symptoms
+
 - ✅ Production builds succeeded
 - ❌ Runtime errors on API routes importing from `lib/server/*`
 - ❌ HTTP 500 responses with `x-matched-path: /_error`
 - ✅ Routes WITHOUT server imports worked correctly
 
 ### Affected Files
+
 13 files had `import 'server-only'` statements disabled:
 
 **lib/server/** (6 files)
+
 - `lib/server/db.ts`
 - `lib/server/auth.ts`
 - `lib/server/authz.ts`
@@ -31,20 +34,23 @@ The `server-only` npm package was causing runtime errors in Vercel's serverless 
 - `lib/server/forecast-interval-tuning.ts`
 
 **lib/external/** (4 files)
+
 - `lib/external/category-discovery.ts`
 - `lib/external/competitor-creatives.ts`
 - `lib/external/internal-proxy.ts`
 - `lib/external/signals-db.ts`
 
 **lib/ingest/** (3 files)
+
 - `lib/ingest/accuracy.ts`
 - `lib/ingest/forecast.ts`
 - `lib/ingest/orchestrator.ts`
 
 ### Pattern Applied
+
 ```typescript
 // Before
-import 'server-only';
+import "server-only";
 
 // After
 // TEMP FIX: Disabled server-only causing Vercel runtime errors
@@ -58,12 +64,14 @@ import 'server-only';
 #### 1. Known Next.js Issues
 
 **Issue #62564: instrumentation.ts incompatibility**
+
 - **Problem**: `server-only` failed in instrumentation files
 - **Status**: Fixed in Next.js 14.1.1-canary.10+
 - **Our Version**: 14.2.32 (should include fix)
 - **Conclusion**: Not applicable to our issue
 
 **Issue #50199: Server Actions incompatibility**
+
 - **Problem**: Server Actions couldn't import files with `server-only`
 - **Status**: Fixed in PR #50257
 - **Our Version**: 14.2.32 (should include fix)
@@ -72,6 +80,7 @@ import 'server-only';
 #### 2. Webpack External Module Behavior
 
 **How server-only Works**:
+
 - Uses Node.js conditional exports
 - In React Server Components: resolves to empty file
 - In client/other contexts: throws error
@@ -79,6 +88,7 @@ import 'server-only';
 - Vercel serverless runtime: `require("server-only")` fails
 
 **Why Builds Succeed but Runtime Fails**:
+
 - Build: Webpack marks server-only as external (no error)
 - Runtime: Serverless function tries to require external module (error)
 - No server-only package in node_modules of deployed function
@@ -94,17 +104,20 @@ Our project uses **Pages Router** (`pages/api/*`), which has different module re
 **Tool**: `tools/check-client-server-imports.mjs`
 
 **How it Works**:
+
 1. Scans all TypeScript files
 2. Identifies client components (`"use client"` directive)
 3. Detects imports from `@/lib/server/*`
 4. Fails build if violations found
 
 **Usage**:
+
 ```bash
 npm run check:imports  # ✅ SUCCESS: No violations found
 ```
 
 **Advantages**:
+
 - Works at build time (catches errors early)
 - No runtime overhead
 - Compatible with Vercel serverless
@@ -113,23 +126,27 @@ npm run check:imports  # ✅ SUCCESS: No violations found
 ### Alternative Approaches Researched
 
 #### 1. ESLint Plugin (eslint-plugin-react-server-components)
+
 - **Status**: Experimental, focused on App Router
 - **Limitation**: Not designed for Pages Router API routes
 - **Verdict**: Not applicable to our architecture
 
 #### 2. TypeScript Path Aliases
+
 - **Purpose**: Cleaner imports, not enforcement
 - **Example**: `@/lib/server/*` (already in use)
 - **Limitation**: Doesn't prevent cross-boundary imports
 - **Verdict**: Useful but not sufficient alone
 
 #### 3. Custom ESLint Rules
+
 - **Potential**: Could replicate check-client-server-imports.mjs
 - **Advantage**: Real-time feedback in IDE
 - **Status**: Not currently implemented
 - **Verdict**: Future enhancement opportunity
 
 #### 4. Webpack Configuration
+
 - **Approach**: Custom webpack externals configuration
 - **Risk**: Complex, could break other functionality
 - **Status**: Not explored (risky)
@@ -142,6 +159,7 @@ npm run check:imports  # ✅ SUCCESS: No violations found
 Tested 22 API routes that import from `lib/server/*`:
 
 **Sample Results**:
+
 ```bash
 ✅ GET /api/health              → 200 OK (public endpoint)
 ✅ GET /api/cron/health         → 200 OK (public endpoint)
@@ -151,6 +169,7 @@ Tested 22 API routes that import from `lib/server/*`:
 ```
 
 **Key Findings**:
+
 - ✅ No 500 errors
 - ✅ Proper HTTP status codes (405, 307, 200)
 - ✅ Authentication enforced correctly
@@ -166,17 +185,20 @@ Tested 22 API routes that import from `lib/server/*`:
 ## Recommendations
 
 ### Immediate Actions (Completed ✅)
+
 1. ✅ Disable `import 'server-only'` in affected files
 2. ✅ Verify build succeeds
 3. ✅ Test production endpoints
 4. ✅ Document findings
 
 ### Short-Term (Next Sprint)
+
 1. **Add ESLint Rule**: Replicate check-client-server-imports.mjs as ESLint rule for IDE feedback
 2. **CI Integration**: Ensure `npm run check:imports` runs in GitHub Actions
 3. **Monitor Sentry/TrackJS**: Watch for unexpected runtime errors
 
 ### Long-Term Considerations
+
 1. **Evaluate App Router Migration**: App Router has better server/client separation
 2. **Re-evaluate server-only**: Test in Next.js 15+ when migrating
 3. **Consider Monorepo**: Separate server/client code into distinct packages
@@ -186,18 +208,21 @@ Tested 22 API routes that import from `lib/server/*`:
 **Decision**: Remove `server-only` package imports in favor of build-time validation
 
 **Reasoning**:
+
 - Runtime compatibility with Vercel serverless
 - Existing tooling (`check-client-server-imports.mjs`) provides same protection
 - Build-time enforcement is more reliable than runtime checks
 - No degradation in security or architecture
 
 **Trade-offs**:
+
 - ❌ Lose IDE-level feedback (mitigated by pre-commit hook)
 - ✅ Gain runtime stability
 - ✅ Maintain architectural boundaries via build checks
 - ✅ No performance impact
 
 **Reversibility**: Can re-enable if:
+
 - Next.js fixes webpack external handling
 - Migrate to App Router
 - Find alternative runtime-compatible package
@@ -205,15 +230,18 @@ Tested 22 API routes that import from `lib/server/*`:
 ## References
 
 ### GitHub Issues
+
 - [vercel/next.js#62564](https://github.com/vercel/next.js/issues/62564) - instrumentation.ts compatibility (fixed in 14.1.1+)
 - [vercel/next.js#50199](https://github.com/vercel/next.js/issues/50199) - Server Actions compatibility (fixed in PR #50257)
 
 ### Documentation
+
 - [Next.js Server Components](https://nextjs.org/docs/app/building-your-application/rendering/client-components)
 - [Webpack Externals](https://webpack.js.org/configuration/externals/)
 - [eslint-plugin-react-server-components](https://www.npmjs.com/package/eslint-plugin-react-server-components)
 
 ### Related Files
+
 - `tools/check-client-server-imports.mjs` - Build-time validation tool
 - `next.config.js` - Webpack configuration
 - `package.json` - Scripts including `check:imports`

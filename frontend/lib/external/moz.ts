@@ -54,13 +54,13 @@ import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
 import crypto from "crypto";
 
-/** MOCK: Replace with Moz API (domain authority, visibility, keyword difficulty). */  
-async function mockMoz(domain?: string) {  
-  return {  
-    domainAuthority: 25 + Math.random() * 50, // 0..100  
-    keywordDifficulty: 30 + Math.random() * 50, // 0..100  
-    raw: { domain },  
-  };  
+/** MOCK: Replace with Moz API (domain authority, visibility, keyword difficulty). */
+async function mockMoz(domain?: string) {
+  return {
+    domainAuthority: 25 + Math.random() * 50, // 0..100
+    keywordDifficulty: 30 + Math.random() * 50, // 0..100
+    raw: { domain },
+  };
 }
 
 /**
@@ -76,7 +76,9 @@ async function fetchDirectMoz(
   // Parse credentials
   const [accessId, secretKey] = apiKey.split(":");
   if (!accessId || !secretKey) {
-    throw new Error("Invalid Moz API Key format. Expected 'AccessID:SecretKey'");
+    throw new Error(
+      "Invalid Moz API Key format. Expected 'AccessID:SecretKey'"
+    );
   }
 
   // Generate signature
@@ -89,11 +91,11 @@ async function fetchDirectMoz(
 
   // Construct URL
   // Cols=68719476736 corresponds to Domain Authority (pda) + Page Authority (upa) + others
-  // We specifically want Domain Authority (pda) - bit 68719476736 (Flag 68719476736 is 2^36? No, pda is bit 68719476736 is 2^36 is 68719476736. 
+  // We specifically want Domain Authority (pda) - bit 68719476736 (Flag 68719476736 is 2^36? No, pda is bit 68719476736 is 2^36 is 68719476736.
   // Wait, let's use the standard "103079215104" mask or similar.
   // Actually, for Domain Authority (pda), the bit flag is 68719476736.
   // Let's request 103079215104 to get PA (34359738368) + DA (68719476736).
-  const cols = "103079215104"; 
+  const cols = "103079215104";
   const encodedSig = encodeURIComponent(signature);
   const target = encodeURIComponent(domain);
   const url = `https://lsapi.seomoz.com/v2/url_metrics?Cols=${cols}&AccessID=${accessId}&Expires=${expires}&Signature=${encodedSig}&URL=${target}`;
@@ -101,7 +103,7 @@ async function fetchDirectMoz(
   try {
     await throttle("external:moz", 1); // Respect rate limits (1 req/s is safe for free tier)
     const res = await fetchImpl(url);
-    
+
     if (!res.ok) {
       throw new Error(`Moz API failed: ${res.status} ${res.statusText}`);
     }
@@ -110,12 +112,12 @@ async function fetchDirectMoz(
     // Response format: { pda: 45.2, upa: 38.1, ... }
     const pda = data.pda || data.domain_authority; // Check typical fields
     // Mozscape V2 returns 'pda' for Domain Authority
-    
+
     return {
-      domainAuthority: typeof pda === 'number' ? pda : null,
+      domainAuthority: typeof pda === "number" ? pda : null,
       // Keyword Difficulty is not available in standard Url Metrics API (requires separate Keyword API usually)
       // We will return null for KD in direct mode unless we hit another endpoint
-      keywordDifficulty: null 
+      keywordDifficulty: null,
     };
   } catch (error) {
     console.warn("Moz direct fetch error:", error);
@@ -129,7 +131,10 @@ export async function fetchMoz(
 ): Promise<ExternalSignal[]> {
   const liveConfig = resolveLiveConfig("moz", opts);
 
-  const buildSignals = (domainAuthority: number, keywordDifficulty: number | null): ExternalSignal[] => {
+  const buildSignals = (
+    domainAuthority: number,
+    keywordDifficulty: number | null
+  ): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
 
     const da = scale01(domainAuthority, 0, 100);
@@ -171,14 +176,19 @@ export async function fetchMoz(
         liveConfig.rateLimitQps ??
         opts.rateLimitQps ??
         (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
-      await throttle("external:moz", requestedQps && requestedQps > 0 ? requestedQps : 3);
+      await throttle(
+        "external:moz",
+        requestedQps && requestedQps > 0 ? requestedQps : 3
+      );
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,
         {
           headers: {
             Accept: "application/json",
-            ...(liveConfig.apiKey ? { Authorization: `Bearer ${liveConfig.apiKey}` } : {}),
+            ...(liveConfig.apiKey
+              ? { Authorization: `Bearer ${liveConfig.apiKey}` }
+              : {}),
             ...(liveConfig.headers ?? {}),
           },
         }
@@ -193,8 +203,14 @@ export async function fetchMoz(
         keywordDifficulty?: unknown;
       };
 
-      const domainAuthority = typeof payload.domainAuthority === "number" ? payload.domainAuthority : null;
-      const keywordDifficulty = typeof payload.keywordDifficulty === "number" ? payload.keywordDifficulty : null;
+      const domainAuthority =
+        typeof payload.domainAuthority === "number"
+          ? payload.domainAuthority
+          : null;
+      const keywordDifficulty =
+        typeof payload.keywordDifficulty === "number"
+          ? payload.keywordDifficulty
+          : null;
 
       if (domainAuthority !== null) {
         return buildSignals(domainAuthority, keywordDifficulty);
@@ -204,21 +220,34 @@ export async function fetchMoz(
     } catch (error) {
       reportLiveFallback("moz", "fetch-failed", error);
     }
-  } 
-  
+  }
+
   // Case 2: Direct Vendor Integration
   // Note: Check 'requested' not 'enabled' because live-config returns enabled=false when no endpoint
-  else if (liveConfig.requested && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl && input.domain) {
+  else if (
+    liveConfig.requested &&
+    !liveConfig.endpoint &&
+    liveConfig.apiKey &&
+    liveConfig.fetchImpl &&
+    input.domain
+  ) {
     try {
-      const directData = await fetchDirectMoz(liveConfig.apiKey, input.domain, liveConfig.fetchImpl);
+      const directData = await fetchDirectMoz(
+        liveConfig.apiKey,
+        input.domain,
+        liveConfig.fetchImpl
+      );
       if (directData && directData.domainAuthority !== null) {
-        return buildSignals(directData.domainAuthority, directData.keywordDifficulty);
+        return buildSignals(
+          directData.domainAuthority,
+          directData.keywordDifficulty
+        );
       }
     } catch (error) {
       reportLiveFallback("moz", "direct-fetch-failed", error);
     }
   }
-  
+
   // Case 3: Fallback
   else if (liveConfig.requested) {
     reportLiveFallback("moz", liveConfig.reason ?? "not-configured");

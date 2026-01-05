@@ -15,7 +15,7 @@
  * - Recommendations are ranked by impact and locked for free tier
  */
 
-import { getPool } from './db';
+import { getPool } from "./db";
 
 // ============================================================================
 // Types
@@ -45,7 +45,7 @@ export interface ComponentScores {
 }
 
 export interface WhatChangedItem {
-  type: 'improvement' | 'decline' | 'neutral';
+  type: "improvement" | "decline" | "neutral";
   message: string;
 }
 
@@ -57,7 +57,7 @@ export interface Recommendation {
 }
 
 export interface ReportCardGrade {
-  grade: 'A' | 'B' | 'C' | 'D' | 'F';
+  grade: "A" | "B" | "C" | "D" | "F";
   score: number;
   componentScores: ComponentScores;
   metrics: WeeklyMetrics;
@@ -108,12 +108,12 @@ const CHANGE_THRESHOLDS = {
 /**
  * Convert numeric score (0-100) to letter grade.
  */
-export function scoreToGrade(score: number): 'A' | 'B' | 'C' | 'D' | 'F' {
-  if (score >= GRADE_BOUNDARIES.A) return 'A';
-  if (score >= GRADE_BOUNDARIES.B) return 'B';
-  if (score >= GRADE_BOUNDARIES.C) return 'C';
-  if (score >= GRADE_BOUNDARIES.D) return 'D';
-  return 'F';
+export function scoreToGrade(score: number): "A" | "B" | "C" | "D" | "F" {
+  if (score >= GRADE_BOUNDARIES.A) return "A";
+  if (score >= GRADE_BOUNDARIES.B) return "B";
+  if (score >= GRADE_BOUNDARIES.C) return "C";
+  if (score >= GRADE_BOUNDARIES.D) return "D";
+  return "F";
 }
 
 /**
@@ -241,7 +241,10 @@ export function calculateStabilityScore(changes: WeekOverWeekChange): number {
   for (const change of metrics) {
     if (change !== null && Math.abs(change) > CHANGE_THRESHOLDS.extreme) {
       score -= 10; // Penalty per extreme swing
-    } else if (change !== null && Math.abs(change) > CHANGE_THRESHOLDS.significant) {
+    } else if (
+      change !== null &&
+      Math.abs(change) > CHANGE_THRESHOLDS.significant
+    ) {
       score -= 3; // Minor penalty for significant but not extreme
     }
   }
@@ -252,7 +255,9 @@ export function calculateStabilityScore(changes: WeekOverWeekChange): number {
 /**
  * Calculate all component scores and overall weighted score.
  */
-export function calculateComponentScores(changes: WeekOverWeekChange): ComponentScores {
+export function calculateComponentScores(
+  changes: WeekOverWeekChange
+): ComponentScores {
   return {
     efficiencyScore: calculateEfficiencyScore(changes),
     volumeScore: calculateVolumeScore(changes),
@@ -292,13 +297,13 @@ export function generateWhatChanged(
   if (changes.cpaChangePct !== null) {
     if (changes.cpaChangePct < -CHANGE_THRESHOLDS.significant) {
       items.push({
-        type: 'improvement',
-        message: `CPA improved ${Math.abs(changes.cpaChangePct * 100).toFixed(0)}% to $${metrics.avgCpa?.toFixed(2) ?? 'N/A'}`,
+        type: "improvement",
+        message: `CPA improved ${Math.abs(changes.cpaChangePct * 100).toFixed(0)}% to $${metrics.avgCpa?.toFixed(2) ?? "N/A"}`,
       });
     } else if (changes.cpaChangePct > CHANGE_THRESHOLDS.significant) {
       items.push({
-        type: 'decline',
-        message: `CPA increased ${(changes.cpaChangePct * 100).toFixed(0)}% to $${metrics.avgCpa?.toFixed(2) ?? 'N/A'}`,
+        type: "decline",
+        message: `CPA increased ${(changes.cpaChangePct * 100).toFixed(0)}% to $${metrics.avgCpa?.toFixed(2) ?? "N/A"}`,
       });
     }
   }
@@ -307,13 +312,13 @@ export function generateWhatChanged(
   if (changes.roasChangePct !== null) {
     if (changes.roasChangePct > CHANGE_THRESHOLDS.significant) {
       items.push({
-        type: 'improvement',
-        message: `ROAS improved ${(changes.roasChangePct * 100).toFixed(0)}% to ${metrics.avgRoas?.toFixed(2) ?? 'N/A'}x`,
+        type: "improvement",
+        message: `ROAS improved ${(changes.roasChangePct * 100).toFixed(0)}% to ${metrics.avgRoas?.toFixed(2) ?? "N/A"}x`,
       });
     } else if (changes.roasChangePct < -CHANGE_THRESHOLDS.significant) {
       items.push({
-        type: 'decline',
-        message: `ROAS dropped ${Math.abs(changes.roasChangePct * 100).toFixed(0)}% to ${metrics.avgRoas?.toFixed(2) ?? 'N/A'}x`,
+        type: "decline",
+        message: `ROAS dropped ${Math.abs(changes.roasChangePct * 100).toFixed(0)}% to ${metrics.avgRoas?.toFixed(2) ?? "N/A"}x`,
       });
     }
   }
@@ -322,12 +327,12 @@ export function generateWhatChanged(
   if (changes.conversionsChangePct !== null) {
     if (changes.conversionsChangePct > CHANGE_THRESHOLDS.significant) {
       items.push({
-        type: 'improvement',
+        type: "improvement",
         message: `Conversions up ${(changes.conversionsChangePct * 100).toFixed(0)}% (${metrics.totalConversions} total)`,
       });
     } else if (changes.conversionsChangePct < -CHANGE_THRESHOLDS.significant) {
       items.push({
-        type: 'decline',
+        type: "decline",
         message: `Conversions down ${Math.abs(changes.conversionsChangePct * 100).toFixed(0)}% (${metrics.totalConversions} total)`,
       });
     }
@@ -336,9 +341,9 @@ export function generateWhatChanged(
   // Spend changes
   if (changes.spendChangePct !== null) {
     if (Math.abs(changes.spendChangePct) > CHANGE_THRESHOLDS.significant) {
-      const direction = changes.spendChangePct > 0 ? 'up' : 'down';
+      const direction = changes.spendChangePct > 0 ? "up" : "down";
       items.push({
-        type: 'neutral',
+        type: "neutral",
         message: `Spend ${direction} ${Math.abs(changes.spendChangePct * 100).toFixed(0)}% to $${metrics.totalSpend.toFixed(0)}`,
       });
     }
@@ -347,8 +352,8 @@ export function generateWhatChanged(
   // If nothing changed significantly, add a neutral message
   if (items.length === 0) {
     items.push({
-      type: 'neutral',
-      message: 'Metrics remained stable week-over-week',
+      type: "neutral",
+      message: "Metrics remained stable week-over-week",
     });
   }
 
@@ -372,7 +377,7 @@ export function generateWhatChanged(
 export function generateRecommendations(
   components: ComponentScores,
   changes: WeekOverWeekChange,
-  tier: 'free' | 'essentials' | 'pro'
+  tier: "free" | "essentials" | "pro"
 ): Recommendation[] {
   const recommendations: Recommendation[] = [];
 
@@ -380,18 +385,18 @@ export function generateRecommendations(
   if (components.efficiencyScore < 70) {
     if (changes.cpaChangePct !== null && changes.cpaChangePct > 0.1) {
       recommendations.push({
-        title: 'Review high-CPA campaigns',
-        action: 'Pause or restructure campaigns with CPA above your target',
-        impact: 'Could reduce CPA by 15-25%',
-        locked: tier === 'free',
+        title: "Review high-CPA campaigns",
+        action: "Pause or restructure campaigns with CPA above your target",
+        impact: "Could reduce CPA by 15-25%",
+        locked: tier === "free",
       });
     }
     if (changes.roasChangePct !== null && changes.roasChangePct < -0.1) {
       recommendations.push({
-        title: 'Optimize for ROAS recovery',
-        action: 'Shift budget to your top-performing ad sets',
-        impact: 'Typical ROAS improvement of 20-40%',
-        locked: tier === 'free',
+        title: "Optimize for ROAS recovery",
+        action: "Shift budget to your top-performing ad sets",
+        impact: "Typical ROAS improvement of 20-40%",
+        locked: tier === "free",
       });
     }
   }
@@ -399,39 +404,40 @@ export function generateRecommendations(
   // Low volume score recommendations
   if (components.volumeScore < 70) {
     recommendations.push({
-      title: 'Scale what works',
-      action: 'Increase budget on campaigns with stable or improving CPA',
-      impact: 'Grow conversions without efficiency loss',
-      locked: tier === 'free',
+      title: "Scale what works",
+      action: "Increase budget on campaigns with stable or improving CPA",
+      impact: "Grow conversions without efficiency loss",
+      locked: tier === "free",
     });
   }
 
   // High waste score recommendations
   if (components.wasteScore < 60) {
     recommendations.push({
-      title: 'Cut wasteful spend',
-      action: 'Identify and pause campaigns with declining conversion rates',
-      impact: 'Reduce wasted spend by 20-30%',
-      locked: tier === 'free',
+      title: "Cut wasteful spend",
+      action: "Identify and pause campaigns with declining conversion rates",
+      impact: "Reduce wasted spend by 20-30%",
+      locked: tier === "free",
     });
   }
 
   // Low stability recommendations
   if (components.stabilityScore < 70) {
     recommendations.push({
-      title: 'Stabilize performance',
-      action: 'Review recent changes and consider rolling back volatile experiments',
-      impact: 'More predictable week-over-week results',
-      locked: tier === 'free',
+      title: "Stabilize performance",
+      action:
+        "Review recent changes and consider rolling back volatile experiments",
+      impact: "More predictable week-over-week results",
+      locked: tier === "free",
     });
   }
 
   // If no issues detected, suggest optimization
   if (recommendations.length === 0) {
     recommendations.push({
-      title: 'Continue current strategy',
-      action: 'Your metrics are stable - consider testing new audiences',
-      impact: 'Potential for incremental growth',
+      title: "Continue current strategy",
+      action: "Your metrics are stable - consider testing new audiences",
+      impact: "Potential for incremental growth",
       locked: false,
     });
   }
@@ -506,7 +512,10 @@ export function calculateWoWChanges(
 
   return {
     spendChangePct: pctChange(current.totalSpend, previous.totalSpend),
-    conversionsChangePct: pctChange(current.totalConversions, previous.totalConversions),
+    conversionsChangePct: pctChange(
+      current.totalConversions,
+      previous.totalConversions
+    ),
     cpaChangePct:
       current.avgCpa !== null && previous.avgCpa !== null
         ? pctChange(current.avgCpa, previous.avgCpa)
@@ -534,7 +543,7 @@ export async function generateReportCard(
   orgId: string,
   weekStart: Date,
   weekEnd: Date,
-  tier: 'free' | 'essentials' | 'pro' = 'free'
+  tier: "free" | "essentials" | "pro" = "free"
 ): Promise<ReportCardGrade | null> {
   // Calculate previous week dates
   const prevWeekStart = new Date(weekStart);
@@ -567,7 +576,11 @@ export async function generateReportCard(
   const whatChanged = generateWhatChanged(changes, currentMetrics);
 
   // Generate recommendations
-  const recommendations = generateRecommendations(componentScores, changes, tier);
+  const recommendations = generateRecommendations(
+    componentScores,
+    changes,
+    tier
+  );
 
   return {
     grade,

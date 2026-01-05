@@ -97,8 +97,22 @@ export async function testForecasting(): Promise<ForecastingResult | void> {
     logger.info("✅ Forecasting tests completed successfully", {
       context: {
         algorithms: ["Moving Average", "Linear Regression"],
-        industries: ["B2B SaaS", "E-commerce", "Healthcare", "Real Estate", "Professional Services"],
-        metrics: ["CTR", "CVR", "CPA", "Spend", "Conversions", "Clicks", "Impressions"],
+        industries: [
+          "B2B SaaS",
+          "E-commerce",
+          "Healthcare",
+          "Real Estate",
+          "Professional Services",
+        ],
+        metrics: [
+          "CTR",
+          "CVR",
+          "CPA",
+          "Spend",
+          "Conversions",
+          "Clicks",
+          "Impressions",
+        ],
         periods: ["7-day", "14-day", "30-day"],
         features: [
           "Trend detection",
@@ -111,11 +125,15 @@ export async function testForecasting(): Promise<ForecastingResult | void> {
 
     return forecast;
   } catch (error) {
-    logger.error("❌ Forecasting test failed", error instanceof Error ? error : undefined, {
-      context: {
-        error: error instanceof Error ? error.message : String(error),
-      },
-    });
+    logger.error(
+      "❌ Forecasting test failed",
+      error instanceof Error ? error : undefined,
+      {
+        context: {
+          error: error instanceof Error ? error.message : String(error),
+        },
+      }
+    );
     throw error;
   }
 }
@@ -124,10 +142,14 @@ export async function testForecasting(): Promise<ForecastingResult | void> {
 if (typeof window === "undefined") {
   // Node.js environment
   testForecasting().catch(error => {
-    logger.error("❌ Forecasting test failed during execution", error instanceof Error ? error : undefined, {
-      context: {
-        error: error instanceof Error ? error.message : String(error),
-      },
-    });
+    logger.error(
+      "❌ Forecasting test failed during execution",
+      error instanceof Error ? error : undefined,
+      {
+        context: {
+          error: error instanceof Error ? error.message : String(error),
+        },
+      }
+    );
   });
 }

@@ -7,8 +7,10 @@ export function createSimplifiedGPTPrompt(
   kPrev: Record<string, number>,
   forecastSummary?: ForecastSummaryEntry[]
 ): string {
-  const spendDelta = kPrev.Spend > 0 ? ((kCur.Spend - kPrev.Spend) / kPrev.Spend) * 100 : 0;
-  const leadDelta = kPrev.Leads > 0 ? ((kCur.Leads - kPrev.Leads) / kPrev.Leads) * 100 : 0;
+  const spendDelta =
+    kPrev.Spend > 0 ? ((kCur.Spend - kPrev.Spend) / kPrev.Spend) * 100 : 0;
+  const leadDelta =
+    kPrev.Leads > 0 ? ((kCur.Leads - kPrev.Leads) / kPrev.Leads) * 100 : 0;
 
   return `
 Analyze ${clientName}'s marketing performance in simple terms (This Week vs. Last Week).
@@ -19,11 +21,16 @@ KEY NUMBERS:
 - Cost Per Lead: $${kCur.CPL.toFixed(2)} (was $${kPrev.CPL.toFixed(2)})
 
 FORECAST:
-${forecastSummary && forecastSummary.length > 0
+${
+  forecastSummary && forecastSummary.length > 0
     ? forecastSummary
-        .map(summary => `- We expect ${summary.metric} to be ${summary.reason.toLowerCase()} over the ${summary.period}.`)
+        .map(
+          summary =>
+            `- We expect ${summary.metric} to be ${summary.reason.toLowerCase()} over the ${summary.period}.`
+        )
         .join("\n")
-    : 'No forecast projections available.'}
+    : "No forecast projections available."
+}
 
 YOUR TASK:
 Provide a simple, 3-part summary in JSON format. Use plain English.
@@ -80,14 +87,19 @@ CPC: $${kCur.CPC.toFixed(2)} (vs $${kPrev.CPC.toFixed(2)})
 CPM: $${kCur.CPM.toFixed(2)} (vs $${kPrev.CPM.toFixed(2)})
 
 EXTERNAL CONTEXT:
-${externalContext ? JSON.stringify(externalContext, null, 2) : 'No external context available.'}
+${externalContext ? JSON.stringify(externalContext, null, 2) : "No external context available."}
 
 FORECAST SNAPSHOT:
-${forecastSummary && forecastSummary.length > 0
+${
+  forecastSummary && forecastSummary.length > 0
     ? forecastSummary
-        .map(summary => `- ${summary.metric} (${summary.period}, model=${summary.modelUsed}) ${summary.reason}`)
+        .map(
+          summary =>
+            `- ${summary.metric} (${summary.period}, model=${summary.modelUsed}) ${summary.reason}`
+        )
         .join("\n")
-    : 'No forecast projections available.'}
+    : "No forecast projections available."
+}
 
 CONFIDENCE CONTEXT:
 ${confidenceNarrative || "Confidence diagnostics unavailable. Base reasoning on the metric deltas above."}

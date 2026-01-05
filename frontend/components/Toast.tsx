@@ -11,7 +11,13 @@ type ToastProps = {
   linkHref?: string;
 };
 
-export function Toast({ text, kind = "info", icon, linkText, linkHref }: ToastProps) {
+export function Toast({
+  text,
+  kind = "info",
+  icon,
+  linkText,
+  linkHref,
+}: ToastProps) {
   const styles =
     kind === "success"
       ? "border-green-200 bg-green-50 text-green-700"
@@ -26,10 +32,13 @@ export function Toast({ text, kind = "info", icon, linkText, linkHref }: ToastPr
         ? "text-red-800 hover:text-red-900 underline"
         : "text-gray-800 hover:text-gray-900 underline";
 
-  const computedIcon = icon ?? (kind === "success" ? "✅" : kind === "error" ? "⚠️" : "ℹ️");
+  const computedIcon =
+    icon ?? (kind === "success" ? "✅" : kind === "error" ? "⚠️" : "ℹ️");
 
   return (
-    <div className={`flex items-center gap-2 rounded border px-2 py-1 text-xs shadow ${styles}`}>
+    <div
+      className={`flex items-center gap-2 rounded border px-2 py-1 text-xs shadow ${styles}`}
+    >
       <span>{computedIcon}</span>
       <span>{text}</span>
       {linkText && linkHref && (

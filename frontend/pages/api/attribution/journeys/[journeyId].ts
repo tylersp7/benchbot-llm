@@ -42,17 +42,22 @@ interface AttributionRow {
   computed_at: Date;
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     const auth = await requireAuthOrg(req);
     const { journeyId } = req.query;
 
     if (!journeyId || typeof journeyId !== "string") {
-      return res.status(400).json({ ok: false, error: "journeyId is required" });
+      return res
+        .status(400)
+        .json({ ok: false, error: "journeyId is required" });
     }
 
     // Verify journey belongs to org
-    const journeyCheck = await withPgClient(async (client) => {
+    const journeyCheck = await withPgClient(async client => {
       return client.query<{ org_id: string }>(
         `SELECT org_id FROM customer_journeys WHERE id = $1`,
         [journeyId]
@@ -103,7 +108,7 @@ async function handleGetJourney(
   }
 
   // Load touchpoints with more detail
-  const touchpoints = await withPgClient(async (client) => {
+  const touchpoints = await withPgClient(async client => {
     const result = await client.query<TouchpointRow>(
       `SELECT id, platform, campaign_id, campaign_name, ad_group_id, ad_group_name,
               touchpoint_type, occurred_at, cost
@@ -129,7 +134,7 @@ async function handleGetJourney(
   }> = [];
 
   if (includeAttribution === "true") {
-    const attrResult = await withPgClient(async (client) => {
+    const attrResult = await withPgClient(async client => {
       return client.query<AttributionRow>(
         `SELECT * FROM touch_attribution WHERE journey_id = $1 ORDER BY model, position_in_journey`,
         [journeyId]
@@ -137,19 +142,25 @@ async function handleGetJourney(
     });
 
     // Group by model
-    const byModel = new Map<string, typeof attributions[0]>();
+    const byModel = new Map<string, (typeof attributions)[0]>();
 
     for (const row of attrResult.rows) {
       let modelEntry = byModel.get(row.model);
       if (!modelEntry) {
-        modelEntry = { model: row.model, touchpoints: [], computedAt: row.computed_at };
+        modelEntry = {
+          model: row.model,
+          touchpoints: [],
+          computedAt: row.computed_at,
+        };
         byModel.set(row.model, modelEntry);
       }
 
       modelEntry.touchpoints.push({
         touchpointId: row.touchpoint_id,
         creditShare: parseFloat(row.credit_share),
-        attributedValue: row.attributed_value ? parseFloat(row.attributed_value) : null,
+        attributedValue: row.attributed_value
+          ? parseFloat(row.attributed_value)
+          : null,
         position: row.position_in_journey,
         daysToConversion: row.days_to_conversion
           ? parseFloat(row.days_to_conversion)
@@ -172,7 +183,7 @@ async function handleGetJourney(
       conversionValue: journey.conversionValue,
       conversionType: journey.conversionType,
     },
-    touchpoints: touchpoints.map((tp) => ({
+    touchpoints: touchpoints.map(tp => ({
       id: tp.id,
       platform: tp.platform,
       campaignId: tp.campaign_id,
@@ -214,12 +225,12 @@ async function handleCalculateAttribution(
 
     // Persist all
     await Promise.all(
-      allResults.map((result) => persistAttribution(journeyId, result))
+      allResults.map(result => persistAttribution(journeyId, result))
     );
 
     return res.status(200).json({
       ok: true,
-      results: allResults.map((r) => ({
+      results: allResults.map(r => ({
         model: r.model,
         totalValue: r.totalValue,
         platformBreakdown: r.platformBreakdown,

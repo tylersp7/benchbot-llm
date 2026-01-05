@@ -33,7 +33,9 @@ interface CompetitorCreateResponse {
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<CompetitorListResponse | CompetitorCreateResponse | { error: string }>
+  res: NextApiResponse<
+    CompetitorListResponse | CompetitorCreateResponse | { error: string }
+  >
 ) {
   const { userId, orgId } = getAuth(req);
   if (!userId || !orgId) {
@@ -56,7 +58,7 @@ async function handleGet(
   res: NextApiResponse<CompetitorListResponse | { error: string }>
 ) {
   try {
-    const competitors = await withPgClient(async (client) => {
+    const competitors = await withPgClient(async client => {
       const result = await client.query<{
         id: number;
         org_id: string;
@@ -66,15 +68,18 @@ async function handleGet(
         google_ads_advertiser_id?: string;
         metadata?: Record<string, unknown>;
         created_at: string;
-      }>(`
+      }>(
+        `
         SELECT id, org_id, domain, label, meta_page_id, google_ads_advertiser_id,
                metadata, created_at
         FROM ext_competitors
         WHERE org_id = $1
         ORDER BY created_at DESC
-      `, [orgId]);
+      `,
+        [orgId]
+      );
 
-      return result.rows.map((row) => ({
+      return result.rows.map(row => ({
         id: row.id,
         orgId: row.org_id,
         domain: row.domain,
@@ -101,7 +106,8 @@ async function handlePost(
   req: NextApiRequest,
   res: NextApiResponse<CompetitorCreateResponse | { error: string }>
 ) {
-  const { domain, label, metaPageId, googleAdsAdvertiserId, metadata } = req.body;
+  const { domain, label, metaPageId, googleAdsAdvertiserId, metadata } =
+    req.body;
 
   if (!domain || typeof domain !== "string") {
     return res.status(400).json({ error: "domain is required" });
@@ -115,7 +121,7 @@ async function handlePost(
     .toLowerCase();
 
   try {
-    const competitor = await withPgClient(async (client) => {
+    const competitor = await withPgClient(async client => {
       const result = await client.query<{
         id: number;
         org_id: string;
@@ -125,7 +131,8 @@ async function handlePost(
         google_ads_advertiser_id?: string;
         metadata?: Record<string, unknown>;
         created_at: string;
-      }>(`
+      }>(
+        `
         INSERT INTO ext_competitors (org_id, domain, label, meta_page_id, google_ads_advertiser_id, metadata)
         VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (org_id, domain) DO UPDATE
@@ -134,14 +141,16 @@ async function handlePost(
             google_ads_advertiser_id = COALESCE(EXCLUDED.google_ads_advertiser_id, ext_competitors.google_ads_advertiser_id),
             metadata = COALESCE(EXCLUDED.metadata, ext_competitors.metadata)
         RETURNING id, org_id, domain, label, meta_page_id, google_ads_advertiser_id, metadata, created_at
-      `, [
-        orgId,
-        normalizedDomain,
-        label || null,
-        metaPageId || null,
-        googleAdsAdvertiserId || null,
-        metadata ? JSON.stringify(metadata) : null,
-      ]);
+      `,
+        [
+          orgId,
+          normalizedDomain,
+          label || null,
+          metaPageId || null,
+          googleAdsAdvertiserId || null,
+          metadata ? JSON.stringify(metadata) : null,
+        ]
+      );
 
       const row = result.rows[0];
       if (!row) {

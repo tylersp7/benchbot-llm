@@ -11,16 +11,16 @@
  * @module pages/api/integrations/providers
  */
 
-import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '../../../lib/server/auth';
-import { withPgClient } from '../../../lib/server/db';
+import { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { withPgClient } from "../../../lib/server/db";
 import {
   PROVIDER_REGISTRY,
   CATEGORY_INFO,
   getSortedCategories,
   type ProviderCategory,
   type ProviderInfo,
-} from '../../../lib/provider-registry';
+} from "../../../lib/provider-registry";
 
 interface ConnectedSource {
   type: string;
@@ -31,7 +31,7 @@ interface ConnectedSource {
 
 interface ProviderWithStatus extends ProviderInfo {
   isConnected: boolean;
-  status: 'active' | 'error' | 'pending' | 'disconnected';
+  status: "active" | "error" | "pending" | "disconnected";
   lastSyncAt: string | null;
   errorMessage?: string | null;
 }
@@ -42,14 +42,22 @@ interface CategoryGroup {
   providers: ProviderWithStatus[];
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const auth = await authenticateApiRequest(req, ['VIEWER', 'ANALYST', 'ADMIN', 'OWNER']);
+    const auth = await authenticateApiRequest(req, [
+      "VIEWER",
+      "ANALYST",
+      "ADMIN",
+      "OWNER",
+    ]);
     const { orgId } = auth;
 
     // Optional category filter
@@ -74,18 +82,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // Merge provider registry with connection status
-    const providersWithStatus: ProviderWithStatus[] = PROVIDER_REGISTRY
-      .filter(provider => !categoryFilter || provider.category === categoryFilter)
-      .map(provider => {
-        const connection = connectionMap.get(provider.dataSourceType);
-        return {
-          ...provider,
-          isConnected: !!connection && connection.status === 'active',
-          status: connection?.status as ProviderWithStatus['status'] || 'disconnected',
-          lastSyncAt: connection?.last_synced_at || null,
-          errorMessage: connection?.error_message || null,
-        };
-      });
+    const providersWithStatus: ProviderWithStatus[] = PROVIDER_REGISTRY.filter(
+      provider => !categoryFilter || provider.category === categoryFilter
+    ).map(provider => {
+      const connection = connectionMap.get(provider.dataSourceType);
+      return {
+        ...provider,
+        isConnected: !!connection && connection.status === "active",
+        status:
+          (connection?.status as ProviderWithStatus["status"]) ||
+          "disconnected",
+        lastSyncAt: connection?.last_synced_at || null,
+        errorMessage: connection?.error_message || null,
+      };
+    });
 
     // Group by category
     const sortedCategories = getSortedCategories();
@@ -100,8 +110,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Calculate summary stats
     const totalProviders = providersWithStatus.length;
-    const connectedCount = providersWithStatus.filter(p => p.isConnected).length;
-    const errorCount = providersWithStatus.filter(p => p.status === 'error').length;
+    const connectedCount = providersWithStatus.filter(
+      p => p.isConnected
+    ).length;
+    const errorCount = providersWithStatus.filter(
+      p => p.status === "error"
+    ).length;
 
     return res.status(200).json({
       providers: providersWithStatus,
@@ -113,12 +127,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     });
   } catch (error) {
-    console.error('Providers API Error:', error);
+    console.error("Providers API Error:", error);
 
-    if ((error as Error).message?.includes('Unauthorized')) {
-      return res.status(401).json({ error: 'Unauthorized' });
+    if ((error as Error).message?.includes("Unauthorized")) {
+      return res.status(401).json({ error: "Unauthorized" });
     }
 
-    return res.status(500).json({ error: 'Internal server error' });
+    return res.status(500).json({ error: "Internal server error" });
   }
 }

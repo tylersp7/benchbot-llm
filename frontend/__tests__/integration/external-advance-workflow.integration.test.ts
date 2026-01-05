@@ -38,8 +38,18 @@ jest.mock("../../lib/external/category-discovery", () => ({
     embeddingsGenerated: 5,
     proposalsCreated: 2,
     proposals: [
-      { id: 1, terms: ["crm", "construction"], label: "Construction CRM", confidence: 0.85 },
-      { id: 2, terms: ["real estate", "software"], label: "Real Estate Software", confidence: 0.78 },
+      {
+        id: 1,
+        terms: ["crm", "construction"],
+        label: "Construction CRM",
+        confidence: 0.85,
+      },
+      {
+        id: 2,
+        terms: ["real estate", "software"],
+        label: "Real Estate Software",
+        confidence: 0.78,
+      },
     ],
   })),
 }));
@@ -50,7 +60,12 @@ jest.mock("../../lib/external/competitor-creatives", () => ({
     creativesScraped: 10,
     creativesErrored: 1,
     creatives: [
-      { id: 1, url: "https://competitor.com", title: "Landing Page", status: "fetched" },
+      {
+        id: 1,
+        url: "https://competitor.com",
+        title: "Landing Page",
+        status: "fetched",
+      },
     ],
   })),
 }));
@@ -298,8 +313,26 @@ describe("External Advance Workflow E2E", () => {
       mockQuery
         .mockResolvedValueOnce({
           rows: [
-            { org_id: "org_1", metric: "leads", horizon_days: 7, avg_smape: 15, avg_coverage: 0.8, avg_crps: 10, avg_forecast_p50: 100, sample_count: 20 },
-            { org_id: "org_2", metric: "leads", horizon_days: 7, avg_smape: 16, avg_coverage: 0.85, avg_crps: 11, avg_forecast_p50: 110, sample_count: 22 },
+            {
+              org_id: "org_1",
+              metric: "leads",
+              horizon_days: 7,
+              avg_smape: 15,
+              avg_coverage: 0.8,
+              avg_crps: 10,
+              avg_forecast_p50: 100,
+              sample_count: 20,
+            },
+            {
+              org_id: "org_2",
+              metric: "leads",
+              horizon_days: 7,
+              avg_smape: 16,
+              avg_coverage: 0.85,
+              avg_crps: 11,
+              avg_forecast_p50: 110,
+              sample_count: 22,
+            },
           ],
         })
         .mockResolvedValueOnce({ rows: [] })
@@ -333,8 +366,26 @@ describe("External Advance Workflow E2E", () => {
       mockQuery
         .mockResolvedValueOnce({
           rows: [
-            { org_id: "org_1", metric: "leads", horizon_days: 7, avg_smape: 15, avg_coverage: 0.8, avg_crps: 10, avg_forecast_p50: 100, sample_count: 20 },
-            { org_id: "org_2", metric: "leads", horizon_days: 7, avg_smape: 16, avg_coverage: 0.85, avg_crps: 11, avg_forecast_p50: 110, sample_count: 22 },
+            {
+              org_id: "org_1",
+              metric: "leads",
+              horizon_days: 7,
+              avg_smape: 15,
+              avg_coverage: 0.8,
+              avg_crps: 10,
+              avg_forecast_p50: 100,
+              sample_count: 20,
+            },
+            {
+              org_id: "org_2",
+              metric: "leads",
+              horizon_days: 7,
+              avg_smape: 16,
+              avg_coverage: 0.85,
+              avg_crps: 11,
+              avg_forecast_p50: 110,
+              sample_count: 22,
+            },
           ],
         })
         .mockResolvedValueOnce({ rows: [] })
@@ -375,7 +426,7 @@ describe("External Advance Workflow E2E", () => {
               metric: "leads",
               horizon_days: 7,
               avg_smape: 15.5,
-              avg_coverage: 0.70, // Low coverage
+              avg_coverage: 0.7, // Low coverage
               avg_crps: 25.0, // High CRPS
               avg_forecast_p50: 100,
               sample_count: 25,
@@ -407,7 +458,8 @@ describe("External Advance Workflow E2E", () => {
         },
       ]);
 
-      const intervalScale = (mockUpsertIntervalTuning as jest.Mock).mock.calls[0][0][0].intervalScale;
+      const intervalScale = (mockUpsertIntervalTuning as jest.Mock).mock
+        .calls[0][0][0].intervalScale;
       expect(intervalScale).toBeGreaterThan(1); // Widened interval
     });
   });

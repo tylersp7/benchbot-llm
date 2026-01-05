@@ -1,19 +1,27 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { markDataSourceError, setDataSourceCredentials } from "@/lib/server/onboarding-config";
+import {
+  markDataSourceError,
+  setDataSourceCredentials,
+} from "@/lib/server/onboarding-config";
 import { parse } from "cookie";
 
 // Amazon LWA token endpoint
 const AMAZON_TOKEN_URL = "https://api.amazon.com/auth/o2/token";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   const auth = await requireAuthOrg(req);
-  const code = Array.isArray(req.query.code) ? req.query.code[0] : req.query.code;
+  const code = Array.isArray(req.query.code)
+    ? req.query.code[0]
+    : req.query.code;
   if (!code) return res.status(400).json({ error: "Missing code" });
 
   const clientId = process.env.AMAZON_ADS_CLIENT_ID;
@@ -25,7 +33,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   // Validate OAuth state to prevent CSRF
   const cookies = req.headers.cookie ? parse(req.headers.cookie) : {};
-  const stateParam = Array.isArray(req.query.state) ? req.query.state[0] : req.query.state;
+  const stateParam = Array.isArray(req.query.state)
+    ? req.query.state[0]
+    : req.query.state;
   if (!stateParam) return res.status(400).json({ error: "Missing state" });
 
   try {
@@ -55,7 +65,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (!tokenRes.ok) {
       const text = await tokenRes.text();
-      await markDataSourceError(auth.orgId, "amazon_ads", `token_exchange_failed: ${text}`);
+      await markDataSourceError(
+        auth.orgId,
+        "amazon_ads",
+        `token_exchange_failed: ${text}`
+      );
       res.writeHead(307, { Location: `/?connector=amazon_ads&status=error` });
       return res.end();
     }
@@ -86,7 +100,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.writeHead(307, { Location: `/?connector=amazon_ads&status=connected` });
     res.end();
   } catch (error) {
-    await markDataSourceError(auth.orgId, "amazon_ads", (error as Error).message);
+    await markDataSourceError(
+      auth.orgId,
+      "amazon_ads",
+      (error as Error).message
+    );
     console.error("[connect/amazon-ads/callback] failed", error);
     res.writeHead(307, { Location: `/?connector=amazon_ads&status=error` });
     res.end();

@@ -11,7 +11,10 @@ const querySchema = z.object({
   metric: z.string().optional(),
 });
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -21,12 +24,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const auth = await requireAuthOrg(req);
     const parsed = querySchema.safeParse(req.query);
     if (!parsed.success) {
-      return res.status(400).json({ error: "Invalid query", details: parsed.error.flatten() });
+      return res
+        .status(400)
+        .json({ error: "Invalid query", details: parsed.error.flatten() });
     }
 
-  const { geoType, category, geoPrefix, resolution, metric } = parsed.data;
+    const { geoType, category, geoPrefix, resolution, metric } = parsed.data;
     const [geoMetrics, overlays] = await Promise.all([
-      fetchGeoMetrics(auth.orgId, resolution ?? geoType, 200, metric, geoPrefix),
+      fetchGeoMetrics(
+        auth.orgId,
+        resolution ?? geoType,
+        200,
+        metric,
+        geoPrefix
+      ),
       category ? fetchPublicOverlays(category, geoPrefix) : Promise.resolve([]),
     ]);
 

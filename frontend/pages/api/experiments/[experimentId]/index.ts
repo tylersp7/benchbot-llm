@@ -1,6 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { fetchExperiment, updateExperiment, calculateExperimentResults } from "@/lib/server/ab-testing";
+import {
+  fetchExperiment,
+  updateExperiment,
+  calculateExperimentResults,
+} from "@/lib/server/ab-testing";
 
 export default async function handler(
   req: NextApiRequest,
@@ -26,7 +30,10 @@ export default async function handler(
 
         // Also fetch results if experiment is running or completed
         let results = null;
-        if (experiment.status === "running" || experiment.status === "completed") {
+        if (
+          experiment.status === "running" ||
+          experiment.status === "completed"
+        ) {
           results = await calculateExperimentResults(auth.orgId, experimentId);
         }
 

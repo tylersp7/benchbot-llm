@@ -152,7 +152,9 @@ describe("Category Auto-Discovery", () => {
     it("respects max proposals limit", async () => {
       // Mock multiple novel texts
       mockQuery
-        .mockResolvedValue({ rows: [{ id: 1, text: "existing", similarity: 0.5 }] }) // Similarity
+        .mockResolvedValue({
+          rows: [{ id: 1, text: "existing", similarity: 0.5 }],
+        }) // Similarity
         .mockResolvedValue({ rows: [{ id: 101 }] }) // Store proposal
         .mockResolvedValue({ rows: [{ id: 201 }] }); // Store embedding
 
@@ -181,15 +183,21 @@ describe("Category Auto-Discovery", () => {
 
       mockOpenAI.embeddings.create
         .mockResolvedValueOnce({
-          data: [{ embedding: Array.from({ length: 1536 }, () => Math.random()) }],
+          data: [
+            { embedding: Array.from({ length: 1536 }, () => Math.random()) },
+          ],
         })
         .mockRejectedValueOnce(new Error("OpenAI rate limit"))
         .mockResolvedValueOnce({
-          data: [{ embedding: Array.from({ length: 1536 }, () => Math.random()) }],
+          data: [
+            { embedding: Array.from({ length: 1536 }, () => Math.random()) },
+          ],
         });
 
       mockQuery
-        .mockResolvedValue({ rows: [{ id: 1, text: "existing", similarity: 0.5 }] })
+        .mockResolvedValue({
+          rows: [{ id: 1, text: "existing", similarity: 0.5 }],
+        })
         .mockResolvedValue({ rows: [{ id: 101 }] })
         .mockResolvedValue({ rows: [{ id: 201 }] });
 
@@ -281,7 +289,13 @@ describe("Category Auto-Discovery", () => {
           { id: 3, confidence: 0.95, createdAt: "2025-01-03" },
           { id: 1, confidence: 0.9, createdAt: "2025-01-01" },
           { id: 2, confidence: 0.7, createdAt: "2025-01-02" },
-        ].map(p => ({ ...p, orgId: "org_test", terms: [], geo: "US", adopted: false })),
+        ].map(p => ({
+          ...p,
+          orgId: "org_test",
+          terms: [],
+          geo: "US",
+          adopted: false,
+        })),
       });
 
       const proposals = await fetchCategoryProposals("org_test");

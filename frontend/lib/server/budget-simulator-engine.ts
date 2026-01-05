@@ -17,9 +17,9 @@
  * @module lib/server/budget-simulator-engine
  */
 
-import { withPgClient } from './db';
-import { getPlatformEfficiencyData } from './industry-benchmarks';
-import type { Platform } from '@/types/platform-forecast';
+import { withPgClient } from "./db";
+import { getPlatformEfficiencyData } from "./industry-benchmarks";
+import type { Platform } from "@/types/platform-forecast";
 import type {
   PlatformBudget,
   ProjectedOutcome,
@@ -27,7 +27,7 @@ import type {
   SimulationModel,
   SavedScenario,
   SimulationInput,
-} from '@/types/budget-simulator';
+} from "@/types/budget-simulator";
 
 /**
  * Default platform-specific efficiency decay rates (fallback).
@@ -37,25 +37,28 @@ import type {
  * Once enough simulation outcomes are recorded, learned rates take precedence.
  */
 const DEFAULT_PLATFORM_DECAY_RATES: Record<string, number> = {
-  google_ads: 0.15,      // Search intent = slower decay
-  meta_ads: 0.20,        // Broad reach = medium decay
-  facebook_ads: 0.20,    // Alias for meta
-  instagram_ads: 0.22,   // Slightly faster than Facebook
-  linkedin_ads: 0.25,    // Niche B2B = faster decay
-  tiktok_ads: 0.18,      // Discovery = medium decay
-  microsoft_ads: 0.16,   // Similar to Google
-  amazon_ads: 0.12,      // High intent = slowest decay
-  pinterest_ads: 0.22,   // Visual discovery
-  snapchat_ads: 0.24,    // Young demo saturation
-  reddit_ads: 0.28,      // Niche communities = fast decay
-  twitter_ads: 0.26,     // X/Twitter
-  youtube_ads: 0.17,     // Video = medium decay
+  google_ads: 0.15, // Search intent = slower decay
+  meta_ads: 0.2, // Broad reach = medium decay
+  facebook_ads: 0.2, // Alias for meta
+  instagram_ads: 0.22, // Slightly faster than Facebook
+  linkedin_ads: 0.25, // Niche B2B = faster decay
+  tiktok_ads: 0.18, // Discovery = medium decay
+  microsoft_ads: 0.16, // Similar to Google
+  amazon_ads: 0.12, // High intent = slowest decay
+  pinterest_ads: 0.22, // Visual discovery
+  snapchat_ads: 0.24, // Young demo saturation
+  reddit_ads: 0.28, // Niche communities = fast decay
+  twitter_ads: 0.26, // X/Twitter
+  youtube_ads: 0.17, // Video = medium decay
 };
 
-const DEFAULT_DECAY_RATE = 0.20;
+const DEFAULT_DECAY_RATE = 0.2;
 
 // Cache for learned decay rates (refresh every hour)
-let learnedDecayRatesCache: Map<string, { avgDecayRate: number; sampleSize: number }> | null = null;
+let learnedDecayRatesCache: Map<
+  string,
+  { avgDecayRate: number; sampleSize: number }
+> | null = null;
 let learnedDecayRatesCacheExpiry = 0;
 const LEARNED_RATES_CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
@@ -72,7 +75,10 @@ async function getPlatformDecayRate(platform: string): Promise<number> {
       learnedDecayRatesCache = await getPlatformEfficiencyData();
       learnedDecayRatesCacheExpiry = now + LEARNED_RATES_CACHE_TTL;
     } catch (error) {
-      console.warn('[budget-simulator] Failed to fetch learned decay rates:', error);
+      console.warn(
+        "[budget-simulator] Failed to fetch learned decay rates:",
+        error
+      );
       learnedDecayRatesCache = new Map();
     }
   }
@@ -103,7 +109,7 @@ export async function getCurrentAllocation(
   orgId: string,
   dateRange: { start: string; end: string }
 ): Promise<PlatformBudget[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{
       platform: string;
       spend: string;
@@ -128,14 +134,14 @@ export async function getCurrentAllocation(
 
     // Calculate total for budget shares
     const totalSpend = result.rows.reduce(
-      (sum, row) => sum + parseFloat(row.spend || '0'),
+      (sum, row) => sum + parseFloat(row.spend || "0"),
       0
     );
 
-    return result.rows.map((row) => {
-      const spend = parseFloat(row.spend || '0');
-      const conversions = parseFloat(row.conversions || '0');
-      const revenue = parseFloat(row.revenue || '0');
+    return result.rows.map(row => {
+      const spend = parseFloat(row.spend || "0");
+      const conversions = parseFloat(row.conversions || "0");
+      const revenue = parseFloat(row.revenue || "0");
 
       return {
         platform: row.platform,
@@ -174,7 +180,7 @@ export function calculateEfficiencyFactor(
   const decayRate = getPlatformDecayRateSync(platform);
 
   // Apply diminishing returns only on the increase portion
-  const efficiencyFactor = 1 - (percentIncrease * decayRate);
+  const efficiencyFactor = 1 - percentIncrease * decayRate;
 
   // Cap at minimum 0.3 (don't lose more than 70% efficiency)
   return Math.max(0.3, Math.min(1.0, efficiencyFactor));
@@ -185,7 +191,7 @@ export function calculateEfficiencyFactor(
  * Call this at simulation start to ensure rates are loaded
  */
 export async function warmDecayRatesCache(): Promise<void> {
-  await getPlatformDecayRate('google_ads'); // Triggers cache load
+  await getPlatformDecayRate("google_ads"); // Triggers cache load
 }
 
 /**
@@ -195,9 +201,9 @@ function runLinearSimulation(
   currentAllocation: PlatformBudget[],
   proposedAllocation: PlatformBudget[]
 ): ProjectedOutcome[] {
-  const currentMap = new Map(currentAllocation.map((p) => [p.platform, p]));
+  const currentMap = new Map(currentAllocation.map(p => [p.platform, p]));
 
-  return proposedAllocation.map((proposed) => {
+  return proposedAllocation.map(proposed => {
     const current = currentMap.get(proposed.platform);
 
     if (!current || current.budget <= 0) {
@@ -213,19 +219,17 @@ function runLinearSimulation(
         deltaCPA: 0,
         deltaROAS: 0,
         deltaConversionsPercent: 0,
-        warnings: ['No historical data for this platform'],
+        warnings: ["No historical data for this platform"],
       };
     }
 
     const budgetRatio = proposed.budget / current.budget;
     const projectedConversions = current.conversions * budgetRatio;
     const projectedRevenue = (current.revenue || 0) * budgetRatio;
-    const projectedCPA = projectedConversions > 0
-      ? proposed.budget / projectedConversions
-      : 0;
-    const projectedROAS = proposed.budget > 0
-      ? projectedRevenue / proposed.budget
-      : 0;
+    const projectedCPA =
+      projectedConversions > 0 ? proposed.budget / projectedConversions : 0;
+    const projectedROAS =
+      proposed.budget > 0 ? projectedRevenue / proposed.budget : 0;
 
     return {
       platform: proposed.platform,
@@ -237,9 +241,12 @@ function runLinearSimulation(
       deltaConversions: projectedConversions - current.conversions,
       deltaCPA: projectedCPA - current.cpa,
       deltaROAS: projectedROAS - current.roas,
-      deltaConversionsPercent: current.conversions > 0
-        ? ((projectedConversions - current.conversions) / current.conversions) * 100
-        : 0,
+      deltaConversionsPercent:
+        current.conversions > 0
+          ? ((projectedConversions - current.conversions) /
+              current.conversions) *
+            100
+          : 0,
       warnings: [],
     };
   });
@@ -252,9 +259,9 @@ function runEfficiencyCurveSimulation(
   currentAllocation: PlatformBudget[],
   proposedAllocation: PlatformBudget[]
 ): ProjectedOutcome[] {
-  const currentMap = new Map(currentAllocation.map((p) => [p.platform, p]));
+  const currentMap = new Map(currentAllocation.map(p => [p.platform, p]));
 
-  return proposedAllocation.map((proposed) => {
+  return proposedAllocation.map(proposed => {
     const current = currentMap.get(proposed.platform);
 
     if (!current || current.budget <= 0) {
@@ -269,7 +276,7 @@ function runEfficiencyCurveSimulation(
         deltaCPA: 0,
         deltaROAS: 0,
         deltaConversionsPercent: 0,
-        warnings: ['No historical data for this platform'],
+        warnings: ["No historical data for this platform"],
       };
     }
 
@@ -293,17 +300,16 @@ function runEfficiencyCurveSimulation(
     }
 
     // Revenue scales with conversions (assumes constant revenue per conversion)
-    const revenuePerConversion = current.conversions > 0
-      ? (current.revenue || 0) / current.conversions
-      : 0;
+    const revenuePerConversion =
+      current.conversions > 0
+        ? (current.revenue || 0) / current.conversions
+        : 0;
     const projectedRevenue = projectedConversions * revenuePerConversion;
 
-    const projectedCPA = projectedConversions > 0
-      ? proposed.budget / projectedConversions
-      : 0;
-    const projectedROAS = proposed.budget > 0
-      ? projectedRevenue / proposed.budget
-      : 0;
+    const projectedCPA =
+      projectedConversions > 0 ? proposed.budget / projectedConversions : 0;
+    const projectedROAS =
+      proposed.budget > 0 ? projectedRevenue / proposed.budget : 0;
 
     const warnings: string[] = [];
     if (efficiencyFactor < 0.7) {
@@ -322,9 +328,12 @@ function runEfficiencyCurveSimulation(
       deltaConversions: projectedConversions - current.conversions,
       deltaCPA: projectedCPA - current.cpa,
       deltaROAS: projectedROAS - current.roas,
-      deltaConversionsPercent: current.conversions > 0
-        ? ((projectedConversions - current.conversions) / current.conversions) * 100
-        : 0,
+      deltaConversionsPercent:
+        current.conversions > 0
+          ? ((projectedConversions - current.conversions) /
+              current.conversions) *
+            100
+          : 0,
       warnings,
     };
   });
@@ -339,7 +348,7 @@ export async function runBudgetSimulation(
   const { currentAllocation, proposedAllocation, model } = input;
 
   // Pre-warm learned decay rates cache for efficiency curve models
-  if (model === 'efficiency_curve' || model === 'forecast_integrated') {
+  if (model === "efficiency_curve" || model === "forecast_integrated") {
     await warmDecayRatesCache();
   }
 
@@ -347,19 +356,28 @@ export async function runBudgetSimulation(
   let outcomes: ProjectedOutcome[];
 
   switch (model) {
-    case 'linear':
+    case "linear":
       outcomes = runLinearSimulation(currentAllocation, proposedAllocation);
       break;
-    case 'efficiency_curve':
-      outcomes = runEfficiencyCurveSimulation(currentAllocation, proposedAllocation);
+    case "efficiency_curve":
+      outcomes = runEfficiencyCurveSimulation(
+        currentAllocation,
+        proposedAllocation
+      );
       break;
-    case 'forecast_integrated':
+    case "forecast_integrated":
       // Fall back to efficiency curve for now
       // Future: integrate with runForecastV2
-      outcomes = runEfficiencyCurveSimulation(currentAllocation, proposedAllocation);
+      outcomes = runEfficiencyCurveSimulation(
+        currentAllocation,
+        proposedAllocation
+      );
       break;
     default:
-      outcomes = runEfficiencyCurveSimulation(currentAllocation, proposedAllocation);
+      outcomes = runEfficiencyCurveSimulation(
+        currentAllocation,
+        proposedAllocation
+      );
   }
 
   // Calculate totals
@@ -390,23 +408,23 @@ export async function runBudgetSimulation(
     0
   );
 
-  const currentBlendedCPA = currentTotalConversions > 0
-    ? currentTotalSpend / currentTotalConversions
-    : 0;
-  const projectedBlendedCPA = projectedTotalConversions > 0
-    ? projectedTotalSpend / projectedTotalConversions
-    : 0;
+  const currentBlendedCPA =
+    currentTotalConversions > 0
+      ? currentTotalSpend / currentTotalConversions
+      : 0;
+  const projectedBlendedCPA =
+    projectedTotalConversions > 0
+      ? projectedTotalSpend / projectedTotalConversions
+      : 0;
 
-  const currentBlendedROAS = currentTotalSpend > 0
-    ? currentTotalRevenue / currentTotalSpend
-    : 0;
-  const projectedBlendedROAS = projectedTotalSpend > 0
-    ? projectedTotalRevenue / projectedTotalSpend
-    : 0;
+  const currentBlendedROAS =
+    currentTotalSpend > 0 ? currentTotalRevenue / currentTotalSpend : 0;
+  const projectedBlendedROAS =
+    projectedTotalSpend > 0 ? projectedTotalRevenue / projectedTotalSpend : 0;
 
   // Global warnings
   const warnings: string[] = [];
-  const lowConfidencePlatforms = outcomes.filter((o) => o.confidence < 0.5);
+  const lowConfidencePlatforms = outcomes.filter(o => o.confidence < 0.5);
   if (lowConfidencePlatforms.length > 0) {
     warnings.push(
       `${lowConfidencePlatforms.length} platform(s) have low confidence projections`
@@ -414,18 +432,17 @@ export async function runBudgetSimulation(
   }
 
   const largeChanges = outcomes.filter(
-    (o) => Math.abs(o.deltaConversionsPercent) > 50
+    o => Math.abs(o.deltaConversionsPercent) > 50
   );
   if (largeChanges.length > 0) {
-    warnings.push(
-      'Large budget changes (>50%) may have unpredictable results'
-    );
+    warnings.push("Large budget changes (>50%) may have unpredictable results");
   }
 
   // Overall confidence is average of platform confidences
-  const overallConfidence = outcomes.length > 0
-    ? outcomes.reduce((sum, o) => sum + o.confidence, 0) / outcomes.length
-    : 0;
+  const overallConfidence =
+    outcomes.length > 0
+      ? outcomes.reduce((sum, o) => sum + o.confidence, 0) / outcomes.length
+      : 0;
 
   return {
     outcomes,
@@ -433,41 +450,53 @@ export async function runBudgetSimulation(
       current: currentTotalConversions,
       projected: projectedTotalConversions,
       delta: projectedTotalConversions - currentTotalConversions,
-      deltaPercent: currentTotalConversions > 0
-        ? ((projectedTotalConversions - currentTotalConversions) / currentTotalConversions) * 100
-        : 0,
+      deltaPercent:
+        currentTotalConversions > 0
+          ? ((projectedTotalConversions - currentTotalConversions) /
+              currentTotalConversions) *
+            100
+          : 0,
     },
     totalRevenue: {
       current: currentTotalRevenue,
       projected: projectedTotalRevenue,
       delta: projectedTotalRevenue - currentTotalRevenue,
-      deltaPercent: currentTotalRevenue > 0
-        ? ((projectedTotalRevenue - currentTotalRevenue) / currentTotalRevenue) * 100
-        : 0,
+      deltaPercent:
+        currentTotalRevenue > 0
+          ? ((projectedTotalRevenue - currentTotalRevenue) /
+              currentTotalRevenue) *
+            100
+          : 0,
     },
     totalSpend: {
       current: currentTotalSpend,
       projected: projectedTotalSpend,
       delta: projectedTotalSpend - currentTotalSpend,
-      deltaPercent: currentTotalSpend > 0
-        ? ((projectedTotalSpend - currentTotalSpend) / currentTotalSpend) * 100
-        : 0,
+      deltaPercent:
+        currentTotalSpend > 0
+          ? ((projectedTotalSpend - currentTotalSpend) / currentTotalSpend) *
+            100
+          : 0,
     },
     blendedCPA: {
       current: currentBlendedCPA,
       projected: projectedBlendedCPA,
       delta: projectedBlendedCPA - currentBlendedCPA,
-      deltaPercent: currentBlendedCPA > 0
-        ? ((projectedBlendedCPA - currentBlendedCPA) / currentBlendedCPA) * 100
-        : 0,
+      deltaPercent:
+        currentBlendedCPA > 0
+          ? ((projectedBlendedCPA - currentBlendedCPA) / currentBlendedCPA) *
+            100
+          : 0,
     },
     blendedROAS: {
       current: currentBlendedROAS,
       projected: projectedBlendedROAS,
       delta: projectedBlendedROAS - currentBlendedROAS,
-      deltaPercent: currentBlendedROAS > 0
-        ? ((projectedBlendedROAS - currentBlendedROAS) / currentBlendedROAS) * 100
-        : 0,
+      deltaPercent:
+        currentBlendedROAS > 0
+          ? ((projectedBlendedROAS - currentBlendedROAS) / currentBlendedROAS) *
+            100
+          : 0,
     },
     modelUsed: model,
     confidence: overallConfidence,
@@ -493,7 +522,7 @@ export async function saveScenario(
     dateRange: { start: string; end: string };
   }
 ): Promise<SavedScenario> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const currentTotalBudget = scenario.currentAllocation.reduce(
       (sum, p) => sum + p.budget,
       0
@@ -580,8 +609,8 @@ export async function getSavedScenarios(
   userId?: string,
   limit = 20
 ): Promise<SavedScenario[]> {
-  return withPgClient(async (client) => {
-    const userFilter = userId ? 'AND user_id = $2' : '';
+  return withPgClient(async client => {
+    const userFilter = userId ? "AND user_id = $2" : "";
     const params = userId ? [orgId, userId, limit] : [orgId, limit];
 
     const result = await client.query<{
@@ -624,7 +653,7 @@ export async function getSavedScenarios(
       params
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       id: row.id,
       name: row.name,
       description: row.description || undefined,
@@ -651,7 +680,7 @@ export async function getScenarioById(
   orgId: string,
   scenarioId: string
 ): Promise<SavedScenario | null> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{
       id: string;
       name: string;
@@ -706,7 +735,7 @@ export async function deleteScenario(
   orgId: string,
   scenarioId: string
 ): Promise<boolean> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `DELETE FROM budget_scenarios
        WHERE id = $1 AND org_id = $2`,
@@ -724,7 +753,7 @@ export async function updateScenario(
   scenarioId: string,
   updates: { name?: string; description?: string }
 ): Promise<SavedScenario | null> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const setClauses: string[] = [];
     const params: (string | null)[] = [scenarioId, orgId];
     let paramIndex = 3;
@@ -744,7 +773,7 @@ export async function updateScenario(
 
     await client.query(
       `UPDATE budget_scenarios
-       SET ${setClauses.join(', ')}
+       SET ${setClauses.join(", ")}
        WHERE id = $1 AND org_id = $2`,
       params
     );
@@ -764,22 +793,22 @@ export function getSimulationModels(): Array<{
 }> {
   return [
     {
-      id: 'linear',
-      name: 'Linear',
-      description: 'Simple budget scaling. Best for small changes (<20%).',
-      confidence: 'Medium (50%)',
+      id: "linear",
+      name: "Linear",
+      description: "Simple budget scaling. Best for small changes (<20%).",
+      confidence: "Medium (50%)",
     },
     {
-      id: 'efficiency_curve',
-      name: 'Efficiency Curve',
-      description: 'Accounts for diminishing returns as spend increases.',
-      confidence: 'High (65%)',
+      id: "efficiency_curve",
+      name: "Efficiency Curve",
+      description: "Accounts for diminishing returns as spend increases.",
+      confidence: "High (65%)",
     },
     {
-      id: 'forecast_integrated',
-      name: 'ML Forecast',
-      description: 'Uses machine learning forecasts for projections.',
-      confidence: 'Highest (when data available)',
+      id: "forecast_integrated",
+      name: "ML Forecast",
+      description: "Uses machine learning forecasts for projections.",
+      confidence: "Highest (when data available)",
     },
   ];
 }

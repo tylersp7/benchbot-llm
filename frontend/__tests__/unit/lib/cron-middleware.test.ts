@@ -1,4 +1,8 @@
-import { validateCronRequest, createCronTimer, validateCronMethod } from "../../../lib/cron-middleware";
+import {
+  validateCronRequest,
+  createCronTimer,
+  validateCronMethod,
+} from "../../../lib/cron-middleware";
 import type { NextApiRequest } from "next";
 
 // Mock telemetry to prevent secondary console.log calls
@@ -9,7 +13,9 @@ jest.mock("../../../lib/telemetry", () => ({
 
 describe("cron-middleware", () => {
   describe("validateCronRequest", () => {
-    const createMockRequest = (headers: Record<string, string | string[] | undefined>): NextApiRequest => {
+    const createMockRequest = (
+      headers: Record<string, string | string[] | undefined>
+    ): NextApiRequest => {
       return {
         headers,
       } as NextApiRequest;
@@ -68,7 +74,9 @@ describe("cron-middleware", () => {
 
     it("authorizes with MAINTENANCE_API_KEY Bearer token", () => {
       process.env.MAINTENANCE_API_KEY = "test-maintenance-key";
-      const req = createMockRequest({ authorization: "Bearer test-maintenance-key" });
+      const req = createMockRequest({
+        authorization: "Bearer test-maintenance-key",
+      });
       const result = validateCronRequest(req);
 
       expect(result).toEqual({

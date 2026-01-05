@@ -14,26 +14,26 @@
 // ============================================================================
 
 export type BenchmarkMetric =
-  | 'ctr'
-  | 'cvr'
-  | 'cpc'
-  | 'cpa'
-  | 'roas'
-  | 'spend'
-  | 'cpm';
+  | "ctr"
+  | "cvr"
+  | "cpc"
+  | "cpa"
+  | "roas"
+  | "spend"
+  | "cpm";
 
 export type IndustryCategory =
-  | 'ecommerce'
-  | 'home_services'
-  | 'professional_services'
-  | 'healthcare'
-  | 'education'
-  | 'real_estate'
-  | 'saas'
-  | 'retail'
-  | 'hospitality'
-  | 'automotive'
-  | 'general';
+  | "ecommerce"
+  | "home_services"
+  | "professional_services"
+  | "healthcare"
+  | "education"
+  | "real_estate"
+  | "saas"
+  | "retail"
+  | "hospitality"
+  | "automotive"
+  | "general";
 
 /**
  * Benchmark data point for a metric
@@ -46,7 +46,7 @@ export interface BenchmarkDataPoint {
   industryP75: number;
   industryP90: number;
   percentile: number;
-  trend: 'above' | 'at' | 'below';
+  trend: "above" | "at" | "below";
   delta: number;
   deltaPercent: number;
 }
@@ -62,7 +62,12 @@ export interface CohortBenchmark {
   metrics: BenchmarkDataPoint[];
   overallPerformance: {
     score: number;
-    label: 'Top Performer' | 'Above Average' | 'Average' | 'Below Average' | 'Needs Improvement';
+    label:
+      | "Top Performer"
+      | "Above Average"
+      | "Average"
+      | "Below Average"
+      | "Needs Improvement";
     summary: string;
   };
   strengths: string[];
@@ -92,11 +97,14 @@ export interface UserMetrics {
  *
  * Format: [p25, median, p75, p90]
  */
-const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [number, number, number, number]>> = {
+const INDUSTRY_BENCHMARKS: Record<
+  IndustryCategory,
+  Record<BenchmarkMetric, [number, number, number, number]>
+> = {
   ecommerce: {
     ctr: [1.2, 1.8, 2.5, 3.5],
     cvr: [1.5, 2.5, 3.8, 5.2],
-    cpc: [0.45, 0.75, 1.20, 1.80],
+    cpc: [0.45, 0.75, 1.2, 1.8],
     cpa: [15, 28, 45, 75],
     roas: [1.8, 3.2, 5.0, 8.0],
     spend: [500, 2500, 8000, 25000],
@@ -105,7 +113,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   home_services: {
     ctr: [2.5, 3.8, 5.2, 7.0],
     cvr: [3.0, 5.5, 8.0, 12.0],
-    cpc: [2.50, 5.00, 9.00, 15.00],
+    cpc: [2.5, 5.0, 9.0, 15.0],
     cpa: [35, 65, 120, 200],
     roas: [2.5, 4.5, 7.0, 12.0],
     spend: [800, 3000, 8000, 20000],
@@ -114,7 +122,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   professional_services: {
     ctr: [1.8, 2.8, 4.0, 5.5],
     cvr: [2.0, 3.5, 5.5, 8.0],
-    cpc: [3.00, 6.00, 12.00, 22.00],
+    cpc: [3.0, 6.0, 12.0, 22.0],
     cpa: [50, 100, 180, 300],
     roas: [3.0, 5.5, 9.0, 15.0],
     spend: [1000, 4000, 12000, 35000],
@@ -123,7 +131,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   healthcare: {
     ctr: [1.5, 2.5, 3.8, 5.0],
     cvr: [2.5, 4.5, 7.0, 10.0],
-    cpc: [2.00, 4.50, 8.50, 14.00],
+    cpc: [2.0, 4.5, 8.5, 14.0],
     cpa: [40, 80, 150, 250],
     roas: [2.0, 4.0, 7.0, 11.0],
     spend: [600, 2500, 7000, 18000],
@@ -132,7 +140,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   education: {
     ctr: [2.0, 3.2, 4.8, 6.5],
     cvr: [3.5, 6.0, 9.0, 13.0],
-    cpc: [1.50, 3.00, 5.50, 9.00],
+    cpc: [1.5, 3.0, 5.5, 9.0],
     cpa: [25, 50, 90, 150],
     roas: [2.5, 5.0, 8.5, 14.0],
     spend: [400, 1800, 5000, 12000],
@@ -141,7 +149,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   real_estate: {
     ctr: [1.0, 1.8, 2.8, 4.0],
     cvr: [1.0, 2.0, 3.5, 5.5],
-    cpc: [1.50, 3.50, 7.00, 12.00],
+    cpc: [1.5, 3.5, 7.0, 12.0],
     cpa: [80, 150, 280, 450],
     roas: [1.5, 3.0, 5.5, 9.0],
     spend: [1500, 5000, 15000, 40000],
@@ -150,7 +158,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   saas: {
     ctr: [1.5, 2.5, 3.8, 5.2],
     cvr: [2.0, 4.0, 6.5, 9.5],
-    cpc: [3.00, 7.00, 14.00, 25.00],
+    cpc: [3.0, 7.0, 14.0, 25.0],
     cpa: [100, 200, 400, 700],
     roas: [2.0, 4.0, 7.5, 12.0],
     spend: [2000, 8000, 25000, 75000],
@@ -159,7 +167,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   retail: {
     ctr: [1.5, 2.2, 3.2, 4.5],
     cvr: [2.0, 3.2, 5.0, 7.5],
-    cpc: [0.35, 0.65, 1.10, 1.70],
+    cpc: [0.35, 0.65, 1.1, 1.7],
     cpa: [12, 25, 42, 70],
     roas: [2.5, 4.0, 6.5, 10.0],
     spend: [600, 3000, 10000, 30000],
@@ -168,7 +176,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   hospitality: {
     ctr: [1.8, 3.0, 4.5, 6.2],
     cvr: [1.5, 3.0, 5.0, 7.5],
-    cpc: [0.80, 1.80, 3.50, 6.00],
+    cpc: [0.8, 1.8, 3.5, 6.0],
     cpa: [20, 45, 85, 140],
     roas: [2.0, 4.0, 7.0, 11.0],
     spend: [500, 2200, 6500, 18000],
@@ -177,7 +185,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   automotive: {
     ctr: [0.8, 1.5, 2.5, 3.8],
     cvr: [1.0, 2.0, 3.5, 5.5],
-    cpc: [1.50, 3.50, 7.00, 12.00],
+    cpc: [1.5, 3.5, 7.0, 12.0],
     cpa: [100, 200, 380, 600],
     roas: [1.5, 3.0, 5.5, 9.0],
     spend: [2000, 8000, 25000, 70000],
@@ -186,7 +194,7 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
   general: {
     ctr: [1.5, 2.5, 3.8, 5.5],
     cvr: [2.0, 3.5, 5.5, 8.0],
-    cpc: [1.00, 2.50, 5.00, 9.00],
+    cpc: [1.0, 2.5, 5.0, 9.0],
     cpa: [30, 60, 120, 200],
     roas: [2.0, 4.0, 7.0, 11.0],
     spend: [800, 3500, 10000, 30000],
@@ -198,34 +206,45 @@ const INDUSTRY_BENCHMARKS: Record<IndustryCategory, Record<BenchmarkMetric, [num
  * Industry display labels
  */
 const INDUSTRY_LABELS: Record<IndustryCategory, string> = {
-  ecommerce: 'Ecommerce',
-  home_services: 'Home Services',
-  professional_services: 'Professional Services',
-  healthcare: 'Healthcare',
-  education: 'Education',
-  real_estate: 'Real Estate',
-  saas: 'SaaS / B2B',
-  retail: 'Retail',
-  hospitality: 'Hospitality',
-  automotive: 'Automotive',
-  general: 'All Industries',
+  ecommerce: "Ecommerce",
+  home_services: "Home Services",
+  professional_services: "Professional Services",
+  healthcare: "Healthcare",
+  education: "Education",
+  real_estate: "Real Estate",
+  saas: "SaaS / B2B",
+  retail: "Retail",
+  hospitality: "Hospitality",
+  automotive: "Automotive",
+  general: "All Industries",
 };
 
 /**
  * Metric labels and formatting
  */
-const METRIC_CONFIG: Record<BenchmarkMetric, {
-  label: string;
-  format: 'percent' | 'currency' | 'ratio' | 'number';
-  higherIsBetter: boolean;
-}> = {
-  ctr: { label: 'Click-Through Rate', format: 'percent', higherIsBetter: true },
-  cvr: { label: 'Conversion Rate', format: 'percent', higherIsBetter: true },
-  cpc: { label: 'Cost Per Click', format: 'currency', higherIsBetter: false },
-  cpa: { label: 'Cost Per Acquisition', format: 'currency', higherIsBetter: false },
-  roas: { label: 'Return on Ad Spend', format: 'ratio', higherIsBetter: true },
-  spend: { label: 'Monthly Spend', format: 'currency', higherIsBetter: false },
-  cpm: { label: 'Cost Per 1000 Impressions', format: 'currency', higherIsBetter: false },
+const METRIC_CONFIG: Record<
+  BenchmarkMetric,
+  {
+    label: string;
+    format: "percent" | "currency" | "ratio" | "number";
+    higherIsBetter: boolean;
+  }
+> = {
+  ctr: { label: "Click-Through Rate", format: "percent", higherIsBetter: true },
+  cvr: { label: "Conversion Rate", format: "percent", higherIsBetter: true },
+  cpc: { label: "Cost Per Click", format: "currency", higherIsBetter: false },
+  cpa: {
+    label: "Cost Per Acquisition",
+    format: "currency",
+    higherIsBetter: false,
+  },
+  roas: { label: "Return on Ad Spend", format: "ratio", higherIsBetter: true },
+  spend: { label: "Monthly Spend", format: "currency", higherIsBetter: false },
+  cpm: {
+    label: "Cost Per 1000 Impressions",
+    format: "currency",
+    higherIsBetter: false,
+  },
 };
 
 // ============================================================================
@@ -245,17 +264,17 @@ function calculatePercentile(
   // For metrics where lower is better, invert the comparison
   if (!higherIsBetter) {
     if (value <= p90) return 95;
-    if (value <= p75) return 75 + 20 * (p90 - value) / (p90 - p75);
-    if (value <= median) return 50 + 25 * (p75 - value) / (p75 - median);
-    if (value <= p25) return 25 + 25 * (median - value) / (median - p25);
+    if (value <= p75) return 75 + (20 * (p90 - value)) / (p90 - p75);
+    if (value <= median) return 50 + (25 * (p75 - value)) / (p75 - median);
+    if (value <= p25) return 25 + (25 * (median - value)) / (median - p25);
     return Math.max(5, 25 * (p25 / value));
   }
 
   // For metrics where higher is better
   if (value >= p90) return 95;
-  if (value >= p75) return 75 + 20 * (value - p75) / (p90 - p75);
-  if (value >= median) return 50 + 25 * (value - median) / (p75 - median);
-  if (value >= p25) return 25 + 25 * (value - p25) / (median - p25);
+  if (value >= p75) return 75 + (20 * (value - p75)) / (p90 - p75);
+  if (value >= median) return 50 + (25 * (value - median)) / (p75 - median);
+  if (value >= p25) return 25 + (25 * (value - p25)) / (median - p25);
   return Math.max(5, 25 * (value / p25));
 }
 
@@ -271,15 +290,19 @@ function calculateBenchmarkPoint(
   const config = METRIC_CONFIG[metric];
   const [p25, median, p75, p90] = benchmarks;
 
-  const percentile = calculatePercentile(userValue, benchmarks, config.higherIsBetter);
+  const percentile = calculatePercentile(
+    userValue,
+    benchmarks,
+    config.higherIsBetter
+  );
   const delta = userValue - median;
   const deltaPercent = median > 0 ? ((userValue - median) / median) * 100 : 0;
 
-  let trend: 'above' | 'at' | 'below';
+  let trend: "above" | "at" | "below";
   if (config.higherIsBetter) {
-    trend = userValue > p75 ? 'above' : userValue < p25 ? 'below' : 'at';
+    trend = userValue > p75 ? "above" : userValue < p25 ? "below" : "at";
   } else {
-    trend = userValue < p25 ? 'above' : userValue > p75 ? 'below' : 'at';
+    trend = userValue < p25 ? "above" : userValue > p75 ? "below" : "at";
   }
 
   return {
@@ -301,35 +324,41 @@ function calculateBenchmarkPoint(
  */
 function assessOverallPerformance(
   metrics: BenchmarkDataPoint[]
-): CohortBenchmark['overallPerformance'] {
+): CohortBenchmark["overallPerformance"] {
   if (metrics.length === 0) {
     return {
       score: 50,
-      label: 'Average',
-      summary: 'Not enough data to assess performance.',
+      label: "Average",
+      summary: "Not enough data to assess performance.",
     };
   }
 
-  const avgPercentile = metrics.reduce((sum, m) => sum + m.percentile, 0) / metrics.length;
+  const avgPercentile =
+    metrics.reduce((sum, m) => sum + m.percentile, 0) / metrics.length;
 
-  let label: CohortBenchmark['overallPerformance']['label'];
+  let label: CohortBenchmark["overallPerformance"]["label"];
   let summary: string;
 
   if (avgPercentile >= 80) {
-    label = 'Top Performer';
-    summary = 'Your campaigns outperform most businesses in your industry. Keep up the great work!';
+    label = "Top Performer";
+    summary =
+      "Your campaigns outperform most businesses in your industry. Keep up the great work!";
   } else if (avgPercentile >= 60) {
-    label = 'Above Average';
-    summary = "You're performing better than most competitors. Small optimizations can push you to the top.";
+    label = "Above Average";
+    summary =
+      "You're performing better than most competitors. Small optimizations can push you to the top.";
   } else if (avgPercentile >= 40) {
-    label = 'Average';
-    summary = 'Your performance is typical for your industry. Focus on your weaker areas for quick wins.';
+    label = "Average";
+    summary =
+      "Your performance is typical for your industry. Focus on your weaker areas for quick wins.";
   } else if (avgPercentile >= 20) {
-    label = 'Below Average';
-    summary = "There's significant room for improvement. Consider reviewing your strategy.";
+    label = "Below Average";
+    summary =
+      "There's significant room for improvement. Consider reviewing your strategy.";
   } else {
-    label = 'Needs Improvement';
-    summary = 'Your campaigns are underperforming. We recommend a strategic review with our recommendations.';
+    label = "Needs Improvement";
+    summary =
+      "Your campaigns are underperforming. We recommend a strategic review with our recommendations.";
   }
 
   return {
@@ -375,11 +404,11 @@ function identifyOpportunities(metrics: BenchmarkDataPoint[]): string[] {
       const metricLabel = config[metric.metric].label;
       const targetValue = metric.industryMedian;
 
-      if (config[metric.metric].format === 'currency') {
+      if (config[metric.metric].format === "currency") {
         opportunities.push(
           `Improve ${metricLabel} toward $${targetValue.toFixed(2)} (industry median)`
         );
-      } else if (config[metric.metric].format === 'percent') {
+      } else if (config[metric.metric].format === "percent") {
         opportunities.push(
           `Target ${targetValue.toFixed(1)}% ${metricLabel} (industry median)`
         );
@@ -399,12 +428,19 @@ function identifyOpportunities(metrics: BenchmarkDataPoint[]): string[] {
  */
 export function calculateCohortBenchmarks(
   userMetrics: UserMetrics,
-  industry: IndustryCategory = 'general'
+  industry: IndustryCategory = "general"
 ): CohortBenchmark {
   const metrics: BenchmarkDataPoint[] = [];
 
   // Calculate benchmark for each available metric
-  const metricKeys: BenchmarkMetric[] = ['ctr', 'cvr', 'cpc', 'cpa', 'roas', 'cpm'];
+  const metricKeys: BenchmarkMetric[] = [
+    "ctr",
+    "cvr",
+    "cpc",
+    "cpa",
+    "roas",
+    "cpm",
+  ];
 
   for (const key of metricKeys) {
     const value = userMetrics[key];
@@ -417,7 +453,7 @@ export function calculateCohortBenchmarks(
     industry,
     industryLabel: INDUSTRY_LABELS[industry],
     sampleSize: 1000 + Math.floor(Math.random() * 500), // Simulated sample size
-    lastUpdated: new Date().toISOString().split('T')[0],
+    lastUpdated: new Date().toISOString().split("T")[0],
     metrics,
     overallPerformance: assessOverallPerformance(metrics),
     strengths: identifyStrengths(metrics),
@@ -429,42 +465,42 @@ export function calculateCohortBenchmarks(
  * Map industry string to category
  */
 export function mapIndustryToCategory(industry?: string): IndustryCategory {
-  if (!industry) return 'general';
+  if (!industry) return "general";
 
-  const normalized = industry.toLowerCase().replace(/[\s-_]/g, '');
+  const normalized = industry.toLowerCase().replace(/[\s-_]/g, "");
 
   const mappings: Record<string, IndustryCategory> = {
-    ecommerce: 'ecommerce',
-    onlinestore: 'ecommerce',
-    shop: 'ecommerce',
-    homeservices: 'home_services',
-    plumber: 'home_services',
-    hvac: 'home_services',
-    contractor: 'home_services',
-    professionalservices: 'professional_services',
-    consulting: 'professional_services',
-    legal: 'professional_services',
-    accounting: 'professional_services',
-    healthcare: 'healthcare',
-    medical: 'healthcare',
-    dental: 'healthcare',
-    education: 'education',
-    school: 'education',
-    training: 'education',
-    realestate: 'real_estate',
-    realtor: 'real_estate',
-    property: 'real_estate',
-    saas: 'saas',
-    software: 'saas',
-    b2b: 'saas',
-    retail: 'retail',
-    store: 'retail',
-    hospitality: 'hospitality',
-    hotel: 'hospitality',
-    restaurant: 'hospitality',
-    automotive: 'automotive',
-    car: 'automotive',
-    dealership: 'automotive',
+    ecommerce: "ecommerce",
+    onlinestore: "ecommerce",
+    shop: "ecommerce",
+    homeservices: "home_services",
+    plumber: "home_services",
+    hvac: "home_services",
+    contractor: "home_services",
+    professionalservices: "professional_services",
+    consulting: "professional_services",
+    legal: "professional_services",
+    accounting: "professional_services",
+    healthcare: "healthcare",
+    medical: "healthcare",
+    dental: "healthcare",
+    education: "education",
+    school: "education",
+    training: "education",
+    realestate: "real_estate",
+    realtor: "real_estate",
+    property: "real_estate",
+    saas: "saas",
+    software: "saas",
+    b2b: "saas",
+    retail: "retail",
+    store: "retail",
+    hospitality: "hospitality",
+    hotel: "hospitality",
+    restaurant: "hospitality",
+    automotive: "automotive",
+    car: "automotive",
+    dealership: "automotive",
   };
 
   for (const [keyword, category] of Object.entries(mappings)) {
@@ -473,7 +509,7 @@ export function mapIndustryToCategory(industry?: string): IndustryCategory {
     }
   }
 
-  return 'general';
+  return "general";
 }
 
 // ============================================================================
@@ -490,16 +526,16 @@ export function formatBenchmarkValue(
   const config = METRIC_CONFIG[metric];
 
   switch (config.format) {
-    case 'currency':
-      return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
+    case "currency":
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }).format(value);
-    case 'percent':
+    case "percent":
       return `${value.toFixed(1)}%`;
-    case 'ratio':
+    case "ratio":
       return `${value.toFixed(2)}x`;
     default:
       return value.toLocaleString();
@@ -517,35 +553,35 @@ export function getPercentileBadge(percentile: number): {
   if (percentile >= 80) {
     return {
       label: `Top ${100 - percentile}%`,
-      color: 'bg-green-100 text-green-800 border-green-200',
-      icon: '🏆',
+      color: "bg-green-100 text-green-800 border-green-200",
+      icon: "🏆",
     };
   }
   if (percentile >= 60) {
     return {
       label: `Top ${100 - percentile}%`,
-      color: 'bg-blue-100 text-blue-800 border-blue-200',
-      icon: '👍',
+      color: "bg-blue-100 text-blue-800 border-blue-200",
+      icon: "👍",
     };
   }
   if (percentile >= 40) {
     return {
-      label: 'Average',
-      color: 'bg-gray-100 text-gray-700 border-gray-200',
-      icon: '➖',
+      label: "Average",
+      color: "bg-gray-100 text-gray-700 border-gray-200",
+      icon: "➖",
     };
   }
   if (percentile >= 20) {
     return {
       label: `Bottom ${100 - percentile}%`,
-      color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      icon: '⚠️',
+      color: "bg-yellow-100 text-yellow-800 border-yellow-200",
+      icon: "⚠️",
     };
   }
   return {
-    label: 'Needs Work',
-    color: 'bg-red-100 text-red-800 border-red-200',
-    icon: '🔻',
+    label: "Needs Work",
+    color: "bg-red-100 text-red-800 border-red-200",
+    icon: "🔻",
   };
 }
 

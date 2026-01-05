@@ -5,7 +5,10 @@ import {
   validateOrgScopedRequest,
 } from "../../../lib/server/auth";
 import { requireAccess, logAudit } from "../../../lib/server/authz";
-import { canAccessFeature, getUpgradeCTA } from "../../../lib/server/tier-limits";
+import {
+  canAccessFeature,
+  getUpgradeCTA,
+} from "../../../lib/server/tier-limits";
 
 jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
@@ -23,7 +26,9 @@ jest.mock("../../../lib/server/tier-limits", () => ({
 }));
 
 jest.mock("../../../lib/server/db", () => ({
-  withPgClient: jest.fn((cb) => cb({ query: jest.fn().mockResolvedValue({ rows: [] }) })),
+  withPgClient: jest.fn(cb =>
+    cb({ query: jest.fn().mockResolvedValue({ rows: [] }) })
+  ),
 }));
 
 describe("API /generate-pdf-report", () => {

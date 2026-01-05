@@ -143,7 +143,10 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     for (const period of periods) {
       const [periodToken] = period.split("_");
       const parsedHorizon = Number.parseInt(periodToken ?? "", 10);
-      const horizon = Number.isFinite(parsedHorizon) && parsedHorizon > 0 ? parsedHorizon : data.length;
+      const horizon =
+        Number.isFinite(parsedHorizon) && parsedHorizon > 0
+          ? parsedHorizon
+          : data.length;
 
       // Try foundation models for ultra-short series
       if (
@@ -249,7 +252,11 @@ export class ForecastingServiceWithFoundationModels extends ForecastingServiceWi
     _industry: string,
     options: ForecastingGenerateOptions = {}
   ): Promise<TrendProjection> {
-    const { orgId: _orgId, campaignId: _campaignId, channel: _channel } = options;
+    const {
+      orgId: _orgId,
+      campaignId: _campaignId,
+      channel: _channel,
+    } = options;
     void _orgId;
     void _campaignId;
     void _channel;

@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 
 import path from "path";
-import { GlobalModelTrainer, GlobalModelConfig } from "../lib/server/transfer-learning";
+import {
+  GlobalModelTrainer,
+  GlobalModelConfig,
+} from "../lib/server/transfer-learning";
 
 interface CliOptions {
   version: string;
@@ -20,7 +23,10 @@ function parseArgs(): CliOptions {
     const token = args[i];
     if (token.startsWith("--")) {
       const key = token.replace(/^--/, "");
-      const value = args[i + 1]?.startsWith("--") || args[i + 1] === undefined ? "" : args[i + 1];
+      const value =
+        args[i + 1]?.startsWith("--") || args[i + 1] === undefined
+          ? ""
+          : args[i + 1];
       if (value !== "") {
         opts[key] = value;
         i += 1;
@@ -36,9 +42,16 @@ function parseArgs(): CliOptions {
     .replace(/\..+$/, "");
 
   const version = opts.version ?? `v${timestampVersion}`;
-  const metrics =
-    opts.metrics?.split(",").map(metric => metric.trim()).filter(Boolean) ??
-    ["spend", "impressions", "clicks", "leads", "conversions"];
+  const metrics = opts.metrics
+    ?.split(",")
+    .map(metric => metric.trim())
+    .filter(Boolean) ?? [
+    "spend",
+    "impressions",
+    "clicks",
+    "leads",
+    "conversions",
+  ];
 
   const minCampaignsPerOrg = opts.minCampaigns
     ? Number.parseInt(opts.minCampaigns, 10)
@@ -50,7 +63,9 @@ function parseArgs(): CliOptions {
   return {
     version,
     metrics,
-    minCampaignsPerOrg: Number.isNaN(minCampaignsPerOrg) ? 3 : minCampaignsPerOrg,
+    minCampaignsPerOrg: Number.isNaN(minCampaignsPerOrg)
+      ? 3
+      : minCampaignsPerOrg,
     minDataPoints: Number.isNaN(minDataPoints) ? 14 : minDataPoints,
     channelAggregation: opts.channelAggregation !== "false",
     industryAggregation: opts.industryAggregation === "true",
@@ -89,6 +104,9 @@ async function main() {
 
 main().catch(error => {
   // eslint-disable-next-line no-console
-  console.error("[transfer-learning] training failed:", error instanceof Error ? error.message : error);
+  console.error(
+    "[transfer-learning] training failed:",
+    error instanceof Error ? error.message : error
+  );
   process.exitCode = 1;
 });

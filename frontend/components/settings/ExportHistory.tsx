@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import type { ExportHistoryRecord, ExportFormat, ExportStatus } from "@/types/schedules";
+import type {
+  ExportHistoryRecord,
+  ExportFormat,
+  ExportStatus,
+} from "@/types/schedules";
 
 // Status badge component
 const StatusBadge = ({ status }: { status: ExportStatus }) => {
@@ -11,9 +15,12 @@ const StatusBadge = ({ status }: { status: ExportStatus }) => {
     sent: { label: "Sent", color: "bg-green-100 text-green-700" },
     failed: { label: "Failed", color: "bg-red-100 text-red-700" },
   };
-  const { label, color } = config[status] || { label: status, color: "bg-gray-100 text-gray-700" };
+  const { label, color } = config[status] || {
+    label: status,
+    color: "bg-gray-100 text-gray-700",
+  };
   return (
-    <span className={`px-2 py-1 rounded text-xs font-medium ${color}`}>
+    <span className={`rounded px-2 py-1 text-xs font-medium ${color}`}>
       {label}
     </span>
   );
@@ -28,7 +35,9 @@ const FormatBadge = ({ format }: { format: ExportFormat }) => {
     csv: "bg-blue-100 text-blue-700",
   };
   return (
-    <span className={`px-2 py-1 rounded text-xs font-medium ${colors[format] || "bg-gray-100 text-gray-700"}`}>
+    <span
+      className={`rounded px-2 py-1 text-xs font-medium ${colors[format] || "bg-gray-100 text-gray-700"}`}
+    >
       {format.toUpperCase()}
     </span>
   );
@@ -74,12 +83,16 @@ const ExportRow = ({ record }: { record: ExportHistoryRecord }) => {
           )}
         </td>
         <td className="px-4 py-4 text-sm text-gray-500">
-          <div className="flex flex-wrap gap-1 max-w-xs">
+          <div className="flex max-w-xs flex-wrap gap-1">
             {record.recipients.slice(0, 2).map((email, i) => (
-              <span key={i} className="truncate">{email}</span>
+              <span key={i} className="truncate">
+                {email}
+              </span>
             ))}
             {record.recipients.length > 2 && (
-              <span className="text-gray-400">+{record.recipients.length - 2}</span>
+              <span className="text-gray-400">
+                +{record.recipients.length - 2}
+              </span>
             )}
           </div>
         </td>
@@ -87,9 +100,7 @@ const ExportRow = ({ record }: { record: ExportHistoryRecord }) => {
           {formatFileSize(record.file_size_bytes)}
         </td>
         <td className="px-4 py-4 text-sm text-gray-500">
-          {record.sent_at
-            ? new Date(record.sent_at).toLocaleString()
-            : "-"}
+          {record.sent_at ? new Date(record.sent_at).toLocaleString() : "-"}
         </td>
       </tr>
       {showError && record.error_message && (
@@ -112,13 +123,20 @@ const Filters = ({
   onChange: (filters: { format?: ExportFormat; status?: ExportStatus }) => void;
 }) => {
   return (
-    <div className="flex gap-4 p-4 bg-gray-50 border-b">
+    <div className="flex gap-4 border-b bg-gray-50 p-4">
       <div>
-        <label className="block text-xs font-medium text-gray-500 mb-1">Format</label>
+        <label className="mb-1 block text-xs font-medium text-gray-500">
+          Format
+        </label>
         <select
           value={filters.format || ""}
-          onChange={(e) => onChange({ ...filters, format: (e.target.value || undefined) as ExportFormat })}
-          className="px-3 py-1.5 border rounded text-sm"
+          onChange={e =>
+            onChange({
+              ...filters,
+              format: (e.target.value || undefined) as ExportFormat,
+            })
+          }
+          className="rounded border px-3 py-1.5 text-sm"
         >
           <option value="">All formats</option>
           <option value="pdf">PDF</option>
@@ -128,11 +146,18 @@ const Filters = ({
         </select>
       </div>
       <div>
-        <label className="block text-xs font-medium text-gray-500 mb-1">Status</label>
+        <label className="mb-1 block text-xs font-medium text-gray-500">
+          Status
+        </label>
         <select
           value={filters.status || ""}
-          onChange={(e) => onChange({ ...filters, status: (e.target.value || undefined) as ExportStatus })}
-          className="px-3 py-1.5 border rounded text-sm"
+          onChange={e =>
+            onChange({
+              ...filters,
+              status: (e.target.value || undefined) as ExportStatus,
+            })
+          }
+          className="rounded border px-3 py-1.5 text-sm"
         >
           <option value="">All statuses</option>
           <option value="sent">Sent</option>
@@ -170,22 +195,23 @@ const Pagination = ({
   if (totalPages <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t">
+    <div className="flex items-center justify-between border-t px-4 py-3">
       <div className="text-sm text-gray-500">
-        Showing {((page - 1) * pageSize) + 1} - {Math.min(page * pageSize, total)} of {total}
+        Showing {(page - 1) * pageSize + 1} - {Math.min(page * pageSize, total)}{" "}
+        of {total}
       </div>
       <div className="flex gap-2">
         <button
           onClick={() => onChange(page - 1)}
           disabled={page <= 1}
-          className="px-3 py-1 border rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded border px-3 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
           Previous
         </button>
         <button
           onClick={() => onChange(page + 1)}
           disabled={page >= totalPages}
-          className="px-3 py-1 border rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded border px-3 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
           Next
         </button>
@@ -201,7 +227,10 @@ export const ExportHistory = () => {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [filters, setFilters] = useState<{ format?: ExportFormat; status?: ExportStatus }>({});
+  const [filters, setFilters] = useState<{
+    format?: ExportFormat;
+    status?: ExportStatus;
+  }>({});
   const pageSize = 20;
 
   const fetchExports = useCallback(async () => {
@@ -221,7 +250,9 @@ export const ExportHistory = () => {
       setExports(data.exports || []);
       setTotal(data.total || 0);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
     } finally {
       setIsLoading(false);
     }
@@ -238,26 +269,29 @@ export const ExportHistory = () => {
 
   if (isLoading && exports.length === 0) {
     return (
-      <div className="bg-white rounded-lg border p-8 text-center">
-        <div className="animate-spin h-8 w-8 border-2 border-blue-600 border-t-transparent rounded-full mx-auto" />
-        <p className="text-gray-500 mt-4">Loading export history...</p>
+      <div className="rounded-lg border bg-white p-8 text-center">
+        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        <p className="mt-4 text-gray-500">Loading export history...</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg border">
-      <div className="p-6 border-b">
+    <div className="rounded-lg border bg-white">
+      <div className="border-b p-6">
         <h2 className="text-xl font-semibold text-gray-900">Export History</h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="mt-1 text-sm text-gray-500">
           View past report exports and their delivery status.
         </p>
       </div>
 
       {error && (
-        <div className="mx-6 mt-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm flex justify-between">
+        <div className="mx-6 mt-4 flex justify-between rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
+          <button
+            onClick={() => setError(null)}
+            className="text-red-500 hover:text-red-700"
+          >
             Dismiss
           </button>
         </div>
@@ -271,28 +305,28 @@ export const ExportHistory = () => {
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                     Export
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                     Format
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                     Status
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                     Recipients
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                     Size
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                     Sent At
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {exports.map((record) => (
+                {exports.map(record => (
                   <ExportRow key={record.id} record={record} />
                 ))}
               </tbody>
@@ -307,9 +341,9 @@ export const ExportHistory = () => {
         </>
       ) : (
         <div className="p-8 text-center text-gray-500">
-          <div className="text-4xl mb-2">📋</div>
+          <div className="mb-2 text-4xl">📋</div>
           <p>No export history yet.</p>
-          <p className="text-sm mt-1">
+          <p className="mt-1 text-sm">
             {filters.format || filters.status
               ? "Try adjusting your filters."
               : "Exported reports will appear here."}

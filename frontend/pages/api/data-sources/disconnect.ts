@@ -3,7 +3,10 @@ import { requireAuthOrg } from "@/lib/server/auth";
 import { withPgClient } from "@/lib/server/db";
 import { getProviderIdByCode } from "@/lib/server/normalization";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -36,7 +39,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       );
     });
 
-    return res.status(200).json({ ok: true, message: `Disconnected ${sourceType}` });
+    return res
+      .status(200)
+      .json({ ok: true, message: `Disconnected ${sourceType}` });
   } catch (error) {
     console.error("[data-sources/disconnect] failed", error);
     const status = (error as { status?: number }).status ?? 500;

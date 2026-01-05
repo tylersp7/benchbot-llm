@@ -10,7 +10,11 @@
  */
 
 import type { AccuracyContext } from "./accuracy-context";
-import type { PriorityTier, PriorityAction, ConfidenceLevel } from "./priority-types";
+import type {
+  PriorityTier,
+  PriorityAction,
+  ConfidenceLevel,
+} from "./priority-types";
 import { PRIORITY_ORDER, legacyPriorityToTier } from "./priority-types";
 
 /**
@@ -170,7 +174,7 @@ export function applyAccuracyGatingToAll(
   actions: PriorityAction[],
   context: AccuracyContext
 ): PriorityAction[] {
-  return actions.map((action) => applyAccuracyGating(action, context));
+  return actions.map(action => applyAccuracyGating(action, context));
 }
 
 /**
@@ -186,7 +190,9 @@ export function createGatedAction(
   const tier = legacyPriorityToTier(legacyAction.priority);
 
   const action: PriorityAction = {
-    id: legacyAction.id || `action-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id:
+      legacyAction.id ||
+      `action-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     tier,
     title: extractTitle(legacyAction.text),
     description: legacyAction.text,
@@ -225,36 +231,32 @@ function extractTitle(text: string): string {
 /**
  * Get gating summary for display
  */
-export function getGatingSummary(
-  actions: PriorityAction[]
-): {
+export function getGatingSummary(actions: PriorityAction[]): {
   totalActions: number;
   gatedActions: number;
   demotedCount: number;
   promotedCount: number;
   averageConfidence: ConfidenceLevel;
 } {
-  const gatedActions = actions.filter((a) => a.accuracyGated);
+  const gatedActions = actions.filter(a => a.accuracyGated);
   const demoted = gatedActions.filter(
-    (a) =>
-      a.originalTier &&
-      PRIORITY_ORDER[a.tier] > PRIORITY_ORDER[a.originalTier]
+    a =>
+      a.originalTier && PRIORITY_ORDER[a.tier] > PRIORITY_ORDER[a.originalTier]
   );
   const promoted = gatedActions.filter(
-    (a) =>
-      a.originalTier &&
-      PRIORITY_ORDER[a.tier] < PRIORITY_ORDER[a.originalTier]
+    a =>
+      a.originalTier && PRIORITY_ORDER[a.tier] < PRIORITY_ORDER[a.originalTier]
   );
 
   // Calculate average confidence
   const confidenceLevels = actions
-    .map((a) => a.confidenceLevel)
-    .filter((c) => c !== "unknown");
+    .map(a => a.confidenceLevel)
+    .filter(c => c !== "unknown");
 
   let averageConfidence: ConfidenceLevel = "unknown";
   if (confidenceLevels.length > 0) {
-    const highCount = confidenceLevels.filter((c) => c === "high").length;
-    const mediumCount = confidenceLevels.filter((c) => c === "medium").length;
+    const highCount = confidenceLevels.filter(c => c === "high").length;
+    const mediumCount = confidenceLevels.filter(c => c === "medium").length;
 
     if (highCount > confidenceLevels.length / 2) {
       averageConfidence = "high";
@@ -280,7 +282,7 @@ export function getGatingSummary(
 export function hasSignificantGating(actions: PriorityAction[]): boolean {
   // Check if any HIGH or URGENT actions were demoted
   return actions.some(
-    (a) =>
+    a =>
       a.accuracyGated &&
       a.originalTier &&
       (a.originalTier === "URGENT" || a.originalTier === "HIGH")

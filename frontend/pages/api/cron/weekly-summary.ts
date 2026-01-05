@@ -1,12 +1,16 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getPool } from '@/lib/server/db';
-import { generateWeeklySummaryEmail, fetchWeeklySummaryData, fetchOrgBranding } from '@/lib/server/email-templates';
-import { withResendRetry } from '@/lib/email/resend-retry';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getPool } from "@/lib/server/db";
+import {
+  generateWeeklySummaryEmail,
+  fetchWeeklySummaryData,
+  fetchOrgBranding,
+} from "@/lib/server/email-templates";
+import { withResendRetry } from "@/lib/email/resend-retry";
 
 /**
  * API Route: /api/cron/weekly-summary
  * Vercel Cron Job for sending weekly summary emails
- * 
+ *
  * Schedule: Every Monday at 9 AM UTC
  * Vercel cron config in vercel.json:
  * {
@@ -36,14 +40,14 @@ export default async function handler(
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return res.status(401).json({
       success: false,
-      error: 'Unauthorized',
+      error: "Unauthorized",
     });
   }
 
-  if (req.method !== 'POST' && req.method !== 'GET') {
+  if (req.method !== "POST" && req.method !== "GET") {
     return res.status(405).json({
       success: false,
-      error: 'Method not allowed',
+      error: "Method not allowed",
     });
   }
 
@@ -77,11 +81,14 @@ export default async function handler(
         }
 
         // Generate email HTML with custom branding if available
-        const emailHtml = generateWeeklySummaryEmail(summaryData, branding ?? undefined);
+        const emailHtml = generateWeeklySummaryEmail(
+          summaryData,
+          branding ?? undefined
+        );
 
         // Use custom from name if configured, otherwise default
-        const fromName = branding?.email_from_name || 'FunnelLIFT AI';
-        const fromEmail = process.env.EMAIL_FROM || 'summaries@funnellift.ai';
+        const fromName = branding?.email_from_name || "FunnelLIFT AI";
+        const fromEmail = process.env.EMAIL_FROM || "summaries@funnellift.ai";
         const fromAddress = `${fromName} <${fromEmail}>`;
 
         // Send email using your email service (Resend, SendGrid, etc.)
@@ -93,29 +100,34 @@ export default async function handler(
         });
 
         emailsSent++;
-        
+
         // Log successful send
         await pool.query(
           `INSERT INTO email_send_log (org_id, email_type, recipient, status, sent_at)
            VALUES ($1, $2, $3, $4, NOW())`,
-          [org.org_id, 'weekly_summary', org.contact_email, 'sent']
+          [org.org_id, "weekly_summary", org.contact_email, "sent"]
         );
 
-        console.log(`[Weekly Summary] Sent to ${org.contact_email} for org ${org.org_id}`);
+        console.log(
+          `[Weekly Summary] Sent to ${org.contact_email} for org ${org.org_id}`
+        );
       } catch (orgError) {
         errors++;
-        console.error(`[Weekly Summary] Error processing org ${org.org_id}:`, orgError);
-        
+        console.error(
+          `[Weekly Summary] Error processing org ${org.org_id}:`,
+          orgError
+        );
+
         // Log error
         await pool.query(
           `INSERT INTO email_send_log (org_id, email_type, recipient, status, error_message, sent_at)
            VALUES ($1, $2, $3, $4, $5, NOW())`,
           [
             org.org_id,
-            'weekly_summary',
+            "weekly_summary",
             org.contact_email,
-            'failed',
-            orgError instanceof Error ? orgError.message : 'Unknown error'
+            "failed",
+            orgError instanceof Error ? orgError.message : "Unknown error",
           ]
         );
       }
@@ -130,10 +142,10 @@ export default async function handler(
       },
     });
   } catch (error) {
-    console.error('[Weekly Summary] Fatal error:', error);
+    console.error("[Weekly Summary] Fatal error:", error);
     return res.status(500).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 }
@@ -149,18 +161,18 @@ async function sendEmail(params: {
 }): Promise<{ id?: string }> {
   const resendApiKey = process.env.RESEND_API_KEY;
 
-  if (!resendApiKey || !resendApiKey.startsWith('re_')) {
-    console.error('[Weekly Summary] Resend API key not configured');
-    throw new Error('Email service not configured');
+  if (!resendApiKey || !resendApiKey.startsWith("re_")) {
+    console.error("[Weekly Summary] Resend API key not configured");
+    throw new Error("Email service not configured");
   }
 
   const response = await withResendRetry(
     () =>
-      fetch('https://api.resend.com/emails', {
-        method: 'POST',
+      fetch("https://api.resend.com/emails", {
+        method: "POST",
         headers: {
           Authorization: `Bearer ${resendApiKey}`,
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           from: params.from,
@@ -174,7 +186,9 @@ async function sendEmail(params: {
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error(`[Weekly Summary] Resend API error: ${response.status} - ${errorText}`);
+    console.error(
+      `[Weekly Summary] Resend API error: ${response.status} - ${errorText}`
+    );
     throw new Error(`Email send failed: ${response.status}`);
   }
 

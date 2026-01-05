@@ -16,8 +16,18 @@
 
 import { withPgClient } from "./db";
 
-export type Industry = "ecommerce" | "local_services" | "b2b" | "saas" | "other";
-export type PrimaryGoal = "leads" | "purchases" | "calls" | "installs" | "awareness";
+export type Industry =
+  | "ecommerce"
+  | "local_services"
+  | "b2b"
+  | "saas"
+  | "other";
+export type PrimaryGoal =
+  | "leads"
+  | "purchases"
+  | "calls"
+  | "installs"
+  | "awareness";
 export type Platform = "google" | "meta" | "both";
 
 export interface IndustryBenchmark {
@@ -59,7 +69,9 @@ const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 /**
  * Get industry benchmarks aggregated from health checks
  */
-export async function getIndustryBenchmarks(industry: Industry): Promise<IndustryBenchmark | null> {
+export async function getIndustryBenchmarks(
+  industry: Industry
+): Promise<IndustryBenchmark | null> {
   const now = Date.now();
 
   // Check cache
@@ -68,7 +80,7 @@ export async function getIndustryBenchmarks(industry: Industry): Promise<Industr
   }
 
   try {
-    const benchmark = await withPgClient(async (client) => {
+    const benchmark = await withPgClient(async client => {
       // Get aggregated metrics from health checks
       const metricsResult = await client.query<{
         sample_size: string;
@@ -101,7 +113,10 @@ export async function getIndustryBenchmarks(industry: Industry): Promise<Industr
       );
 
       // Get goal distribution
-      const goalResult = await client.query<{ primary_goal: string; count: string }>(
+      const goalResult = await client.query<{
+        primary_goal: string;
+        count: string;
+      }>(
         `SELECT primary_goal, COUNT(*) as count
          FROM public_health_checks
          WHERE industry = $1
@@ -111,7 +126,10 @@ export async function getIndustryBenchmarks(industry: Industry): Promise<Industr
       );
 
       // Get platform mix
-      const platformResult = await client.query<{ platform: string; count: string }>(
+      const platformResult = await client.query<{
+        platform: string;
+        count: string;
+      }>(
         `SELECT unnest(platforms) as platform, COUNT(*) as count
          FROM public_health_checks
          WHERE industry = $1
@@ -135,7 +153,10 @@ export async function getIndustryBenchmarks(industry: Industry): Promise<Industr
         installs: 0,
         awareness: 0,
       };
-      const totalGoals = goalResult.rows.reduce((sum, row) => sum + parseInt(row.count, 10), 0);
+      const totalGoals = goalResult.rows.reduce(
+        (sum, row) => sum + parseInt(row.count, 10),
+        0
+      );
       for (const row of goalResult.rows) {
         const goal = row.primary_goal as PrimaryGoal;
         if (goal in goalDistribution) {
@@ -149,7 +170,10 @@ export async function getIndustryBenchmarks(industry: Industry): Promise<Industr
         meta: 0,
         both: 0,
       };
-      const totalPlatforms = platformResult.rows.reduce((sum, row) => sum + parseInt(row.count, 10), 0);
+      const totalPlatforms = platformResult.rows.reduce(
+        (sum, row) => sum + parseInt(row.count, 10),
+        0
+      );
       for (const row of platformResult.rows) {
         const platform = row.platform as Platform;
         if (platform in platformMix) {
@@ -196,7 +220,7 @@ export async function getSimulationOutcomeData(
   simulationModel?: string
 ): Promise<SimulationOutcomeData[]> {
   try {
-    return await withPgClient(async (client) => {
+    return await withPgClient(async client => {
       // Query scenarios that have actual outcomes tracked
       const result = await client.query<{
         simulation_model: string;
@@ -236,13 +260,12 @@ export async function getSimulationOutcomeData(
         simulationModel ? [simulationModel] : []
       );
 
-      return result.rows.map((row) => ({
+      return result.rows.map(row => ({
         industry: null, // Could be joined with org data if needed
         simulationModel: row.simulation_model,
-        predictionAccuracy:
-          row.avg_conversion_accuracy
-            ? parseFloat(row.avg_conversion_accuracy)
-            : null,
+        predictionAccuracy: row.avg_conversion_accuracy
+          ? parseFloat(row.avg_conversion_accuracy)
+          : null,
         avgProjectedVsActual: {
           conversions: row.avg_conversion_accuracy
             ? parseFloat(row.avg_conversion_accuracy)
@@ -250,9 +273,7 @@ export async function getSimulationOutcomeData(
           revenue: row.avg_revenue_accuracy
             ? parseFloat(row.avg_revenue_accuracy)
             : null,
-          cpa: row.avg_cpa_accuracy
-            ? parseFloat(row.avg_cpa_accuracy)
-            : null,
+          cpa: row.avg_cpa_accuracy ? parseFloat(row.avg_cpa_accuracy) : null,
         },
         sampleSize: parseInt(row.sample_size, 10),
       }));
@@ -271,7 +292,7 @@ export async function getPlatformEfficiencyData(): Promise<
   Map<string, { avgDecayRate: number; sampleSize: number }>
 > {
   try {
-    return await withPgClient(async (client) => {
+    return await withPgClient(async client => {
       // Extract platform-level performance from scenarios
       const result = await client.query<{
         platform: string;
@@ -306,7 +327,10 @@ export async function getPlatformEfficiencyData(): Promise<
         HAVING COUNT(*) >= 5`
       );
 
-      const platformData = new Map<string, { avgDecayRate: number; sampleSize: number }>();
+      const platformData = new Map<
+        string,
+        { avgDecayRate: number; sampleSize: number }
+      >();
 
       for (const row of result.rows) {
         // Calculate decay rate from efficiency factors
@@ -337,7 +361,10 @@ export async function getPlatformEfficiencyData(): Promise<
       return platformData;
     });
   } catch (error) {
-    console.warn("[industry-benchmarks] Failed to get platform efficiency:", error);
+    console.warn(
+      "[industry-benchmarks] Failed to get platform efficiency:",
+      error
+    );
     return new Map();
   }
 }
@@ -374,30 +401,47 @@ export async function compareToIndustryBenchmarks(
   // For CPA, lower is better, so invert the percentile
   if (orgMetrics.cpa && metrics.avgCPA && metrics.p25CPA && metrics.p75CPA) {
     if (orgMetrics.cpa <= metrics.p25CPA) {
-      cpaPercentile = 75 + 25 * ((metrics.p25CPA - orgMetrics.cpa) / metrics.p25CPA);
+      cpaPercentile =
+        75 + 25 * ((metrics.p25CPA - orgMetrics.cpa) / metrics.p25CPA);
     } else if (orgMetrics.cpa >= metrics.p75CPA) {
-      cpaPercentile = 25 - 25 * ((orgMetrics.cpa - metrics.p75CPA) / metrics.p75CPA);
+      cpaPercentile =
+        25 - 25 * ((orgMetrics.cpa - metrics.p75CPA) / metrics.p75CPA);
     } else {
-      cpaPercentile = 50 + 25 * ((metrics.avgCPA - orgMetrics.cpa) / (metrics.avgCPA - metrics.p25CPA));
+      cpaPercentile =
+        50 +
+        25 *
+          ((metrics.avgCPA - orgMetrics.cpa) /
+            (metrics.avgCPA - metrics.p25CPA));
     }
     cpaPercentile = Math.max(0, Math.min(100, cpaPercentile));
   }
 
   // For ROAS, higher is better
-  if (orgMetrics.roas && metrics.avgROAS && metrics.p25ROAS && metrics.p75ROAS) {
+  if (
+    orgMetrics.roas &&
+    metrics.avgROAS &&
+    metrics.p25ROAS &&
+    metrics.p75ROAS
+  ) {
     if (orgMetrics.roas >= metrics.p75ROAS) {
-      roasPercentile = 75 + 25 * ((orgMetrics.roas - metrics.p75ROAS) / metrics.p75ROAS);
+      roasPercentile =
+        75 + 25 * ((orgMetrics.roas - metrics.p75ROAS) / metrics.p75ROAS);
     } else if (orgMetrics.roas <= metrics.p25ROAS) {
-      roasPercentile = 25 - 25 * ((metrics.p25ROAS - orgMetrics.roas) / metrics.p25ROAS);
+      roasPercentile =
+        25 - 25 * ((metrics.p25ROAS - orgMetrics.roas) / metrics.p25ROAS);
     } else {
-      roasPercentile = 50 + 25 * ((orgMetrics.roas - metrics.avgROAS) / (metrics.p75ROAS - metrics.avgROAS));
+      roasPercentile =
+        50 +
+        25 *
+          ((orgMetrics.roas - metrics.avgROAS) /
+            (metrics.p75ROAS - metrics.avgROAS));
     }
     roasPercentile = Math.max(0, Math.min(100, roasPercentile));
   }
 
   // Determine overall rating
   const validPercentiles = [cpaPercentile, roasPercentile].filter(
-    (p) => p !== null
+    p => p !== null
   ) as number[];
   const avgPercentile =
     validPercentiles.length > 0
@@ -435,7 +479,7 @@ export async function recordSimulationOutcome(
   }
 ): Promise<boolean> {
   try {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `UPDATE budget_scenarios
          SET
@@ -444,7 +488,12 @@ export async function recordSimulationOutcome(
            actual_cpa = $4,
            outcome_recorded_at = NOW()
          WHERE id = $1`,
-        [scenarioId, actualOutcome.conversions, actualOutcome.revenue, actualOutcome.cpa]
+        [
+          scenarioId,
+          actualOutcome.conversions,
+          actualOutcome.revenue,
+          actualOutcome.cpa,
+        ]
       );
     });
     return true;

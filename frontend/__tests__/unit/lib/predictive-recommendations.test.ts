@@ -14,17 +14,17 @@ import {
   generatePredictiveOutlookSummary,
   type ForecastData,
   type PredictiveRecommendation,
-} from '@/lib/server/predictive-recommendations';
-import type { ExternalSignal } from '@/lib/external/types';
+} from "@/lib/server/predictive-recommendations";
+import type { ExternalSignal } from "@/lib/external/types";
 
-describe('Predictive Recommendations Engine', () => {
-  describe('analyzeTrendsSignals', () => {
-    it('should detect opportunity from surging demand', () => {
+describe("Predictive Recommendations Engine", () => {
+  describe("analyzeTrendsSignals", () => {
+    it("should detect opportunity from surging demand", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'home renovation',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "home renovation",
           value: 85,
           changeWk: 0.25, // 25% week-over-week increase
           ts: new Date(),
@@ -34,17 +34,17 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeTrendsSignals(signals);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('opportunity');
-      expect(predictions[0].horizon).toBe('7d');
-      expect(predictions[0].signal).toContain('surging');
+      expect(predictions[0].type).toBe("opportunity");
+      expect(predictions[0].horizon).toBe("7d");
+      expect(predictions[0].signal).toContain("surging");
     });
 
-    it('should detect risk from declining interest', () => {
+    it("should detect risk from declining interest", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'outdoor furniture',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "outdoor furniture",
           value: 45,
           changeWk: -0.15, // 15% decline
           ts: new Date(),
@@ -54,36 +54,36 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeTrendsSignals(signals);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('risk');
-      expect(predictions[0].signal).toContain('declining');
+      expect(predictions[0].type).toBe("risk");
+      expect(predictions[0].signal).toContain("declining");
     });
 
-    it('should detect preparation signal for sustained growth', () => {
+    it("should detect preparation signal for sustained growth", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'solar panels',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "solar panels",
           value: 70,
           changeWk: 0.05,
-          changeYr: 0.30, // 30% year-over-year growth
+          changeYr: 0.3, // 30% year-over-year growth
           ts: new Date(),
         },
       ];
 
       const predictions = analyzeTrendsSignals(signals);
 
-      const prepSignal = predictions.find(p => p.type === 'preparation');
+      const prepSignal = predictions.find(p => p.type === "preparation");
       expect(prepSignal).toBeDefined();
-      expect(prepSignal?.horizon).toBe('30d');
+      expect(prepSignal?.horizon).toBe("30d");
     });
 
-    it('should detect seasonal peak opportunity', () => {
+    it("should detect seasonal peak opportunity", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'holiday gifts',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "holiday gifts",
           value: 0.85, // High absolute value
           changeWk: 0.08,
           ts: new Date(),
@@ -92,16 +92,16 @@ describe('Predictive Recommendations Engine', () => {
 
       const predictions = analyzeTrendsSignals(signals);
 
-      const peakSignal = predictions.find(p => p.signal.includes('peak'));
+      const peakSignal = predictions.find(p => p.signal.includes("peak"));
       expect(peakSignal).toBeDefined();
     });
 
-    it('should return empty array for stable signals', () => {
+    it("should return empty array for stable signals", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'groceries',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "groceries",
           value: 50,
           changeWk: 0.02, // Minimal change
           ts: new Date(),
@@ -113,14 +113,14 @@ describe('Predictive Recommendations Engine', () => {
       expect(predictions).toEqual([]);
     });
 
-    it('should filter to only gtrends signals', () => {
+    it("should filter to only gtrends signals", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'bls',
-          metric: 'unemployment_rate',
-          label: 'National',
+          source: "bls",
+          metric: "unemployment_rate",
+          label: "National",
           value: 4.2,
-          changeWk: -0.20,
+          changeWk: -0.2,
           ts: new Date(),
         },
       ];
@@ -131,13 +131,13 @@ describe('Predictive Recommendations Engine', () => {
     });
   });
 
-  describe('analyzeEconomicSignals', () => {
-    it('should detect opportunity from rising consumer confidence', () => {
+  describe("analyzeEconomicSignals", () => {
+    it("should detect opportunity from rising consumer confidence", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'fred',
-          metric: 'consumer_confidence',
-          label: 'Consumer Confidence Index',
+          source: "fred",
+          metric: "consumer_confidence",
+          label: "Consumer Confidence Index",
           value: 105,
           changeWk: 0.08, // 8% increase
           ts: new Date(),
@@ -147,16 +147,16 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeEconomicSignals(signals);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('opportunity');
-      expect(predictions[0].signal).toContain('rising');
+      expect(predictions[0].type).toBe("opportunity");
+      expect(predictions[0].signal).toContain("rising");
     });
 
-    it('should detect risk from falling consumer confidence', () => {
+    it("should detect risk from falling consumer confidence", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'fred',
-          metric: 'consumer_confidence',
-          label: 'Consumer Confidence Index',
+          source: "fred",
+          metric: "consumer_confidence",
+          label: "Consumer Confidence Index",
           value: 92,
           changeWk: -0.08, // 8% decline
           ts: new Date(),
@@ -166,15 +166,15 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeEconomicSignals(signals);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('risk');
+      expect(predictions[0].type).toBe("risk");
     });
 
-    it('should detect opportunity from falling unemployment', () => {
+    it("should detect opportunity from falling unemployment", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'fred',
-          metric: 'unemployment_rate',
-          label: 'Unemployment Rate',
+          source: "fred",
+          metric: "unemployment_rate",
+          label: "Unemployment Rate",
           value: 3.8,
           changeWk: -0.05, // 5% improvement
           ts: new Date(),
@@ -184,16 +184,16 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeEconomicSignals(signals);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('opportunity');
-      expect(predictions[0].signal).toContain('tailwind');
+      expect(predictions[0].type).toBe("opportunity");
+      expect(predictions[0].signal).toContain("tailwind");
     });
 
-    it('should detect risk from rising unemployment', () => {
+    it("should detect risk from rising unemployment", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'fred',
-          metric: 'unemployment_rate',
-          label: 'Unemployment Rate',
+          source: "fred",
+          metric: "unemployment_rate",
+          label: "Unemployment Rate",
           value: 5.2,
           changeWk: 0.05,
           ts: new Date(),
@@ -203,16 +203,16 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeEconomicSignals(signals);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('risk');
-      expect(predictions[0].horizon).toBe('90d');
+      expect(predictions[0].type).toBe("risk");
+      expect(predictions[0].horizon).toBe("90d");
     });
 
-    it('should filter to only fred signals', () => {
+    it("should filter to only fred signals", () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'test',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "test",
           value: 50,
           changeWk: 0.25,
           ts: new Date(),
@@ -225,13 +225,13 @@ describe('Predictive Recommendations Engine', () => {
     });
   });
 
-  describe('analyzeForecastTrajectories', () => {
-    it('should detect opportunity from strong upward forecast', () => {
+  describe("analyzeForecastTrajectories", () => {
+    it("should detect opportunity from strong upward forecast", () => {
       const forecasts: ForecastData[] = [
         {
-          metric: 'Conversions',
+          metric: "Conversions",
           values: [],
-          trend: 'increasing',
+          trend: "increasing",
           trendMagnitude: 15, // 15% increase predicted
           confidence: 0.75,
         },
@@ -240,16 +240,16 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeForecastTrajectories(forecasts);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('opportunity');
-      expect(predictions[0].signal).toContain('trending up');
+      expect(predictions[0].type).toBe("opportunity");
+      expect(predictions[0].signal).toContain("trending up");
     });
 
-    it('should detect risk from declining forecast', () => {
+    it("should detect risk from declining forecast", () => {
       const forecasts: ForecastData[] = [
         {
-          metric: 'Revenue',
+          metric: "Revenue",
           values: [],
-          trend: 'declining',
+          trend: "declining",
           trendMagnitude: 20, // 20% decline predicted
           confidence: 0.65,
         },
@@ -258,15 +258,15 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeForecastTrajectories(forecasts);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('risk');
+      expect(predictions[0].type).toBe("risk");
     });
 
-    it('should generate preparation for low confidence changes', () => {
+    it("should generate preparation for low confidence changes", () => {
       const forecasts: ForecastData[] = [
         {
-          metric: 'Leads',
+          metric: "Leads",
           values: [],
-          trend: 'increasing',
+          trend: "increasing",
           trendMagnitude: 10,
           confidence: 0.45, // Low confidence
         },
@@ -275,18 +275,18 @@ describe('Predictive Recommendations Engine', () => {
       const predictions = analyzeForecastTrajectories(forecasts);
 
       expect(predictions.length).toBeGreaterThan(0);
-      expect(predictions[0].type).toBe('preparation');
-      expect(predictions[0].signal).toContain('confidence');
+      expect(predictions[0].type).toBe("preparation");
+      expect(predictions[0].signal).toContain("confidence");
     });
 
-    it('should skip small magnitude changes', () => {
+    it("should skip small magnitude changes", () => {
       const forecasts: ForecastData[] = [
         {
-          metric: 'Clicks',
+          metric: "Clicks",
           values: [],
-          trend: 'stable',
+          trend: "stable",
           trendMagnitude: 2, // Too small
-          confidence: 0.80,
+          confidence: 0.8,
         },
       ];
 
@@ -296,77 +296,79 @@ describe('Predictive Recommendations Engine', () => {
     });
   });
 
-  describe('detectSeasonalPatterns', () => {
-    it('should detect Q4 holiday season in October-December', () => {
+  describe("detectSeasonalPatterns", () => {
+    it("should detect Q4 holiday season in October-December", () => {
       const october = new Date(2025, 9, 15); // October 15
       const patterns = detectSeasonalPatterns(october);
 
-      expect(patterns.some(p => p.period.includes('Q4'))).toBe(true);
+      expect(patterns.some(p => p.period.includes("Q4"))).toBe(true);
     });
 
-    it('should detect Black Friday in late November', () => {
+    it("should detect Black Friday in late November", () => {
       const lateNovember = new Date(2025, 10, 25); // November 25
       const patterns = detectSeasonalPatterns(lateNovember);
 
-      expect(patterns.some(p => p.period.includes('Black Friday'))).toBe(true);
+      expect(patterns.some(p => p.period.includes("Black Friday"))).toBe(true);
     });
 
-    it('should detect post-holiday slowdown in January', () => {
+    it("should detect post-holiday slowdown in January", () => {
       const january = new Date(2025, 0, 15); // January 15
       const patterns = detectSeasonalPatterns(january);
 
-      const slowdown = patterns.find(p => p.period.includes('Slowdown'));
+      const slowdown = patterns.find(p => p.period.includes("Slowdown"));
       expect(slowdown).toBeDefined();
       expect(slowdown?.effect).toBeLessThan(1); // Negative effect
     });
 
-    it('should detect summer travel season', () => {
+    it("should detect summer travel season", () => {
       const july = new Date(2025, 6, 15); // July 15
       const patterns = detectSeasonalPatterns(july);
 
-      expect(patterns.some(p => p.period.includes('Summer'))).toBe(true);
+      expect(patterns.some(p => p.period.includes("Summer"))).toBe(true);
     });
 
-    it('should detect back to school season', () => {
+    it("should detect back to school season", () => {
       const august = new Date(2025, 7, 10); // August 10
       const patterns = detectSeasonalPatterns(august);
 
-      expect(patterns.some(p => p.period.includes('Back to School'))).toBe(true);
+      expect(patterns.some(p => p.period.includes("Back to School"))).toBe(
+        true
+      );
     });
 
-    it('should filter by industry when provided', () => {
+    it("should filter by industry when provided", () => {
       const december = new Date(2025, 11, 10); // December 10
-      const patterns = detectSeasonalPatterns(december, 'travel');
+      const patterns = detectSeasonalPatterns(december, "travel");
 
       // Should not include retail-specific patterns
-      const retailOnly = patterns.filter(p => p.category === 'retail');
+      const retailOnly = patterns.filter(p => p.category === "retail");
       expect(retailOnly.length).toBe(0);
     });
 
-    it('should return empty for months with no major patterns', () => {
+    it("should return empty for months with no major patterns", () => {
       const march = new Date(2025, 2, 15); // March 15
       const patterns = detectSeasonalPatterns(march);
 
       // March has tax season for financial services
-      expect(patterns.some(p => p.period.includes('Tax'))).toBe(true);
+      expect(patterns.some(p => p.period.includes("Tax"))).toBe(true);
     });
   });
 
-  describe('generatePredictiveRecommendations', () => {
-    it('should combine signals from multiple sources', async () => {
+  describe("generatePredictiveRecommendations", () => {
+    it("should combine signals from multiple sources", async () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'home improvement',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "home improvement",
           value: 80,
-          changeWk: 0.20,
+          changeWk: 0.2,
           ts: new Date(),
         },
         {
-          source: 'fred',
-          metric: 'consumer_confidence',
-          label: 'CCI',
+          source: "fred",
+          metric: "consumer_confidence",
+          label: "CCI",
           value: 105,
           changeWk: 0.06,
           ts: new Date(),
@@ -378,11 +380,11 @@ describe('Predictive Recommendations Engine', () => {
       expect(recommendations.length).toBeGreaterThan(0);
       // Should have recommendations from both sources
       const sources = recommendations.flatMap(r => r.metadata.sources);
-      expect(sources).toContain('Google Trends');
-      expect(sources).toContain('FRED');
+      expect(sources).toContain("Google Trends");
+      expect(sources).toContain("FRED");
     });
 
-    it('should include seasonal patterns', async () => {
+    it("should include seasonal patterns", async () => {
       // Set test date to November for Black Friday
       const signals: ExternalSignal[] = [];
       const forecasts: ForecastData[] = [];
@@ -393,22 +395,25 @@ describe('Predictive Recommendations Engine', () => {
       jest.useFakeTimers();
       jest.setSystemTime(mockDate);
 
-      const recommendations = await generatePredictiveRecommendations(signals, forecasts);
+      const recommendations = await generatePredictiveRecommendations(
+        signals,
+        forecasts
+      );
 
       jest.useRealTimers();
 
       const seasonalRec = recommendations.find(r =>
-        r.metadata.sources.includes('Seasonal Patterns')
+        r.metadata.sources.includes("Seasonal Patterns")
       );
       expect(seasonalRec).toBeDefined();
     });
 
-    it('should filter by minimum confidence', async () => {
+    it("should filter by minimum confidence", async () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'test',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "test",
           value: 50,
           changeWk: 0.05, // Weak signal
           ts: new Date(),
@@ -427,22 +432,22 @@ describe('Predictive Recommendations Engine', () => {
       });
     });
 
-    it('should sort by type priority (risks first)', async () => {
+    it("should sort by type priority (risks first)", async () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'opportunity',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "opportunity",
           value: 80,
           changeWk: 0.25,
           ts: new Date(),
         },
         {
-          source: 'fred',
-          metric: 'consumer_confidence',
-          label: 'risk',
+          source: "fred",
+          metric: "consumer_confidence",
+          label: "risk",
           value: 85,
-          changeWk: -0.10,
+          changeWk: -0.1,
           ts: new Date(),
         },
       ];
@@ -450,8 +455,10 @@ describe('Predictive Recommendations Engine', () => {
       const recommendations = await generatePredictiveRecommendations(signals);
 
       if (recommendations.length >= 2) {
-        const riskIndex = recommendations.findIndex(r => r.type === 'risk');
-        const opportunityIndex = recommendations.findIndex(r => r.type === 'opportunity');
+        const riskIndex = recommendations.findIndex(r => r.type === "risk");
+        const opportunityIndex = recommendations.findIndex(
+          r => r.type === "opportunity"
+        );
 
         if (riskIndex !== -1 && opportunityIndex !== -1) {
           expect(riskIndex).toBeLessThan(opportunityIndex);
@@ -459,12 +466,12 @@ describe('Predictive Recommendations Engine', () => {
       }
     });
 
-    it('should include suggested actions', async () => {
+    it("should include suggested actions", async () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'test category',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "test category",
           value: 85,
           changeWk: 0.25,
           ts: new Date(),
@@ -479,14 +486,14 @@ describe('Predictive Recommendations Engine', () => {
       });
     });
 
-    it('should include expiration dates', async () => {
+    it("should include expiration dates", async () => {
       const signals: ExternalSignal[] = [
         {
-          source: 'gtrends',
-          metric: 'demand_index',
-          label: 'test',
+          source: "gtrends",
+          metric: "demand_index",
+          label: "test",
           value: 80,
-          changeWk: 0.20,
+          changeWk: 0.2,
           ts: new Date(),
         },
       ];
@@ -501,13 +508,41 @@ describe('Predictive Recommendations Engine', () => {
     });
   });
 
-  describe('getTopPredictiveRecommendations', () => {
-    it('should limit results to specified count', async () => {
+  describe("getTopPredictiveRecommendations", () => {
+    it("should limit results to specified count", async () => {
       const signals: ExternalSignal[] = [
-        { source: 'gtrends', metric: 'demand_index', label: 'a', value: 80, changeWk: 0.25, ts: new Date() },
-        { source: 'gtrends', metric: 'demand_index', label: 'b', value: 75, changeWk: 0.20, ts: new Date() },
-        { source: 'gtrends', metric: 'demand_index', label: 'c', value: 70, changeWk: 0.18, ts: new Date() },
-        { source: 'gtrends', metric: 'demand_index', label: 'd', value: 65, changeWk: 0.16, ts: new Date() },
+        {
+          source: "gtrends",
+          metric: "demand_index",
+          label: "a",
+          value: 80,
+          changeWk: 0.25,
+          ts: new Date(),
+        },
+        {
+          source: "gtrends",
+          metric: "demand_index",
+          label: "b",
+          value: 75,
+          changeWk: 0.2,
+          ts: new Date(),
+        },
+        {
+          source: "gtrends",
+          metric: "demand_index",
+          label: "c",
+          value: 70,
+          changeWk: 0.18,
+          ts: new Date(),
+        },
+        {
+          source: "gtrends",
+          metric: "demand_index",
+          label: "d",
+          value: 65,
+          changeWk: 0.16,
+          ts: new Date(),
+        },
       ];
 
       const topTwo = await getTopPredictiveRecommendations(signals, [], 2);
@@ -515,9 +550,16 @@ describe('Predictive Recommendations Engine', () => {
       expect(topTwo.length).toBeLessThanOrEqual(2);
     });
 
-    it('should return all if fewer than limit', async () => {
+    it("should return all if fewer than limit", async () => {
       const signals: ExternalSignal[] = [
-        { source: 'gtrends', metric: 'demand_index', label: 'only', value: 80, changeWk: 0.25, ts: new Date() },
+        {
+          source: "gtrends",
+          metric: "demand_index",
+          label: "only",
+          value: 80,
+          changeWk: 0.25,
+          ts: new Date(),
+        },
       ];
 
       const top = await getTopPredictiveRecommendations(signals, [], 5);
@@ -526,75 +568,83 @@ describe('Predictive Recommendations Engine', () => {
     });
   });
 
-  describe('generatePredictiveOutlookSummary', () => {
-    it('should summarize opportunities', () => {
+  describe("generatePredictiveOutlookSummary", () => {
+    it("should summarize opportunities", () => {
       const recommendations: PredictiveRecommendation[] = [
         {
-          type: 'opportunity',
-          horizon: '7d',
-          signal: 'Demand surging 25%',
-          prediction: 'Market favorable',
-          suggestedAction: 'Increase budget',
+          type: "opportunity",
+          horizon: "7d",
+          signal: "Demand surging 25%",
+          prediction: "Market favorable",
+          suggestedAction: "Increase budget",
           confidence: 0.8,
-          metadata: { sources: ['Google Trends'], signalStrength: 'strong', expiresAt: '' },
+          metadata: {
+            sources: ["Google Trends"],
+            signalStrength: "strong",
+            expiresAt: "",
+          },
         },
       ];
 
       const summary = generatePredictiveOutlookSummary(recommendations);
 
-      expect(summary).toContain('Opportunity');
-      expect(summary).toContain('surging');
+      expect(summary).toContain("Opportunity");
+      expect(summary).toContain("surging");
     });
 
-    it('should summarize risks', () => {
+    it("should summarize risks", () => {
       const recommendations: PredictiveRecommendation[] = [
         {
-          type: 'risk',
-          horizon: '30d',
-          signal: 'Consumer confidence falling',
-          prediction: 'Headwinds expected',
-          suggestedAction: 'Tighten targeting',
+          type: "risk",
+          horizon: "30d",
+          signal: "Consumer confidence falling",
+          prediction: "Headwinds expected",
+          suggestedAction: "Tighten targeting",
           confidence: 0.7,
-          metadata: { sources: ['FRED'], signalStrength: 'moderate', expiresAt: '' },
+          metadata: {
+            sources: ["FRED"],
+            signalStrength: "moderate",
+            expiresAt: "",
+          },
         },
       ];
 
       const summary = generatePredictiveOutlookSummary(recommendations);
 
-      expect(summary).toContain('Risk');
+      expect(summary).toContain("Risk");
     });
 
-    it('should return neutral message for no recommendations', () => {
+    it("should return neutral message for no recommendations", () => {
       const summary = generatePredictiveOutlookSummary([]);
 
-      expect(summary).toContain('No significant');
+      expect(summary).toContain("No significant");
     });
 
-    it('should combine multiple signal types', () => {
+    it("should combine multiple signal types", () => {
       const recommendations: PredictiveRecommendation[] = [
         {
-          type: 'opportunity',
-          horizon: '7d',
-          signal: 'Demand up',
-          prediction: '',
-          suggestedAction: '',
+          type: "opportunity",
+          horizon: "7d",
+          signal: "Demand up",
+          prediction: "",
+          suggestedAction: "",
           confidence: 0.8,
-          metadata: { sources: [], signalStrength: 'strong', expiresAt: '' },
+          metadata: { sources: [], signalStrength: "strong", expiresAt: "" },
         },
         {
-          type: 'risk',
-          horizon: '30d',
-          signal: 'Confidence down',
-          prediction: '',
-          suggestedAction: '',
+          type: "risk",
+          horizon: "30d",
+          signal: "Confidence down",
+          prediction: "",
+          suggestedAction: "",
           confidence: 0.7,
-          metadata: { sources: [], signalStrength: 'moderate', expiresAt: '' },
+          metadata: { sources: [], signalStrength: "moderate", expiresAt: "" },
         },
       ];
 
       const summary = generatePredictiveOutlookSummary(recommendations);
 
-      expect(summary).toContain('|'); // Separator between signals
+      expect(summary).toContain("|"); // Separator between signals
     });
   });
 });

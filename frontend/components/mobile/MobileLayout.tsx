@@ -8,9 +8,9 @@
  * - Safe area handling for notched devices
  */
 
-import React, { useState, useCallback } from 'react';
-import { MobileHeader } from './MobileHeader';
-import { BottomTabBar, TabId } from './BottomTabBar';
+import React, { useState, useCallback } from "react";
+import { MobileHeader } from "./MobileHeader";
+import { BottomTabBar, TabId } from "./BottomTabBar";
 
 interface MobileLayoutProps {
   /** Current active tab */
@@ -39,10 +39,10 @@ interface MobileLayoutProps {
  * Default titles for each tab
  */
 const TAB_TITLES: Record<TabId, string> = {
-  dashboard: 'Dashboard',
-  alerts: 'Alerts',
-  insights: 'Insights',
-  settings: 'Settings',
+  dashboard: "Dashboard",
+  alerts: "Alerts",
+  insights: "Insights",
+  settings: "Settings",
 };
 
 /**
@@ -62,7 +62,7 @@ export const MobileLayout: React.FC<MobileLayoutProps> = ({
   onMenuOpen,
   headerRightAction,
   children,
-  contentClassName = '',
+  contentClassName = "",
   showLogo = true,
 }) => {
   // Use provided title or default to tab name
@@ -81,24 +81,20 @@ export const MobileLayout: React.FC<MobileLayoutProps> = ({
 
       {/* Scrollable content area */}
       <main
-        className={`
-          overflow-y-auto overflow-x-hidden
-          no-overscroll scroll-smooth-ios
-          ${contentClassName}
-        `}
+        className={`no-overscroll scroll-smooth-ios overflow-y-auto overflow-x-hidden ${contentClassName} `}
         style={{
           // Account for header (48px) + safe area top
-          paddingTop: 'calc(var(--mobile-header-height, 48px) + var(--safe-area-inset-top, 0px))',
+          paddingTop:
+            "calc(var(--mobile-header-height, 48px) + var(--safe-area-inset-top, 0px))",
           // Account for tab bar (64px) + safe area bottom + extra padding
-          paddingBottom: 'calc(var(--tab-bar-height, 64px) + var(--safe-area-inset-bottom, 0px) + 16px)',
+          paddingBottom:
+            "calc(var(--tab-bar-height, 64px) + var(--safe-area-inset-bottom, 0px) + 16px)",
           // Minimum height to fill viewport
-          minHeight: '100vh',
+          minHeight: "100vh",
         }}
       >
         {/* Content wrapper with horizontal padding */}
-        <div className="px-4 py-4">
-          {children}
-        </div>
+        <div className="px-4 py-4">{children}</div>
       </main>
 
       {/* Fixed bottom tab bar */}
@@ -115,7 +111,7 @@ export const MobileLayout: React.FC<MobileLayoutProps> = ({
  * Hook to manage mobile layout state
  * Provides tab state and navigation helpers
  */
-export function useMobileLayout(initialTab: TabId = 'dashboard') {
+export function useMobileLayout(initialTab: TabId = "dashboard") {
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const [navigationStack, setNavigationStack] = useState<string[]>([]);
 
@@ -125,11 +121,11 @@ export function useMobileLayout(initialTab: TabId = 'dashboard') {
   }, []);
 
   const pushNavigation = useCallback((screen: string) => {
-    setNavigationStack((prev) => [...prev, screen]);
+    setNavigationStack(prev => [...prev, screen]);
   }, []);
 
   const popNavigation = useCallback(() => {
-    setNavigationStack((prev) => prev.slice(0, -1));
+    setNavigationStack(prev => prev.slice(0, -1));
   }, []);
 
   const canGoBack = navigationStack.length > 0;

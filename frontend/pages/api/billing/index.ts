@@ -129,7 +129,7 @@ export default async function handler(
 
   if (req.method === "GET") {
     try {
-      const billing = await withPgClient(async (client) => {
+      const billing = await withPgClient(async client => {
         // Get current subscription
         const subResult = await client.query<{
           plan_id: string;
@@ -202,7 +202,8 @@ export default async function handler(
         };
       });
 
-      const currentPlan = PLANS.find((p) => p.id === billing.subscription.planId) || PLANS[0];
+      const currentPlan =
+        PLANS.find(p => p.id === billing.subscription.planId) || PLANS[0];
 
       return res.status(200).json({
         success: true,
@@ -214,7 +215,9 @@ export default async function handler(
       });
     } catch (error) {
       console.error("Failed to fetch billing info:", error);
-      return res.status(500).json({ error: "Failed to fetch billing information" });
+      return res
+        .status(500)
+        .json({ error: "Failed to fetch billing information" });
     }
   }
 
@@ -228,7 +231,9 @@ export default async function handler(
         return res.status(200).json({ success: true, checkoutUrl });
       } catch (error) {
         console.error("Failed to create checkout:", error);
-        return res.status(500).json({ error: "Failed to create checkout session" });
+        return res
+          .status(500)
+          .json({ error: "Failed to create checkout session" });
       }
     }
 
@@ -239,7 +244,9 @@ export default async function handler(
         return res.status(200).json({ success: true, portalUrl });
       } catch (error) {
         console.error("Failed to create portal:", error);
-        return res.status(500).json({ error: "Failed to create billing portal" });
+        return res
+          .status(500)
+          .json({ error: "Failed to create billing portal" });
       }
     }
 
@@ -264,7 +271,10 @@ async function fetchStripeInvoices(_customerId: string): Promise<
   return [];
 }
 
-async function createStripeCheckout(orgId: string, planId: string): Promise<string> {
+async function createStripeCheckout(
+  orgId: string,
+  planId: string
+): Promise<string> {
   // In production, use Stripe SDK to create checkout session
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
   if (!stripeSecretKey) {

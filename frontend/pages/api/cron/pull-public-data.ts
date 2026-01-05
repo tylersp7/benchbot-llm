@@ -1,8 +1,8 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '../../../lib/server/db';
-import { createLogger } from '../../../lib/logger';
+import { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "../../../lib/server/db";
+import { createLogger } from "../../../lib/logger";
 
-const logger = createLogger('pull-public-data-cron');
+const logger = createLogger("pull-public-data-cron");
 
 interface PublicDataCategory {
   id: string;
@@ -23,49 +23,52 @@ interface PublicDataPoint {
 
 const PUBLIC_DATA_CATEGORIES_TO_SEED = [
   {
-    key: 'gtrends_keyword',
-    name: 'Google Trends: Marketing Interest',
-    source: 'google_trends',
-    description: 'Search interest for marketing-related keywords',
+    key: "gtrends_keyword",
+    name: "Google Trends: Marketing Interest",
+    source: "google_trends",
+    description: "Search interest for marketing-related keywords",
   },
   {
-    key: 'bls_unemployment',
-    name: 'BLS Unemployment Rate',
-    source: 'bls',
-    description: 'Bureau of Labor Statistics unemployment rate',
+    key: "bls_unemployment",
+    name: "BLS Unemployment Rate",
+    source: "bls",
+    description: "Bureau of Labor Statistics unemployment rate",
   },
 ];
 
-const generateMockDataPoints = (categoryId: string, categoryKey: string): PublicDataPoint[] => {
+const generateMockDataPoints = (
+  categoryId: string,
+  categoryKey: string
+): PublicDataPoint[] => {
   const dataPoints: PublicDataPoint[] = [];
   const today = new Date();
 
   for (let i = 0; i < 30; i++) {
     const date = new Date(today);
     date.setDate(today.getDate() - i);
-    const dateString = date.toISOString().split('T')[0];
+    const dateString = date.toISOString().split("T")[0];
 
     // Mock data for Google Trends (national level)
-    if (categoryKey === 'gtrends_keyword') {
+    if (categoryKey === "gtrends_keyword") {
       dataPoints.push({
         category_id: categoryId,
-        geo_level: 'country',
-        geo_code: 'US',
+        geo_level: "country",
+        geo_code: "US",
         date: dateString,
         value: Math.floor(Math.random() * 50) + 50, // 50-100
-        extra: { keyword: 'marketing trends' },
+        extra: { keyword: "marketing trends" },
       });
     }
 
     // Mock data for BLS Unemployment (state level, e.g., AZ)
-    if (categoryKey === 'bls_unemployment') {
+    if (categoryKey === "bls_unemployment") {
       dataPoints.push({
         category_id: categoryId,
-        geo_level: 'state',
-        geo_code: 'AZ',
+        geo_level: "state",
+        geo_code: "AZ",
         date: dateString,
         value: parseFloat((Math.random() * (7 - 3) + 3).toFixed(1)), // 3.0-7.0
-        extra: { seriesId: 'LASST040000000000003' },
+        extra: { seriesId: "LASST040000000000003" },
       });
     }
   }
@@ -74,26 +77,28 @@ const generateMockDataPoints = (categoryId: string, categoryKey: string): Public
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   // Allow POST (tests invoke POST). Keep GET compatibility if needed.
-  if (req.method !== 'POST' && req.method !== 'GET') {
-    res.setHeader('Allow', ['POST', 'GET']);
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "POST" && req.method !== "GET") {
+    res.setHeader("Allow", ["POST", "GET"]);
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   try {
-    const force = req.query.force === '1' || req.query.force === 'true';
-    logger.info('Starting public data pull cron job', { context: { force } });
+    const force = req.query.force === "1" || req.query.force === "true";
+    logger.info("Starting public data pull cron job", { context: { force } });
 
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       // Freshness check: skip if a recent run happened within 6 hours unless forced
       const freshness = await client.query<{ last_ts?: string }>(
         `SELECT MAX(updated_at) as last_ts FROM public.public_data_points`
       );
-      const rows = Array.isArray((freshness as any)?.rows) ? (freshness as any).rows : [];
+      const rows = Array.isArray((freshness as any)?.rows)
+        ? (freshness as any).rows
+        : [];
       const last = rows?.[0]?.last_ts ? new Date(rows[0].last_ts) : null;
       if (!force && last) {
         const sixHoursAgo = Date.now() - 6 * 60 * 60 * 1000;
         if (last.getTime() > sixHoursAgo) {
-          return res.status(200).json({ skipped: true, reason: 'recent_run' });
+          return res.status(200).json({ skipped: true, reason: "recent_run" });
         }
       }
 
@@ -111,7 +116,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
            RETURNING id, key, name, source, description`,
           [cat.key, cat.name, cat.source, cat.description]
         );
-        const categoryRows = Array.isArray((result as any)?.rows) ? (result as any).rows : [];
+        const categoryRows = Array.isArray((result as any)?.rows)
+          ? (result as any).rows
+          : [];
         if (categoryRows.length > 0) {
           const row = categoryRows[0];
           seededCategories.push({
@@ -136,7 +143,10 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
       let inserted = 0;
       for (const category of seededCategories) {
-        const dataPointsToInsert = generateMockDataPoints(category.id, category.key);
+        const dataPointsToInsert = generateMockDataPoints(
+          category.id,
+          category.key
+        );
         for (const dp of dataPointsToInsert) {
           await client.query(
             `INSERT INTO public.public_data_points (category_id, geo_level, geo_code, date, value, extra)
@@ -144,20 +154,33 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
              ON CONFLICT (category_id, geo_level, geo_code, date) DO UPDATE SET
                value = EXCLUDED.value,
                extra = EXCLUDED.extra`,
-            [dp.category_id, dp.geo_level, dp.geo_code, dp.date, dp.value, dp.extra || {}]
+            [
+              dp.category_id,
+              dp.geo_level,
+              dp.geo_code,
+              dp.date,
+              dp.value,
+              dp.extra || {},
+            ]
           );
           inserted += 1;
         }
-        logger.info(`Inserted/updated ${dataPointsToInsert.length} data points for category ${category.name}`);
+        logger.info(
+          `Inserted/updated ${dataPointsToInsert.length} data points for category ${category.name}`
+        );
       }
 
       return res.status(200).json({ skipped: false, inserted });
     });
 
-    logger.info('Public data pull cron job completed successfully');
+    logger.info("Public data pull cron job completed successfully");
   } catch (error) {
-    logger.error('Error in public data pull cron job:', error instanceof Error ? error : undefined);
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
+    logger.error(
+      "Error in public data pull cron job:",
+      error instanceof Error ? error : undefined
+    );
+    const message =
+      error instanceof Error ? error.message : "An unexpected error occurred.";
     res.status(500).json({ ok: false, error: message });
   }
 };

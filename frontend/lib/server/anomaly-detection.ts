@@ -57,8 +57,10 @@ function mean(values: number[]): number {
 function standardDeviation(values: number[]): number {
   if (values.length < 2) return 0;
   const m = mean(values);
-  const squaredDiffs = values.map((v) => Math.pow(v - m, 2));
-  return Math.sqrt(squaredDiffs.reduce((a, b) => a + b, 0) / (values.length - 1));
+  const squaredDiffs = values.map(v => Math.pow(v - m, 2));
+  return Math.sqrt(
+    squaredDiffs.reduce((a, b) => a + b, 0) / (values.length - 1)
+  );
 }
 
 function percentile(values: number[], p: number): number {
@@ -93,7 +95,7 @@ function detectZScoreAnomalies(
   threshold: number = 2.5
 ): DetectedAnomaly[] {
   const anomalies: DetectedAnomaly[] = [];
-  const values = data.map((d) => d.value);
+  const values = data.map(d => d.value);
 
   if (values.length < 7) return anomalies;
 
@@ -138,7 +140,7 @@ function detectIQRAnomalies(
   multiplier: number = 1.5
 ): DetectedAnomaly[] {
   const anomalies: DetectedAnomaly[] = [];
-  const values = data.map((d) => d.value);
+  const values = data.map(d => d.value);
 
   if (values.length < 7) return anomalies;
 
@@ -153,9 +155,10 @@ function detectIQRAnomalies(
   for (const point of data) {
     if (point.value < lowerBound || point.value > upperBound) {
       const deviation = ((point.value - med) / med) * 100;
-      const distance = point.value > upperBound
-        ? (point.value - upperBound) / iqr
-        : (lowerBound - point.value) / iqr;
+      const distance =
+        point.value > upperBound
+          ? (point.value - upperBound) / iqr
+          : (lowerBound - point.value) / iqr;
 
       anomalies.push({
         metric,
@@ -186,7 +189,7 @@ function detectMovingAverageAnomalies(
   deviationThreshold: number = 0.3 // 30% deviation
 ): DetectedAnomaly[] {
   const anomalies: DetectedAnomaly[] = [];
-  const values = data.map((d) => d.value);
+  const values = data.map(d => d.value);
 
   if (values.length < window + 3) return anomalies;
 
@@ -217,9 +220,14 @@ function detectMovingAverageAnomalies(
         value: actual,
         expectedValue: expected,
         deviation: deviation * 100,
-        anomalyType: absDeviation > 0.5 ? "trend_break" : deviation > 0 ? "spike" : "drop",
+        anomalyType:
+          absDeviation > 0.5 ? "trend_break" : deviation > 0 ? "spike" : "drop",
         severity:
-          absDeviation > 0.5 ? "critical" : absDeviation > 0.35 ? "warning" : "info",
+          absDeviation > 0.5
+            ? "critical"
+            : absDeviation > 0.35
+              ? "warning"
+              : "info",
         score: Math.min(100, Math.round(absDeviation * 150)),
         algorithm: "moving_average",
         context: {
@@ -253,7 +261,7 @@ function buildIsolationTree(
 
   // Random feature selection (for multivariate)
   const featureIndex = Math.floor(Math.random() * data[0].length);
-  const featureValues = data.map((d) => d[featureIndex]);
+  const featureValues = data.map(d => d[featureIndex]);
   const minVal = Math.min(...featureValues);
   const maxVal = Math.max(...featureValues);
 
@@ -263,8 +271,8 @@ function buildIsolationTree(
 
   const splitValue = minVal + Math.random() * (maxVal - minVal);
 
-  const leftData = data.filter((d) => d[featureIndex] < splitValue);
-  const rightData = data.filter((d) => d[featureIndex] >= splitValue);
+  const leftData = data.filter(d => d[featureIndex] < splitValue);
+  const rightData = data.filter(d => d[featureIndex] >= splitValue);
 
   return {
     splitValue,
@@ -275,7 +283,11 @@ function buildIsolationTree(
   };
 }
 
-function pathLength(point: number[], tree: IsolationTree, currentLength: number): number {
+function pathLength(
+  point: number[],
+  tree: IsolationTree,
+  currentLength: number
+): number {
   if (!tree.left || !tree.right || tree.splitIndex === undefined) {
     // Adjustment for external node (c(n) calculation)
     const n = tree.size;
@@ -298,7 +310,7 @@ function detectIsolationForestAnomalies(
   subsampleSize: number = 256
 ): DetectedAnomaly[] {
   const anomalies: DetectedAnomaly[] = [];
-  const values = data.map((d) => d.value);
+  const values = data.map(d => d.value);
 
   if (values.length < 20) return anomalies;
 
@@ -321,12 +333,14 @@ function detectIsolationForestAnomalies(
 
   // Calculate anomaly scores
   const n = dataPoints.length;
-  const c_n = n > 2 ? 2 * (Math.log(n - 1) + 0.5772156649) - (2 * (n - 1)) / n : 1;
+  const c_n =
+    n > 2 ? 2 * (Math.log(n - 1) + 0.5772156649) - (2 * (n - 1)) / n : 1;
 
   const scores: number[] = [];
   for (let i = 0; i < dataPoints.length; i++) {
     const avgPathLength =
-      trees.reduce((sum, tree) => sum + pathLength(dataPoints[i], tree, 0), 0) / numTrees;
+      trees.reduce((sum, tree) => sum + pathLength(dataPoints[i], tree, 0), 0) /
+      numTrees;
     const anomalyScore = Math.pow(2, -avgPathLength / c_n);
     scores.push(anomalyScore);
   }
@@ -346,7 +360,8 @@ function detectIsolationForestAnomalies(
         expectedValue: m,
         deviation,
         anomalyType: "pattern_deviation",
-        severity: scores[i] > 0.75 ? "critical" : scores[i] > 0.65 ? "warning" : "info",
+        severity:
+          scores[i] > 0.75 ? "critical" : scores[i] > 0.65 ? "warning" : "info",
         score: Math.round(scores[i] * 100),
         algorithm: "isolation_forest",
       });
@@ -431,7 +446,7 @@ export async function loadMetricsForAnomalyDetection(
   metric: string,
   days: number = 90
 ): Promise<{ date: string; value: number }[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{ day: Date; value: string }>(
       `SELECT day, ${metric} as value
        FROM facts_daily
@@ -442,7 +457,7 @@ export async function loadMetricsForAnomalyDetection(
       [orgId, days]
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       date: row.day.toISOString().slice(0, 10),
       value: parseFloat(row.value) || 0,
     }));
@@ -455,7 +470,7 @@ export async function saveDetectedAnomalies(
 ): Promise<void> {
   if (anomalies.length === 0) return;
 
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     for (const anomaly of anomalies) {
       await client.query(
         `INSERT INTO detected_anomalies
@@ -499,7 +514,7 @@ export async function loadRecentAnomalies(
     limit?: number;
   } = {}
 ): Promise<DetectedAnomaly[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const params: unknown[] = [orgId];
     let whereClause = "org_id = $1";
     let paramIndex = 2;
@@ -537,7 +552,7 @@ export async function loadRecentAnomalies(
       [...params, options.limit ?? 50]
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       metric: row.metric,
       date: row.anomaly_date.toISOString().slice(0, 10),
       value: parseFloat(row.value),

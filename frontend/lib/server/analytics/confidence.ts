@@ -91,7 +91,8 @@ export function calculateConfidenceDetails(
     const volumeFactor = Math.max(0, Math.min(1, volumeValue / threshold));
 
     const mean =
-      values.reduce((acc, value) => acc + value, 0) / Math.max(values.length, 1);
+      values.reduce((acc, value) => acc + value, 0) /
+      Math.max(values.length, 1);
     const variance =
       values.reduce((acc, value) => acc + Math.pow(value - mean, 2), 0) /
       Math.max(values.length, 1);
@@ -101,19 +102,27 @@ export function calculateConfidenceDetails(
 
     const recentCount = Math.min(values.length, 3);
     const recentValues = values.slice(-recentCount);
-    const priorValues = values.slice(Math.max(0, values.length - 10), values.length - recentCount);
+    const priorValues = values.slice(
+      Math.max(0, values.length - 10),
+      values.length - recentCount
+    );
     const recentAvg =
-      recentValues.reduce((acc, value) => acc + value, 0) / Math.max(recentValues.length, 1);
+      recentValues.reduce((acc, value) => acc + value, 0) /
+      Math.max(recentValues.length, 1);
     const baselineAvg =
       priorValues.length > 0
-        ? priorValues.reduce((acc, value) => acc + value, 0) / priorValues.length
+        ? priorValues.reduce((acc, value) => acc + value, 0) /
+          priorValues.length
         : recentAvg;
 
     let recencyChange = 0;
     if (baselineAvg !== 0) {
       recencyChange = (recentAvg - baselineAvg) / Math.abs(baselineAvg);
     }
-    const recencyFactor = Math.max(0, Math.min(1, 1 - Math.min(Math.abs(recencyChange), 1)));
+    const recencyFactor = Math.max(
+      0,
+      Math.min(1, 1 - Math.min(Math.abs(recencyChange), 1))
+    );
 
     const baseMetric = METRIC_ANOMALY_BASE[label] || label;
     const anomalyCount = (diagnostics.anomalyDates[baseMetric] || []).length;
@@ -121,10 +130,14 @@ export function calculateConfidenceDetails(
     const anomalyPenalty = Math.min((anomalyCount + warningCount) / 5, 1);
 
     const score = Math.round(
-      40 * volumeFactor + 30 * stabilityFactor + 20 * recencyFactor + 10 * (1 - anomalyPenalty)
+      40 * volumeFactor +
+        30 * stabilityFactor +
+        20 * recencyFactor +
+        10 * (1 - anomalyPenalty)
     );
 
-    const band: ConfidenceBand = score >= 70 ? "high" : score >= 45 ? "medium" : "low";
+    const band: ConfidenceBand =
+      score >= 70 ? "high" : score >= 45 ? "medium" : "low";
 
     const factors: string[] = [];
 
@@ -161,7 +174,9 @@ export function calculateConfidenceDetails(
       sampleSize = kCur.Leads || 0;
     } else if (label === "CPA") {
       sampleSize = kCur.Conversions || 0;
-    } else if (["Leads", "Conversions", "Clicks", "Impressions"].includes(label)) {
+    } else if (
+      ["Leads", "Conversions", "Clicks", "Impressions"].includes(label)
+    ) {
       sampleSize = kCur[label] || 0;
     }
 
@@ -184,9 +199,13 @@ export function calculateConfidenceDetails(
   return confidenceMap;
 }
 
-export function summarizeConfidence(metrics: MetricDelta[]): ConfidenceSummary | undefined {
+export function summarizeConfidence(
+  metrics: MetricDelta[]
+): ConfidenceSummary | undefined {
   const scoredMetrics = metrics.filter(
-    metric => typeof metric.confidence_score === "number" && !Number.isNaN(metric.confidence_score)
+    metric =>
+      typeof metric.confidence_score === "number" &&
+      !Number.isNaN(metric.confidence_score)
   );
 
   if (scoredMetrics.length === 0) {
@@ -194,8 +213,10 @@ export function summarizeConfidence(metrics: MetricDelta[]): ConfidenceSummary |
   }
 
   const average =
-    scoredMetrics.reduce((acc, metric) => acc + (metric.confidence_score || 0), 0) /
-    scoredMetrics.length;
+    scoredMetrics.reduce(
+      (acc, metric) => acc + (metric.confidence_score || 0),
+      0
+    ) / scoredMetrics.length;
 
   const methodologyNotes = metrics
     .filter(metric => metric.methodology?.adjustments)
@@ -230,7 +251,9 @@ export function buildConfidenceNarrative(metrics: MetricDelta[]): string {
   }
 
   if (summary && summary.high_confidence_metrics.length > 0) {
-    lines.push(`High confidence metrics: ${summary.high_confidence_metrics.join(", ")}.`);
+    lines.push(
+      `High confidence metrics: ${summary.high_confidence_metrics.join(", ")}.`
+    );
   }
 
   if (summary && summary.low_confidence_metrics.length > 0) {
@@ -240,7 +263,10 @@ export function buildConfidenceNarrative(metrics: MetricDelta[]): string {
   }
 
   metrics
-    .filter(metric => metric.confidence_factors && metric.confidence_factors.length > 0)
+    .filter(
+      metric =>
+        metric.confidence_factors && metric.confidence_factors.length > 0
+    )
     .slice(0, 6)
     .forEach(metric => {
       const prefix = `${metric.label} (${metric.confidence_score ?? "n/a"})`;

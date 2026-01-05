@@ -5,12 +5,12 @@
  * No authentication required - designed for lead capture.
  */
 
-import React, { useState } from 'react';
-import Head from 'next/head';
-import Link from 'next/link';
-import { useRouter } from 'next/router';
-import { HealthCheckForm } from '@/components/free';
-import type { HealthCheckInput, UTMParams } from '@/types/health-check';
+import React, { useState } from "react";
+import Head from "next/head";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { HealthCheckForm } from "@/components/free";
+import type { HealthCheckInput, UTMParams } from "@/types/health-check";
 
 export default function HealthCheckPage() {
   const router = useRouter();
@@ -23,7 +23,7 @@ export default function HealthCheckPage() {
     utmMedium: router.query.utm_medium as string | undefined,
     utmCampaign: router.query.utm_campaign as string | undefined,
     utmContent: router.query.utm_content as string | undefined,
-    referrer: typeof document !== 'undefined' ? document.referrer : undefined,
+    referrer: typeof document !== "undefined" ? document.referrer : undefined,
   });
 
   const handleSubmit = async (input: HealthCheckInput) => {
@@ -31,9 +31,9 @@ export default function HealthCheckPage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/free/health-check', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/free/health-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...input,
           utm: getUTMParams(),
@@ -43,13 +43,13 @@ export default function HealthCheckPage() {
       const data = await response.json();
 
       if (!response.ok || !data.ok) {
-        throw new Error(data.error || 'Failed to analyze');
+        throw new Error(data.error || "Failed to analyze");
       }
 
       // Redirect to results page
       router.push(`/free/health-check/results/${data.result.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(err instanceof Error ? err.message : "Something went wrong");
       setIsLoading(false);
     }
   };
@@ -62,7 +62,10 @@ export default function HealthCheckPage() {
           name="description"
           content="Get a free analysis of your ad spend in 60 seconds. See how your campaigns compare to industry benchmarks."
         />
-        <meta property="og:title" content="Free Ad Spend Health Check | FunnelLIFT AI" />
+        <meta
+          property="og:title"
+          content="Free Ad Spend Health Check | FunnelLIFT AI"
+        />
         <meta
           property="og:description"
           content="Get a free analysis of your ad spend in 60 seconds. See how your campaigns compare to industry benchmarks."
@@ -72,11 +75,13 @@ export default function HealthCheckPage() {
 
       <div className="min-h-screen bg-gradient-to-b from-blue-50 via-white to-white">
         {/* Header */}
-        <header className="px-4 py-4 border-b border-gray-100">
-          <div className="max-w-3xl mx-auto flex justify-between items-center">
+        <header className="border-b border-gray-100 px-4 py-4">
+          <div className="mx-auto flex max-w-3xl items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
               <span className="text-2xl">🤖</span>
-              <span className="font-bold text-xl text-gray-900">FunnelLIFT AI</span>
+              <span className="text-xl font-bold text-gray-900">
+                FunnelLIFT AI
+              </span>
             </Link>
             <Link
               href="/sign-in"
@@ -89,42 +94,42 @@ export default function HealthCheckPage() {
 
         {/* Main Content */}
         <main className="px-4 py-8 md:py-12">
-          <div className="max-w-2xl mx-auto">
+          <div className="mx-auto max-w-2xl">
             {/* Hero */}
-            <div className="text-center mb-10">
-              <span className="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium mb-4">
+            <div className="mb-10 text-center">
+              <span className="mb-4 inline-block rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-700">
                 Free Tool
               </span>
-              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+              <h1 className="mb-4 text-3xl font-bold text-gray-900 md:text-4xl">
                 Ad Spend Health Check
               </h1>
-              <p className="text-lg text-gray-600 max-w-lg mx-auto">
-                Get personalized insights on your ad spend in 60 seconds.
-                No login required.
+              <p className="mx-auto max-w-lg text-lg text-gray-600">
+                Get personalized insights on your ad spend in 60 seconds. No
+                login required.
               </p>
             </div>
 
             {/* Benefits */}
-            <div className="grid grid-cols-3 gap-4 mb-10">
+            <div className="mb-10 grid grid-cols-3 gap-4">
               {[
-                { icon: '⚡', text: '60 second analysis' },
-                { icon: '🎯', text: 'Industry benchmarks' },
-                { icon: '📊', text: '3 actionable insights' },
-              ].map((benefit) => (
+                { icon: "⚡", text: "60 second analysis" },
+                { icon: "🎯", text: "Industry benchmarks" },
+                { icon: "📊", text: "3 actionable insights" },
+              ].map(benefit => (
                 <div
                   key={benefit.text}
-                  className="text-center py-3 px-2 bg-white rounded-xl border border-gray-100"
+                  className="rounded-xl border border-gray-100 bg-white px-2 py-3 text-center"
                 >
-                  <span className="text-2xl block mb-1">{benefit.icon}</span>
+                  <span className="mb-1 block text-2xl">{benefit.icon}</span>
                   <span className="text-sm text-gray-600">{benefit.text}</span>
                 </div>
               ))}
             </div>
 
             {/* Form Card */}
-            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">
+            <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-xl md:p-8">
               {error && (
-                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700">
+                <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
                   {error}
                 </div>
               )}
@@ -134,23 +139,26 @@ export default function HealthCheckPage() {
 
             {/* Trust Signals */}
             <div className="mt-8 text-center">
-              <p className="text-sm text-gray-500 mb-4">
+              <p className="mb-4 text-sm text-gray-500">
                 Used by 1,000+ advertisers to optimize their spend
               </p>
               <div className="flex justify-center gap-8 opacity-50">
                 {/* Placeholder for trust logos */}
-                <div className="h-6 w-20 bg-gray-200 rounded" />
-                <div className="h-6 w-20 bg-gray-200 rounded" />
-                <div className="h-6 w-20 bg-gray-200 rounded" />
+                <div className="h-6 w-20 rounded bg-gray-200" />
+                <div className="h-6 w-20 rounded bg-gray-200" />
+                <div className="h-6 w-20 rounded bg-gray-200" />
               </div>
             </div>
           </div>
         </main>
 
         {/* Footer */}
-        <footer className="px-4 py-8 border-t border-gray-100 mt-12">
-          <div className="max-w-3xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500">
-            <p>&copy; {new Date().getFullYear()} FunnelLIFT AI. All rights reserved.</p>
+        <footer className="mt-12 border-t border-gray-100 px-4 py-8">
+          <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 text-sm text-gray-500 md:flex-row">
+            <p>
+              &copy; {new Date().getFullYear()} FunnelLIFT AI. All rights
+              reserved.
+            </p>
             <div className="flex gap-6">
               <Link href="/privacy" className="hover:text-gray-700">
                 Privacy

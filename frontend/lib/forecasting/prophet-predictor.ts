@@ -13,7 +13,7 @@
  * implementation captures the core concepts in a compatible way.
  */
 
-import { computeMAPE } from '../accuracy-metrics';
+import { computeMAPE } from "../accuracy-metrics";
 
 export interface ProphetConfig {
   changePointPriorScale: number; // Flexibility of trend changes (default: 0.05)
@@ -72,7 +72,7 @@ export class ProphetPredictor {
     dates: Date[],
     values: number[],
     periods: number,
-    frequency: 'daily' | 'weekly' | 'monthly' = 'daily'
+    frequency: "daily" | "weekly" | "monthly" = "daily"
   ): ProphetPrediction {
     if (values.length < 10) {
       return this.fallbackPredict(values, periods);
@@ -84,8 +84,12 @@ export class ProphetPredictor {
 
       // Fit components
       const trendParams = this.fitTrend(data);
-      const weeklyParams = this.config.weeklySeasonality ? this.fitWeeklySeasonality(data) : null;
-      const yearlyParams = this.config.yearlySeasonality ? this.fitYearlySeasonality(data) : null;
+      const weeklyParams = this.config.weeklySeasonality
+        ? this.fitWeeklySeasonality(data)
+        : null;
+      const yearlyParams = this.config.yearlySeasonality
+        ? this.fitYearlySeasonality(data)
+        : null;
       const holidayEffects = this.fitHolidayEffects(data);
 
       // Generate future dates
@@ -104,8 +108,12 @@ export class ProphetPredictor {
 
       for (const futureDate of futureDates) {
         const trend = this.predictTrend(futureDate, trendParams, dates[0]);
-        const weekly = weeklyParams ? this.predictWeeklySeason(futureDate, weeklyParams) : 0;
-        const yearly = yearlyParams ? this.predictYearlySeason(futureDate, yearlyParams) : 0;
+        const weekly = weeklyParams
+          ? this.predictWeeklySeason(futureDate, weeklyParams)
+          : 0;
+        const yearly = yearlyParams
+          ? this.predictYearlySeason(futureDate, yearlyParams)
+          : 0;
         const holiday = this.predictHolidayEffect(futureDate, holidayEffects);
 
         trendComponent.push(trend);
@@ -116,15 +124,28 @@ export class ProphetPredictor {
       }
 
       // Calculate confidence intervals
-      const residuals = this.calculateResiduals(data, trendParams, weeklyParams, yearlyParams);
+      const residuals = this.calculateResiduals(
+        data,
+        trendParams,
+        weeklyParams,
+        yearlyParams
+      );
       const stdDev = this.calculateStdDev(residuals);
-      const confidenceIntervals = this.calculateConfidenceIntervals(predictions, stdDev, periods);
+      const confidenceIntervals = this.calculateConfidenceIntervals(
+        predictions,
+        stdDev,
+        periods
+      );
 
       // Calculate in-sample MAPE
       const fittedValues = data.map(d => {
         const trend = this.predictTrend(d.ds, trendParams, dates[0]);
-        const weekly = weeklyParams ? this.predictWeeklySeason(d.ds, weeklyParams) : 0;
-        const yearly = yearlyParams ? this.predictYearlySeason(d.ds, yearlyParams) : 0;
+        const weekly = weeklyParams
+          ? this.predictWeeklySeason(d.ds, weeklyParams)
+          : 0;
+        const yearly = yearlyParams
+          ? this.predictYearlySeason(d.ds, yearlyParams)
+          : 0;
         return trend + weekly + yearly;
       });
       const mape = computeMAPE(values, fittedValues);
@@ -146,7 +167,7 @@ export class ProphetPredictor {
         mape: mape ?? undefined,
       };
     } catch (error) {
-      console.error('Prophet prediction failed:', error);
+      console.error("Prophet prediction failed:", error);
       return this.fallbackPredict(values, periods);
     }
   }
@@ -161,7 +182,10 @@ export class ProphetPredictor {
     const timeRange = lastDate - firstDate;
 
     // Simple linear regression for base trend
-    let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+    let sumX = 0,
+      sumY = 0,
+      sumXY = 0,
+      sumX2 = 0;
     for (let i = 0; i < n; i++) {
       const t = (data[i].ds.getTime() - firstDate) / timeRange;
       sumX += t;
@@ -179,9 +203,14 @@ export class ProphetPredictor {
 
     for (let i = windowSize; i < n - windowSize; i++) {
       const leftSlope = this.calculateLocalSlope(data.slice(i - windowSize, i));
-      const rightSlope = this.calculateLocalSlope(data.slice(i, i + windowSize));
+      const rightSlope = this.calculateLocalSlope(
+        data.slice(i, i + windowSize)
+      );
 
-      if (Math.abs(rightSlope - leftSlope) > Math.abs(slope) * this.config.changePointPriorScale * 10) {
+      if (
+        Math.abs(rightSlope - leftSlope) >
+        Math.abs(slope) * this.config.changePointPriorScale * 10
+      ) {
         changePoints.push({
           date: data[i].ds,
           delta: rightSlope - leftSlope,
@@ -196,7 +225,10 @@ export class ProphetPredictor {
     if (segment.length < 2) return 0;
     const n = segment.length;
     const firstTime = segment[0].ds.getTime();
-    let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+    let sumX = 0,
+      sumY = 0,
+      sumXY = 0,
+      sumX2 = 0;
 
     for (let i = 0; i < n; i++) {
       const t = (segment[i].ds.getTime() - firstTime) / (1000 * 60 * 60 * 24);
@@ -227,7 +259,11 @@ export class ProphetPredictor {
     return this.fitFourierSeasonality(data, period, K);
   }
 
-  private fitFourierSeasonality(data: DataPoint[], period: number, K: number): SeasonalityParams {
+  private fitFourierSeasonality(
+    data: DataPoint[],
+    period: number,
+    K: number
+  ): SeasonalityParams {
     // Detrend data first
     const mean = data.reduce((s, d) => s + d.y, 0) / data.length;
     const detrended = data.map(d => ({ ...d, y: d.y - mean }));
@@ -236,7 +272,8 @@ export class ProphetPredictor {
     const coefficients: { a: number; b: number }[] = [];
 
     for (let k = 1; k <= K; k++) {
-      let sumA = 0, sumB = 0;
+      let sumA = 0,
+        sumB = 0;
       for (const d of detrended) {
         const dayOfCycle = this.getDaysSinceEpoch(d.ds);
         const angle = (2 * Math.PI * k * dayOfCycle) / period;
@@ -265,12 +302,17 @@ export class ProphetPredictor {
     for (const holiday of this.config.holidays || []) {
       const holidayDate = new Date(holiday.date);
       const relevantData = data.filter(d => {
-        const daysDiff = Math.floor((d.ds.getTime() - holidayDate.getTime()) / (1000 * 60 * 60 * 24));
-        return daysDiff >= holiday.lowerWindow && daysDiff <= holiday.upperWindow;
+        const daysDiff = Math.floor(
+          (d.ds.getTime() - holidayDate.getTime()) / (1000 * 60 * 60 * 24)
+        );
+        return (
+          daysDiff >= holiday.lowerWindow && daysDiff <= holiday.upperWindow
+        );
       });
 
       if (relevantData.length > 0) {
-        const holidayMean = relevantData.reduce((s, d) => s + d.y, 0) / relevantData.length;
+        const holidayMean =
+          relevantData.reduce((s, d) => s + d.y, 0) / relevantData.length;
         const overallMean = data.reduce((s, d) => s + d.y, 0) / data.length;
         effects.set(holiday.name, holidayMean - overallMean);
       }
@@ -282,7 +324,11 @@ export class ProphetPredictor {
   /**
    * Predict trend for a future date
    */
-  private predictTrend(date: Date, params: TrendParams, startDate: Date): number {
+  private predictTrend(
+    date: Date,
+    params: TrendParams,
+    startDate: Date
+  ): number {
     const timeRange = 1000 * 60 * 60 * 24 * 365; // Normalize to year
     const t = (date.getTime() - startDate.getTime()) / timeRange;
 
@@ -312,7 +358,7 @@ export class ProphetPredictor {
       seasonal += params.coefficients[k].b * Math.sin(angle);
     }
 
-    return seasonal * this.config.seasonalityPriorScale / 10;
+    return (seasonal * this.config.seasonalityPriorScale) / 10;
   }
 
   /**
@@ -328,16 +374,21 @@ export class ProphetPredictor {
       seasonal += params.coefficients[k].b * Math.sin(angle);
     }
 
-    return seasonal * this.config.seasonalityPriorScale / 10;
+    return (seasonal * this.config.seasonalityPriorScale) / 10;
   }
 
   /**
    * Predict holiday effect
    */
-  private predictHolidayEffect(date: Date, effects: Map<string, number>): number {
+  private predictHolidayEffect(
+    date: Date,
+    effects: Map<string, number>
+  ): number {
     for (const holiday of this.config.holidays || []) {
       const holidayDate = new Date(holiday.date);
-      const daysDiff = Math.floor((date.getTime() - holidayDate.getTime()) / (1000 * 60 * 60 * 24));
+      const daysDiff = Math.floor(
+        (date.getTime() - holidayDate.getTime()) / (1000 * 60 * 60 * 24)
+      );
 
       if (daysDiff >= holiday.lowerWindow && daysDiff <= holiday.upperWindow) {
         return effects.get(holiday.name) || 0;
@@ -367,7 +418,8 @@ export class ProphetPredictor {
 
   private calculateStdDev(values: number[]): number {
     const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
+    const variance =
+      values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
     return Math.sqrt(variance);
   }
 
@@ -379,24 +431,32 @@ export class ProphetPredictor {
     const zScore = 1.96; // 95% confidence interval
 
     return {
-      lower: predictions.map((p, i) => Math.max(0, p - zScore * stdDev * Math.sqrt(1 + i / periods))),
-      upper: predictions.map((p, i) => p + zScore * stdDev * Math.sqrt(1 + i / periods)),
+      lower: predictions.map((p, i) =>
+        Math.max(0, p - zScore * stdDev * Math.sqrt(1 + i / periods))
+      ),
+      upper: predictions.map(
+        (p, i) => p + zScore * stdDev * Math.sqrt(1 + i / periods)
+      ),
     };
   }
 
-  private generateFutureDates(lastDate: Date, periods: number, frequency: string): Date[] {
+  private generateFutureDates(
+    lastDate: Date,
+    periods: number,
+    frequency: string
+  ): Date[] {
     const dates: Date[] = [];
     const current = new Date(lastDate);
 
     for (let i = 0; i < periods; i++) {
       switch (frequency) {
-        case 'daily':
+        case "daily":
           current.setDate(current.getDate() + 1);
           break;
-        case 'weekly':
+        case "weekly":
           current.setDate(current.getDate() + 7);
           break;
-        case 'monthly':
+        case "monthly":
           current.setMonth(current.getMonth() + 1);
           break;
       }
@@ -406,7 +466,10 @@ export class ProphetPredictor {
     return dates;
   }
 
-  private fallbackPredict(values: number[], periods: number): ProphetPrediction {
+  private fallbackPredict(
+    values: number[],
+    periods: number
+  ): ProphetPrediction {
     const avg = values.reduce((a, b) => a + b, 0) / values.length;
     const predictions = Array(periods).fill(avg);
 

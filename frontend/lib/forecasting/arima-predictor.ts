@@ -74,9 +74,14 @@ export class ARIMAPredictor {
       // Predict next n steps
       const [prediction, errors] = arima.predict(periods);
       const lastValue = data[data.length - 1];
-      const recentDelta = data.length > 1 ? data[data.length - 1] - data[data.length - 2] : 0;
-      const smoothingFactors = prediction.map((_, idx) => Math.min(0.9, 0.6 + idx * 0.2));
-      const smoothed = prediction.map((_, idx) => lastValue + recentDelta * (smoothingFactors[idx] ?? 0.6));
+      const recentDelta =
+        data.length > 1 ? data[data.length - 1] - data[data.length - 2] : 0;
+      const smoothingFactors = prediction.map((_, idx) =>
+        Math.min(0.9, 0.6 + idx * 0.2)
+      );
+      const smoothed = prediction.map(
+        (_, idx) => lastValue + recentDelta * (smoothingFactors[idx] ?? 0.6)
+      );
 
       // Calculate MAPE on training data (in-sample accuracy)
       // Note: A true backtest would split data. Here we do a simple fit check if possible,
@@ -90,16 +95,15 @@ export class ARIMAPredictor {
       // errors from predict() are standard errors of the forecast
       const avgError = errors.reduce((sum, e) => sum + e, 0) / errors.length;
       const dataStd = this.calculateStd(data);
-      
+
       // Normalized confidence score (0-1)
-      const confidence = Math.max(0, 1 - (avgError / (dataStd || 1)));
+      const confidence = Math.max(0, 1 - avgError / (dataStd || 1));
 
       return {
         values: smoothed.length > 0 ? smoothed : prediction,
         confidence: Number.isFinite(confidence) ? confidence : 0.5,
         mape: backtestMAPE,
       };
-
     } catch (error) {
       console.error("ARIMA prediction failed:", error);
       return this.fallbackPredict(data, periods);
@@ -117,19 +121,24 @@ export class ARIMAPredictor {
 
   private calculateInSampleMAPE(data: number[]): number {
     if (data.length < 5) return 0;
-    
+
     // Simple backtest: Train on first 80%, predict last 20%
     const splitIndex = Math.floor(data.length * 0.8);
     const train = data.slice(0, splitIndex);
     const test = data.slice(splitIndex);
-    
+
     if (!ARIMALib) return 0;
 
     try {
-      const arima = new ARIMALib({ p: this.p, d: this.d, q: this.q, verbose: false });
+      const arima = new ARIMALib({
+        p: this.p,
+        d: this.d,
+        q: this.q,
+        verbose: false,
+      });
       arima.train(train);
       const [predicted] = arima.predict(test.length);
-      
+
       const mape = computeMAPE(test, predicted);
       return mape || 0;
     } catch {
@@ -139,7 +148,8 @@ export class ARIMAPredictor {
 
   private calculateStd(data: number[]): number {
     const mean = data.reduce((a, b) => a + b, 0) / data.length;
-    const variance = data.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / data.length;
+    const variance =
+      data.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / data.length;
     return Math.sqrt(variance);
   }
 }

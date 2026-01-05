@@ -9,13 +9,13 @@
  * @module pages/api/attribution/index
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { requireAuthOrg } from '@/lib/server/auth';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { requireAuthOrg } from "@/lib/server/auth";
 import {
   calculateAttribution,
   getRecentAttributionResults,
-} from '@/lib/server/attribution-engine';
-import type { AttributionModelName } from '@/types/attribution';
+} from "@/lib/server/attribution-engine";
+import type { AttributionModelName } from "@/types/attribution";
 
 export default async function handler(
   req: NextApiRequest,
@@ -24,7 +24,7 @@ export default async function handler(
   try {
     const auth = await requireAuthOrg(req);
 
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       // Get recent attribution results
       const { model, limit } = req.query;
 
@@ -40,10 +40,10 @@ export default async function handler(
       });
     }
 
-    if (req.method === 'POST') {
+    if (req.method === "POST") {
       // Calculate new attribution
       const {
-        model = 'proportional_spend',
+        model = "proportional_spend",
         dateRange,
         platforms,
         includeOverlapAdjustment = true,
@@ -53,7 +53,7 @@ export default async function handler(
       if (!dateRange?.start || !dateRange?.end) {
         return res.status(400).json({
           ok: false,
-          error: 'dateRange.start and dateRange.end are required',
+          error: "dateRange.start and dateRange.end are required",
         });
       }
 
@@ -62,7 +62,7 @@ export default async function handler(
       if (!dateRegex.test(dateRange.start) || !dateRegex.test(dateRange.end)) {
         return res.status(400).json({
           ok: false,
-          error: 'Invalid date format. Use YYYY-MM-DD.',
+          error: "Invalid date format. Use YYYY-MM-DD.",
         });
       }
 
@@ -70,22 +70,22 @@ export default async function handler(
       if (new Date(dateRange.start) > new Date(dateRange.end)) {
         return res.status(400).json({
           ok: false,
-          error: 'startDate must be before or equal to endDate',
+          error: "startDate must be before or equal to endDate",
         });
       }
 
       // Validate model
       const validModels = [
-        'proportional_spend',
-        'proportional_clicks',
-        'proportional_composite',
-        'platform_reported',
-        'linear',
+        "proportional_spend",
+        "proportional_clicks",
+        "proportional_composite",
+        "platform_reported",
+        "linear",
       ];
       if (!validModels.includes(model)) {
         return res.status(400).json({
           ok: false,
-          error: `Invalid model. Valid options: ${validModels.join(', ')}`,
+          error: `Invalid model. Valid options: ${validModels.join(", ")}`,
         });
       }
 
@@ -103,15 +103,15 @@ export default async function handler(
       });
     }
 
-    res.setHeader('Allow', 'GET, POST');
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    res.setHeader("Allow", "GET, POST");
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   } catch (error) {
-    console.error('[api/attribution] Error:', error);
+    console.error("[api/attribution] Error:", error);
 
-    if ((error as Error).message?.includes('Unauthorized')) {
-      return res.status(401).json({ ok: false, error: 'Unauthorized' });
+    if ((error as Error).message?.includes("Unauthorized")) {
+      return res.status(401).json({ ok: false, error: "Unauthorized" });
     }
 
-    return res.status(500).json({ ok: false, error: 'Internal server error' });
+    return res.status(500).json({ ok: false, error: "Internal server error" });
   }
 }

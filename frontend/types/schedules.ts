@@ -1,13 +1,13 @@
 // Type definitions for scheduled report exports
 
 /** Supported export formats */
-export type ExportFormat = 'pdf' | 'xlsx' | 'pptx' | 'csv';
+export type ExportFormat = "pdf" | "xlsx" | "pptx" | "csv";
 
 /** Schedule frequency options */
-export type ScheduleFrequency = 'daily' | 'weekly' | 'monthly';
+export type ScheduleFrequency = "daily" | "weekly" | "monthly";
 
 /** Export history status */
-export type ExportStatus = 'pending' | 'generating' | 'sent' | 'failed';
+export type ExportStatus = "pending" | "generating" | "sent" | "failed";
 
 /**
  * Report schedule configuration
@@ -110,40 +110,40 @@ export interface ScheduleValidationErrors {
  * Common timezones for dropdown
  */
 export const COMMON_TIMEZONES = [
-  { value: 'UTC', label: 'UTC' },
-  { value: 'America/New_York', label: 'Eastern Time (ET)' },
-  { value: 'America/Chicago', label: 'Central Time (CT)' },
-  { value: 'America/Denver', label: 'Mountain Time (MT)' },
-  { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
-  { value: 'America/Phoenix', label: 'Arizona (no DST)' },
-  { value: 'Europe/London', label: 'London (GMT/BST)' },
-  { value: 'Europe/Paris', label: 'Central European (CET)' },
-  { value: 'Europe/Berlin', label: 'Berlin (CET)' },
-  { value: 'Asia/Tokyo', label: 'Japan (JST)' },
-  { value: 'Asia/Shanghai', label: 'China (CST)' },
-  { value: 'Asia/Singapore', label: 'Singapore (SGT)' },
-  { value: 'Australia/Sydney', label: 'Sydney (AEST/AEDT)' },
+  { value: "UTC", label: "UTC" },
+  { value: "America/New_York", label: "Eastern Time (ET)" },
+  { value: "America/Chicago", label: "Central Time (CT)" },
+  { value: "America/Denver", label: "Mountain Time (MT)" },
+  { value: "America/Los_Angeles", label: "Pacific Time (PT)" },
+  { value: "America/Phoenix", label: "Arizona (no DST)" },
+  { value: "Europe/London", label: "London (GMT/BST)" },
+  { value: "Europe/Paris", label: "Central European (CET)" },
+  { value: "Europe/Berlin", label: "Berlin (CET)" },
+  { value: "Asia/Tokyo", label: "Japan (JST)" },
+  { value: "Asia/Shanghai", label: "China (CST)" },
+  { value: "Asia/Singapore", label: "Singapore (SGT)" },
+  { value: "Australia/Sydney", label: "Sydney (AEST/AEDT)" },
 ] as const;
 
 /**
  * Days of week for weekly schedule selector
  */
 export const DAYS_OF_WEEK = [
-  { value: 0, label: 'Sunday' },
-  { value: 1, label: 'Monday' },
-  { value: 2, label: 'Tuesday' },
-  { value: 3, label: 'Wednesday' },
-  { value: 4, label: 'Thursday' },
-  { value: 5, label: 'Friday' },
-  { value: 6, label: 'Saturday' },
+  { value: 0, label: "Sunday" },
+  { value: 1, label: "Monday" },
+  { value: 2, label: "Tuesday" },
+  { value: 3, label: "Wednesday" },
+  { value: 4, label: "Thursday" },
+  { value: 5, label: "Friday" },
+  { value: 6, label: "Saturday" },
 ] as const;
 
 /**
  * Format display names and icons
  */
 export const FORMAT_OPTIONS = [
-  { value: 'pdf' as const, label: 'PDF Report', icon: '📄' },
-  { value: 'xlsx' as const, label: 'Excel Spreadsheet', icon: '📊' },
-  { value: 'pptx' as const, label: 'PowerPoint Presentation', icon: '📽️' },
-  { value: 'csv' as const, label: 'CSV Data', icon: '📋' },
+  { value: "pdf" as const, label: "PDF Report", icon: "📄" },
+  { value: "xlsx" as const, label: "Excel Spreadsheet", icon: "📊" },
+  { value: "pptx" as const, label: "PowerPoint Presentation", icon: "📽️" },
+  { value: "csv" as const, label: "CSV Data", icon: "📋" },
 ] as const;

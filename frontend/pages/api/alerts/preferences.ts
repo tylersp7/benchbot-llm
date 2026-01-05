@@ -1,24 +1,27 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
-import { getPool } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@clerk/nextjs/server";
+import { getPool } from "@/lib/server/db";
 
 /**
  * GET /api/alerts/preferences
  * Get alert notification preferences
- * 
+ *
  * POST /api/alerts/preferences
  * Update alert notification preferences
  */
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   const { orgId, userId } = getAuth(req);
   if (!orgId || !userId) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   const pool = getPool();
 
-  if (req.method === 'GET') {
+  if (req.method === "GET") {
     try {
       const result = await pool.query(
         `
@@ -52,27 +55,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
       });
     } catch (error) {
-      console.error('[alerts/preferences] GET Error:', error);
+      console.error("[alerts/preferences] GET Error:", error);
       return res.status(500).json({
-        error: 'Failed to fetch preferences',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        error: "Failed to fetch preferences",
+        details: error instanceof Error ? error.message : "Unknown error",
       });
     }
   }
 
-  if (req.method === 'POST') {
+  if (req.method === "POST") {
     try {
-      const { anomalyAlerts, forecastAlerts, thresholdAlerts, emailNotifications } = req.body;
+      const {
+        anomalyAlerts,
+        forecastAlerts,
+        thresholdAlerts,
+        emailNotifications,
+      } = req.body;
 
       // Validate boolean fields
       if (
-        typeof anomalyAlerts !== 'boolean' ||
-        typeof forecastAlerts !== 'boolean' ||
-        typeof thresholdAlerts !== 'boolean' ||
-        typeof emailNotifications !== 'boolean'
+        typeof anomalyAlerts !== "boolean" ||
+        typeof forecastAlerts !== "boolean" ||
+        typeof thresholdAlerts !== "boolean" ||
+        typeof emailNotifications !== "boolean"
       ) {
         return res.status(400).json({
-          error: 'All preference fields must be boolean values',
+          error: "All preference fields must be boolean values",
         });
       }
 
@@ -95,7 +103,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           updated_at = NOW()
         RETURNING *
         `,
-        [orgId, userId, anomalyAlerts, forecastAlerts, thresholdAlerts, emailNotifications]
+        [
+          orgId,
+          userId,
+          anomalyAlerts,
+          forecastAlerts,
+          thresholdAlerts,
+          emailNotifications,
+        ]
       );
 
       return res.status(200).json({
@@ -108,13 +123,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
       });
     } catch (error) {
-      console.error('[alerts/preferences] POST Error:', error);
+      console.error("[alerts/preferences] POST Error:", error);
       return res.status(500).json({
-        error: 'Failed to save preferences',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        error: "Failed to save preferences",
+        details: error instanceof Error ? error.message : "Unknown error",
       });
     }
   }
 
-  return res.status(405).json({ error: 'Method not allowed' });
+  return res.status(405).json({ error: "Method not allowed" });
 }

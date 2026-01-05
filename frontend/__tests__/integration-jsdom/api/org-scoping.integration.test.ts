@@ -61,7 +61,12 @@ describe("Organization Scoping Integration", () => {
     it("job listing returns only authenticated user's org", async () => {
       const acmeJobs = [
         { id: "job_1", orgId: "org_acme", kind: "ingest", status: "success" },
-        { id: "job_2", orgId: "org_acme", kind: "report_export", status: "queued" },
+        {
+          id: "job_2",
+          orgId: "org_acme",
+          kind: "report_export",
+          status: "queued",
+        },
       ];
 
       mockListJobs.mockResolvedValueOnce(acmeJobs);
@@ -78,13 +83,19 @@ describe("Organization Scoping Integration", () => {
 
       const response = JSON.parse(res._getData());
       expect(response.jobs).toEqual(acmeJobs);
-      expect(response.jobs.every((j: any) => j.orgId === "org_acme")).toBe(true);
+      expect(response.jobs.every((j: any) => j.orgId === "org_acme")).toBe(
+        true
+      );
     });
 
     it("accuracy summary uses authenticated org, ignoring query params", async () => {
       mockQuery.mockResolvedValueOnce({
         rows: [
-          { computed_at: new Date("2025-01-20"), smape: 0.15, interval_coverage: 0.85 },
+          {
+            computed_at: new Date("2025-01-20"),
+            smape: 0.15,
+            interval_coverage: 0.85,
+          },
         ],
       });
 
@@ -205,8 +216,18 @@ describe("Organization Scoping Integration", () => {
 
       // Both should see the same org's data
       expect(response1.jobs).toEqual(response2.jobs);
-      expect(mockListJobs).toHaveBeenNthCalledWith(1, "org_acme", undefined, 10);
-      expect(mockListJobs).toHaveBeenNthCalledWith(2, "org_acme", undefined, 10);
+      expect(mockListJobs).toHaveBeenNthCalledWith(
+        1,
+        "org_acme",
+        undefined,
+        10
+      );
+      expect(mockListJobs).toHaveBeenNthCalledWith(
+        2,
+        "org_acme",
+        undefined,
+        10
+      );
     });
 
     it("different users in different orgs see different data", async () => {
@@ -217,7 +238,12 @@ describe("Organization Scoping Integration", () => {
         role: "ANALYST",
       });
       mockListJobs.mockResolvedValueOnce([
-        { id: "job_acme", orgId: "org_acme", kind: "ingest", status: "success" },
+        {
+          id: "job_acme",
+          orgId: "org_acme",
+          kind: "ingest",
+          status: "success",
+        },
       ]);
 
       const { req: req1, res: res1 } = createMocks({ method: "GET" });
@@ -230,7 +256,12 @@ describe("Organization Scoping Integration", () => {
         role: "ANALYST",
       });
       mockListJobs.mockResolvedValueOnce([
-        { id: "job_widgets", orgId: "org_widgets", kind: "report_export", status: "queued" },
+        {
+          id: "job_widgets",
+          orgId: "org_widgets",
+          kind: "report_export",
+          status: "queued",
+        },
       ]);
 
       const { req: req2, res: res2 } = createMocks({ method: "GET" });
@@ -342,7 +373,11 @@ describe("Organization Scoping Integration", () => {
     it("filters database queries by authenticated orgId", async () => {
       mockQuery.mockResolvedValueOnce({
         rows: [
-          { computed_at: new Date("2025-01-20"), smape: 0.15, interval_coverage: 0.85 },
+          {
+            computed_at: new Date("2025-01-20"),
+            smape: 0.15,
+            interval_coverage: 0.85,
+          },
         ],
       });
 
@@ -363,8 +398,18 @@ describe("Organization Scoping Integration", () => {
       // Simulate database returning mixed org data (should never happen in production)
       mockQuery.mockResolvedValueOnce({
         rows: [
-          { computed_at: new Date("2025-01-20"), smape: 0.15, interval_coverage: 0.85, org_id: "org_acme" },
-          { computed_at: new Date("2025-01-21"), smape: 0.20, interval_coverage: 0.80, org_id: "org_different" },
+          {
+            computed_at: new Date("2025-01-20"),
+            smape: 0.15,
+            interval_coverage: 0.85,
+            org_id: "org_acme",
+          },
+          {
+            computed_at: new Date("2025-01-21"),
+            smape: 0.2,
+            interval_coverage: 0.8,
+            org_id: "org_different",
+          },
         ],
       });
 

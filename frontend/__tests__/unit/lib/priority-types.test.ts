@@ -158,7 +158,7 @@ describe("priority-types", () => {
         "LOW",
         "INFORMATIONAL",
       ];
-      const colors = tiers.map((tier) => getTierDisplay(tier).color);
+      const colors = tiers.map(tier => getTierDisplay(tier).color);
       const uniqueColors = new Set(colors);
       expect(uniqueColors.size).toBe(tiers.length);
     });
@@ -219,11 +219,7 @@ describe("priority-types", () => {
       const filtered = filterByMinTier(actions, "HIGH");
 
       expect(filtered).toHaveLength(3);
-      expect(filtered.map((a) => a.tier)).toEqual([
-        "CRITICAL",
-        "URGENT",
-        "HIGH",
-      ]);
+      expect(filtered.map(a => a.tier)).toEqual(["CRITICAL", "URGENT", "HIGH"]);
     });
 
     it("includes all actions when min is INFORMATIONAL", () => {
@@ -297,7 +293,7 @@ describe("priority-types", () => {
 
       const groups = groupByTier(actions);
 
-      expect(groups.HIGH.map((a) => a.id)).toEqual(["first", "second", "third"]);
+      expect(groups.HIGH.map(a => a.id)).toEqual(["first", "second", "third"]);
     });
   });
 

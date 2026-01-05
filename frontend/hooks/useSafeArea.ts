@@ -5,7 +5,7 @@
  * Uses CSS env() values with fallback detection.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 interface SafeAreaInsets {
   top: number;
@@ -27,16 +27,16 @@ export function useSafeArea(): SafeAreaInsets {
   });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     const getInsetValue = (property: string): number => {
       // Create a temporary element to measure CSS env() values
-      const div = document.createElement('div');
-      div.style.position = 'fixed';
-      div.style.left = '0';
-      div.style.top = '0';
+      const div = document.createElement("div");
+      div.style.position = "fixed";
+      div.style.left = "0";
+      div.style.top = "0";
       div.style.width = `env(${property}, 0px)`;
-      div.style.visibility = 'hidden';
+      div.style.visibility = "hidden";
       document.body.appendChild(div);
 
       const value = div.offsetWidth;
@@ -47,10 +47,10 @@ export function useSafeArea(): SafeAreaInsets {
 
     const updateInsets = () => {
       setInsets({
-        top: getInsetValue('safe-area-inset-top'),
-        right: getInsetValue('safe-area-inset-right'),
-        bottom: getInsetValue('safe-area-inset-bottom'),
-        left: getInsetValue('safe-area-inset-left'),
+        top: getInsetValue("safe-area-inset-top"),
+        right: getInsetValue("safe-area-inset-right"),
+        bottom: getInsetValue("safe-area-inset-bottom"),
+        left: getInsetValue("safe-area-inset-left"),
       });
     };
 
@@ -58,12 +58,12 @@ export function useSafeArea(): SafeAreaInsets {
     updateInsets();
 
     // Update on orientation change
-    window.addEventListener('orientationchange', updateInsets);
-    window.addEventListener('resize', updateInsets);
+    window.addEventListener("orientationchange", updateInsets);
+    window.addEventListener("resize", updateInsets);
 
     return () => {
-      window.removeEventListener('orientationchange', updateInsets);
-      window.removeEventListener('resize', updateInsets);
+      window.removeEventListener("orientationchange", updateInsets);
+      window.removeEventListener("resize", updateInsets);
     };
   }, []);
 

@@ -18,7 +18,10 @@ describe("/api/dashboard/config/save", () => {
   });
 
   it("returns 400 when config is missing", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
 
     const { req, res } = createMocks({
       method: "POST",
@@ -31,19 +34,24 @@ describe("/api/dashboard/config/save", () => {
   });
 
   it("upserts config and widget positions", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
 
     const mockQuery = jest.fn().mockImplementation((sql: string) => {
       if (sql.startsWith("INSERT INTO user_dashboard_config")) {
         return Promise.resolve({
-          rows: [{
-            org_id: "org_1",
-            mode: "essentials",
-            config: {},
-            theme: "default",
-            layout: "grid",
-            updated_at: "now",
-          }],
+          rows: [
+            {
+              org_id: "org_1",
+              mode: "essentials",
+              config: {},
+              theme: "default",
+              layout: "grid",
+              updated_at: "now",
+            },
+          ],
         });
       }
       return Promise.resolve({ rows: [], rowCount: 1 });
@@ -80,23 +88,30 @@ describe("/api/dashboard/config/save", () => {
   });
 
   it("honors provided row/col/size for widgets", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
-
-    const mockQuery = jest.fn().mockImplementation((sql: string, params: any[]) => {
-      if (sql.startsWith("INSERT INTO user_dashboard_config")) {
-        return Promise.resolve({
-          rows: [{
-            org_id: "org_1",
-            mode: "essentials",
-            config: {},
-            theme: "default",
-            layout: "grid",
-            updated_at: "now",
-          }],
-        });
-      }
-      return Promise.resolve({ rows: [], rowCount: 1 });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
     });
+
+    const mockQuery = jest
+      .fn()
+      .mockImplementation((sql: string, params: any[]) => {
+        if (sql.startsWith("INSERT INTO user_dashboard_config")) {
+          return Promise.resolve({
+            rows: [
+              {
+                org_id: "org_1",
+                mode: "essentials",
+                config: {},
+                theme: "default",
+                layout: "grid",
+                updated_at: "now",
+              },
+            ],
+          });
+        }
+        return Promise.resolve({ rows: [], rowCount: 1 });
+      });
     (getPool as jest.Mock).mockReturnValue({ query: mockQuery });
 
     const { req, res } = createMocks({
@@ -119,7 +134,10 @@ describe("/api/dashboard/config/save", () => {
   });
 
   it("rejects widgets payload without widget ids", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
 
     const mockQuery = jest.fn();
     (getPool as jest.Mock).mockReturnValue({ query: mockQuery });

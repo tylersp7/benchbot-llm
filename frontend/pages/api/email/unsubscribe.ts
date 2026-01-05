@@ -1,6 +1,6 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import crypto from 'crypto';
-import { getPool } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import crypto from "crypto";
+import { getPool } from "@/lib/server/db";
 
 /**
  * API Route: /api/email/unsubscribe
@@ -15,7 +15,7 @@ import { getPool } from '@/lib/server/db';
 interface UnsubscribeRequest {
   org?: string;
   token?: string;
-  type?: 'weekly_summary' | 'performance_alerts' | 'forecast_updates' | 'all';
+  type?: "weekly_summary" | "performance_alerts" | "forecast_updates" | "all";
 }
 
 interface ApiResponse {
@@ -31,12 +31,12 @@ interface ApiResponse {
 function generateUnsubscribeToken(orgId: string): string {
   const secret = process.env.UNSUBSCRIBE_SECRET;
   if (!secret) {
-    throw new Error('UNSUBSCRIBE_SECRET environment variable is required');
+    throw new Error("UNSUBSCRIBE_SECRET environment variable is required");
   }
   // Use HMAC-SHA256 for secure, non-reversible token generation
-  const hmac = crypto.createHmac('sha256', secret);
+  const hmac = crypto.createHmac("sha256", secret);
   hmac.update(orgId);
-  return hmac.digest('base64url');
+  return hmac.digest("base64url");
 }
 
 /**
@@ -46,8 +46,8 @@ function generateUnsubscribeToken(orgId: string): string {
 function validateUnsubscribeToken(orgId: string, token: string): boolean {
   try {
     const expectedToken = generateUnsubscribeToken(orgId);
-    const tokenBuffer = Buffer.from(token, 'utf-8');
-    const expectedBuffer = Buffer.from(expectedToken, 'utf-8');
+    const tokenBuffer = Buffer.from(token, "utf-8");
+    const expectedBuffer = Buffer.from(expectedToken, "utf-8");
 
     // If lengths differ, still do a comparison to maintain constant time
     // but we know it will fail
@@ -70,14 +70,14 @@ export default async function handler(
 ) {
   const pool = getPool();
 
-  if (req.method === 'GET') {
+  if (req.method === "GET") {
     // Return unsubscribe confirmation page data
     const { org, token } = req.query as { org?: string; token?: string };
 
     if (!org) {
       return res.status(400).json({
         success: false,
-        error: 'Missing organization ID',
+        error: "Missing organization ID",
       });
     }
 
@@ -85,7 +85,7 @@ export default async function handler(
     if (token && !validateUnsubscribeToken(org, token)) {
       return res.status(401).json({
         success: false,
-        error: 'Invalid unsubscribe token',
+        error: "Invalid unsubscribe token",
       });
     }
 
@@ -98,30 +98,34 @@ export default async function handler(
       if (rows.length === 0) {
         return res.status(404).json({
           success: false,
-          error: 'Organization not found',
+          error: "Organization not found",
         });
       }
 
       return res.status(200).json({
         success: true,
-        message: 'Organization found',
+        message: "Organization found",
       });
     } catch (error) {
-      console.error('Error fetching org for unsubscribe:', error);
+      console.error("Error fetching org for unsubscribe:", error);
       return res.status(500).json({
         success: false,
-        error: 'Internal server error',
+        error: "Internal server error",
       });
     }
   }
 
-  if (req.method === 'POST') {
-    const { org, token, type = 'weekly_summary' } = req.body as UnsubscribeRequest;
+  if (req.method === "POST") {
+    const {
+      org,
+      token,
+      type = "weekly_summary",
+    } = req.body as UnsubscribeRequest;
 
     if (!org) {
       return res.status(400).json({
         success: false,
-        error: 'Missing organization ID',
+        error: "Missing organization ID",
       });
     }
 
@@ -129,7 +133,7 @@ export default async function handler(
     if (token && !validateUnsubscribeToken(org, token)) {
       return res.status(401).json({
         success: false,
-        error: 'Invalid unsubscribe token',
+        error: "Invalid unsubscribe token",
       });
     }
 
@@ -137,7 +141,7 @@ export default async function handler(
       let updateQuery: string;
       let updateParams: any[];
 
-      if (type === 'all') {
+      if (type === "all") {
         // Unsubscribe from all emails
         updateQuery = `
           UPDATE orgs
@@ -169,37 +173,40 @@ export default async function handler(
       if (rows.length === 0) {
         return res.status(404).json({
           success: false,
-          error: 'Organization not found',
+          error: "Organization not found",
         });
       }
 
       // Log the unsubscribe action
-      await pool.query(
-        `INSERT INTO email_send_log (org_id, email_type, recipient, status, sent_at)
+      await pool
+        .query(
+          `INSERT INTO email_send_log (org_id, email_type, recipient, status, sent_at)
          VALUES ($1, $2, 'unsubscribe_action', $3, NOW())`,
-        [org, type, 'unsubscribed']
-      ).catch(err => console.warn('Failed to log unsubscribe:', err));
+          [org, type, "unsubscribed"]
+        )
+        .catch(err => console.warn("Failed to log unsubscribe:", err));
 
       console.log(`[Unsubscribe] Org ${org} unsubscribed from ${type}`);
 
       return res.status(200).json({
         success: true,
-        message: type === 'all'
-          ? 'Successfully unsubscribed from all emails'
-          : `Successfully unsubscribed from ${type.replace(/_/g, ' ')} emails`,
+        message:
+          type === "all"
+            ? "Successfully unsubscribed from all emails"
+            : `Successfully unsubscribed from ${type.replace(/_/g, " ")} emails`,
       });
     } catch (error) {
-      console.error('Error processing unsubscribe:', error);
+      console.error("Error processing unsubscribe:", error);
       return res.status(500).json({
         success: false,
-        error: 'Failed to process unsubscribe request',
+        error: "Failed to process unsubscribe request",
       });
     }
   }
 
   return res.status(405).json({
     success: false,
-    error: 'Method not allowed',
+    error: "Method not allowed",
   });
 }
 

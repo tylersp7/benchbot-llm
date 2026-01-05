@@ -11,18 +11,22 @@ export default function SeasonalitySettingsPage() {
 
   if (!isLoaded) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
   if (!organization) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
-          <h1 className="text-xl font-semibold text-gray-900">No organization selected</h1>
-          <p className="text-gray-500 mt-2">Please select an organization to continue.</p>
+          <h1 className="text-xl font-semibold text-gray-900">
+            No organization selected
+          </h1>
+          <p className="mt-2 text-gray-500">
+            Please select an organization to continue.
+          </p>
         </div>
       </div>
     );
@@ -36,8 +40,8 @@ export default function SeasonalitySettingsPage() {
 
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
-        <header className="bg-white border-b">
-          <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
+        <header className="border-b bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <Link
@@ -47,14 +51,16 @@ export default function SeasonalitySettingsPage() {
                   &larr; Back to Dashboard
                 </Link>
                 <span className="text-gray-300">|</span>
-                <h1 className="text-xl font-semibold text-gray-900">Settings</h1>
+                <h1 className="text-xl font-semibold text-gray-900">
+                  Settings
+                </h1>
               </div>
               <div className="text-sm text-gray-500">{organization.name}</div>
             </div>
           </div>
         </header>
 
-        <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex gap-8">
             {/* Sidebar Navigation */}
             <nav className="w-48 flex-shrink-0">
@@ -62,7 +68,7 @@ export default function SeasonalitySettingsPage() {
                 <li>
                   <Link
                     href={`/org/${organization.id}/settings/branding`}
-                    className={`block px-3 py-2 rounded text-sm ${
+                    className={`block rounded px-3 py-2 text-sm ${
                       router.pathname.includes("branding")
                         ? "bg-blue-50 text-blue-700"
                         : "text-gray-600 hover:bg-gray-100"
@@ -74,7 +80,7 @@ export default function SeasonalitySettingsPage() {
                 <li>
                   <Link
                     href={`/org/${organization.id}/settings/seasonality`}
-                    className={`block px-3 py-2 rounded text-sm ${
+                    className={`block rounded px-3 py-2 text-sm ${
                       router.pathname.includes("seasonality")
                         ? "bg-blue-50 text-blue-700"
                         : "text-gray-600 hover:bg-gray-100"
@@ -86,7 +92,7 @@ export default function SeasonalitySettingsPage() {
                 <li>
                   <Link
                     href={`/org/${organization.id}/settings/exports`}
-                    className={`block px-3 py-2 rounded text-sm ${
+                    className={`block rounded px-3 py-2 text-sm ${
                       router.pathname.includes("exports")
                         ? "bg-blue-50 text-blue-700"
                         : "text-gray-600 hover:bg-gray-100"
@@ -98,7 +104,7 @@ export default function SeasonalitySettingsPage() {
                 <li>
                   <Link
                     href={`/org/${organization.id}/settings/team`}
-                    className={`block px-3 py-2 rounded text-sm ${
+                    className={`block rounded px-3 py-2 text-sm ${
                       router.pathname.includes("team")
                         ? "bg-blue-50 text-blue-700"
                         : "text-gray-600 hover:bg-gray-100"
@@ -110,7 +116,7 @@ export default function SeasonalitySettingsPage() {
                 <li>
                   <Link
                     href={`/org/${organization.id}/settings/billing`}
-                    className={`block px-3 py-2 rounded text-sm ${
+                    className={`block rounded px-3 py-2 text-sm ${
                       router.pathname.includes("billing")
                         ? "bg-blue-50 text-blue-700"
                         : "text-gray-600 hover:bg-gray-100"

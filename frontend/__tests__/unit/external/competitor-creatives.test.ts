@@ -155,8 +155,18 @@ describe("Competitor Creative Monitoring", () => {
       mockQuery
         .mockResolvedValueOnce({
           rows: [
-            { id: 1, orgId: "org_test", domain: "competitor1.com", createdAt: "2025-01-01" },
-            { id: 2, orgId: "org_test", domain: "competitor2.com", createdAt: "2025-01-02" },
+            {
+              id: 1,
+              orgId: "org_test",
+              domain: "competitor1.com",
+              createdAt: "2025-01-01",
+            },
+            {
+              id: 2,
+              orgId: "org_test",
+              domain: "competitor2.com",
+              createdAt: "2025-01-02",
+            },
           ],
         })
         .mockResolvedValue({ rows: [{ id: 1 }] }); // Store creative
@@ -170,22 +180,40 @@ describe("Competitor Creative Monitoring", () => {
     it("limits creatives per competitor", async () => {
       mockQuery
         .mockResolvedValueOnce({
-          rows: [{ id: 1, orgId: "org_test", domain: "competitor.com", createdAt: "2025-01-01" }],
+          rows: [
+            {
+              id: 1,
+              orgId: "org_test",
+              domain: "competitor.com",
+              createdAt: "2025-01-01",
+            },
+          ],
         })
         .mockResolvedValue({ rows: [{ id: 1 }] });
 
-      await scrapeCompetitorCreatives("org_test", { maxCreativesPerCompetitor: 2 });
+      await scrapeCompetitorCreatives("org_test", {
+        maxCreativesPerCompetitor: 2,
+      });
 
       // Should scrape 2 landing pages (homepage + 1 more)
       expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
     it("handles scraping errors gracefully", async () => {
-      (global.fetch as jest.Mock).mockRejectedValueOnce(new Error("Network error"));
+      (global.fetch as jest.Mock).mockRejectedValueOnce(
+        new Error("Network error")
+      );
 
       mockQuery
         .mockResolvedValueOnce({
-          rows: [{ id: 1, orgId: "org_test", domain: "competitor.com", createdAt: "2025-01-01" }],
+          rows: [
+            {
+              id: 1,
+              orgId: "org_test",
+              domain: "competitor.com",
+              createdAt: "2025-01-01",
+            },
+          ],
         })
         .mockResolvedValue({ rows: [{ id: 1 }] }); // Store error creative
 
@@ -201,11 +229,20 @@ describe("Competitor Creative Monitoring", () => {
     it("stores creative metadata", async () => {
       mockQuery
         .mockResolvedValueOnce({
-          rows: [{ id: 1, orgId: "org_test", domain: "competitor.com", createdAt: "2025-01-01" }],
+          rows: [
+            {
+              id: 1,
+              orgId: "org_test",
+              domain: "competitor.com",
+              createdAt: "2025-01-01",
+            },
+          ],
         })
         .mockResolvedValue({ rows: [{ id: 1 }] });
 
-      await scrapeCompetitorCreatives("org_test", { maxCreativesPerCompetitor: 1 });
+      await scrapeCompetitorCreatives("org_test", {
+        maxCreativesPerCompetitor: 1,
+      });
 
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO ext_competitor_creatives"),
@@ -228,9 +265,24 @@ describe("Competitor Creative Monitoring", () => {
       mockQuery
         .mockResolvedValueOnce({
           rows: [
-            { id: 1, orgId: "org_test", domain: "competitor1.com", createdAt: "2025-01-01" },
-            { id: 2, orgId: "org_test", domain: "competitor2.com", createdAt: "2025-01-02" },
-            { id: 3, orgId: "org_test", domain: "competitor3.com", createdAt: "2025-01-03" },
+            {
+              id: 1,
+              orgId: "org_test",
+              domain: "competitor1.com",
+              createdAt: "2025-01-01",
+            },
+            {
+              id: 2,
+              orgId: "org_test",
+              domain: "competitor2.com",
+              createdAt: "2025-01-02",
+            },
+            {
+              id: 3,
+              orgId: "org_test",
+              domain: "competitor3.com",
+              createdAt: "2025-01-03",
+            },
           ],
         })
         .mockResolvedValue({ rows: [{ id: 1 }] });
@@ -257,7 +309,14 @@ describe("Competitor Creative Monitoring", () => {
 
       mockQuery
         .mockResolvedValueOnce({
-          rows: [{ id: 1, orgId: "org_test", domain: "competitor.com", createdAt: "2025-01-01" }],
+          rows: [
+            {
+              id: 1,
+              orgId: "org_test",
+              domain: "competitor.com",
+              createdAt: "2025-01-01",
+            },
+          ],
         })
         .mockResolvedValue({ rows: [{ id: 1 }] });
 
@@ -292,7 +351,10 @@ describe("Competitor Creative Monitoring", () => {
 
       await markStaleCreatives("org_test");
 
-      expect(mockQuery).toHaveBeenCalledWith(expect.any(String), ["org_test", 30]); // Default 30 days
+      expect(mockQuery).toHaveBeenCalledWith(expect.any(String), [
+        "org_test",
+        30,
+      ]); // Default 30 days
     });
 
     it("only marks fetched creatives as stale", async () => {

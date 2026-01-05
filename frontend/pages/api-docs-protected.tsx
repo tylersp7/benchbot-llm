@@ -12,17 +12,17 @@
  * - Complete bypass possible by inspecting code
  */
 
-import React, { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
-import 'swagger-ui-react/swagger-ui.css';
+import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
+import "swagger-ui-react/swagger-ui.css";
 
-const SwaggerUI = dynamic(() => import('swagger-ui-react'), { ssr: false });
+const SwaggerUI = dynamic(() => import("swagger-ui-react"), { ssr: false });
 
 const ApiDocsProtected = () => {
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   // Check if already authenticated via cookie on mount
   useEffect(() => {
@@ -32,9 +32,9 @@ const ApiDocsProtected = () => {
   const checkAuthStatus = async () => {
     try {
       // Cookie will be sent automatically if present
-      const response = await fetch('/api/verify-docs-password', {
-        method: 'GET',
-        credentials: 'include',
+      const response = await fetch("/api/verify-docs-password", {
+        method: "GET",
+        credentials: "include",
       });
 
       if (response.ok) {
@@ -47,29 +47,29 @@ const ApiDocsProtected = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/verify-docs-password', {
-        method: 'POST',
+      const response = await fetch("/api/verify-docs-password", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ password }),
-        credentials: 'include', // Include cookies in request
+        credentials: "include", // Include cookies in request
       });
 
       const data = await response.json();
 
       if (data.success) {
         setIsAuthenticated(true);
-        setPassword(''); // Clear password from memory
+        setPassword(""); // Clear password from memory
       } else {
-        setError(data.error || 'Incorrect password');
+        setError(data.error || "Incorrect password");
       }
     } catch {
-      setError('Failed to verify password. Please try again.');
+      setError("Failed to verify password. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -78,9 +78,9 @@ const ApiDocsProtected = () => {
   if (isAuthenticated) {
     return (
       <div>
-        <div style={{ padding: '20px', borderBottom: '1px solid #e5e7eb' }}>
+        <div style={{ padding: "20px", borderBottom: "1px solid #e5e7eb" }}>
           <h1 style={{ margin: 0 }}>BenchBot API Documentation</h1>
-          <p style={{ color: '#6b7280', marginTop: '8px' }}>
+          <p style={{ color: "#6b7280", marginTop: "8px" }}>
             Authenticated access • Session expires in 1 hour
           </p>
         </div>
@@ -90,25 +90,27 @@ const ApiDocsProtected = () => {
   }
 
   return (
-    <div style={{
-      padding: '40px 20px',
-      maxWidth: '400px',
-      margin: '0 auto',
-      fontFamily: 'system-ui, -apple-system, sans-serif'
-    }}>
+    <div
+      style={{
+        padding: "40px 20px",
+        maxWidth: "400px",
+        margin: "0 auto",
+        fontFamily: "system-ui, -apple-system, sans-serif",
+      }}
+    >
       <form onSubmit={handleSubmit}>
-        <h2 style={{ marginBottom: '8px' }}>API Documentation</h2>
-        <p style={{ color: '#6b7280', marginBottom: '24px' }}>
+        <h2 style={{ marginBottom: "8px" }}>API Documentation</h2>
+        <p style={{ color: "#6b7280", marginBottom: "24px" }}>
           Enter password to view protected API docs
         </p>
 
-        <div style={{ marginBottom: '16px' }}>
+        <div style={{ marginBottom: "16px" }}>
           <label
             htmlFor="password"
             style={{
-              display: 'block',
-              marginBottom: '8px',
-              fontWeight: 500
+              display: "block",
+              marginBottom: "8px",
+              fontWeight: 500,
             }}
           >
             Password
@@ -117,15 +119,15 @@ const ApiDocsProtected = () => {
             id="password"
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={e => setPassword(e.target.value)}
             disabled={isLoading}
             style={{
-              width: '100%',
-              padding: '10px 12px',
-              border: '1px solid #d1d5db',
-              borderRadius: '6px',
-              fontSize: '16px',
-              boxSizing: 'border-box'
+              width: "100%",
+              padding: "10px 12px",
+              border: "1px solid #d1d5db",
+              borderRadius: "6px",
+              fontSize: "16px",
+              boxSizing: "border-box",
             }}
             placeholder="Enter password"
             autoComplete="off"
@@ -133,15 +135,17 @@ const ApiDocsProtected = () => {
         </div>
 
         {error && (
-          <div style={{
-            padding: '12px',
-            marginBottom: '16px',
-            backgroundColor: '#fef2f2',
-            border: '1px solid #fecaca',
-            borderRadius: '6px',
-            color: '#991b1b',
-            fontSize: '14px'
-          }}>
+          <div
+            style={{
+              padding: "12px",
+              marginBottom: "16px",
+              backgroundColor: "#fef2f2",
+              border: "1px solid #fecaca",
+              borderRadius: "6px",
+              color: "#991b1b",
+              fontSize: "14px",
+            }}
+          >
             {error}
           </div>
         )}
@@ -150,33 +154,36 @@ const ApiDocsProtected = () => {
           type="submit"
           disabled={isLoading || !password}
           style={{
-            width: '100%',
-            padding: '10px 16px',
-            backgroundColor: isLoading || !password ? '#9ca3af' : '#3b82f6',
-            color: 'white',
-            border: 'none',
-            borderRadius: '6px',
-            fontSize: '16px',
+            width: "100%",
+            padding: "10px 16px",
+            backgroundColor: isLoading || !password ? "#9ca3af" : "#3b82f6",
+            color: "white",
+            border: "none",
+            borderRadius: "6px",
+            fontSize: "16px",
             fontWeight: 500,
-            cursor: isLoading || !password ? 'not-allowed' : 'pointer',
-            transition: 'background-color 0.2s'
+            cursor: isLoading || !password ? "not-allowed" : "pointer",
+            transition: "background-color 0.2s",
           }}
         >
-          {isLoading ? 'Verifying...' : 'Access Documentation'}
+          {isLoading ? "Verifying..." : "Access Documentation"}
         </button>
       </form>
 
-      <div style={{
-        marginTop: '24px',
-        padding: '16px',
-        backgroundColor: '#f3f4f6',
-        borderRadius: '6px',
-        fontSize: '14px',
-        color: '#4b5563'
-      }}>
+      <div
+        style={{
+          marginTop: "24px",
+          padding: "16px",
+          backgroundColor: "#f3f4f6",
+          borderRadius: "6px",
+          fontSize: "14px",
+          color: "#4b5563",
+        }}
+      >
         <p style={{ margin: 0 }}>
-          <strong>Security Note:</strong> Sessions expire after 1 hour of inactivity.
-          Password verification happens server-side with secure HTTP-only cookies.
+          <strong>Security Note:</strong> Sessions expire after 1 hour of
+          inactivity. Password verification happens server-side with secure
+          HTTP-only cookies.
         </p>
       </div>
     </div>

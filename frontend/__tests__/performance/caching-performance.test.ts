@@ -21,8 +21,8 @@
  * - 10,000 cache operations: < 5s
  */
 
-describe('Caching Performance Tests', () => {
-  describe('In-Memory LRU Cache Performance', () => {
+describe("Caching Performance Tests", () => {
+  describe("In-Memory LRU Cache Performance", () => {
     class SimpleLRU<T> {
       private cache: Map<string, T>;
       private maxSize: number;
@@ -60,15 +60,15 @@ describe('Caching Performance Tests', () => {
       }
     }
 
-    it('should retrieve cached item in < 10ms', () => {
+    it("should retrieve cached item in < 10ms", () => {
       const cache = new SimpleLRU<string>(100);
-      cache.set('test-key', 'test-value');
+      cache.set("test-key", "test-value");
 
       const iterations = 1000;
       const start = performance.now();
 
       for (let i = 0; i < iterations; i++) {
-        cache.get('test-key');
+        cache.get("test-key");
       }
 
       const end = performance.now();
@@ -77,7 +77,7 @@ describe('Caching Performance Tests', () => {
       expect(avgTime).toBeLessThan(10);
     });
 
-    it('should handle cache miss in < 50ms', () => {
+    it("should handle cache miss in < 50ms", () => {
       const cache = new SimpleLRU<string>(100);
 
       const iterations = 1000;
@@ -93,7 +93,7 @@ describe('Caching Performance Tests', () => {
       expect(avgTime).toBeLessThan(50);
     });
 
-    it('should write to cache in < 10ms', () => {
+    it("should write to cache in < 10ms", () => {
       const cache = new SimpleLRU<string>(100);
 
       const iterations = 1000;
@@ -109,7 +109,7 @@ describe('Caching Performance Tests', () => {
       expect(avgTime).toBeLessThan(10);
     });
 
-    it('should evict LRU items in < 20ms', () => {
+    it("should evict LRU items in < 20ms", () => {
       const cache = new SimpleLRU<string>(10);
 
       // Fill cache
@@ -131,7 +131,7 @@ describe('Caching Performance Tests', () => {
       expect(avgTime).toBeLessThan(20);
     });
 
-    it('should handle 10,000 cache operations in < 5s', () => {
+    it("should handle 10,000 cache operations in < 5s", () => {
       const cache = new SimpleLRU<string>(1000);
       const operations = 10000;
 
@@ -152,16 +152,16 @@ describe('Caching Performance Tests', () => {
     });
   });
 
-  describe('Cache Key Generation Performance', () => {
+  describe("Cache Key Generation Performance", () => {
     const generateCacheKey = (data: any): string => {
       return JSON.stringify(data);
     };
 
-    it('should generate cache keys in < 5ms', () => {
+    it("should generate cache keys in < 5ms", () => {
       const data = {
         csvData: Array.from({ length: 100 }, (_, i) => ({ row: i })),
         enableForecasting: true,
-        clientSlug: 'test-client',
+        clientSlug: "test-client",
       };
 
       const iterations = 100;
@@ -177,14 +177,14 @@ describe('Caching Performance Tests', () => {
       expect(avgTime).toBeLessThan(5);
     });
 
-    it('should handle large data in cache keys efficiently', () => {
+    it("should handle large data in cache keys efficiently", () => {
       const largeData = {
         csvData: Array.from({ length: 1000 }, (_, i) => ({
           date: `2025-10-${i % 30}`,
           spend: Math.random() * 1000,
           impressions: Math.random() * 10000,
         })),
-        metadata: { client: 'test', timestamp: Date.now() },
+        metadata: { client: "test", timestamp: Date.now() },
       };
 
       const start = performance.now();
@@ -196,7 +196,7 @@ describe('Caching Performance Tests', () => {
     });
   });
 
-  describe('Cache Expiration Performance', () => {
+  describe("Cache Expiration Performance", () => {
     interface CacheEntry<T> {
       value: T;
       expiresAt: number;
@@ -239,15 +239,15 @@ describe('Caching Performance Tests', () => {
       }
     }
 
-    it('should check expiration in < 5ms', () => {
+    it("should check expiration in < 5ms", () => {
       const cache = new ExpiringCache<string>();
-      cache.set('test-key', 'test-value', 30 * 60 * 1000); // 30 min
+      cache.set("test-key", "test-value", 30 * 60 * 1000); // 30 min
 
       const iterations = 1000;
       const start = performance.now();
 
       for (let i = 0; i < iterations; i++) {
-        cache.get('test-key');
+        cache.get("test-key");
       }
 
       const end = performance.now();
@@ -256,7 +256,7 @@ describe('Caching Performance Tests', () => {
       expect(avgTime).toBeLessThan(5);
     });
 
-    it('should cleanup expired entries in < 100ms', () => {
+    it("should cleanup expired entries in < 100ms", async () => {
       const cache = new ExpiringCache<string>();
 
       // Add 1000 entries with short TTL
@@ -265,7 +265,7 @@ describe('Caching Performance Tests', () => {
       }
 
       // Wait for expiration
-      setTimeout(() => {}, 10);
+      await new Promise(resolve => setTimeout(resolve, 10));
 
       const start = performance.now();
       const removed = cache.cleanup();
@@ -276,16 +276,16 @@ describe('Caching Performance Tests', () => {
     });
   });
 
-  describe('Concurrent Cache Access Performance', () => {
-    it('should handle concurrent reads in < 500ms', async () => {
+  describe("Concurrent Cache Access Performance", () => {
+    it("should handle concurrent reads in < 500ms", async () => {
       const cache = new Map<string, string>();
-      cache.set('shared-key', 'shared-value');
+      cache.set("shared-key", "shared-value");
 
       const concurrentReads = 1000;
       const start = performance.now();
 
       const promises = Array.from({ length: concurrentReads }, () =>
-        Promise.resolve(cache.get('shared-key'))
+        Promise.resolve(cache.get("shared-key"))
       );
 
       await Promise.all(promises);
@@ -296,7 +296,7 @@ describe('Caching Performance Tests', () => {
       expect(totalTime).toBeLessThan(500);
     });
 
-    it('should handle concurrent writes in < 1000ms', async () => {
+    it("should handle concurrent writes in < 1000ms", async () => {
       const cache = new Map<string, string>();
 
       const concurrentWrites = 1000;
@@ -314,7 +314,7 @@ describe('Caching Performance Tests', () => {
       expect(totalTime).toBeLessThan(1000);
     });
 
-    it('should handle mixed read/write operations concurrently', async () => {
+    it("should handle mixed read/write operations concurrently", async () => {
       const cache = new Map<string, string>();
 
       const start = performance.now();
@@ -322,7 +322,7 @@ describe('Caching Performance Tests', () => {
       await Promise.all([
         // 500 reads
         ...Array.from({ length: 500 }, () =>
-          Promise.resolve(cache.get('test-key'))
+          Promise.resolve(cache.get("test-key"))
         ),
         // 300 writes
         ...Array.from({ length: 300 }, (_, i) =>
@@ -341,8 +341,8 @@ describe('Caching Performance Tests', () => {
     });
   });
 
-  describe('Memory Efficiency', () => {
-    it('should not leak memory with cache churn', () => {
+  describe("Memory Efficiency", () => {
+    it("should not leak memory with cache churn", () => {
       const cache = new Map<string, string>();
       const initialMemory = process.memoryUsage().heapUsed;
 
@@ -352,7 +352,7 @@ describe('Caching Performance Tests', () => {
         if (cache.size > 1000) {
           // Clear old entries
           const keysToDelete = Array.from(cache.keys()).slice(0, 500);
-          keysToDelete.forEach((key) => cache.delete(key));
+          keysToDelete.forEach(key => cache.delete(key));
         }
       }
 
@@ -367,9 +367,9 @@ describe('Caching Performance Tests', () => {
       expect(memoryIncrease).toBeLessThan(50);
     });
 
-    it('should estimate cache entry size accurately', () => {
+    it("should estimate cache entry size accurately", () => {
       const entry = {
-        value: { data: 'x'.repeat(1000) },
+        value: { data: "x".repeat(1000) },
         expiresAt: Date.now() + 30 * 60 * 1000,
       };
 
@@ -381,7 +381,7 @@ describe('Caching Performance Tests', () => {
     });
   });
 
-  describe('Cache Statistics Performance', () => {
+  describe("Cache Statistics Performance", () => {
     class CacheWithStats<T> {
       private cache: Map<string, T>;
       private hits: number = 0;
@@ -415,17 +415,17 @@ describe('Caching Performance Tests', () => {
       }
     }
 
-    it('should track statistics without performance impact', () => {
+    it("should track statistics without performance impact", () => {
       const cache = new CacheWithStats<string>();
-      cache.set('key1', 'value1');
-      cache.set('key2', 'value2');
+      cache.set("key1", "value1");
+      cache.set("key2", "value2");
 
       const iterations = 1000;
       const start = performance.now();
 
       for (let i = 0; i < iterations; i++) {
-        cache.get('key1'); // Hit
-        cache.get('missing'); // Miss
+        cache.get("key1"); // Hit
+        cache.get("missing"); // Miss
       }
 
       const end = performance.now();
@@ -438,8 +438,8 @@ describe('Caching Performance Tests', () => {
     });
   });
 
-  describe('Cache Warming Performance', () => {
-    it('should warm cache with 100 entries in < 1s', async () => {
+  describe("Cache Warming Performance", () => {
+    it("should warm cache with 100 entries in < 1s", async () => {
       const cache = new Map<string, any>();
       const entries = Array.from({ length: 100 }, (_, i) => ({
         key: `key-${i}`,
@@ -448,7 +448,7 @@ describe('Caching Performance Tests', () => {
 
       const start = performance.now();
 
-      entries.forEach((entry) => {
+      entries.forEach(entry => {
         cache.set(entry.key, entry.value);
       });
 
@@ -459,10 +459,10 @@ describe('Caching Performance Tests', () => {
       expect(cache.size).toBe(100);
     });
 
-    it('should warm cache with large entries efficiently', async () => {
+    it("should warm cache with large entries efficiently", async () => {
       const cache = new Map<string, any>();
       const largeValue = {
-        report: { data: 'x'.repeat(10000) },
+        report: { data: "x".repeat(10000) },
         metadata: { timestamp: Date.now() },
       };
 
@@ -479,8 +479,8 @@ describe('Caching Performance Tests', () => {
     });
   });
 
-  describe('Performance Baselines', () => {
-    it('should track cache operation baselines', () => {
+  describe("Performance Baselines", () => {
+    it("should track cache operation baselines", () => {
       const cache = new Map<string, string>();
       const operations = {
         set: [] as number[],
@@ -509,10 +509,9 @@ describe('Caching Performance Tests', () => {
         operations.delete.push(performance.now() - start);
       }
 
-      const avg = (arr: number[]) =>
-        arr.reduce((a, b) => a + b) / arr.length;
+      const avg = (arr: number[]) => arr.reduce((a, b) => a + b) / arr.length;
 
-      console.log('Cache Operation Baselines:');
+      console.log("Cache Operation Baselines:");
       console.log(`  SET avg: ${avg(operations.set).toFixed(3)}ms`);
       console.log(`  GET avg: ${avg(operations.get).toFixed(3)}ms`);
       console.log(`  DELETE avg: ${avg(operations.delete).toFixed(3)}ms`);

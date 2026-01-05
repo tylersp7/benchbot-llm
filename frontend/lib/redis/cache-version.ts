@@ -23,9 +23,9 @@
  * ```
  */
 
-import { redisGet, redisIncr, redisSet } from './client';
-import { buildCacheVersionKey } from './keys';
-import { REDIS_CONFIG, isRedisAvailable } from './config';
+import { redisGet, redisIncr, redisSet } from "./client";
+import { buildCacheVersionKey } from "./keys";
+import { REDIS_CONFIG, isRedisAvailable } from "./config";
 
 // ============================================================================
 // In-Memory Fallback
@@ -84,7 +84,9 @@ export async function bumpCacheVersion(orgId: string): Promise<number | null> {
     memoryVersions.set(orgId, newVersion);
 
     if (REDIS_CONFIG.logging.enabled) {
-      console.log(`[Redis] Cache version bumped (memory): ${orgId} -> ${newVersion}`);
+      console.log(
+        `[Redis] Cache version bumped (memory): ${orgId} -> ${newVersion}`
+      );
     }
 
     return newVersion;
@@ -114,7 +116,10 @@ export async function bumpCacheVersion(orgId: string): Promise<number | null> {
  *
  * Use sparingly - primarily for testing or after major data migrations
  */
-export async function resetCacheVersion(orgId: string, version = 1): Promise<boolean> {
+export async function resetCacheVersion(
+  orgId: string,
+  version = 1
+): Promise<boolean> {
   if (!isRedisAvailable()) {
     memoryVersions.set(orgId, version);
     return true;
@@ -130,11 +135,15 @@ export async function resetCacheVersion(orgId: string, version = 1): Promise<boo
  *
  * Useful for bulk operations or monitoring
  */
-export async function getCacheVersions(orgIds: string[]): Promise<Map<string, number>> {
+export async function getCacheVersions(
+  orgIds: string[]
+): Promise<Map<string, number>> {
   const versions = new Map<string, number>();
 
   // Fetch all versions in parallel
-  const results = await Promise.all(orgIds.map((orgId) => getCacheVersion(orgId)));
+  const results = await Promise.all(
+    orgIds.map(orgId => getCacheVersion(orgId))
+  );
 
   orgIds.forEach((orgId, index) => {
     versions.set(orgId, results[index]);
@@ -163,11 +172,13 @@ export async function invalidateOrgCache(orgId: string): Promise<boolean> {
  *
  * Useful when a change affects multiple orgs
  */
-export async function invalidateOrgCaches(orgIds: string[]): Promise<Map<string, boolean>> {
+export async function invalidateOrgCaches(
+  orgIds: string[]
+): Promise<Map<string, boolean>> {
   const results = new Map<string, boolean>();
 
   await Promise.all(
-    orgIds.map(async (orgId) => {
+    orgIds.map(async orgId => {
       const success = await invalidateOrgCache(orgId);
       results.set(orgId, success);
     })

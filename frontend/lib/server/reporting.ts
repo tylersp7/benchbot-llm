@@ -1,4 +1,3 @@
-
 import { IncomingForm } from "formidable";
 import { promises as fs } from "fs";
 import Papa from "papaparse";
@@ -6,14 +5,21 @@ import OpenAI from "openai";
 import crypto from "crypto";
 import { ForecastingResult } from "../../lib/forecasting";
 import { createForecastingService } from "../../lib/server/forecasting-with-foundation-models";
-import { buildForecastSummariesFromResult, ForecastSummaryEntry } from "../../lib/forecast-summary";
+import {
+  buildForecastSummariesFromResult,
+  ForecastSummaryEntry,
+} from "../../lib/forecast-summary";
 import type {
   MetricReliability,
   ReliabilityWarning,
   DataReadiness,
   ZeroLeadGuidance,
 } from "../../lib/report-dto";
-import { cacheManager, CacheKeyGenerator, CACHE_CONFIG } from "../../lib/cache-manager";
+import {
+  cacheManager,
+  CacheKeyGenerator,
+  CACHE_CONFIG,
+} from "../../lib/cache-manager";
 import { integrateAccuracyTracking } from "../../lib/accuracy-integration";
 import {
   assessMetricReadiness,
@@ -35,18 +41,27 @@ import { createLogger, alertOps } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
 import { withOpenAIRetry } from "../../lib/openai/retry";
 import { guardReportDTO } from "../../lib/validation";
-import { emitTelemetry, emitMetricSuppressed, emitReadinessWarning, emitForecastGenerated } from "../../lib/telemetry";
+import {
+  emitTelemetry,
+  emitMetricSuppressed,
+  emitReadinessWarning,
+  emitForecastGenerated,
+} from "../../lib/telemetry";
 import { buildZeroLeadGuidance } from "../../lib/zero-lead-guidance";
 import { fetchIntervalTuning } from "@/lib/server/forecast-interval-tuning";
-import { syncDataSources, type SyncResult } from "@/lib/server/data-source-sync";
+import {
+  syncDataSources,
+  type SyncResult,
+} from "@/lib/server/data-source-sync";
 import { loadLatestOnboardingAnswers } from "@/lib/server/onboarding-config";
 import { getIndustryBaselines } from "@/lib/server/industry-baselines";
 import { applyIntervalTuningToForecast } from "../../lib/forecasting-tuning";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 import { logForecastBatch } from "../../lib/server/forecast-instrumentation";
-
-
 
 const envLogger = createLogger("generate-report:init");
 envLogger.setContext("module", "pages/api/generate-report");
@@ -93,11 +108,15 @@ try {
 } catch (error) {
   // Log but don't crash the server in development
   if (process.env.NODE_ENV === "development") {
-    envLogger.error("Environment validation failed", error instanceof Error ? error : undefined, {
-      context: {
-        error: error instanceof Error ? error.message : String(error),
-      },
-    });
+    envLogger.error(
+      "Environment validation failed",
+      error instanceof Error ? error : undefined,
+      {
+        context: {
+          error: error instanceof Error ? error.message : String(error),
+        },
+      }
+    );
   } else {
     throw error; // Fail fast in production
   }
@@ -134,12 +153,6 @@ import {
 } from "./analytics/types";
 import { createGPTPrompt, createSimplifiedGPTPrompt } from "./ai/prompts";
 
-
-
-
-
-
-
 export * from "./analytics/types";
 export * from "./analytics/cache";
 
@@ -150,7 +163,7 @@ import {
   METRIC_VOLUME_THRESHOLDS,
   METRIC_VOLUME_SOURCES,
   METRIC_ANOMALY_BASE,
-  safeRatio
+  safeRatio,
 } from "./analytics/constants";
 import {
   toNumber,
@@ -160,7 +173,7 @@ import {
   calculateLookbackDays,
   countMissingDays,
   toClientSlug,
-  DAILY_NUMERIC_KEYS
+  DAILY_NUMERIC_KEYS,
 } from "./analytics/preprocessing";
 import {
   median,
@@ -169,26 +182,26 @@ import {
   detectOutlierVariance,
   createReliabilityWarning,
   dedupeWarnings,
-  assessReliability
+  assessReliability,
 } from "./analytics/reliability";
 import {
   formatVolumeDescriptor,
   calculateConfidenceDetails,
   summarizeConfidence,
-  buildConfidenceNarrative
+  buildConfidenceNarrative,
 } from "./analytics/confidence";
 import {
   calculateKPIs,
   buildHighLevelMetrics,
   analyzeSpendChange,
-  detectAnomalies
+  detectAnomalies,
 } from "./analytics/metrics";
 import { buildDisclaimers } from "./analytics/disclaimers";
 import {
   getCacheKey,
   getCachedResult,
   setCachedResult,
-  requestCache
+  requestCache,
 } from "./analytics/cache";
 
 async function generateInsights(
@@ -213,7 +226,7 @@ async function generateInsights(
 
     // Create cache key based on the input data
     const dataHash = crypto
-      .createHash('sha256')
+      .createHash("sha256")
       .update(
         JSON.stringify({
           kCur,
@@ -223,10 +236,12 @@ async function generateInsights(
           forecastSummary,
         })
       )
-      .digest('hex')
+      .digest("hex")
       .substring(0, 12);
 
-    const cacheKey = CacheKeyGenerator.forAPIRequest("openai-insights", { hash: dataHash });
+    const cacheKey = CacheKeyGenerator.forAPIRequest("openai-insights", {
+      hash: dataHash,
+    });
 
     // Try to get cached result
     const cachedResult = await cacheManager.get<AIInsightsPayload>(cacheKey, {
@@ -292,9 +307,13 @@ async function generateInsights(
 
     return result;
   } catch (error) {
-    logger?.error("Error generating insights", error instanceof Error ? error : undefined, {
-      context: { clientName },
-    });
+    logger?.error(
+      "Error generating insights",
+      error instanceof Error ? error : undefined,
+      {
+        context: { clientName },
+      }
+    );
     return {
       executive_summary: {
         what_happened: ["Unable to generate AI insights"],
@@ -323,26 +342,31 @@ function formatInterpretation(execSummary: ExecutiveSummary): string {
           (event): event is string => typeof event === "string"
         )
       : typeof execSummary.what_happened === "string"
-      ? [execSummary.what_happened]
-      : [];
+        ? [execSummary.what_happened]
+        : [];
     events.forEach(event => lines.push(`- ${event}`));
     lines.push("");
   }
 
-  if (typeof execSummary.efficiency === "string" && execSummary.efficiency.length > 0) {
+  if (
+    typeof execSummary.efficiency === "string" &&
+    execSummary.efficiency.length > 0
+  ) {
     lines.push("**Efficiency**");
     lines.push(execSummary.efficiency);
     lines.push("");
   }
 
-  if (typeof execSummary.interpretation === "string" && execSummary.interpretation.length > 0) {
+  if (
+    typeof execSummary.interpretation === "string" &&
+    execSummary.interpretation.length > 0
+  ) {
     lines.push("**Interpretation**");
     lines.push(execSummary.interpretation);
   }
 
   return lines.join("\n");
 }
-
 
 async function generateSimplifiedInsights(
   kCur: Record<string, number>,
@@ -367,12 +391,17 @@ async function generateSimplifiedInsights(
       .digest("hex")
       .substring(0, 12);
 
-    const cacheKey = CacheKeyGenerator.forAPIRequest("openai-simplified", { hash: dataHash });
-
-    const cachedResult = await cacheManager.get<SimplifiedDashboardData>(cacheKey, {
-      ttl: CACHE_CONFIG.ttl.aiInsights,
-      persistent: true,
+    const cacheKey = CacheKeyGenerator.forAPIRequest("openai-simplified", {
+      hash: dataHash,
     });
+
+    const cachedResult = await cacheManager.get<SimplifiedDashboardData>(
+      cacheKey,
+      {
+        ttl: CACHE_CONFIG.ttl.aiInsights,
+        persistent: true,
+      }
+    );
 
     if (cachedResult) {
       logger?.info("Simplified insights cache hit", {
@@ -421,11 +450,18 @@ async function generateSimplifiedInsights(
 
     return result;
   } catch (error) {
-    logger?.error("Error generating simplified insights", error instanceof Error ? error : undefined, { context: { clientName } });
+    logger?.error(
+      "Error generating simplified insights",
+      error instanceof Error ? error : undefined,
+      { context: { clientName } }
+    );
     return {
       performanceSummary: {
         traffic: { value: "N/A", change: "N/A", changeType: "neutral" },
-        costEfficiency: { status: "N/A", details: "Could not generate insights." },
+        costEfficiency: {
+          status: "N/A",
+          details: "Could not generate insights.",
+        },
         roiForecast: { value: "N/A", period: "N/A" },
         focusToday: "Could not generate insights.",
       },
@@ -450,11 +486,15 @@ interface PublicDataPointQueryResult {
   source: string;
 }
 
-export async function fetchPublicData(orgId: string, geoCode: string, dateRange: { startDate: string; endDate: string }): Promise<PublicDataPointQueryResult[]> {
+export async function fetchPublicData(
+  orgId: string,
+  geoCode: string,
+  dateRange: { startDate: string; endDate: string }
+): Promise<PublicDataPointQueryResult[]> {
   // In a real scenario, orgId would be used to find the org's specific geography
   // For this mock, we'll use the provided geoCode directly.
 
-  return await withPgClient(async (client) => {
+  return await withPgClient(async client => {
     const { rows } = await client.query<PublicDataPointQueryResult>(
       `SELECT
         pdc.key, pdc.name, pdp.value, pdp.date, pdp.geo_level, pdp.geo_code, pdc.source
@@ -504,12 +544,13 @@ export async function runReportGeneration(
   const spendChangeAnalysis = analyzeSpendChange(kCur, kPrev);
 
   const onboardingAnswers = await loadLatestOnboardingAnswers(orgId);
-  const geoLabel = typeof onboardingAnswers?.geography === 'string'
-    ? onboardingAnswers.geography
-    : (onboardingAnswers?.geography as { label?: string })?.label;
+  const geoLabel =
+    typeof onboardingAnswers?.geography === "string"
+      ? onboardingAnswers.geography
+      : (onboardingAnswers?.geography as { label?: string })?.label;
   const external = await buildExternalContextPack({
     orgId,
-    weekEnd: new Date().toISOString().split('T')[0],
+    weekEnd: new Date().toISOString().split("T")[0],
     brandTerms: [],
     categoryTerms: [],
     ...(geoLabel ? { geo: geoLabel } : {}),
@@ -526,18 +567,29 @@ export async function runReportGeneration(
   }
 
   const baseLlmContext = toLLMExternalContext(external);
-  const llmExternalContext: typeof baseLlmContext & { public_data?: Array<{ key: string; name: string; value: number; date: string; geo_code: string; source: string }> } = {
+  const llmExternalContext: typeof baseLlmContext & {
+    public_data?: Array<{
+      key: string;
+      name: string;
+      value: number;
+      date: string;
+      geo_code: string;
+      source: string;
+    }>;
+  } = {
     ...baseLlmContext,
-    ...(publicData.length > 0 ? {
-      public_data: publicData.map(d => ({
-        key: d.key,
-        name: d.name,
-        value: d.value,
-        date: d.date,
-        geo_code: d.geo_code,
-        source: d.source,
-      })),
-    } : {}),
+    ...(publicData.length > 0
+      ? {
+          public_data: publicData.map(d => ({
+            key: d.key,
+            name: d.name,
+            value: d.value,
+            date: d.date,
+            geo_code: d.geo_code,
+            source: d.source,
+          })),
+        }
+      : {}),
   };
 
   const reliability = assessReliability(
@@ -550,7 +602,7 @@ export async function runReportGeneration(
 
   const qualityFlags = [
     ...(reliability.globalWarnings?.map(w => ({
-      scope: 'global',
+      scope: "global",
       severity: w.level,
       reason: w.message,
     })) || []),
@@ -558,7 +610,7 @@ export async function runReportGeneration(
       .filter(([, m]) => !m.isReliable)
       .flatMap(([metric, m]) =>
         m.reasons.map(r => ({
-          scope: 'metric',
+          scope: "metric",
           metric,
           severity: r.level,
           reason: r.message,
@@ -575,16 +627,18 @@ export async function runReportGeneration(
     readinessConfig
   );
 
-  const globalReadiness = calculateGlobalReadiness(reliability.globalWarnings ?? []);
+  const globalReadiness = calculateGlobalReadiness(
+    reliability.globalWarnings ?? []
+  );
 
   // Emit readiness warning telemetry when data is not fully ready
-  if (globalReadiness !== 'ready') {
+  if (globalReadiness !== "ready") {
     const primaryWarning = reliability.globalWarnings?.[0];
     emitReadinessWarning({
       orgId,
-      metric: 'global',
+      metric: "global",
       readinessState: globalReadiness,
-      reason: primaryWarning?.code ?? 'insufficient_data',
+      reason: primaryWarning?.code ?? "insufficient_data",
     });
   }
 
@@ -607,22 +661,24 @@ export async function runReportGeneration(
     reliability.metrics,
     readinessConfig
   );
-  
+
   highLevelMetrics.forEach(metric => {
     if (metric.suppressed) {
       emitMetricSuppressed({
         orgId,
         metric: metric.label,
         periodStart: daily[0]?.Date ?? new Date().toISOString().slice(0, 10),
-        periodEnd: daily[daily.length - 1]?.Date ?? new Date().toISOString().slice(0, 10),
-        reason: metric.suppressedReason || 'Unknown',
+        periodEnd:
+          daily[daily.length - 1]?.Date ??
+          new Date().toISOString().slice(0, 10),
+        reason: metric.suppressedReason || "Unknown",
       });
     }
   });
 
   const confidenceSummary = summarizeConfidence(highLevelMetrics);
   const confidenceNarrative = buildConfidenceNarrative(highLevelMetrics);
-  
+
   let forecastingData: ForecastingResult | undefined;
   let forecastSummary: ForecastSummaryEntry[] | undefined;
   let hasAccuracyData = false;
@@ -630,9 +686,10 @@ export async function runReportGeneration(
   if (enableForecasting) {
     const forecastStartTime = Date.now();
     const onboardingForForecast = await loadLatestOnboardingAnswers(orgId);
-    const geoLabelForForecast = typeof onboardingForForecast?.geography === 'string'
-      ? onboardingForForecast.geography
-      : (onboardingForForecast?.geography as { label?: string })?.label;
+    const geoLabelForForecast =
+      typeof onboardingForForecast?.geography === "string"
+        ? onboardingForForecast.geography
+        : (onboardingForForecast?.geography as { label?: string })?.label;
     const forecastingService = createForecastingService();
     forecastingData = await forecastingService.generateForecast(
       orgId,
@@ -646,8 +703,13 @@ export async function runReportGeneration(
     }
 
     if (forecastingData) {
-      const forecastWithAccuracy = await integrateAccuracyTracking(clientSlug, forecastingData, reliability.metrics);
-      hasAccuracyData = Object.keys(forecastWithAccuracy.accuracy_summaries ?? {}).length > 0;
+      const forecastWithAccuracy = await integrateAccuracyTracking(
+        clientSlug,
+        forecastingData,
+        reliability.metrics
+      );
+      hasAccuracyData =
+        Object.keys(forecastWithAccuracy.accuracy_summaries ?? {}).length > 0;
       forecastSummary = buildForecastSummariesFromResult(forecastWithAccuracy);
 
       const baseline = await getIndustryBaselines(orgId, industry);
@@ -662,10 +724,17 @@ export async function runReportGeneration(
         emitForecastGenerated({
           orgId,
           metric: projection.metric_name,
-          model: 'moving_average', // Default forecasting model
-          horizon: projection.period?.includes('7') ? 7 : projection.period?.includes('30') ? 30 : 14,
+          model: "moving_average", // Default forecasting model
+          horizon: projection.period?.includes("7")
+            ? 7
+            : projection.period?.includes("30")
+              ? 30
+              : 14,
           confidence: projection.confidence ?? 0.7,
-          durationMs: projections.length > 0 ? forecastDurationMs / projections.length : forecastDurationMs,
+          durationMs:
+            projections.length > 0
+              ? forecastDurationMs / projections.length
+              : forecastDurationMs,
           externalSignalsUsed: false, // External signals tracked separately via emitExternalFetch
         });
       }
@@ -676,7 +745,7 @@ export async function runReportGeneration(
   let aiInsights: AIInsightsPayload;
   let simplifiedInsights: SimplifiedDashboardData | null = null;
 
-  if (mode === 'simplified') {
+  if (mode === "simplified") {
     simplifiedInsights = await generateSimplifiedInsights(
       kCur,
       kPrev,
@@ -708,9 +777,10 @@ export async function runReportGeneration(
   const interpretation = formatInterpretation(aiInsights.executive_summary);
 
   // Save analyst notes to the database
-  const noteContent = analystNotes || aiInsights.executive_summary.interpretation;
+  const noteContent =
+    analystNotes || aiInsights.executive_summary.interpretation;
   if (noteContent) {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `INSERT INTO public.analyst_notes (org_id, report_id, content, ai_model_version)
          VALUES ($1, $2, $3, $4)`,
@@ -739,7 +809,12 @@ export async function runReportGeneration(
     confidence_summary: confidenceSummary,
     global_readiness: globalReadiness,
     zero_lead_guidance: zeroLeadGuidance,
-    disclaimers: buildDisclaimers(globalReadiness, enableForecasting, hasAccuracyData, external?.annotations ?? []),
+    disclaimers: buildDisclaimers(
+      globalReadiness,
+      enableForecasting,
+      hasAccuracyData,
+      external?.annotations ?? []
+    ),
     salesFAQ: SALES_FAQ,
     external: external,
     forecasting_data: forecastingData,
@@ -761,4 +836,3 @@ export async function runReportGeneration(
     jobId: undefined,
   };
 }
-

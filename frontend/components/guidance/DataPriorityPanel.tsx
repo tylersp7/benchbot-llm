@@ -8,7 +8,10 @@ import React from "react";
 import type { PriorityAction } from "@/lib/priority-types";
 import { groupByTier, sortByPriority } from "@/lib/priority-types";
 import type { AccuracyContext } from "@/lib/accuracy-context";
-import { getAccuracyDescription, getAccuracyWarning } from "@/lib/accuracy-context";
+import {
+  getAccuracyDescription,
+  getAccuracyWarning,
+} from "@/lib/accuracy-context";
 import { PriorityActionCard } from "./PriorityActionCard";
 import { AccuracyGatingBadge } from "./AccuracyGatingBadge";
 
@@ -34,7 +37,9 @@ export function DataPriorityPanel({
   const sortedActions = sortByPriority(actions).slice(0, maxActions);
   const grouped = groupByTier(sortedActions);
 
-  const warning = accuracyContext ? getAccuracyWarning(accuracyContext) : undefined;
+  const warning = accuracyContext
+    ? getAccuracyWarning(accuracyContext)
+    : undefined;
 
   // Count actions by urgency
   const urgentCount =
@@ -42,21 +47,22 @@ export function DataPriorityPanel({
   const totalCount = sortedActions.length;
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
+      <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="font-semibold text-gray-900">{title}</h3>
             {totalCount > 0 && (
               <span className="text-xs text-gray-500">
                 {urgentCount > 0 && (
-                  <span className="text-red-600 font-medium">
+                  <span className="font-medium text-red-600">
                     {urgentCount} urgent
                   </span>
                 )}
                 {urgentCount > 0 && totalCount - urgentCount > 0 && " • "}
-                {totalCount - urgentCount > 0 && `${totalCount - urgentCount} other`}
+                {totalCount - urgentCount > 0 &&
+                  `${totalCount - urgentCount} other`}
               </span>
             )}
           </div>
@@ -72,8 +78,8 @@ export function DataPriorityPanel({
 
         {/* Accuracy warning banner */}
         {warning && (
-          <div className="mt-2 flex items-center gap-2 text-xs text-orange-700 bg-orange-50 px-2 py-1.5 rounded">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+          <div className="mt-2 flex items-center gap-2 rounded bg-orange-50 px-2 py-1.5 text-xs text-orange-700">
+            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
               <path
                 fillRule="evenodd"
                 d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
@@ -95,9 +101,9 @@ export function DataPriorityPanel({
       {/* Actions list */}
       <div className="p-4">
         {sortedActions.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="py-8 text-center text-gray-500">
             <svg
-              className="w-12 h-12 mx-auto mb-3 text-gray-300"
+              className="mx-auto mb-3 h-12 w-12 text-gray-300"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -114,7 +120,7 @@ export function DataPriorityPanel({
           </div>
         ) : (
           <div className="space-y-3">
-            {sortedActions.map((action) => (
+            {sortedActions.map(action => (
               <PriorityActionCard
                 key={action.id}
                 action={action}
@@ -128,7 +134,7 @@ export function DataPriorityPanel({
 
       {/* Accuracy summary footer */}
       {showAccuracySummary && accuracyContext && (
-        <div className="px-4 py-3 border-t border-gray-100 bg-gray-50">
+        <div className="border-t border-gray-100 bg-gray-50 px-4 py-3">
           <div className="flex items-center justify-between text-xs">
             <span className="text-gray-500">
               {getAccuracyDescription(accuracyContext)}
@@ -158,7 +164,7 @@ export function DataPriorityWidget({
 
   if (sortedActions.length === 0) {
     return (
-      <div className="text-center py-4 text-gray-500 text-sm">
+      <div className="py-4 text-center text-sm text-gray-500">
         No priority actions
       </div>
     );
@@ -166,11 +172,16 @@ export function DataPriorityWidget({
 
   return (
     <div className="space-y-2">
-      {sortedActions.map((action) => (
-        <PriorityActionCard key={action.id} action={action} compact showDetails={false} />
+      {sortedActions.map(action => (
+        <PriorityActionCard
+          key={action.id}
+          action={action}
+          compact
+          showDetails={false}
+        />
       ))}
       {accuracyContext && accuracyContext.confidenceLevel !== "high" && (
-        <p className="text-xs text-gray-500 text-center mt-2">
+        <p className="mt-2 text-center text-xs text-gray-500">
           {getAccuracyWarning(accuracyContext)}
         </p>
       )}

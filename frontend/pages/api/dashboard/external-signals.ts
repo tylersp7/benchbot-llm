@@ -47,8 +47,10 @@ interface ExternalSignalsData {
   marketSummary: string;
 }
 
-function buildEconomicIndicators(signals: StoredExternalSignal[]): EconomicIndicator[] {
-  const fredSignals = signals.filter((s) => s.signalType === "fred");
+function buildEconomicIndicators(
+  signals: StoredExternalSignal[]
+): EconomicIndicator[] {
+  const fredSignals = signals.filter(s => s.signalType === "fred");
   const indicators: EconomicIndicator[] = [];
 
   for (const signal of fredSignals) {
@@ -63,20 +65,36 @@ function buildEconomicIndicators(signals: StoredExternalSignal[]): EconomicIndic
     switch (category) {
       case "cpi":
         name = "Consumer Price Index";
-        description = "Year-over-year inflation rate affecting consumer spending power";
-        trend = signal.signalValue > 3 ? "up" : signal.signalValue < 2 ? "down" : "flat";
+        description =
+          "Year-over-year inflation rate affecting consumer spending power";
+        trend =
+          signal.signalValue > 3
+            ? "up"
+            : signal.signalValue < 2
+              ? "down"
+              : "flat";
         unit = "percent_change_yoy";
         break;
       case "consumer_sentiment":
         name = "Consumer Sentiment";
         description = "Consumer confidence index indicating spending outlook";
-        trend = signal.signalValue > 70 ? "up" : signal.signalValue < 60 ? "down" : "flat";
+        trend =
+          signal.signalValue > 70
+            ? "up"
+            : signal.signalValue < 60
+              ? "down"
+              : "flat";
         unit = "index";
         break;
       case "unemployment":
         name = "Unemployment Rate";
         description = "National unemployment rate affecting consumer behavior";
-        trend = signal.signalValue > 5 ? "up" : signal.signalValue < 4 ? "down" : "flat";
+        trend =
+          signal.signalValue > 5
+            ? "up"
+            : signal.signalValue < 4
+              ? "down"
+              : "flat";
         unit = "percent";
         break;
       default:
@@ -97,19 +115,20 @@ function buildEconomicIndicators(signals: StoredExternalSignal[]): EconomicIndic
 }
 
 function buildSeasonalEvents(signals: StoredExternalSignal[]): SeasonalEvent[] {
-  const seasonalSignals = signals.filter((s) => s.signalType === "seasonality");
+  const seasonalSignals = signals.filter(s => s.signalType === "seasonality");
   const events: SeasonalEvent[] = [];
 
   for (const signal of seasonalSignals) {
     const metadata = signal.metadata || {};
-    const eventName = String(metadata.event || signal.category || "Seasonal Event");
-    const impact = String(metadata.impact || "moderate") as SeasonalEvent["impact"];
+    const eventName = String(
+      metadata.event || signal.category || "Seasonal Event"
+    );
+    const impact = String(
+      metadata.impact || "moderate"
+    ) as SeasonalEvent["impact"];
 
     // Skip generic patterns like weekend/month_end unless they're significant
-    if (
-      signal.category === "weekend" ||
-      signal.category === "month_end"
-    ) {
+    if (signal.category === "weekend" || signal.category === "month_end") {
       continue;
     }
 
@@ -124,9 +143,12 @@ function buildSeasonalEvents(signals: StoredExternalSignal[]): SeasonalEvent[] {
   return events;
 }
 
-function buildTrendSignals(signals: StoredExternalSignal[], industry?: string): TrendSignal[] {
+function buildTrendSignals(
+  signals: StoredExternalSignal[],
+  industry?: string
+): TrendSignal[] {
   // Look for Google Trends signals
-  const trendSignals = signals.filter((s) => s.signalType === "google_trends");
+  const trendSignals = signals.filter(s => s.signalType === "google_trends");
   const trends: TrendSignal[] = [];
 
   for (const signal of trendSignals) {
@@ -145,9 +167,21 @@ function buildTrendSignals(signals: StoredExternalSignal[], industry?: string): 
   // If no real trends, provide industry-relevant mock signals
   if (trends.length === 0 && industry) {
     const industryTerms: Record<string, string[]> = {
-      home_services: ["HVAC repair near me", "plumber emergency", "roof replacement"],
-      ecommerce: ["online shopping deals", "free shipping", "buy now pay later"],
-      b2b_saas: ["enterprise software", "business automation", "SaaS solutions"],
+      home_services: [
+        "HVAC repair near me",
+        "plumber emergency",
+        "roof replacement",
+      ],
+      ecommerce: [
+        "online shopping deals",
+        "free shipping",
+        "buy now pay later",
+      ],
+      b2b_saas: [
+        "enterprise software",
+        "business automation",
+        "SaaS solutions",
+      ],
       healthcare: ["telehealth services", "online doctor", "health insurance"],
       real_estate: ["homes for sale", "mortgage rates", "real estate market"],
     };
@@ -158,7 +192,11 @@ function buildTrendSignals(signals: StoredExternalSignal[], industry?: string): 
         term,
         interestScore: 50 + Math.floor(Math.random() * 40),
         change: Math.floor(Math.random() * 30) - 10,
-        trend: (idx === 0 ? "rising" : idx === 1 ? "stable" : "falling") as TrendSignal["trend"],
+        trend: (idx === 0
+          ? "rising"
+          : idx === 1
+            ? "stable"
+            : "falling") as TrendSignal["trend"],
       }))
     );
   }
@@ -174,33 +212,43 @@ function generateMarketSummary(
   const parts: string[] = [];
 
   // Economic context
-  const cpi = indicators.find((i) => i.category === "cpi");
-  const sentiment = indicators.find((i) => i.category === "consumer_sentiment");
+  const cpi = indicators.find(i => i.category === "cpi");
+  const sentiment = indicators.find(i => i.category === "consumer_sentiment");
 
   if (cpi && sentiment) {
     if (cpi.value > 3 && sentiment.value < 65) {
-      parts.push("Economic conditions suggest cautious consumer spending with elevated inflation.");
+      parts.push(
+        "Economic conditions suggest cautious consumer spending with elevated inflation."
+      );
     } else if (cpi.value < 2.5 && sentiment.value > 70) {
-      parts.push("Consumer confidence is strong with stable inflation, supporting ad spend growth.");
+      parts.push(
+        "Consumer confidence is strong with stable inflation, supporting ad spend growth."
+      );
     } else {
-      parts.push("Economic indicators are mixed, suggesting steady but not exceptional conditions.");
+      parts.push(
+        "Economic indicators are mixed, suggesting steady but not exceptional conditions."
+      );
     }
   }
 
   // Seasonal context
   const highImpactEvents = events.filter(
-    (e) => e.impact === "high" || e.impact === "very_high"
+    e => e.impact === "high" || e.impact === "very_high"
   );
   if (highImpactEvents.length > 0) {
-    const eventNames = highImpactEvents.map((e) => e.event).join(" and ");
-    parts.push(`${eventNames} seasonality may significantly impact campaign performance.`);
+    const eventNames = highImpactEvents.map(e => e.event).join(" and ");
+    parts.push(
+      `${eventNames} seasonality may significantly impact campaign performance.`
+    );
   }
 
   // Industry-specific note
   if (industry) {
     const industryNotes: Record<string, string> = {
-      home_services: "Home services typically see seasonal demand shifts; adjust bids accordingly.",
-      ecommerce: "E-commerce conditions favor promotional campaigns with competitive offers.",
+      home_services:
+        "Home services typically see seasonal demand shifts; adjust bids accordingly.",
+      ecommerce:
+        "E-commerce conditions favor promotional campaigns with competitive offers.",
       b2b_saas: "B2B buying cycles may extend; focus on lead nurturing.",
       healthcare: "Healthcare marketing requires compliance-aware messaging.",
     };
@@ -249,7 +297,7 @@ export default async function handler(
     const todaySeasonality = computeSeasonalitySignals(endDate, "US");
 
     // If no stored FRED signals, get fresh ones
-    let economicSignals = storedSignals.filter((s) => s.signalType === "fred");
+    let economicSignals = storedSignals.filter(s => s.signalType === "fred");
     if (economicSignals.length === 0) {
       const freshEconomic = await fetchEconomicIndicators(endDate);
       // Convert to StoredExternalSignal format for compatibility
@@ -286,7 +334,7 @@ export default async function handler(
       ...economicSignals,
       ...seasonalitySignals,
       ...storedSignals.filter(
-        (s) => s.signalType !== "fred" && s.signalType !== "seasonality"
+        s => s.signalType !== "fred" && s.signalType !== "seasonality"
       ),
     ];
 

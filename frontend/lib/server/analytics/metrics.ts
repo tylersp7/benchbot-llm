@@ -28,18 +28,15 @@ export function calculateKPIs(
    */
 
   const sumMetrics = (data: DailyAggregatedRow[]): KPIMap => {
-    return data.reduce<KPIMap>(
-      (acc, row) => {
-        acc.Spend = (acc.Spend ?? 0) + row.Spend;
-        acc.Impressions = (acc.Impressions ?? 0) + row.Impressions;
-        acc.Clicks = (acc.Clicks ?? 0) + row.Clicks;
-        acc.Leads = (acc.Leads ?? 0) + row.Leads;
-        acc.Conversions = (acc.Conversions ?? 0) + row.Conversions;
-        acc.Revenue = (acc.Revenue ?? 0) + row.Revenue;
-        return acc;
-      },
-      {}
-    );
+    return data.reduce<KPIMap>((acc, row) => {
+      acc.Spend = (acc.Spend ?? 0) + row.Spend;
+      acc.Impressions = (acc.Impressions ?? 0) + row.Impressions;
+      acc.Clicks = (acc.Clicks ?? 0) + row.Clicks;
+      acc.Leads = (acc.Leads ?? 0) + row.Leads;
+      acc.Conversions = (acc.Conversions ?? 0) + row.Conversions;
+      acc.Revenue = (acc.Revenue ?? 0) + row.Revenue;
+      return acc;
+    }, {});
   };
 
   const kCur = sumMetrics(dataCur);
@@ -137,9 +134,9 @@ export function buildHighLevelMetrics(
       const smoothedCurrent = safeRatio(kCur.Conversions + 1, kCur.Clicks + 21);
       adjustedValue = smoothedCurrent;
       factors.push(
-        `Bayesian smoothing: ${(current * 100).toFixed(2)}% raw → ${(smoothedCurrent * 100).toFixed(
-          2
-        )}% smoothed`
+        `Bayesian smoothing: ${(current * 100).toFixed(2)}% raw → ${(
+          smoothedCurrent * 100
+        ).toFixed(2)}% smoothed`
       );
     }
 

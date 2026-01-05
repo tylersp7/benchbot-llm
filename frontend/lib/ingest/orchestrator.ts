@@ -3,7 +3,11 @@
 import { parseISO } from "date-fns";
 import type { PoolClient } from "pg";
 import { withPgClient } from "@/lib/server/db";
-import { cachedJson, buildSummaryCacheKey, invalidateSummaryCaches } from "../cache";
+import {
+  cachedJson,
+  buildSummaryCacheKey,
+  invalidateSummaryCaches,
+} from "../cache";
 import { ensureOrgAndUser } from "@/lib/server/identity";
 import { saveReportSnapshot } from "@/lib/server/reports";
 import { createJob, updateJobStatus } from "@/lib/server/job-ledger";
@@ -44,26 +48,29 @@ const buildSummaryDto = async (
   periodStart: Date,
   periodEnd: Date
 ) =>
-  cachedJson(buildSummaryCacheKey(orgId, periodStart, periodEnd), 300, async () => {
-    const { rows } = await client.query<{
-      kpis: {
-        spend?: string | number | null;
-        impressions?: string | number | null;
-        clicks?: string | number | null;
-        leads?: string | number | null;
-      conversions?: string | number | null;
-    } | null;
-    top_drivers: Array<{
-      campaign_name: string | null;
-      spend: string | number | null;
-      clicks: string | number | null;
-    }> | null;
-    rates: {
-      cvr?: string | number | null;
-      cpl?: string | number | null;
-    } | null;
-  }>(
-    `
+  cachedJson(
+    buildSummaryCacheKey(orgId, periodStart, periodEnd),
+    300,
+    async () => {
+      const { rows } = await client.query<{
+        kpis: {
+          spend?: string | number | null;
+          impressions?: string | number | null;
+          clicks?: string | number | null;
+          leads?: string | number | null;
+          conversions?: string | number | null;
+        } | null;
+        top_drivers: Array<{
+          campaign_name: string | null;
+          spend: string | number | null;
+          clicks: string | number | null;
+        }> | null;
+        rates: {
+          cvr?: string | number | null;
+          cpl?: string | number | null;
+        } | null;
+      }>(
+        `
       WITH base AS (
         SELECT day, spend, impressions, clicks, leads, conversions
         FROM facts_daily
@@ -106,42 +113,43 @@ const buildSummaryDto = async (
         (SELECT COALESCE(json_agg(drivers), '[]'::json) FROM drivers) AS top_drivers,
         (SELECT row_to_json(rates) FROM rates) AS rates;
     `,
-    [orgId, periodStart, periodEnd]
+        [orgId, periodStart, periodEnd]
+      );
+
+      const row = rows[0] ?? ({} as (typeof rows)[number]);
+      const kpis = row?.kpis ?? {};
+      const totals = {
+        spend: toNumber(kpis.spend),
+        impressions: toNumber(kpis.impressions),
+        clicks: toNumber(kpis.clicks),
+        leads: toNumber(kpis.leads),
+        conversions: toNumber(kpis.conversions),
+      };
+
+      const topDrivers = Array.isArray(row?.top_drivers)
+        ? row.top_drivers.map(driver => ({
+            campaignName: driver.campaign_name ?? "Unknown",
+            spend: toNumber(driver.spend),
+            clicks: toNumber(driver.clicks),
+          }))
+        : [];
+
+      const rates = row?.rates ?? {};
+
+      return {
+        orgId,
+        periodStart: periodStart.toISOString(),
+        periodEnd: periodEnd.toISOString(),
+        totals,
+        kpis: totals,
+        topDrivers,
+        rates: {
+          cvr: toNumber(rates.cvr),
+          cpl: toNumber(rates.cpl),
+        },
+      };
+    }
   );
-
-    const row = rows[0] ?? ({} as typeof rows[number]);
-    const kpis = row?.kpis ?? {};
-    const totals = {
-      spend: toNumber(kpis.spend),
-      impressions: toNumber(kpis.impressions),
-      clicks: toNumber(kpis.clicks),
-      leads: toNumber(kpis.leads),
-      conversions: toNumber(kpis.conversions),
-    };
-
-    const topDrivers = Array.isArray(row?.top_drivers)
-      ? row.top_drivers.map(driver => ({
-          campaignName: driver.campaign_name ?? "Unknown",
-          spend: toNumber(driver.spend),
-          clicks: toNumber(driver.clicks),
-        }))
-      : [];
-
-    const rates = row?.rates ?? {};
-
-    return {
-      orgId,
-      periodStart: periodStart.toISOString(),
-      periodEnd: periodEnd.toISOString(),
-      totals,
-      kpis: totals,
-      topDrivers,
-      rates: {
-        cvr: toNumber(rates.cvr),
-        cpl: toNumber(rates.cpl),
-      },
-    };
-  });
 
 export const ingestForecastReport = async ({
   orgId,
@@ -153,16 +161,16 @@ export const ingestForecastReport = async ({
     orgId,
     kind: "ingest",
     refId: `upload:${uploadId}`,
-  payload: { uploadId },
-});
+    payload: { uploadId },
+  });
 
-await updateJobStatus({ jobId: ingestJob.id, orgId, status: "running" });
+  await updateJobStatus({ jobId: ingestJob.id, orgId, status: "running" });
 
-let reportJobId: string | null = null;
-const ingestStartedAt = Date.now();
+  let reportJobId: string | null = null;
+  const ingestStartedAt = Date.now();
 
-try {
-  const result = await withPgClient(async client => {
+  try {
+    const result = await withPgClient(async client => {
       await ensureOrgAndUser(client, orgId, userId);
       const mergeResult = await client.query<{
         inserted_count: number | null;
@@ -171,12 +179,12 @@ try {
         period_end: string | null;
       }>(`SELECT * FROM merge_upload($1::text, $2::uuid)`, [orgId, uploadId]);
 
-    const mergeRow = mergeResult.rows[0];
-    const inserted = Number(mergeRow?.inserted_count ?? 0);
-    const updated = Number(mergeRow?.updated_count ?? 0);
+      const mergeRow = mergeResult.rows[0];
+      const inserted = Number(mergeRow?.inserted_count ?? 0);
+      const updated = Number(mergeRow?.updated_count ?? 0);
 
-    const periodStartRaw = mergeRow?.period_start;
-    const periodEndRaw = mergeRow?.period_end;
+      const periodStartRaw = mergeRow?.period_start;
+      const periodEndRaw = mergeRow?.period_end;
 
       if (!periodStartRaw || !periodEndRaw) {
         return {
@@ -198,7 +206,9 @@ try {
       );
 
       // Subtract a small tolerance to account for clock drift between app and DB servers.
-      const dqTelemetryThreshold = new Date(dqTelemetryStartedAt.getTime() - 1_000).toISOString();
+      const dqTelemetryThreshold = new Date(
+        dqTelemetryStartedAt.getTime() - 1_000
+      ).toISOString();
       const dqFlags = await client.query<{
         id: number;
         metric: string | null;

@@ -12,11 +12,18 @@ import { requireAccess, logAudit } from "@/lib/server/authz";
  * Uses jsPDF to create a professional PDF document with the same styling
  */
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     const authContext = await authenticateApiRequest(req, ["VIEWER"]);
     await requireAccess(
-      { orgId: authContext.orgId, userId: authContext.userId, role: authContext.role },
+      {
+        orgId: authContext.orgId,
+        userId: authContext.userId,
+        role: authContext.role,
+      },
       "report",
       "download",
       { fallbackRoles: ["VIEWER"] }
@@ -171,9 +178,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const footerY = 280;
     doc.setFontSize(10);
     doc.setTextColor(lightGray[0], lightGray[1], lightGray[2]);
-    doc.text("FunnelLIFT AI | AI-Powered Marketing Intelligence", 105, footerY, {
-      align: "center",
-    });
+    doc.text(
+      "FunnelLIFT AI | AI-Powered Marketing Intelligence",
+      105,
+      footerY,
+      {
+        align: "center",
+      }
+    );
     doc.text("Report ID: rpt_1734307200000_sample", 105, footerY + 5, {
       align: "center",
     });

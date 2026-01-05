@@ -72,7 +72,8 @@ export default function ZeroLeadGuidance({
   onFeedbackSubmit,
 }: ZeroLeadGuidanceProps) {
   // Use readinessState (with fallback to deprecated variant for backwards compatibility)
-  const readinessState = guidance.readinessState ?? guidance.variant ?? "gathering";
+  const readinessState =
+    guidance.readinessState ?? guidance.variant ?? "gathering";
   const styles = READINESS_STYLES[readinessState] ?? READINESS_STYLES.gathering;
   const mountTimeRef = useRef<number>(Date.now());
   const hasTrackedViewRef = useRef(false);
@@ -100,7 +101,12 @@ export default function ZeroLeadGuidance({
         });
       }
     };
-  }, [readinessState, guidance.bullets.length, guidance.actions.length, experimentVariant]);
+  }, [
+    readinessState,
+    guidance.bullets.length,
+    guidance.actions.length,
+    experimentVariant,
+  ]);
 
   // Handle action click with tracking
   const handleActionClick = useCallback(
@@ -235,7 +241,7 @@ export default function ZeroLeadGuidance({
                   <button
                     type="button"
                     onClick={() => handleActionClick(action, index)}
-                    className="flex-1 text-left hover:underline focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1 rounded"
+                    className="flex-1 rounded text-left hover:underline focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1"
                     aria-label={`Action ${index + 1}: ${action}`}
                   >
                     {action}
@@ -249,13 +255,15 @@ export default function ZeroLeadGuidance({
 
       {/* Feedback section for A/B testing */}
       {showFeedback && (
-        <div className="mt-4 pt-4 border-t border-amber-200/50 flex items-center justify-between">
-          <span className="text-sm text-amber-800">Was this guidance helpful?</span>
+        <div className="mt-4 flex items-center justify-between border-t border-amber-200/50 pt-4">
+          <span className="text-sm text-amber-800">
+            Was this guidance helpful?
+          </span>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => handleFeedback(true)}
-              className="px-3 py-1.5 text-sm bg-green-100 hover:bg-green-200 text-green-800 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="rounded-full bg-green-100 px-3 py-1.5 text-sm text-green-800 transition-colors hover:bg-green-200 focus:outline-none focus:ring-2 focus:ring-green-500"
               aria-label="Yes, this was helpful"
             >
               👍 Yes
@@ -263,7 +271,7 @@ export default function ZeroLeadGuidance({
             <button
               type="button"
               onClick={() => handleFeedback(false)}
-              className="px-3 py-1.5 text-sm bg-red-100 hover:bg-red-200 text-red-800 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="rounded-full bg-red-100 px-3 py-1.5 text-sm text-red-800 transition-colors hover:bg-red-200 focus:outline-none focus:ring-2 focus:ring-red-500"
               aria-label="No, this was not helpful"
             >
               👎 No

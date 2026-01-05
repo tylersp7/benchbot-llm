@@ -177,7 +177,9 @@ describe("/api/jobs/recent", () => {
   });
 
   it("handles database errors gracefully", async () => {
-    mockListJobs.mockRejectedValueOnce(new Error("Database connection timeout"));
+    mockListJobs.mockRejectedValueOnce(
+      new Error("Database connection timeout")
+    );
 
     const { req, res } = createMocks({
       method: "GET",
@@ -194,7 +196,12 @@ describe("/api/jobs/recent", () => {
   it("only returns jobs for authenticated user's org", async () => {
     const mockJobs = [
       { id: "job_1", orgId: "org_456", kind: "ingest", status: "success" },
-      { id: "job_2", orgId: "org_456", kind: "report_export", status: "queued" },
+      {
+        id: "job_2",
+        orgId: "org_456",
+        kind: "report_export",
+        status: "queued",
+      },
     ];
     mockListJobs.mockResolvedValueOnce(mockJobs);
 

@@ -13,10 +13,10 @@
  * - normalized_metrics_unified table (source of actuals, filtered by platform)
  */
 
-import { addDays, differenceInCalendarDays } from 'date-fns';
-import type { PoolClient } from 'pg';
-import { withPgClient } from '@/lib/server/db';
-import type { Platform, ForecastMetric } from '@/types/platform-forecast';
+import { addDays, differenceInCalendarDays } from "date-fns";
+import type { PoolClient } from "pg";
+import { withPgClient } from "@/lib/server/db";
+import type { Platform, ForecastMetric } from "@/types/platform-forecast";
 
 interface PlatformAccuracyResult {
   processed: number;
@@ -40,30 +40,30 @@ interface PlatformAccuracySummary {
 
 // Platform name mapping from normalized_metrics_unified source column
 const PLATFORM_SOURCE_MAP: Record<string, Platform> = {
-  google: 'google_ads',
-  google_ads: 'google_ads',
-  meta: 'meta_ads',
-  facebook: 'meta_ads',
-  meta_ads: 'meta_ads',
-  linkedin: 'linkedin_ads',
-  linkedin_ads: 'linkedin_ads',
-  tiktok: 'tiktok_ads',
-  tiktok_ads: 'tiktok_ads',
-  microsoft: 'microsoft_ads',
-  bing: 'microsoft_ads',
-  microsoft_ads: 'microsoft_ads',
-  amazon: 'amazon_ads',
-  amazon_ads: 'amazon_ads',
-  pinterest: 'pinterest_ads',
-  pinterest_ads: 'pinterest_ads',
-  snapchat: 'snapchat_ads',
-  snapchat_ads: 'snapchat_ads',
-  reddit: 'reddit_ads',
-  reddit_ads: 'reddit_ads',
+  google: "google_ads",
+  google_ads: "google_ads",
+  meta: "meta_ads",
+  facebook: "meta_ads",
+  meta_ads: "meta_ads",
+  linkedin: "linkedin_ads",
+  linkedin_ads: "linkedin_ads",
+  tiktok: "tiktok_ads",
+  tiktok_ads: "tiktok_ads",
+  microsoft: "microsoft_ads",
+  bing: "microsoft_ads",
+  microsoft_ads: "microsoft_ads",
+  amazon: "amazon_ads",
+  amazon_ads: "amazon_ads",
+  pinterest: "pinterest_ads",
+  pinterest_ads: "pinterest_ads",
+  snapchat: "snapchat_ads",
+  snapchat_ads: "snapchat_ads",
+  reddit: "reddit_ads",
+  reddit_ads: "reddit_ads",
 };
 
 const normalizeSource = (source: string): Platform | null => {
-  const normalized = source.toLowerCase().replace(/[^a-z_]/g, '');
+  const normalized = source.toLowerCase().replace(/[^a-z_]/g, "");
   return PLATFORM_SOURCE_MAP[normalized] || null;
 };
 
@@ -78,7 +78,8 @@ const queryPlatformActualMetrics = async (
   targetStart: Date,
   targetEnd: Date
 ): Promise<Map<string, number>> => {
-  const formatISODateLocal = (value: Date): string => value.toISOString().slice(0, 10);
+  const formatISODateLocal = (value: Date): string =>
+    value.toISOString().slice(0, 10);
   const actualMap = new Map<string, number>();
 
   // Get all source values that map to this platform
@@ -113,7 +114,11 @@ const queryPlatformActualMetrics = async (
 /**
  * Calculate pinball loss for a given quantile
  */
-const pinballLoss = (actual: number, forecast: number, quantile: number): number => {
+const pinballLoss = (
+  actual: number,
+  forecast: number,
+  quantile: number
+): number => {
   const diff = actual - forecast;
   return (quantile - (diff < 0 ? 1 : 0)) * diff;
 };
@@ -124,8 +129,18 @@ const pinballLoss = (actual: number, forecast: number, quantile: number): number
  */
 const LOG9 = Math.log(9);
 
-const calculateCrps = (actual: number, p10: number, p50: number, p90: number): number => {
-  if (!Number.isFinite(actual) || !Number.isFinite(p10) || !Number.isFinite(p50) || !Number.isFinite(p90)) {
+const calculateCrps = (
+  actual: number,
+  p10: number,
+  p50: number,
+  p90: number
+): number => {
+  if (
+    !Number.isFinite(actual) ||
+    !Number.isFinite(p10) ||
+    !Number.isFinite(p50) ||
+    !Number.isFinite(p90)
+  ) {
     return 0;
   }
 
@@ -175,7 +190,7 @@ const calculateCrps = (actual: number, p10: number, p50: number, p90: number): n
 };
 
 const toDate = (value: string | Date): Date =>
-  typeof value === 'string' ? new Date(value) : value;
+  typeof value === "string" ? new Date(value) : value;
 
 const formatISODate = (value: Date): string => value.toISOString().slice(0, 10);
 
@@ -183,23 +198,24 @@ const formatISODate = (value: Date): string => value.toISOString().slice(0, 10);
  * Process pending platform forecast accuracy samples
  * Called by cron job or maintenance endpoint
  */
-export const processPlatformForecastAccuracy = async (): Promise<PlatformAccuracyResult> => {
-  return withPgClient(async client => {
-    await client.query('BEGIN');
-    const errors: string[] = [];
+export const processPlatformForecastAccuracy =
+  async (): Promise<PlatformAccuracyResult> => {
+    return withPgClient(async client => {
+      await client.query("BEGIN");
+      const errors: string[] = [];
 
-    try {
-      // Get pending samples where target period has passed
-      const samples = await client.query<{
-        id: string;
-        org_id: string;
-        platform_forecast_run_id: string;
-        platform: Platform;
-        metric: ForecastMetric;
-        target_start: Date;
-        target_end: Date;
-      }>(
-        `
+      try {
+        // Get pending samples where target period has passed
+        const samples = await client.query<{
+          id: string;
+          org_id: string;
+          platform_forecast_run_id: string;
+          platform: Platform;
+          metric: ForecastMetric;
+          target_start: Date;
+          target_end: Date;
+        }>(
+          `
           SELECT id, org_id, platform_forecast_run_id, platform, metric, target_start, target_end
           FROM platform_forecast_accuracy_samples
           WHERE status IN ('pending', 'partial')
@@ -207,125 +223,136 @@ export const processPlatformForecastAccuracy = async (): Promise<PlatformAccurac
           FOR UPDATE SKIP LOCKED
           LIMIT 100
         `
-      );
+        );
 
-      if (samples.rows.length === 0) {
-        await client.query('COMMIT');
-        return { processed: 0, completed: 0, skipped: 0, errors: [] };
-      }
+        if (samples.rows.length === 0) {
+          await client.query("COMMIT");
+          return { processed: 0, completed: 0, skipped: 0, errors: [] };
+        }
 
-      let completed = 0;
-      let skipped = 0;
+        let completed = 0;
+        let skipped = 0;
 
-      for (const sample of samples.rows) {
-        try {
-          const targetStart = toDate(sample.target_start);
-          const targetEnd = toDate(sample.target_end);
-          const horizon = differenceInCalendarDays(targetEnd, targetStart) + 1;
+        for (const sample of samples.rows) {
+          try {
+            const targetStart = toDate(sample.target_start);
+            const targetEnd = toDate(sample.target_end);
+            const horizon =
+              differenceInCalendarDays(targetEnd, targetStart) + 1;
 
-          // Get forecast points from platform_forecast_runs
-          const forecastRun = await client.query<{
-            forecast_json: {
-              p10?: number[];
-              p50: number[];
-              p90?: number[];
-            };
-          }>(
-            `SELECT forecast_json FROM platform_forecast_runs WHERE id = $1`,
-            [sample.platform_forecast_run_id]
-          );
+            // Get forecast points from platform_forecast_runs
+            const forecastRun = await client.query<{
+              forecast_json: {
+                p10?: number[];
+                p50: number[];
+                p90?: number[];
+              };
+            }>(
+              `SELECT forecast_json FROM platform_forecast_runs WHERE id = $1`,
+              [sample.platform_forecast_run_id]
+            );
 
-          if (forecastRun.rows.length === 0 || !forecastRun.rows[0].forecast_json) {
-            skipped += 1;
-            continue;
-          }
-
-          const forecastData = forecastRun.rows[0].forecast_json;
-          const p50Array = forecastData.p50 || [];
-          const p10Array = forecastData.p10 || p50Array;
-          const p90Array = forecastData.p90 || p50Array;
-
-          if (p50Array.length === 0) {
-            skipped += 1;
-            continue;
-          }
-
-          // Get actual values from normalized_metrics_unified
-          const actualMap = await queryPlatformActualMetrics(
-            client,
-            sample.org_id,
-            sample.platform,
-            sample.metric,
-            targetStart,
-            targetEnd
-          );
-
-          // Calculate accuracy metrics
-          let mapeSum = 0;
-          let smapeSum = 0;
-          let pinballP10Sum = 0;
-          let pinballP50Sum = 0;
-          let pinballP90Sum = 0;
-          let coverageCount = 0;
-          let actualDays = 0;
-          let crpsSum = 0;
-          let crpsCount = 0;
-          let actualTotal = 0;
-          let totalP10 = 0;
-          let totalP50 = 0;
-          let totalP90 = 0;
-
-          for (let offset = 0; offset < Math.min(horizon, p50Array.length); offset += 1) {
-            const day = addDays(targetStart, offset);
-            const dayKey = formatISODate(day);
-            const actual = actualMap.get(dayKey) ?? 0;
-
-            const p50 = p50Array[offset] ?? 0;
-            const p10 = p10Array[offset] ?? p50;
-            const p90 = p90Array[offset] ?? p50;
-
-            actualTotal += actual;
-            totalP10 += p10;
-            totalP50 += p50;
-            totalP90 += p90;
-
-            if (actual > 0) {
-              const error = Math.abs(actual - p50) / actual;
-              mapeSum += error;
-              actualDays += 1;
+            if (
+              forecastRun.rows.length === 0 ||
+              !forecastRun.rows[0].forecast_json
+            ) {
+              skipped += 1;
+              continue;
             }
 
-            const denominator = Math.abs(actual) + Math.abs(p50);
-            if (denominator > 0) {
-              const smape = (200 * Math.abs(actual - p50)) / denominator;
-              smapeSum += smape;
+            const forecastData = forecastRun.rows[0].forecast_json;
+            const p50Array = forecastData.p50 || [];
+            const p10Array = forecastData.p10 || p50Array;
+            const p90Array = forecastData.p90 || p50Array;
+
+            if (p50Array.length === 0) {
+              skipped += 1;
+              continue;
             }
 
-            pinballP10Sum += pinballLoss(actual, p10, 0.1);
-            pinballP50Sum += pinballLoss(actual, p50, 0.5);
-            pinballP90Sum += pinballLoss(actual, p90, 0.9);
+            // Get actual values from normalized_metrics_unified
+            const actualMap = await queryPlatformActualMetrics(
+              client,
+              sample.org_id,
+              sample.platform,
+              sample.metric,
+              targetStart,
+              targetEnd
+            );
 
-            if (actual >= Math.min(p10, p90) && actual <= Math.max(p10, p90)) {
-              coverageCount += 1;
+            // Calculate accuracy metrics
+            let mapeSum = 0;
+            let smapeSum = 0;
+            let pinballP10Sum = 0;
+            let pinballP50Sum = 0;
+            let pinballP90Sum = 0;
+            let coverageCount = 0;
+            let actualDays = 0;
+            let crpsSum = 0;
+            let crpsCount = 0;
+            let actualTotal = 0;
+            let totalP10 = 0;
+            let totalP50 = 0;
+            let totalP90 = 0;
+
+            for (
+              let offset = 0;
+              offset < Math.min(horizon, p50Array.length);
+              offset += 1
+            ) {
+              const day = addDays(targetStart, offset);
+              const dayKey = formatISODate(day);
+              const actual = actualMap.get(dayKey) ?? 0;
+
+              const p50 = p50Array[offset] ?? 0;
+              const p10 = p10Array[offset] ?? p50;
+              const p90 = p90Array[offset] ?? p50;
+
+              actualTotal += actual;
+              totalP10 += p10;
+              totalP50 += p50;
+              totalP90 += p90;
+
+              if (actual > 0) {
+                const error = Math.abs(actual - p50) / actual;
+                mapeSum += error;
+                actualDays += 1;
+              }
+
+              const denominator = Math.abs(actual) + Math.abs(p50);
+              if (denominator > 0) {
+                const smape = (200 * Math.abs(actual - p50)) / denominator;
+                smapeSum += smape;
+              }
+
+              pinballP10Sum += pinballLoss(actual, p10, 0.1);
+              pinballP50Sum += pinballLoss(actual, p50, 0.5);
+              pinballP90Sum += pinballLoss(actual, p90, 0.9);
+
+              if (
+                actual >= Math.min(p10, p90) &&
+                actual <= Math.max(p10, p90)
+              ) {
+                coverageCount += 1;
+              }
+
+              const dailyCrps = calculateCrps(actual, p10, p50, p90);
+              if (Number.isFinite(dailyCrps)) {
+                crpsSum += dailyCrps;
+                crpsCount += 1;
+              }
             }
 
-            const dailyCrps = calculateCrps(actual, p10, p50, p90);
-            if (Number.isFinite(dailyCrps)) {
-              crpsSum += dailyCrps;
-              crpsCount += 1;
-            }
-          }
+            const mape = actualDays > 0 ? mapeSum / actualDays : null;
+            const smape = horizon > 0 ? smapeSum / horizon : null;
+            const pinballP10 = horizon > 0 ? pinballP10Sum / horizon : null;
+            const pinballP50 = horizon > 0 ? pinballP50Sum / horizon : null;
+            const pinballP90 = horizon > 0 ? pinballP90Sum / horizon : null;
+            const coverage = horizon > 0 ? coverageCount / horizon : null;
+            const crps = crpsCount > 0 ? crpsSum / crpsCount : null;
 
-          const mape = actualDays > 0 ? mapeSum / actualDays : null;
-          const smape = horizon > 0 ? smapeSum / horizon : null;
-          const pinballP10 = horizon > 0 ? pinballP10Sum / horizon : null;
-          const pinballP50 = horizon > 0 ? pinballP50Sum / horizon : null;
-          const pinballP90 = horizon > 0 ? pinballP90Sum / horizon : null;
-          const coverage = horizon > 0 ? coverageCount / horizon : null;
-          const crps = crpsCount > 0 ? crpsSum / crpsCount : null;
-
-          await client.query(
-            `
+            await client.query(
+              `
               UPDATE platform_forecast_accuracy_samples
               SET status = 'complete',
                   mape = $2,
@@ -343,43 +370,43 @@ export const processPlatformForecastAccuracy = async (): Promise<PlatformAccurac
                   computed_at = now()
               WHERE id = $1
             `,
-            [
-              sample.id,
-              mape,
-              smape,
-              pinballP10,
-              pinballP50,
-              pinballP90,
-              coverage,
-              crps,
-              actualTotal,
-              totalP10,
-              totalP50,
-              totalP90,
-              actualDays,
-            ]
-          );
+              [
+                sample.id,
+                mape,
+                smape,
+                pinballP10,
+                pinballP50,
+                pinballP90,
+                coverage,
+                crps,
+                actualTotal,
+                totalP10,
+                totalP50,
+                totalP90,
+                actualDays,
+              ]
+            );
 
-          completed += 1;
-        } catch (sampleError: any) {
-          errors.push(`Sample ${sample.id}: ${sampleError.message}`);
-          skipped += 1;
+            completed += 1;
+          } catch (sampleError: any) {
+            errors.push(`Sample ${sample.id}: ${sampleError.message}`);
+            skipped += 1;
+          }
         }
-      }
 
-      await client.query('COMMIT');
-      return {
-        processed: samples.rows.length,
-        completed,
-        skipped,
-        errors,
-      };
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    }
-  });
-};
+        await client.query("COMMIT");
+        return {
+          processed: samples.rows.length,
+          completed,
+          skipped,
+          errors,
+        };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      }
+    });
+  };
 
 /**
  * Get accuracy summary for a specific platform
@@ -465,7 +492,16 @@ export const createPlatformAccuracySample = async (
         DO UPDATE SET status = 'pending'
         RETURNING id
       `,
-      [orgId, platformForecastRunId, platform, metric, horizonDays, issuedAt, targetStart, targetEnd]
+      [
+        orgId,
+        platformForecastRunId,
+        platform,
+        metric,
+        horizonDays,
+        issuedAt,
+        targetStart,
+        targetEnd,
+      ]
     );
 
     return result.rows[0].id;
@@ -480,7 +516,9 @@ export const getPlatformAccuracyTrend = async (
   orgId: string,
   platform: Platform,
   limit: number = 10
-): Promise<Array<{ issuedAt: string; mape: number | null; status: string }>> => {
+): Promise<
+  Array<{ issuedAt: string; mape: number | null; status: string }>
+> => {
   return withPgClient(async client => {
     const result = await client.query<{
       issued_at: Date;
@@ -527,25 +565,30 @@ export const calculatePlatformConfidenceAdjustment = async (
       mape: null,
       coverage: null,
       sampleCount: 0,
-      reason: 'No accuracy history for this platform',
+      reason: "No accuracy history for this platform",
     };
   }
 
   // Aggregate across all metrics/horizons
-  const totalSamples = summaries.reduce((sum, s) => sum + s.completedSamples, 0);
-  const weightedMape = summaries.reduce((sum, s) => {
-    if (s.avgMape !== null) {
-      return sum + s.avgMape * s.completedSamples;
-    }
-    return sum;
-  }, 0) / totalSamples;
+  const totalSamples = summaries.reduce(
+    (sum, s) => sum + s.completedSamples,
+    0
+  );
+  const weightedMape =
+    summaries.reduce((sum, s) => {
+      if (s.avgMape !== null) {
+        return sum + s.avgMape * s.completedSamples;
+      }
+      return sum;
+    }, 0) / totalSamples;
 
-  const weightedCoverage = summaries.reduce((sum, s) => {
-    if (s.avgCoverage !== null) {
-      return sum + s.avgCoverage * s.completedSamples;
-    }
-    return sum;
-  }, 0) / totalSamples;
+  const weightedCoverage =
+    summaries.reduce((sum, s) => {
+      if (s.avgCoverage !== null) {
+        return sum + s.avgCoverage * s.completedSamples;
+      }
+      return sum;
+    }, 0) / totalSamples;
 
   // Calculate multiplier based on MAPE thresholds
   // MAPE < 0.10 (10%): No penalty (multiplier = 1.0)
@@ -553,15 +596,15 @@ export const calculatePlatformConfidenceAdjustment = async (
   // MAPE = 0.40 (40%): Heavy penalty (multiplier = 0.6)
   // MAPE > 0.60: Maximum penalty (multiplier = 0.4)
   let mapePenalty = 0;
-  if (weightedMape > 0.10) {
-    mapePenalty = Math.min(0.6, (weightedMape - 0.10) * 1.5);
+  if (weightedMape > 0.1) {
+    mapePenalty = Math.min(0.6, (weightedMape - 0.1) * 1.5);
   }
 
   // Coverage penalty: Target is 80%
   // Coverage < 0.60: Additional penalty
   let coveragePenalty = 0;
-  if (weightedCoverage < 0.60) {
-    coveragePenalty = Math.min(0.15, (0.60 - weightedCoverage) * 0.5);
+  if (weightedCoverage < 0.6) {
+    coveragePenalty = Math.min(0.15, (0.6 - weightedCoverage) * 0.5);
   } else if (weightedCoverage > 0.85) {
     // Bonus for excellent coverage
     coveragePenalty = -0.05;
@@ -570,13 +613,13 @@ export const calculatePlatformConfidenceAdjustment = async (
   const totalPenalty = Math.min(0.6, mapePenalty + coveragePenalty);
   const multiplier = Math.max(0.4, 1 - totalPenalty);
 
-  let reason = 'Based on historical accuracy';
+  let reason = "Based on historical accuracy";
   if (totalSamples < 5) {
-    reason = 'Limited accuracy history (< 5 samples)';
-  } else if (weightedMape > 0.30) {
-    reason = 'Forecasts have shown significant deviation from actuals';
+    reason = "Limited accuracy history (< 5 samples)";
+  } else if (weightedMape > 0.3) {
+    reason = "Forecasts have shown significant deviation from actuals";
   } else if (weightedMape < 0.15 && weightedCoverage > 0.75) {
-    reason = 'Strong historical accuracy';
+    reason = "Strong historical accuracy";
   }
 
   return {

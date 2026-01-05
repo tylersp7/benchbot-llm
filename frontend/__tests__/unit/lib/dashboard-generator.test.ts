@@ -33,7 +33,9 @@ describe("dashboard-generator", () => {
     expect(config.widgets.length).toBeLessThanOrEqual(7);
     const widgetIds = config.widgets.map(w => w.id);
     // Leads goal prioritizes lead-focused widgets over defaults
-    expect(widgetIds).toEqual(expect.arrayContaining(["w_leads", "w_top_channels"]));
+    expect(widgetIds).toEqual(
+      expect.arrayContaining(["w_leads", "w_top_channels"])
+    );
     expect(widgetIds).toContain("w_forecast");
   });
 

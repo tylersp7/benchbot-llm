@@ -75,7 +75,11 @@ export default async function handler(
         ? telemetryService.getFoundationModelTelemetry(orgId, daysBackNum)
         : Promise.resolve(undefined),
       includeModelTrends === "true"
-        ? telemetryService.getModelPerformanceTrends(orgId, undefined, daysBackNum)
+        ? telemetryService.getModelPerformanceTrends(
+            orgId,
+            undefined,
+            daysBackNum
+          )
         : Promise.resolve(undefined),
       includeAlerts === "true"
         ? telemetryService.detectAccuracyDegradation(orgId, alertThresholdNum)
@@ -92,7 +96,7 @@ export default async function handler(
         refId: orgId,
         meta: {
           alertCount: alerts.length,
-          criticalAlerts: alerts.filter((a) => a.severity === "critical").length,
+          criticalAlerts: alerts.filter(a => a.severity === "critical").length,
         },
       });
     }

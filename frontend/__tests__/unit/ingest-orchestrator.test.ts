@@ -45,7 +45,10 @@ describe("ingestForecastReport", () => {
     });
 
     mockQuery.mockImplementation(sql => {
-      if (typeof sql === "string" && sql.includes("SELECT * FROM merge_upload")) {
+      if (
+        typeof sql === "string" &&
+        sql.includes("SELECT * FROM merge_upload")
+      ) {
         return Promise.resolve({
           rows: [
             {
@@ -92,15 +95,23 @@ describe("ingestForecastReport", () => {
           ],
         });
       }
-      if (typeof sql === "string" && sql.includes("refresh_kpi_matviews_concurrently")) {
+      if (
+        typeof sql === "string" &&
+        sql.includes("refresh_kpi_matviews_concurrently")
+      ) {
         return Promise.resolve({ rows: [] });
       }
       return Promise.resolve({ rows: [] });
     });
 
     (ensureOrgAndUser as jest.Mock).mockResolvedValue(undefined);
-    (buildForecastRunsForWindow as jest.Mock).mockResolvedValue([{ runId: "run_1", metric: "spend" }]);
-    (saveReportSnapshot as jest.Mock).mockResolvedValue({ id: "report_1", createdAt: new Date("2025-01-08") });
+    (buildForecastRunsForWindow as jest.Mock).mockResolvedValue([
+      { runId: "run_1", metric: "spend" },
+    ]);
+    (saveReportSnapshot as jest.Mock).mockResolvedValue({
+      id: "report_1",
+      createdAt: new Date("2025-01-08"),
+    });
     (createJob as jest.Mock).mockResolvedValueOnce({ id: "job_ingest" });
     (createJob as jest.Mock).mockResolvedValueOnce({ id: "job_report" });
 
@@ -112,8 +123,13 @@ describe("ingestForecastReport", () => {
     });
 
     expect(ensureOrgAndUser).toHaveBeenCalled();
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("apply_dq_rules"), ["org_1", "2025-01-01", "2025-01-07"]);
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("refresh_kpi_matviews_concurrently"));
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("apply_dq_rules"),
+      ["org_1", "2025-01-01", "2025-01-07"]
+    );
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("refresh_kpi_matviews_concurrently")
+    );
     expect(buildForecastRunsForWindow).toHaveBeenCalled();
     expect(saveReportSnapshot).toHaveBeenCalled();
     const snapshotPayload = (saveReportSnapshot as jest.Mock).mock.calls[0][0];
@@ -127,8 +143,12 @@ describe("ingestForecastReport", () => {
       expect.objectContaining({ cvr: 0.05, cpl: 12.5 })
     );
     expect(result.status).toBe("ok");
-    expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_ingest", status: "success" }));
-    expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ jobId: "job_report", status: "success" }));
+    expect(updateJobStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job_ingest", status: "success" })
+    );
+    expect(updateJobStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job_report", status: "success" })
+    );
     expect(mockEmitTelemetry).toHaveBeenCalledWith(
       "metric_suppressed",
       expect.objectContaining({
@@ -151,7 +171,10 @@ describe("ingestForecastReport merge signature", () => {
     });
 
     mockQuery.mockImplementation((sql, params) => {
-      if (typeof sql === "string" && sql.includes("SELECT * FROM merge_upload")) {
+      if (
+        typeof sql === "string" &&
+        sql.includes("SELECT * FROM merge_upload")
+      ) {
         return Promise.resolve({
           rows: [
             {
@@ -164,14 +187,26 @@ describe("ingestForecastReport merge signature", () => {
         });
       }
       // Minimal stubs for downstream queries
-      if (typeof sql === "string" && sql.includes("apply_dq_rules")) return Promise.resolve({ rows: [] });
-      if (typeof sql === "string" && sql.includes("FROM data_quality_flags")) return Promise.resolve({ rows: [] });
-      if (typeof sql === "string" && sql.includes("refresh_kpi_matviews_concurrently")) return Promise.resolve({ rows: [] });
+      if (typeof sql === "string" && sql.includes("apply_dq_rules"))
+        return Promise.resolve({ rows: [] });
+      if (typeof sql === "string" && sql.includes("FROM data_quality_flags"))
+        return Promise.resolve({ rows: [] });
+      if (
+        typeof sql === "string" &&
+        sql.includes("refresh_kpi_matviews_concurrently")
+      )
+        return Promise.resolve({ rows: [] });
       if (typeof sql === "string" && sql.includes("WITH base AS")) {
         return Promise.resolve({
           rows: [
             {
-              kpis: { spend: "0", impressions: "0", clicks: "0", leads: "0", conversions: "0" },
+              kpis: {
+                spend: "0",
+                impressions: "0",
+                clicks: "0",
+                leads: "0",
+                conversions: "0",
+              },
               top_drivers: [],
               rates: { cvr: "0", cpl: "0" },
             },
@@ -183,7 +218,10 @@ describe("ingestForecastReport merge signature", () => {
 
     (ensureOrgAndUser as jest.Mock).mockResolvedValue(undefined);
     (buildForecastRunsForWindow as jest.Mock).mockResolvedValue([]);
-    (saveReportSnapshot as jest.Mock).mockResolvedValue({ id: "r1", createdAt: new Date() });
+    (saveReportSnapshot as jest.Mock).mockResolvedValue({
+      id: "r1",
+      createdAt: new Date(),
+    });
     (createJob as jest.Mock).mockResolvedValue({ id: "job" });
 
     await ingestForecastReport({
@@ -193,7 +231,9 @@ describe("ingestForecastReport merge signature", () => {
       clientSlug: "client-1",
     });
 
-    const mergeCall = mockQuery.mock.calls.find(call => typeof call[0] === "string" && call[0].includes("merge_upload"));
+    const mergeCall = mockQuery.mock.calls.find(
+      call => typeof call[0] === "string" && call[0].includes("merge_upload")
+    );
     expect(mergeCall).toBeDefined();
     expect(mergeCall?.[1]).toEqual(["org_1", "upload_1"]);
   });

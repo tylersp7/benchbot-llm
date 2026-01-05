@@ -3,7 +3,7 @@
  *
  * REASONING:
  * Implements Long Short-Term Memory (LSTM) neural networks for time-series forecasting.
- * LSTM is effective for capturing long-term dependencies and non-linear patterns 
+ * LSTM is effective for capturing long-term dependencies and non-linear patterns
  * in complex marketing data.
  *
  * DEPENDENCIES:
@@ -37,7 +37,9 @@ export class LSTMPredictor {
     periods: number
   ): Promise<{ values: number[]; confidence: number }> {
     if (!tf || data.length <= this.lookBack) {
-      console.warn("LSTM prediction unavailable (missing tfjs or insufficient data). Using fallback.");
+      console.warn(
+        "LSTM prediction unavailable (missing tfjs or insufficient data). Using fallback."
+      );
       return this.fallbackPredict(data, periods);
     }
 
@@ -46,18 +48,23 @@ export class LSTMPredictor {
       const { scaledData, min, max } = this.normalize(data);
 
       // Create sequences
-      const { inputs, labels } = this.createSequences(scaledData, this.lookBack);
+      const { inputs, labels } = this.createSequences(
+        scaledData,
+        this.lookBack
+      );
 
       // Create Model
       const model = tf.sequential();
-      model.add(tf.layers.lstm({
-        units: 50,
-        returnSequences: false,
-        inputShape: [this.lookBack, 1]
-      }));
+      model.add(
+        tf.layers.lstm({
+          units: 50,
+          returnSequences: false,
+          inputShape: [this.lookBack, 1],
+        })
+      );
       model.add(tf.layers.dense({ units: 1 }));
 
-      model.compile({ optimizer: 'adam', loss: 'meanSquaredError' });
+      model.compile({ optimizer: "adam", loss: "meanSquaredError" });
 
       // Convert to tensors
       const xs = tf.tensor3d(inputs, [inputs.length, this.lookBack, 1]);
@@ -66,7 +73,7 @@ export class LSTMPredictor {
       // Train
       await model.fit(xs, ys, {
         epochs: this.epochs,
-        verbose: 0
+        verbose: 0,
       });
 
       // Predict
@@ -77,13 +84,13 @@ export class LSTMPredictor {
         const inputTensor = tf.tensor3d([currentInput], [1, this.lookBack, 1]);
         const prediction = model.predict(inputTensor) as any;
         const predValue = prediction.dataSync()[0];
-        
+
         projections.push(predValue);
-        
+
         // Update input window
         currentInput.shift();
         currentInput.push(predValue);
-        
+
         // Cleanup tensors
         inputTensor.dispose();
         prediction.dispose();
@@ -101,7 +108,6 @@ export class LSTMPredictor {
         values,
         confidence: 0.85, // Placeholder confidence for LSTM
       };
-
     } catch (error) {
       console.error("LSTM prediction error:", error);
       return this.fallbackPredict(data, periods);

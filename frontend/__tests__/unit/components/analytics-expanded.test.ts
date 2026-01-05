@@ -1,7 +1,11 @@
 /**
  * @jest-environment jsdom
  */
-import { track, trackServerEvent, AnalyticsEvent } from "../../../lib/analytics";
+import {
+  track,
+  trackServerEvent,
+  AnalyticsEvent,
+} from "../../../lib/analytics";
 
 describe("Expanded analytics events", () => {
   beforeEach(() => {
@@ -17,7 +21,10 @@ describe("Expanded analytics events", () => {
   describe("Landing page events", () => {
     it("tracks landing_page_viewed", () => {
       track("landing_page_viewed", {});
-      expect((window as any).analytics.track).toHaveBeenCalledWith("landing_page_viewed", {});
+      expect((window as any).analytics.track).toHaveBeenCalledWith(
+        "landing_page_viewed",
+        {}
+      );
     });
 
     it("tracks landing_cta_clicked", () => {
@@ -30,7 +37,10 @@ describe("Expanded analytics events", () => {
 
     it("tracks sample_report_viewed", () => {
       track("sample_report_viewed", {});
-      expect((window as any).analytics.track).toHaveBeenCalledWith("sample_report_viewed", {});
+      expect((window as any).analytics.track).toHaveBeenCalledWith(
+        "sample_report_viewed",
+        {}
+      );
     });
   });
 
@@ -94,7 +104,10 @@ describe("Expanded analytics events", () => {
     });
 
     it("tracks oauth_connection_failed", () => {
-      track("oauth_connection_failed", { provider: "linkedin_ads", error: "access_denied" });
+      track("oauth_connection_failed", {
+        provider: "linkedin_ads",
+        error: "access_denied",
+      });
       expect((window as any).analytics.track).toHaveBeenCalledWith(
         "oauth_connection_failed",
         expect.objectContaining({ provider: "linkedin_ads" })
@@ -102,7 +115,10 @@ describe("Expanded analytics events", () => {
     });
 
     it("tracks data_source_connected", () => {
-      track("data_source_connected", { source: "google_ads", accountId: "123" });
+      track("data_source_connected", {
+        source: "google_ads",
+        accountId: "123",
+      });
       expect((window as any).analytics.track).toHaveBeenCalledWith(
         "data_source_connected",
         expect.objectContaining({ source: "google_ads" })
@@ -123,12 +139,18 @@ describe("Expanded analytics events", () => {
     });
 
     it("tracks data_source_sync_completed", () => {
-      track("data_source_sync_completed", { source: "google_ads", recordCount: 500 });
+      track("data_source_sync_completed", {
+        source: "google_ads",
+        recordCount: 500,
+      });
       expect((window as any).analytics.track).toHaveBeenCalled();
     });
 
     it("tracks data_source_sync_failed", () => {
-      track("data_source_sync_failed", { source: "google_ads", error: "rate_limit" });
+      track("data_source_sync_failed", {
+        source: "google_ads",
+        error: "rate_limit",
+      });
       expect((window as any).analytics.track).toHaveBeenCalled();
     });
   });
@@ -136,11 +158,17 @@ describe("Expanded analytics events", () => {
   describe("Dashboard events", () => {
     it("tracks dashboard_viewed", () => {
       track("dashboard_viewed", {});
-      expect((window as any).analytics.track).toHaveBeenCalledWith("dashboard_viewed", {});
+      expect((window as any).analytics.track).toHaveBeenCalledWith(
+        "dashboard_viewed",
+        {}
+      );
     });
 
     it("tracks simplified_dashboard_viewed", () => {
-      track("simplified_dashboard_viewed", { widgetCount: 3, hasForecasts: true });
+      track("simplified_dashboard_viewed", {
+        widgetCount: 3,
+        hasForecasts: true,
+      });
       expect((window as any).analytics.track).toHaveBeenCalledWith(
         "simplified_dashboard_viewed",
         expect.objectContaining({ widgetCount: 3 })
@@ -148,7 +176,10 @@ describe("Expanded analytics events", () => {
     });
 
     it("tracks forecast_block_viewed", () => {
-      track("forecast_block_viewed", { sevenDayTrend: "up", thirtyDayTrend: "neutral" });
+      track("forecast_block_viewed", {
+        sevenDayTrend: "up",
+        thirtyDayTrend: "neutral",
+      });
       expect((window as any).analytics.track).toHaveBeenCalled();
     });
 
@@ -166,17 +197,26 @@ describe("Expanded analytics events", () => {
     });
 
     it("tracks recommendation_clicked", () => {
-      track("recommendation_clicked", { recommendationId: 1, title: "Increase budget" });
+      track("recommendation_clicked", {
+        recommendationId: 1,
+        title: "Increase budget",
+      });
       expect((window as any).analytics.track).toHaveBeenCalled();
     });
 
     it("tracks recommendation_explainability_viewed", () => {
-      track("recommendation_explainability_viewed", { recommendationId: 1, category: "budget" });
+      track("recommendation_explainability_viewed", {
+        recommendationId: 1,
+        category: "budget",
+      });
       expect((window as any).analytics.track).toHaveBeenCalled();
     });
 
     it("tracks context_chip_clicked", () => {
-      track("context_chip_clicked", { type: "seasonality", label: "Holiday season" });
+      track("context_chip_clicked", {
+        type: "seasonality",
+        label: "Holiday season",
+      });
       expect((window as any).analytics.track).toHaveBeenCalledWith(
         "context_chip_clicked",
         expect.objectContaining({ type: "seasonality" })
@@ -192,7 +232,10 @@ describe("Expanded analytics events", () => {
     });
 
     it("tracks geo_region_clicked", () => {
-      track("geo_region_clicked", { regionCode: "CA", regionName: "California" });
+      track("geo_region_clicked", {
+        regionCode: "CA",
+        regionName: "California",
+      });
       expect((window as any).analytics.track).toHaveBeenCalledWith(
         "geo_region_clicked",
         expect.objectContaining({ regionCode: "CA" })
@@ -217,7 +260,10 @@ describe("Expanded analytics events", () => {
     });
 
     it("tracks error_displayed", () => {
-      track("error_displayed", { errorType: "api_error", message: "Failed to load data" });
+      track("error_displayed", {
+        errorType: "api_error",
+        message: "Failed to load data",
+      });
       expect((window as any).analytics.track).toHaveBeenCalled();
     });
   });

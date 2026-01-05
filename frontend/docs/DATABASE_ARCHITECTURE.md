@@ -11,6 +11,7 @@ The system uses two primary tables for storing advertising metrics data. This is
 **Purpose**: Primary storage for CSV-uploaded advertising data.
 
 **Schema** (wide format):
+
 ```sql
 facts_daily (
   id,
@@ -30,11 +31,13 @@ facts_daily (
 ```
 
 **Data Flow**:
+
 ```
 CSV Upload → staging_rows → merge_upload() → facts_daily
 ```
 
 **Used By**:
+
 - `lib/ingest/orchestrator.ts` - Summary DTO generation
 - `lib/ingest/accuracy.ts` - Forecast accuracy tracking
 - `lib/server/transfer-learning.ts` - Cross-org learning
@@ -46,6 +49,7 @@ CSV Upload → staging_rows → merge_upload() → facts_daily
 **Purpose**: Normalized storage for OAuth-connected data sources (Google Ads, Meta, etc.)
 
 **Schema** (narrow/EAV format):
+
 ```sql
 normalized_metrics_unified (
   id,
@@ -61,11 +65,13 @@ normalized_metrics_unified (
 ```
 
 **Data Flow**:
+
 ```
 OAuth Connection → API Fetch → Normalization → normalized_metrics_unified
 ```
 
 **Used By**:
+
 - `lib/server/normalization.ts` - OAuth data persistence
 - `pages/api/dashboard/simplified-data.ts` - Dashboard metrics
 - `pages/api/dashboard/geo-performance.ts` - Geographic data
@@ -79,27 +85,33 @@ When querying metrics data, use the **fallback pattern** to access both data sou
 
 ```typescript
 // 1. Try normalized_metrics_unified first (preferred)
-const normalized = await client.query(`
+const normalized = await client.query(
+  `
   SELECT SUM(metric_value) AS value
   FROM normalized_metrics_unified
   WHERE org_id = $1
     AND metric_type = $2
     AND date BETWEEN $3 AND $4
   GROUP BY date
-`, [orgId, metricKey, start, end]);
+`,
+  [orgId, metricKey, start, end]
+);
 
 if (normalized.rowCount > 0) {
   return normalized.rows;
 }
 
 // 2. Fallback to facts_daily for backwards compatibility
-const legacy = await client.query(`
+const legacy = await client.query(
+  `
   SELECT SUM(${metricColumn}) AS value
   FROM facts_daily
   WHERE org_id = $1
     AND day BETWEEN $2 AND $3
   GROUP BY day
-`, [orgId, start, end]);
+`,
+  [orgId, start, end]
+);
 
 return legacy.rows;
 ```
@@ -132,7 +144,7 @@ When writing new queries that need metrics data:
 ## Metric Type Mapping
 
 | Wide Column (facts_daily) | Narrow Type (normalized_metrics_unified) |
-|---------------------------|------------------------------------------|
+| ------------------------- | ---------------------------------------- |
 | `spend`                   | `'spend'`                                |
 | `impressions`             | `'impressions'`                          |
 | `clicks`                  | `'clicks'`                               |
@@ -151,6 +163,7 @@ Added in migrations `060_platform_forecasting.sql` and `061_platform_forecast_ac
 **Purpose**: Stores per-platform forecast runs for cross-platform comparison and recommendation.
 
 **Schema**:
+
 ```sql
 platform_forecast_runs (
   id UUID PRIMARY KEY,
@@ -171,6 +184,7 @@ platform_forecast_runs (
 ```
 
 **Used By**:
+
 - `lib/server/platform-forecaster.ts` - Stores forecast results
 - `pages/api/forecast/recommendations.ts` - Retrieves platform rankings
 
@@ -179,6 +193,7 @@ platform_forecast_runs (
 **Purpose**: Caches computed platform rankings for efficient retrieval.
 
 **Schema**:
+
 ```sql
 platform_rankings (
   id UUID PRIMARY KEY,
@@ -192,6 +207,7 @@ platform_rankings (
 ```
 
 **Used By**:
+
 - `lib/server/platform-comparator.ts` - Stores and retrieves rankings
 - `pages/api/forecast/recommendations.ts` - Checks for cached rankings
 
@@ -200,6 +216,7 @@ platform_rankings (
 **Purpose**: Platform-specific industry benchmarks for comparison and delta calculation.
 
 **Schema**:
+
 ```sql
 industry_benchmarks_by_platform (
   id SERIAL PRIMARY KEY,
@@ -216,6 +233,7 @@ industry_benchmarks_by_platform (
 ```
 
 **Used By**:
+
 - `lib/server/platform-comparator.ts` - Calculates industry deltas
 - `lib/server/suitability-advisor.ts` - Provides industry-based guidance
 
@@ -224,6 +242,7 @@ industry_benchmarks_by_platform (
 **Purpose**: Tracks forecast accuracy per platform for confidence calibration.
 
 **Schema**:
+
 ```sql
 platform_forecast_accuracy_samples (
   id UUID PRIMARY KEY,
@@ -246,6 +265,7 @@ platform_forecast_accuracy_samples (
 ```
 
 **Data Flow**:
+
 ```
 Platform Forecast → platform_forecast_runs → platform_forecast_accuracy_samples (pending)
                                                      ↓
@@ -253,6 +273,7 @@ Cron Job (daily) ← normalized_metrics_unified → Calculate Accuracy → Updat
 ```
 
 **Used By**:
+
 - `lib/server/platform-forecaster.ts` - Creates samples when forecasts are issued
 - `lib/server/platform-forecast-accuracy.ts` - Processes pending samples
 - `pages/api/cron/platform-forecast-accuracy.ts` - Scheduled processing
@@ -262,4 +283,5 @@ Cron Job (daily) ← normalized_metrics_unified → Calculate Accuracy → Updat
 **Purpose**: Aggregated accuracy metrics per platform for quick lookups.
 
 **Used By**:
+
 - `lib/server/platform-forecast-accuracy.ts` - Confidence calibration

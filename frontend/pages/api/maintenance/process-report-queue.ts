@@ -1,7 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createLogger, alertOps } from "../../../lib/logger";
 import type { Logger } from "../../../lib/logger";
-import { takeQueuedJob, updateJobStatus, type JobRecord } from "../../../lib/server/job-ledger";
+import {
+  takeQueuedJob,
+  updateJobStatus,
+  type JobRecord,
+} from "../../../lib/server/job-ledger";
 import { saveReportSnapshot } from "../../../lib/server/reports";
 import { linkRunsToReport } from "@/lib/external/signals-db";
 import { withRetry } from "../../../lib/server/db";
@@ -31,7 +35,10 @@ const getMaintenanceKey = () => process.env.MAINTENANCE_API_KEY;
 const normalizeSlug = (value: string | undefined, fallback: string) =>
   value && value.trim().length > 0 ? value : fallback;
 
-async function processReportJob(job: JobRecord, jobLogger: Logger): Promise<string> {
+async function processReportJob(
+  job: JobRecord,
+  jobLogger: Logger
+): Promise<string> {
   const payload = (job.payload ?? {}) as ReportExportPayload;
   const report = payload.report;
   if (!report) {
@@ -42,7 +49,10 @@ async function processReportJob(job: JobRecord, jobLogger: Logger): Promise<stri
   guardReportDTO(report as Parameters<typeof guardReportDTO>[0]);
 
   const userId = payload.userId ?? "system";
-  const clientSlug = normalizeSlug(payload.clientSlug ?? report.client_slug, `org-${job.orgId}`);
+  const clientSlug = normalizeSlug(
+    payload.clientSlug ?? report.client_slug,
+    `org-${job.orgId}`
+  );
 
   const snapshot = await withRetry(() =>
     saveReportSnapshot({
@@ -92,12 +102,14 @@ export const runReportQueueBatch = async (maxBatch = MAX_BATCH) => {
 
       const startedAt = Date.now();
       const payload = (job.payload ?? {}) as Record<string, unknown>;
-      const reportPayload = payload["report"] as Record<string, unknown> | undefined;
+      const reportPayload = payload["report"] as
+        | Record<string, unknown>
+        | undefined;
       const originalReportId =
         typeof reportPayload?.["report_id"] === "string"
           ? (reportPayload["report_id"] as string)
           : typeof job.refId === "string" && job.refId.includes(":")
-            ? job.refId.split(":")[1] ?? null
+            ? (job.refId.split(":")[1] ?? null)
             : null;
 
       const lockKey = `job:${job.id}`;
@@ -127,13 +139,13 @@ export const runReportQueueBatch = async (maxBatch = MAX_BATCH) => {
           sourceReportId: originalReportId,
           pdf: Boolean(
             payload["pdfPath"] ??
-            payload["pdf_path"] ??
-            reportPayload?.["pdf_meta"]
+              payload["pdf_path"] ??
+              reportPayload?.["pdf_meta"]
           ),
           xlsx: Boolean(
             payload["xlsxPath"] ??
-            payload["xlsx_path"] ??
-            reportPayload?.["xlsx_meta"]
+              payload["xlsx_path"] ??
+              reportPayload?.["xlsx_meta"]
           ),
           ms: durationMs,
         });
@@ -195,7 +207,10 @@ export default async function handler(
   }
 
   const maintenanceKey = getMaintenanceKey();
-  if (maintenanceKey && req.headers.authorization !== `Bearer ${maintenanceKey}`) {
+  if (
+    maintenanceKey &&
+    req.headers.authorization !== `Bearer ${maintenanceKey}`
+  ) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 

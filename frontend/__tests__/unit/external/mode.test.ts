@@ -1,4 +1,7 @@
-import { resolveExternalMode, enabledCheapSources } from "../../../lib/external/mode";
+import {
+  resolveExternalMode,
+  enabledCheapSources,
+} from "../../../lib/external/mode";
 
 const originalEnv = { ...process.env };
 

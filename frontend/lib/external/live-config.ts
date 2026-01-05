@@ -133,7 +133,9 @@ const toPositiveNumber = (value: unknown): number | undefined => {
   return numberValue;
 };
 
-const bindFetch = (impl?: FetchImplementation): FetchImplementation | undefined => {
+const bindFetch = (
+  impl?: FetchImplementation
+): FetchImplementation | undefined => {
   if (impl) {
     return impl;
   }
@@ -145,13 +147,17 @@ const bindFetch = (impl?: FetchImplementation): FetchImplementation | undefined 
   return undefined;
 };
 
-export function resolveLiveConfig(source: Source, opts?: FetcherOpts): LiveSourceConfig {
+export function resolveLiveConfig(
+  source: Source,
+  opts?: FetcherOpts
+): LiveSourceConfig {
   if (opts?.forceMock) {
     return { requested: false, enabled: false, reason: "forced-mock" };
   }
 
   const mode = resolveExternalMode();
-  const cheapSet = mode === "cheap" ? new Set(enabledCheapSources()) : undefined;
+  const cheapSet =
+    mode === "cheap" ? new Set(enabledCheapSources()) : undefined;
   const globalFlag = process.env.EXTERNAL_LIVE_FETCH === "1";
   const requested =
     Boolean(opts?.forceLive) ||
@@ -165,7 +171,9 @@ export function resolveLiveConfig(source: Source, opts?: FetcherOpts): LiveSourc
   const sourceConfig = SOURCE_ENV_MAP[source] ?? {};
   const endpoint =
     opts?.endpointOverride ??
-    (sourceConfig.endpointEnv ? process.env[sourceConfig.endpointEnv] : undefined);
+    (sourceConfig.endpointEnv
+      ? process.env[sourceConfig.endpointEnv]
+      : undefined);
 
   const apiKey =
     opts?.apiKey ??
@@ -190,7 +198,9 @@ export function resolveLiveConfig(source: Source, opts?: FetcherOpts): LiveSourc
 
   const perMinuteCandidate = perMinOverride ?? envPerMin;
   const rateLimitQps =
-    qpsOverride ?? envQps ?? (perMinuteCandidate ? perMinuteCandidate / 60 : undefined);
+    qpsOverride ??
+    envQps ??
+    (perMinuteCandidate ? perMinuteCandidate / 60 : undefined);
 
   if (!endpoint) {
     const failureConfig: LiveSourceConfig = {
@@ -231,7 +241,11 @@ export function resolveLiveConfig(source: Source, opts?: FetcherOpts): LiveSourc
   };
 }
 
-export function reportLiveFallback(source: Source, reason: string, error?: unknown): void {
+export function reportLiveFallback(
+  source: Source,
+  reason: string,
+  error?: unknown
+): void {
   if (process.env.NODE_ENV === "test") {
     return;
   }
@@ -239,7 +253,7 @@ export function reportLiveFallback(source: Source, reason: string, error?: unkno
   const context = {
     source,
     reason,
-    error: error instanceof Error ? error.message : error ?? null,
+    error: error instanceof Error ? error.message : (error ?? null),
   };
 
   // eslint-disable-next-line no-console
@@ -247,9 +261,9 @@ export function reportLiveFallback(source: Source, reason: string, error?: unkno
 
   // Emit telemetry for external fetch failures (BenchBot_Fixes.md: Telemetry #1)
   emitExternalFetch({
-    orgId: 'system', // External fetch happens at system level; no org context
+    orgId: "system", // External fetch happens at system level; no org context
     source,
-    status: 'error',
+    status: "error",
     durationMs: 0, // Duration not tracked at this level
     error: error instanceof Error ? error.message : String(error ?? reason),
   });

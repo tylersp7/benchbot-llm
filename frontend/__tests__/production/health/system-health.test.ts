@@ -9,21 +9,22 @@ const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 
 global.fetch = jest.fn(() =>
   Promise.resolve({
-    json: () => Promise.resolve({ 
-      ok: true,
-      status: "healthy",
-      timestamp: new Date().toISOString(),
-      uptime: 12345,
-      memory: {
-        used: 100,
-        total: 1000,
-        percent: 10,
-      },
-      services: {
-        openai: "configured",
-        resend: "configured",
-      },
-     }),
+    json: () =>
+      Promise.resolve({
+        ok: true,
+        status: "healthy",
+        timestamp: new Date().toISOString(),
+        uptime: 12345,
+        memory: {
+          used: 100,
+          total: 1000,
+          percent: 10,
+        },
+        services: {
+          openai: "configured",
+          resend: "configured",
+        },
+      }),
     status: 200,
   })
 ) as jest.Mock;
@@ -476,8 +477,9 @@ describe("Production Health Tests", () => {
           const data = await response.json();
 
           // Should detect production deployment
-          expect(["vercel",
-            "production"]).toContain(data.environment.deployment);
+          expect(["vercel", "production"]).toContain(
+            data.environment.deployment
+          );
 
           if (data.environment.vercelRegion) {
             expect(data.environment.vercelRegion).toMatch(/^[a-z]{3}\d$/); // e.g., 'iad1'

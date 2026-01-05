@@ -5,11 +5,20 @@
  * Used to show past exports and allow re-downloads.
  */
 
-import { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '../../lib/server/db';
-import { authenticateApiRequest } from '../../lib/server/auth';
-import { checkRateLimit, sendRateLimitResponse, setRateLimitHeaders } from '../../lib/redis';
-import type { ExportHistoryRecord, ExportHistoryListResponse, ExportFormat, ExportStatus } from '../../types/schedules';
+import { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "../../lib/server/db";
+import { authenticateApiRequest } from "../../lib/server/auth";
+import {
+  checkRateLimit,
+  sendRateLimitResponse,
+  setRateLimitHeaders,
+} from "../../lib/redis";
+import type {
+  ExportHistoryRecord,
+  ExportHistoryListResponse,
+  ExportFormat,
+  ExportStatus,
+} from "../../types/schedules";
 
 interface QueryParams {
   page?: string;
@@ -20,30 +29,36 @@ interface QueryParams {
   endDate?: string;
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const auth = await authenticateApiRequest(req, ['VIEWER']);
+    const auth = await authenticateApiRequest(req, ["VIEWER"]);
     const { orgId } = auth;
 
     // Check rate limit (5 req/60s for export endpoints)
-    const rateLimitResult = await checkRateLimit(auth.userId, 'api/export/history');
+    const rateLimitResult = await checkRateLimit(
+      auth.userId,
+      "api/export/history"
+    );
     setRateLimitHeaders(res, rateLimitResult);
     if (!rateLimitResult.allowed) {
       return sendRateLimitResponse(res, rateLimitResult);
     }
 
     const {
-      page = '1',
-      pageSize = '20',
+      page = "1",
+      pageSize = "20",
       format,
       status,
       startDate,
-      endDate
+      endDate,
     } = req.query as QueryParams;
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -52,17 +67,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return await withPgClient(async client => {
       // Build dynamic query with filters
-      const conditions: string[] = ['eh.org_id = $1'];
+      const conditions: string[] = ["eh.org_id = $1"];
       const params: (string | number)[] = [orgId];
       let paramIndex = 2;
 
-      if (format && ['pdf', 'xlsx', 'pptx', 'csv'].includes(format)) {
+      if (format && ["pdf", "xlsx", "pptx", "csv"].includes(format)) {
         conditions.push(`eh.format = $${paramIndex}`);
         params.push(format);
         paramIndex++;
       }
 
-      if (status && ['pending', 'generating', 'sent', 'failed'].includes(status)) {
+      if (
+        status &&
+        ["pending", "generating", "sent", "failed"].includes(status)
+      ) {
         conditions.push(`eh.status = $${paramIndex}`);
         params.push(status);
         paramIndex++;
@@ -80,18 +98,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         paramIndex++;
       }
 
-      const whereClause = conditions.join(' AND ');
+      const whereClause = conditions.join(" AND ");
 
       // Get total count
       const countResult = await client.query(
         `SELECT COUNT(*) as total FROM export_history eh WHERE ${whereClause}`,
         params
       );
-      const total = parseInt(countResult.rows[0]?.total || '0', 10);
+      const total = parseInt(countResult.rows[0]?.total || "0", 10);
 
       // Get paginated results with schedule name join
       params.push(size, offset);
-      const result = await client.query<ExportHistoryRecord & { schedule_name?: string }>(
+      const result = await client.query<
+        ExportHistoryRecord & { schedule_name?: string }
+      >(
         `SELECT
            eh.id,
            eh.org_id,
@@ -117,15 +137,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         exports: result.rows,
         total,
         page: pageNum,
-        pageSize: size
+        pageSize: size,
       };
 
       return res.status(200).json(response);
     });
-
   } catch (error) {
-    console.error('Export History API Error:', error);
+    console.error("Export History API Error:", error);
     const err = error as { status?: number; message?: string };
-    return res.status(err.status ?? 500).json({ error: err.message ?? 'Internal server error' });
+    return res
+      .status(err.status ?? 500)
+      .json({ error: err.message ?? "Internal server error" });
   }
 }

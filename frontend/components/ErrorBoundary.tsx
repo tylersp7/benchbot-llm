@@ -22,14 +22,12 @@
  * </ErrorBoundary>
  */
 
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import React, { Component, ErrorInfo, ReactNode } from "react";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
   /** Static fallback UI or render prop with error and reset function */
-  fallback?:
-    | ReactNode
-    | ((error: Error, reset: () => void) => ReactNode);
+  fallback?: ReactNode | ((error: Error, reset: () => void) => ReactNode);
   /** Optional callback when error is caught */
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
   /** Optional component name for logging */
@@ -41,7 +39,10 @@ interface ErrorBoundaryState {
   error: Error | null;
 }
 
-export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class ErrorBoundary extends Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -56,7 +57,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     // Log error with context
     console.error(
-      `[ErrorBoundary${componentName ? `:${componentName}` : ''}] Caught error:`,
+      `[ErrorBoundary${componentName ? `:${componentName}` : ""}] Caught error:`,
       error,
       errorInfo.componentStack
     );
@@ -77,7 +78,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     if (hasError && error) {
       // If fallback is a function, call it with error and reset
-      if (typeof fallback === 'function') {
+      if (typeof fallback === "function") {
         return fallback(error, this.handleReset);
       }
 
@@ -108,9 +109,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 Something went wrong
               </h3>
               <div className="mt-2 text-sm text-red-700">
-                <p>
-                  {error.message || 'An unexpected error occurred.'}
-                </p>
+                <p>{error.message || "An unexpected error occurred."}</p>
               </div>
               <div className="mt-4">
                 <button
@@ -217,7 +216,8 @@ export function DashboardSectionBoundary({
               {sectionName} encountered an error
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              {error.message || 'Something went wrong while loading this section.'}
+              {error.message ||
+                "Something went wrong while loading this section."}
             </p>
             <button
               onClick={reset}

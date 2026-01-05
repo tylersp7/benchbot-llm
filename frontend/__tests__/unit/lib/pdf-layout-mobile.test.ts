@@ -184,9 +184,27 @@ describe("renderMobileKpiTable", () => {
     });
 
     const rows: MobileKpiRow[] = [
-      { metric: "Spend", current: "$1,000", change: "+5%", changeValue: 0.05, trend: "up" },
-      { metric: "Clicks", current: "500", change: "-2%", changeValue: -0.02, trend: "down" },
-      { metric: "CTR", current: "2.5%", change: "0%", changeValue: 0, trend: "flat" },
+      {
+        metric: "Spend",
+        current: "$1,000",
+        change: "+5%",
+        changeValue: 0.05,
+        trend: "up",
+      },
+      {
+        metric: "Clicks",
+        current: "500",
+        change: "-2%",
+        changeValue: -0.02,
+        trend: "down",
+      },
+      {
+        metric: "CTR",
+        current: "2.5%",
+        change: "0%",
+        changeValue: 0,
+        trend: "flat",
+      },
     ];
 
     const newY = renderMobileKpiTable(doc, rows, 50);
@@ -200,7 +218,13 @@ describe("renderMobileKpiTable", () => {
     });
 
     const rows: MobileKpiRow[] = [
-      { metric: "CPL", current: "N/A", change: "-", changeValue: null, trend: "flat" },
+      {
+        metric: "CPL",
+        current: "N/A",
+        change: "-",
+        changeValue: null,
+        trend: "flat",
+      },
     ];
 
     const newY = renderMobileKpiTable(doc, rows, 50);
@@ -229,7 +253,9 @@ describe("Mobile vs Desktop Layout Comparison", () => {
     const mobileContentWidthPercent =
       (MOBILE_PAGE.width - MOBILE_PAGE.marginX * 2) / MOBILE_PAGE.width;
 
-    expect(mobileContentWidthPercent).toBeGreaterThan(desktopContentWidthPercent);
+    expect(mobileContentWidthPercent).toBeGreaterThan(
+      desktopContentWidthPercent
+    );
   });
 
   it("should have proportionally smaller fonts for mobile", () => {

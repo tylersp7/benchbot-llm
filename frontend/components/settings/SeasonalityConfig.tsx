@@ -16,9 +16,17 @@ interface SeasonalEvent {
 }
 
 const IMPACT_OPTIONS = [
-  { value: "very_high", label: "Very High", color: "bg-purple-100 text-purple-700" },
+  {
+    value: "very_high",
+    label: "Very High",
+    color: "bg-purple-100 text-purple-700",
+  },
   { value: "high", label: "High", color: "bg-blue-100 text-blue-700" },
-  { value: "moderate", label: "Moderate", color: "bg-amber-100 text-amber-700" },
+  {
+    value: "moderate",
+    label: "Moderate",
+    color: "bg-amber-100 text-amber-700",
+  },
   { value: "low", label: "Low", color: "bg-gray-100 text-gray-700" },
 ];
 
@@ -51,7 +59,7 @@ const EventRow = ({
     setEditedEvent(event);
   }, [event]);
 
-  const impactConfig = IMPACT_OPTIONS.find((o) => o.value === event.impact);
+  const impactConfig = IMPACT_OPTIONS.find(o => o.value === event.impact);
   const factorLabel =
     event.impactFactor > 1
       ? `+${((event.impactFactor - 1) * 100).toFixed(0)}%`
@@ -66,8 +74,10 @@ const EventRow = ({
           <input
             type="text"
             value={editedEvent.name}
-            onChange={(e) => setEditedEvent({ ...editedEvent, name: e.target.value })}
-            className="w-full px-2 py-1 border rounded text-sm"
+            onChange={e =>
+              setEditedEvent({ ...editedEvent, name: e.target.value })
+            }
+            className="w-full rounded border px-2 py-1 text-sm"
           />
         </td>
         <td className="px-4 py-3">
@@ -75,16 +85,20 @@ const EventRow = ({
             <input
               type="text"
               value={editedEvent.startDate}
-              onChange={(e) => setEditedEvent({ ...editedEvent, startDate: e.target.value })}
-              className="w-20 px-2 py-1 border rounded text-sm"
+              onChange={e =>
+                setEditedEvent({ ...editedEvent, startDate: e.target.value })
+              }
+              className="w-20 rounded border px-2 py-1 text-sm"
               placeholder="MM-DD"
             />
             <span className="text-gray-500">to</span>
             <input
               type="text"
               value={editedEvent.endDate}
-              onChange={(e) => setEditedEvent({ ...editedEvent, endDate: e.target.value })}
-              className="w-20 px-2 py-1 border rounded text-sm"
+              onChange={e =>
+                setEditedEvent({ ...editedEvent, endDate: e.target.value })
+              }
+              className="w-20 rounded border px-2 py-1 text-sm"
               placeholder="MM-DD"
             />
           </div>
@@ -92,10 +106,12 @@ const EventRow = ({
         <td className="px-4 py-3">
           <select
             value={editedEvent.category}
-            onChange={(e) => setEditedEvent({ ...editedEvent, category: e.target.value })}
-            className="w-full px-2 py-1 border rounded text-sm"
+            onChange={e =>
+              setEditedEvent({ ...editedEvent, category: e.target.value })
+            }
+            className="w-full rounded border px-2 py-1 text-sm"
           >
-            {CATEGORY_OPTIONS.map((cat) => (
+            {CATEGORY_OPTIONS.map(cat => (
               <option key={cat.value} value={cat.value}>
                 {cat.label}
               </option>
@@ -105,12 +121,15 @@ const EventRow = ({
         <td className="px-4 py-3">
           <select
             value={editedEvent.impact}
-            onChange={(e) =>
-              setEditedEvent({ ...editedEvent, impact: e.target.value as SeasonalEvent["impact"] })
+            onChange={e =>
+              setEditedEvent({
+                ...editedEvent,
+                impact: e.target.value as SeasonalEvent["impact"],
+              })
             }
-            className="w-full px-2 py-1 border rounded text-sm"
+            className="w-full rounded border px-2 py-1 text-sm"
           >
-            {IMPACT_OPTIONS.map((opt) => (
+            {IMPACT_OPTIONS.map(opt => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -124,17 +143,22 @@ const EventRow = ({
             min="0.1"
             max="3"
             value={editedEvent.impactFactor}
-            onChange={(e) =>
-              setEditedEvent({ ...editedEvent, impactFactor: parseFloat(e.target.value) })
+            onChange={e =>
+              setEditedEvent({
+                ...editedEvent,
+                impactFactor: parseFloat(e.target.value),
+              })
             }
-            className="w-20 px-2 py-1 border rounded text-sm"
+            className="w-20 rounded border px-2 py-1 text-sm"
           />
         </td>
         <td className="px-4 py-3 text-center">
           <input
             type="checkbox"
             checked={editedEvent.recurring}
-            onChange={(e) => setEditedEvent({ ...editedEvent, recurring: e.target.checked })}
+            onChange={e =>
+              setEditedEvent({ ...editedEvent, recurring: e.target.checked })
+            }
             className="h-4 w-4"
           />
         </td>
@@ -142,7 +166,9 @@ const EventRow = ({
           <input
             type="checkbox"
             checked={editedEvent.enabled}
-            onChange={(e) => setEditedEvent({ ...editedEvent, enabled: e.target.checked })}
+            onChange={e =>
+              setEditedEvent({ ...editedEvent, enabled: e.target.checked })
+            }
             className="h-4 w-4"
           />
         </td>
@@ -153,13 +179,13 @@ const EventRow = ({
                 onUpdate(editedEvent);
                 onCancelEdit();
               }}
-              className="px-2 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
+              className="rounded bg-blue-600 px-2 py-1 text-sm text-white hover:bg-blue-700"
             >
               Save
             </button>
             <button
               onClick={onCancelEdit}
-              className="px-2 py-1 bg-gray-200 text-gray-700 rounded text-sm hover:bg-gray-300"
+              className="rounded bg-gray-200 px-2 py-1 text-sm text-gray-700 hover:bg-gray-300"
             >
               Cancel
             </button>
@@ -175,16 +201,22 @@ const EventRow = ({
       <td className="px-4 py-3 text-sm text-gray-600">
         {event.startDate} to {event.endDate}
       </td>
-      <td className="px-4 py-3 text-sm text-gray-600 capitalize">
+      <td className="px-4 py-3 text-sm capitalize text-gray-600">
         {event.category.replace("_", " ")}
       </td>
       <td className="px-4 py-3">
-        <span className={`px-2 py-1 rounded text-xs font-medium ${impactConfig?.color}`}>
+        <span
+          className={`rounded px-2 py-1 text-xs font-medium ${impactConfig?.color}`}
+        >
           {impactConfig?.label}
         </span>
       </td>
       <td className="px-4 py-3 text-sm font-medium">
-        <span className={event.impactFactor >= 1 ? "text-green-600" : "text-red-600"}>
+        <span
+          className={
+            event.impactFactor >= 1 ? "text-green-600" : "text-red-600"
+          }
+        >
           {factorLabel}
         </span>
       </td>
@@ -199,7 +231,7 @@ const EventRow = ({
         <input
           type="checkbox"
           checked={event.enabled}
-          onChange={(e) => onUpdate({ ...event, enabled: e.target.checked })}
+          onChange={e => onUpdate({ ...event, enabled: e.target.checked })}
           className="h-4 w-4 cursor-pointer"
         />
       </td>
@@ -207,13 +239,13 @@ const EventRow = ({
         <div className="flex gap-2">
           <button
             onClick={onEdit}
-            className="px-2 py-1 text-blue-600 hover:bg-blue-50 rounded text-sm"
+            className="rounded px-2 py-1 text-sm text-blue-600 hover:bg-blue-50"
           >
             Edit
           </button>
           <button
             onClick={() => event.id && onDelete(event.id)}
-            className="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-sm"
+            className="rounded px-2 py-1 text-sm text-red-600 hover:bg-red-50"
           >
             Delete
           </button>
@@ -253,13 +285,17 @@ export const SeasonalityConfig = () => {
     if (!organization?.id) return;
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/org/${organization.id}/settings/seasonality`);
+      const response = await fetch(
+        `/api/org/${organization.id}/settings/seasonality`
+      );
       if (!response.ok) throw new Error("Failed to load settings");
       const data = await response.json();
       setEvents(data.events);
       setIsDefault(data.isDefault);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
     } finally {
       setIsLoading(false);
     }
@@ -269,28 +305,35 @@ export const SeasonalityConfig = () => {
     if (!organization?.id) return;
     setIsSaving(true);
     try {
-      const response = await fetch(`/api/org/${organization.id}/settings/seasonality`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ events: updatedEvents }),
-      });
+      const response = await fetch(
+        `/api/org/${organization.id}/settings/seasonality`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ events: updatedEvents }),
+        }
+      );
       if (!response.ok) throw new Error("Failed to save settings");
       setEvents(updatedEvents);
       setIsDefault(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleUpdate = (updatedEvent: SeasonalEvent) => {
-    const updatedEvents = events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e));
+    const updatedEvents = events.map(e =>
+      e.id === updatedEvent.id ? updatedEvent : e
+    );
     saveEvents(updatedEvents);
   };
 
   const handleDelete = (id: string) => {
-    const updatedEvents = events.filter((e) => e.id !== id);
+    const updatedEvents = events.filter(e => e.id !== id);
     saveEvents(updatedEvents);
   };
 
@@ -316,7 +359,11 @@ export const SeasonalityConfig = () => {
 
   const handleResetToDefaults = async () => {
     if (!organization?.id) return;
-    if (!confirm("Reset all seasonal events to defaults? This will remove any custom events.")) {
+    if (
+      !confirm(
+        "Reset all seasonal events to defaults? This will remove any custom events."
+      )
+    ) {
       return;
     }
     try {
@@ -327,107 +374,133 @@ export const SeasonalityConfig = () => {
       });
       fetchEvents();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred"
+      );
     }
   };
 
   if (isLoading) {
     return (
-      <div className="p-6 bg-white rounded-lg border">
+      <div className="rounded-lg border bg-white p-6">
         <div className="animate-pulse space-y-4">
-          <div className="h-6 bg-gray-200 rounded w-1/3"></div>
-          <div className="h-64 bg-gray-200 rounded"></div>
+          <div className="h-6 w-1/3 rounded bg-gray-200"></div>
+          <div className="h-64 rounded bg-gray-200"></div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg border">
-      <div className="p-6 border-b">
+    <div className="rounded-lg border bg-white">
+      <div className="border-b p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">Holiday & Seasonality Calendar</h2>
-            <p className="text-sm text-gray-500 mt-1">
-              Configure seasonal events that affect your ad performance. These factors are applied
-              to forecasts and recommendations.
+            <h2 className="text-xl font-semibold text-gray-900">
+              Holiday & Seasonality Calendar
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Configure seasonal events that affect your ad performance. These
+              factors are applied to forecasts and recommendations.
             </p>
           </div>
           <div className="flex gap-2">
             {!isDefault && (
               <button
                 onClick={handleResetToDefaults}
-                className="px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded"
+                className="rounded px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
               >
                 Reset to Defaults
               </button>
             )}
             <button
               onClick={() => setShowAddForm(true)}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
             >
               Add Event
             </button>
           </div>
         </div>
         {isDefault && (
-          <div className="mt-3 px-3 py-2 bg-amber-50 border border-amber-200 rounded text-sm text-amber-700">
-            Using default US holiday calendar. Customize events to match your business.
+          <div className="mt-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+            Using default US holiday calendar. Customize events to match your
+            business.
           </div>
         )}
       </div>
 
       {error && (
-        <div className="mx-6 mt-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+        <div className="mx-6 mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {error}
-          <button onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">
+          <button
+            onClick={() => setError(null)}
+            className="ml-2 text-red-500 hover:text-red-700"
+          >
             Dismiss
           </button>
         </div>
       )}
 
       {showAddForm && (
-        <div className="p-6 bg-blue-50 border-b">
-          <h3 className="font-medium text-gray-900 mb-4">Add New Seasonal Event</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="border-b bg-blue-50 p-6">
+          <h3 className="mb-4 font-medium text-gray-900">
+            Add New Seasonal Event
+          </h3>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Event Name</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Event Name
+              </label>
               <input
                 type="text"
                 value={newEvent.name}
-                onChange={(e) => setNewEvent({ ...newEvent, name: e.target.value })}
-                className="w-full px-3 py-2 border rounded"
+                onChange={e =>
+                  setNewEvent({ ...newEvent, name: e.target.value })
+                }
+                className="w-full rounded border px-3 py-2"
                 placeholder="e.g., Spring Sale"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Start Date
+              </label>
               <input
                 type="text"
                 value={newEvent.startDate}
-                onChange={(e) => setNewEvent({ ...newEvent, startDate: e.target.value })}
-                className="w-full px-3 py-2 border rounded"
+                onChange={e =>
+                  setNewEvent({ ...newEvent, startDate: e.target.value })
+                }
+                className="w-full rounded border px-3 py-2"
                 placeholder="MM-DD"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                End Date
+              </label>
               <input
                 type="text"
                 value={newEvent.endDate}
-                onChange={(e) => setNewEvent({ ...newEvent, endDate: e.target.value })}
-                className="w-full px-3 py-2 border rounded"
+                onChange={e =>
+                  setNewEvent({ ...newEvent, endDate: e.target.value })
+                }
+                className="w-full rounded border px-3 py-2"
                 placeholder="MM-DD"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Category
+              </label>
               <select
                 value={newEvent.category}
-                onChange={(e) => setNewEvent({ ...newEvent, category: e.target.value })}
-                className="w-full px-3 py-2 border rounded"
+                onChange={e =>
+                  setNewEvent({ ...newEvent, category: e.target.value })
+                }
+                className="w-full rounded border px-3 py-2"
               >
-                {CATEGORY_OPTIONS.map((cat) => (
+                {CATEGORY_OPTIONS.map(cat => (
                   <option key={cat.value} value={cat.value}>
                     {cat.label}
                   </option>
@@ -435,15 +508,20 @@ export const SeasonalityConfig = () => {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Impact Level</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Impact Level
+              </label>
               <select
                 value={newEvent.impact}
-                onChange={(e) =>
-                  setNewEvent({ ...newEvent, impact: e.target.value as SeasonalEvent["impact"] })
+                onChange={e =>
+                  setNewEvent({
+                    ...newEvent,
+                    impact: e.target.value as SeasonalEvent["impact"],
+                  })
                 }
-                className="w-full px-3 py-2 border rounded"
+                className="w-full rounded border px-3 py-2"
               >
-                {IMPACT_OPTIONS.map((opt) => (
+                {IMPACT_OPTIONS.map(opt => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -451,7 +529,7 @@ export const SeasonalityConfig = () => {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700">
                 Impact Factor (multiplier)
               </label>
               <input
@@ -460,19 +538,26 @@ export const SeasonalityConfig = () => {
                 min="0.1"
                 max="3"
                 value={newEvent.impactFactor}
-                onChange={(e) =>
-                  setNewEvent({ ...newEvent, impactFactor: parseFloat(e.target.value) })
+                onChange={e =>
+                  setNewEvent({
+                    ...newEvent,
+                    impactFactor: parseFloat(e.target.value),
+                  })
                 }
-                className="w-full px-3 py-2 border rounded"
+                className="w-full rounded border px-3 py-2"
               />
-              <p className="text-xs text-gray-500 mt-1">1.0 = no change, 1.2 = +20%, 0.8 = -20%</p>
+              <p className="mt-1 text-xs text-gray-500">
+                1.0 = no change, 1.2 = +20%, 0.8 = -20%
+              </p>
             </div>
             <div className="flex items-end gap-4">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={newEvent.recurring}
-                  onChange={(e) => setNewEvent({ ...newEvent, recurring: e.target.checked })}
+                  onChange={e =>
+                    setNewEvent({ ...newEvent, recurring: e.target.checked })
+                  }
                   className="h-4 w-4"
                 />
                 <span className="text-sm text-gray-700">Repeats yearly</span>
@@ -481,13 +566,13 @@ export const SeasonalityConfig = () => {
             <div className="flex items-end gap-2">
               <button
                 onClick={handleAdd}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
               >
                 Add Event
               </button>
               <button
                 onClick={() => setShowAddForm(false)}
-                className="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+                className="rounded bg-gray-200 px-4 py-2 text-gray-700 hover:bg-gray-300"
               >
                 Cancel
               </button>
@@ -500,34 +585,34 @@ export const SeasonalityConfig = () => {
         <table className="w-full">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                 Event
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                 Dates
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                 Category
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                 Impact
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                 Factor
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-3 text-center text-xs font-medium uppercase text-gray-500">
                 Yearly
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-3 text-center text-xs font-medium uppercase text-gray-500">
                 Enabled
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">
                 Actions
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
-            {events.map((event) => (
+            {events.map(event => (
               <EventRow
                 key={event.id}
                 event={event}
@@ -543,14 +628,16 @@ export const SeasonalityConfig = () => {
       </div>
 
       {isSaving && (
-        <div className="p-4 text-center text-sm text-gray-500">Saving changes...</div>
+        <div className="p-4 text-center text-sm text-gray-500">
+          Saving changes...
+        </div>
       )}
 
-      <div className="p-4 bg-gray-50 border-t">
+      <div className="border-t bg-gray-50 p-4">
         <p className="text-xs text-gray-500">
-          Impact factors are multipliers applied to baseline forecasts. A factor of 1.3 means 30%
-          higher expected performance during that period. Factors below 1.0 indicate expected
-          decreases.
+          Impact factors are multipliers applied to baseline forecasts. A factor
+          of 1.3 means 30% higher expected performance during that period.
+          Factors below 1.0 indicate expected decreases.
         </p>
       </div>
     </div>

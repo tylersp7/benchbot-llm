@@ -54,7 +54,9 @@ describe("API /create-sample-pdf", () => {
       expect.objectContaining({ orgId: "org_123" }),
       "report",
       "download",
-      expect.objectContaining({ fallbackRoles: expect.arrayContaining(["VIEWER"]) })
+      expect.objectContaining({
+        fallbackRoles: expect.arrayContaining(["VIEWER"]),
+      })
     );
     expect(mockLogAudit).toHaveBeenCalledWith(
       expect.objectContaining({

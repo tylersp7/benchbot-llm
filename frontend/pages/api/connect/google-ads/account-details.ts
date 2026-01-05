@@ -1,9 +1,15 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
 import { getDataSourceCredentials } from "@/lib/server/onboarding-config";
-import { getMultipleCustomerDetails, formatCustomerId } from "@/lib/server/google-ads-accounts";
+import {
+  getMultipleCustomerDetails,
+  formatCustomerId,
+} from "@/lib/server/google-ads-accounts";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });

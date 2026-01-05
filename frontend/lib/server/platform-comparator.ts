@@ -10,8 +10,8 @@
  * @see specs/FunnelLift_Forecasting_Recommendation_Enhancements_FLA_Spec.md
  */
 
-import { randomUUID } from 'crypto';
-import { withPgClient } from '@/lib/server/db';
+import { randomUUID } from "crypto";
+import { withPgClient } from "@/lib/server/db";
 import type {
   Platform,
   Industry,
@@ -22,7 +22,7 @@ import type {
   IndustryBenchmark,
   PlatformFlag,
   PlatformRankingRow,
-} from '@/types/platform-forecast';
+} from "@/types/platform-forecast";
 
 /**
  * Fetch industry benchmark for a specific platform and metric
@@ -31,9 +31,9 @@ export async function getIndustryBenchmarkForPlatform(
   industry: Industry,
   platform: Platform,
   metric: BenchmarkMetric,
-  geo = 'US'
+  geo = "US"
 ): Promise<IndustryBenchmark | null> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT industry, geo, platform, metric_type as "metricType",
               p25, p50, p75, p90, sample_size as "sampleSize"
@@ -56,9 +56,9 @@ export async function getIndustryBenchmarkForPlatform(
  */
 export async function getIndustryBenchmarks(
   industry: Industry,
-  geo = 'US'
+  geo = "US"
 ): Promise<IndustryBenchmark[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT industry, geo, platform, metric_type as "metricType",
               p25, p50, p75, p90, sample_size as "sampleSize"
@@ -84,16 +84,16 @@ export function calculateIndustryDelta(
 ): string {
   const benchmarkValue = benchmark.p50;
   if (benchmarkValue === 0 || !Number.isFinite(benchmarkValue)) {
-    return 'N/A';
+    return "N/A";
   }
 
   // For cost metrics (CPA, CPC, CPM), lower is better
-  const lowerIsBetter = ['cpa', 'cpc', 'cpm'].includes(metric);
+  const lowerIsBetter = ["cpa", "cpc", "cpm"].includes(metric);
 
   const delta = ((actual - benchmarkValue) / benchmarkValue) * 100;
 
   // Format with sign
-  const sign = delta > 0 ? '+' : '';
+  const sign = delta > 0 ? "+" : "";
   const formatted = `${sign}${delta.toFixed(0)}%`;
 
   // For lower-is-better metrics, flip the interpretation
@@ -112,21 +112,21 @@ function getPerformanceTier(
   actual: number,
   benchmark: IndustryBenchmark,
   metric: BenchmarkMetric
-): 'excellent' | 'good' | 'average' | 'below_average' {
-  const lowerIsBetter = ['cpa', 'cpc', 'cpm'].includes(metric);
+): "excellent" | "good" | "average" | "below_average" {
+  const lowerIsBetter = ["cpa", "cpc", "cpm"].includes(metric);
 
   if (lowerIsBetter) {
     // For cost metrics, lower is better
-    if (actual <= benchmark.p25) return 'excellent';
-    if (actual <= benchmark.p50) return 'good';
-    if (actual <= benchmark.p75) return 'average';
-    return 'below_average';
+    if (actual <= benchmark.p25) return "excellent";
+    if (actual <= benchmark.p50) return "good";
+    if (actual <= benchmark.p75) return "average";
+    return "below_average";
   } else {
     // For performance metrics (ROAS, CTR, CVR), higher is better
-    if (actual >= benchmark.p90) return 'excellent';
-    if (actual >= benchmark.p75) return 'good';
-    if (actual >= benchmark.p50) return 'average';
-    return 'below_average';
+    if (actual >= benchmark.p90) return "excellent";
+    if (actual >= benchmark.p75) return "good";
+    if (actual >= benchmark.p50) return "average";
+    return "below_average";
   }
 }
 
@@ -137,32 +137,32 @@ function generateReason(
   platform: Platform,
   score: number,
   industryDelta: string,
-  performanceTier: 'excellent' | 'good' | 'average' | 'below_average',
+  performanceTier: "excellent" | "good" | "average" | "below_average",
   flags: PlatformFlag[]
 ): string {
   const platformDisplayName = platform
-    .replace('_ads', '')
-    .replace('_', ' ')
-    .split(' ')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ');
+    .replace("_ads", "")
+    .replace("_", " ")
+    .split(" ")
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
 
-  if (flags.includes('insufficient_data')) {
+  if (flags.includes("insufficient_data")) {
     return `Limited data for ${platformDisplayName}. Industry benchmarks suggest moderate potential.`;
   }
 
-  if (flags.includes('industry_only')) {
+  if (flags.includes("industry_only")) {
     return `${platformDisplayName} shows ${industryDelta} vs industry average. More data needed for accurate comparison.`;
   }
 
   switch (performanceTier) {
-    case 'excellent':
+    case "excellent":
       return `${platformDisplayName} outperforms industry by ${industryDelta}. Strong efficiency and conversion rates.`;
-    case 'good':
+    case "good":
       return `${platformDisplayName} performs ${industryDelta} vs industry. Solid performance with optimization potential.`;
-    case 'average':
+    case "average":
       return `${platformDisplayName} matches industry average (${industryDelta}). Consider testing optimizations.`;
-    case 'below_average':
+    case "below_average":
       return `${platformDisplayName} underperforms industry (${industryDelta}). Review targeting and creative strategy.`;
   }
 }
@@ -203,14 +203,15 @@ function calculatePlatformScore(
 
   // Data quality penalty for insufficient data
   let dataQualityFactor = 1.0;
-  if (flags.includes('insufficient_data')) {
+  if (flags.includes("insufficient_data")) {
     dataQualityFactor = 0.3;
-  } else if (flags.includes('industry_only')) {
+  } else if (flags.includes("industry_only")) {
     dataQualityFactor = 0.6;
   }
 
   // Final score: normalize to 0-1 range
-  const rawScore = conversionsPerK * industryMultiplier * confidence * dataQualityFactor;
+  const rawScore =
+    conversionsPerK * industryMultiplier * confidence * dataQualityFactor;
 
   // Sigmoid-like normalization to 0-1
   const normalizedScore = rawScore / (rawScore + 100);
@@ -224,8 +225,10 @@ function calculatePlatformScore(
  * Main comparison function that takes forecast outputs and returns
  * ranked platform scores with reasons and industry deltas.
  */
-export async function comparePlatforms(input: ComparatorInput): Promise<PlatformScore[]> {
-  const { orgId, platformForecasts, industry, geo = 'US' } = input;
+export async function comparePlatforms(
+  input: ComparatorInput
+): Promise<PlatformScore[]> {
+  const { orgId, platformForecasts, industry, geo = "US" } = input;
 
   // Fetch all industry benchmarks for this industry
   const benchmarks = await getIndustryBenchmarks(industry, geo);
@@ -252,29 +255,35 @@ export async function comparePlatforms(input: ComparatorInput): Promise<Platform
     const historyDays = forecast.explainability.historyDays;
 
     if (historyDays < 7) {
-      flags.push('insufficient_data');
+      flags.push("insufficient_data");
     } else if (historyDays < 30 || forecast.explainability.fallbackUsed) {
-      flags.push('industry_only');
+      flags.push("industry_only");
     } else {
-      flags.push('validated');
+      flags.push("validated");
     }
 
     // Calculate industry delta
     const cpa = spend > 0 ? spend / conversions : 0;
     const industryDelta = cpaBenchmark
-      ? calculateIndustryDelta(cpa, cpaBenchmark, 'cpa')
-      : 'N/A';
+      ? calculateIndustryDelta(cpa, cpaBenchmark, "cpa")
+      : "N/A";
 
     // Get performance tier
     const performanceTier = cpaBenchmark
-      ? getPerformanceTier(cpa, cpaBenchmark, 'cpa')
-      : 'average';
+      ? getPerformanceTier(cpa, cpaBenchmark, "cpa")
+      : "average";
 
     // Calculate score
     const score = calculatePlatformScore(forecast, cpaBenchmark, flags);
 
     // Generate reason
-    const reason = generateReason(platform, score, industryDelta, performanceTier, flags);
+    const reason = generateReason(
+      platform,
+      score,
+      industryDelta,
+      performanceTier,
+      flags
+    );
 
     scored.push({
       platform,
@@ -307,7 +316,7 @@ async function storeRankingSnapshot(
   orgId: string,
   rankings: PlatformScore[]
 ): Promise<string> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const id = randomUUID();
     await client.query(
       `INSERT INTO platform_rankings
@@ -316,10 +325,10 @@ async function storeRankingSnapshot(
       [
         id,
         orgId,
-        'efficiency', // Primary ranking metric
+        "efficiency", // Primary ranking metric
         new Date().toISOString(),
         JSON.stringify(rankings),
-        'weighted_performance',
+        "weighted_performance",
         30,
       ]
     );
@@ -334,7 +343,7 @@ export async function getRecentRankings(
   orgId: string,
   limit = 10
 ): Promise<PlatformRankingRow[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT * FROM platform_rankings
        WHERE org_id = $1
@@ -346,7 +355,7 @@ export async function getRecentRankings(
     return result.rows.map((row: any) => ({
       ...row,
       rankings_json:
-        typeof row.rankings_json === 'string'
+        typeof row.rankings_json === "string"
           ? JSON.parse(row.rankings_json)
           : row.rankings_json,
     }));
@@ -372,7 +381,7 @@ export async function getLatestRanking(
 export async function quickCompare(
   platformForecasts: PlatformForecastOutput[],
   industry: Industry,
-  geo = 'US'
+  geo = "US"
 ): Promise<PlatformScore[]> {
   const benchmarks = await getIndustryBenchmarks(industry, geo);
 
@@ -381,30 +390,36 @@ export async function quickCompare(
     benchmarkMap.set(`${b.platform}-${b.metricType}`, b);
   }
 
-  const scored: PlatformScore[] = platformForecasts.map((forecast) => {
+  const scored: PlatformScore[] = platformForecasts.map(forecast => {
     const { platform, confidence } = forecast;
     const { spend, conversions, roas } = forecast.forecast;
 
     const cpaBenchmark = benchmarkMap.get(`${platform}-cpa`) || null;
     const cpa = spend > 0 ? spend / conversions : 0;
     const industryDelta = cpaBenchmark
-      ? calculateIndustryDelta(cpa, cpaBenchmark, 'cpa')
-      : 'N/A';
+      ? calculateIndustryDelta(cpa, cpaBenchmark, "cpa")
+      : "N/A";
 
     const flags: PlatformFlag[] = [];
     if (forecast.explainability.historyDays < 7) {
-      flags.push('insufficient_data');
+      flags.push("insufficient_data");
     } else if (forecast.explainability.historyDays < 30) {
-      flags.push('industry_only');
+      flags.push("industry_only");
     } else {
-      flags.push('validated');
+      flags.push("validated");
     }
 
     const score = calculatePlatformScore(forecast, cpaBenchmark, flags);
     const performanceTier = cpaBenchmark
-      ? getPerformanceTier(cpa, cpaBenchmark, 'cpa')
-      : 'average';
-    const reason = generateReason(platform, score, industryDelta, performanceTier, flags);
+      ? getPerformanceTier(cpa, cpaBenchmark, "cpa")
+      : "average";
+    const reason = generateReason(
+      platform,
+      score,
+      industryDelta,
+      performanceTier,
+      flags
+    );
 
     return {
       platform,
@@ -436,44 +451,45 @@ export function getPlatformIndustryInsight(
   platform: Platform,
   industry: Industry
 ): string | null {
-  const insights: Partial<Record<Industry, Partial<Record<Platform, string>>>> = {
-    ecommerce: {
-      linkedin_ads:
-        'LinkedIn typically underperforms for ecommerce. Consider Meta or Google Shopping instead.',
-      amazon_ads:
-        'Amazon Ads excel for ecommerce with high purchase intent. Prioritize for product visibility.',
-      tiktok_ads:
-        'TikTok works well for impulse purchases and younger demographics.',
-    },
-    b2b_saas: {
-      tiktok_ads:
-        'TikTok has limited B2B SaaS success. Focus on LinkedIn and Google for lead generation.',
-      linkedin_ads:
-        'LinkedIn is the primary platform for B2B SaaS. Higher CPAs but valuable lead quality.',
-      meta_ads:
-        'Meta can work for B2B awareness but typically lower intent than LinkedIn.',
-    },
-    home_services: {
-      google_ads:
-        'Google Search is essential for home services. Capture high-intent local searches.',
-      linkedin_ads:
-        'LinkedIn rarely performs well for home services. Reallocate budget to Google Local.',
-      meta_ads:
-        'Meta works for awareness and promotions. Strong for local targeting.',
-    },
-    professional_services: {
-      linkedin_ads:
-        'LinkedIn excels for professional services B2B lead generation.',
-      tiktok_ads:
-        'TikTok has limited professional services success. Consider for employer branding only.',
-    },
-    healthcare: {
-      google_ads:
-        'Google Search captures high-intent healthcare queries. Essential for patient acquisition.',
-      tiktok_ads:
-        'TikTok has compliance challenges for healthcare. Proceed with caution.',
-    },
-  };
+  const insights: Partial<Record<Industry, Partial<Record<Platform, string>>>> =
+    {
+      ecommerce: {
+        linkedin_ads:
+          "LinkedIn typically underperforms for ecommerce. Consider Meta or Google Shopping instead.",
+        amazon_ads:
+          "Amazon Ads excel for ecommerce with high purchase intent. Prioritize for product visibility.",
+        tiktok_ads:
+          "TikTok works well for impulse purchases and younger demographics.",
+      },
+      b2b_saas: {
+        tiktok_ads:
+          "TikTok has limited B2B SaaS success. Focus on LinkedIn and Google for lead generation.",
+        linkedin_ads:
+          "LinkedIn is the primary platform for B2B SaaS. Higher CPAs but valuable lead quality.",
+        meta_ads:
+          "Meta can work for B2B awareness but typically lower intent than LinkedIn.",
+      },
+      home_services: {
+        google_ads:
+          "Google Search is essential for home services. Capture high-intent local searches.",
+        linkedin_ads:
+          "LinkedIn rarely performs well for home services. Reallocate budget to Google Local.",
+        meta_ads:
+          "Meta works for awareness and promotions. Strong for local targeting.",
+      },
+      professional_services: {
+        linkedin_ads:
+          "LinkedIn excels for professional services B2B lead generation.",
+        tiktok_ads:
+          "TikTok has limited professional services success. Consider for employer branding only.",
+      },
+      healthcare: {
+        google_ads:
+          "Google Search captures high-intent healthcare queries. Essential for patient acquisition.",
+        tiktok_ads:
+          "TikTok has compliance challenges for healthcare. Proceed with caution.",
+      },
+    };
 
   return insights[industry]?.[platform] || null;
 }

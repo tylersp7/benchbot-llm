@@ -5,8 +5,8 @@
  * Features: org logo, centered title, optional back button, safe area handling.
  */
 
-import React from 'react';
-import { useBrandSettings } from '../../hooks/useBrandSettings';
+import React from "react";
+import { useBrandSettings } from "../../hooks/useBrandSettings";
 
 interface MobileHeaderProps {
   title: string;
@@ -21,8 +21,18 @@ interface MobileHeaderProps {
  * Back arrow icon
  */
 const BackIcon = () => (
-  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+  <svg
+    className="h-6 w-6"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2}
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M15.75 19.5L8.25 12l7.5-7.5"
+    />
   </svg>
 );
 
@@ -30,8 +40,18 @@ const BackIcon = () => (
  * Hamburger menu icon
  */
 const MenuIcon = () => (
-  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+  <svg
+    className="h-6 w-6"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2}
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+    />
   </svg>
 );
 
@@ -43,32 +63,26 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   onBack,
   onMenuOpen,
   rightAction,
-  className = '',
+  className = "",
   showLogo = false,
 }) => {
   const { settings } = useBrandSettings();
 
   return (
     <header
-      className={`
-        fixed top-0 left-0 right-0 z-50
-        bg-white border-b border-gray-200
-        ${className}
-      `}
+      className={`fixed left-0 right-0 top-0 z-50 border-b border-gray-200 bg-white ${className} `}
     >
       {/* Safe area spacer for notched devices */}
       <div className="h-safe-top bg-white" />
 
       {/* Header content */}
-      <div className="flex items-center h-mobile-header px-2">
+      <div className="flex h-mobile-header items-center px-2">
         {/* Left section: back button, menu button, logo, or spacer */}
-        <div className="w-12 flex-shrink-0 flex items-center">
+        <div className="flex w-12 flex-shrink-0 items-center">
           {onBack ? (
             <button
               onClick={onBack}
-              className="flex items-center justify-center w-10 h-10 -ml-1
-                         text-gray-600 active:text-gray-900 active:bg-gray-100
-                         rounded-full transition-colors"
+              className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors active:bg-gray-100 active:text-gray-900"
               aria-label="Go back"
             >
               <BackIcon />
@@ -76,9 +90,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           ) : onMenuOpen ? (
             <button
               onClick={onMenuOpen}
-              className="flex items-center justify-center w-10 h-10 -ml-1
-                         text-gray-600 active:text-gray-900 active:bg-gray-100
-                         rounded-full transition-colors"
+              className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors active:bg-gray-100 active:text-gray-900"
               aria-label="Open menu"
             >
               <MenuIcon />
@@ -93,14 +105,12 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
         </div>
 
         {/* Center: title */}
-        <h1 className="flex-1 text-center text-lg font-semibold text-gray-900 truncate">
+        <h1 className="flex-1 truncate text-center text-lg font-semibold text-gray-900">
           {title}
         </h1>
 
         {/* Right section: optional action or spacer */}
-        <div className="w-12 flex-shrink-0 flex justify-end">
-          {rightAction}
-        </div>
+        <div className="flex w-12 flex-shrink-0 justify-end">{rightAction}</div>
       </div>
     </header>
   );

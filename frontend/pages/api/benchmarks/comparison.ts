@@ -1,6 +1,6 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
-import { getPool } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@clerk/nextjs/server";
+import { getPool } from "@/lib/server/db";
 
 /**
  * GET /api/benchmarks/comparison
@@ -14,22 +14,25 @@ interface BenchmarkData {
   industryAverage: number;
   topPerformer: number;
   percentile: number;
-  trend: 'above' | 'below' | 'on-par';
+  trend: "above" | "below" | "on-par";
   unit: string;
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "GET") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     const { orgId } = getAuth(req);
     if (!orgId) {
-      return res.status(401).json({ error: 'Unauthorized' });
+      return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const { industry = 'General' } = req.query;
+    const { industry = "General" } = req.query;
     const pool = getPool();
 
     // Fetch organization's current metrics
@@ -74,112 +77,157 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const benchmarks: BenchmarkData[] = [];
 
     // CPA Benchmark
-    if (orgMetrics.avg_cpa && industryBaselines.find(b => b.metric_name === 'Cost Per Acquisition')) {
-      const baseline = industryBaselines.find(b => b.metric_name === 'Cost Per Acquisition')!;
+    if (
+      orgMetrics.avg_cpa &&
+      industryBaselines.find(b => b.metric_name === "Cost Per Acquisition")
+    ) {
+      const baseline = industryBaselines.find(
+        b => b.metric_name === "Cost Per Acquisition"
+      )!;
       const percentile = calculatePercentile(
         orgMetrics.avg_cpa,
         baseline.bottom_quartile,
         baseline.median_value,
         baseline.top_quartile,
-        'lower-is-better'
+        "lower-is-better"
       );
 
       benchmarks.push({
-        metric: 'Cost Per Acquisition (CPA)',
+        metric: "Cost Per Acquisition (CPA)",
         yourValue: orgMetrics.avg_cpa,
         industryAverage: baseline.baseline_value,
         topPerformer: baseline.top_quartile,
         percentile,
-        trend: getTrend(orgMetrics.avg_cpa, baseline.baseline_value, 'lower-is-better'),
-        unit: baseline.unit || '$',
+        trend: getTrend(
+          orgMetrics.avg_cpa,
+          baseline.baseline_value,
+          "lower-is-better"
+        ),
+        unit: baseline.unit || "$",
       });
     }
 
     // ROAS Benchmark
-    if (orgMetrics.avg_roas && industryBaselines.find(b => b.metric_name === 'Return on Ad Spend')) {
-      const baseline = industryBaselines.find(b => b.metric_name === 'Return on Ad Spend')!;
+    if (
+      orgMetrics.avg_roas &&
+      industryBaselines.find(b => b.metric_name === "Return on Ad Spend")
+    ) {
+      const baseline = industryBaselines.find(
+        b => b.metric_name === "Return on Ad Spend"
+      )!;
       const percentile = calculatePercentile(
         orgMetrics.avg_roas,
         baseline.bottom_quartile,
         baseline.median_value,
         baseline.top_quartile,
-        'higher-is-better'
+        "higher-is-better"
       );
 
       benchmarks.push({
-        metric: 'Return on Ad Spend (ROAS)',
+        metric: "Return on Ad Spend (ROAS)",
         yourValue: orgMetrics.avg_roas,
         industryAverage: baseline.baseline_value,
         topPerformer: baseline.top_quartile,
         percentile,
-        trend: getTrend(orgMetrics.avg_roas, baseline.baseline_value, 'higher-is-better'),
-        unit: baseline.unit || 'x',
+        trend: getTrend(
+          orgMetrics.avg_roas,
+          baseline.baseline_value,
+          "higher-is-better"
+        ),
+        unit: baseline.unit || "x",
       });
     }
 
     // CTR Benchmark
-    if (orgMetrics.avg_ctr && industryBaselines.find(b => b.metric_name === 'Click Through Rate')) {
-      const baseline = industryBaselines.find(b => b.metric_name === 'Click Through Rate')!;
+    if (
+      orgMetrics.avg_ctr &&
+      industryBaselines.find(b => b.metric_name === "Click Through Rate")
+    ) {
+      const baseline = industryBaselines.find(
+        b => b.metric_name === "Click Through Rate"
+      )!;
       const percentile = calculatePercentile(
         orgMetrics.avg_ctr,
         baseline.bottom_quartile,
         baseline.median_value,
         baseline.top_quartile,
-        'higher-is-better'
+        "higher-is-better"
       );
 
       benchmarks.push({
-        metric: 'Click-Through Rate (CTR)',
+        metric: "Click-Through Rate (CTR)",
         yourValue: orgMetrics.avg_ctr,
         industryAverage: baseline.baseline_value,
         topPerformer: baseline.top_quartile,
         percentile,
-        trend: getTrend(orgMetrics.avg_ctr, baseline.baseline_value, 'higher-is-better'),
-        unit: baseline.unit || '%',
+        trend: getTrend(
+          orgMetrics.avg_ctr,
+          baseline.baseline_value,
+          "higher-is-better"
+        ),
+        unit: baseline.unit || "%",
       });
     }
 
     // Conversion Rate Benchmark
-    if (orgMetrics.avg_cr && industryBaselines.find(b => b.metric_name === 'Conversion Rate')) {
-      const baseline = industryBaselines.find(b => b.metric_name === 'Conversion Rate')!;
+    if (
+      orgMetrics.avg_cr &&
+      industryBaselines.find(b => b.metric_name === "Conversion Rate")
+    ) {
+      const baseline = industryBaselines.find(
+        b => b.metric_name === "Conversion Rate"
+      )!;
       const percentile = calculatePercentile(
         orgMetrics.avg_cr,
         baseline.bottom_quartile,
         baseline.median_value,
         baseline.top_quartile,
-        'higher-is-better'
+        "higher-is-better"
       );
 
       benchmarks.push({
-        metric: 'Conversion Rate',
+        metric: "Conversion Rate",
         yourValue: orgMetrics.avg_cr,
         industryAverage: baseline.baseline_value,
         topPerformer: baseline.top_quartile,
         percentile,
-        trend: getTrend(orgMetrics.avg_cr, baseline.baseline_value, 'higher-is-better'),
-        unit: baseline.unit || '%',
+        trend: getTrend(
+          orgMetrics.avg_cr,
+          baseline.baseline_value,
+          "higher-is-better"
+        ),
+        unit: baseline.unit || "%",
       });
     }
 
     // CPC Benchmark
-    if (orgMetrics.avg_cpc && industryBaselines.find(b => b.metric_name === 'Cost Per Click')) {
-      const baseline = industryBaselines.find(b => b.metric_name === 'Cost Per Click')!;
+    if (
+      orgMetrics.avg_cpc &&
+      industryBaselines.find(b => b.metric_name === "Cost Per Click")
+    ) {
+      const baseline = industryBaselines.find(
+        b => b.metric_name === "Cost Per Click"
+      )!;
       const percentile = calculatePercentile(
         orgMetrics.avg_cpc,
         baseline.bottom_quartile,
         baseline.median_value,
         baseline.top_quartile,
-        'lower-is-better'
+        "lower-is-better"
       );
 
       benchmarks.push({
-        metric: 'Cost Per Click (CPC)',
+        metric: "Cost Per Click (CPC)",
         yourValue: orgMetrics.avg_cpc,
         industryAverage: baseline.baseline_value,
         topPerformer: baseline.top_quartile,
         percentile,
-        trend: getTrend(orgMetrics.avg_cpc, baseline.baseline_value, 'lower-is-better'),
-        unit: baseline.unit || '$',
+        trend: getTrend(
+          orgMetrics.avg_cpc,
+          baseline.baseline_value,
+          "lower-is-better"
+        ),
+        unit: baseline.unit || "$",
       });
     }
 
@@ -190,10 +238,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       dataDate: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('[benchmarks/comparison] Error:', error);
+    console.error("[benchmarks/comparison] Error:", error);
     return res.status(500).json({
-      error: 'Failed to fetch benchmark data',
-      details: error instanceof Error ? error.message : 'Unknown error',
+      error: "Failed to fetch benchmark data",
+      details: error instanceof Error ? error.message : "Unknown error",
     });
   }
 }
@@ -207,20 +255,26 @@ function calculatePercentile(
   bottomQuartile: number,
   median: number,
   topQuartile: number,
-  direction: 'higher-is-better' | 'lower-is-better'
+  direction: "higher-is-better" | "lower-is-better"
 ): number {
   // Invert logic for "lower is better" metrics
-  if (direction === 'lower-is-better') {
-    if (value <= topQuartile) return 75 + ((topQuartile - value) / topQuartile) * 25;
-    if (value <= median) return 50 + ((median - value) / (median - topQuartile)) * 25;
-    if (value <= bottomQuartile) return 25 + ((bottomQuartile - value) / (bottomQuartile - median)) * 25;
+  if (direction === "lower-is-better") {
+    if (value <= topQuartile)
+      return 75 + ((topQuartile - value) / topQuartile) * 25;
+    if (value <= median)
+      return 50 + ((median - value) / (median - topQuartile)) * 25;
+    if (value <= bottomQuartile)
+      return 25 + ((bottomQuartile - value) / (bottomQuartile - median)) * 25;
     return Math.max(0, 25 - ((value - bottomQuartile) / bottomQuartile) * 25);
   }
 
   // Standard logic for "higher is better"
-  if (value >= topQuartile) return 75 + ((value - topQuartile) / topQuartile) * 25;
-  if (value >= median) return 50 + ((value - median) / (topQuartile - median)) * 25;
-  if (value >= bottomQuartile) return 25 + ((value - bottomQuartile) / (median - bottomQuartile)) * 25;
+  if (value >= topQuartile)
+    return 75 + ((value - topQuartile) / topQuartile) * 25;
+  if (value >= median)
+    return 50 + ((value - median) / (topQuartile - median)) * 25;
+  if (value >= bottomQuartile)
+    return 25 + ((value - bottomQuartile) / (median - bottomQuartile)) * 25;
   return Math.max(0, (value / bottomQuartile) * 25);
 }
 
@@ -230,16 +284,16 @@ function calculatePercentile(
 function getTrend(
   value: number,
   baseline: number,
-  direction: 'higher-is-better' | 'lower-is-better'
-): 'above' | 'below' | 'on-par' {
+  direction: "higher-is-better" | "lower-is-better"
+): "above" | "below" | "on-par" {
   const threshold = 0.05; // 5% tolerance for "on-par"
   const ratio = value / baseline;
 
-  if (Math.abs(ratio - 1) <= threshold) return 'on-par';
+  if (Math.abs(ratio - 1) <= threshold) return "on-par";
 
-  if (direction === 'higher-is-better') {
-    return ratio > 1 ? 'above' : 'below';
+  if (direction === "higher-is-better") {
+    return ratio > 1 ? "above" : "below";
   } else {
-    return ratio < 1 ? 'above' : 'below';
+    return ratio < 1 ? "above" : "below";
   }
 }

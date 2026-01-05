@@ -1,16 +1,16 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getPool } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getPool } from "@/lib/server/db";
 import {
   generateReportCard,
   saveReportCard,
-} from '@/lib/server/report-card-grading';
+} from "@/lib/server/report-card-grading";
 import {
   generateReportCardEmail,
   generateReportCardEmailPlainText,
   generateReportCardSubject,
-} from '@/lib/server/report-card-email';
-import { fetchOrgBranding } from '@/lib/server/email-templates';
-import { withResendRetry } from '@/lib/email/resend-retry';
+} from "@/lib/server/report-card-email";
+import { fetchOrgBranding } from "@/lib/server/email-templates";
+import { withResendRetry } from "@/lib/email/resend-retry";
 
 /**
  * API Route: /api/cron/weekly-report-card
@@ -48,7 +48,7 @@ interface OrgRow {
   org_id: string;
   org_name: string;
   contact_email: string;
-  subscription_tier: 'free' | 'essentials' | 'pro';
+  subscription_tier: "free" | "essentials" | "pro";
   email_preferences: Record<string, boolean> | null;
 }
 
@@ -61,14 +61,14 @@ export default async function handler(
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return res.status(401).json({
       success: false,
-      error: 'Unauthorized',
+      error: "Unauthorized",
     });
   }
 
-  if (req.method !== 'POST' && req.method !== 'GET') {
+  if (req.method !== "POST" && req.method !== "GET") {
     return res.status(405).json({
       success: false,
-      error: 'Method not allowed',
+      error: "Method not allowed",
     });
   }
 
@@ -89,10 +89,12 @@ export default async function handler(
   weekStart.setDate(weekEnd.getDate() - 6);
   weekStart.setHours(0, 0, 0, 0);
 
-  const weekStartStr = weekStart.toISOString().split('T')[0];
-  const weekEndStr = weekEnd.toISOString().split('T')[0];
+  const weekStartStr = weekStart.toISOString().split("T")[0];
+  const weekEndStr = weekEnd.toISOString().split("T")[0];
 
-  console.log(`[Report Card] Generating grades for week ${weekStartStr} to ${weekEndStr}`);
+  console.log(
+    `[Report Card] Generating grades for week ${weekStartStr} to ${weekEndStr}`
+  );
 
   try {
     // Fetch all organizations that have report card emails enabled
@@ -143,14 +145,17 @@ export default async function handler(
         // Generate email content
         const emailData = {
           orgId: org.org_id,
-          orgName: org.org_name || 'Your Organization',
+          orgName: org.org_name || "Your Organization",
           tier,
           weekStart: formatDateForEmail(weekStart),
           weekEnd: formatDateForEmail(weekEnd),
           reportCard,
         };
 
-        const htmlContent = generateReportCardEmail(emailData, branding ?? undefined);
+        const htmlContent = generateReportCardEmail(
+          emailData,
+          branding ?? undefined
+        );
         const textContent = generateReportCardEmailPlainText(emailData);
         const subject = generateReportCardSubject(
           reportCard.grade,
@@ -159,8 +164,8 @@ export default async function handler(
         );
 
         // Send email
-        const fromName = branding?.email_from_name || 'FunnelLIFT AI';
-        const fromEmail = process.env.EMAIL_FROM || 'reports@funnellift.ai';
+        const fromName = branding?.email_from_name || "FunnelLIFT AI";
+        const fromEmail = process.env.EMAIL_FROM || "reports@funnellift.ai";
 
         await sendEmail({
           to: org.contact_email,
@@ -184,13 +189,18 @@ export default async function handler(
         await pool.query(
           `INSERT INTO email_send_log (org_id, email_type, recipient, status, sent_at)
            VALUES ($1, $2, $3, $4, NOW())`,
-          [org.org_id, 'weekly_report_card', org.contact_email, 'sent']
+          [org.org_id, "weekly_report_card", org.contact_email, "sent"]
         );
 
-        console.log(`[Report Card] Sent to ${org.contact_email} for org ${org.org_id}`);
+        console.log(
+          `[Report Card] Sent to ${org.contact_email} for org ${org.org_id}`
+        );
       } catch (orgError) {
         errors++;
-        console.error(`[Report Card] Error processing org ${org.org_id}:`, orgError);
+        console.error(
+          `[Report Card] Error processing org ${org.org_id}:`,
+          orgError
+        );
 
         // Log error
         await pool.query(
@@ -198,10 +208,10 @@ export default async function handler(
            VALUES ($1, $2, $3, $4, $5, NOW())`,
           [
             org.org_id,
-            'weekly_report_card',
+            "weekly_report_card",
             org.contact_email,
-            'failed',
-            orgError instanceof Error ? orgError.message : 'Unknown error',
+            "failed",
+            orgError instanceof Error ? orgError.message : "Unknown error",
           ]
         );
       }
@@ -221,10 +231,10 @@ export default async function handler(
       },
     });
   } catch (error) {
-    console.error('[Report Card] Fatal error:', error);
+    console.error("[Report Card] Fatal error:", error);
     return res.status(500).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 }
@@ -232,20 +242,20 @@ export default async function handler(
 /**
  * Map subscription tier to our grading tier type.
  */
-function mapTier(tier: string | null): 'free' | 'essentials' | 'pro' {
-  if (tier === 'pro') return 'pro';
-  if (tier === 'essentials') return 'essentials';
-  return 'free';
+function mapTier(tier: string | null): "free" | "essentials" | "pro" {
+  if (tier === "pro") return "pro";
+  if (tier === "essentials") return "essentials";
+  return "free";
 }
 
 /**
  * Format date for email display (e.g., "Dec 23, 2024").
  */
 function formatDateForEmail(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   });
 }
 
@@ -261,18 +271,18 @@ async function sendEmail(params: {
 }): Promise<{ id?: string }> {
   const resendApiKey = process.env.RESEND_API_KEY;
 
-  if (!resendApiKey || !resendApiKey.startsWith('re_')) {
-    console.error('[Report Card] Resend API key not configured');
-    throw new Error('Email service not configured');
+  if (!resendApiKey || !resendApiKey.startsWith("re_")) {
+    console.error("[Report Card] Resend API key not configured");
+    throw new Error("Email service not configured");
   }
 
   const response = await withResendRetry(
     () =>
-      fetch('https://api.resend.com/emails', {
-        method: 'POST',
+      fetch("https://api.resend.com/emails", {
+        method: "POST",
         headers: {
           Authorization: `Bearer ${resendApiKey}`,
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           from: params.from,
@@ -287,7 +297,9 @@ async function sendEmail(params: {
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error(`[Report Card] Resend API error: ${response.status} - ${errorText}`);
+    console.error(
+      `[Report Card] Resend API error: ${response.status} - ${errorText}`
+    );
     throw new Error(`Email send failed: ${response.status}`);
   }
 

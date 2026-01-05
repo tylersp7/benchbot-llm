@@ -56,7 +56,16 @@
 type ExternalMode = "stub" | "cheap" | "live";
 
 const DEFAULT_MODE: ExternalMode = "stub";
-const DEFAULT_CHEAP_SOURCES = ["gtrends", "wikipedia", "calendar", "internal", "fred", "bls", "census", "gdelt"];
+const DEFAULT_CHEAP_SOURCES = [
+  "gtrends",
+  "wikipedia",
+  "calendar",
+  "internal",
+  "fred",
+  "bls",
+  "census",
+  "gdelt",
+];
 
 const normalize = (value: string | undefined): string | undefined =>
   value?.trim().toLowerCase() || undefined;

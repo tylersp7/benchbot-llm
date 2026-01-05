@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 
 jest.mock("../../../lib/server/db", () => ({
   withPgClient: jest.fn(),
@@ -10,7 +17,9 @@ import { linkRunsToReport } from "../../../lib/external/signals-db";
 const mockQuery = jest.fn();
 
 beforeEach(() => {
-  (withPgClient as jest.Mock).mockImplementation(async (cb: any) => cb({ query: mockQuery }));
+  (withPgClient as jest.Mock).mockImplementation(async (cb: any) =>
+    cb({ query: mockQuery })
+  );
 });
 
 afterEach(() => {

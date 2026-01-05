@@ -1,11 +1,17 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { authenticateApiRequest, type Role } from "@/lib/server/auth";
 import { logAudit, requireAccess } from "@/lib/server/authz";
-import { queryJobs, type JobQueryOptions, type JobStatus } from "@/lib/server/job-ledger";
+import {
+  queryJobs,
+  type JobQueryOptions,
+  type JobStatus,
+} from "@/lib/server/job-ledger";
 
 const ADMIN_ROLES: Role[] = ["ADMIN", "OWNER"];
 
-const parseStatuses = (raw: string | string[] | undefined): JobStatus[] | undefined => {
+const parseStatuses = (
+  raw: string | string[] | undefined
+): JobStatus[] | undefined => {
   if (!raw) return undefined;
 
   const allowed: JobStatus[] = ["queued", "running", "success", "error"];
@@ -17,7 +23,10 @@ const parseStatuses = (raw: string | string[] | undefined): JobStatus[] | undefi
   return normalized.length > 0 ? Array.from(new Set(normalized)) : undefined;
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -28,7 +37,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     auth = await authenticateApiRequest(req, ADMIN_ROLES);
   } catch (error) {
     const err = error as { status?: number; message?: string };
-    return res.status(err.status ?? 401).json({ error: err.message ?? "Unauthorized" });
+    return res
+      .status(err.status ?? 401)
+      .json({ error: err.message ?? "Unauthorized" });
   }
 
   try {
@@ -40,7 +51,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     );
   } catch (error) {
     const err = error as { status?: number; message?: string };
-    return res.status(err.status ?? 403).json({ error: err.message ?? "Forbidden" });
+    return res
+      .status(err.status ?? 403)
+      .json({ error: err.message ?? "Forbidden" });
   }
 
   const { kind, status, limit } = req.query;

@@ -3,9 +3,7 @@
   "$id": "https://funnellift.com/schemas/widgets/chart.schema.json",
   "title": "Chart Widget",
   "description": "Line or bar chart for time series and comparisons",
-  "allOf": [
-    { "$ref": "widget-base.schema.json" }
-  ],
+  "allOf": [{ "$ref": "widget-base.schema.json" }],
   "properties": {
     "type": {
       "enum": ["line_chart", "bar_chart", "trend_line"]

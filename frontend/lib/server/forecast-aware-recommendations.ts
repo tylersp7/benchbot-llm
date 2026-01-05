@@ -13,23 +13,23 @@ import type {
   Platform,
   PlatformForecastOutput,
   PlatformScore,
-} from '@/types/platform-forecast';
+} from "@/types/platform-forecast";
 
 /**
  * Forecast trend classification
  */
-export type ForecastTrend = 'increasing' | 'stable' | 'declining';
+export type ForecastTrend = "increasing" | "stable" | "declining";
 
 /**
  * Recommended action based on forecast + performance
  */
 export type RecommendedAction =
-  | 'scale'      // Increase budget - strong performance + positive forecast
-  | 'maintain'   // Keep current - stable performance/forecast
-  | 'optimize'   // Improve targeting/creative - good performance but declining forecast
-  | 'test'       // Run experiments - uncertain data
-  | 'monitor'    // Watch closely - declining with low confidence
-  | 'reduce';    // Cut spend - poor performance + declining forecast
+  | "scale" // Increase budget - strong performance + positive forecast
+  | "maintain" // Keep current - stable performance/forecast
+  | "optimize" // Improve targeting/creative - good performance but declining forecast
+  | "test" // Run experiments - uncertain data
+  | "monitor" // Watch closely - declining with low confidence
+  | "reduce"; // Cut spend - poor performance + declining forecast
 
 /**
  * Confidence-gated action style
@@ -46,9 +46,9 @@ export interface ActionStyle {
 export interface ForecastContext {
   platform: Platform;
   trend: ForecastTrend;
-  trendMagnitude: number;      // Percentage change over forecast horizon
-  confidence: number;          // 0-1 confidence in forecast
-  volatility: number;          // Historical volatility
+  trendMagnitude: number; // Percentage change over forecast horizon
+  confidence: number; // 0-1 confidence in forecast
+  volatility: number; // Historical volatility
   forecastHorizonDays: number;
   externalSignalsApplied: boolean;
 }
@@ -71,20 +71,20 @@ export interface ForecastAwareRecommendation {
  * Confidence thresholds for action gating
  */
 const CONFIDENCE_THRESHOLDS = {
-  HIGH: 0.7,    // Strong actionable recommendations
-  MEDIUM: 0.5,  // Softer recommendations with qualifiers
-  LOW: 0,       // Monitor/test only
+  HIGH: 0.7, // Strong actionable recommendations
+  MEDIUM: 0.5, // Softer recommendations with qualifiers
+  LOW: 0, // Monitor/test only
 };
 
 /**
  * Trend magnitude thresholds (percentage change)
  */
 const TREND_THRESHOLDS = {
-  STRONG_INCREASE: 15,   // > 15% increase
-  MODERATE_INCREASE: 5,  // 5-15% increase
-  STABLE: 5,             // -5% to +5%
-  MODERATE_DECLINE: -5,  // -5% to -15% decline
-  STRONG_DECLINE: -15,   // > 15% decline
+  STRONG_INCREASE: 15, // > 15% increase
+  MODERATE_INCREASE: 5, // 5-15% increase
+  STABLE: 5, // -5% to +5%
+  MODERATE_DECLINE: -5, // -5% to -15% decline
+  STRONG_DECLINE: -15, // > 15% decline
 };
 
 /**
@@ -93,13 +93,15 @@ const TREND_THRESHOLDS = {
  * Analyzes the p50 trajectory to determine if the metric is
  * increasing, stable, or declining over the forecast horizon.
  */
-export function extractForecastTrend(forecast: PlatformForecastOutput): ForecastContext {
+export function extractForecastTrend(
+  forecast: PlatformForecastOutput
+): ForecastContext {
   const { points, confidence, explainability, platform } = forecast;
 
   if (!points || points.length < 2) {
     return {
       platform,
-      trend: 'stable',
+      trend: "stable",
       trendMagnitude: 0,
       confidence,
       volatility: explainability?.volatility ?? 0,
@@ -113,18 +115,17 @@ export function extractForecastTrend(forecast: PlatformForecastOutput): Forecast
   const lastValue = points[points.length - 1].p50;
 
   // Avoid division by zero
-  const trendMagnitude = firstValue !== 0
-    ? ((lastValue - firstValue) / firstValue) * 100
-    : 0;
+  const trendMagnitude =
+    firstValue !== 0 ? ((lastValue - firstValue) / firstValue) * 100 : 0;
 
   // Classify trend
   let trend: ForecastTrend;
   if (trendMagnitude > TREND_THRESHOLDS.MODERATE_INCREASE) {
-    trend = 'increasing';
+    trend = "increasing";
   } else if (trendMagnitude < TREND_THRESHOLDS.MODERATE_DECLINE) {
-    trend = 'declining';
+    trend = "declining";
   } else {
-    trend = 'stable';
+    trend = "stable";
   }
 
   return {
@@ -151,41 +152,53 @@ export function getActionStyle(
   if (confidence >= CONFIDENCE_THRESHOLDS.HIGH) {
     // High confidence - direct recommendations
     switch (action) {
-      case 'scale':
-        return { verb: 'Increase', qualifier: '', actionable: true };
-      case 'maintain':
-        return { verb: 'Maintain', qualifier: '', actionable: true };
-      case 'optimize':
-        return { verb: 'Optimize', qualifier: 'targeting for', actionable: true };
-      case 'reduce':
-        return { verb: 'Reduce', qualifier: '', actionable: true };
-      case 'test':
-        return { verb: 'Test', qualifier: 'changes to', actionable: true };
-      case 'monitor':
-        return { verb: 'Monitor', qualifier: 'closely', actionable: false };
+      case "scale":
+        return { verb: "Increase", qualifier: "", actionable: true };
+      case "maintain":
+        return { verb: "Maintain", qualifier: "", actionable: true };
+      case "optimize":
+        return {
+          verb: "Optimize",
+          qualifier: "targeting for",
+          actionable: true,
+        };
+      case "reduce":
+        return { verb: "Reduce", qualifier: "", actionable: true };
+      case "test":
+        return { verb: "Test", qualifier: "changes to", actionable: true };
+      case "monitor":
+        return { verb: "Monitor", qualifier: "closely", actionable: false };
     }
   }
 
   if (confidence >= CONFIDENCE_THRESHOLDS.MEDIUM) {
     // Medium confidence - softer language
     switch (action) {
-      case 'scale':
-        return { verb: 'Consider increasing', qualifier: '', actionable: true };
-      case 'maintain':
-        return { verb: 'Consider maintaining', qualifier: '', actionable: true };
-      case 'optimize':
-        return { verb: 'Consider optimizing', qualifier: '', actionable: true };
-      case 'reduce':
-        return { verb: 'Consider reducing', qualifier: '', actionable: true };
-      case 'test':
-        return { verb: 'Consider testing', qualifier: '', actionable: true };
-      case 'monitor':
-        return { verb: 'Monitor', qualifier: '', actionable: false };
+      case "scale":
+        return { verb: "Consider increasing", qualifier: "", actionable: true };
+      case "maintain":
+        return {
+          verb: "Consider maintaining",
+          qualifier: "",
+          actionable: true,
+        };
+      case "optimize":
+        return { verb: "Consider optimizing", qualifier: "", actionable: true };
+      case "reduce":
+        return { verb: "Consider reducing", qualifier: "", actionable: true };
+      case "test":
+        return { verb: "Consider testing", qualifier: "", actionable: true };
+      case "monitor":
+        return { verb: "Monitor", qualifier: "", actionable: false };
     }
   }
 
   // Low confidence - monitor only
-  return { verb: 'Monitor', qualifier: 'data insufficient for action', actionable: false };
+  return {
+    verb: "Monitor",
+    qualifier: "data insufficient for action",
+    actionable: false,
+  };
 }
 
 /**
@@ -216,31 +229,31 @@ export function determineAction(
 
   // If confidence is very low, always recommend testing or monitoring
   if (confidence < CONFIDENCE_THRESHOLDS.MEDIUM) {
-    return isHighPerformance ? 'test' : 'monitor';
+    return isHighPerformance ? "test" : "monitor";
   }
 
   // High performance platforms
   if (isHighPerformance) {
-    if (trend === 'increasing') return 'scale';
-    if (trend === 'stable') return 'maintain';
-    if (trend === 'declining') return 'optimize';
+    if (trend === "increasing") return "scale";
+    if (trend === "stable") return "maintain";
+    if (trend === "declining") return "optimize";
   }
 
   // Medium performance platforms
   if (isMediumPerformance) {
-    if (trend === 'increasing') return 'test';
-    if (trend === 'stable') return 'maintain';
-    if (trend === 'declining') return 'monitor';
+    if (trend === "increasing") return "test";
+    if (trend === "stable") return "maintain";
+    if (trend === "declining") return "monitor";
   }
 
   // Low performance platforms
   if (isLowPerformance) {
-    if (trend === 'increasing') return 'test';
-    if (trend === 'stable') return 'monitor';
-    if (trend === 'declining') return 'reduce';
+    if (trend === "increasing") return "test";
+    if (trend === "stable") return "monitor";
+    if (trend === "declining") return "reduce";
   }
 
-  return 'monitor';
+  return "monitor";
 }
 
 /**
@@ -256,55 +269,56 @@ export function generateForecastAwareReason(
   action: RecommendedAction
 ): string {
   const platformName = platform
-    .replace('_ads', '')
-    .replace('_', ' ')
-    .split(' ')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ');
+    .replace("_ads", "")
+    .replace("_", " ")
+    .split(" ")
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
 
-  const { trend, trendMagnitude, confidence, externalSignalsApplied } = forecastContext;
+  const { trend, trendMagnitude, confidence, externalSignalsApplied } =
+    forecastContext;
 
   // Build forecast clause
-  let forecastClause = '';
-  if (trend === 'increasing') {
+  let forecastClause = "";
+  if (trend === "increasing") {
     forecastClause = `Forecast shows +${Math.abs(trendMagnitude).toFixed(0)}% growth`;
-  } else if (trend === 'declining') {
+  } else if (trend === "declining") {
     forecastClause = `Forecast shows ${trendMagnitude.toFixed(0)}% decline`;
   } else {
-    forecastClause = 'Forecast shows stable performance';
+    forecastClause = "Forecast shows stable performance";
   }
 
   // Add confidence qualifier
   const confidenceQualifier =
     confidence >= CONFIDENCE_THRESHOLDS.HIGH
-      ? ' (high confidence)'
+      ? " (high confidence)"
       : confidence >= CONFIDENCE_THRESHOLDS.MEDIUM
-        ? ' (moderate confidence)'
-        : ' (limited data)';
+        ? " (moderate confidence)"
+        : " (limited data)";
 
   // Add external signals note if applied
   const signalsNote = externalSignalsApplied
-    ? ' External market signals factored in.'
-    : '';
+    ? " External market signals factored in."
+    : "";
 
   // Build action-specific recommendations
   switch (action) {
-    case 'scale':
+    case "scale":
       return `${platformName}: Strong performance + positive outlook. ${forecastClause}${confidenceQualifier}. Consider increasing budget.${signalsNote}`;
 
-    case 'maintain':
+    case "maintain":
       return `${platformName}: Stable performance. ${forecastClause}${confidenceQualifier}. Maintain current strategy.${signalsNote}`;
 
-    case 'optimize':
+    case "optimize":
       return `${platformName}: Good historical performance but ${forecastClause.toLowerCase()}${confidenceQualifier}. Focus on optimization before scaling.${signalsNote}`;
 
-    case 'test':
+    case "test":
       return `${platformName}: ${forecastClause}${confidenceQualifier}. Run targeted tests to validate opportunity.${signalsNote}`;
 
-    case 'monitor':
+    case "monitor":
       return `${platformName}: ${forecastClause}${confidenceQualifier}. Monitor closely before making budget changes.${signalsNote}`;
 
-    case 'reduce':
+    case "reduce":
       return `${platformName}: Underperformance + ${forecastClause.toLowerCase()}${confidenceQualifier}. Consider reducing spend or pausing.${signalsNote}`;
 
     default:
@@ -333,11 +347,11 @@ export function adjustScoreForForecast(
 
   let adjustmentFactor = 1.0;
 
-  if (trend === 'increasing') {
+  if (trend === "increasing") {
     // Positive adjustment for increasing trend
     const boost = Math.min(Math.abs(trendMagnitude) / 100, 0.2); // Max 20% boost
     adjustmentFactor = 1 + boost * confidenceWeight;
-  } else if (trend === 'declining') {
+  } else if (trend === "declining") {
     // Negative adjustment for declining trend
     const penalty = Math.min(Math.abs(trendMagnitude) / 100, 0.2); // Max 20% penalty
     adjustmentFactor = 1 - penalty * confidenceWeight;
@@ -373,12 +387,16 @@ export function generateForecastAwareRecommendations(
       // No forecast available - use original score/reason with monitor action
       recommendations.push({
         platform: score.platform,
-        action: 'monitor',
-        actionStyle: { verb: 'Monitor', qualifier: 'no forecast available', actionable: false },
+        action: "monitor",
+        actionStyle: {
+          verb: "Monitor",
+          qualifier: "no forecast available",
+          actionable: false,
+        },
         reason: score.reason,
         forecastContext: {
           platform: score.platform,
-          trend: 'stable',
+          trend: "stable",
           trendMagnitude: 0,
           confidence: score.confidence,
           volatility: 0,
@@ -387,7 +405,7 @@ export function generateForecastAwareRecommendations(
         },
         originalScore: score.score,
         adjustedScore: score.score,
-        flags: [...score.flags, 'no_forecast'],
+        flags: [...score.flags, "no_forecast"],
       });
       continue;
     }
@@ -396,7 +414,11 @@ export function generateForecastAwareRecommendations(
     const forecastContext = extractForecastTrend(forecast);
 
     // Determine action based on score + trend
-    const action = determineAction(score.score, forecastContext.trend, forecastContext.confidence);
+    const action = determineAction(
+      score.score,
+      forecastContext.trend,
+      forecastContext.confidence
+    );
 
     // Get action style based on confidence
     const actionStyle = getActionStyle(action, forecastContext.confidence);
@@ -414,11 +436,11 @@ export function generateForecastAwareRecommendations(
 
     // Build flags
     const flags = [...score.flags];
-    if (forecastContext.trend === 'declining' && score.score >= 0.5) {
-      flags.push('declining_despite_performance');
+    if (forecastContext.trend === "declining" && score.score >= 0.5) {
+      flags.push("declining_despite_performance");
     }
     if (forecastContext.externalSignalsApplied) {
-      flags.push('external_signals_applied');
+      flags.push("external_signals_applied");
     }
 
     recommendations.push({
@@ -446,16 +468,16 @@ export function generateForecastAwareRecommendations(
  * would suggest one action but forecast suggests another.
  */
 export function detectForecastContradiction(
-  historicalAction: 'increase' | 'maintain' | 'decrease',
+  historicalAction: "increase" | "maintain" | "decrease",
   forecastTrend: ForecastTrend
 ): boolean {
   // Contradiction: recommending increase when forecast shows decline
-  if (historicalAction === 'increase' && forecastTrend === 'declining') {
+  if (historicalAction === "increase" && forecastTrend === "declining") {
     return true;
   }
 
   // Contradiction: recommending decrease when forecast shows increase
-  if (historicalAction === 'decrease' && forecastTrend === 'increasing') {
+  if (historicalAction === "decrease" && forecastTrend === "increasing") {
     return true;
   }
 
@@ -477,28 +499,32 @@ export function generateRecommendationSummary(
   reduceCount: number;
   summary: string;
 } {
-  const scaleCount = recommendations.filter((r) => r.action === 'scale').length;
-  const optimizeCount = recommendations.filter((r) => r.action === 'optimize').length;
-  const monitorCount = recommendations.filter((r) => r.action === 'monitor' || r.action === 'test').length;
-  const reduceCount = recommendations.filter((r) => r.action === 'reduce').length;
+  const scaleCount = recommendations.filter(r => r.action === "scale").length;
+  const optimizeCount = recommendations.filter(
+    r => r.action === "optimize"
+  ).length;
+  const monitorCount = recommendations.filter(
+    r => r.action === "monitor" || r.action === "test"
+  ).length;
+  const reduceCount = recommendations.filter(r => r.action === "reduce").length;
 
   // Find top actionable recommendation
-  const topAction = recommendations.find((r) => r.actionStyle.actionable) ?? null;
+  const topAction = recommendations.find(r => r.actionStyle.actionable) ?? null;
 
   // Generate summary
-  let summary = '';
+  let summary = "";
   if (scaleCount > 0) {
-    summary = `${scaleCount} platform${scaleCount > 1 ? 's' : ''} ready to scale. `;
+    summary = `${scaleCount} platform${scaleCount > 1 ? "s" : ""} ready to scale. `;
   }
   if (optimizeCount > 0) {
-    summary += `${optimizeCount} need${optimizeCount === 1 ? 's' : ''} optimization. `;
+    summary += `${optimizeCount} need${optimizeCount === 1 ? "s" : ""} optimization. `;
   }
   if (reduceCount > 0) {
     summary += `${reduceCount} underperforming. `;
   }
 
   if (!summary) {
-    summary = 'All platforms performing within expectations.';
+    summary = "All platforms performing within expectations.";
   }
 
   return {

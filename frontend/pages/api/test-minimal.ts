@@ -6,6 +6,6 @@ export default async function handler(
 ) {
   return res.status(200).json({
     message: "Minimal test route works!",
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 }

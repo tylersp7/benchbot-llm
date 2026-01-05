@@ -53,7 +53,7 @@ interface AlertStatsResponse {
  * Get alert statistics for the last 30 days
  */
 async function getAlertStats(orgId: string): Promise<AlertStats> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Get overall counts
     const countsResult = await client.query(
       `
@@ -113,7 +113,7 @@ async function getAlertStats(orgId: string): Promise<AlertStats> {
       archived: parseInt(counts.archived || "0"),
       avgResolutionHours: parseFloat(counts.avg_resolution_hours || "0"),
       topAlertingOrgs,
-      dailyTrend: trendResult.rows.map((row) => ({
+      dailyTrend: trendResult.rows.map(row => ({
         date: row.date,
         critical: parseInt(row.critical || "0"),
         warning: parseInt(row.warning || "0"),
@@ -169,14 +169,10 @@ export default async function handler(
       stats,
     });
   } catch (error) {
-    logger.error(
-      "Failed to retrieve alert stats",
-      error as Error,
-      {
-        context: { orgId: auth.orgId },
-        tags: ["alert-stats", "error"],
-      }
-    );
+    logger.error("Failed to retrieve alert stats", error as Error, {
+      context: { orgId: auth.orgId },
+      tags: ["alert-stats", "error"],
+    });
 
     return res.status(500).json({
       ok: false,

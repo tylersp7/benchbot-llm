@@ -20,7 +20,10 @@ export default async function handler(
 ) {
   // Verify cron secret for security
   const cronSecret = req.headers["x-cron-secret"];
-  if (cronSecret !== process.env.CRON_SECRET && process.env.NODE_ENV === "production") {
+  if (
+    cronSecret !== process.env.CRON_SECRET &&
+    process.env.NODE_ENV === "production"
+  ) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
@@ -38,13 +41,13 @@ export default async function handler(
 
   try {
     // Get all organizations with active data
-    const orgs = await withPgClient(async (client) => {
+    const orgs = await withPgClient(async client => {
       const result = await client.query<{ org_id: string }>(
         `SELECT DISTINCT org_id
          FROM facts_daily
          WHERE day >= CURRENT_DATE - INTERVAL '7 days'`
       );
-      return result.rows.map((r) => r.org_id);
+      return result.rows.map(r => r.org_id);
     });
 
     console.log(`[detect-anomalies] Running for ${orgs.length} organizations`);
@@ -58,7 +61,15 @@ export default async function handler(
     for (const orgId of orgs) {
       try {
         const detection = await runAnomalyDetection(orgId, {
-          metrics: ["spend", "conversions", "clicks", "impressions", "revenue", "cpa", "roas"],
+          metrics: [
+            "spend",
+            "conversions",
+            "clicks",
+            "impressions",
+            "revenue",
+            "cpa",
+            "roas",
+          ],
           config,
           saveResults: true,
         });
@@ -69,7 +80,7 @@ export default async function handler(
         );
         const criticalCount = detection.reduce(
           (sum, r) =>
-            sum + r.anomalies.filter((a) => a.severity === "critical").length,
+            sum + r.anomalies.filter(a => a.severity === "critical").length,
           0
         );
 
@@ -95,7 +106,10 @@ export default async function handler(
     }
 
     const duration = Date.now() - startTime;
-    const totalAnomalies = results.reduce((sum, r) => sum + r.anomaliesFound, 0);
+    const totalAnomalies = results.reduce(
+      (sum, r) => sum + r.anomaliesFound,
+      0
+    );
     const totalCritical = results.reduce((sum, r) => sum + r.criticalCount, 0);
 
     console.log(
@@ -126,9 +140,11 @@ async function createAnomalyAlerts(
   orgId: string,
   detection: { metric: string; anomalies: any[] }[]
 ): Promise<void> {
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     for (const { metric, anomalies } of detection) {
-      const criticalAnomalies = anomalies.filter((a) => a.severity === "critical");
+      const criticalAnomalies = anomalies.filter(
+        a => a.severity === "critical"
+      );
 
       for (const anomaly of criticalAnomalies) {
         // Check if alert already exists

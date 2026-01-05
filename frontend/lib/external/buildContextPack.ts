@@ -123,13 +123,13 @@ import {
 import type { Logger } from "../logger";
 import { enabledCheapSources, resolveExternalMode } from "./mode";
 
-export type ExternalContextPack = {  
-  weekEnd: string;  
-  geo?: string;  
-  category?: string;  
-  brandTerms: string[];  
-  categoryTerms: string[];  
-  signals: ExternalSignal[];  
+export type ExternalContextPack = {
+  weekEnd: string;
+  geo?: string;
+  category?: string;
+  brandTerms: string[];
+  categoryTerms: string[];
+  signals: ExternalSignal[];
   annotations: string[];
   runs: ExternalRunRef[];
 };
@@ -197,7 +197,9 @@ const applyStoredRun = (
   }
 ) => {
   accumulator.signals.push(...run.signals);
-  run.annotations.forEach(annotation => accumulator.annotations.add(annotation));
+  run.annotations.forEach(annotation =>
+    accumulator.annotations.add(annotation)
+  );
   accumulator.runs.push({
     source: run.source,
     runId: run.runId,
@@ -231,7 +233,9 @@ export async function buildExternalContextPack(
   const mode = resolveExternalMode();
   const cheapSources = mode === "cheap" ? enabledCheapSources() : [];
   const wantsLiveVendors = mode === "live";
-  const vendorFetchOpts: FetcherOpts = wantsLiveVendors ? { forceLive: true } : {};
+  const vendorFetchOpts: FetcherOpts = wantsLiveVendors
+    ? { forceLive: true }
+    : {};
 
   const wantsSource = (source: string): boolean => {
     if (mode !== "cheap") {
@@ -257,14 +261,19 @@ export async function buildExternalContextPack(
     {
       stage = "fetch",
       annotation,
-    }: { stage?: "fetch" | "persist" | "cache"; annotation?: string | null } = {}
+    }: {
+      stage?: "fetch" | "persist" | "cache";
+      annotation?: string | null;
+    } = {}
   ) => {
     const message =
       error instanceof Error
-        ? error instanceof Error ? error.message : 'An unexpected error occurred'
+        ? error instanceof Error
+          ? error.message
+          : "An unexpected error occurred"
         : typeof error === "string"
-        ? error
-        : "unknown error";
+          ? error
+          : "unknown error";
 
     logger?.warn(
       `External context ${stage} failure for ${friendlySourceName(source)}`,
@@ -295,9 +304,7 @@ export async function buildExternalContextPack(
           context: {
             orgId,
             weekEnd,
-            sources: Array.from(
-              new Set(storedRuns.map(run => run.source))
-            ),
+            sources: Array.from(new Set(storedRuns.map(run => run.source))),
           },
         });
       }
@@ -366,7 +373,9 @@ export async function buildExternalContextPack(
           signals: mappedSignals,
           annotations,
           ...(typeof userId === "string" ? { userId } : {}),
-          ...(options.termSet !== undefined ? { termSet: options.termSet } : {}),
+          ...(options.termSet !== undefined
+            ? { termSet: options.termSet }
+            : {}),
           ...(options.params !== undefined ? { params: options.params } : {}),
         };
 
@@ -432,7 +441,11 @@ export async function buildExternalContextPack(
       } else if (safeCategoryTerms.length > 0) {
         try {
           const semSignals = await withExternalRetry(
-            () => fetchSemrush({ categoryTerms: safeCategoryTerms, weekEnd }, vendorFetchOpts),
+            () =>
+              fetchSemrush(
+                { categoryTerms: safeCategoryTerms, weekEnd },
+                vendorFetchOpts
+              ),
             {
               onRetry: meta => {
                 logger?.warn(
@@ -547,7 +560,9 @@ export async function buildExternalContextPack(
         "moz",
         () =>
           fetchMoz(
-            normalizedDomain ? { domain: normalizedDomain, weekEnd } : { weekEnd },
+            normalizedDomain
+              ? { domain: normalizedDomain, weekEnd }
+              : { weekEnd },
             vendorFetchOpts
           ),
         null
@@ -557,7 +572,9 @@ export async function buildExternalContextPack(
         "ahrefs",
         () =>
           fetchAhrefs(
-            normalizedDomain ? { domain: normalizedDomain, weekEnd } : { weekEnd },
+            normalizedDomain
+              ? { domain: normalizedDomain, weekEnd }
+              : { weekEnd },
             vendorFetchOpts
           ),
         null
@@ -669,8 +686,7 @@ export async function buildExternalContextPack(
   const allSignals = accumulator.signals;
   const catDemand = allSignals.find(
     signal =>
-      signal.metric === "demand_index" ||
-      signal.metric === "category_interest"
+      signal.metric === "demand_index" || signal.metric === "category_interest"
   );
   if (catDemand?.changeWk !== null && catDemand?.changeWk !== undefined) {
     if (catDemand.changeWk > 0.12) {
@@ -709,20 +725,30 @@ export async function buildExternalContextPack(
  * @returns A simplified object with external context for the LLM.
  */
 export function toLLMExternalContext(pack: ExternalContextPack): {
-  external_signals: Array<Pick<ExternalSignal, 'metric' | 'label' | 'value' | 'changeWk' | 'changeYr' | 'reliability'>>;
+  external_signals: Array<
+    Pick<
+      ExternalSignal,
+      "metric" | "label" | "value" | "changeWk" | "changeYr" | "reliability"
+    >
+  >;
   events: string[];
   sources_queried: string[];
 } {
   return {
-    external_signals: pack.signals.map(s => ({
-      metric: s.metric,
-      label: s.label,
-      value: s.value,
-      changeWk: s.changeWk,
-      changeYr: s.changeYr,
-      reliability: s.reliability,
-    })).slice(0, 10), // Limit to top 10 relevant signals
+    external_signals: pack.signals
+      .map(s => ({
+        metric: s.metric,
+        label: s.label,
+        value: s.value,
+        changeWk: s.changeWk,
+        changeYr: s.changeYr,
+        reliability: s.reliability,
+      }))
+      .slice(0, 10), // Limit to top 10 relevant signals
     events: pack.annotations.slice(0, 5), // Limit to top 5 annotations
-    sources_queried: Array.from(new Set(pack.runs.map(r => r.source))).slice(0, 3), // Limit to top 3 sources
+    sources_queried: Array.from(new Set(pack.runs.map(r => r.source))).slice(
+      0,
+      3
+    ), // Limit to top 3 sources
   };
 }

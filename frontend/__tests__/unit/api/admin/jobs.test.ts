@@ -21,7 +21,9 @@ const mockAuth = authenticateApiRequest as jest.Mock;
 const mockQueryJobs = queryJobs as jest.Mock;
 const mockRequireAccess = requireAccess as jest.Mock;
 
-const invoke = async (options: { method?: string; query?: Record<string, unknown> } = {}) => {
+const invoke = async (
+  options: { method?: string; query?: Record<string, unknown> } = {}
+) => {
   const { req, res } = createMocks({
     method: options.method ?? "GET",
     query: options.query ?? {},
@@ -80,8 +82,11 @@ describe("/api/admin/jobs", () => {
       status: ["error", "success"],
       limit: 12,
     });
-    const [accessContext, resource, action] = mockRequireAccess.mock.calls[0] ?? [];
-    expect(accessContext).toEqual(expect.objectContaining({ orgId: "org_123", role: "ADMIN" }));
+    const [accessContext, resource, action] =
+      mockRequireAccess.mock.calls[0] ?? [];
+    expect(accessContext).toEqual(
+      expect.objectContaining({ orgId: "org_123", role: "ADMIN" })
+    );
     expect(resource).toBe("admin.jobs");
     expect(action).toBe("read");
 
@@ -101,7 +106,10 @@ describe("/api/admin/jobs", () => {
       userId: "user_9",
       role: "VIEWER",
     });
-    mockRequireAccess.mockRejectedValueOnce({ status: 403, message: "Forbidden" });
+    mockRequireAccess.mockRejectedValueOnce({
+      status: 403,
+      message: "Forbidden",
+    });
 
     const res = await invoke();
     expect(res._getStatusCode()).toBe(403);

@@ -8,12 +8,15 @@ import { canAccessFeature, getUpgradeCTA } from "@/lib/server/tier-limits";
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '4mb', // Adjust as needed
+      sizeLimit: "4mb", // Adjust as needed
     },
   },
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // GET: Any authenticated org member can read branding
   // POST: Only admins/owners can update branding
   if (req.method === "GET") {
@@ -45,7 +48,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json(settings);
     } catch (error) {
       console.error("Failed to retrieve branding settings:", error);
-      return res.status(500).json({ error: "Failed to retrieve branding settings" });
+      return res
+        .status(500)
+        .json({ error: "Failed to retrieve branding settings" });
     }
   }
 
@@ -75,7 +80,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         error: reason,
         upgrade: {
           title: "Unlock White-Label Branding",
-          description: "Customize your branding with your logo, colors, and email settings.",
+          description:
+            "Customize your branding with your logo, colors, and email settings.",
           targetTier: cta.targetTier,
         },
       });
@@ -101,7 +107,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ];
 
     for (const field of stringFields) {
-      if (field.value !== undefined && field.value !== null && typeof field.value !== "string") {
+      if (
+        field.value !== undefined &&
+        field.value !== null &&
+        typeof field.value !== "string"
+      ) {
         return res.status(400).json({ error: `Invalid ${field.name} format` });
       }
     }
@@ -147,10 +157,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         );
         return result.rows[0] || {};
       });
-      return res.status(200).json({ message: "Branding settings updated successfully", settings: updatedSettings });
+      return res.status(200).json({
+        message: "Branding settings updated successfully",
+        settings: updatedSettings,
+      });
     } catch (error) {
       console.error("Failed to update branding settings:", error);
-      return res.status(500).json({ error: "Failed to update branding settings" });
+      return res
+        .status(500)
+        .json({ error: "Failed to update branding settings" });
     }
   } else {
     res.setHeader("Allow", ["GET", "POST"]);

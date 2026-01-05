@@ -13,10 +13,10 @@
  * @see REDIS_CONFIG.rateLimits for endpoint configurations
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { isRedisAvailable, getRateLimitConfig, REDIS_CONFIG } from './config';
-import { redisIncr, redisExpire, redisTtl } from './client';
-import { buildRateLimitKey } from './keys';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { isRedisAvailable, getRateLimitConfig, REDIS_CONFIG } from "./config";
+import { redisIncr, redisExpire, redisTtl } from "./client";
+import { buildRateLimitKey } from "./keys";
 
 // ============================================================================
 // Types
@@ -112,7 +112,7 @@ export async function checkRateLimit(
         remaining: limit,
         limit,
         resetAt: Date.now() + windowSec * 1000,
-        error: incrError || 'Failed to increment counter',
+        error: incrError || "Failed to increment counter",
       };
     }
 
@@ -141,7 +141,7 @@ export async function checkRateLimit(
       remaining: limit,
       limit,
       resetAt: Date.now() + windowSec * 1000,
-      error: err instanceof Error ? err.message : 'Unknown error',
+      error: err instanceof Error ? err.message : "Unknown error",
     };
   }
 }
@@ -163,13 +163,16 @@ export function setRateLimitHeaders(
   res: NextApiResponse,
   result: RateLimitResult
 ): void {
-  res.setHeader('X-RateLimit-Limit', result.limit.toString());
-  res.setHeader('X-RateLimit-Remaining', result.remaining.toString());
-  res.setHeader('X-RateLimit-Reset', Math.floor(result.resetAt / 1000).toString());
+  res.setHeader("X-RateLimit-Limit", result.limit.toString());
+  res.setHeader("X-RateLimit-Remaining", result.remaining.toString());
+  res.setHeader(
+    "X-RateLimit-Reset",
+    Math.floor(result.resetAt / 1000).toString()
+  );
 
   if (!result.allowed) {
     const retryAfter = Math.ceil((result.resetAt - Date.now()) / 1000);
-    res.setHeader('Retry-After', Math.max(1, retryAfter).toString());
+    res.setHeader("Retry-After", Math.max(1, retryAfter).toString());
   }
 }
 
@@ -186,7 +189,7 @@ export function sendRateLimitResponse(
 
   res.status(429).json({
     ok: false,
-    error: 'Rate limit exceeded',
+    error: "Rate limit exceeded",
     retryAfter: Math.max(1, retryAfter),
     limit: result.limit,
     resetAt: new Date(result.resetAt).toISOString(),
@@ -217,7 +220,10 @@ export function sendRateLimitResponse(
  */
 export function withRateLimit(options: WithRateLimitOptions) {
   return function <T>(
-    handler: (req: NextApiRequest, res: NextApiResponse<T>) => Promise<void | NextApiResponse<T>>
+    handler: (
+      req: NextApiRequest,
+      res: NextApiResponse<T>
+    ) => Promise<void | NextApiResponse<T>>
   ) {
     return async function rateLimitedHandler(
       req: NextApiRequest,
@@ -236,7 +242,8 @@ export function withRateLimit(options: WithRateLimitOptions) {
       }
 
       // Determine endpoint for config lookup
-      const endpoint = options.endpoint ?? req.url?.replace(/\?.*$/, '') ?? 'unknown';
+      const endpoint =
+        options.endpoint ?? req.url?.replace(/\?.*$/, "") ?? "unknown";
 
       // Check rate limit
       const result = await checkRateLimit(userId, endpoint, options.options);

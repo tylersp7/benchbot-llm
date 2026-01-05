@@ -39,7 +39,7 @@ describe("Anomaly Detection Service", () => {
         let value = baseValue + noise;
 
         // Apply anomaly if this is an anomaly day
-        const anomaly = anomalyDays.find((a) => a.day === i);
+        const anomaly = anomalyDays.find(a => a.day === i);
         if (anomaly) {
           value = baseValue * anomaly.multiplier;
         }
@@ -61,11 +61,13 @@ describe("Anomaly Detection Service", () => {
       const result = detectAnomalies(data, "spend");
 
       // Should detect the spike on day 15
-      const spikeAnomaly = result.find((a) => a.date === "2025-01-16");
+      const spikeAnomaly = result.find(a => a.date === "2025-01-16");
       expect(spikeAnomaly).toBeDefined();
       if (spikeAnomaly) {
         expect(spikeAnomaly.deviation).toBeGreaterThan(0);
-        expect(["spike", "outlier", "trend_break"]).toContain(spikeAnomaly.anomalyType);
+        expect(["spike", "outlier", "trend_break"]).toContain(
+          spikeAnomaly.anomalyType
+        );
       }
     });
 
@@ -74,11 +76,13 @@ describe("Anomaly Detection Service", () => {
       const result = detectAnomalies(data, "conversions");
 
       // Should detect the drop on day 20
-      const dropAnomaly = result.find((a) => a.date === "2025-01-21");
+      const dropAnomaly = result.find(a => a.date === "2025-01-21");
       expect(dropAnomaly).toBeDefined();
       if (dropAnomaly) {
         expect(dropAnomaly.deviation).toBeLessThan(0);
-        expect(["drop", "outlier", "trend_break"]).toContain(dropAnomaly.anomalyType);
+        expect(["drop", "outlier", "trend_break"]).toContain(
+          dropAnomaly.anomalyType
+        );
       }
     });
 
@@ -93,7 +97,9 @@ describe("Anomaly Detection Service", () => {
       });
 
       // High sensitivity should detect more or equal anomalies
-      expect(highSensitivity.length).toBeGreaterThanOrEqual(lowSensitivity.length);
+      expect(highSensitivity.length).toBeGreaterThanOrEqual(
+        lowSensitivity.length
+      );
     });
 
     it("returns anomalies sorted by date descending", () => {
@@ -104,7 +110,7 @@ describe("Anomaly Detection Service", () => {
       const result = detectAnomalies(data, "spend");
 
       if (result.length >= 2) {
-        const dates = result.map((a) => new Date(a.date).getTime());
+        const dates = result.map(a => new Date(a.date).getTime());
         for (let i = 1; i < dates.length; i++) {
           expect(dates[i - 1]).toBeGreaterThanOrEqual(dates[i]);
         }
@@ -116,7 +122,7 @@ describe("Anomaly Detection Service", () => {
       const result = detectAnomalies(data, "spend");
 
       // Check no duplicate dates
-      const dates = result.map((a) => a.date);
+      const dates = result.map(a => a.date);
       const uniqueDates = [...new Set(dates)];
       expect(dates.length).toBe(uniqueDates.length);
     });
@@ -127,9 +133,12 @@ describe("Anomaly Detection Service", () => {
 
       if (result.length > 0) {
         expect(result[0].algorithm).toBeDefined();
-        expect(["z_score", "iqr", "moving_average", "isolation_forest"]).toContain(
-          result[0].algorithm
-        );
+        expect([
+          "z_score",
+          "iqr",
+          "moving_average",
+          "isolation_forest",
+        ]).toContain(result[0].algorithm);
       }
     });
 
@@ -166,13 +175,17 @@ describe("Anomaly Detection Service", () => {
         { day: new Date("2025-01-03"), value: "105" },
       ];
 
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({
           query: jest.fn().mockResolvedValue({ rows: mockRows }),
         });
       });
 
-      const result = await loadMetricsForAnomalyDetection("org_test", "spend", 30);
+      const result = await loadMetricsForAnomalyDetection(
+        "org_test",
+        "spend",
+        30
+      );
 
       expect(result).toEqual([
         { date: "2025-01-01", value: 100 },
@@ -184,7 +197,7 @@ describe("Anomaly Detection Service", () => {
     it("handles null values", async () => {
       const mockRows = [{ day: new Date("2025-01-01"), value: null }];
 
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({
           query: jest.fn().mockResolvedValue({ rows: mockRows }),
         });
@@ -198,7 +211,7 @@ describe("Anomaly Detection Service", () => {
   describe("saveDetectedAnomalies", () => {
     it("saves anomalies to database", async () => {
       const queryMock = jest.fn().mockResolvedValue({ rows: [] });
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({ query: queryMock });
       });
 
@@ -226,7 +239,7 @@ describe("Anomaly Detection Service", () => {
 
     it("skips when no anomalies", async () => {
       const queryMock = jest.fn();
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({ query: queryMock });
       });
 
@@ -253,7 +266,7 @@ describe("Anomaly Detection Service", () => {
     ];
 
     it("loads anomalies from database", async () => {
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({
           query: jest.fn().mockResolvedValue({ rows: mockDbAnomalies }),
         });
@@ -278,7 +291,7 @@ describe("Anomaly Detection Service", () => {
 
     it("filters by metric", async () => {
       const queryMock = jest.fn().mockResolvedValue({ rows: [] });
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({ query: queryMock });
       });
 
@@ -292,7 +305,7 @@ describe("Anomaly Detection Service", () => {
 
     it("filters by severity", async () => {
       const queryMock = jest.fn().mockResolvedValue({ rows: [] });
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({ query: queryMock });
       });
 
@@ -306,7 +319,7 @@ describe("Anomaly Detection Service", () => {
 
     it("respects limit", async () => {
       const queryMock = jest.fn().mockResolvedValue({ rows: [] });
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({ query: queryMock });
       });
 
@@ -326,7 +339,7 @@ describe("Anomaly Detection Service", () => {
         value: String(100 + Math.random() * 20),
       }));
 
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({
           query: jest.fn().mockResolvedValue({ rows: mockRows }),
         });
@@ -348,7 +361,7 @@ describe("Anomaly Detection Service", () => {
         value: String(100),
       }));
 
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({
           query: jest.fn().mockResolvedValue({ rows: mockRows }),
         });
@@ -365,7 +378,7 @@ describe("Anomaly Detection Service", () => {
 
     it("handles errors gracefully for individual metrics", async () => {
       let callCount = 0;
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         callCount++;
         if (callCount === 1) {
           throw new Error("Database error");
@@ -396,7 +409,7 @@ describe("Anomaly Detection Service", () => {
         value: String(100),
       }));
 
-      mockWithPgClient.mockImplementation(async (callback) => {
+      mockWithPgClient.mockImplementation(async callback => {
         return callback({
           query: jest.fn().mockResolvedValue({ rows: mockRows }),
         });

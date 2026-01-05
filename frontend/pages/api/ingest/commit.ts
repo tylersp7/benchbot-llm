@@ -15,7 +15,11 @@ export default async function handler(
   // Authenticate and authorize
   let authContext;
   try {
-    authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+    authContext = await authenticateApiRequest(req, [
+      "ANALYST",
+      "ADMIN",
+      "OWNER",
+    ]);
     await requireAccess(authContext, "ingest", "write", {
       fallbackRoles: ["ANALYST", "ADMIN", "OWNER"],
     });

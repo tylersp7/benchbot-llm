@@ -79,7 +79,9 @@ describe("Production Smoke Tests - Server-Only Protection", () => {
       const html = await response.text();
 
       // Check that no server-only error messages appear in the HTML
-      expect(html).not.toContain("This module cannot be imported from a Client Component");
+      expect(html).not.toContain(
+        "This module cannot be imported from a Client Component"
+      );
       expect(html).not.toContain("server-only/index.js");
     }, 10000);
 
@@ -95,7 +97,7 @@ describe("Production Smoke Tests - Server-Only Protection", () => {
 
       // Test a sample of the client bundles
       for (const scriptUrl of scriptUrls.slice(0, 3)) {
-        const fullUrl = scriptUrl.startsWith('http')
+        const fullUrl = scriptUrl.startsWith("http")
           ? scriptUrl
           : `${BASE_URL}${scriptUrl}`;
 
@@ -105,9 +107,9 @@ describe("Production Smoke Tests - Server-Only Protection", () => {
         const scriptContent = await scriptResponse.text();
 
         // Client bundles should not contain server-only module references
-        expect(scriptContent).not.toContain('lib/server/db');
-        expect(scriptContent).not.toContain('lib/server/auth');
-        expect(scriptContent).not.toContain('lib/server/authz');
+        expect(scriptContent).not.toContain("lib/server/db");
+        expect(scriptContent).not.toContain("lib/server/auth");
+        expect(scriptContent).not.toContain("lib/server/authz");
       }
     }, 30000);
   });

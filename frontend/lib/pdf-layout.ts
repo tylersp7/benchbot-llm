@@ -9,14 +9,18 @@ export const PAGE = {
 
 // Helper to convert hex color to RGB array
 function hexToRgb(hex: string): [number, number, number] {
-  if (!hex || typeof hex !== 'string') return [0, 0, 0];
+  if (!hex || typeof hex !== "string") return [0, 0, 0];
   const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
-  hex = hex.replace(shorthandRegex, function(m, r, g, b) {
+  hex = hex.replace(shorthandRegex, function (m, r, g, b) {
     return r + r + g + g + b + b;
   });
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result
-    ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
+    ? [
+        parseInt(result[1], 16),
+        parseInt(result[2], 16),
+        parseInt(result[3], 16),
+      ]
     : [0, 0, 0]; // Default to black if invalid
 }
 
@@ -130,7 +134,10 @@ export function renderBullets(
 
   bullets.forEach(bullet => {
     y = addPageIfNeeded(doc, y, 10);
-    const lines = doc.splitTextToSize(`• ${bullet}`, PAGE.width - PAGE.marginX * 2);
+    const lines = doc.splitTextToSize(
+      `• ${bullet}`,
+      PAGE.width - PAGE.marginX * 2
+    );
     doc.text(lines, PAGE.marginX, y);
     y += lines.length * 5 + 3;
   });
@@ -233,7 +240,8 @@ export function renderTable(doc: jsPDF, options: TableOptions): number {
       }
 
       const align = column.align ?? "left";
-      const cellText = typeof cell === "number" ? cell.toLocaleString() : String(cell);
+      const cellText =
+        typeof cell === "number" ? cell.toLocaleString() : String(cell);
       const text = sanitizePdfText(cellText);
       const textX =
         align === "right"
@@ -352,10 +360,16 @@ export function renderCallout(
   const sanitizedTitle = sanitizePdfText(title);
   const titleText = icon ? `${icon} ${sanitizedTitle}` : sanitizedTitle;
   const titleLines = doc.splitTextToSize(titleText, contentWidth);
-  const bodyLines = body ? doc.splitTextToSize(sanitizePdfText(body), contentWidth) : [];
+  const bodyLines = body
+    ? doc.splitTextToSize(sanitizePdfText(body), contentWidth)
+    : [];
   const sanitizedBullets = bullets.map(b => sanitizePdfText(b));
-  const bulletLines = sanitizedBullets.flatMap(item => doc.splitTextToSize(`• ${item}`, contentWidth));
-  const footnoteLines = footnote ? doc.splitTextToSize(sanitizePdfText(footnote), contentWidth) : [];
+  const bulletLines = sanitizedBullets.flatMap(item =>
+    doc.splitTextToSize(`• ${item}`, contentWidth)
+  );
+  const footnoteLines = footnote
+    ? doc.splitTextToSize(sanitizePdfText(footnote), contentWidth)
+    : [];
 
   const totalHeight =
     18 +
@@ -369,7 +383,15 @@ export function renderCallout(
 
   doc.setFillColor(...background);
   doc.setDrawColor(...COLORS.light);
-  doc.roundedRect(PAGE.marginX, y, PAGE.width - PAGE.marginX * 2, totalHeight, 4, 4, "FD");
+  doc.roundedRect(
+    PAGE.marginX,
+    y,
+    PAGE.width - PAGE.marginX * 2,
+    totalHeight,
+    4,
+    4,
+    "FD"
+  );
 
   // Accent bar
   doc.setDrawColor(...borderColor);
@@ -444,7 +466,10 @@ export function renderKpiTable(
 
   rows.forEach((row, index) => {
     y = addPageIfNeeded(doc, y, 10);
-    const rowFill = index % 2 === 0 ? BACKGROUNDS.neutral : ([255, 255, 255] as [number, number, number]);
+    const rowFill =
+      index % 2 === 0
+        ? BACKGROUNDS.neutral
+        : ([255, 255, 255] as [number, number, number]);
     doc.setFillColor(...rowFill);
     doc.roundedRect(PAGE.marginX, y - 6, totalWidth, 9, 2, 2, "F");
 
@@ -474,8 +499,11 @@ export function renderKpiTable(
     }
 
     cellX += columnWidths[3] ?? 0;
-    const trendIcon = row.trend === "up" ? "↑" : row.trend === "down" ? "↓" : "→";
-    doc.text(trendIcon, cellX + (columnWidths[4] ?? 0) / 2, y, { align: "center" });
+    const trendIcon =
+      row.trend === "up" ? "↑" : row.trend === "down" ? "↓" : "→";
+    doc.text(trendIcon, cellX + (columnWidths[4] ?? 0) / 2, y, {
+      align: "center",
+    });
 
     y += 11;
   });
@@ -485,11 +513,17 @@ export function renderKpiTable(
 
 export async function drawHeaderBand(
   doc: jsPDF,
-  report: { client_name: string; period_label?: string; period_dates?: { current: string; previous: string } },
+  report: {
+    client_name: string;
+    period_label?: string;
+    period_dates?: { current: string; previous: string };
+  },
   brandPrimaryColor?: string | null, // Accept hex string
   logoUrl?: string | null // Accept logo URL
 ) {
-  const actualBrandColor = brandPrimaryColor ? hexToRgb(brandPrimaryColor) : COLORS.primary;
+  const actualBrandColor = brandPrimaryColor
+    ? hexToRgb(brandPrimaryColor)
+    : COLORS.primary;
 
   doc.setFillColor(...actualBrandColor);
   doc.rect(0, 0, PAGE.width, 38, "F"); // Header background band
@@ -507,7 +541,7 @@ export async function drawHeaderBand(
         const imgHeight = 15; // Max height for logo
         const imgX = PAGE.marginX;
         const imgY = 10;
-        doc.addImage(logoData, 'PNG', imgX, imgY, imgWidth, imgHeight);
+        doc.addImage(logoData, "PNG", imgX, imgY, imgWidth, imgHeight);
         startX = imgX + imgWidth + 5; // Adjust text start X after logo
         logoHeight = imgHeight;
       }
@@ -518,11 +552,21 @@ export async function drawHeaderBand(
 
   doc.setTextColor(255, 255, 255);
   setFont(doc, FONTS.h1, "bold");
-  doc.text("BenchBot Performance Report", startX + (PAGE.width - startX - PAGE.marginX) / 2, startY, { align: "center" });
+  doc.text(
+    "BenchBot Performance Report",
+    startX + (PAGE.width - startX - PAGE.marginX) / 2,
+    startY,
+    { align: "center" }
+  );
 
   setFont(doc, FONTS.body);
   const subtitle = `${report.client_name} • ${report.period_label ?? ""}`;
-  doc.text(subtitle, startX + (PAGE.width - startX - PAGE.marginX) / 2, startY + 10, { align: "center" });
+  doc.text(
+    subtitle,
+    startX + (PAGE.width - startX - PAGE.marginX) / 2,
+    startY + 10,
+    { align: "center" }
+  );
 
   if (report.period_dates?.current) {
     setFont(doc, FONTS.small);
@@ -548,9 +592,14 @@ export function applyFooter(doc: jsPDF, tagline?: string) {
     const footerY = PAGE.height - 10;
     const tag = tagline ?? "BenchBot • Data-driven marketing intelligence";
     doc.text(tag, PAGE.marginX, footerY);
-    doc.text(`Page ${page} / ${totalPages}`, PAGE.width - PAGE.marginX, footerY, {
-      align: "right",
-    });
+    doc.text(
+      `Page ${page} / ${totalPages}`,
+      PAGE.width - PAGE.marginX,
+      footerY,
+      {
+        align: "right",
+      }
+    );
   }
   doc.setTextColor(...COLORS.text);
 }

@@ -70,7 +70,9 @@ export default async function handler(
     });
 
     const experiment = experiments.find(
-      (e) => e.name === "Zero Lead Guidance Messaging" || e.id === GUIDANCE_EXPERIMENT_KEY
+      e =>
+        e.name === "Zero Lead Guidance Messaging" ||
+        e.id === GUIDANCE_EXPERIMENT_KEY
     );
 
     if (!experiment) {
@@ -84,7 +86,8 @@ export default async function handler(
           variantObservations: 0,
           daysRunning: 0,
           isSignificant: false,
-          recommendedAction: "Experiment not found. Create it via database migration.",
+          recommendedAction:
+            "Experiment not found. Create it via database migration.",
         },
       });
     }
@@ -96,10 +99,12 @@ export default async function handler(
     ]);
 
     // Calculate summary stats
-    const controlObs = observations.filter((o) => o.variant === "control");
-    const variantObs = observations.filter((o) => o.variant === "variant");
+    const controlObs = observations.filter(o => o.variant === "control");
+    const variantObs = observations.filter(o => o.variant === "variant");
 
-    const startDate = experiment.startDate ? new Date(experiment.startDate) : new Date();
+    const startDate = experiment.startDate
+      ? new Date(experiment.startDate)
+      : new Date();
     const daysRunning = Math.ceil(
       (Date.now() - startDate.getTime()) / (1000 * 60 * 60 * 24)
     );

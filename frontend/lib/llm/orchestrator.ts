@@ -12,7 +12,7 @@
  * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
  */
 
-import { z } from 'zod';
+import { z } from "zod";
 
 import {
   type LlmCallPurpose,
@@ -44,11 +44,11 @@ import {
   AccuracySummaryResponseSchema,
   CACHE_TTLS,
   COST_LIMITS,
-} from './contracts';
+} from "./contracts";
 
-import { buildPromptPayload, validatePayloadSize } from './schema-map';
-import { cacheGetJson, cacheSetJson, makeCacheKey } from './cache';
-import { getLlmClient, type LlmClient } from './client';
+import { buildPromptPayload, validatePayloadSize } from "./schema-map";
+import { cacheGetJson, cacheSetJson, makeCacheKey } from "./cache";
+import { getLlmClient, type LlmClient } from "./client";
 import {
   buildOnboardingStrategyPrompts,
   buildDataPriorityPrompts,
@@ -57,7 +57,7 @@ import {
   buildGuardrailPrompts,
   buildAccuracySummaryPrompts,
   PROMPT_VERSIONS,
-} from './prompts';
+} from "./prompts";
 
 // ============================================================================
 // Types
@@ -83,10 +83,10 @@ export interface OrgInput {
 // ============================================================================
 
 const DEFAULT_CONFIG: OrchestratorConfig = {
-  model: process.env.LLM_MODEL || 'gpt-4o-mini',
-  enableSanityCheck: process.env.LLM_SANITY_CHECK === 'true',
-  enableCaching: process.env.LLM_CACHE_ENABLED !== 'false',
-  appVersion: process.env.APP_VERSION || '1.0.0',
+  model: process.env.LLM_MODEL || "gpt-4o-mini",
+  enableSanityCheck: process.env.LLM_SANITY_CHECK === "true",
+  enableCaching: process.env.LLM_CACHE_ENABLED !== "false",
+  appVersion: process.env.APP_VERSION || "1.0.0",
 };
 
 // ============================================================================
@@ -94,36 +94,62 @@ const DEFAULT_CONFIG: OrchestratorConfig = {
 // ============================================================================
 
 const FALLBACK_ONBOARDING: OnboardingStrategyResponse = {
-  layoutTemplateId: 'default_simplified_v1',
+  layoutTemplateId: "default_simplified_v1",
   widgets: [
-    { id: 'kpi_strip', type: 'kpi_strip', title: 'Key Metrics', importance: 'high' },
-    { id: 'forecast_card', type: 'forecast_card', title: 'Performance Forecast', importance: 'high' },
-    { id: 'platform_recs', type: 'platform_recs', title: 'Platform Recommendations', importance: 'medium' },
+    {
+      id: "kpi_strip",
+      type: "kpi_strip",
+      title: "Key Metrics",
+      importance: "high",
+    },
+    {
+      id: "forecast_card",
+      type: "forecast_card",
+      title: "Performance Forecast",
+      importance: "high",
+    },
+    {
+      id: "platform_recs",
+      type: "platform_recs",
+      title: "Platform Recommendations",
+      importance: "medium",
+    },
   ],
-  uiTone: 'plain',
-  initialKpis: ['spend', 'conversions', 'cpa'],
-  recommendedDataSources: ['google_ads', 'ga4'],
-  nextSteps: ['Connect your first data source to get started'],
+  uiTone: "plain",
+  initialKpis: ["spend", "conversions", "cpa"],
+  recommendedDataSources: ["google_ads", "ga4"],
+  nextSteps: ["Connect your first data source to get started"],
 };
 
 const FALLBACK_DATA_PRIORITY: DataPriorityResponse = {
   priorities: [
-    { source: 'google_ads', priority: 1, why: 'Primary advertising platform for most businesses' },
-    { source: 'ga4', priority: 2, why: 'Website analytics provides conversion context' },
+    {
+      source: "google_ads",
+      priority: 1,
+      why: "Primary advertising platform for most businesses",
+    },
+    {
+      source: "ga4",
+      priority: 2,
+      why: "Website analytics provides conversion context",
+    },
   ],
-  notesForUser: ['Connect at least one advertising platform to enable forecasting'],
+  notesForUser: [
+    "Connect at least one advertising platform to enable forecasting",
+  ],
 };
 
 const FALLBACK_NARRATIVE: ForecastNarrativeResponse = {
-  intro: 'Based on your recent performance data:',
+  intro: "Based on your recent performance data:",
   items: [],
-  closing: 'These insights are based on available data. Connect more sources for improved accuracy.',
+  closing:
+    "These insights are based on available data. Connect more sources for improved accuracy.",
 };
 
 const FALLBACK_LAYOUT: DashboardLayoutResponse = {
-  layoutVersion: 'fallback_v1',
+  layoutVersion: "fallback_v1",
   sections: [
-    { id: 'main', title: 'Overview', widgets: ['kpi_strip', 'forecast_card'] },
+    { id: "main", title: "Overview", widgets: ["kpi_strip", "forecast_card"] },
   ],
   widgetConfigs: [],
 };
@@ -170,11 +196,13 @@ export class LlmOrchestrator {
   }): Promise<TResponse> {
     // Check cost limit
     if (!this.canMakeCall()) {
-      console.warn(`[LLM Orchestrator] Cost limit reached, using fallback for ${args.callType}`);
+      console.warn(
+        `[LLM Orchestrator] Cost limit reached, using fallback for ${args.callType}`
+      );
       return args.fallback;
     }
 
-    const promptVersion = PROMPT_VERSIONS[args.callType] || 'v1';
+    const promptVersion = PROMPT_VERSIONS[args.callType] || "v1";
 
     // Build cache key
     const payload = buildPromptPayload(args.callType, args.request);
@@ -182,7 +210,7 @@ export class LlmOrchestrator {
       org: {
         orgId: args.org.orgId,
         tier: args.org.tier,
-        locale: args.org.locale ?? 'en-US',
+        locale: args.org.locale ?? "en-US",
         appVersion: this.config.appVersion,
       },
       callType: args.callType,
@@ -217,7 +245,9 @@ export class LlmOrchestrator {
 
     // Handle failure
     if (!result.success) {
-      console.warn(`[LLM Orchestrator] Call failed: ${result.error}, using fallback`);
+      console.warn(
+        `[LLM Orchestrator] Call failed: ${result.error}, using fallback`
+      );
       return args.fallback;
     }
 
@@ -227,10 +257,17 @@ export class LlmOrchestrator {
     }
 
     // Validate response
-    const validation = validateLlmResponse(args.schema, result.data, args.callType);
+    const validation = validateLlmResponse(
+      args.schema,
+      result.data,
+      args.callType
+    );
     if (!validation.success) {
-      const errorMsg = 'error' in validation ? validation.error : 'unknown validation error';
-      console.warn(`[LLM Orchestrator] Validation failed: ${errorMsg}, using fallback`);
+      const errorMsg =
+        "error" in validation ? validation.error : "unknown validation error";
+      console.warn(
+        `[LLM Orchestrator] Validation failed: ${errorMsg}, using fallback`
+      );
       return args.fallback;
     }
 
@@ -259,7 +296,7 @@ export class LlmOrchestrator {
       orgId: args.org.orgId,
       userId: args.org.userId,
       tier: args.org.tier,
-      purpose: 'onboarding.strategy',
+      purpose: "onboarding.strategy",
     });
 
     const request: OnboardingStrategyRequest = {
@@ -271,7 +308,7 @@ export class LlmOrchestrator {
     const prompts = buildOnboardingStrategyPrompts(request);
 
     return this.callLlm({
-      callType: 'onboarding.strategy',
+      callType: "onboarding.strategy",
       org: args.org,
       request,
       schema: OnboardingStrategyResponseSchema,
@@ -297,7 +334,7 @@ export class LlmOrchestrator {
       orgId: args.org.orgId,
       userId: args.org.userId,
       tier: args.org.tier,
-      purpose: 'onboarding.data_priority',
+      purpose: "onboarding.data_priority",
     });
 
     const request: DataPriorityRequest = {
@@ -309,7 +346,7 @@ export class LlmOrchestrator {
     const prompts = buildDataPriorityPrompts(request);
 
     return this.callLlm({
-      callType: 'onboarding.data_priority',
+      callType: "onboarding.data_priority",
       org: args.org,
       request,
       schema: DataPriorityResponseSchema,
@@ -337,7 +374,7 @@ export class LlmOrchestrator {
       orgId: args.org.orgId,
       userId: args.org.userId,
       tier: args.org.tier,
-      purpose: 'forecast.narrative',
+      purpose: "forecast.narrative",
     });
 
     const request: ForecastNarrativeRequest = {
@@ -351,7 +388,7 @@ export class LlmOrchestrator {
     const prompts = buildForecastNarrativePrompts(request);
 
     let narrative = await this.callLlm({
-      callType: 'forecast.narrative',
+      callType: "forecast.narrative",
       org: args.org,
       request,
       schema: ForecastNarrativeResponseSchema,
@@ -361,8 +398,16 @@ export class LlmOrchestrator {
     });
 
     // Optional sanity check pass
-    if (this.config.enableSanityCheck && this.canMakeCall() && args.recommendations) {
-      narrative = await this.runGuardrailPass(args.org, narrative, args.recommendations);
+    if (
+      this.config.enableSanityCheck &&
+      this.canMakeCall() &&
+      args.recommendations
+    ) {
+      narrative = await this.runGuardrailPass(
+        args.org,
+        narrative,
+        args.recommendations
+      );
     }
 
     return narrative;
@@ -379,14 +424,18 @@ export class LlmOrchestrator {
     org: OrgInput;
     business: BusinessContext;
     connections: ConnectionInventory;
-    kpiEnablement?: Array<{ kpi: string; enabled: boolean; confidence?: number }>;
+    kpiEnablement?: Array<{
+      kpi: string;
+      enabled: boolean;
+      confidence?: number;
+    }>;
     previousLayout?: string;
   }): Promise<DashboardLayoutResponse> {
     const meta = createLlmCallMeta({
       orgId: args.org.orgId,
       userId: args.org.userId,
       tier: args.org.tier,
-      purpose: 'dashboard.layout',
+      purpose: "dashboard.layout",
     });
 
     const request: DashboardLayoutRequest = {
@@ -400,7 +449,7 @@ export class LlmOrchestrator {
     const prompts = buildDashboardLayoutPrompts(request);
 
     return this.callLlm({
-      callType: 'dashboard.layout',
+      callType: "dashboard.layout",
       org: args.org,
       request,
       schema: DashboardLayoutResponseSchema,
@@ -426,20 +475,20 @@ export class LlmOrchestrator {
       orgId: org.orgId,
       userId: org.userId,
       tier: org.tier,
-      purpose: 'guardrail.pass',
+      purpose: "guardrail.pass",
     });
 
     const request: GuardrailRequest = {
       meta,
       draftedNarrative: narrative,
       recommendations,
-      policyVersion: 'v1',
+      policyVersion: "v1",
     };
 
     const prompts = buildGuardrailPrompts(request);
 
     const result = await this.callLlm({
-      callType: 'guardrail.pass',
+      callType: "guardrail.pass",
       org,
       request,
       schema: GuardrailResponseSchema,
@@ -467,7 +516,7 @@ export class LlmOrchestrator {
       orgId: args.org.orgId,
       userId: args.org.userId,
       tier: args.org.tier,
-      purpose: 'accuracy.summary',
+      purpose: "accuracy.summary",
     });
 
     const request: AccuracySummaryRequest = {
@@ -479,11 +528,14 @@ export class LlmOrchestrator {
     const prompts = buildAccuracySummaryPrompts(request);
 
     return this.callLlm({
-      callType: 'accuracy.summary',
+      callType: "accuracy.summary",
       org: args.org,
       request,
       schema: AccuracySummaryResponseSchema,
-      fallback: { note: 'Accuracy data insufficient for summary.', actionItems: [] },
+      fallback: {
+        note: "Accuracy data insufficient for summary.",
+        actionItems: [],
+      },
       systemPrompt: prompts.system,
       userPrompt: prompts.user,
     });
@@ -517,7 +569,9 @@ let orchestratorInstance: LlmOrchestrator | null = null;
 /**
  * Get the shared orchestrator instance.
  */
-export function getLlmOrchestrator(config?: Partial<OrchestratorConfig>): LlmOrchestrator {
+export function getLlmOrchestrator(
+  config?: Partial<OrchestratorConfig>
+): LlmOrchestrator {
   if (!orchestratorInstance || config) {
     orchestratorInstance = new LlmOrchestrator(config);
   }

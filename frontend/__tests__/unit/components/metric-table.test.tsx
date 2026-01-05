@@ -40,9 +40,9 @@ describe("MetricTable", () => {
     expect(screen.getByText("CVR")).toBeInTheDocument();
     expect(screen.getByText("Sample size: 1,200")).toBeInTheDocument();
     expect(screen.getByText("Smoothed: 3.10%")).toBeInTheDocument();
-    expect(screen.getByText(/High confidence|Medium confidence|Low confidence/)).toHaveTextContent(
-      "Medium confidence (62)"
-    );
+    expect(
+      screen.getByText(/High confidence|Medium confidence|Low confidence/)
+    ).toHaveTextContent("Medium confidence (62)");
     expect(
       screen.getByText(/Volume factor: 1,200 clicks observed/)
     ).toBeInTheDocument();

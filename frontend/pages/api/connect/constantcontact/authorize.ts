@@ -3,7 +3,10 @@ import { requireAuthOrg } from "@/lib/server/auth";
 
 const CONSTANTCONTACT_SCOPES = ["contact_data", "campaign_data"];
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -16,13 +19,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const redirectUri = process.env.CONSTANTCONTACT_REDIRECT_URI;
     if (!clientId || !redirectUri) {
       return res.status(400).json({
-        error: "Missing Constant Contact OAuth env (CONSTANTCONTACT_CLIENT_ID/CONSTANTCONTACT_REDIRECT_URI)"
+        error:
+          "Missing Constant Contact OAuth env (CONSTANTCONTACT_CLIENT_ID/CONSTANTCONTACT_REDIRECT_URI)",
       });
     }
 
     const nonce = crypto.randomUUID();
-    const state = encodeURIComponent(JSON.stringify({ source: "constant_contact", nonce }));
-    res.setHeader("Set-Cookie", `constantcontact_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
+    const state = encodeURIComponent(
+      JSON.stringify({ source: "constant_contact", nonce })
+    );
+    res.setHeader(
+      "Set-Cookie",
+      `constantcontact_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`
+    );
 
     const scope = encodeURIComponent(CONSTANTCONTACT_SCOPES.join(" "));
     const url = `https://authz.constantcontact.com/oauth2/default/v1/authorize?client_id=${encodeURIComponent(

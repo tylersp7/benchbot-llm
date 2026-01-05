@@ -42,18 +42,27 @@ jest.mock("formidable", () => {
 });
 
 // Helper to set up the parse mock with callback pattern
-const setupParseMock = (fields: Record<string, unknown>, files: any, error?: Error) => {
+const setupParseMock = (
+  fields: Record<string, unknown>,
+  files: any,
+  error?: Error
+) => {
   const { __parseMock: parseMock } = jest.requireMock("formidable");
-  parseMock.mockImplementation((_req: any, callback: (err: Error | null, fields: any, files: any) => void) => {
-    // Use setImmediate to make it async like the real implementation
-    setImmediate(() => {
-      if (error) {
-        callback(error, {}, {});
-      } else {
-        callback(null, fields, files);
-      }
-    });
-  });
+  parseMock.mockImplementation(
+    (
+      _req: any,
+      callback: (err: Error | null, fields: any, files: any) => void
+    ) => {
+      // Use setImmediate to make it async like the real implementation
+      setImmediate(() => {
+        if (error) {
+          callback(error, {}, {});
+        } else {
+          callback(null, fields, files);
+        }
+      });
+    }
+  );
 };
 
 jest.mock("fs", () => ({
@@ -129,12 +138,15 @@ describe("API /uploads/csv", () => {
 
     expect(res._getStatusCode()).toBe(200);
     expect(mockAuth).toHaveBeenCalled();
-    const [accessCtx, resource, action, options] = mockRequireAccess.mock.calls[0] ?? [];
+    const [accessCtx, resource, action, options] =
+      mockRequireAccess.mock.calls[0] ?? [];
     expect(accessCtx).toEqual(expect.objectContaining({ orgId: "org_123" }));
     expect(resource).toBe("ingest.upload");
     expect(action).toBe("write");
     if (options?.fallbackRoles) {
-      expect(options.fallbackRoles).toEqual(expect.arrayContaining(["ANALYST"]));
+      expect(options.fallbackRoles).toEqual(
+        expect.arrayContaining(["ANALYST"])
+      );
     }
     expect(mockLogAudit).toHaveBeenCalledWith(
       expect.objectContaining({

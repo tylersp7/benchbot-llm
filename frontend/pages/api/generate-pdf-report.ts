@@ -34,16 +34,32 @@ import {
   ForecastDTO,
   ReliabilityWarning,
 } from "../../lib/report-dto";
-import { authenticateApiRequest, validateOrgScopedRequest } from "../../lib/server/auth";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "../../lib/server/auth";
 import { requireAccess, logAudit } from "../../lib/server/authz";
 import { withPgClient } from "../../lib/server/db";
 import { canAccessFeature, getUpgradeCTA } from "../../lib/server/tier-limits";
 
-const FONT_REGULAR_PATH = "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
-const FONT_BOLD_PATH = "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
-const FONT_REGULAR_PUBLIC = path.join(process.cwd(), "public", "fonts", "NotoSans-Regular.ttf");
-const FONT_BOLD_PUBLIC = path.join(process.cwd(), "public", "fonts", "NotoSans-Bold.ttf");
-const FONT_REGULAR_FALLBACK = "next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf";
+const FONT_REGULAR_PATH =
+  "@fontsource/noto-sans/files/noto-sans-latin-400-normal.ttf";
+const FONT_BOLD_PATH =
+  "@fontsource/noto-sans/files/noto-sans-latin-700-normal.ttf";
+const FONT_REGULAR_PUBLIC = path.join(
+  process.cwd(),
+  "public",
+  "fonts",
+  "NotoSans-Regular.ttf"
+);
+const FONT_BOLD_PUBLIC = path.join(
+  process.cwd(),
+  "public",
+  "fonts",
+  "NotoSans-Bold.ttf"
+);
+const FONT_REGULAR_FALLBACK =
+  "next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf";
 
 function loadFontSource(candidates: string[]): string {
   for (const candidate of candidates) {
@@ -59,7 +75,9 @@ function loadFontSource(candidates: string[]): string {
     }
   }
 
-  throw new Error(`Unable to load font from candidates: ${candidates.join(", ")}`);
+  throw new Error(
+    `Unable to load font from candidates: ${candidates.join(", ")}`
+  );
 }
 
 const cachedFonts: { regular?: string; bold?: string } = {};
@@ -187,7 +205,8 @@ const tidySentence = (input?: string | null) =>
     .trim();
 
 const fmtPercent = (value?: number | null) => {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  if (value === null || value === undefined || !Number.isFinite(value))
+    return "—";
   const normalized = normalizeZero(value);
   if (normalized === 0) return "0.0%";
   const sign = normalized > 0 ? "+" : "−";
@@ -210,14 +229,20 @@ const uniqueSentences = (source: string[] = [], cap = 4) => {
 
 const RELIABILITY_STYLES: Record<
   ReliabilityWarning["level"],
-  { background: [number, number, number]; border: [number, number, number]; icon: string }
+  {
+    background: [number, number, number];
+    border: [number, number, number];
+    icon: string;
+  }
 > = {
   info: { background: BACKGROUNDS.info, border: COLORS.info, icon: "ℹ️" },
   caution: { background: [255, 251, 235], border: COLORS.warning, icon: "⚠️" },
   critical: { background: [254, 242, 242], border: COLORS.bad, icon: "⛔" },
 };
 
-function highestReliabilityLevel(reasons: ReliabilityWarning[]): ReliabilityWarning["level"] {
+function highestReliabilityLevel(
+  reasons: ReliabilityWarning[]
+): ReliabilityWarning["level"] {
   if (reasons.some(reason => reason.level === "critical")) return "critical";
   if (reasons.some(reason => reason.level === "caution")) return "caution";
   return "info";
@@ -243,7 +268,9 @@ function drawPagedCallout(
 ): number {
   const title = sanitizeText(options.title);
   const body = sanitizeText(options.body || "");
-  const bullets = (options.bullets || []).map(b => sanitizeText(b)).filter(Boolean);
+  const bullets = (options.bullets || [])
+    .map(b => sanitizeText(b))
+    .filter(Boolean);
 
   const x = PAGE.marginX;
   const width = PAGE.width - PAGE.marginX * 2;
@@ -253,7 +280,9 @@ function drawPagedCallout(
 
   const titleLines = doc.splitTextToSize(title, width - 12);
   const bodyLines = body ? doc.splitTextToSize(body, width - 12) : [];
-  const bulletLines = bullets.flatMap(item => doc.splitTextToSize(`• ${item}`, width - 12));
+  const bulletLines = bullets.flatMap(item =>
+    doc.splitTextToSize(`• ${item}`, width - 12)
+  );
 
   let cursorY = startY;
 
@@ -307,7 +336,11 @@ function renderExecutiveSummary(
   const interpretation = stripMarkdown(report.interpretation);
 
   const bulletPoints = summary?.what_happened?.map(tidySentence) ?? [];
-  const bodyCandidates = [summary?.efficiency, summary?.interpretation, interpretation]
+  const bodyCandidates = [
+    summary?.efficiency,
+    summary?.interpretation,
+    interpretation,
+  ]
     .map(tidySentence)
     .filter(Boolean);
 
@@ -386,7 +419,8 @@ function renderZeroLeadGuidance(
     },
   };
 
-  const styles = variantStyles[guidance.readinessState] ?? variantStyles.gathering;
+  const styles =
+    variantStyles[guidance.readinessState] ?? variantStyles.gathering;
 
   const footnote =
     guidance.actions.length > 0
@@ -408,11 +442,7 @@ function renderZeroLeadGuidance(
   return drawDivider(doc, y);
 }
 
-function renderInsights(
-  doc: jsPDF,
-  report: ClientReportV2,
-  y: number
-): number {
+function renderInsights(doc: jsPDF, report: ClientReportV2, y: number): number {
   const insights = report.insights ?? [];
   if (!insights.length) return y;
 
@@ -427,7 +457,11 @@ function renderInsights(
   return drawDivider(doc, y);
 }
 
-function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): number {
+function renderMetricsTable(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
   if (!Array.isArray(report.high_level) || report.high_level.length === 0) {
     return y;
   }
@@ -435,7 +469,9 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
   const normalizeZero = (value: number, epsilon = 1e-6) =>
     Math.abs(value) < epsilon ? 0 : value;
 
-  const formatChange = (value: number | null | undefined): { label: string; numeric: number | null } => {
+  const formatChange = (
+    value: number | null | undefined
+  ): { label: string; numeric: number | null } => {
     if (value === null || value === undefined || !Number.isFinite(value)) {
       return { label: "—", numeric: null };
     }
@@ -450,7 +486,8 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
   const rows = report.high_level.map(metric => {
     // SPEC #3: Use backend suppression flags instead of deriving from reliability
     const suppressValues = metric.suppressed ?? false;
-    const isGatheringData = metric.readiness === "gathering" && metric.current === 0;
+    const isGatheringData =
+      metric.readiness === "gathering" && metric.current === 0;
 
     const change =
       metric.pct_change === null || metric.pct_change === undefined
@@ -493,16 +530,17 @@ function renderMetricsTable(doc: jsPDF, report: ClientReportV2, y: number): numb
       previous: previousDisplay,
       changeLabel: changeFormatting.label,
       changeValue: changeFormatting.numeric,
-      trend: suppressValues ? "flat" : metric.trend_direction ?? "flat",
+      trend: suppressValues ? "flat" : (metric.trend_direction ?? "flat"),
     };
   });
 
   y = renderKpiTable(doc, rows, y + 4);
 
   // SPEC #3: Show suppression reasons for suppressed metrics
-  const suppressedMetrics = report.high_level?.filter(
-    metric => metric.suppressed && metric.suppressedReason
-  ) ?? [];
+  const suppressedMetrics =
+    report.high_level?.filter(
+      metric => metric.suppressed && metric.suppressedReason
+    ) ?? [];
 
   suppressedMetrics.forEach(metric => {
     y = renderCallout(doc, y, {
@@ -588,9 +626,12 @@ function renderDataWarnings(
 
   if (warnings.length > 0) {
     const bullets = warnings.map(warning => {
-      const severity = warning.severity ? `[${warning.severity.toUpperCase()}] ` : "";
-      const affected =
-        warning.affected_metrics?.length ? ` (Affects: ${warning.affected_metrics.join(", ")})` : "";
+      const severity = warning.severity
+        ? `[${warning.severity.toUpperCase()}] `
+        : "";
+      const affected = warning.affected_metrics?.length
+        ? ` (Affects: ${warning.affected_metrics.join(", ")})`
+        : "";
       return `${severity}${warning.message}${affected}`;
     });
 
@@ -600,7 +641,8 @@ function renderDataWarnings(
       bullets,
       background: [255, 247, 237],
       borderColor: COLORS.warning,
-      footnote: "Check source platforms for tracking issues or reconcile anomalies before presenting.",
+      footnote:
+        "Check source platforms for tracking issues or reconcile anomalies before presenting.",
     });
     hasRendered = true;
   }
@@ -624,7 +666,8 @@ function renderDataWarnings(
       bullets,
       background: style.background,
       borderColor: style.border,
-      footnote: "Use caution when sharing metrics flagged as unreliable; collect additional data if possible.",
+      footnote:
+        "Use caution when sharing metrics flagged as unreliable; collect additional data if possible.",
     });
     hasRendered = true;
   }
@@ -652,23 +695,34 @@ function renderRecommendations(
       .map(metric => metric.label.toLowerCase())
   );
 
-  const referencesUnreliableMetric = (content?: string | string[] | null): boolean => {
+  const referencesUnreliableMetric = (
+    content?: string | string[] | null
+  ): boolean => {
     if (!content || unreliableMetrics.size === 0) return false;
     const values = Array.isArray(content) ? content : [content];
     return values.some(text => {
       const normalized = text.toLowerCase();
-      return Array.from(unreliableMetrics).some(metric => normalized.includes(metric));
+      return Array.from(unreliableMetrics).some(metric =>
+        normalized.includes(metric)
+      );
     });
   };
 
   report.recommendations.forEach((rec, index) => {
     const icon = numberIcons[index] ?? "🔹";
-    const actions = rec.actions?.map(action => action.trim()).filter(Boolean) ?? [];
-    const bullets = actions.length > 0 ? actions : rec.success_metric ? [rec.success_metric] : [];
+    const actions =
+      rec.actions?.map(action => action.trim()).filter(Boolean) ?? [];
+    const bullets =
+      actions.length > 0
+        ? actions
+        : rec.success_metric
+          ? [rec.success_metric]
+          : [];
     const confidence =
       typeof rec.confidence === "number"
-        ? `Confidence: ${(
-            rec.confidence > 1 ? rec.confidence : rec.confidence * 100
+        ? `Confidence: ${(rec.confidence > 1
+            ? rec.confidence
+            : rec.confidence * 100
           ).toFixed(0)}%`
         : undefined;
     const baseTitle = rec.title || actions[0] || "Recommendation";
@@ -678,7 +732,8 @@ function renderRecommendations(
       referencesUnreliableMetric(rec.success_metric) ||
       referencesUnreliableMetric(actions);
     const titleWithReliability =
-      needsReliabilityTag && !baseTitle.toLowerCase().includes("data reliability: low")
+      needsReliabilityTag &&
+      !baseTitle.toLowerCase().includes("data reliability: low")
         ? `${baseTitle}${horizonSuffix} (data reliability: low)`
         : `${baseTitle}${horizonSuffix}`;
 
@@ -687,7 +742,9 @@ function renderRecommendations(
       icon,
       bullets,
       body: confidence || undefined,
-      footnote: rec.success_metric ? `Target: ${rec.success_metric}` : undefined,
+      footnote: rec.success_metric
+        ? `Target: ${rec.success_metric}`
+        : undefined,
       background: BACKGROUNDS.neutral,
       borderColor: COLORS.primary,
     });
@@ -696,7 +753,11 @@ function renderRecommendations(
   return drawDivider(doc, y);
 }
 
-function renderAnalystNotes(doc: jsPDF, report: ClientReportV2, y: number): number {
+function renderAnalystNotes(
+  doc: jsPDF,
+  report: ClientReportV2,
+  y: number
+): number {
   if (!report.analyst_notes) return y;
 
   y = sectionHeader(doc, "Analyst Notes", y);
@@ -749,7 +810,8 @@ function renderConfidenceSummary(
   if (!entries.length) return y;
 
   const averageScore =
-    entries.reduce((total, [, entry]) => total + entry.score, 0) / entries.length;
+    entries.reduce((total, [, entry]) => total + entry.score, 0) /
+    entries.length;
 
   y = sectionHeader(doc, "Confidence Summary", y, {
     subtitle: `Average confidence score ${averageScore.toFixed(0)} across ${entries.length} metrics`,
@@ -758,12 +820,10 @@ function renderConfidenceSummary(
   y = renderCallout(doc, y, {
     title: "Highlights",
     icon: "🛡️",
-    bullets: entries
-      .slice(0, 3)
-      .map(([metric, entry]) => {
-        const bandLabel = levelFromScore(entry.score);
-        return `${metric}: ${bandLabel} (${entry.score.toFixed(0)})`;
-      }),
+    bullets: entries.slice(0, 3).map(([metric, entry]) => {
+      const bandLabel = levelFromScore(entry.score);
+      return `${metric}: ${bandLabel} (${entry.score.toFixed(0)})`;
+    }),
     background: BACKGROUNDS.accent,
     borderColor: COLORS.primary,
   });
@@ -804,7 +864,7 @@ function renderForecastBlocks(
   );
   y += 10;
 
-  forecast.blocks.forEach((block) => {
+  forecast.blocks.forEach(block => {
     const titleLower = block.title.toLowerCase();
     const icon = titleLower.includes("driver")
       ? "🔍"
@@ -813,9 +873,12 @@ function renderForecastBlocks(
         : "🔮";
 
     const sanitizedSummary = tidySentence(block.summary);
-    const isDriverBlock = titleLower.includes("driver") || titleLower.includes("note");
+    const isDriverBlock =
+      titleLower.includes("driver") || titleLower.includes("note");
     const bulletList = block.bullets
-      ? (isDriverBlock ? uniqueSentences(block.bullets) : block.bullets.map(tidySentence))
+      ? isDriverBlock
+        ? uniqueSentences(block.bullets)
+        : block.bullets.map(tidySentence)
       : [];
 
     y = renderCallout(doc, y, {
@@ -913,7 +976,10 @@ function renderForecasting(
 
 export async function buildPdfBuffer(
   report: ClientReportV2,
-  brandingSettings?: { logo_url: string | null; brand_primary_color: string | null }
+  brandingSettings?: {
+    logo_url: string | null;
+    brand_primary_color: string | null;
+  }
 ): Promise<Buffer> {
   const doc = new jsPDF();
   registerNotoSans(doc);
@@ -921,7 +987,7 @@ export async function buildPdfBuffer(
   doc.setTextColor(...COLORS.text);
 
   // drawHeaderBand expects hex string; use brandingSettings or fallback to default hex
-  const brandColorHex = brandingSettings?.brand_primary_color ?? '#4F46E5';
+  const brandColorHex = brandingSettings?.brand_primary_color ?? "#4F46E5";
   await drawHeaderBand(doc, report, brandColorHex, brandingSettings?.logo_url);
 
   let y = 48;
@@ -945,7 +1011,10 @@ export async function buildPdfBuffer(
   return Buffer.from(pdfOutput);
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -986,7 +1055,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     validateOrgScopedRequest(report, auth);
 
     // Fetch branding settings for the organization
-    let brandingSettings: { logo_url: string | null; brand_primary_color: string | null } = {
+    let brandingSettings: {
+      logo_url: string | null;
+      brand_primary_color: string | null;
+    } = {
       logo_url: null,
       brand_primary_color: null,
     };
@@ -1013,9 +1085,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const buffer = await buildPdfBuffer(reportV2, brandingSettings);
     const filename = `${(reportV2.client_name ?? "BenchBot")
       .replace(/\s+/g, "_")
-      .replace(/[^A-Za-z0-9_]/g, "")}_Report_${new Date()
-      .toISOString()
-      .split("T")[0]}.pdf`;
+      .replace(/[^A-Za-z0-9_]/g, "")}_Report_${
+      new Date().toISOString().split("T")[0]
+    }.pdf`;
 
     await logAudit({
       orgId: auth.orgId,

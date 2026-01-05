@@ -14,6 +14,14 @@ import {
   generateTestCsvData,
 } from "../setup/mocks";
 
+jest.mock("../../lib/server/auth", () => ({
+  authenticateApiRequest: jest.fn(async () => ({
+    orgId: "org_test",
+    userId: "user_test",
+  })),
+  validateOrgScopedRequest: jest.fn(),
+}));
+
 // Performance testing utilities
 class PerformanceMonitor {
   private metrics: {
@@ -166,15 +174,13 @@ describe("Performance and Load Testing", () => {
       // Mock formidable for file processing
       jest.doMock("formidable", () => ({
         IncomingForm: jest.fn().mockImplementation(() => ({
-          parse: jest
-            .fn()
-            .mockResolvedValue([
-              {
-                client_name: ["Performance Test"],
-                enable_forecasting: ["false"],
-              },
-              { file: [{ filepath: "/tmp/test.csv" }] },
-            ]),
+          parse: jest.fn().mockResolvedValue([
+            {
+              client_name: ["Performance Test"],
+              enable_forecasting: ["false"],
+            },
+            { file: [{ filepath: "/tmp/test.csv" }] },
+          ]),
         })),
       }));
 
@@ -224,16 +230,14 @@ describe("Performance and Load Testing", () => {
       // Mock file processing
       jest.doMock("formidable", () => ({
         IncomingForm: jest.fn().mockImplementation(() => ({
-          parse: jest
-            .fn()
-            .mockResolvedValue([
-              {
-                client_name: ["Large Dataset Test"],
-                enable_forecasting: ["true"],
-                industry: ["b2b_saas"],
-              },
-              { file: [{ filepath: "/tmp/large.csv" }] },
-            ]),
+          parse: jest.fn().mockResolvedValue([
+            {
+              client_name: ["Large Dataset Test"],
+              enable_forecasting: ["true"],
+              industry: ["b2b_saas"],
+            },
+            { file: [{ filepath: "/tmp/large.csv" }] },
+          ]),
         })),
       }));
 
@@ -275,16 +279,14 @@ describe("Performance and Load Testing", () => {
         // Mock forecasting enabled
         jest.doMock("formidable", () => ({
           IncomingForm: jest.fn().mockImplementation(() => ({
-            parse: jest
-              .fn()
-              .mockResolvedValue([
-                {
-                  client_name: [`Complexity Test ${rowCount}`],
-                  enable_forecasting: ["true"],
-                  industry: ["b2b_saas"],
-                },
-                { file: [{ filepath: `/tmp/complex-${rowCount}.csv` }] },
-              ]),
+            parse: jest.fn().mockResolvedValue([
+              {
+                client_name: [`Complexity Test ${rowCount}`],
+                enable_forecasting: ["true"],
+                industry: ["b2b_saas"],
+              },
+              { file: [{ filepath: `/tmp/complex-${rowCount}.csv` }] },
+            ]),
           })),
         }));
 
@@ -330,15 +332,13 @@ describe("Performance and Load Testing", () => {
         // Mock file processing for concurrent test
         jest.doMock("formidable", () => ({
           IncomingForm: jest.fn().mockImplementation(() => ({
-            parse: jest
-              .fn()
-              .mockResolvedValue([
-                {
-                  client_name: ["Concurrent Test"],
-                  enable_forecasting: ["false"],
-                },
-                { file: [{ filepath: "/tmp/concurrent.csv" }] },
-              ]),
+            parse: jest.fn().mockResolvedValue([
+              {
+                client_name: ["Concurrent Test"],
+                enable_forecasting: ["false"],
+              },
+              { file: [{ filepath: "/tmp/concurrent.csv" }] },
+            ]),
           })),
         }));
 
@@ -474,15 +474,13 @@ describe("Performance and Load Testing", () => {
 
         jest.doMock("formidable", () => ({
           IncomingForm: jest.fn().mockImplementation(() => ({
-            parse: jest
-              .fn()
-              .mockResolvedValue([
-                {
-                  client_name: [`Dataset ${i + 1}`],
-                  enable_forecasting: ["true"],
-                },
-                { file: [{ filepath: `/tmp/dataset-${i}.csv` }] },
-              ]),
+            parse: jest.fn().mockResolvedValue([
+              {
+                client_name: [`Dataset ${i + 1}`],
+                enable_forecasting: ["true"],
+              },
+              { file: [{ filepath: `/tmp/dataset-${i}.csv` }] },
+            ]),
           })),
         }));
 
@@ -559,15 +557,13 @@ describe("Performance and Load Testing", () => {
 
         jest.doMock("formidable", () => ({
           IncomingForm: jest.fn().mockImplementation(() => ({
-            parse: jest
-              .fn()
-              .mockResolvedValue([
-                {
-                  client_name: ["Error Handling Test"],
-                  enable_forecasting: ["false"],
-                },
-                { file: [{ filepath: "/tmp/error-test.csv" }] },
-              ]),
+            parse: jest.fn().mockResolvedValue([
+              {
+                client_name: ["Error Handling Test"],
+                enable_forecasting: ["false"],
+              },
+              { file: [{ filepath: "/tmp/error-test.csv" }] },
+            ]),
           })),
         }));
 
@@ -616,15 +612,13 @@ describe("Performance and Load Testing", () => {
 
         jest.doMock("formidable", () => ({
           IncomingForm: jest.fn().mockImplementation(() => ({
-            parse: jest
-              .fn()
-              .mockResolvedValue([
-                {
-                  client_name: [`CPU Test ${i}`],
-                  enable_forecasting: ["true"],
-                },
-                { file: [{ filepath: `/tmp/cpu-${i}.csv` }] },
-              ]),
+            parse: jest.fn().mockResolvedValue([
+              {
+                client_name: [`CPU Test ${i}`],
+                enable_forecasting: ["true"],
+              },
+              { file: [{ filepath: `/tmp/cpu-${i}.csv` }] },
+            ]),
           })),
         }));
 
@@ -657,15 +651,13 @@ describe("Performance and Load Testing", () => {
 
         jest.doMock("formidable", () => ({
           IncomingForm: jest.fn().mockImplementation(() => ({
-            parse: jest
-              .fn()
-              .mockResolvedValue([
-                {
-                  client_name: [`File Size Test ${sizeKB}KB`],
-                  enable_forecasting: ["false"],
-                },
-                { file: [{ filepath: `/tmp/size-${sizeKB}.csv` }] },
-              ]),
+            parse: jest.fn().mockResolvedValue([
+              {
+                client_name: [`File Size Test ${sizeKB}KB`],
+                enable_forecasting: ["false"],
+              },
+              { file: [{ filepath: `/tmp/size-${sizeKB}.csv` }] },
+            ]),
           })),
         }));
 

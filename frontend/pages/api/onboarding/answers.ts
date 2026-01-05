@@ -1,7 +1,7 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getAuth } from '@clerk/nextjs/server';
-import { getPool } from '@/lib/server/db';
-import { invalidateOrgCache } from '@/lib/redis';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getAuth } from "@clerk/nextjs/server";
+import { getPool } from "@/lib/server/db";
+import { invalidateOrgCache } from "@/lib/redis";
 
 interface ApiResponse {
   success: boolean;
@@ -15,7 +15,11 @@ interface ApiResponse {
  * This handles the race condition where a user completes onboarding
  * before the Clerk webhook has synced the org/user to the database.
  */
-async function ensureOrgAndUserExist(pool: ReturnType<typeof getPool>, orgId: string, userId: string): Promise<void> {
+async function ensureOrgAndUserExist(
+  pool: ReturnType<typeof getPool>,
+  orgId: string,
+  userId: string
+): Promise<void> {
   // Ensure org exists (minimal record - webhook will update with full details)
   await pool.query(
     `INSERT INTO orgs (org_id, name, slug)
@@ -33,24 +37,30 @@ async function ensureOrgAndUserExist(pool: ReturnType<typeof getPool>, orgId: st
   );
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse<ApiResponse>) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse<ApiResponse>
+) {
   const { orgId, userId } = getAuth(req);
 
   if (!userId) {
-    return res.status(401).json({ success: false, error: 'Please sign in to continue' });
+    return res
+      .status(401)
+      .json({ success: false, error: "Please sign in to continue" });
   }
 
   if (!orgId) {
     return res.status(403).json({
       success: false,
-      error: 'Please create or select an organization to continue. Click your profile icon and select "Create Organization".',
-      code: 'NO_ORGANIZATION'
+      error:
+        'Please create or select an organization to continue. Click your profile icon and select "Create Organization".',
+      code: "NO_ORGANIZATION",
     });
   }
 
   const pool = getPool();
 
-  if (req.method === 'GET') {
+  if (req.method === "GET") {
     try {
       const { rows } = await pool.query(
         `SELECT org_id, user_id, industry, geography, goals, experience_level, mode,
@@ -63,12 +73,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       );
       return res.status(200).json({ success: true, data: rows[0] ?? null });
     } catch (error) {
-      console.error('[onboarding/answers] GET error', error);
-      return res.status(500).json({ success: false, error: 'Failed to fetch answers' });
+      console.error("[onboarding/answers] GET error", error);
+      return res
+        .status(500)
+        .json({ success: false, error: "Failed to fetch answers" });
     }
   }
 
-  if (req.method === 'POST') {
+  if (req.method === "POST") {
     try {
       const {
         industry = null,
@@ -89,7 +101,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       await ensureOrgAndUserExist(pool, orgId, userId);
 
       // Geography must be JSON stringified since it's a JSONB column
-      const geographyJson = geography !== null && geography !== undefined ? JSON.stringify(geography) : null;
+      const geographyJson =
+        geography !== null && geography !== undefined
+          ? JSON.stringify(geography)
+          : null;
 
       // Check if record exists first (avoids dependency on unique constraint)
       const { rows: existing } = await pool.query(
@@ -110,8 +125,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
            RETURNING org_id, user_id, industry, geography, goals, experience_level, mode,
                      website_url, budget_range, primary_goal, top_services, competitors, success_measure,
                      created_at`,
-          [orgId, userId, industry, geographyJson, goals, experienceLevel, mode,
-           websiteUrl, budgetRange, primaryGoal, topServices, competitors, successMeasure]
+          [
+            orgId,
+            userId,
+            industry,
+            geographyJson,
+            goals,
+            experienceLevel,
+            mode,
+            websiteUrl,
+            budgetRange,
+            primaryGoal,
+            topServices,
+            competitors,
+            successMeasure,
+          ]
         );
         rows = result.rows;
       } else {
@@ -125,23 +153,38 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
            RETURNING org_id, user_id, industry, geography, goals, experience_level, mode,
                      website_url, budget_range, primary_goal, top_services, competitors, success_measure,
                      created_at`,
-          [orgId, userId, industry, geographyJson, goals, experienceLevel, mode,
-           websiteUrl, budgetRange, primaryGoal, topServices, competitors, successMeasure]
+          [
+            orgId,
+            userId,
+            industry,
+            geographyJson,
+            goals,
+            experienceLevel,
+            mode,
+            websiteUrl,
+            budgetRange,
+            primaryGoal,
+            topServices,
+            competitors,
+            successMeasure,
+          ]
         );
         rows = result.rows;
       }
 
       // Invalidate Redis cache since onboarding data affects goal progress and alerts
-      invalidateOrgCache(orgId).catch((err) => {
-        console.warn('[onboarding/answers] Failed to invalidate cache:', err);
+      invalidateOrgCache(orgId).catch(err => {
+        console.warn("[onboarding/answers] Failed to invalidate cache:", err);
       });
 
       return res.status(200).json({ success: true, data: rows[0] });
     } catch (error) {
-      console.error('[onboarding/answers] POST error', error);
-      return res.status(500).json({ success: false, error: 'Failed to save answers' });
+      console.error("[onboarding/answers] POST error", error);
+      return res
+        .status(500)
+        .json({ success: false, error: "Failed to save answers" });
     }
   }
 
-  return res.status(405).json({ success: false, error: 'Method not allowed' });
+  return res.status(405).json({ success: false, error: "Method not allowed" });
 }

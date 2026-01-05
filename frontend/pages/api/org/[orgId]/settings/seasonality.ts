@@ -138,8 +138,13 @@ const DEFAULT_US_EVENTS: Omit<SeasonalEvent, "id">[] = [
   },
 ];
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const paramOrgId = Array.isArray(req.query.orgId) ? req.query.orgId[0] : req.query.orgId;
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  const paramOrgId = Array.isArray(req.query.orgId)
+    ? req.query.orgId[0]
+    : req.query.orgId;
 
   // GET: Any authenticated org member can read
   if (req.method === "GET") {
@@ -157,7 +162,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     try {
-      const events = await withPgClient(async (client) => {
+      const events = await withPgClient(async client => {
         // Check if org has custom events configured
         const result = await client.query<{
           id: string;
@@ -178,7 +183,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         );
 
         if (result.rows.length > 0) {
-          return result.rows.map((row) => ({
+          return result.rows.map(row => ({
             id: row.id,
             name: row.name,
             startDate: row.start_date,
@@ -196,12 +201,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
 
       return res.status(200).json({
-        events: events || DEFAULT_US_EVENTS.map((e, i) => ({ ...e, id: `default-${i}` })),
+        events:
+          events ||
+          DEFAULT_US_EVENTS.map((e, i) => ({ ...e, id: `default-${i}` })),
         isDefault: events === null,
       });
     } catch (error) {
       console.error("Failed to retrieve seasonality settings:", error);
-      return res.status(500).json({ error: "Failed to retrieve seasonality settings" });
+      return res
+        .status(500)
+        .json({ error: "Failed to retrieve seasonality settings" });
     }
   }
 
@@ -228,9 +237,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     try {
-      await withPgClient(async (client) => {
+      await withPgClient(async client => {
         // Delete existing events for this org
-        await client.query(`DELETE FROM org_seasonal_events WHERE org_id = $1`, [orgId]);
+        await client.query(
+          `DELETE FROM org_seasonal_events WHERE org_id = $1`,
+          [orgId]
+        );
 
         // Insert new events
         for (const event of events) {
@@ -253,10 +265,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       });
 
-      return res.status(200).json({ message: "Seasonality settings saved successfully" });
+      return res
+        .status(200)
+        .json({ message: "Seasonality settings saved successfully" });
     } catch (error) {
       console.error("Failed to save seasonality settings:", error);
-      return res.status(500).json({ error: "Failed to save seasonality settings" });
+      return res
+        .status(500)
+        .json({ error: "Failed to save seasonality settings" });
     }
   }
 
@@ -269,7 +285,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     try {
-      await withPgClient(async (client) => {
+      await withPgClient(async client => {
         await client.query(
           `UPDATE org_seasonal_events
            SET name = $2, start_date = $3, end_date = $4, impact_factor = $5,
@@ -306,7 +322,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     try {
-      await withPgClient(async (client) => {
+      await withPgClient(async client => {
         await client.query(
           `DELETE FROM org_seasonal_events WHERE id = $1 AND org_id = $2`,
           [eventId, orgId]

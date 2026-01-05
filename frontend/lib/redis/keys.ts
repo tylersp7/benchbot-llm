@@ -14,8 +14,8 @@
  * - hash: Content hash of the request parameters
  */
 
-import * as crypto from 'crypto';
-import { REDIS_CONFIG } from './config';
+import * as crypto from "crypto";
+import { REDIS_CONFIG } from "./config";
 
 // ============================================================================
 // Types
@@ -52,7 +52,7 @@ export interface BuildKeyOptions {
  */
 export function stableHash(params: Record<string, unknown>): string {
   const json = stableStringify(params);
-  return crypto.createHash('sha256').update(json).digest('hex').slice(0, 16);
+  return crypto.createHash("sha256").update(json).digest("hex").slice(0, 16);
 }
 
 /**
@@ -61,24 +61,24 @@ export function stableHash(params: Record<string, unknown>): string {
  */
 function stableStringify(obj: unknown): string {
   if (obj === null || obj === undefined) {
-    return 'null';
+    return "null";
   }
 
-  if (typeof obj !== 'object') {
+  if (typeof obj !== "object") {
     return JSON.stringify(obj);
   }
 
   if (Array.isArray(obj)) {
-    return '[' + obj.map(stableStringify).join(',') + ']';
+    return "[" + obj.map(stableStringify).join(",") + "]";
   }
 
   const keys = Object.keys(obj as Record<string, unknown>).sort();
-  const pairs = keys.map((key) => {
+  const pairs = keys.map(key => {
     const value = (obj as Record<string, unknown>)[key];
     return `${JSON.stringify(key)}:${stableStringify(value)}`;
   });
 
-  return '{' + pairs.join(',') + '}';
+  return "{" + pairs.join(",") + "}";
 }
 
 // ============================================================================
@@ -101,7 +101,7 @@ function stableStringify(obj: unknown): string {
  * // => 'benchbot:production:org_123:dashboard:v1:cv=5:a1b2c3d4e5f6g7h8'
  */
 export function buildKey(options: BuildKeyOptions): string {
-  const { orgId, namespace, version = 'v1', cacheVersion, params } = options;
+  const { orgId, namespace, version = "v1", cacheVersion, params } = options;
 
   const parts = [
     REDIS_CONFIG.keyPrefix, // benchbot:{env}
@@ -120,7 +120,7 @@ export function buildKey(options: BuildKeyOptions): string {
     parts.push(stableHash(params));
   }
 
-  return parts.join(':');
+  return parts.join(":");
 }
 
 /**
@@ -169,7 +169,7 @@ export function buildCacheVersionKey(orgId: string): string {
  * @returns Parsed parts, or null if invalid format
  */
 export function parseKey(key: string): KeyParts | null {
-  const parts = key.split(':');
+  const parts = key.split(":");
 
   // Minimum: benchbot:{env}:{orgId}:{namespace}
   if (parts.length < 4) {
@@ -191,9 +191,9 @@ export function parseKey(key: string): KeyParts | null {
   for (let i = 4; i < parts.length; i++) {
     const part = parts[i];
 
-    if (part.startsWith('cv=')) {
+    if (part.startsWith("cv=")) {
       result.cacheVersion = parseInt(part.slice(3), 10);
-    } else if (part.startsWith('v') && /^v\d+$/.test(part)) {
+    } else if (part.startsWith("v") && /^v\d+$/.test(part)) {
       result.version = part;
     } else if (/^[a-f0-9]{16}$/.test(part)) {
       result.hash = part;
@@ -224,16 +224,16 @@ export function buildPattern(options: Partial<BuildKeyOptions>): string {
       if (options.version) {
         parts.push(options.version);
       } else {
-        parts.push('*');
+        parts.push("*");
       }
     } else {
-      parts.push('*');
+      parts.push("*");
     }
   } else {
-    parts.push('*');
+    parts.push("*");
   }
 
-  return parts.join(':');
+  return parts.join(":");
 }
 
 // ============================================================================
@@ -245,7 +245,7 @@ export function buildPattern(options: Partial<BuildKeyOptions>): string {
  * Removes leading slashes and replaces remaining slashes with underscores
  */
 function normalizeEndpoint(endpoint: string): string {
-  return endpoint.replace(/^\/+/, '').replace(/\//g, '_');
+  return endpoint.replace(/^\/+/, "").replace(/\//g, "_");
 }
 
 /**
@@ -283,7 +283,7 @@ export function shortKey(key: string): string {
     parts.push(parsed.hash.slice(0, 6));
   }
 
-  return parts.join('/');
+  return parts.join("/");
 }
 
 const keysApi = {

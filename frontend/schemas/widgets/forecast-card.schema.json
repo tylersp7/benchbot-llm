@@ -3,9 +3,7 @@
   "$id": "https://funnellift.com/schemas/widgets/forecast-card.schema.json",
   "title": "Forecast Card Widget",
   "description": "AI-powered forecast projection with confidence indicators",
-  "allOf": [
-    { "$ref": "widget-base.schema.json" }
-  ],
+  "allOf": [{ "$ref": "widget-base.schema.json" }],
   "properties": {
     "type": {
       "const": "forecast_card"

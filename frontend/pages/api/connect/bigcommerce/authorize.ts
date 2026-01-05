@@ -1,9 +1,15 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
 
-const BIGCOMMERCE_SCOPES = ["store_v2_orders_read_only", "store_v2_products_read_only"];
+const BIGCOMMERCE_SCOPES = [
+  "store_v2_orders_read_only",
+  "store_v2_products_read_only",
+];
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -16,13 +22,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const redirectUri = process.env.BIGCOMMERCE_REDIRECT_URI;
     if (!clientId || !redirectUri) {
       return res.status(400).json({
-        error: "Missing BigCommerce OAuth env (BIGCOMMERCE_CLIENT_ID/BIGCOMMERCE_REDIRECT_URI)"
+        error:
+          "Missing BigCommerce OAuth env (BIGCOMMERCE_CLIENT_ID/BIGCOMMERCE_REDIRECT_URI)",
       });
     }
 
     const nonce = crypto.randomUUID();
-    const state = encodeURIComponent(JSON.stringify({ source: "bigcommerce", nonce }));
-    res.setHeader("Set-Cookie", `bigcommerce_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
+    const state = encodeURIComponent(
+      JSON.stringify({ source: "bigcommerce", nonce })
+    );
+    res.setHeader(
+      "Set-Cookie",
+      `bigcommerce_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`
+    );
 
     const scope = encodeURIComponent(BIGCOMMERCE_SCOPES.join(" "));
     const url = `https://login.bigcommerce.com/oauth2/authorize?client_id=${encodeURIComponent(

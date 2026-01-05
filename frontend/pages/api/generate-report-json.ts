@@ -2,7 +2,10 @@ import { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 
 /**
@@ -305,10 +308,7 @@ Return exactly 3 key insights and 2 actionable recommendations. Format as simple
     let errorReason = "Unknown error";
     if (err.message?.includes("API key")) {
       errorReason = "Invalid API key";
-    } else if (
-      err.message?.includes("timeout") ||
-      err.code === "ETIMEDOUT"
-    ) {
+    } else if (err.message?.includes("timeout") || err.code === "ETIMEDOUT") {
       errorReason = "Request timeout";
     } else if (err.message?.includes("rate limit") || err.status === 429) {
       errorReason = "Rate limit exceeded";
@@ -320,7 +320,13 @@ Return exactly 3 key insights and 2 actionable recommendations. Format as simple
       errorReason = "API request error";
     }
 
-    return generateFallbackInsights(kCur, kPrev, clientName, errorReason, logger);
+    return generateFallbackInsights(
+      kCur,
+      kPrev,
+      clientName,
+      errorReason,
+      logger
+    );
   }
 }
 
@@ -484,7 +490,11 @@ export default async function handler(
 
   try {
     const body = req.body as ReportRequestBody;
-    const authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+    const authContext = await authenticateApiRequest(req, [
+      "ANALYST",
+      "ADMIN",
+      "OWNER",
+    ]);
     await requireAccess(authContext, "report", "write", {
       fallbackRoles: ["ANALYST", "ADMIN", "OWNER"],
     });
@@ -525,16 +535,22 @@ export default async function handler(
     }
 
     const sortedData = [...validData].sort(
-      (a, b) => new Date(a.Date as string).getTime() - new Date(b.Date as string).getTime()
+      (a, b) =>
+        new Date(a.Date as string).getTime() -
+        new Date(b.Date as string).getTime()
     );
 
-    const latestDate = new Date(sortedData[sortedData.length - 1].Date as string);
+    const latestDate = new Date(
+      sortedData[sortedData.length - 1].Date as string
+    );
     const weekAgo = new Date(latestDate.getTime() - 7 * 24 * 60 * 60 * 1000);
     const twoWeeksAgo = new Date(
       latestDate.getTime() - 14 * 24 * 60 * 60 * 1000
     );
 
-    const currentWeek = sortedData.filter(row => new Date(row.Date as string) > weekAgo);
+    const currentWeek = sortedData.filter(
+      row => new Date(row.Date as string) > weekAgo
+    );
     const previousWeek = sortedData.filter(row => {
       const date = new Date(row.Date as string);
       return date <= weekAgo && date > twoWeeksAgo;

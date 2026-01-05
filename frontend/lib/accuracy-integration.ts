@@ -21,7 +21,9 @@
  */
 
 // Conditional debug logging (only in development/debug mode)
-const DEBUG_ACCURACY = process.env.NODE_ENV === 'development' || process.env.DEBUG_ACCURACY === 'true';
+const DEBUG_ACCURACY =
+  process.env.NODE_ENV === "development" ||
+  process.env.DEBUG_ACCURACY === "true";
 const debugLog = (...args: unknown[]) => {
   if (DEBUG_ACCURACY) {
     // eslint-disable-next-line no-console
@@ -46,19 +48,19 @@ const debugLog = (...args: unknown[]) => {
  * @throws Error if clientSlug is invalid or becomes empty after sanitization
  */
 function sanitizeClientSlug(slug: string): string {
-  if (typeof slug !== 'string' || slug.length === 0) {
-    throw new Error('Invalid clientSlug: must be non-empty string');
+  if (typeof slug !== "string" || slug.length === 0) {
+    throw new Error("Invalid clientSlug: must be non-empty string");
   }
 
   // Allow only alphanumeric, hyphens, underscores (max 60 chars)
   const sanitized = slug
     .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/[^a-z0-9_-]/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
   if (sanitized.length === 0) {
-    throw new Error('Invalid clientSlug: contains no valid characters');
+    throw new Error("Invalid clientSlug: contains no valid characters");
   }
 
   return sanitized;
@@ -100,21 +102,27 @@ function validateISODate(dateString: string): string {
   return dateString;
 }
 
-import { getServerAccuracyStore } from './accuracy-store';
+import { getServerAccuracyStore } from "./accuracy-store";
 import {
   AccuracySample,
   ForecastAccuracySummary,
   ConfidenceCalibration,
   generateSampleId,
-} from './forecast-accuracy-types';
-import { adjustConfidence } from './confidence-adjustment';
-import { emitConfidenceAdjusted } from './telemetry';
-import { getOrComputeSummary } from './accuracy-aggregation';
-import type { TrendProjection, ForecastingResult } from './forecasting';
-import type { MetricReliability } from './report-dto';
+} from "./forecast-accuracy-types";
+import { adjustConfidence } from "./confidence-adjustment";
+import { emitConfidenceAdjusted } from "./telemetry";
+import { getOrComputeSummary } from "./accuracy-aggregation";
+import type { TrendProjection, ForecastingResult } from "./forecasting";
+import type { MetricReliability } from "./report-dto";
 
-type TrackedMetric = 'leads' | 'conversions' | 'spend' | 'cpl' | 'cvr';
-const TRACKED_METRICS: TrackedMetric[] = ['leads', 'conversions', 'spend', 'cpl', 'cvr'];
+type TrackedMetric = "leads" | "conversions" | "spend" | "cpl" | "cvr";
+const TRACKED_METRICS: TrackedMetric[] = [
+  "leads",
+  "conversions",
+  "spend",
+  "cpl",
+  "cvr",
+];
 
 const isTrackedMetric = (value: string): value is TrackedMetric =>
   TRACKED_METRICS.includes(value as TrackedMetric);
@@ -193,12 +201,19 @@ export async function createPendingAccuracySamples(
       // Calculate target window
       const issuedDate = new Date(validatedIssuedAt);
       const targetStart = validatedIssuedAt;
-      const targetEndDate = new Date(issuedDate.getTime() + horizonDays * 24 * 60 * 60 * 1000);
+      const targetEndDate = new Date(
+        issuedDate.getTime() + horizonDays * 24 * 60 * 60 * 1000
+      );
       const targetEnd = targetEndDate.toISOString().slice(0, 10);
 
       // Create sample
       const sample: AccuracySample = {
-        id: generateSampleId(sanitizedSlug, trackedMetric, horizonDays, validatedIssuedAt),
+        id: generateSampleId(
+          sanitizedSlug,
+          trackedMetric,
+          horizonDays,
+          validatedIssuedAt
+        ),
         clientSlug: sanitizedSlug,
         metric: trackedMetric,
         horizonDays,
@@ -207,7 +222,7 @@ export async function createPendingAccuracySamples(
         targetEnd,
         forecastP50: projection.quantiles?.p50 ?? projection.projected_values,
         actual: [], // Will be backfilled later
-        status: 'pending',
+        status: "pending",
       };
 
       if (projection.quantiles?.p10) {
@@ -226,7 +241,7 @@ export async function createPendingAccuracySamples(
 
     return samples;
   } catch (error) {
-    debugLog('[Accuracy] Error creating pending samples:', error);
+    debugLog("[Accuracy] Error creating pending samples:", error);
     return []; // Graceful degradation
   }
 }
@@ -271,19 +286,26 @@ export async function getAccuracySummaries(
       }
 
       // Fetch or compute summary
-      const summary = await getOrComputeSummary(store, sanitizedSlug, metricName, horizonDays);
+      const summary = await getOrComputeSummary(
+        store,
+        sanitizedSlug,
+        metricName,
+        horizonDays
+      );
 
       if (summary) {
         const key = `${metricName}_${horizonDays}`;
         summaries[key] = summary;
 
-        debugLog(`[Accuracy] Retrieved summary for ${key}: MAPE=${summary.avgMAPE.toFixed(3)}, samples=${summary.sampleCount}`);
+        debugLog(
+          `[Accuracy] Retrieved summary for ${key}: MAPE=${summary.avgMAPE.toFixed(3)}, samples=${summary.sampleCount}`
+        );
       }
     }
 
     return summaries;
   } catch (error) {
-    debugLog('[Accuracy] Error retrieving summaries:', error);
+    debugLog("[Accuracy] Error retrieving summaries:", error);
     return {}; // Graceful degradation
   }
 }
@@ -354,9 +376,9 @@ export function applyAccuracyAdjustments(
       // Emit telemetry when confidence is actually adjusted
       if (orgId && calibration.penalty > 0) {
         const reasons: string[] = [];
-        if (calibration.mapePenalty > 0) reasons.push('forecast_error');
-        if (calibration.coveragePenalty > 0) reasons.push('interval_coverage');
-        if (calibration.reliabilityCapped) reasons.push('reliability_cap');
+        if (calibration.mapePenalty > 0) reasons.push("forecast_error");
+        if (calibration.coveragePenalty > 0) reasons.push("interval_coverage");
+        if (calibration.reliabilityCapped) reasons.push("reliability_cap");
 
         emitConfidenceAdjusted({
           orgId,
@@ -370,7 +392,7 @@ export function applyAccuracyAdjustments(
 
     return projections as TrendProjectionWithConfidence[];
   } catch (error) {
-    debugLog('[Accuracy] Error applying adjustments:', error);
+    debugLog("[Accuracy] Error applying adjustments:", error);
     return projections as TrendProjectionWithConfidence[]; // Graceful degradation - return unmodified
   }
 }
@@ -418,12 +440,18 @@ export async function integrateAccuracyTracking(
     debugLog(`[Accuracy] Starting accuracy integration for ${sanitizedSlug}`);
 
     // Step 1: Create pending samples for this forecast
-    const samples = await createPendingAccuracySamples(clientSlug, forecastingData, issuedAt);
+    const samples = await createPendingAccuracySamples(
+      clientSlug,
+      forecastingData,
+      issuedAt
+    );
     debugLog(`[Accuracy] Created ${samples.length} pending samples`);
 
     // Step 2: Retrieve accuracy summaries
     const summaries = await getAccuracySummaries(clientSlug, forecastingData);
-    debugLog(`[Accuracy] Retrieved ${Object.keys(summaries).length} accuracy summaries`);
+    debugLog(
+      `[Accuracy] Retrieved ${Object.keys(summaries).length} accuracy summaries`
+    );
 
     // Step 3: Apply accuracy adjustments to forecast confidence
     const enhancedForecast = forecastingData as ForecastingResultWithAccuracy;
@@ -443,7 +471,7 @@ export async function integrateAccuracyTracking(
     debugLog(`[Accuracy] Accuracy integration complete`);
     return enhancedForecast;
   } catch (error) {
-    debugLog('[Accuracy] Accuracy integration failed:', error);
+    debugLog("[Accuracy] Accuracy integration failed:", error);
     // Graceful degradation - return original forecasting data
     return forecastingData as ForecastingResultWithAccuracy;
   }

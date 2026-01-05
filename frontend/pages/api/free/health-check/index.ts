@@ -7,11 +7,17 @@
  * Rate limited to prevent abuse.
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { v4 as uuidv4 } from 'uuid';
-import { withPgClient } from '@/lib/server/db';
-import { calculateScore, calculateConfidence } from '@/lib/health-check/scoring';
-import { generateInsights, generateNextSteps } from '@/lib/health-check/insights';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { v4 as uuidv4 } from "uuid";
+import { withPgClient } from "@/lib/server/db";
+import {
+  calculateScore,
+  calculateConfidence,
+} from "@/lib/health-check/scoring";
+import {
+  generateInsights,
+  generateNextSteps,
+} from "@/lib/health-check/insights";
 import type {
   HealthCheckInput,
   HealthCheckResult,
@@ -19,7 +25,7 @@ import type {
   Platform,
   Industry,
   PrimaryGoal,
-} from '@/types/health-check';
+} from "@/types/health-check";
 
 // Simple in-memory rate limiting (in production, use Redis)
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -44,22 +50,32 @@ function isRateLimited(ip: string): boolean {
 }
 
 // Validation helpers
-const VALID_PLATFORMS: Platform[] = ['google', 'meta', 'both'];
+const VALID_PLATFORMS: Platform[] = ["google", "meta", "both"];
 const VALID_INDUSTRIES: Industry[] = [
-  'ecommerce',
-  'local_services',
-  'b2b',
-  'saas',
-  'healthcare',
-  'finance',
-  'education',
-  'other',
+  "ecommerce",
+  "local_services",
+  "b2b",
+  "saas",
+  "healthcare",
+  "finance",
+  "education",
+  "other",
 ];
-const VALID_GOALS: PrimaryGoal[] = ['leads', 'purchases', 'calls', 'installs', 'awareness'];
+const VALID_GOALS: PrimaryGoal[] = [
+  "leads",
+  "purchases",
+  "calls",
+  "installs",
+  "awareness",
+];
 
-function validateInput(body: unknown): { valid: boolean; error?: string; input?: HealthCheckInput } {
-  if (!body || typeof body !== 'object') {
-    return { valid: false, error: 'Invalid request body' };
+function validateInput(body: unknown): {
+  valid: boolean;
+  error?: string;
+  input?: HealthCheckInput;
+} {
+  if (!body || typeof body !== "object") {
+    return { valid: false, error: "Invalid request body" };
   }
 
   const data = body as Record<string, unknown>;
@@ -67,28 +83,28 @@ function validateInput(body: unknown): { valid: boolean; error?: string; input?:
   // Monthly spend
   const monthlyAdSpend = Number(data.monthlyAdSpend);
   if (isNaN(monthlyAdSpend) || monthlyAdSpend < 0) {
-    return { valid: false, error: 'Invalid monthly ad spend' };
+    return { valid: false, error: "Invalid monthly ad spend" };
   }
 
   // Platforms
   const platforms = data.platforms as Platform[];
   if (!Array.isArray(platforms) || platforms.length === 0) {
-    return { valid: false, error: 'At least one platform is required' };
+    return { valid: false, error: "At least one platform is required" };
   }
-  if (!platforms.every((p) => VALID_PLATFORMS.includes(p))) {
-    return { valid: false, error: 'Invalid platform selection' };
+  if (!platforms.every(p => VALID_PLATFORMS.includes(p))) {
+    return { valid: false, error: "Invalid platform selection" };
   }
 
   // Industry
   const industry = data.industry as Industry;
   if (!VALID_INDUSTRIES.includes(industry)) {
-    return { valid: false, error: 'Invalid industry selection' };
+    return { valid: false, error: "Invalid industry selection" };
   }
 
   // Goal
   const primaryGoal = data.primaryGoal as PrimaryGoal;
   if (!VALID_GOALS.includes(primaryGoal)) {
-    return { valid: false, error: 'Invalid goal selection' };
+    return { valid: false, error: "Invalid goal selection" };
   }
 
   // Build input
@@ -100,20 +116,20 @@ function validateInput(body: unknown): { valid: boolean; error?: string; input?:
   };
 
   // Optional advanced metrics
-  if (data.advancedMetrics && typeof data.advancedMetrics === 'object') {
+  if (data.advancedMetrics && typeof data.advancedMetrics === "object") {
     const metrics = data.advancedMetrics as Record<string, unknown>;
     input.advancedMetrics = {};
 
-    if (typeof metrics.cpa === 'number' && metrics.cpa > 0) {
+    if (typeof metrics.cpa === "number" && metrics.cpa > 0) {
       input.advancedMetrics.cpa = metrics.cpa;
     }
-    if (typeof metrics.roas === 'number' && metrics.roas > 0) {
+    if (typeof metrics.roas === "number" && metrics.roas > 0) {
       input.advancedMetrics.roas = metrics.roas;
     }
-    if (typeof metrics.ctr === 'number' && metrics.ctr > 0) {
+    if (typeof metrics.ctr === "number" && metrics.ctr > 0) {
       input.advancedMetrics.ctr = metrics.ctr;
     }
-    if (typeof metrics.cvr === 'number' && metrics.cvr > 0) {
+    if (typeof metrics.cvr === "number" && metrics.cvr > 0) {
       input.advancedMetrics.cvr = metrics.cvr;
     }
   }
@@ -121,15 +137,23 @@ function validateInput(body: unknown): { valid: boolean; error?: string; input?:
   return { valid: true, input };
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   // Rate limiting
-  const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.socket.remoteAddress || 'unknown';
+  const ip =
+    (req.headers["x-forwarded-for"] as string)?.split(",")[0] ||
+    req.socket.remoteAddress ||
+    "unknown";
   if (isRateLimited(ip)) {
-    return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+    return res
+      .status(429)
+      .json({ error: "Too many requests. Please try again later." });
   }
 
   // Validate input
@@ -155,7 +179,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const createdAt = new Date().toISOString();
 
     // Store in database
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `INSERT INTO public_health_checks (
           id, monthly_ad_spend, platforms, industry, primary_goal,
@@ -197,7 +221,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return res.status(200).json({ ok: true, result });
   } catch (error) {
-    console.error('Health check error:', error);
-    return res.status(500).json({ error: 'Failed to process health check' });
+    console.error("Health check error:", error);
+    return res.status(500).json({ error: "Failed to process health check" });
   }
 }

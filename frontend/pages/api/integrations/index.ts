@@ -1,13 +1,16 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '../../../lib/server/auth';
-import { withPgClient } from '../../../lib/server/db';
+import { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "../../../lib/server/auth";
+import { withPgClient } from "../../../lib/server/db";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
-    const auth = await authenticateApiRequest(req, ['ADMIN', 'OWNER']);
+    const auth = await authenticateApiRequest(req, ["ADMIN", "OWNER"]);
     const { orgId } = auth;
 
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       return await withPgClient(async client => {
         const result = await client.query(
           `SELECT * FROM data_sources WHERE org_id = $1`,
@@ -17,12 +20,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    if (req.method === 'POST') {
+    if (req.method === "POST") {
       const { type, config } = req.body;
-      
+
       // Mock OAuth/Connection logic
       // In real app, this would exchange tokens, etc.
-      
+
       return await withPgClient(async client => {
         await client.query(
           `INSERT INTO data_sources (org_id, type, config, status, last_synced_at)
@@ -34,21 +37,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(200).json({ success: true });
       });
     }
-    
-    if (req.method === 'DELETE') {
-        const { type } = req.body;
-        return await withPgClient(async client => {
-            await client.query(
-                `DELETE FROM data_sources WHERE org_id = $1 AND type = $2`,
-                [orgId, type]
-            );
-            return res.status(200).json({ success: true });
-        });
+
+    if (req.method === "DELETE") {
+      const { type } = req.body;
+      return await withPgClient(async client => {
+        await client.query(
+          `DELETE FROM data_sources WHERE org_id = $1 AND type = $2`,
+          [orgId, type]
+        );
+        return res.status(200).json({ success: true });
+      });
     }
 
-    res.setHeader('Allow', 'GET, POST, DELETE');
+    res.setHeader("Allow", "GET, POST, DELETE");
     return res.status(405).json({ error: "Method not allowed" });
-
   } catch (error) {
     console.error("Integrations API Error:", error);
     return res.status(500).json({ error: "Internal server error" });

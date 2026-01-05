@@ -80,7 +80,8 @@ export default async function handler(
       action: "alert.resolved",
       resource: id, // Use alert ID as resource for specificity
       refId: id,
-      meta: { // Corrected from metadata
+      meta: {
+        // Corrected from metadata
         resolvedAt: new Date().toISOString(),
       },
     });
@@ -99,14 +100,10 @@ export default async function handler(
       message: "Alert resolved successfully",
     });
   } catch (error) {
-    logger.error(
-      "Failed to resolve alert",
-      error as Error,
-      {
-        context: { alertId: req.query.id, orgId: auth?.orgId },
-        tags: ["alerting", "error"],
-      }
-    );
+    logger.error("Failed to resolve alert", error as Error, {
+      context: { alertId: req.query.id, orgId: auth?.orgId },
+      tags: ["alerting", "error"],
+    });
 
     return res.status(500).json({
       ok: false,

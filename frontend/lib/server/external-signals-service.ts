@@ -3,10 +3,15 @@
  * Fetches and stores public data signals (FRED, seasonality, Google Trends)
  * for use in forecasting and recommendations.
  */
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
 
-export type SignalType = 'google_trends' | 'bls' | 'census' | 'fred' | 'seasonality';
+export type SignalType =
+  | "google_trends"
+  | "bls"
+  | "census"
+  | "fred"
+  | "seasonality";
 
 export interface ExternalSignal {
   signalType: SignalType;
@@ -32,7 +37,7 @@ export async function saveExternalSignals(
 ): Promise<void> {
   if (signals.length === 0) return;
 
-  await withPgClient(async (client) => {
+  await withPgClient(async client => {
     for (const signal of signals) {
       await client.query(
         `INSERT INTO external_signals (
@@ -48,7 +53,7 @@ export async function saveExternalSignals(
           orgId,
           signal.signalType,
           signal.category ?? null,
-          signal.region ?? 'US',
+          signal.region ?? "US",
           signal.signalDate,
           signal.signalValue,
           JSON.stringify(signal.metadata ?? {}),
@@ -71,9 +76,9 @@ export async function loadExternalSignals(
     limit?: number;
   } = {}
 ): Promise<StoredExternalSignal[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const params: unknown[] = [orgId];
-    let whereClause = 'org_id = $1';
+    let whereClause = "org_id = $1";
     let paramIndex = 2;
 
     if (options.signalTypes?.length) {
@@ -120,7 +125,7 @@ export async function loadExternalSignals(
       [...params, options.limit ?? 100]
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       id: row.id,
       orgId: row.org_id,
       signalType: row.signal_type,
@@ -137,17 +142,19 @@ export async function loadExternalSignals(
 /**
  * Load custom seasonal events from database for an org
  */
-export async function loadOrgSeasonalEvents(orgId: string): Promise<{
-  name: string;
-  startDate: string;
-  endDate: string;
-  impactFactor: number;
-  impact: string;
-  category: string;
-  recurring: boolean;
-  enabled: boolean;
-}[]> {
-  return withPgClient(async (client) => {
+export async function loadOrgSeasonalEvents(orgId: string): Promise<
+  {
+    name: string;
+    startDate: string;
+    endDate: string;
+    impactFactor: number;
+    impact: string;
+    category: string;
+    recurring: boolean;
+    enabled: boolean;
+  }[]
+> {
+  return withPgClient(async client => {
     const result = await client.query<{
       name: string;
       start_date: string;
@@ -163,7 +170,7 @@ export async function loadOrgSeasonalEvents(orgId: string): Promise<{
        WHERE org_id = $1 AND enabled = true`,
       [orgId]
     );
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       name: row.name,
       startDate: row.start_date,
       endDate: row.end_date,
@@ -179,11 +186,15 @@ export async function loadOrgSeasonalEvents(orgId: string): Promise<{
 /**
  * Check if a date falls within an event's date range
  */
-function isDateInEventRange(date: string, startDate: string, endDate: string): boolean {
+function isDateInEventRange(
+  date: string,
+  startDate: string,
+  endDate: string
+): boolean {
   const d = new Date(date);
   const month = d.getMonth() + 1; // 1-indexed
   const day = d.getDate();
-  const dateMMDD = `${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const dateMMDD = `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
   // Handle year boundary (e.g., 12-28 to 01-03)
   if (startDate > endDate) {
@@ -198,7 +209,7 @@ function isDateInEventRange(date: string, startDate: string, endDate: string): b
 export async function computeSeasonalitySignalsWithCustom(
   date: string,
   orgId: string,
-  region = 'US'
+  region = "US"
 ): Promise<ExternalSignal[]> {
   const signals: ExternalSignal[] = [];
 
@@ -208,7 +219,7 @@ export async function computeSeasonalitySignalsWithCustom(
     for (const event of customEvents) {
       if (isDateInEventRange(date, event.startDate, event.endDate)) {
         signals.push({
-          signalType: 'seasonality',
+          signalType: "seasonality",
           category: event.category,
           region,
           signalDate: date,
@@ -222,7 +233,6 @@ export async function computeSeasonalitySignalsWithCustom(
     if (customEvents.length === 0) {
       return computeSeasonalitySignals(date, region);
     }
-
   } catch {
     // Fall back to default if database query fails
     return computeSeasonalitySignals(date, region);
@@ -234,7 +244,10 @@ export async function computeSeasonalitySignalsWithCustom(
 /**
  * Fetch seasonality signals based on date (default US holidays)
  */
-export function computeSeasonalitySignals(date: string, region = 'US'): ExternalSignal[] {
+export function computeSeasonalitySignals(
+  date: string,
+  region = "US"
+): ExternalSignal[] {
   const signals: ExternalSignal[] = [];
   const d = new Date(date);
   const month = d.getMonth(); // 0-indexed
@@ -242,76 +255,84 @@ export function computeSeasonalitySignals(date: string, region = 'US'): External
   const dayOfWeek = d.getDay();
 
   // Holiday seasonality (US)
-  if (region === 'US') {
+  if (region === "US") {
     // Thanksgiving (4th Thursday in November)
-    if (month === 10 && dayOfWeek === 4 && dayOfMonth >= 22 && dayOfMonth <= 28) {
+    if (
+      month === 10 &&
+      dayOfWeek === 4 &&
+      dayOfMonth >= 22 &&
+      dayOfMonth <= 28
+    ) {
       signals.push({
-        signalType: 'seasonality',
-        category: 'holiday',
+        signalType: "seasonality",
+        category: "holiday",
         region,
         signalDate: date,
         signalValue: 1.3, // 30% lift expected
-        metadata: { event: 'Thanksgiving', impact: 'high' },
+        metadata: { event: "Thanksgiving", impact: "high" },
       });
     }
 
     // Black Friday / Cyber Monday week
     if (month === 10 && dayOfMonth >= 23 && dayOfMonth <= 30) {
       signals.push({
-        signalType: 'seasonality',
-        category: 'retail_peak',
+        signalType: "seasonality",
+        category: "retail_peak",
         region,
         signalDate: date,
         signalValue: 1.5, // 50% lift expected
-        metadata: { event: 'Black Friday / Cyber Monday', impact: 'very_high' },
+        metadata: { event: "Black Friday / Cyber Monday", impact: "very_high" },
       });
     }
 
     // Christmas week
     if (month === 11 && dayOfMonth >= 18 && dayOfMonth <= 26) {
       signals.push({
-        signalType: 'seasonality',
-        category: 'holiday',
+        signalType: "seasonality",
+        category: "holiday",
         region,
         signalDate: date,
         signalValue: 1.4, // 40% lift expected
-        metadata: { event: 'Christmas Week', impact: 'high' },
+        metadata: { event: "Christmas Week", impact: "high" },
       });
     }
 
     // New Year's
-    if ((month === 11 && dayOfMonth >= 28) || (month === 0 && dayOfMonth <= 3)) {
+    if (
+      (month === 11 && dayOfMonth >= 28) ||
+      (month === 0 && dayOfMonth <= 3)
+    ) {
       signals.push({
-        signalType: 'seasonality',
-        category: 'holiday',
+        signalType: "seasonality",
+        category: "holiday",
         region,
         signalDate: date,
         signalValue: 0.8, // 20% drop expected
-        metadata: { event: 'New Year', impact: 'moderate' },
+        metadata: { event: "New Year", impact: "moderate" },
       });
     }
 
     // Summer slowdown
     if (month >= 5 && month <= 7) {
       signals.push({
-        signalType: 'seasonality',
-        category: 'summer_slowdown',
+        signalType: "seasonality",
+        category: "summer_slowdown",
         region,
         signalDate: date,
         signalValue: 0.9, // 10% drop typical
-        metadata: { event: 'Summer Period', impact: 'low' },
+        metadata: { event: "Summer Period", impact: "low" },
       });
     }
 
     // Back to school
     if (month === 7 && dayOfMonth >= 15) {
       signals.push({
-        signalType: 'seasonality',
-        category: 'back_to_school',
+        signalType: "seasonality",
+        category: "back_to_school",
         region,
         signalDate: date,
         signalValue: 1.15, // 15% lift
-        metadata: { event: 'Back to School', impact: 'moderate' },
+        metadata: { event: "Back to School", impact: "moderate" },
       });
     }
   }
@@ -320,24 +341,24 @@ export function computeSeasonalitySignals(date: string, region = 'US'): External
   // Weekends typically have different traffic patterns
   if (dayOfWeek === 0 || dayOfWeek === 6) {
     signals.push({
-      signalType: 'seasonality',
-      category: 'weekend',
+      signalType: "seasonality",
+      category: "weekend",
       region,
       signalDate: date,
       signalValue: 0.85, // 15% lower B2B, varies by industry
-      metadata: { dayType: 'weekend' },
+      metadata: { dayType: "weekend" },
     });
   }
 
   // Month-end patterns (common for B2B)
   if (dayOfMonth >= 28) {
     signals.push({
-      signalType: 'seasonality',
-      category: 'month_end',
+      signalType: "seasonality",
+      category: "month_end",
       region,
       signalDate: date,
       signalValue: 1.1, // 10% lift for B2B
-      metadata: { pattern: 'month_end_push' },
+      metadata: { pattern: "month_end_push" },
     });
   }
 
@@ -348,7 +369,9 @@ export function computeSeasonalitySignals(date: string, region = 'US'): External
  * Mock FRED economic indicators
  * In production, this would call the actual FRED API
  */
-export async function fetchEconomicIndicators(date: string): Promise<ExternalSignal[]> {
+export async function fetchEconomicIndicators(
+  date: string
+): Promise<ExternalSignal[]> {
   const signals: ExternalSignal[] = [];
   const logger = createLogger();
 
@@ -356,49 +379,58 @@ export async function fetchEconomicIndicators(date: string): Promise<ExternalSig
     // Consumer Price Index (inflation proxy)
     // Mock data - in production, fetch from FRED API
     signals.push({
-      signalType: 'fred',
-      category: 'cpi',
-      region: 'US',
+      signalType: "fred",
+      category: "cpi",
+      region: "US",
       signalDate: date,
       signalValue: 3.2, // Current CPI year-over-year change
       metadata: {
-        seriesId: 'CPIAUCSL',
-        name: 'Consumer Price Index',
-        unit: 'percent_change_yoy',
+        seriesId: "CPIAUCSL",
+        name: "Consumer Price Index",
+        unit: "percent_change_yoy",
       },
     });
 
     // Consumer Sentiment Index
     signals.push({
-      signalType: 'fred',
-      category: 'consumer_sentiment',
-      region: 'US',
+      signalType: "fred",
+      category: "consumer_sentiment",
+      region: "US",
       signalDate: date,
       signalValue: 68.5, // Consumer sentiment score
       metadata: {
-        seriesId: 'UMCSENT',
-        name: 'Consumer Sentiment',
-        unit: 'index',
+        seriesId: "UMCSENT",
+        name: "Consumer Sentiment",
+        unit: "index",
       },
     });
 
     // Unemployment rate
     signals.push({
-      signalType: 'fred',
-      category: 'unemployment',
-      region: 'US',
+      signalType: "fred",
+      category: "unemployment",
+      region: "US",
       signalDate: date,
       signalValue: 4.1, // Unemployment rate
       metadata: {
-        seriesId: 'UNRATE',
-        name: 'Unemployment Rate',
-        unit: 'percent',
+        seriesId: "UNRATE",
+        name: "Unemployment Rate",
+        unit: "percent",
       },
     });
-
   } catch (error) {
-    const err = error instanceof Error ? { name: error.name, message: error instanceof Error ? error.message : 'An unexpected error occurred', stack: error.stack } : undefined;
-    logger.warn('Failed to fetch economic indicators', { error: err });
+    const err =
+      error instanceof Error
+        ? {
+            name: error.name,
+            message:
+              error instanceof Error
+                ? error.message
+                : "An unexpected error occurred",
+            stack: error.stack,
+          }
+        : undefined;
+    logger.warn("Failed to fetch economic indicators", { error: err });
   }
 
   return signals;
@@ -415,19 +447,19 @@ export async function refreshExternalSignals(
   } = {}
 ): Promise<{ signalsStored: number; types: SignalType[] }> {
   const today = new Date().toISOString().slice(0, 10);
-  const region = options.region ?? 'US';
+  const region = options.region ?? "US";
   const allSignals: ExternalSignal[] = [];
   const types = new Set<SignalType>();
 
   // Fetch seasonality signals
   const seasonalitySignals = computeSeasonalitySignals(today, region);
   allSignals.push(...seasonalitySignals);
-  if (seasonalitySignals.length > 0) types.add('seasonality');
+  if (seasonalitySignals.length > 0) types.add("seasonality");
 
   // Fetch economic indicators
   const economicSignals = await fetchEconomicIndicators(today);
   allSignals.push(...economicSignals);
-  if (economicSignals.length > 0) types.add('fred');
+  if (economicSignals.length > 0) types.add("fred");
 
   // Save all signals
   if (allSignals.length > 0) {
@@ -459,7 +491,9 @@ export async function getSignalsForForecasting(
   });
 
   // Calculate seasonality factor (multiplicative)
-  const seasonalitySignals = signals.filter(s => s.signalType === 'seasonality');
+  const seasonalitySignals = signals.filter(
+    s => s.signalType === "seasonality"
+  );
   let seasonalityFactor = 1.0;
   for (const signal of seasonalitySignals) {
     seasonalityFactor *= signal.signalValue;
@@ -467,7 +501,7 @@ export async function getSignalsForForecasting(
 
   // Extract economic context
   const economicContext: Record<string, number> = {};
-  const fredSignals = signals.filter(s => s.signalType === 'fred');
+  const fredSignals = signals.filter(s => s.signalType === "fred");
   for (const signal of fredSignals) {
     if (signal.category) {
       economicContext[signal.category] = signal.signalValue;
@@ -477,7 +511,7 @@ export async function getSignalsForForecasting(
   // Extract events
   const events: string[] = [];
   for (const signal of seasonalitySignals) {
-    if (signal.metadata?.event && typeof signal.metadata.event === 'string') {
+    if (signal.metadata?.event && typeof signal.metadata.event === "string") {
       events.push(signal.metadata.event);
     }
   }

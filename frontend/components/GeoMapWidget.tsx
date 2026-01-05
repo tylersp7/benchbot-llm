@@ -41,7 +41,10 @@ type Props = {
 };
 
 // Map drill level to resolution for API
-const LEVEL_TO_RESOLUTION: Record<GeoLevel, "state" | "county" | "zip" | undefined> = {
+const LEVEL_TO_RESOLUTION: Record<
+  GeoLevel,
+  "state" | "county" | "zip" | undefined
+> = {
   national: "state",
   state: "county",
   county: "zip",
@@ -88,23 +91,27 @@ export function GeoMapWidget({
   const currentLevel: GeoLevel = lastDrillItem?.level ?? "national";
   const currentGeoPrefix = lastDrillItem?.code ?? initialGeoPrefix;
 
-  const currentResolution = initialResolution ?? LEVEL_TO_RESOLUTION[currentLevel];
+  const currentResolution =
+    initialResolution ?? LEVEL_TO_RESOLUTION[currentLevel];
 
   // Can we drill deeper?
   const canDrill = mode === "pro" && getNextLevel(currentLevel) !== null;
 
   // Handle drill down into a region
-  const handleDrillDown = useCallback((geoCode: string, geoName?: string) => {
-    if (!canDrill) return;
+  const handleDrillDown = useCallback(
+    (geoCode: string, geoName?: string) => {
+      if (!canDrill) return;
 
-    const nextLevel = getNextLevel(currentLevel);
-    if (!nextLevel) return;
+      const nextLevel = getNextLevel(currentLevel);
+      if (!nextLevel) return;
 
-    const newItem: DrillPath = { level: nextLevel, code: geoCode };
-    if (geoName) newItem.name = geoName;
-    setDrillPath(prev => [...prev, newItem]);
-    setFitKey(k => k + 1); // Trigger map fit to new bounds
-  }, [canDrill, currentLevel]);
+      const newItem: DrillPath = { level: nextLevel, code: geoCode };
+      if (geoName) newItem.name = geoName;
+      setDrillPath(prev => [...prev, newItem]);
+      setFitKey(k => k + 1); // Trigger map fit to new bounds
+    },
+    [canDrill, currentLevel]
+  );
 
   // Handle go back one level
   const handleGoBack = useCallback(() => {
@@ -165,7 +172,7 @@ export function GeoMapWidget({
       } else {
         items.push({
           label: step.name || step.code,
-          onClick: () => setDrillPath(prev => prev.slice(0, idx + 1))
+          onClick: () => setDrillPath(prev => prev.slice(0, idx + 1)),
         });
       }
     });
@@ -185,7 +192,9 @@ export function GeoMapWidget({
       {/* Header with title and controls */}
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h3 className="text-base font-semibold text-gray-900">Geo Performance</h3>
+          <h3 className="text-base font-semibold text-gray-900">
+            Geo Performance
+          </h3>
           <p className="text-xs text-gray-600">{drilldownHint}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -210,11 +219,11 @@ export function GeoMapWidget({
         <div className="mb-3 flex items-center gap-1 text-xs">
           <button
             onClick={handleGoBack}
-            className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-1 text-gray-700 hover:bg-gray-100 transition-colors"
+            className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-1 text-gray-700 transition-colors hover:bg-gray-100"
           >
             ← Back
           </button>
-          <nav className="flex items-center gap-1 ml-2">
+          <nav className="ml-2 flex items-center gap-1">
             {breadcrumb.map((item, idx) => (
               <span key={idx} className="flex items-center gap-1">
                 {idx > 0 && <span className="text-gray-400">›</span>}
@@ -226,7 +235,9 @@ export function GeoMapWidget({
                     {item.label}
                   </button>
                 ) : (
-                  <span className="font-medium text-gray-900">{item.label}</span>
+                  <span className="font-medium text-gray-900">
+                    {item.label}
+                  </span>
                 )}
               </span>
             ))}
@@ -238,7 +249,9 @@ export function GeoMapWidget({
 
       {!loading && metrics.length === 0 && (
         <div className="rounded border border-dashed border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
-          No geo metrics available yet{currentGeoPrefix ? ` for ${currentGeoPrefix}` : ""}. Try another metric or resolution, or upload more data.
+          No geo metrics available yet
+          {currentGeoPrefix ? ` for ${currentGeoPrefix}` : ""}. Try another
+          metric or resolution, or upload more data.
         </div>
       )}
 
@@ -257,7 +270,7 @@ export function GeoMapWidget({
             <button
               type="button"
               onClick={() => setLegendOpen(prev => !prev)}
-              className="flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1 hover:bg-gray-100 transition-colors"
+              className="flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1 transition-colors hover:bg-gray-100"
             >
               <span>🗺️</span>
               <span>{legendOpen ? "Hide legend" : "Show legend"}</span>
@@ -288,30 +301,48 @@ export function GeoMapWidget({
               {overlays.length > 0 && (
                 <>
                   {/* Get unique categories from overlays */}
-                  {Array.from(new Set(overlays.map(o => o.category))).slice(0, 4).map(cat => {
-                    const colors: Record<string, { bg: string; emoji: string }> = {
-                      income: { bg: "bg-blue-400", emoji: "💰" },
-                      density: { bg: "bg-purple-400", emoji: "👥" },
-                      growth: { bg: "bg-green-400", emoji: "📈" },
-                      industry: { bg: "bg-cyan-400", emoji: "🏭" },
-                      unemployment: { bg: "bg-red-400", emoji: "📉" },
-                      retail: { bg: "bg-orange-400", emoji: "🛒" },
-                      housing: { bg: "bg-pink-400", emoji: "🏠" },
-                    };
-                    const key = cat?.toLowerCase().replace(/[^a-z]/g, "") ?? "";
-                    const style = colors[key] ?? { bg: "bg-orange-400", emoji: "📊" };
-                    return (
-                      <div key={cat} className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 shadow-sm">
-                        <span className={`inline-block h-3 w-3 rounded-full ${style.bg}`}></span>
-                        <span className="font-medium text-gray-700">{style.emoji} {cat}</span>
-                      </div>
-                    );
-                  })}
+                  {Array.from(new Set(overlays.map(o => o.category)))
+                    .slice(0, 4)
+                    .map(cat => {
+                      const colors: Record<
+                        string,
+                        { bg: string; emoji: string }
+                      > = {
+                        income: { bg: "bg-blue-400", emoji: "💰" },
+                        density: { bg: "bg-purple-400", emoji: "👥" },
+                        growth: { bg: "bg-green-400", emoji: "📈" },
+                        industry: { bg: "bg-cyan-400", emoji: "🏭" },
+                        unemployment: { bg: "bg-red-400", emoji: "📉" },
+                        retail: { bg: "bg-orange-400", emoji: "🛒" },
+                        housing: { bg: "bg-pink-400", emoji: "🏠" },
+                      };
+                      const key =
+                        cat?.toLowerCase().replace(/[^a-z]/g, "") ?? "";
+                      const style = colors[key] ?? {
+                        bg: "bg-orange-400",
+                        emoji: "📊",
+                      };
+                      return (
+                        <div
+                          key={cat}
+                          className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 shadow-sm"
+                        >
+                          <span
+                            className={`inline-block h-3 w-3 rounded-full ${style.bg}`}
+                          ></span>
+                          <span className="font-medium text-gray-700">
+                            {style.emoji} {cat}
+                          </span>
+                        </div>
+                      );
+                    })}
                 </>
               )}
 
               {overlays.length === 0 && (
-                <span className="rounded-full bg-gray-100 px-3 py-1 text-gray-700">No baseline data</span>
+                <span className="rounded-full bg-gray-100 px-3 py-1 text-gray-700">
+                  No baseline data
+                </span>
               )}
             </div>
           )}
@@ -320,10 +351,15 @@ export function GeoMapWidget({
 
       {overlays.length > 0 && (
         <div className="mt-4 border-t border-gray-200 pt-3">
-          <h4 className="text-sm font-semibold text-gray-900">Public Baselines ({category})</h4>
+          <h4 className="text-sm font-semibold text-gray-900">
+            Public Baselines ({category})
+          </h4>
           <div className="mt-2 space-y-1 text-xs text-gray-700">
             {overlays.slice(0, 6).map(item => (
-              <div key={`${item.category}-${item.geo}-${item.date}`} className="flex justify-between">
+              <div
+                key={`${item.category}-${item.geo}-${item.date}`}
+                className="flex justify-between"
+              >
                 <span>{item.geo}</span>
                 <span>{item.value.toFixed(1)}</span>
               </div>

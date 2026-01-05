@@ -47,7 +47,8 @@ export interface ScrapeOptions {
 
 const DEFAULT_OPTIONS: ScrapeOptions = {
   timeout: 10000,
-  userAgent: "FunnelLift/1.0 (Competitive Intelligence; +https://funnellift.ai)",
+  userAgent:
+    "FunnelLift/1.0 (Competitive Intelligence; +https://funnellift.ai)",
   followRedirects: true,
   extractImages: true,
   extractLinks: false,
@@ -115,8 +116,7 @@ export async function scrapePage(
   const ogTitle = $('meta[property="og:title"]').attr("content");
   const ogDescription = $('meta[property="og:description"]').attr("content");
   const ogImage = $('meta[property="og:image"]').attr("content");
-  const canonicalUrl =
-    $('link[rel="canonical"]').attr("href") || response.url;
+  const canonicalUrl = $('link[rel="canonical"]').attr("href") || response.url;
 
   const h1 = $("h1").first().text().trim();
 
@@ -144,7 +144,12 @@ export async function scrapePage(
     $("a[href]").each((_: number, el: CheerioElement) => {
       const href = $(el).attr("href");
       const text = $(el).text().trim();
-      if (href && text && !href.startsWith("#") && !href.startsWith("javascript:")) {
+      if (
+        href &&
+        text &&
+        !href.startsWith("#") &&
+        !href.startsWith("javascript:")
+      ) {
         try {
           const absoluteUrl = new URL(href, url).href;
           links.push({ href: absoluteUrl, text });
@@ -164,7 +169,7 @@ export async function scrapePage(
         const text = $(el).text().trim();
         const href = $(el).attr("href");
 
-        if (text && CTA_PATTERNS.some((pattern) => pattern.test(text))) {
+        if (text && CTA_PATTERNS.some(pattern => pattern.test(text))) {
           const absoluteHref = href
             ? (() => {
                 try {
@@ -188,8 +193,8 @@ export async function scrapePage(
       if (
         text &&
         href &&
-        CTA_PATTERNS.some((pattern) => pattern.test(text)) &&
-        !ctaButtons.some((cta) => cta.text === text)
+        CTA_PATTERNS.some(pattern => pattern.test(text)) &&
+        !ctaButtons.some(cta => cta.text === text)
       ) {
         try {
           const absoluteHref = new URL(href, url).href;
@@ -204,18 +209,20 @@ export async function scrapePage(
   // Extract structured data (JSON-LD)
   const structuredData: Record<string, unknown>[] = [];
   if (opts.extractStructuredData) {
-    $('script[type="application/ld+json"]').each((_: number, el: CheerioElement) => {
-      try {
-        const json = JSON.parse($(el).html() || "");
-        if (Array.isArray(json)) {
-          structuredData.push(...json);
-        } else {
-          structuredData.push(json);
+    $('script[type="application/ld+json"]').each(
+      (_: number, el: CheerioElement) => {
+        try {
+          const json = JSON.parse($(el).html() || "");
+          if (Array.isArray(json)) {
+            structuredData.push(...json);
+          } else {
+            structuredData.push(json);
+          }
+        } catch {
+          // Invalid JSON, skip
         }
-      } catch {
-        // Invalid JSON, skip
       }
-    });
+    );
   }
 
   return {
@@ -250,12 +257,15 @@ export async function scrapePages(
       const page = await scrapePage(url, options);
       results.set(url, page);
     } catch (error) {
-      results.set(url, error instanceof Error ? error : new Error(String(error)));
+      results.set(
+        url,
+        error instanceof Error ? error : new Error(String(error))
+      );
     }
 
     // Rate limiting delay
     if (urls.indexOf(url) < urls.length - 1) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await new Promise(resolve => setTimeout(resolve, delayMs));
     }
   }
 
@@ -265,9 +275,7 @@ export async function scrapePages(
 /**
  * Extract landing page key info for competitive analysis
  */
-export async function extractLandingPageInfo(
-  url: string
-): Promise<{
+export async function extractLandingPageInfo(url: string): Promise<{
   headline: string;
   subheadline?: string;
   primaryCTA?: string;
@@ -296,9 +304,7 @@ export async function extractLandingPageInfo(
   const pricingMentioned =
     page.title.toLowerCase().includes("pricing") ||
     page.description.toLowerCase().includes("pricing") ||
-    page.ctaButtons.some((cta) =>
-      /pricing|plans|subscribe/i.test(cta.text)
-    );
+    page.ctaButtons.some(cta => /pricing|plans|subscribe/i.test(cta.text));
 
   // Extract social proof indicators
   const socialProof: string[] = [];
@@ -312,7 +318,7 @@ export async function extractLandingPageInfo(
   ];
 
   const pageText = `${page.title} ${page.description}`;
-  socialProofPatterns.forEach((pattern) => {
+  socialProofPatterns.forEach(pattern => {
     const match = pageText.match(pattern);
     if (match) {
       socialProof.push(match[0]);

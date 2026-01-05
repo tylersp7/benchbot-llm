@@ -79,7 +79,9 @@ export default async function handler(
 
         if (action === "resolve") {
           await resolveNoteComment(auth.orgId, commentId, auth.userId);
-          return res.status(200).json({ ok: true, message: "Comment resolved" });
+          return res
+            .status(200)
+            .json({ ok: true, message: "Comment resolved" });
         }
 
         return res.status(400).json({ error: "Invalid action" });

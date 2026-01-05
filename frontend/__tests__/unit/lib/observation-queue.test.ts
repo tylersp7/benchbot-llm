@@ -51,11 +51,19 @@ describe("Observation Queue", () => {
     it("should record observation successfully on first attempt", async () => {
       mockAddObservation.mockResolvedValue(undefined);
 
-      const result = await queueObservationAsync("org_123", "exp_abc", testParams);
+      const result = await queueObservationAsync(
+        "org_123",
+        "exp_abc",
+        testParams
+      );
 
       expect(result).toBe(true);
       expect(mockAddObservation).toHaveBeenCalledTimes(1);
-      expect(mockAddObservation).toHaveBeenCalledWith("org_123", "exp_abc", testParams);
+      expect(mockAddObservation).toHaveBeenCalledWith(
+        "org_123",
+        "exp_abc",
+        testParams
+      );
 
       const metrics = getObservationMetrics();
       expect(metrics.queued).toBe(1);
@@ -69,7 +77,11 @@ describe("Observation Queue", () => {
         .mockRejectedValueOnce(new Error("Connection timeout"))
         .mockResolvedValueOnce(undefined);
 
-      const result = await queueObservationAsync("org_123", "exp_abc", testParams);
+      const result = await queueObservationAsync(
+        "org_123",
+        "exp_abc",
+        testParams
+      );
 
       expect(result).toBe(true);
       expect(mockAddObservation).toHaveBeenCalledTimes(2);
@@ -85,7 +97,11 @@ describe("Observation Queue", () => {
         .mockRejectedValueOnce(new Error("Error 2"))
         .mockResolvedValueOnce(undefined);
 
-      const result = await queueObservationAsync("org_123", "exp_abc", testParams);
+      const result = await queueObservationAsync(
+        "org_123",
+        "exp_abc",
+        testParams
+      );
 
       expect(result).toBe(true);
       expect(mockAddObservation).toHaveBeenCalledTimes(3);
@@ -98,7 +114,11 @@ describe("Observation Queue", () => {
     it("should fail after max retries and add to dead letter", async () => {
       mockAddObservation.mockRejectedValue(new Error("Persistent failure"));
 
-      const result = await queueObservationAsync("org_123", "exp_abc", testParams);
+      const result = await queueObservationAsync(
+        "org_123",
+        "exp_abc",
+        testParams
+      );
 
       expect(result).toBe(false);
       expect(mockAddObservation).toHaveBeenCalledTimes(3); // max attempts
@@ -124,13 +144,19 @@ describe("Observation Queue", () => {
 
       await queueObservationAsync("org_123", "exp_abc", paramsWithMetrics);
 
-      expect(mockAddObservation).toHaveBeenCalledWith("org_123", "exp_abc", paramsWithMetrics);
+      expect(mockAddObservation).toHaveBeenCalledWith(
+        "org_123",
+        "exp_abc",
+        paramsWithMetrics
+      );
     });
   });
 
   describe("queueObservation (fire-and-forget)", () => {
     it("should not block and process asynchronously", async () => {
-      mockAddObservation.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      mockAddObservation.mockImplementation(
+        () => new Promise(resolve => setTimeout(resolve, 50))
+      );
 
       const start = Date.now();
       queueObservation("org_123", "exp_abc", {
@@ -145,7 +171,7 @@ describe("Observation Queue", () => {
       expect(elapsed).toBeLessThan(10);
 
       // Wait for async processing
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 100));
 
       const metrics = getObservationMetrics();
       expect(metrics.succeeded).toBe(1);
@@ -353,7 +379,7 @@ describe("Observation Queue", () => {
       });
 
       // Find the dead letter log call
-      const deadLetterCall = consoleSpy.mock.calls.find((call) => {
+      const deadLetterCall = consoleSpy.mock.calls.find(call => {
         try {
           const parsed = JSON.parse(call[0] as string);
           return parsed.type === "observation_dead_letter";
@@ -382,7 +408,7 @@ describe("Observation Queue", () => {
         conversions: 0,
       });
 
-      const retryCall = consoleSpy.mock.calls.find((call) => {
+      const retryCall = consoleSpy.mock.calls.find(call => {
         try {
           const parsed = JSON.parse(call[0] as string);
           return parsed.type === "observation_retry";

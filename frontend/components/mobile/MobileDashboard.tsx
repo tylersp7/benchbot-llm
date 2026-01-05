@@ -5,13 +5,13 @@
  * This component wraps MobileLayout and tab views.
  */
 
-import React, { useState, useCallback } from 'react';
-import { MobileLayout, useMobileLayout, MobileDrawer } from './index';
-import { DashboardView } from './views/DashboardView';
-import { AlertsView } from './views/AlertsView';
-import { InsightsView } from './views/InsightsView';
-import { SettingsView } from './views/SettingsView';
-import type { SimplifiedDashboardData } from '../../types/simplified-dashboard';
+import React, { useState, useCallback } from "react";
+import { MobileLayout, useMobileLayout, MobileDrawer } from "./index";
+import { DashboardView } from "./views/DashboardView";
+import { AlertsView } from "./views/AlertsView";
+import { InsightsView } from "./views/InsightsView";
+import { SettingsView } from "./views/SettingsView";
+import type { SimplifiedDashboardData } from "../../types/simplified-dashboard";
 
 interface MobileDashboardProps {
   data: SimplifiedDashboardData | null;
@@ -40,7 +40,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
   onRefresh,
   onExport,
 }) => {
-  const { activeTab, setActiveTab } = useMobileLayout('dashboard');
+  const { activeTab, setActiveTab } = useMobileLayout("dashboard");
   const [alertCount, setAlertCount] = useState(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -61,7 +61,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
    */
   const renderTabContent = () => {
     switch (activeTab) {
-      case 'dashboard':
+      case "dashboard":
         return (
           <DashboardView
             data={data}
@@ -69,20 +69,11 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
             onRefresh={onRefresh}
           />
         );
-      case 'alerts':
-        return (
-          <AlertsView
-            onAlertCountChange={handleAlertCountChange}
-          />
-        );
-      case 'insights':
-        return (
-          <InsightsView
-            data={data}
-            isLoading={isLoading}
-          />
-        );
-      case 'settings':
+      case "alerts":
+        return <AlertsView onAlertCountChange={handleAlertCountChange} />;
+      case "insights":
+        return <InsightsView data={data} isLoading={isLoading} />;
+      case "settings":
         return (
           <SettingsView
             onOpenIntegrations={onOpenIntegrations}

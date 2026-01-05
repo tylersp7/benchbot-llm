@@ -51,22 +51,34 @@
  * @cost paid
  */
 
-import type { ContextPackInput, ExternalSignal, FetcherOpts, SeriesPoint } from "./types";
+import type {
+  ContextPackInput,
+  ExternalSignal,
+  FetcherOpts,
+  SeriesPoint,
+} from "./types";
 import { normalizeIndex, scale01 } from "./types";
 import { resolveLiveConfig, reportLiveFallback } from "./live-config";
 import { throttle } from "./ratelimit";
 
-/** MOCK: Replace with real SEMrush REST calls. */  
-async function mockSemrush(categoryTerms: string[], weekEnd: string) {  
-  // Fake weekly volume index for last 60 weeks  
-  const weeks = 60;  
-  const base = Math.random() * 50 + 50;  
-  const series: SeriesPoint[] = Array.from({ length: weeks }, (_, i) => ({  
-    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5).toISOString().slice(0, 10),  
-    value: base + Math.sin(i / 3) * 15 + (i * 0.3),  
-  }));  
-  const competitionIndex = 62 + Math.random() * 25; // 0..100-ish  
-  return { categoryVolumeIdx: series, competitionIndex, weekEnd, raw: { terms: categoryTerms } };  
+/** MOCK: Replace with real SEMrush REST calls. */
+async function mockSemrush(categoryTerms: string[], weekEnd: string) {
+  // Fake weekly volume index for last 60 weeks
+  const weeks = 60;
+  const base = Math.random() * 50 + 50;
+  const series: SeriesPoint[] = Array.from({ length: weeks }, (_, i) => ({
+    ts: new Date(Date.now() - (weeks - i) * 7 * 864e5)
+      .toISOString()
+      .slice(0, 10),
+    value: base + Math.sin(i / 3) * 15 + i * 0.3,
+  }));
+  const competitionIndex = 62 + Math.random() * 25; // 0..100-ish
+  return {
+    categoryVolumeIdx: series,
+    competitionIndex,
+    weekEnd,
+    raw: { terms: categoryTerms },
+  };
 }
 
 /**
@@ -84,11 +96,11 @@ async function _fetchDirectSemrush(
   const database = "us"; // Default to US for now, could be configurable via opts
 
   // SEMrush allows multiple phrases separated by semicolon? No, usually one by one for phrase_this
-  // But 'phrase_all' or 'phrase_kws' might support batching. 
+  // But 'phrase_all' or 'phrase_kws' might support batching.
   // For 'phrase_this', we must loop. To be safe/simple, we'll loop for now or take top 5.
   // Actually, let's just take the first 5 terms to avoid quota explosion.
   const safeTerms = terms.slice(0, 5);
-  
+
   const aggregatedTrends: number[] = []; // List of trend series (each 12 points)
   const competitionValues: number[] = [];
 
@@ -99,16 +111,18 @@ async function _fetchDirectSemrush(
       phrase: term,
       database,
       // Ph: Phrase, Nq: Volume, Cp: Competition, Td: Trend (12 mo)
-      export_columns: "Ph,Nq,Cp,Td", 
+      export_columns: "Ph,Nq,Cp,Td",
     });
 
     try {
       const res = await fetchImpl(`${SEMRUSH_API_URL}?${params.toString()}`);
       if (!res.ok) {
-        console.warn(`SEMrush direct fetch failed for term "${term}": ${res.status}`);
+        console.warn(
+          `SEMrush direct fetch failed for term "${term}": ${res.status}`
+        );
         continue;
       }
-      
+
       const text = await res.text();
       // Parse CSV (semicolon delimited)
       // Header: Keyword;Search Volume;Competition;Trend
@@ -124,13 +138,16 @@ async function _fetchDirectSemrush(
 
       const trendStr = dataRow[3];
       if (trendStr) {
-        // Trend is comma-separated list of last 12 months values (0-1 normalized usually or raw? 
+        // Trend is comma-separated list of last 12 months values (0-1 normalized usually or raw?
         // SEMrush docs say "list of search volume values for last 12 months")
-        const trends = trendStr.split(",").map(v => parseFloat(v)).filter(n => !isNaN(n));
+        const trends = trendStr
+          .split(",")
+          .map(v => parseFloat(v))
+          .filter(n => !isNaN(n));
         if (trends.length > 0) {
-          // Normalize to mean of 1 for aggregation if they are raw volumes? 
+          // Normalize to mean of 1 for aggregation if they are raw volumes?
           // If they are raw volumes, we can just sum them up index-wise across terms.
-          aggregatedTrends.push(...trends); 
+          aggregatedTrends.push(...trends);
           // Wait, we need to align them. 'aggregatedTrends' should be a sum of series?
           // Let's store the series itself.
         }
@@ -155,24 +172,31 @@ async function _fetchDirectSemrush(
   // We'll map them to months backward from weekEnd.
   // aggregatedTrends contains a flat list of all values? No, my logic above pushed ...trends.
   // That flattened it. We want to sum index-wise.
-  // Let's redo that part: 
+  // Let's redo that part:
   // We'll assume all valid responses return 12 points.
   // But wait, the loop above pushed ALL points into one flat array. That's wrong for averaging time series.
   // Let's just fix the loop logic concept here:
   // We want to average the *series*.
-  
+
   // Correct logic for series aggregation (re-implemented properly below inside the function body logic)
-  return { competitionIndex, rawTrends: aggregatedTrends, termCount: safeTerms.length }; // Placeholder return
+  return {
+    competitionIndex,
+    rawTrends: aggregatedTrends,
+    termCount: safeTerms.length,
+  }; // Placeholder return
 }
 
-export async function fetchSemrush(  
-  input: Pick<ContextPackInput, 'categoryTerms' | 'weekEnd'>,  
+export async function fetchSemrush(
+  input: Pick<ContextPackInput, "categoryTerms" | "weekEnd">,
   opts: FetcherOpts = {}
-): Promise<ExternalSignal[]> {  
+): Promise<ExternalSignal[]> {
   // Resolve config - this checks env vars like SEMRUSH_LIVE_ENDPOINT and SEMRUSH_API_KEY
   const liveConfig = resolveLiveConfig("semrush", opts);
 
-  const buildSignals = (series: SeriesPoint[], competitionIndex: number | null | undefined): ExternalSignal[] => {
+  const buildSignals = (
+    series: SeriesPoint[],
+    competitionIndex: number | null | undefined
+  ): ExternalSignal[] => {
     const signals: ExternalSignal[] = [];
 
     if (series.length) {
@@ -237,14 +261,19 @@ export async function fetchSemrush(
         liveConfig.rateLimitQps ??
         opts.rateLimitQps ??
         (opts.rateLimitPerMin ? opts.rateLimitPerMin / 60 : undefined);
-      await throttle("external:semrush", requestedQps && requestedQps > 0 ? requestedQps : 3);
+      await throttle(
+        "external:semrush",
+        requestedQps && requestedQps > 0 ? requestedQps : 3
+      );
 
       const response = await liveConfig.fetchImpl(
         `${liveConfig.endpoint}${liveConfig.endpoint.includes("?") ? "&" : "?"}${params.toString()}`,
         {
           headers: {
             Accept: "application/json",
-            ...(liveConfig.apiKey ? { Authorization: `Bearer ${liveConfig.apiKey}` } : {}),
+            ...(liveConfig.apiKey
+              ? { Authorization: `Bearer ${liveConfig.apiKey}` }
+              : {}),
             ...(liveConfig.headers ?? {}),
           },
         }
@@ -262,11 +291,11 @@ export async function fetchSemrush(
 
       const primarySeries = coerceSeries(payload.categoryVolumeIdx);
       const series =
-        primarySeries.length > 0
-          ? primarySeries
-          : coerceSeries(payload.series);
+        primarySeries.length > 0 ? primarySeries : coerceSeries(payload.series);
       const competitionIndex =
-        typeof payload.competitionIndex === "number" ? payload.competitionIndex : null;
+        typeof payload.competitionIndex === "number"
+          ? payload.competitionIndex
+          : null;
 
       if (series.length > 0 || competitionIndex !== null) {
         return buildSignals(series, competitionIndex);
@@ -276,18 +305,23 @@ export async function fetchSemrush(
     } catch (error) {
       reportLiveFallback("semrush", "fetch-failed", error);
     }
-  } 
-  
+  }
+
   // Case 2: Direct Vendor Integration (New Logic)
   // Used if no endpoint is configured but we have an API key
   // Note: Check 'requested' not 'enabled' because live-config returns enabled=false when no endpoint
-  else if (liveConfig.requested && !liveConfig.endpoint && liveConfig.apiKey && liveConfig.fetchImpl) {
+  else if (
+    liveConfig.requested &&
+    !liveConfig.endpoint &&
+    liveConfig.apiKey &&
+    liveConfig.fetchImpl
+  ) {
     try {
       // Direct fetch logic
       const SEMRUSH_API_URL = "https://api.semrush.com/";
-      const database = "us"; 
+      const database = "us";
       const safeTerms = input.categoryTerms.slice(0, 5);
-      
+
       const seriesAccumulator: number[][] = [];
       const competitionValues: number[] = [];
 
@@ -297,18 +331,21 @@ export async function fetchSemrush(
           key: liveConfig.apiKey,
           phrase: term,
           database,
-          export_columns: "Ph,Nq,Cp,Td", 
+          export_columns: "Ph,Nq,Cp,Td",
         });
 
         // Respect rate limits (SEMrush default is 10 requests per sec for basic?)
         // We'll be conservative.
-        await throttle("external:semrush", 2); 
+        await throttle("external:semrush", 2);
 
-        const res = await liveConfig.fetchImpl(`${SEMRUSH_API_URL}?${params.toString()}`);
+        const res = await liveConfig.fetchImpl(
+          `${SEMRUSH_API_URL}?${params.toString()}`
+        );
         if (!res.ok) {
           // If 403/401, maybe invalid key
-          if (res.status === 403 || res.status === 401) throw new Error("Invalid SEMrush API key");
-          continue; 
+          if (res.status === 403 || res.status === 401)
+            throw new Error("Invalid SEMrush API key");
+          continue;
         }
 
         const text = await res.text();
@@ -324,7 +361,10 @@ export async function fetchSemrush(
 
         const trendStr = dataRow[3];
         if (trendStr) {
-          const trends = trendStr.split(",").map(v => parseFloat(v)).filter(n => !isNaN(n));
+          const trends = trendStr
+            .split(",")
+            .map(v => parseFloat(v))
+            .filter(n => !isNaN(n));
           if (trends.length > 0) seriesAccumulator.push(trends);
         }
       }
@@ -334,28 +374,31 @@ export async function fetchSemrush(
       }
 
       // Aggregate competition
-      const avgCompetition = competitionValues.length > 0
-        ? competitionValues.reduce((a, b) => a + b, 0) / competitionValues.length
-        : null;
+      const avgCompetition =
+        competitionValues.length > 0
+          ? competitionValues.reduce((a, b) => a + b, 0) /
+            competitionValues.length
+          : null;
 
       // Aggregate trends (Sum them up index-wise)
       // Assuming all valid trends have 12 points
       let aggregatedSeries: SeriesPoint[] = [];
       if (seriesAccumulator.length > 0) {
-        const length = seriesAccumulator[0].length; 
+        const length = seriesAccumulator[0].length;
         const summed = new Array(length).fill(0);
         let count = 0;
-        
+
         seriesAccumulator.forEach(s => {
-          if (s.length === length) { // Only aggregate matching lengths
-            s.forEach((val, idx) => summed[idx] += val);
+          if (s.length === length) {
+            // Only aggregate matching lengths
+            s.forEach((val, idx) => (summed[idx] += val));
             count++;
           }
         });
 
         if (count > 0) {
           const avgTrends = summed.map(v => v / count);
-          
+
           // Map to SeriesPoint with dates
           // \"Trend\" column is last 12 months. We assume last point is \"last month\".
           // We'll generate approximate dates.
@@ -367,19 +410,18 @@ export async function fetchSemrush(
             date.setMonth(date.getMonth() - (length - 1 - idx));
             return {
               ts: date.toISOString().slice(0, 10),
-              value: val
+              value: val,
             };
           });
         }
       }
 
       return buildSignals(aggregatedSeries, avgCompetition);
-
     } catch (error) {
       reportLiveFallback("semrush", "direct-fetch-failed", error);
     }
   }
-  
+
   // Case 3: Fallback (Configured but failed or not configured)
   else if (liveConfig.requested) {
     reportLiveFallback("semrush", liveConfig.reason ?? "not-configured");

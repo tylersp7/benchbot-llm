@@ -98,12 +98,7 @@ export class LRUCache<T> {
   /**
    * Set value in cache
    */
-  set(
-    key: string,
-    value: T,
-    ttl?: number,
-    metadata?: CacheMetadata
-  ): boolean {
+  set(key: string, value: T, ttl?: number, metadata?: CacheMetadata): boolean {
     const size = this.estimateSize(value);
 
     // Check if entry is too large
@@ -407,7 +402,10 @@ export class CacheKeyGenerator {
   /**
    * Generate cache key for API requests
    */
-  static forAPIRequest(endpoint: string, params?: Record<string, unknown>): string {
+  static forAPIRequest(
+    endpoint: string,
+    params?: Record<string, unknown>
+  ): string {
     const base = `api:${endpoint}`;
 
     if (!params || Object.keys(params).length === 0) {
@@ -523,7 +521,12 @@ export class CacheManager {
    */
   async set<T>(key: string, value: T, options?: CacheOptions): Promise<void> {
     // Set in memory cache
-    this.memoryCache.set(key, value as unknown, options?.ttl, options?.metadata);
+    this.memoryCache.set(
+      key,
+      value as unknown,
+      options?.ttl,
+      options?.metadata
+    );
 
     // Set in persistent cache if enabled
     if (options?.persistent !== false) {

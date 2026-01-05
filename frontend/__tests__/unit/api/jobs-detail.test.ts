@@ -35,7 +35,9 @@ const clientModule = jest.requireMock("../../../lib/server/db") as {
 };
 const internalQuery = clientModule.__query;
 
-const invoke = async (options: { method?: string; query?: Record<string, unknown> } = {}) => {
+const invoke = async (
+  options: { method?: string; query?: Record<string, unknown> } = {}
+) => {
   const { req, res } = createMocks({
     method: options.method ?? "GET",
     query: options.query ?? { id: "job_1" },
@@ -47,7 +49,11 @@ const invoke = async (options: { method?: string; query?: Record<string, unknown
 describe("/api/jobs/[id]", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockAuth.mockResolvedValue({ orgId: "org_1", userId: "user_9", role: "VIEWER" });
+    mockAuth.mockResolvedValue({
+      orgId: "org_1",
+      userId: "user_9",
+      role: "VIEWER",
+    });
     mockRequireAccess.mockResolvedValue(undefined);
     mockGetJob.mockResolvedValue({
       id: "job_1",
@@ -83,7 +89,10 @@ describe("/api/jobs/[id]", () => {
   });
 
   it("propagates authorization errors", async () => {
-    mockRequireAccess.mockRejectedValueOnce({ status: 403, message: "Forbidden" });
+    mockRequireAccess.mockRejectedValueOnce({
+      status: 403,
+      message: "Forbidden",
+    });
 
     const res = await invoke();
     expect(res._getStatusCode()).toBe(403);

@@ -118,7 +118,9 @@ export const saveExternalSignals = async (
   args: SaveExternalSignalsArgs
 ): Promise<SaveExternalSignalsResult> => {
   if (!args.signals?.length) {
-    throw new Error("[BenchBot] saveExternalSignals requires at least one signal");
+    throw new Error(
+      "[BenchBot] saveExternalSignals requires at least one signal"
+    );
   }
 
   const weekEndDate = new Date(args.weekEnd);
@@ -327,7 +329,9 @@ type SignalRow = {
   raw: Record<string, unknown> | null;
 };
 
-const mapSignalRowsToRuns = (rows: SignalRow[]): Map<string, StoredExternalRun> => {
+const mapSignalRowsToRuns = (
+  rows: SignalRow[]
+): Map<string, StoredExternalRun> => {
   const runs = new Map<string, StoredExternalRun>();
 
   rows.forEach(row => {
@@ -336,7 +340,9 @@ const mapSignalRowsToRuns = (rows: SignalRow[]): Map<string, StoredExternalRun> 
       metric: row.metric,
       label: row.label,
       value:
-        row.value !== null && row.value !== undefined ? Number(row.value) : null,
+        row.value !== null && row.value !== undefined
+          ? Number(row.value)
+          : null,
       changeWk:
         row.change_wk !== null && row.change_wk !== undefined
           ? Number(row.change_wk)

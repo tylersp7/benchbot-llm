@@ -18,7 +18,10 @@ import { useUser } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
 import { ensureTrackJS, syncTrackJSUser } from "@/lib/trackjs";
 import { BrandThemeProvider } from "@/components/BrandThemeProvider";
-import { SafeClerkProvider, useClerkAvailable } from "@/components/SafeClerkProvider";
+import {
+  SafeClerkProvider,
+  useClerkAvailable,
+} from "@/components/SafeClerkProvider";
 import "@/styles/globals.css";
 
 /**
@@ -65,8 +68,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
       return;
     }
 
-    const supportsScrollRestoration =
-      "scrollRestoration" in window.history;
+    const supportsScrollRestoration = "scrollRestoration" in window.history;
     const previousRestoration = supportsScrollRestoration
       ? window.history.scrollRestoration
       : undefined;

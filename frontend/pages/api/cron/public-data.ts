@@ -1,9 +1,9 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { getPool } from '@/lib/server/db';
-import { fetchGTrends } from '@/lib/external/gtrends';
-import { fetchFred } from '@/lib/external/fred';
-import { saveExternalSignals } from '@/lib/external/signals-db';
-import type { TermSetDescriptor } from '@/lib/external/signals-db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getPool } from "@/lib/server/db";
+import { fetchGTrends } from "@/lib/external/gtrends";
+import { fetchFred } from "@/lib/external/fred";
+import { saveExternalSignals } from "@/lib/external/signals-db";
+import type { TermSetDescriptor } from "@/lib/external/signals-db";
 
 interface ApiResponse {
   success: boolean;
@@ -30,11 +30,13 @@ export default async function handler(
 ) {
   const authHeader = req.headers.authorization;
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ success: false, error: 'Unauthorized' });
+    return res.status(401).json({ success: false, error: "Unauthorized" });
   }
 
-  if (req.method !== 'POST' && req.method !== 'GET') {
-    return res.status(405).json({ success: false, error: 'Method not allowed' });
+  if (req.method !== "POST" && req.method !== "GET") {
+    return res
+      .status(405)
+      .json({ success: false, error: "Method not allowed" });
   }
 
   const pool = getPool();
@@ -42,7 +44,7 @@ export default async function handler(
 
   try {
     const { rows: orgs } = await pool.query<{ org_id: string }>(
-      'SELECT org_id FROM orgs ORDER BY created_at DESC LIMIT 20'
+      "SELECT org_id FROM orgs ORDER BY created_at DESC LIMIT 20"
     );
 
     let orgsProcessed = 0;
@@ -63,17 +65,25 @@ export default async function handler(
           [org.org_id]
         );
 
-        const categoryTerms = termSets[0]?.terms ?? ['marketing', 'advertising'];
-        const geo = termSets[0]?.geo ?? 'US';
+        const categoryTerms = termSets[0]?.terms ?? [
+          "marketing",
+          "advertising",
+        ];
+        const geo = termSets[0]?.geo ?? "US";
 
         // Google Trends signals (mock-friendly)
-        const gtrendSignals = await fetchGTrends({ categoryTerms, brandTerms: [], weekEnd, geo });
+        const gtrendSignals = await fetchGTrends({
+          categoryTerms,
+          brandTerms: [],
+          weekEnd,
+          geo,
+        });
 
         // FRED macro signals (mock-friendly)
         const fredSignals = await fetchFred({ weekEnd });
 
         const termSetDescriptor: TermSetDescriptor = {
-          kind: 'category',
+          kind: "category",
           terms: categoryTerms,
           geo,
         };
@@ -81,7 +91,7 @@ export default async function handler(
         if (gtrendSignals.length) {
           await saveExternalSignals({
             orgId: org.org_id,
-            source: 'gtrends',
+            source: "gtrends",
             weekEnd,
             termSet: termSetDescriptor,
             signals: gtrendSignals.map(s => ({
@@ -103,7 +113,7 @@ export default async function handler(
         if (fredSignals.length) {
           await saveExternalSignals({
             orgId: org.org_id,
-            source: 'fred',
+            source: "fred",
             weekEnd,
             termSet: null,
             signals: fredSignals.map(s => ({
@@ -125,7 +135,11 @@ export default async function handler(
         orgsProcessed++;
       } catch (orgError) {
         errors++;
-        console.error('[public-data] Error processing org', org.org_id, orgError);
+        console.error(
+          "[public-data] Error processing org",
+          org.org_id,
+          orgError
+        );
       }
     }
 
@@ -134,10 +148,10 @@ export default async function handler(
       data: { orgsProcessed, signalsSaved, errors },
     });
   } catch (error) {
-    console.error('[public-data] Fatal error', error);
+    console.error("[public-data] Fatal error", error);
     return res.status(500).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     });
   }
 }

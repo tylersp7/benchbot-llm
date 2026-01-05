@@ -6,8 +6,8 @@
  * This is a PUBLIC endpoint - no authentication required.
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "@/lib/server/db";
 
 // Simple email validation
 function isValidEmail(email: string): boolean {
@@ -15,31 +15,35 @@ function isValidEmail(email: string): boolean {
   return emailRegex.test(email);
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   const { healthCheckId, email, subscribeWeekly, companyName } = req.body;
 
   // Validate health check ID
-  if (!healthCheckId || typeof healthCheckId !== 'string') {
-    return res.status(400).json({ error: 'Health check ID is required' });
+  if (!healthCheckId || typeof healthCheckId !== "string") {
+    return res.status(400).json({ error: "Health check ID is required" });
   }
 
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!uuidRegex.test(healthCheckId)) {
-    return res.status(400).json({ error: 'Invalid health check ID format' });
+    return res.status(400).json({ error: "Invalid health check ID format" });
   }
 
   // Validate email
-  if (!email || typeof email !== 'string' || !isValidEmail(email)) {
-    return res.status(400).json({ error: 'Valid email is required' });
+  if (!email || typeof email !== "string" || !isValidEmail(email)) {
+    return res.status(400).json({ error: "Valid email is required" });
   }
 
   try {
     // Update the health check with email
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       const { rowCount } = await client.query(
         `UPDATE public_health_checks
         SET
@@ -61,21 +65,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (result === 0) {
       // Check if the health check exists
-      const exists = await withPgClient(async (client) => {
+      const exists = await withPgClient(async client => {
         const { rows } = await client.query(
-          'SELECT id, email FROM public_health_checks WHERE id = $1',
+          "SELECT id, email FROM public_health_checks WHERE id = $1",
           [healthCheckId]
         );
         return rows[0];
       });
 
       if (!exists) {
-        return res.status(404).json({ error: 'Health check not found' });
+        return res.status(404).json({ error: "Health check not found" });
       }
 
       if (exists.email) {
         // Email already captured - that's fine, just acknowledge
-        return res.status(200).json({ ok: true, message: 'Email already saved' });
+        return res
+          .status(200)
+          .json({ ok: true, message: "Email already saved" });
       }
     }
 
@@ -84,7 +90,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return res.status(200).json({ ok: true });
   } catch (error) {
-    console.error('Email capture error:', error);
-    return res.status(500).json({ error: 'Failed to save email' });
+    console.error("Email capture error:", error);
+    return res.status(500).json({ error: "Failed to save email" });
   }
 }

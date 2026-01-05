@@ -1,7 +1,9 @@
 import { buildForecastSummaries } from "../../lib/forecast-summary";
 import type { TrendProjection } from "../../lib/forecasting";
 
-const makeProjection = (overrides: Partial<TrendProjection> = {}): TrendProjection => ({
+const makeProjection = (
+  overrides: Partial<TrendProjection> = {}
+): TrendProjection => ({
   metric_name: "Spend",
   period: "7_day",
   method: "foundation_model_timegpt",

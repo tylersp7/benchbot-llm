@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import type { SimplifiedRecommendation } from '../../types/simplified-dashboard';
-import { track } from '../../lib/analytics';
-import { useRecommendationTracking } from '../../hooks/useRecommendationTracking';
+import React, { useState, useEffect } from "react";
+import type { SimplifiedRecommendation } from "../../types/simplified-dashboard";
+import { track } from "../../lib/analytics";
+import { useRecommendationTracking } from "../../hooks/useRecommendationTracking";
 
 interface TurboRecommendationProps {
   /** The highest-priority recommendation to display */
@@ -53,7 +53,7 @@ export const TurboRecommendation = ({
       track("turbo_recommendation_why_clicked", {
         recommendationId: recommendation.id,
         title: recommendation.title,
-        category: recommendation.category ?? 'general',
+        category: recommendation.category ?? "general",
       });
     }
     setShowExplainer(!showExplainer);
@@ -64,7 +64,7 @@ export const TurboRecommendation = ({
     track("turbo_recommendation_action_clicked", {
       recommendationId: recommendation.id,
       title: recommendation.title,
-      category: recommendation.category ?? 'general',
+      category: recommendation.category ?? "general",
       actionLabel: recommendation.action?.label,
     });
     // D3 feedback loop: record click and action in database
@@ -85,25 +85,32 @@ export const TurboRecommendation = ({
   };
 
   const getImpactGradient = (impact: string | undefined): string => {
-    const lower = (impact ?? '').toLowerCase();
-    if (lower.includes('high') || lower.includes('significant')) {
-      return 'from-red-500 to-orange-500';
+    const lower = (impact ?? "").toLowerCase();
+    if (lower.includes("high") || lower.includes("significant")) {
+      return "from-red-500 to-orange-500";
     }
-    if (lower.includes('low') || lower.includes('minor')) {
-      return 'from-blue-500 to-cyan-500';
+    if (lower.includes("low") || lower.includes("minor")) {
+      return "from-blue-500 to-cyan-500";
     }
-    return 'from-yellow-500 to-amber-500';
+    return "from-yellow-500 to-amber-500";
   };
 
   const getUrgencyBadge = () => {
-    if (!recommendation.urgency || recommendation.urgency === 'low') return null;
+    if (!recommendation.urgency || recommendation.urgency === "low")
+      return null;
     const config = {
-      high: { bg: 'bg-red-100', text: 'text-red-700', label: 'Urgent' },
-      medium: { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'Act Soon' },
+      high: { bg: "bg-red-100", text: "text-red-700", label: "Urgent" },
+      medium: {
+        bg: "bg-yellow-100",
+        text: "text-yellow-700",
+        label: "Act Soon",
+      },
     };
     const { bg, text, label } = config[recommendation.urgency];
     return (
-      <span className={`text-xs font-semibold uppercase tracking-wide ${text} ${bg} px-2 py-1 rounded`}>
+      <span
+        className={`text-xs font-semibold uppercase tracking-wide ${text} ${bg} rounded px-2 py-1`}
+      >
         {label}
       </span>
     );
@@ -112,9 +119,9 @@ export const TurboRecommendation = ({
   const getRiskBadge = () => {
     if (!recommendation.riskLevel) return null;
     const config = {
-      low: { icon: '✓', text: 'text-green-600', label: 'Low Risk' },
-      medium: { icon: '◐', text: 'text-yellow-600', label: 'Medium Risk' },
-      high: { icon: '⚠', text: 'text-red-600', label: 'High Risk' },
+      low: { icon: "✓", text: "text-green-600", label: "Low Risk" },
+      medium: { icon: "◐", text: "text-yellow-600", label: "Medium Risk" },
+      high: { icon: "⚠", text: "text-red-600", label: "High Risk" },
     };
     const { icon, text, label } = config[recommendation.riskLevel];
     return (
@@ -125,7 +132,7 @@ export const TurboRecommendation = ({
   };
 
   const handleUpgradeClick = () => {
-    track('turbo_recommendation_upgrade_clicked', {
+    track("turbo_recommendation_upgrade_clicked", {
       recommendationId: recommendation.id,
       title: recommendation.title,
     });
@@ -135,20 +142,24 @@ export const TurboRecommendation = ({
   const gradient = getImpactGradient(recommendation.estimatedImpact);
 
   return (
-    <div className={`relative overflow-hidden rounded-xl shadow-lg bg-gradient-to-r ${gradient} p-1`}>
-      <div className="bg-white rounded-lg p-4 sm:p-6">
+    <div
+      className={`relative overflow-hidden rounded-xl bg-gradient-to-r shadow-lg ${gradient} p-1`}
+    >
+      <div className="rounded-lg bg-white p-4 sm:p-6">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-2xl" role="img" aria-label="lightning">⚡</span>
-            <span className="text-xs font-bold uppercase tracking-wide text-orange-600 bg-orange-100 px-2 py-1 rounded">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-2xl" role="img" aria-label="lightning">
+              ⚡
+            </span>
+            <span className="rounded bg-orange-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-orange-600">
               Top Action
             </span>
             {getUrgencyBadge()}
           </div>
           <button
             onClick={handleDismiss}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none p-1"
+            className="p-1 text-xl leading-none text-gray-400 hover:text-gray-600"
             aria-label="Dismiss recommendation"
           >
             &times;
@@ -156,34 +167,39 @@ export const TurboRecommendation = ({
         </div>
 
         {/* Main Content */}
-        <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-2">
+        <h2 className="mb-2 text-lg font-bold text-gray-900 sm:text-xl">
           {recommendation.title}
         </h2>
-        <p className="text-sm sm:text-base text-gray-700 mb-4 leading-relaxed">
+        <p className="mb-4 text-sm leading-relaxed text-gray-700 sm:text-base">
           {recommendation.reason}
         </p>
 
         {/* V2: Expected Outcome */}
         {recommendation.expectedOutcome && !isLocked && (
-          <div className="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-lg">
+          <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 p-3">
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-blue-600 font-medium">Expected:</span>
+              <span className="font-medium text-blue-600">Expected:</span>
               <span className="text-blue-800">
-                {recommendation.expectedOutcome.direction === 'improve' && '↑ Improve '}
-                {recommendation.expectedOutcome.direction === 'increase' && '↑ Increase '}
-                {recommendation.expectedOutcome.direction === 'decrease' && '↓ Decrease '}
-                {recommendation.expectedOutcome.direction === 'reduce_waste' && '↓ Reduce '}
-                {recommendation.expectedOutcome.metric} by{' '}
-                {recommendation.expectedOutcome.rangePct[0]}-{recommendation.expectedOutcome.rangePct[1]}%
+                {recommendation.expectedOutcome.direction === "improve" &&
+                  "↑ Improve "}
+                {recommendation.expectedOutcome.direction === "increase" &&
+                  "↑ Increase "}
+                {recommendation.expectedOutcome.direction === "decrease" &&
+                  "↓ Decrease "}
+                {recommendation.expectedOutcome.direction === "reduce_waste" &&
+                  "↓ Reduce "}
+                {recommendation.expectedOutcome.metric} by{" "}
+                {recommendation.expectedOutcome.rangePct[0]}-
+                {recommendation.expectedOutcome.rangePct[1]}%
               </span>
             </div>
           </div>
         )}
 
         {/* Impact & Actions */}
-        <div className="flex flex-wrap items-center gap-3 mb-3">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
           {recommendation.estimatedImpact && (
-            <span className="inline-flex items-center gap-1 text-sm font-semibold text-green-700 bg-green-100 px-3 py-1 rounded-full">
+            <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
               <span>📈</span> {recommendation.estimatedImpact}
             </span>
           )}
@@ -191,54 +207,68 @@ export const TurboRecommendation = ({
           {recommendation.explainability && !isLocked && (
             <button
               onClick={handleWhyClick}
-              className="text-sm text-blue-600 hover:text-blue-800 font-medium underline"
+              className="text-sm font-medium text-blue-600 underline hover:text-blue-800"
             >
-              {showExplainer ? 'Hide details' : 'Why this?'}
+              {showExplainer ? "Hide details" : "Why this?"}
             </button>
           )}
         </div>
 
         {/* V2: Evidence chips */}
-        {recommendation.evidence && recommendation.evidence.length > 0 && !isLocked && (
-          <div className="flex flex-wrap gap-2 mb-4">
-            {recommendation.evidence.map((e, i) => (
-              <span
-                key={i}
-                className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded"
-              >
-                {e}
-              </span>
-            ))}
-          </div>
-        )}
+        {recommendation.evidence &&
+          recommendation.evidence.length > 0 &&
+          !isLocked && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              {recommendation.evidence.map((e, i) => (
+                <span
+                  key={i}
+                  className="rounded bg-gray-100 px-2 py-1 text-xs text-gray-600"
+                >
+                  {e}
+                </span>
+              ))}
+            </div>
+          )}
 
         {/* Explainability Panel */}
         {showExplainer && recommendation.explainability && (
-          <div className="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm space-y-3">
+          <div className="mb-4 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm">
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Data Signal</p>
-              <p className="text-gray-700">{recommendation.explainability.dataSignal}</p>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Data Signal
+              </p>
+              <p className="text-gray-700">
+                {recommendation.explainability.dataSignal}
+              </p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">How we know</p>
-              <p className="text-gray-700">{recommendation.explainability.methodology}</p>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                How we know
+              </p>
+              <p className="text-gray-700">
+                {recommendation.explainability.methodology}
+              </p>
             </div>
             <div className="flex items-center gap-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Confidence</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Confidence
+              </p>
               <div className="flex items-center gap-2">
-                <div className="w-20 h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div className="h-2 w-20 overflow-hidden rounded-full bg-gray-200">
                   <div
                     className={`h-full rounded-full ${
                       recommendation.explainability.confidence >= 75
-                        ? 'bg-green-500'
+                        ? "bg-green-500"
                         : recommendation.explainability.confidence >= 50
-                        ? 'bg-yellow-500'
-                        : 'bg-orange-500'
+                          ? "bg-yellow-500"
+                          : "bg-orange-500"
                     }`}
-                    style={{ width: `${recommendation.explainability.confidence}%` }}
+                    style={{
+                      width: `${recommendation.explainability.confidence}%`,
+                    }}
                   />
                 </div>
-                <span className="text-xs text-gray-600 font-medium">
+                <span className="text-xs font-medium text-gray-600">
                   {recommendation.explainability.confidence}%
                 </span>
               </div>
@@ -250,14 +280,14 @@ export const TurboRecommendation = ({
         {isLocked ? (
           <div className="relative">
             {/* Locked content overlay */}
-            <div className="p-4 bg-gradient-to-b from-gray-50 to-gray-100 border border-gray-200 rounded-lg text-center">
-              <span className="text-2xl mb-2 block">🔒</span>
-              <p className="text-sm text-gray-600 mb-3">
+            <div className="rounded-lg border border-gray-200 bg-gradient-to-b from-gray-50 to-gray-100 p-4 text-center">
+              <span className="mb-2 block text-2xl">🔒</span>
+              <p className="mb-3 text-sm text-gray-600">
                 Unlock full recommendation details
               </p>
               <button
                 onClick={handleUpgradeClick}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-semibold rounded-lg hover:opacity-90 transition-opacity shadow-sm"
+                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-purple-500 to-indigo-500 px-5 py-2.5 font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
               >
                 Upgrade to Pro
                 <span aria-hidden="true">✨</span>
@@ -267,9 +297,9 @@ export const TurboRecommendation = ({
         ) : (
           recommendation.action && (
             <a
-              href={recommendation.action.url || '#'}
+              href={recommendation.action.url || "#"}
               onClick={handleActionClick}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r ${gradient} text-white font-semibold rounded-lg hover:opacity-90 transition-opacity shadow-sm`}
+              className={`inline-flex items-center gap-2 bg-gradient-to-r px-5 py-2.5 ${gradient} rounded-lg font-semibold text-white shadow-sm transition-opacity hover:opacity-90`}
             >
               {recommendation.action.label}
               <span aria-hidden="true">&#8594;</span>
@@ -278,10 +308,10 @@ export const TurboRecommendation = ({
         )}
 
         {/* Footer hint */}
-        <p className="text-xs text-gray-500 mt-4">
+        <p className="mt-4 text-xs text-gray-500">
           {isLocked
-            ? 'Upgrade to see specific actions and expected results.'
-            : 'Try this for 1-2 weeks to see results. More recommendations below.'}
+            ? "Upgrade to see specific actions and expected results."
+            : "Try this for 1-2 weeks to see results. More recommendations below."}
         </p>
       </div>
     </div>

@@ -1,8 +1,11 @@
-import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import PowerPointSettingsModal from '../../../../components/export/PowerPointSettingsModal';
-import { DEFAULT_SLIDE_CONFIG, PRESET_TEMPLATES } from '../../../../lib/pptx-types';
+import React from "react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import PowerPointSettingsModal from "../../../../components/export/PowerPointSettingsModal";
+import {
+  DEFAULT_SLIDE_CONFIG,
+  PRESET_TEMPLATES,
+} from "../../../../lib/pptx-types";
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -20,9 +23,9 @@ const localStorageMock = (() => {
     }),
   };
 })();
-Object.defineProperty(window, 'localStorage', { value: localStorageMock });
+Object.defineProperty(window, "localStorage", { value: localStorageMock });
 
-describe('PowerPointSettingsModal', () => {
+describe("PowerPointSettingsModal", () => {
   const mockOnClose = jest.fn();
   const mockOnExport = jest.fn();
 
@@ -31,8 +34,8 @@ describe('PowerPointSettingsModal', () => {
     localStorageMock.clear();
   });
 
-  describe('Modal Visibility', () => {
-    it('renders nothing when isOpen is false', () => {
+  describe("Modal Visibility", () => {
+    it("renders nothing when isOpen is false", () => {
       const { container } = render(
         <PowerPointSettingsModal
           isOpen={false}
@@ -43,7 +46,7 @@ describe('PowerPointSettingsModal', () => {
       expect(container.firstChild).toBeNull();
     });
 
-    it('renders modal when isOpen is true', () => {
+    it("renders modal when isOpen is true", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -51,12 +54,14 @@ describe('PowerPointSettingsModal', () => {
           onExport={mockOnExport}
         />
       );
-      expect(screen.getByText('Customize PowerPoint Export')).toBeInTheDocument();
+      expect(
+        screen.getByText("Customize PowerPoint Export")
+      ).toBeInTheDocument();
     });
   });
 
-  describe('Default Slide Configuration', () => {
-    it('displays all slides from default config', () => {
+  describe("Default Slide Configuration", () => {
+    it("displays all slides from default config", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -67,13 +72,13 @@ describe('PowerPointSettingsModal', () => {
 
       // Check all slide labels are displayed (use getAllBy since some labels like
       // "Executive Summary" appear in both preset buttons and slide list)
-      DEFAULT_SLIDE_CONFIG.forEach((slide) => {
+      DEFAULT_SLIDE_CONFIG.forEach(slide => {
         const elements = screen.getAllByText(new RegExp(slide.label));
         expect(elements.length).toBeGreaterThanOrEqual(1);
       });
     });
 
-    it('shows all slides enabled by default', () => {
+    it("shows all slides enabled by default", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -83,12 +88,14 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // Count enabled slides (all checkboxes should be checked)
-      const checkboxes = screen.getAllByRole('checkbox');
-      const checkedCount = checkboxes.filter((cb) => (cb as HTMLInputElement).checked).length;
+      const checkboxes = screen.getAllByRole("checkbox");
+      const checkedCount = checkboxes.filter(
+        cb => (cb as HTMLInputElement).checked
+      ).length;
       expect(checkedCount).toBe(DEFAULT_SLIDE_CONFIG.length);
     });
 
-    it('displays correct slide count', () => {
+    it("displays correct slide count", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -97,12 +104,14 @@ describe('PowerPointSettingsModal', () => {
         />
       );
 
-      expect(screen.getByText(/10 slides will be generated/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/10 slides will be generated/)
+      ).toBeInTheDocument();
     });
   });
 
-  describe('Preset Templates', () => {
-    it('displays all preset template buttons', () => {
+  describe("Preset Templates", () => {
+    it("displays all preset template buttons", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -111,12 +120,14 @@ describe('PowerPointSettingsModal', () => {
         />
       );
 
-      Object.values(PRESET_TEMPLATES).forEach((template) => {
-        expect(screen.getByRole('button', { name: template.label })).toBeInTheDocument();
+      Object.values(PRESET_TEMPLATES).forEach(template => {
+        expect(
+          screen.getByRole("button", { name: template.label })
+        ).toBeInTheDocument();
       });
     });
 
-    it('applies Executive Summary preset correctly', () => {
+    it("applies Executive Summary preset correctly", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -126,13 +137,17 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // Click Executive Summary preset
-      fireEvent.click(screen.getByRole('button', { name: 'Executive Summary' }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Executive Summary" })
+      );
 
       // Should show 4 slides (title, executive_summary, kpi_overview, closing)
-      expect(screen.getByText(/4 slides will be generated/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/4 slides will be generated/)
+      ).toBeInTheDocument();
     });
 
-    it('applies KPIs + Forecasts preset correctly', () => {
+    it("applies KPIs + Forecasts preset correctly", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -142,13 +157,15 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // Click KPIs + Forecasts preset
-      fireEvent.click(screen.getByRole('button', { name: 'KPIs + Forecasts' }));
+      fireEvent.click(screen.getByRole("button", { name: "KPIs + Forecasts" }));
 
       // Should show 4 slides (title, kpi_overview, forecast, closing)
-      expect(screen.getByText(/4 slides will be generated/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/4 slides will be generated/)
+      ).toBeInTheDocument();
     });
 
-    it('applies Full Report preset correctly', () => {
+    it("applies Full Report preset correctly", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -158,17 +175,23 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // First apply a different preset
-      fireEvent.click(screen.getByRole('button', { name: 'Executive Summary' }));
-      expect(screen.getByText(/4 slides will be generated/)).toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Executive Summary" })
+      );
+      expect(
+        screen.getByText(/4 slides will be generated/)
+      ).toBeInTheDocument();
 
       // Then apply Full Report
-      fireEvent.click(screen.getByRole('button', { name: 'Full Report' }));
-      expect(screen.getByText(/10 slides will be generated/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Full Report" }));
+      expect(
+        screen.getByText(/10 slides will be generated/)
+      ).toBeInTheDocument();
     });
   });
 
-  describe('Slide Toggle', () => {
-    it('toggles slide enabled state on checkbox click', () => {
+  describe("Slide Toggle", () => {
+    it("toggles slide enabled state on checkbox click", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -178,7 +201,7 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // Find checkbox for "Recommendations" (index 4 in DEFAULT_SLIDE_CONFIG)
-      const checkboxes = screen.getAllByRole('checkbox');
+      const checkboxes = screen.getAllByRole("checkbox");
       const recommendationsCheckbox = checkboxes[4]; // executive_summary is at index 1 after title
 
       // Initially checked
@@ -189,10 +212,12 @@ describe('PowerPointSettingsModal', () => {
       expect(recommendationsCheckbox).not.toBeChecked();
 
       // Count should decrease
-      expect(screen.getByText(/9 slides will be generated/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/9 slides will be generated/)
+      ).toBeInTheDocument();
     });
 
-    it('does not allow disabling title slide', () => {
+    it("does not allow disabling title slide", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -202,14 +227,14 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // Find the title checkbox (first one)
-      const checkboxes = screen.getAllByRole('checkbox');
+      const checkboxes = screen.getAllByRole("checkbox");
       const titleCheckbox = checkboxes[0];
 
       // Title checkbox should be disabled
       expect(titleCheckbox).toBeDisabled();
     });
 
-    it('does not allow disabling closing slide', () => {
+    it("does not allow disabling closing slide", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -219,7 +244,7 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // Find the closing checkbox (last one)
-      const checkboxes = screen.getAllByRole('checkbox');
+      const checkboxes = screen.getAllByRole("checkbox");
       const closingCheckbox = checkboxes[checkboxes.length - 1];
 
       // Closing checkbox should be disabled
@@ -227,8 +252,8 @@ describe('PowerPointSettingsModal', () => {
     });
   });
 
-  describe('Actions', () => {
-    it('calls onClose when Cancel button is clicked', () => {
+  describe("Actions", () => {
+    it("calls onClose when Cancel button is clicked", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -237,11 +262,11 @@ describe('PowerPointSettingsModal', () => {
         />
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
-    it('calls onExport with slide config when Generate button is clicked', () => {
+    it("calls onExport with slide config when Generate button is clicked", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -250,18 +275,20 @@ describe('PowerPointSettingsModal', () => {
         />
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'Generate PowerPoint' }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Generate PowerPoint" })
+      );
       expect(mockOnExport).toHaveBeenCalledTimes(1);
       expect(mockOnExport).toHaveBeenCalledWith(
         expect.objectContaining({
           slides: expect.arrayContaining([
-            expect.objectContaining({ type: 'title', enabled: true }),
+            expect.objectContaining({ type: "title", enabled: true }),
           ]),
         })
       );
     });
 
-    it('disables Generate button when exporting', () => {
+    it("disables Generate button when exporting", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -271,10 +298,12 @@ describe('PowerPointSettingsModal', () => {
         />
       );
 
-      expect(screen.getByRole('button', { name: 'Generating...' })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Generating..." })
+      ).toBeDisabled();
     });
 
-    it('disables Cancel button when exporting', () => {
+    it("disables Cancel button when exporting", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -284,12 +313,12 @@ describe('PowerPointSettingsModal', () => {
         />
       );
 
-      expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     });
   });
 
-  describe('LocalStorage Persistence', () => {
-    it('saves slide config to localStorage on change', async () => {
+  describe("LocalStorage Persistence", () => {
+    it("saves slide config to localStorage on change", async () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -299,22 +328,22 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // Toggle a slide
-      const checkboxes = screen.getAllByRole('checkbox');
+      const checkboxes = screen.getAllByRole("checkbox");
       fireEvent.click(checkboxes[4]); // Toggle recommendations
 
       // Wait for the effect to run
       await waitFor(() => {
         expect(localStorageMock.setItem).toHaveBeenCalledWith(
-          'pptx-slide-config',
+          "pptx-slide-config",
           expect.any(String)
         );
       });
     });
 
-    it('loads slide config from localStorage on mount', () => {
+    it("loads slide config from localStorage on mount", () => {
       // Pre-set localStorage with custom config
-      const customConfig = DEFAULT_SLIDE_CONFIG.map((s) =>
-        s.type === 'recommendations' ? { ...s, enabled: false } : s
+      const customConfig = DEFAULT_SLIDE_CONFIG.map(s =>
+        s.type === "recommendations" ? { ...s, enabled: false } : s
       );
       localStorageMock.getItem.mockReturnValue(JSON.stringify(customConfig));
 
@@ -327,11 +356,13 @@ describe('PowerPointSettingsModal', () => {
       );
 
       // Should show 9 slides (recommendations disabled)
-      expect(screen.getByText(/9 slides will be generated/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/9 slides will be generated/)
+      ).toBeInTheDocument();
     });
   });
 
-  describe('Locked Slides Display', () => {
+  describe("Locked Slides Display", () => {
     it('shows "always first" indicator for title slide', () => {
       render(
         <PowerPointSettingsModal
@@ -357,8 +388,8 @@ describe('PowerPointSettingsModal', () => {
     });
   });
 
-  describe('Accessibility', () => {
-    it('has accessible heading', () => {
+  describe("Accessibility", () => {
+    it("has accessible heading", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -367,10 +398,15 @@ describe('PowerPointSettingsModal', () => {
         />
       );
 
-      expect(screen.getByRole('heading', { level: 2, name: 'Customize PowerPoint Export' })).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", {
+          level: 2,
+          name: "Customize PowerPoint Export",
+        })
+      ).toBeInTheDocument();
     });
 
-    it('has accessible checkboxes', () => {
+    it("has accessible checkboxes", () => {
       render(
         <PowerPointSettingsModal
           isOpen={true}
@@ -379,7 +415,7 @@ describe('PowerPointSettingsModal', () => {
         />
       );
 
-      const checkboxes = screen.getAllByRole('checkbox');
+      const checkboxes = screen.getAllByRole("checkbox");
       expect(checkboxes.length).toBe(DEFAULT_SLIDE_CONFIG.length);
     });
   });

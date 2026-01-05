@@ -16,7 +16,10 @@ const encrypt = (payload: string): EncryptedBlob => {
   const iv = randomBytes(12);
   if (!KEY) throw new Error("Encryption key missing");
   const cipher = createCipheriv("aes-256-gcm", KEY, iv);
-  const encrypted = Buffer.concat([cipher.update(payload, "utf8"), cipher.final()]);
+  const encrypted = Buffer.concat([
+    cipher.update(payload, "utf8"),
+    cipher.final(),
+  ]);
   return {
     iv: iv.toString("base64"),
     tag: cipher.getAuthTag().toString("base64"),
@@ -26,7 +29,11 @@ const encrypt = (payload: string): EncryptedBlob => {
 
 const decrypt = (blob: EncryptedBlob): string => {
   if (!KEY) throw new Error("Encryption key missing");
-  const decipher = createDecipheriv("aes-256-gcm", KEY, Buffer.from(blob.iv, "base64"));
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    KEY,
+    Buffer.from(blob.iv, "base64")
+  );
   decipher.setAuthTag(Buffer.from(blob.tag, "base64"));
   const decrypted = Buffer.concat([
     decipher.update(Buffer.from(blob.value, "base64")),
@@ -35,7 +42,9 @@ const decrypt = (blob: EncryptedBlob): string => {
   return decrypted.toString("utf8");
 };
 
-export const encryptCredentials = (payload: Record<string, unknown>): Record<string, unknown> => {
+export const encryptCredentials = (
+  payload: Record<string, unknown>
+): Record<string, unknown> => {
   if (!isValidKey(KEY)) {
     return payload;
   }
@@ -48,9 +57,11 @@ export const encryptCredentials = (payload: Record<string, unknown>): Record<str
   }
 };
 
-export const decryptCredentials = (payload: unknown): Record<string, unknown> => {
+export const decryptCredentials = (
+  payload: unknown
+): Record<string, unknown> => {
   if (!payload || typeof payload !== "object") {
-    return {}; 
+    return {};
   }
   const record = payload as Record<string, unknown>;
   if (record.marker !== ENCRYPTION_MARKER || !record.blob) {
@@ -68,4 +79,6 @@ export const decryptCredentials = (payload: unknown): Record<string, unknown> =>
 };
 
 export const areCredentialsEncrypted = (payload: unknown): boolean =>
-  typeof payload === "object" && payload !== null && (payload as Record<string, unknown>).marker === ENCRYPTION_MARKER;
+  typeof payload === "object" &&
+  payload !== null &&
+  (payload as Record<string, unknown>).marker === ENCRYPTION_MARKER;

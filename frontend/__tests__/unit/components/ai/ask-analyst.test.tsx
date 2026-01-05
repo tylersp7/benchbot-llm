@@ -8,9 +8,15 @@ const localStorageMock = (() => {
   let store: Record<string, string> = {};
   return {
     getItem: (key: string) => store[key] || null,
-    setItem: (key: string, value: string) => { store[key] = value; },
-    removeItem: (key: string) => { delete store[key]; },
-    clear: () => { store = {}; },
+    setItem: (key: string, value: string) => {
+      store[key] = value;
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
   };
 })();
 Object.defineProperty(window, "localStorage", { value: localStorageMock });
@@ -28,7 +34,13 @@ describe("AskAnalyst component", () => {
           data: {
             explanation: "Test explanation from AI",
             recommendations: ["Recommendation 1", "Recommendation 2"],
-            citations: [{ source: "Internal Analytics", metric: "Spend", value: "$1,234" }],
+            citations: [
+              {
+                source: "Internal Analytics",
+                metric: "Spend",
+                value: "$1,234",
+              },
+            ],
             followUpSuggestions: ["What about CTR?", "Show me trends"],
           },
         }),
@@ -53,10 +65,14 @@ describe("AskAnalyst component", () => {
 
     it("shows appropriate placeholder based on mode", () => {
       const { rerender } = render(<AskAnalyst mode="simple" />);
-      expect(screen.getByPlaceholderText(/Ask a simple question/i)).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText(/Ask a simple question/i)
+      ).toBeInTheDocument();
 
       rerender(<AskAnalyst mode="advanced" />);
-      expect(screen.getByPlaceholderText(/Explain why conversions/i)).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText(/Explain why conversions/i)
+      ).toBeInTheDocument();
     });
   });
 
@@ -113,7 +129,9 @@ describe("AskAnalyst component", () => {
       const sendButton = screen.getByRole("button", { name: /Send/i });
       await user.click(sendButton);
 
-      expect(await screen.findByText("Why did spend increase?")).toBeInTheDocument();
+      expect(
+        await screen.findByText("Why did spend increase?")
+      ).toBeInTheDocument();
     });
 
     it("displays AI response with recommendations", async () => {
@@ -127,7 +145,9 @@ describe("AskAnalyst component", () => {
       await user.click(sendButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Test explanation from AI")).toBeInTheDocument();
+        expect(
+          screen.getByText("Test explanation from AI")
+        ).toBeInTheDocument();
       });
       expect(screen.getByText("Recommendation 1")).toBeInTheDocument();
     });
@@ -193,14 +213,18 @@ describe("AskAnalyst component", () => {
       await user.click(sendButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Test explanation from AI")).toBeInTheDocument();
+        expect(
+          screen.getByText("Test explanation from AI")
+        ).toBeInTheDocument();
       });
 
       // Clear history
       const clearButton = screen.getByLabelText(/Clear conversation/i);
       await user.click(clearButton);
 
-      expect(screen.queryByText("Test explanation from AI")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Test explanation from AI")
+      ).not.toBeInTheDocument();
     });
 
     it("saves conversation to localStorage", async () => {
@@ -213,7 +237,9 @@ describe("AskAnalyst component", () => {
       await user.click(sendButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Test explanation from AI")).toBeInTheDocument();
+        expect(
+          screen.getByText("Test explanation from AI")
+        ).toBeInTheDocument();
       });
 
       // Check localStorage

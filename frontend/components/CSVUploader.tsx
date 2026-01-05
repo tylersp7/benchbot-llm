@@ -1,7 +1,10 @@
 import React, { useState, useCallback, ChangeEvent, DragEvent } from "react";
 
 interface CSVUploaderProps {
-  onFileProcessed: (headers: string[], sampleData: Record<string, string>[]) => void;
+  onFileProcessed: (
+    headers: string[],
+    sampleData: Record<string, string>[]
+  ) => void;
   isLoading: boolean;
   error: string | null;
 }
@@ -92,19 +95,19 @@ export const CSVUploader: React.FC<CSVUploaderProps> = ({
         className="hidden"
         disabled={isLoading}
       />
-      <label htmlFor="csv-upload-input" className="cursor-pointer block p-4">
+      <label htmlFor="csv-upload-input" className="block cursor-pointer p-4">
         {isLoading ? (
-          <p className="text-blue-600 font-medium">Processing file...</p>
+          <p className="font-medium text-blue-600">Processing file...</p>
         ) : (
           <p className="text-gray-500">
             Drag & drop your CSV here, or{" "}
-            <span className="text-blue-600 font-medium">browse files</span>
+            <span className="font-medium text-blue-600">browse files</span>
           </p>
         )}
-        <p className="text-sm text-gray-400 mt-1">(Max file size: 5MB)</p>
+        <p className="mt-1 text-sm text-gray-400">(Max file size: 5MB)</p>
       </label>
       {error && (
-        <p className="text-red-500 text-sm mt-2" role="alert">
+        <p className="mt-2 text-sm text-red-500" role="alert">
           {error}
         </p>
       )}

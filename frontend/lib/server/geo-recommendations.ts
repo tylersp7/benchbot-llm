@@ -5,7 +5,7 @@
  * based on performance metrics, trends, and industry benchmarks.
  */
 
-export type GeoLevel = 'national' | 'state' | 'county' | 'zip';
+export type GeoLevel = "national" | "state" | "county" | "zip";
 
 export interface GeoMetric {
   geoCode: string;
@@ -17,23 +17,23 @@ export interface GeoMetric {
   roi?: number;
   conversionRate?: number;
   dataPoints?: number;
-  trend?: 'up' | 'down' | 'flat';
+  trend?: "up" | "down" | "flat";
   trendPercent?: number;
 }
 
 export interface GeoRecommendation {
-  type: 'increase' | 'decrease' | 'test' | 'monitor' | 'optimize' | 'expand';
+  type: "increase" | "decrease" | "test" | "monitor" | "optimize" | "expand";
   action: string;
   reason: string;
-  confidence: 'high' | 'medium' | 'low';
-  impact?: 'high' | 'medium' | 'low';
+  confidence: "high" | "medium" | "low";
+  impact?: "high" | "medium" | "low";
   budgetSuggestion?: string;
 }
 
 export interface RegionRecommendation {
   geoCode: string;
   geoName: string;
-  status: 'top' | 'growing' | 'stable' | 'declining' | 'underperforming';
+  status: "top" | "growing" | "stable" | "declining" | "underperforming";
   recommendations: GeoRecommendation[];
   keyInsight: string;
 }
@@ -44,12 +44,12 @@ export interface RegionRecommendation {
 function calculatePercentile(
   region: GeoMetric,
   allRegions: GeoMetric[],
-  metric: 'conversions' | 'roi' | 'conversionRate' = 'conversions'
+  metric: "conversions" | "roi" | "conversionRate" = "conversions"
 ): number {
   const value = region[metric] ?? 0;
   const sorted = allRegions
     .map(r => r[metric] ?? 0)
-    .filter(v => typeof v === 'number')
+    .filter(v => typeof v === "number")
     .sort((a, b) => a - b);
 
   if (sorted.length === 0) return 50;
@@ -64,31 +64,31 @@ function calculatePercentile(
 function determineRegionStatus(
   region: GeoMetric,
   allRegions: GeoMetric[]
-): RegionRecommendation['status'] {
-  const roiPercentile = calculatePercentile(region, allRegions, 'roi');
-  const convPercentile = calculatePercentile(region, allRegions, 'conversions');
+): RegionRecommendation["status"] {
+  const roiPercentile = calculatePercentile(region, allRegions, "roi");
+  const convPercentile = calculatePercentile(region, allRegions, "conversions");
 
   // Top performer: top 20% in both ROI and conversions
   if (roiPercentile >= 80 && convPercentile >= 80) {
-    return 'top';
+    return "top";
   }
 
   // Growing: good trend
-  if (region.trend === 'up' && (region.trendPercent ?? 0) > 5) {
-    return 'growing';
+  if (region.trend === "up" && (region.trendPercent ?? 0) > 5) {
+    return "growing";
   }
 
   // Declining: bad trend
-  if (region.trend === 'down' && (region.trendPercent ?? 0) > 10) {
-    return 'declining';
+  if (region.trend === "down" && (region.trendPercent ?? 0) > 10) {
+    return "declining";
   }
 
   // Underperforming: bottom 25% in ROI
   if (roiPercentile <= 25 || (region.roi ?? 0) < 1) {
-    return 'underperforming';
+    return "underperforming";
   }
 
-  return 'stable';
+  return "stable";
 }
 
 /**
@@ -103,22 +103,22 @@ function generateTopPerformerRecommendations(
   // Budget increase recommendation
   const increasePercent = percentile >= 90 ? 20 : 15;
   recommendations.push({
-    type: 'increase',
+    type: "increase",
     action: `Increase ${region.geoName} budget by ${increasePercent}%`,
     reason: `This region outperforms ${percentile}% of your other regions`,
-    confidence: percentile >= 90 ? 'high' : 'medium',
-    impact: 'high',
+    confidence: percentile >= 90 ? "high" : "medium",
+    impact: "high",
     budgetSuggestion: `+${increasePercent}%`,
   });
 
   // If very high performer, suggest expansion
   if (percentile >= 90 && region.dataPoints && region.dataPoints > 20) {
     recommendations.push({
-      type: 'expand',
+      type: "expand",
       action: `Look for similar demographics in nearby regions`,
       reason: `Strong performance with sufficient data suggests scalable audience`,
-      confidence: 'medium',
-      impact: 'medium',
+      confidence: "medium",
+      impact: "medium",
     });
   }
 
@@ -137,30 +137,30 @@ function generateUnderperformerRecommendations(
   // Low data points = need more testing
   if (!region.dataPoints || region.dataPoints < 10) {
     recommendations.push({
-      type: 'test',
+      type: "test",
       action: `Run targeted tests in ${region.geoName} with new creatives`,
       reason: `Limited data (${region.dataPoints || 0} points) - need more signals before cutting`,
-      confidence: 'medium',
-      impact: 'medium',
+      confidence: "medium",
+      impact: "medium",
     });
   } else if ((region.roi ?? 0) < 0.5) {
     // Very low ROI with enough data = consider cutting
     recommendations.push({
-      type: 'decrease',
+      type: "decrease",
       action: `Reduce or pause spend in ${region.geoName}`,
       reason: `ROI of ${(region.roi ?? 0).toFixed(1)}x is significantly below breakeven`,
-      confidence: 'high',
-      impact: 'high',
-      budgetSuggestion: '-50% or pause',
+      confidence: "high",
+      impact: "high",
+      budgetSuggestion: "-50% or pause",
     });
   } else {
     // Moderate underperformance
     recommendations.push({
-      type: 'optimize',
+      type: "optimize",
       action: `Review targeting and creatives in ${region.geoName}`,
       reason: `Conversion rate (${(region.conversionRate ?? 0).toFixed(1)}%) is below average`,
-      confidence: 'medium',
-      impact: 'medium',
+      confidence: "medium",
+      impact: "medium",
     });
   }
 
@@ -175,19 +175,19 @@ function generateGrowingRegionRecommendations(
 ): GeoRecommendation[] {
   return [
     {
-      type: 'increase',
+      type: "increase",
       action: `Capitalize on growth in ${region.geoName}`,
       reason: `Region is trending up ${region.trendPercent}% - momentum opportunity`,
-      confidence: 'medium',
-      impact: 'high',
-      budgetSuggestion: '+10-15%',
+      confidence: "medium",
+      impact: "high",
+      budgetSuggestion: "+10-15%",
     },
     {
-      type: 'monitor',
+      type: "monitor",
       action: `Watch ${region.geoName} closely over next 2 weeks`,
       reason: `Verify growth trend is sustainable before major investment`,
-      confidence: 'high',
-      impact: 'low',
+      confidence: "high",
+      impact: "low",
     },
   ];
 }
@@ -200,18 +200,18 @@ function generateDecliningRegionRecommendations(
 ): GeoRecommendation[] {
   return [
     {
-      type: 'optimize',
+      type: "optimize",
       action: `Investigate decline in ${region.geoName}`,
       reason: `Region is down ${region.trendPercent}% - check for competitive changes or market shifts`,
-      confidence: 'medium',
-      impact: 'high',
+      confidence: "medium",
+      impact: "high",
     },
     {
-      type: 'test',
+      type: "test",
       action: `A/B test new messaging in ${region.geoName}`,
       reason: `Current approach may be fatiguing - refresh creative assets`,
-      confidence: 'medium',
-      impact: 'medium',
+      confidence: "medium",
+      impact: "medium",
     },
   ];
 }
@@ -221,17 +221,17 @@ function generateDecliningRegionRecommendations(
  */
 function generateKeyInsight(
   region: GeoMetric,
-  status: RegionRecommendation['status'],
+  status: RegionRecommendation["status"],
   percentile: number
 ): string {
   switch (status) {
-    case 'top':
+    case "top":
       return `🏆 Top ${100 - percentile}% performer with ${(region.roi ?? 0).toFixed(1)}x ROI`;
-    case 'growing':
+    case "growing":
       return `📈 Trending up ${region.trendPercent}% with strong momentum`;
-    case 'declining':
+    case "declining":
       return `📉 Declining ${region.trendPercent}% - needs attention`;
-    case 'underperforming':
+    case "underperforming":
       return `⚠️ Below breakeven at ${(region.roi ?? 0).toFixed(1)}x ROI`;
     default:
       return `📊 Stable performance at ${(region.roi ?? 0).toFixed(1)}x ROI`;
@@ -247,31 +247,34 @@ export function generateGeoRecommendation(
   industry?: string
 ): RegionRecommendation {
   const status = determineRegionStatus(region, allRegions);
-  const percentile = calculatePercentile(region, allRegions, 'roi');
+  const percentile = calculatePercentile(region, allRegions, "roi");
 
   let recommendations: GeoRecommendation[] = [];
 
   switch (status) {
-    case 'top':
+    case "top":
       recommendations = generateTopPerformerRecommendations(region, percentile);
       break;
-    case 'underperforming':
-      recommendations = generateUnderperformerRecommendations(region, percentile);
+    case "underperforming":
+      recommendations = generateUnderperformerRecommendations(
+        region,
+        percentile
+      );
       break;
-    case 'growing':
+    case "growing":
       recommendations = generateGrowingRegionRecommendations(region);
       break;
-    case 'declining':
+    case "declining":
       recommendations = generateDecliningRegionRecommendations(region);
       break;
     default:
       recommendations = [
         {
-          type: 'monitor',
+          type: "monitor",
           action: `Maintain current approach in ${region.geoName}`,
-          reason: 'Performance is stable and within expected range',
-          confidence: 'high',
-          impact: 'low',
+          reason: "Performance is stable and within expected range",
+          confidence: "high",
+          impact: "low",
         },
       ];
   }
@@ -300,7 +303,7 @@ export function generateAllGeoRecommendations(
   );
 
   // Sort by priority: top performers first, then declining, then underperforming
-  const priorityOrder: Record<RegionRecommendation['status'], number> = {
+  const priorityOrder: Record<RegionRecommendation["status"], number> = {
     top: 1,
     growing: 2,
     declining: 3,
@@ -322,9 +325,7 @@ export function getEssentialsGeoRecommendation(
   allRegions: GeoMetric[]
 ): { top: RegionRecommendation | null; bottom: RegionRecommendation | null } {
   return {
-    top: topRegion
-      ? generateGeoRecommendation(topRegion, allRegions)
-      : null,
+    top: topRegion ? generateGeoRecommendation(topRegion, allRegions) : null,
     bottom: bottomRegion
       ? generateGeoRecommendation(bottomRegion, allRegions)
       : null,
@@ -335,7 +336,7 @@ export function getEssentialsGeoRecommendation(
 // External Signal Integration (Enhancement #4)
 // ============================================================================
 
-import type { ExternalSignal } from '../external/types';
+import type { ExternalSignal } from "../external/types";
 import {
   matchSignalsToRegion,
   synthesizeEconomicContext,
@@ -343,7 +344,7 @@ import {
   type GeoEconomicSignal,
   type EconomicContext,
   type MacroCorrelation,
-} from './geo-signal-enrichment';
+} from "./geo-signal-enrichment";
 
 /**
  * Enriched region recommendation with economic context
@@ -357,7 +358,13 @@ export interface EnrichedRegionRecommendation extends RegionRecommendation {
 /**
  * Convert internal GeoMetric to enrichment-compatible format
  */
-function toEnrichmentMetric(metric: GeoMetric): { geo_code: string; geo_level: GeoLevel; name: string; value: number; percentile: number } {
+function toEnrichmentMetric(metric: GeoMetric): {
+  geo_code: string;
+  geo_level: GeoLevel;
+  name: string;
+  value: number;
+  percentile: number;
+} {
   return {
     geo_code: metric.geoCode,
     geo_level: metric.geoType,
@@ -370,16 +377,18 @@ function toEnrichmentMetric(metric: GeoMetric): { geo_code: string; geo_level: G
 /**
  * Determine performance trend from region status
  */
-function statusToTrend(status: RegionRecommendation['status']): 'up' | 'stable' | 'down' {
+function statusToTrend(
+  status: RegionRecommendation["status"]
+): "up" | "stable" | "down" {
   switch (status) {
-    case 'top':
-    case 'growing':
-      return 'up';
-    case 'declining':
-    case 'underperforming':
-      return 'down';
+    case "top":
+    case "growing":
+      return "up";
+    case "declining":
+    case "underperforming":
+      return "down";
     default:
-      return 'stable';
+      return "stable";
   }
 }
 
@@ -412,19 +421,22 @@ export function enrichRegionRecommendation(
 
   // Enhance the key insight with economic context
   let enrichedKeyInsight = recommendation.keyInsight;
-  if (macroCorrelation.alignment === 'divergent') {
+  if (macroCorrelation.alignment === "divergent") {
     enrichedKeyInsight = `${recommendation.keyInsight} — ${macroCorrelation.interpretation}`;
   }
 
   // Potentially add macro-aware recommendation
   const enrichedRecommendations = [...recommendation.recommendations];
-  if (economicContext.overall !== 'moderate' && economicContext.implications.length > 0) {
+  if (
+    economicContext.overall !== "moderate" &&
+    economicContext.implications.length > 0
+  ) {
     enrichedRecommendations.push({
-      type: 'monitor',
+      type: "monitor",
       action: economicContext.implications[0],
       reason: economicContext.summary,
-      confidence: 'medium',
-      impact: 'medium',
+      confidence: "medium",
+      impact: "medium",
     });
   }
 
@@ -447,7 +459,11 @@ export function generateEnrichedGeoRecommendations(
   industry?: string,
   limit: number = 5
 ): EnrichedRegionRecommendation[] {
-  const recommendations = generateAllGeoRecommendations(regions, industry, limit);
+  const recommendations = generateAllGeoRecommendations(
+    regions,
+    industry,
+    limit
+  );
 
   // Enrich each recommendation with external signals
   return recommendations.map((rec, _idx) => {
@@ -466,7 +482,7 @@ export function getRegionalEconomicSummary(
 ): {
   regionsWithSignals: number;
   totalRegions: number;
-  dominantTrend: 'improving' | 'stable' | 'declining';
+  dominantTrend: "improving" | "stable" | "declining";
   keyInsight: string;
 } {
   let improvingCount = 0;
@@ -483,27 +499,27 @@ export function getRegionalEconomicSummary(
     if (signals.length > 0) {
       regionsWithSignals++;
       const context = synthesizeEconomicContext(signals);
-      if (context.overall === 'strong') improvingCount++;
-      if (context.overall === 'weak') decliningCount++;
+      if (context.overall === "strong") improvingCount++;
+      if (context.overall === "weak") decliningCount++;
     }
   }
 
-  const dominantTrend: 'improving' | 'stable' | 'declining' =
+  const dominantTrend: "improving" | "stable" | "declining" =
     improvingCount > decliningCount
-      ? 'improving'
+      ? "improving"
       : decliningCount > improvingCount
-      ? 'declining'
-      : 'stable';
+        ? "declining"
+        : "stable";
 
   let keyInsight: string;
   if (regionsWithSignals === 0) {
-    keyInsight = 'No economic data available for your regions.';
-  } else if (dominantTrend === 'improving') {
+    keyInsight = "No economic data available for your regions.";
+  } else if (dominantTrend === "improving") {
     keyInsight = `Economy strengthening in ${improvingCount} of ${regionsWithSignals} regions — good time to scale.`;
-  } else if (dominantTrend === 'declining') {
+  } else if (dominantTrend === "declining") {
     keyInsight = `Economy weakening in ${decliningCount} of ${regionsWithSignals} regions — focus on efficiency.`;
   } else {
-    keyInsight = 'Economic conditions stable across most regions.';
+    keyInsight = "Economic conditions stable across most regions.";
   }
 
   return {

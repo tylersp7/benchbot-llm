@@ -2,7 +2,10 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
 import { withResendRetry } from "../../lib/email/resend-retry";
-import { authenticateApiRequest, validateOrgScopedRequest } from "@/lib/server/auth";
+import {
+  authenticateApiRequest,
+  validateOrgScopedRequest,
+} from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 
 type MetricSnapshot = {
@@ -58,7 +61,7 @@ const extractBulletItems = (
   const normalized = Array.isArray(items) ? items : [items];
   return normalized
     .map(item => {
-      const content = typeof item === "string" ? item : item?.summary ?? "";
+      const content = typeof item === "string" ? item : (item?.summary ?? "");
       return sanitizeListItem(content);
     })
     .filter(Boolean);
@@ -127,7 +130,10 @@ const computeChange = (
 
   if (typeof changeValue === "number" && Number.isFinite(changeValue)) {
     const sign = changeValue >= 0 ? "+" : "";
-    return { numeric: changeValue, display: `${sign}${changeValue.toFixed(1)}%` };
+    return {
+      numeric: changeValue,
+      display: `${sign}${changeValue.toFixed(1)}%`,
+    };
   }
 
   const currentNum = parseNumeric(current);
@@ -229,11 +235,14 @@ const buildEmailHtml = (
   <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px 10px 0 0; margin-bottom: 30px;">
     <h1 style="margin: 0; font-size: 28px;">Weekly Performance Report</h1>
     <p style="margin: 10px 0 0 0; opacity: 0.9;">${clientName}</p>
-    <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.8;">Generated on ${new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })}</p>
+    <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.8;">Generated on ${new Date().toLocaleDateString(
+      "en-US",
+      {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }
+    )}</p>
   </div>
 
   ${
@@ -304,7 +313,9 @@ const generatePdfReport = async (
     const doc = new jsPDF();
 
     doc.setFontSize(18);
-    doc.text(`FunnelLIFT AI Report – ${clientName}`, 105, 20, { align: "center" });
+    doc.text(`FunnelLIFT AI Report – ${clientName}`, 105, 20, {
+      align: "center",
+    });
     doc.setFontSize(11);
     doc.text(`Generated ${new Date().toLocaleString()}`, 105, 28, {
       align: "center",
@@ -397,7 +408,11 @@ export default async function handler(
 
   let authContext;
   try {
-    authContext = await authenticateApiRequest(req, ["ANALYST", "ADMIN", "OWNER"]);
+    authContext = await authenticateApiRequest(req, [
+      "ANALYST",
+      "ADMIN",
+      "OWNER",
+    ]);
     await requireAccess(authContext, "report", "download", {
       fallbackRoles: ["ANALYST", "ADMIN", "OWNER"],
     });
@@ -407,7 +422,10 @@ export default async function handler(
   } catch (error) {
     const err = error as { status?: number; message?: string };
     logger.warn("Authorization failed", {
-      context: { status: err.status ?? 401, message: err.message ?? "Unauthorized" },
+      context: {
+        status: err.status ?? 401,
+        message: err.message ?? "Unauthorized",
+      },
     });
     return res
       .status(err.status ?? 401)
@@ -525,7 +543,10 @@ export default async function handler(
       if (!copyResponse.ok) {
         const copyText = await copyResponse.text();
         logger.warn("Copy email failed", {
-          context: { status: copyResponse.status, body: copyText.slice(0, 300) },
+          context: {
+            status: copyResponse.status,
+            body: copyText.slice(0, 300),
+          },
         });
       } else {
         logger.info("Copy email sent", { context: { agencyEmail } });

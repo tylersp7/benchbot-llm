@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 // Mock Clerk helpers to avoid pulling in real implementation/ESM modules.
 jest.mock("@clerk/nextjs/server", () => ({
-  clerkMiddleware: (handler: any) =>
-    (request: NextRequest) => handler(() => ({ userId: null }), request),
+  clerkMiddleware: (handler: any) => (request: NextRequest) =>
+    handler(() => ({ userId: null }), request),
   createRouteMatcher: (patterns: string[]) => (req: NextRequest) => {
     const path = req.nextUrl.pathname;
     return patterns.some(pattern => {

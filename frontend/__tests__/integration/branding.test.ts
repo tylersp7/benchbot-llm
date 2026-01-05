@@ -34,10 +34,13 @@ describe("/api/org/[orgId]/settings/branding", () => {
   });
 
   it("should return branding settings on GET", async () => {
-    const mockSettings = { logo_url: "https://example.com/logo.png", brand_primary_color: "#FF0000" };
-    
+    const mockSettings = {
+      logo_url: "https://example.com/logo.png",
+      brand_primary_color: "#FF0000",
+    };
+
     // Mock database response
-    (withPgClient as jest.Mock).mockImplementation(async (callback) => {
+    (withPgClient as jest.Mock).mockImplementation(async callback => {
       const client = {
         query: jest.fn().mockResolvedValue({ rows: [mockSettings] }),
       };
@@ -56,17 +59,22 @@ describe("/api/org/[orgId]/settings/branding", () => {
   });
 
   it("should update branding settings on POST", async () => {
-    const newSettings = { logo_url: "https://new-logo.com", brand_primary_color: "#00FF00" };
+    const newSettings = {
+      logo_url: "https://new-logo.com",
+      brand_primary_color: "#00FF00",
+    };
 
     // Mock database response for update and fetch
     (withPgClient as jest.Mock)
-      .mockImplementationOnce(async (callback) => { // First call for INSERT/UPDATE
+      .mockImplementationOnce(async callback => {
+        // First call for INSERT/UPDATE
         const client = {
           query: jest.fn().mockResolvedValue({ rowCount: 1 }),
         };
         return callback(client);
       })
-      .mockImplementationOnce(async (callback) => { // Second call for fetching updated settings
+      .mockImplementationOnce(async callback => {
+        // Second call for fetching updated settings
         const client = {
           query: jest.fn().mockResolvedValue({ rows: [newSettings] }),
         };

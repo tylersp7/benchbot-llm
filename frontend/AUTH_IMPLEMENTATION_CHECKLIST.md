@@ -7,6 +7,7 @@
 ## ✅ Completed (MVP - Phase 1 & 2)
 
 ### Core Infrastructure
+
 - [x] Install Clerk dependencies (`@clerk/nextjs`)
 - [x] Create auth utilities (`lib/auth.ts`)
   - [x] Type definitions (Role, AuthContext, PERMISSIONS)
@@ -24,6 +25,7 @@
   - [x] Org-scoped route protection
 
 ### API Route Security
+
 - [x] Update PDF API with auth (`pages/api/generate-pdf-report.ts`)
   - [x] User authentication
   - [x] Role-based authorization
@@ -36,9 +38,11 @@
   - [x] Audit logging
 
 ### UI Components
+
 - [x] Create organization switcher component (`components/OrgSwitcher.tsx`)
 
 ### Documentation
+
 - [x] Create environment variables template (`.env.example`)
 - [x] Write deployment and setup guide (`AUTH_SETUP_GUIDE.md`)
 - [x] Create implementation checklist (this document)
@@ -50,6 +54,7 @@
 **Goal**: Persist organizations, memberships, reports, and audit logs to PostgreSQL.
 
 ### Database Setup
+
 - [ ] Install Prisma ORM
   ```bash
   npm install prisma @prisma/client
@@ -61,8 +66,10 @@
   ```
 
 ### Schema Definition
+
 - [ ] Create Prisma schema (`prisma/schema.prisma`)
   - [ ] `Organization` model
+
     ```prisma
     model Organization {
       id        String   @id @default(cuid())
@@ -79,7 +86,9 @@
       apiKeys     ApiKey[]
     }
     ```
+
   - [ ] `Membership` model
+
     ```prisma
     model Membership {
       id        String   @id @default(cuid())
@@ -102,7 +111,9 @@
       CLIENT
     }
     ```
+
   - [ ] `Report` model
+
     ```prisma
     model Report {
       id          String   @id @default(cuid())
@@ -118,7 +129,9 @@
       @@index([clientSlug])
     }
     ```
+
   - [ ] `ForecastAccuracy` model
+
     ```prisma
     model ForecastAccuracy {
       id           String   @id @default(cuid())
@@ -133,7 +146,9 @@
       @@index([orgId, clientSlug])
     }
     ```
+
   - [ ] `AuditLog` model
+
     ```prisma
     model AuditLog {
       id        String   @id @default(cuid())
@@ -149,7 +164,9 @@
       @@index([userId, timestamp])
     }
     ```
+
   - [ ] `ApiKey` model
+
     ```prisma
     model ApiKey {
       id        String    @id @default(cuid())
@@ -167,6 +184,7 @@
     ```
 
 ### Migration & Generation
+
 - [ ] Run initial migration
   ```bash
   npx prisma migrate dev --name init
@@ -177,6 +195,7 @@
   ```
 
 ### Update Auth Utilities
+
 - [ ] Update `lib/auth.ts` to query database for roles
   - [ ] Implement `getRoleFromDb(userId: string, orgId: string): Promise<Role | null>`
   - [ ] Update `requireRole()` to use database instead of hardcoded logic
@@ -184,6 +203,7 @@
   - [ ] Add database transaction support for atomic operations
 
 ### Update API Routes
+
 - [ ] Update `pages/api/generate-report.ts`
   - [ ] Save generated reports to `Report` table
   - [ ] Return report ID in response
@@ -195,6 +215,7 @@
   - [ ] Validate org ownership
 
 ### Create New API Routes
+
 - [ ] `GET /api/reports` - List org's reports
   - [ ] Pagination support
   - [ ] Filter by client, date range
@@ -214,6 +235,7 @@
 **Goal**: Build complete org settings and member management interface.
 
 ### Org Settings Page
+
 - [ ] Create `pages/org/[slug]/settings.tsx`
   - [ ] Display organization info (name, slug, owner)
   - [ ] Member list table with columns: Name, Email, Role, Joined Date
@@ -223,6 +245,7 @@
   - [ ] "Transfer Ownership" section (OWNER only)
 
 ### Member Management API Routes
+
 - [ ] `POST /api/org/[slug]/members/invite`
   - [ ] Validate email format
   - [ ] Check if user already exists
@@ -250,7 +273,9 @@
   - [ ] Audit log transfer
 
 ### Invite Flow
+
 - [ ] Create `Invite` model in Prisma schema
+
   ```prisma
   model Invite {
     id        String   @id @default(cuid())
@@ -266,6 +291,7 @@
     @@index([token])
   }
   ```
+
 - [ ] Create invite email template (HTML + plain text)
 - [ ] Create `pages/accept-invite/[token].tsx`
   - [ ] Validate invite token
@@ -277,6 +303,7 @@
   - [ ] Redirect to org dashboard
 
 ### UI Components
+
 - [ ] Create `components/RoleSelector.tsx`
   - [ ] Dropdown with 5 roles
   - [ ] Permission explanation tooltip
@@ -293,6 +320,7 @@
 **Goal**: Add rate limiting, S3 storage, org-scoped API keys, and audit log viewer.
 
 ### Rate Limiting
+
 - [ ] Install Upstash Redis and rate limiting library
   ```bash
   npm install @upstash/ratelimit @upstash/redis
@@ -303,10 +331,11 @@
   - [ ] Downloads: 50 per hour per user
   - [ ] Report generation: 20 per hour per org
   - [ ] API calls: 1000 per hour per org
-- [ ] Add rate limit headers to responses (X-RateLimit-*)
+- [ ] Add rate limit headers to responses (X-RateLimit-\*)
 - [ ] Create rate limit exceeded error page
 
 ### S3 Report Storage
+
 - [ ] Install AWS SDK
   ```bash
   npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
@@ -335,6 +364,7 @@
   - [ ] Run via cron job or Vercel cron
 
 ### Org-Scoped API Keys
+
 - [ ] Create API key management UI in org settings
   - [ ] List existing API keys
   - [ ] "Create New API Key" button
@@ -356,6 +386,7 @@
   - [ ] Enforce org scope
 
 ### Audit Log Viewer
+
 - [ ] Create `pages/org/[slug]/audit-logs.tsx`
   - [ ] Table with columns: Timestamp, User, Action, Details
   - [ ] Filters: User, Action Type, Date Range
@@ -373,6 +404,7 @@
   - [ ] Require ADMIN+ role
 
 ### Compliance Features
+
 - [ ] GDPR: Data export
   - [ ] Create `POST /api/user/export-data`
   - [ ] Generate ZIP with all user data
@@ -395,6 +427,7 @@
 **Goal**: Add SSO, demo mode, forecast accuracy tracking, and custom permissions.
 
 ### SSO/SAML Integration
+
 - [ ] Enable SAML in Clerk dashboard (Enterprise plan required)
 - [ ] Add SSO settings to org settings page
   - [ ] Configure SAML metadata URL
@@ -406,6 +439,7 @@
   - [ ] Google Workspace
 
 ### Demo Mode / Temporary Invite Links
+
 - [ ] Create demo invite generator
   - [ ] Generate time-limited invite links (7-day expiration)
   - [ ] Automatically create CLIENT role users
@@ -415,6 +449,7 @@
   - [ ] Run daily via cron
 
 ### Forecast Accuracy Tracking
+
 - [ ] Create accuracy tracking UI
   - [ ] Display in org dashboard
   - [ ] Chart: Forecast vs Actual over time
@@ -432,6 +467,7 @@
   - [ ] Downloadable accuracy report (PDF/Excel)
 
 ### Advanced Permissions
+
 - [ ] Custom role creation (OWNER only)
   - [ ] Create `CustomRole` model
   - [ ] UI for defining granular permissions
@@ -450,6 +486,7 @@
 **Goal**: Comprehensive test coverage for auth flows and security.
 
 ### Unit Tests
+
 - [ ] Install testing libraries
   ```bash
   npm install --save-dev @testing-library/react @testing-library/jest-dom jest
@@ -467,6 +504,7 @@
   - [ ] MemberTable displays members
 
 ### Integration Tests
+
 - [ ] Install Supertest for API testing
   ```bash
   npm install --save-dev supertest
@@ -483,6 +521,7 @@
   - [ ] Audit logs created correctly
 
 ### E2E Tests
+
 - [ ] Install Playwright
   ```bash
   npm install --save-dev @playwright/test
@@ -495,6 +534,7 @@
   - [ ] OAuth sign-in flows
 
 ### Security Audit
+
 - [ ] Run automated security scans
   ```bash
   npm audit
@@ -515,14 +555,14 @@
 
 ## 📊 Progress Summary
 
-| Phase | Status | Priority | Est. Time |
-|-------|--------|----------|-----------|
-| Phase 1-2: MVP ✅ | **100% Complete** | HIGH | 2-3 days |
-| Phase 3: Database | 0% Complete | HIGH | 2-3 days |
-| Phase 4: Member UI | 0% Complete | HIGH | 3-4 days |
-| Phase 5: Security | 0% Complete | MEDIUM | 2-3 days |
-| Phase 6: Advanced | 0% Complete | LOW | 4-5 days |
-| Phase 7: Testing | 0% Complete | MEDIUM | 2-3 days |
+| Phase              | Status            | Priority | Est. Time |
+| ------------------ | ----------------- | -------- | --------- |
+| Phase 1-2: MVP ✅  | **100% Complete** | HIGH     | 2-3 days  |
+| Phase 3: Database  | 0% Complete       | HIGH     | 2-3 days  |
+| Phase 4: Member UI | 0% Complete       | HIGH     | 3-4 days  |
+| Phase 5: Security  | 0% Complete       | MEDIUM   | 2-3 days  |
+| Phase 6: Advanced  | 0% Complete       | LOW      | 4-5 days  |
+| Phase 7: Testing   | 0% Complete       | MEDIUM   | 2-3 days  |
 
 **Total Remaining**: ~13-18 days of development work
 

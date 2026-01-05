@@ -6,7 +6,10 @@ import {
 } from "@/lib/cron-middleware";
 import { runReportQueueBatch } from "../maintenance/process-report-queue";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Validate HTTP method
   if (!validateCronMethod(req)) {
     res.setHeader("Allow", "GET");
@@ -16,7 +19,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Validate authorization
   const auth = validateCronRequest(req);
   if (!auth.authorized) {
-    return res.status(auth.status).json({ error: auth.error ?? "Unauthorized" });
+    return res
+      .status(auth.status)
+      .json({ error: auth.error ?? "Unauthorized" });
   }
 
   // Start timer for duration tracking
@@ -32,13 +37,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       errors: result.errors.length,
     });
 
-    return res
-      .status(result.errors.length ? 207 : 200)
-      .json({
-        ok: true,
-        durationMs: duration.durationMs,
-        ...result,
-      });
+    return res.status(result.errors.length ? 207 : 200).json({
+      ok: true,
+      durationMs: duration.durationMs,
+      ...result,
+    });
   } catch (error) {
     console.error(
       JSON.stringify({

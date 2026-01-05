@@ -1,10 +1,10 @@
-import OpenAI from 'openai';
-import type { SimplifiedRecommendation } from '@/types/simplified-dashboard';
-import { withPgClient } from '@/lib/server/db';
+import OpenAI from "openai";
+import type { SimplifiedRecommendation } from "@/types/simplified-dashboard";
+import { withPgClient } from "@/lib/server/db";
 
 export interface ContentSimplificationResult {
   simplified: string;
-  tone: 'positive' | 'warning' | 'neutral' | 'alert';
+  tone: "positive" | "warning" | "neutral" | "alert";
   emoji?: string;
   readabilityScore?: number;
 }
@@ -15,7 +15,7 @@ export interface RecommendationContext {
   platform?: string;
   platforms?: string[];
   budget?: number;
-  userExperienceLevel?: 'beginner' | 'intermediate' | 'advanced';
+  userExperienceLevel?: "beginner" | "intermediate" | "advanced";
 }
 
 export interface MetricsData {
@@ -33,16 +33,16 @@ export interface MetricsData {
 
 /**
  * SimplifyReportContent Service
- * 
+ *
  * Converts technical marketing metrics and insights into plain-language narratives
  * suitable for non-technical users (Essentials/Simplified tier).
- * 
+ *
  * Implements spec requirement: "AI-Driven Simplification Engine"
  * - Technical insights → Layman-friendly summary
  * - Ad recommendations → Business-level advice
- * 
+ *
  * Example transformations:
- * - "Your CPC has increased 12.7% on Facebook" 
+ * - "Your CPC has increased 12.7% on Facebook"
  *   → "Facebook ads are costing a bit more per click this week. Consider reviewing your audience or pausing low-converting ones."
  */
 export class SimplifyReportContent {
@@ -66,7 +66,7 @@ export class SimplifyReportContent {
       industry?: string;
       goal?: string;
       platform?: string;
-      userExperienceLevel?: 'beginner' | 'intermediate' | 'advanced';
+      userExperienceLevel?: "beginner" | "intermediate" | "advanced";
     }
   ): Promise<ContentSimplificationResult> {
     const systemPrompt = `You are a friendly marketing advisor who explains advertising metrics to non-technical business owners.
@@ -84,10 +84,10 @@ Rules:
     const userPrompt = `Convert this technical marketing insight into simple, friendly advice for a business owner:
 
 Technical insight: "${technicalText}"
-${context?.industry ? `\nIndustry: ${context.industry}` : ''}
-${context?.goal ? `\nBusiness goal: ${context.goal}` : ''}
-${context?.platform ? `\nPlatform: ${context.platform}` : ''}
-${context?.userExperienceLevel ? `\nUser experience level: ${context.userExperienceLevel}` : ''}
+${context?.industry ? `\nIndustry: ${context.industry}` : ""}
+${context?.goal ? `\nBusiness goal: ${context.goal}` : ""}
+${context?.platform ? `\nPlatform: ${context.platform}` : ""}
+${context?.userExperienceLevel ? `\nUser experience level: ${context.userExperienceLevel}` : ""}
 
 Respond in JSON format:
 {
@@ -98,10 +98,10 @@ Respond in JSON format:
 
     try {
       const response = await this.openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+        model: "gpt-4o-mini",
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
         ],
         temperature: 0.7,
         max_tokens: 200,
@@ -109,24 +109,24 @@ Respond in JSON format:
 
       const content = response.choices[0]?.message?.content;
       if (!content) {
-        throw new Error('No response from OpenAI');
+        throw new Error("No response from OpenAI");
       }
 
       const parsed = JSON.parse(content);
-      
+
       return {
         simplified: parsed.simplified,
-        tone: parsed.tone || 'neutral',
+        tone: parsed.tone || "neutral",
         emoji: parsed.emoji,
         readabilityScore: this.calculateReadabilityScore(parsed.simplified),
       };
     } catch (error) {
-      console.error('Error simplifying insight:', error);
+      console.error("Error simplifying insight:", error);
       // Fallback: return the original text as-is
       return {
         simplified: technicalText,
-        tone: 'neutral',
-        emoji: '📊',
+        tone: "neutral",
+        emoji: "📊",
         readabilityScore: this.calculateReadabilityScore(technicalText),
       };
     }
@@ -144,7 +144,7 @@ Respond in JSON format:
       industry?: string;
       goal?: string;
       userName?: string;
-      userExperienceLevel?: 'beginner' | 'intermediate' | 'advanced';
+      userExperienceLevel?: "beginner" | "intermediate" | "advanced";
     }
   ): Promise<string> {
     const systemPrompt = `You are a friendly marketing advisor writing an executive summary for a business owner who has no marketing background.
@@ -160,18 +160,18 @@ Your summary should:
 Report:
 ${fullReport}
 
-${context?.industry ? `\nThey run a ${context.industry} business` : ''}
-${context?.goal ? `\nTheir main goal is: ${context.goal}` : ''}
-${context?.userName ? `\nTheir name is ${context.userName}` : ''}
+${context?.industry ? `\nThey run a ${context.industry} business` : ""}
+${context?.goal ? `\nTheir main goal is: ${context.goal}` : ""}
+${context?.userName ? `\nTheir name is ${context.userName}` : ""}
 
 Write 2-3 short paragraphs that a non-technical business owner would understand.`;
 
     try {
       const response = await this.openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+        model: "gpt-4o-mini",
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
         ],
         temperature: 0.7,
         max_tokens: 400,
@@ -179,7 +179,7 @@ Write 2-3 short paragraphs that a non-technical business owner would understand.
 
       return response.choices[0]?.message?.content || fullReport;
     } catch (error) {
-      console.error('Error simplifying report summary:', error);
+      console.error("Error simplifying report summary:", error);
       return fullReport;
     }
   }
@@ -198,12 +198,12 @@ Write 2-3 short paragraphs that a non-technical business owner would understand.
       platform?: string;
       platforms?: string[];
       budget?: number;
-      userExperienceLevel?: 'beginner' | 'intermediate' | 'advanced';
+      userExperienceLevel?: "beginner" | "intermediate" | "advanced";
     }
   ): Promise<Array<{ recommendation: string; impact: string; emoji: string }>> {
     const metricsStr = Object.entries(metrics)
       .map(([key, value]) => `${key}: ${value}`)
-      .join('\n');
+      .join("\n");
 
     const systemPrompt = `You are a friendly marketing advisor suggesting improvements to a business owner's ad campaigns.
 Your recommendations should be:
@@ -218,11 +218,11 @@ Your recommendations should be:
 Metrics:
 ${metricsStr}
 
-${context?.industry ? `\nIndustry: ${context.industry}` : ''}
-${context?.goal ? `\nGoal: ${context.goal}` : ''}
-${context?.platforms ? `\nPlatforms: ${context.platforms.join(', ')}` : ''}
-${context?.budget ? `\nMonthly budget: $${context.budget}` : ''}
-${context?.userExperienceLevel ? `\nExperience level: ${context.userExperienceLevel}` : ''}
+${context?.industry ? `\nIndustry: ${context.industry}` : ""}
+${context?.goal ? `\nGoal: ${context.goal}` : ""}
+${context?.platforms ? `\nPlatforms: ${context.platforms.join(", ")}` : ""}
+${context?.budget ? `\nMonthly budget: $${context.budget}` : ""}
+${context?.userExperienceLevel ? `\nExperience level: ${context.userExperienceLevel}` : ""}
 
 Respond in JSON format with an array of objects:
 [
@@ -235,10 +235,10 @@ Respond in JSON format with an array of objects:
 
     try {
       const response = await this.openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+        model: "gpt-4o-mini",
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
         ],
         temperature: 0.7,
         max_tokens: 500,
@@ -250,7 +250,7 @@ Respond in JSON format with an array of objects:
       const parsed = JSON.parse(content);
       return Array.isArray(parsed) ? parsed : [];
     } catch (error) {
-      console.error('Error generating recommendations:', error);
+      console.error("Error generating recommendations:", error);
       return [];
     }
   }
@@ -270,7 +270,7 @@ Respond in JSON format with an array of objects:
     const metricsStr = Object.entries(metrics)
       .filter(([, value]) => value !== undefined)
       .map(([key, value]) => `${key}: ${value}`)
-      .join('\n');
+      .join("\n");
 
     const systemPrompt = `You are a marketing analytics expert generating actionable recommendations with full transparency.
 For each recommendation, you must explain:
@@ -286,11 +286,11 @@ Be specific about the data patterns you observed. Users want to understand WHY y
 Current Metrics:
 ${metricsStr}
 
-${context?.industry ? `Industry: ${context.industry}` : ''}
-${context?.goal ? `Primary Goal: ${context.goal}` : ''}
-${context?.platforms?.length ? `Platforms: ${context.platforms.join(', ')}` : ''}
-${context?.budget ? `Monthly Budget: $${context.budget}` : ''}
-${context?.userExperienceLevel ? `User Experience: ${context.userExperienceLevel}` : ''}
+${context?.industry ? `Industry: ${context.industry}` : ""}
+${context?.goal ? `Primary Goal: ${context.goal}` : ""}
+${context?.platforms?.length ? `Platforms: ${context.platforms.join(", ")}` : ""}
+${context?.budget ? `Monthly Budget: $${context.budget}` : ""}
+${context?.userExperienceLevel ? `User Experience: ${context.userExperienceLevel}` : ""}
 
 Respond in JSON format with an array of recommendation objects:
 [
@@ -321,10 +321,10 @@ Important:
 
     try {
       const response = await this.openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+        model: "gpt-4o-mini",
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
         ],
         temperature: 0.5, // Lower temperature for more consistent structured output
         max_tokens: 1500,
@@ -338,34 +338,49 @@ Important:
       if (!jsonMatch) return this.getFallbackRecommendations(metrics, context);
 
       const parsed = JSON.parse(jsonMatch[0]);
-      if (!Array.isArray(parsed)) return this.getFallbackRecommendations(metrics, context);
+      if (!Array.isArray(parsed))
+        return this.getFallbackRecommendations(metrics, context);
 
       // Validate and sanitize the response
       return parsed.map((rec, index) => ({
         id: rec.id || index + 1,
-        title: rec.title || 'Review your campaign performance',
-        reason: rec.reason || 'Based on current metrics analysis',
-        estimatedImpact: rec.estimatedImpact || 'Medium',
+        title: rec.title || "Review your campaign performance",
+        reason: rec.reason || "Based on current metrics analysis",
+        estimatedImpact: rec.estimatedImpact || "Medium",
         priority: rec.priority || index + 1,
         category: this.validateCategory(rec.category),
         industries: context?.industry ? [context.industry] : undefined,
         explainability: rec.explainability
           ? {
-              dataSignal: rec.explainability.dataSignal || 'Performance patterns detected',
-              methodology: rec.explainability.methodology || 'Analyzed recent performance trends',
-              confidence: Math.min(100, Math.max(0, rec.explainability.confidence || 70)),
-              supportingMetrics: Array.isArray(rec.explainability.supportingMetrics)
-                ? rec.explainability.supportingMetrics.map((m: { name?: string; value?: string; trend?: string }) => ({
-                    name: m.name || 'Metric',
-                    value: String(m.value || 'N/A'),
-                    trend: this.validateTrend(m.trend),
-                  }))
+              dataSignal:
+                rec.explainability.dataSignal ||
+                "Performance patterns detected",
+              methodology:
+                rec.explainability.methodology ||
+                "Analyzed recent performance trends",
+              confidence: Math.min(
+                100,
+                Math.max(0, rec.explainability.confidence || 70)
+              ),
+              supportingMetrics: Array.isArray(
+                rec.explainability.supportingMetrics
+              )
+                ? rec.explainability.supportingMetrics.map(
+                    (m: { name?: string; value?: string; trend?: string }) => ({
+                      name: m.name || "Metric",
+                      value: String(m.value || "N/A"),
+                      trend: this.validateTrend(m.trend),
+                    })
+                  )
                 : undefined,
             }
           : undefined,
       }));
     } catch (error) {
-      console.error('Error generating recommendations with explainability:', error);
+      console.error(
+        "Error generating recommendations with explainability:",
+        error
+      );
       return this.getFallbackRecommendations(metrics, context);
     }
   }
@@ -375,22 +390,35 @@ Important:
    */
   private validateCategory(
     category: string | undefined
-  ): 'budget' | 'targeting' | 'creative' | 'bidding' | 'timing' | 'general' {
-    const validCategories = ['budget', 'targeting', 'creative', 'bidding', 'timing', 'general'];
+  ): "budget" | "targeting" | "creative" | "bidding" | "timing" | "general" {
+    const validCategories = [
+      "budget",
+      "targeting",
+      "creative",
+      "bidding",
+      "timing",
+      "general",
+    ];
     if (category && validCategories.includes(category)) {
-      return category as 'budget' | 'targeting' | 'creative' | 'bidding' | 'timing' | 'general';
+      return category as
+        | "budget"
+        | "targeting"
+        | "creative"
+        | "bidding"
+        | "timing"
+        | "general";
     }
-    return 'general';
+    return "general";
   }
 
   /**
    * Validate trend value
    */
-  private validateTrend(trend: string | undefined): 'up' | 'down' | 'stable' {
-    if (trend === 'up' || trend === 'down' || trend === 'stable') {
+  private validateTrend(trend: string | undefined): "up" | "down" | "stable" {
+    if (trend === "up" || trend === "down" || trend === "stable") {
       return trend;
     }
-    return 'stable';
+    return "stable";
   }
 
   /**
@@ -404,60 +432,74 @@ Important:
     let id = 1;
 
     // Check for high CPA
-    if (metrics.cpa && typeof metrics.cpa === 'number' && metrics.cpa > 50) {
+    if (metrics.cpa && typeof metrics.cpa === "number" && metrics.cpa > 50) {
       recommendations.push({
         id: id++,
-        title: 'Review campaigns with high cost per acquisition',
+        title: "Review campaigns with high cost per acquisition",
         reason: `Your CPA of $${metrics.cpa.toFixed(2)} may be affecting profitability. Consider pausing underperforming ad sets.`,
-        estimatedImpact: 'High',
+        estimatedImpact: "High",
         priority: 1,
-        category: 'budget',
+        category: "budget",
         explainability: {
           dataSignal: `CPA is $${metrics.cpa.toFixed(2)}, which is above typical benchmarks`,
-          methodology: 'Compared your CPA against industry standards and identified optimization opportunity',
+          methodology:
+            "Compared your CPA against industry standards and identified optimization opportunity",
           confidence: 75,
           supportingMetrics: [
-            { name: 'CPA', value: `$${metrics.cpa.toFixed(2)}`, trend: 'up' as const },
+            {
+              name: "CPA",
+              value: `$${metrics.cpa.toFixed(2)}`,
+              trend: "up" as const,
+            },
           ],
         },
       });
     }
 
     // Check for low CTR
-    if (metrics.ctr && typeof metrics.ctr === 'number' && metrics.ctr < 1) {
+    if (metrics.ctr && typeof metrics.ctr === "number" && metrics.ctr < 1) {
       recommendations.push({
         id: id++,
-        title: 'Improve ad creative to boost click-through rate',
+        title: "Improve ad creative to boost click-through rate",
         reason: `Your CTR of ${metrics.ctr.toFixed(2)}% is below average. Test new headlines or images to capture more attention.`,
-        estimatedImpact: 'Medium',
+        estimatedImpact: "Medium",
         priority: 2,
-        category: 'creative',
+        category: "creative",
         explainability: {
           dataSignal: `CTR at ${metrics.ctr.toFixed(2)}% is below the 1% benchmark`,
-          methodology: 'Analyzed click performance relative to impressions',
+          methodology: "Analyzed click performance relative to impressions",
           confidence: 80,
           supportingMetrics: [
-            { name: 'CTR', value: `${metrics.ctr.toFixed(2)}%`, trend: 'down' as const },
+            {
+              name: "CTR",
+              value: `${metrics.ctr.toFixed(2)}%`,
+              trend: "down" as const,
+            },
           ],
         },
       });
     }
 
     // Check for good ROAS (positive reinforcement)
-    if (metrics.roas && typeof metrics.roas === 'number' && metrics.roas > 3) {
+    if (metrics.roas && typeof metrics.roas === "number" && metrics.roas > 3) {
       recommendations.push({
         id: id++,
-        title: 'Scale your best-performing campaigns',
+        title: "Scale your best-performing campaigns",
         reason: `With a ROAS of ${metrics.roas.toFixed(1)}x, you have room to increase budget on winning campaigns.`,
-        estimatedImpact: 'High',
+        estimatedImpact: "High",
         priority: 1,
-        category: 'budget',
+        category: "budget",
         explainability: {
           dataSignal: `ROAS of ${metrics.roas.toFixed(1)}x indicates strong campaign performance`,
-          methodology: 'Identified campaigns exceeding profitability threshold (3x ROAS)',
+          methodology:
+            "Identified campaigns exceeding profitability threshold (3x ROAS)",
           confidence: 85,
           supportingMetrics: [
-            { name: 'ROAS', value: `${metrics.roas.toFixed(1)}x`, trend: 'up' as const },
+            {
+              name: "ROAS",
+              value: `${metrics.roas.toFixed(1)}x`,
+              trend: "up" as const,
+            },
           ],
         },
       });
@@ -467,14 +509,16 @@ Important:
     if (recommendations.length === 0) {
       recommendations.push({
         id: id++,
-        title: 'Monitor your campaign performance weekly',
-        reason: 'Regular performance reviews help catch issues early and identify opportunities.',
-        estimatedImpact: 'Medium',
+        title: "Monitor your campaign performance weekly",
+        reason:
+          "Regular performance reviews help catch issues early and identify opportunities.",
+        estimatedImpact: "Medium",
         priority: 3,
-        category: 'general',
+        category: "general",
         explainability: {
-          dataSignal: 'No critical issues detected in current metrics',
-          methodology: 'Scanned all available metrics for anomalies and opportunities',
+          dataSignal: "No critical issues detected in current metrics",
+          methodology:
+            "Scanned all available metrics for anomalies and opportunities",
           confidence: 70,
         },
       });
@@ -489,15 +533,17 @@ Important:
    * @returns Score 0-100 (higher = simpler)
    */
   private calculateReadabilityScore(text: string): number {
-    const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0).length || 1;
+    const sentences =
+      text.split(/[.!?]+/).filter(s => s.trim().length > 0).length || 1;
     const words = text.split(/\s+/).length;
     const syllables = this.countSyllables(text);
 
     // Flesch-Kincaid Grade formula simplified
-    const grade = (0.39 * (words / sentences)) + (11.8 * (syllables / words)) - 15.59;
-    
+    const grade =
+      0.39 * (words / sentences) + 11.8 * (syllables / words) - 15.59;
+
     // Convert grade to 0-100 readability score
-    const score = Math.max(0, Math.min(100, 100 - (grade * 5)));
+    const score = Math.max(0, Math.min(100, 100 - grade * 5));
     return Math.round(score);
   }
 
@@ -527,7 +573,7 @@ export async function simplifyInsight(
     industry?: string;
     goal?: string;
     platform?: string;
-    userExperienceLevel?: 'beginner' | 'intermediate' | 'advanced';
+    userExperienceLevel?: "beginner" | "intermediate" | "advanced";
   }
 ): Promise<ContentSimplificationResult> {
   const service = new SimplifyReportContent();
@@ -543,7 +589,7 @@ export async function simplifyReportSummary(
     industry?: string;
     goal?: string;
     userName?: string;
-    userExperienceLevel?: 'beginner' | 'intermediate' | 'advanced';
+    userExperienceLevel?: "beginner" | "intermediate" | "advanced";
   }
 ): Promise<string> {
   const service = new SimplifyReportContent();
@@ -556,25 +602,29 @@ export async function simplifyReportSummary(
 
 type ImpactScore = 1 | 2 | 3 | 4 | 5;
 type ConfidenceScore = 1 | 2 | 3 | 4 | 5;
-type Urgency = 'low' | 'medium' | 'high';
-type RiskLevel = 'low' | 'medium' | 'high';
-type Tier = 'free' | 'essentials' | 'pro';
+type Urgency = "low" | "medium" | "high";
+type RiskLevel = "low" | "medium" | "high";
+type Tier = "free" | "essentials" | "pro";
 
 /**
  * Convert text impact description to 1-5 score.
  */
 export function calculateImpactScore(estimatedImpact: string): ImpactScore {
   const lower = estimatedImpact.toLowerCase();
-  if (lower.includes('very high') || lower.includes('significant') || lower.includes('major')) {
+  if (
+    lower.includes("very high") ||
+    lower.includes("significant") ||
+    lower.includes("major")
+  ) {
     return 5;
   }
-  if (lower.includes('high')) {
+  if (lower.includes("high")) {
     return 4;
   }
-  if (lower.includes('medium') || lower.includes('moderate')) {
+  if (lower.includes("medium") || lower.includes("moderate")) {
     return 3;
   }
-  if (lower.includes('low') || lower.includes('minor')) {
+  if (lower.includes("low") || lower.includes("minor")) {
     return 2;
   }
   return 1;
@@ -583,7 +633,9 @@ export function calculateImpactScore(estimatedImpact: string): ImpactScore {
 /**
  * Convert confidence percentage (0-100) to 1-5 score.
  */
-export function calculateConfidenceScore(confidencePct: number): ConfidenceScore {
+export function calculateConfidenceScore(
+  confidencePct: number
+): ConfidenceScore {
   if (confidencePct >= 90) return 5;
   if (confidencePct >= 75) return 4;
   if (confidencePct >= 60) return 3;
@@ -599,31 +651,31 @@ export function inferUrgency(
   metrics?: MetricsData
 ): Urgency {
   // High urgency for budget issues or declining ROAS
-  if (rec.category === 'budget') {
+  if (rec.category === "budget") {
     const roas = metrics?.roas;
-    if (typeof roas === 'number' && roas < 1) return 'high';
+    if (typeof roas === "number" && roas < 1) return "high";
   }
 
   // High urgency if CPA is very high
-  if (rec.category === 'budget' || rec.category === 'bidding') {
+  if (rec.category === "budget" || rec.category === "bidding") {
     const cpa = metrics?.cpa;
-    if (typeof cpa === 'number' && cpa > 100) return 'high';
+    if (typeof cpa === "number" && cpa > 100) return "high";
   }
 
   // Medium urgency for targeting or creative issues
-  if (rec.category === 'targeting' || rec.category === 'creative') {
-    return 'medium';
+  if (rec.category === "targeting" || rec.category === "creative") {
+    return "medium";
   }
 
   // Low urgency for timing or general recommendations
-  if (rec.category === 'timing' || rec.category === 'general') {
-    return 'low';
+  if (rec.category === "timing" || rec.category === "general") {
+    return "low";
   }
 
   // Default based on priority
-  if (rec.priority && rec.priority <= 1) return 'high';
-  if (rec.priority && rec.priority <= 2) return 'medium';
-  return 'low';
+  if (rec.priority && rec.priority <= 1) return "high";
+  if (rec.priority && rec.priority <= 2) return "medium";
+  return "low";
 }
 
 /**
@@ -631,22 +683,22 @@ export function inferUrgency(
  */
 export function inferRiskLevel(rec: SimplifiedRecommendation): RiskLevel {
   // Budget changes are medium risk (spend impact)
-  if (rec.category === 'budget') return 'medium';
+  if (rec.category === "budget") return "medium";
 
   // Bidding changes are higher risk (can affect costs quickly)
-  if (rec.category === 'bidding') return 'medium';
+  if (rec.category === "bidding") return "medium";
 
   // Targeting changes are medium risk (can affect volume)
-  if (rec.category === 'targeting') return 'medium';
+  if (rec.category === "targeting") return "medium";
 
   // Creative changes are low risk (easy to test/revert)
-  if (rec.category === 'creative') return 'low';
+  if (rec.category === "creative") return "low";
 
   // Timing changes are low risk
-  if (rec.category === 'timing') return 'low';
+  if (rec.category === "timing") return "low";
 
   // Default
-  return 'low';
+  return "low";
 }
 
 /**
@@ -655,8 +707,8 @@ export function inferRiskLevel(rec: SimplifiedRecommendation): RiskLevel {
 export function generateExpectedOutcome(
   rec: SimplifiedRecommendation,
   metrics?: MetricsData
-): SimplifiedRecommendation['expectedOutcome'] {
-  const impact = rec.estimatedImpact?.toLowerCase() || '';
+): SimplifiedRecommendation["expectedOutcome"] {
+  const impact = rec.estimatedImpact?.toLowerCase() || "";
 
   // Parse impact range from text if available
   const rangeMatch = impact.match(/(\d+)[-%]?\s*(?:to|-)\s*(\d+)[-%]?/);
@@ -664,39 +716,39 @@ export function generateExpectedOutcome(
 
   if (rangeMatch) {
     rangePct = [parseInt(rangeMatch[1], 10), parseInt(rangeMatch[2], 10)];
-  } else if (impact.includes('high')) {
+  } else if (impact.includes("high")) {
     rangePct = [15, 30];
-  } else if (impact.includes('medium')) {
+  } else if (impact.includes("medium")) {
     rangePct = [8, 20];
-  } else if (impact.includes('low')) {
+  } else if (impact.includes("low")) {
     rangePct = [2, 10];
   }
 
   // Determine metric and direction based on category
   switch (rec.category) {
-    case 'budget':
-      if (impact.includes('scale') || impact.includes('grow')) {
-        return { metric: 'Conversions', direction: 'increase', rangePct };
+    case "budget":
+      if (impact.includes("scale") || impact.includes("grow")) {
+        return { metric: "Conversions", direction: "increase", rangePct };
       }
-      if (impact.includes('waste') || impact.includes('cut')) {
-        return { metric: 'Spend', direction: 'reduce_waste', rangePct };
+      if (impact.includes("waste") || impact.includes("cut")) {
+        return { metric: "Spend", direction: "reduce_waste", rangePct };
       }
-      return { metric: 'CPA', direction: 'improve', rangePct };
+      return { metric: "CPA", direction: "improve", rangePct };
 
-    case 'bidding':
-      return { metric: 'CPA', direction: 'improve', rangePct };
+    case "bidding":
+      return { metric: "CPA", direction: "improve", rangePct };
 
-    case 'targeting':
-      return { metric: 'CTR', direction: 'improve', rangePct };
+    case "targeting":
+      return { metric: "CTR", direction: "improve", rangePct };
 
-    case 'creative':
-      return { metric: 'CTR', direction: 'improve', rangePct };
+    case "creative":
+      return { metric: "CTR", direction: "improve", rangePct };
 
-    case 'timing':
-      return { metric: 'ROAS', direction: 'improve', rangePct };
+    case "timing":
+      return { metric: "ROAS", direction: "improve", rangePct };
 
     default:
-      return { metric: 'ROAS', direction: 'improve', rangePct };
+      return { metric: "ROAS", direction: "improve", rangePct };
   }
 }
 
@@ -711,15 +763,15 @@ export function generateEvidence(rec: SimplifiedRecommendation): string[] {
   }
 
   if (rec.explainability?.supportingMetrics) {
-    rec.explainability.supportingMetrics.forEach((m) => {
-      const trend = m.trend === 'up' ? '↑' : m.trend === 'down' ? '↓' : '→';
+    rec.explainability.supportingMetrics.forEach(m => {
+      const trend = m.trend === "up" ? "↑" : m.trend === "down" ? "↓" : "→";
       evidence.push(`${m.name}: ${m.value} ${trend}`);
     });
   }
 
   // Ensure at least one evidence point
   if (evidence.length === 0) {
-    evidence.push('Based on performance analysis');
+    evidence.push("Based on performance analysis");
   }
 
   return evidence.slice(0, 3); // Max 3 evidence points
@@ -733,12 +785,12 @@ export function applyRecommendationLocking(
   recommendations: SimplifiedRecommendation[],
   tier: Tier
 ): SimplifiedRecommendation[] {
-  if (tier === 'pro') {
+  if (tier === "pro") {
     // Pro users see everything unlocked
-    return recommendations.map((rec) => ({ ...rec, locked: false }));
+    return recommendations.map(rec => ({ ...rec, locked: false }));
   }
 
-  if (tier === 'essentials') {
+  if (tier === "essentials") {
     // Essentials: first recommendation unlocked, rest locked
     return recommendations.map((rec, index) => ({
       ...rec,
@@ -763,12 +815,12 @@ export function applyRecommendationLocking(
  */
 export function enhanceRecommendationsV2(
   recommendations: SimplifiedRecommendation[],
-  tier: Tier = 'free',
+  tier: Tier = "free",
   metrics?: MetricsData
 ): SimplifiedRecommendation[] {
   // Enhance each recommendation with V2 fields
-  const enhanced = recommendations.map((rec) => {
-    const impactScore = calculateImpactScore(rec.estimatedImpact || 'medium');
+  const enhanced = recommendations.map(rec => {
+    const impactScore = calculateImpactScore(rec.estimatedImpact || "medium");
     const confidenceScore = calculateConfidenceScore(
       rec.explainability?.confidence ?? 70
     );
@@ -787,7 +839,9 @@ export function enhanceRecommendationsV2(
   });
 
   // Sort by rank score (highest first)
-  const sorted = enhanced.sort((a, b) => (b.rankScore ?? 0) - (a.rankScore ?? 0));
+  const sorted = enhanced.sort(
+    (a, b) => (b.rankScore ?? 0) - (a.rankScore ?? 0)
+  );
 
   // Update priority based on new rank
   sorted.forEach((rec, index) => {
@@ -803,7 +857,7 @@ export function enhanceRecommendationsV2(
  */
 export function getTopRecommendations(
   recommendations: SimplifiedRecommendation[],
-  tier: Tier = 'free',
+  tier: Tier = "free",
   metrics?: MetricsData,
   limit: number = 3
 ): SimplifiedRecommendation[] {
@@ -816,9 +870,9 @@ export function getTopRecommendations(
  */
 export function filterRecommendationsByCategory(
   recommendations: SimplifiedRecommendation[],
-  category: SimplifiedRecommendation['category']
+  category: SimplifiedRecommendation["category"]
 ): SimplifiedRecommendation[] {
-  return recommendations.filter((rec) => rec.category === category);
+  return recommendations.filter(rec => rec.category === category);
 }
 
 /**
@@ -828,7 +882,7 @@ export function filterRecommendationsByUrgency(
   recommendations: SimplifiedRecommendation[],
   urgency: Urgency
 ): SimplifiedRecommendation[] {
-  return recommendations.filter((rec) => rec.urgency === urgency);
+  return recommendations.filter(rec => rec.urgency === urgency);
 }
 
 // ============================================================================
@@ -861,7 +915,7 @@ export async function getRecommendationEffectiveness(
   }
 
   try {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       // Query effectiveness data, preferring industry/platform-specific data
       const result = await client.query<{
         recommendation_type: string;
@@ -892,7 +946,11 @@ export async function getRecommendationEffectiveness(
             ELSE 5
           END,
           confidence_score DESC`,
-        [recommendationTypes, context?.industry ?? null, context?.platform ?? null]
+        [
+          recommendationTypes,
+          context?.industry ?? null,
+          context?.platform ?? null,
+        ]
       );
 
       // Group by recommendation type, keeping the best match
@@ -901,15 +959,17 @@ export async function getRecommendationEffectiveness(
           effectivenessMap.set(row.recommendation_type, {
             recommendationType: row.recommendation_type,
             successRate: row.success_rate ? parseFloat(row.success_rate) : null,
-            avgImprovement: row.avg_metric_improvement ? parseFloat(row.avg_metric_improvement) : null,
-            confidenceScore: parseFloat(row.confidence_score || '0'),
-            sampleSize: parseInt(row.total_measured || '0', 10),
+            avgImprovement: row.avg_metric_improvement
+              ? parseFloat(row.avg_metric_improvement)
+              : null,
+            confidenceScore: parseFloat(row.confidence_score || "0"),
+            sampleSize: parseInt(row.total_measured || "0", 10),
           });
         }
       }
     });
   } catch (error) {
-    console.error('[getRecommendationEffectiveness] Error:', error);
+    console.error("[getRecommendationEffectiveness] Error:", error);
     // Return empty map on error - ranking will proceed without effectiveness data
   }
 
@@ -935,7 +995,7 @@ export function calculateEffectivenessBoost(
   // Scale by confidence (don't fully trust low sample sizes)
   const confidenceMultiplier = effectiveness.confidenceScore;
 
-  return 1.0 + (successBoost * confidenceMultiplier);
+  return 1.0 + successBoost * confidenceMultiplier;
 }
 
 /**
@@ -943,38 +1003,45 @@ export function calculateEffectivenessBoost(
  * Used to look up effectiveness data.
  */
 function categoryToRecommendationType(
-  category: SimplifiedRecommendation['category'],
+  category: SimplifiedRecommendation["category"],
   title?: string
 ): string {
   // Try to infer more specific type from title
-  const lowerTitle = (title || '').toLowerCase();
+  const lowerTitle = (title || "").toLowerCase();
 
-  if (lowerTitle.includes('pause')) return 'pause_campaign';
-  if (lowerTitle.includes('increase budget') || lowerTitle.includes('scale')) return 'increase_budget';
-  if (lowerTitle.includes('decrease budget') || lowerTitle.includes('cut')) return 'decrease_budget';
-  if (lowerTitle.includes('reallocat')) return 'budget_reallocation';
-  if (lowerTitle.includes('increase bid')) return 'increase_bid';
-  if (lowerTitle.includes('decrease bid') || lowerTitle.includes('lower bid')) return 'decrease_bid';
-  if (lowerTitle.includes('expand') || lowerTitle.includes('broaden')) return 'expand_audience';
-  if (lowerTitle.includes('narrow') || lowerTitle.includes('refine')) return 'narrow_audience';
-  if (lowerTitle.includes('negative')) return 'add_negative_keywords';
-  if (lowerTitle.includes('schedule') || lowerTitle.includes('timing')) return 'optimize_schedule';
-  if (lowerTitle.includes('creative') || lowerTitle.includes('refresh')) return 'refresh_creative';
+  if (lowerTitle.includes("pause")) return "pause_campaign";
+  if (lowerTitle.includes("increase budget") || lowerTitle.includes("scale"))
+    return "increase_budget";
+  if (lowerTitle.includes("decrease budget") || lowerTitle.includes("cut"))
+    return "decrease_budget";
+  if (lowerTitle.includes("reallocat")) return "budget_reallocation";
+  if (lowerTitle.includes("increase bid")) return "increase_bid";
+  if (lowerTitle.includes("decrease bid") || lowerTitle.includes("lower bid"))
+    return "decrease_bid";
+  if (lowerTitle.includes("expand") || lowerTitle.includes("broaden"))
+    return "expand_audience";
+  if (lowerTitle.includes("narrow") || lowerTitle.includes("refine"))
+    return "narrow_audience";
+  if (lowerTitle.includes("negative")) return "add_negative_keywords";
+  if (lowerTitle.includes("schedule") || lowerTitle.includes("timing"))
+    return "optimize_schedule";
+  if (lowerTitle.includes("creative") || lowerTitle.includes("refresh"))
+    return "refresh_creative";
 
   // Fall back to category-based mapping
   switch (category) {
-    case 'budget':
-      return 'budget_reallocation';
-    case 'bidding':
-      return 'increase_bid';
-    case 'targeting':
-      return 'narrow_audience';
-    case 'creative':
-      return 'refresh_creative';
-    case 'timing':
-      return 'optimize_schedule';
+    case "budget":
+      return "budget_reallocation";
+    case "bidding":
+      return "increase_bid";
+    case "targeting":
+      return "narrow_audience";
+    case "creative":
+      return "refresh_creative";
+    case "timing":
+      return "optimize_schedule";
     default:
-      return 'general';
+      return "general";
   }
 }
 
@@ -992,22 +1059,25 @@ function categoryToRecommendationType(
  */
 export async function enhanceRecommendationsWithEffectiveness(
   recommendations: SimplifiedRecommendation[],
-  tier: Tier = 'free',
+  tier: Tier = "free",
   metrics?: MetricsData,
   context?: { industry?: string; platform?: string }
 ): Promise<SimplifiedRecommendation[]> {
   // Get recommendation types for effectiveness lookup
-  const recTypes = recommendations.map((rec) =>
+  const recTypes = recommendations.map(rec =>
     categoryToRecommendationType(rec.category, rec.title)
   );
   const uniqueTypes = [...new Set(recTypes)];
 
   // Fetch effectiveness data
-  const effectivenessData = await getRecommendationEffectiveness(uniqueTypes, context);
+  const effectivenessData = await getRecommendationEffectiveness(
+    uniqueTypes,
+    context
+  );
 
   // Enhance each recommendation with V2 fields + effectiveness
-  const enhanced = recommendations.map((rec) => {
-    const impactScore = calculateImpactScore(rec.estimatedImpact || 'medium');
+  const enhanced = recommendations.map(rec => {
+    const impactScore = calculateImpactScore(rec.estimatedImpact || "medium");
     const confidenceScore = calculateConfidenceScore(
       rec.explainability?.confidence ?? 70
     );
@@ -1036,7 +1106,9 @@ export async function enhanceRecommendationsWithEffectiveness(
   });
 
   // Sort by rank score (highest first)
-  const sorted = enhanced.sort((a, b) => (b.rankScore ?? 0) - (a.rankScore ?? 0));
+  const sorted = enhanced.sort(
+    (a, b) => (b.rankScore ?? 0) - (a.rankScore ?? 0)
+  );
 
   // Update priority based on new rank
   sorted.forEach((rec, index) => {

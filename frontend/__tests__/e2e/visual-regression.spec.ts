@@ -36,7 +36,10 @@ test.describe("Visual Regression - Geo Insights Widget", () => {
                 conversions: 450,
                 roi: 28.5,
                 trend: "up",
-                economicContext: { overall: "strong", summary: "Strong economy" },
+                economicContext: {
+                  overall: "strong",
+                  summary: "Strong economy",
+                },
                 economicSignals: [
                   { type: "unemployment", value: 4.2, trend: "improving" },
                 ],
@@ -48,7 +51,10 @@ test.describe("Visual Regression - Geo Insights Widget", () => {
                 conversions: 320,
                 roi: 15.2,
                 trend: "stable",
-                economicContext: { overall: "moderate", summary: "Mixed signals" },
+                economicContext: {
+                  overall: "moderate",
+                  summary: "Mixed signals",
+                },
                 economicSignals: [],
               },
             ],
@@ -56,7 +62,8 @@ test.describe("Visual Regression - Geo Insights Widget", () => {
               regionsWithSignals: 2,
               totalRegions: 3,
               dominantTrend: "improving",
-              keyInsight: "Strong performance in California driven by favorable economics",
+              keyInsight:
+                "Strong performance in California driven by favorable economics",
             },
             topInsights: [
               {
@@ -74,22 +81,29 @@ test.describe("Visual Regression - Geo Insights Widget", () => {
                 confidence: 0.72,
               },
             ],
-            _meta: { hasGeoData: true, hasExternalSignals: true, signalCount: 3 },
+            _meta: {
+              hasGeoData: true,
+              hasExternalSignals: true,
+              signalCount: 3,
+            },
           },
         }),
       });
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="geo-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="geo-insights-card"]')
+      .waitFor({ state: "visible" });
 
     // Wait for content to fully render
     await page.waitForTimeout(500);
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toHaveScreenshot(
-      "geo-insights-with-data.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="geo-insights-card"]')
+    ).toHaveScreenshot("geo-insights-with-data.png", {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 
   test("geo-insights card empty state", async ({ page }) => {
@@ -115,13 +129,14 @@ test.describe("Visual Regression - Geo Insights Widget", () => {
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="geo-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="geo-insights-card"]')
+      .waitFor({ state: "visible" });
     await page.waitForTimeout(500);
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toHaveScreenshot(
-      "geo-insights-empty.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="geo-insights-card"]')
+    ).toHaveScreenshot("geo-insights-empty.png", { maxDiffPixelRatio: 0.05 });
   });
 
   test("geo-insights card expanded regional breakdown", async ({ page }) => {
@@ -166,16 +181,21 @@ test.describe("Visual Regression - Geo Insights Widget", () => {
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="geo-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="geo-insights-card"]')
+      .waitFor({ state: "visible" });
 
     // Click to expand regional breakdown
-    await page.getByRole("button", { name: /View \d+ regional breakdowns/ }).click();
+    await page
+      .getByRole("button", { name: /View \d+ regional breakdowns/ })
+      .click();
     await page.waitForTimeout(300);
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toHaveScreenshot(
-      "geo-insights-expanded.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="geo-insights-card"]')
+    ).toHaveScreenshot("geo-insights-expanded.png", {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 });
 
@@ -246,13 +266,16 @@ test.describe("Visual Regression - Predictive Insights Widget", () => {
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="predictive-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="predictive-insights-card"]')
+      .waitFor({ state: "visible" });
     await page.waitForTimeout(500);
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toHaveScreenshot(
-      "predictive-insights-with-data.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toHaveScreenshot("predictive-insights-with-data.png", {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 
   test("predictive-insights card empty state", async ({ page }) => {
@@ -282,16 +305,21 @@ test.describe("Visual Regression - Predictive Insights Widget", () => {
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="predictive-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="predictive-insights-card"]')
+      .waitFor({ state: "visible" });
     await page.waitForTimeout(500);
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toHaveScreenshot(
-      "predictive-insights-empty.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toHaveScreenshot("predictive-insights-empty.png", {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 
-  test("predictive-insights card with expanded recommendation", async ({ page }) => {
+  test("predictive-insights card with expanded recommendation", async ({
+    page,
+  }) => {
     await page.route("/api/dashboard/predictive-insights", async route => {
       await route.fulfill({
         status: 200,
@@ -305,7 +333,8 @@ test.describe("Visual Regression - Predictive Insights Widget", () => {
                 horizon: "7d",
                 signal: "Black Friday approaching",
                 prediction: "High conversion period expected",
-                suggestedAction: "Increase daily budget by 50% and focus on high-intent keywords",
+                suggestedAction:
+                  "Increase daily budget by 50% and focus on high-intent keywords",
                 confidence: 0.92,
                 metadata: {
                   sources: ["Google Trends", "Historical Data"],
@@ -329,16 +358,19 @@ test.describe("Visual Regression - Predictive Insights Widget", () => {
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="predictive-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="predictive-insights-card"]')
+      .waitFor({ state: "visible" });
 
     // Click to expand the recommendation
     await page.getByText("Black Friday approaching").click();
     await page.waitForTimeout(300);
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toHaveScreenshot(
-      "predictive-insights-expanded.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toHaveScreenshot("predictive-insights-expanded.png", {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 });
 
@@ -395,13 +427,14 @@ test.describe("Visual Regression - Mobile Breakpoints", () => {
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="geo-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="geo-insights-card"]')
+      .waitFor({ state: "visible" });
     await page.waitForTimeout(500);
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toHaveScreenshot(
-      "geo-insights-mobile.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="geo-insights-card"]')
+    ).toHaveScreenshot("geo-insights-mobile.png", { maxDiffPixelRatio: 0.05 });
   });
 
   test("predictive-insights card mobile view", async ({ page }) => {
@@ -442,13 +475,16 @@ test.describe("Visual Regression - Mobile Breakpoints", () => {
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="predictive-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="predictive-insights-card"]')
+      .waitFor({ state: "visible" });
     await page.waitForTimeout(500);
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toHaveScreenshot(
-      "predictive-insights-mobile.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toHaveScreenshot("predictive-insights-mobile.png", {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 });
 
@@ -473,13 +509,14 @@ test.describe("Visual Regression - Error States", () => {
     await page.goto("/dashboard");
 
     // Wait for error state to render
-    await page.getByText("Unable to load geo insights").waitFor({ state: "visible" });
+    await page
+      .getByText("Unable to load geo insights")
+      .waitFor({ state: "visible" });
     await page.waitForTimeout(300);
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toHaveScreenshot(
-      "geo-insights-error.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="geo-insights-card"]')
+    ).toHaveScreenshot("geo-insights-error.png", { maxDiffPixelRatio: 0.05 });
   });
 
   test("predictive-insights error state", async ({ page }) => {
@@ -493,13 +530,16 @@ test.describe("Visual Regression - Error States", () => {
     await page.goto("/dashboard");
 
     // Wait for error state to render
-    await page.getByText("Unable to load predictive insights").waitFor({ state: "visible" });
+    await page
+      .getByText("Unable to load predictive insights")
+      .waitFor({ state: "visible" });
     await page.waitForTimeout(300);
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toHaveScreenshot(
-      "predictive-insights-error.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toHaveScreenshot("predictive-insights-error.png", {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 });
 
@@ -546,12 +586,15 @@ test.describe("Visual Regression - External Signals Tip", () => {
     });
 
     await page.goto("/dashboard");
-    await page.locator('[data-testid="geo-insights-card"]').waitFor({ state: "visible" });
+    await page
+      .locator('[data-testid="geo-insights-card"]')
+      .waitFor({ state: "visible" });
     await page.waitForTimeout(500);
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toHaveScreenshot(
-      "geo-insights-with-tip.png",
-      { maxDiffPixelRatio: 0.05 }
-    );
+    await expect(
+      page.locator('[data-testid="geo-insights-card"]')
+    ).toHaveScreenshot("geo-insights-with-tip.png", {
+      maxDiffPixelRatio: 0.05,
+    });
   });
 });

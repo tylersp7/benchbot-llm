@@ -5,20 +5,23 @@
  * feature gating and upgrade CTA information.
  */
 
-import { renderHook, act, waitFor } from '@testing-library/react';
-import { useTierAccess, __resetCacheForTesting } from '../../../hooks/useTierAccess';
-import type { TierAccessResponse } from '@/pages/api/org/tier-access';
+import { renderHook, act, waitFor } from "@testing-library/react";
+import {
+  useTierAccess,
+  __resetCacheForTesting,
+} from "../../../hooks/useTierAccess";
+import type { TierAccessResponse } from "@/pages/api/org/tier-access";
 
 // Mock fetch
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
 
-describe('useTierAccess', () => {
+describe("useTierAccess", () => {
   const mockProResponse: TierAccessResponse = {
     ok: true,
-    tier: 'pro',
+    tier: "pro",
     limits: {
-      tier: 'pro',
+      tier: "pro",
       maxDataSources: -1,
       maxTeamMembers: 10,
       maxRecommendationsUnlocked: -1,
@@ -41,19 +44,39 @@ describe('useTierAccess', () => {
       forecastDays: 90,
     },
     upgradeCTAs: {
-      dataSources: { title: 'Unlimited Data Sources', description: 'Connect all your platforms', targetTier: 'enterprise' },
-      recommendations: { title: 'Unlock All Insights', description: 'Get unlimited recommendations', targetTier: 'pro' },
-      simulator: { title: 'Budget Simulator', description: 'Run what-if scenarios', targetTier: 'pro' },
-      reports: { title: 'Export Reports', description: 'Generate PDF reports', targetTier: 'pro' },
-      api: { title: 'API Access', description: 'Integrate with your tools', targetTier: 'enterprise' },
+      dataSources: {
+        title: "Unlimited Data Sources",
+        description: "Connect all your platforms",
+        targetTier: "enterprise",
+      },
+      recommendations: {
+        title: "Unlock All Insights",
+        description: "Get unlimited recommendations",
+        targetTier: "pro",
+      },
+      simulator: {
+        title: "Budget Simulator",
+        description: "Run what-if scenarios",
+        targetTier: "pro",
+      },
+      reports: {
+        title: "Export Reports",
+        description: "Generate PDF reports",
+        targetTier: "pro",
+      },
+      api: {
+        title: "API Access",
+        description: "Integrate with your tools",
+        targetTier: "enterprise",
+      },
     },
   };
 
   const mockFreeResponse: TierAccessResponse = {
     ok: true,
-    tier: 'free',
+    tier: "free",
     limits: {
-      tier: 'free',
+      tier: "free",
       maxDataSources: 1,
       maxTeamMembers: 1,
       maxRecommendationsUnlocked: 3,
@@ -76,11 +99,31 @@ describe('useTierAccess', () => {
       forecastDays: 7,
     },
     upgradeCTAs: {
-      dataSources: { title: 'Connect More Platforms', description: 'Upgrade to connect more', targetTier: 'essentials' },
-      recommendations: { title: 'Unlock More Insights', description: 'See all recommendations', targetTier: 'essentials' },
-      simulator: { title: 'Budget Simulator', description: 'Run what-if scenarios', targetTier: 'pro' },
-      reports: { title: 'Export Reports', description: 'Generate PDF reports', targetTier: 'pro' },
-      api: { title: 'API Access', description: 'Integrate with your tools', targetTier: 'enterprise' },
+      dataSources: {
+        title: "Connect More Platforms",
+        description: "Upgrade to connect more",
+        targetTier: "essentials",
+      },
+      recommendations: {
+        title: "Unlock More Insights",
+        description: "See all recommendations",
+        targetTier: "essentials",
+      },
+      simulator: {
+        title: "Budget Simulator",
+        description: "Run what-if scenarios",
+        targetTier: "pro",
+      },
+      reports: {
+        title: "Export Reports",
+        description: "Generate PDF reports",
+        targetTier: "pro",
+      },
+      api: {
+        title: "API Access",
+        description: "Integrate with your tools",
+        targetTier: "enterprise",
+      },
     },
   };
 
@@ -94,22 +137,22 @@ describe('useTierAccess', () => {
     });
   });
 
-  describe('initial loading', () => {
-    it('starts in loading state', () => {
+  describe("initial loading", () => {
+    it("starts in loading state", () => {
       const { result } = renderHook(() => useTierAccess());
       expect(result.current.loading).toBe(true);
       expect(result.current.ready).toBe(false);
     });
 
-    it('fetches tier access on mount', async () => {
+    it("fetches tier access on mount", async () => {
       renderHook(() => useTierAccess());
 
       await waitFor(() => {
-        expect(mockFetch).toHaveBeenCalledWith('/api/org/tier-access');
+        expect(mockFetch).toHaveBeenCalledWith("/api/org/tier-access");
       });
     });
 
-    it('sets ready to true after successful fetch', async () => {
+    it("sets ready to true after successful fetch", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
@@ -119,23 +162,23 @@ describe('useTierAccess', () => {
     });
   });
 
-  describe('tier data', () => {
-    it('returns tier from response', async () => {
+  describe("tier data", () => {
+    it("returns tier from response", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
-        expect(result.current.tier).toBe('pro');
+        expect(result.current.tier).toBe("pro");
       });
     });
 
-    it('returns null tier when loading', () => {
+    it("returns null tier when loading", () => {
       const { result } = renderHook(() => useTierAccess());
       expect(result.current.tier).toBe(null);
     });
   });
 
-  describe('feature access', () => {
-    it('returns correct feature flags for pro tier', async () => {
+  describe("feature access", () => {
+    it("returns correct feature flags for pro tier", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
@@ -146,7 +189,7 @@ describe('useTierAccess', () => {
       });
     });
 
-    it('returns false for all features on free tier', async () => {
+    it("returns false for all features on free tier", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockFreeResponse),
@@ -163,8 +206,8 @@ describe('useTierAccess', () => {
     });
   });
 
-  describe('quotas', () => {
-    it('returns correct quotas for pro tier', async () => {
+  describe("quotas", () => {
+    it("returns correct quotas for pro tier", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
@@ -175,7 +218,7 @@ describe('useTierAccess', () => {
       });
     });
 
-    it('returns limited quotas for free tier', async () => {
+    it("returns limited quotas for free tier", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockFreeResponse),
@@ -192,8 +235,8 @@ describe('useTierAccess', () => {
     });
   });
 
-  describe('isRecommendationLocked', () => {
-    it('returns false for unlocked recommendations on pro tier', async () => {
+  describe("isRecommendationLocked", () => {
+    it("returns false for unlocked recommendations on pro tier", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
@@ -203,7 +246,7 @@ describe('useTierAccess', () => {
       });
     });
 
-    it('returns true for locked recommendations on free tier', async () => {
+    it("returns true for locked recommendations on free tier", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockFreeResponse),
@@ -220,76 +263,76 @@ describe('useTierAccess', () => {
       });
     });
 
-    it('returns true while loading', () => {
+    it("returns true while loading", () => {
       const { result } = renderHook(() => useTierAccess());
       expect(result.current.isRecommendationLocked(0)).toBe(true);
     });
   });
 
-  describe('isTierAtLeast', () => {
-    it('returns true for same tier', async () => {
+  describe("isTierAtLeast", () => {
+    it("returns true for same tier", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
-        expect(result.current.isTierAtLeast('pro')).toBe(true);
+        expect(result.current.isTierAtLeast("pro")).toBe(true);
       });
     });
 
-    it('returns true for lower tiers', async () => {
+    it("returns true for lower tiers", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
-        expect(result.current.isTierAtLeast('free')).toBe(true);
-        expect(result.current.isTierAtLeast('essentials')).toBe(true);
+        expect(result.current.isTierAtLeast("free")).toBe(true);
+        expect(result.current.isTierAtLeast("essentials")).toBe(true);
       });
     });
 
-    it('returns false for higher tiers', async () => {
+    it("returns false for higher tiers", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
-        expect(result.current.isTierAtLeast('enterprise')).toBe(false);
+        expect(result.current.isTierAtLeast("enterprise")).toBe(false);
       });
     });
 
-    it('returns false while loading', () => {
+    it("returns false while loading", () => {
       const { result } = renderHook(() => useTierAccess());
-      expect(result.current.isTierAtLeast('free')).toBe(false);
+      expect(result.current.isTierAtLeast("free")).toBe(false);
     });
   });
 
-  describe('getUpgradeCTA', () => {
-    it('returns CTA for feature', async () => {
+  describe("getUpgradeCTA", () => {
+    it("returns CTA for feature", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
-        const cta = result.current.getUpgradeCTA('simulator');
+        const cta = result.current.getUpgradeCTA("simulator");
         expect(cta).not.toBeNull();
-        expect(cta?.title).toBe('Budget Simulator');
-        expect(cta?.targetTier).toBe('pro');
+        expect(cta?.title).toBe("Budget Simulator");
+        expect(cta?.targetTier).toBe("pro");
       });
     });
 
-    it('returns null while loading', () => {
+    it("returns null while loading", () => {
       const { result } = renderHook(() => useTierAccess());
-      expect(result.current.getUpgradeCTA('simulator')).toBeNull();
+      expect(result.current.getUpgradeCTA("simulator")).toBeNull();
     });
 
-    it('returns CTAs for all features', async () => {
+    it("returns CTAs for all features", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
-        expect(result.current.getUpgradeCTA('dataSources')).not.toBeNull();
-        expect(result.current.getUpgradeCTA('recommendations')).not.toBeNull();
-        expect(result.current.getUpgradeCTA('simulator')).not.toBeNull();
-        expect(result.current.getUpgradeCTA('reports')).not.toBeNull();
-        expect(result.current.getUpgradeCTA('api')).not.toBeNull();
+        expect(result.current.getUpgradeCTA("dataSources")).not.toBeNull();
+        expect(result.current.getUpgradeCTA("recommendations")).not.toBeNull();
+        expect(result.current.getUpgradeCTA("simulator")).not.toBeNull();
+        expect(result.current.getUpgradeCTA("reports")).not.toBeNull();
+        expect(result.current.getUpgradeCTA("api")).not.toBeNull();
       });
     });
   });
 
-  describe('refresh', () => {
-    it('refetches tier data when cache is stale', async () => {
+  describe("refresh", () => {
+    it("refetches tier data when cache is stale", async () => {
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
@@ -297,7 +340,7 @@ describe('useTierAccess', () => {
       });
 
       // Initial fetch should have been called
-      expect(mockFetch).toHaveBeenCalledWith('/api/org/tier-access');
+      expect(mockFetch).toHaveBeenCalledWith("/api/org/tier-access");
       expect(mockFetch).toHaveBeenCalledTimes(1);
 
       // Calling refresh within TTL should still use cache (no new fetch)
@@ -310,25 +353,29 @@ describe('useTierAccess', () => {
     });
   });
 
-  describe('error handling', () => {
-    it('sets error on fetch failure', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  describe("error handling", () => {
+    it("sets error on fetch failure", async () => {
+      const consoleSpy = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
       // Reset and set new mock behavior
       mockFetch.mockReset();
-      mockFetch.mockRejectedValue(new Error('Network error'));
+      mockFetch.mockRejectedValue(new Error("Network error"));
 
       const { result } = renderHook(() => useTierAccess());
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
-        expect(result.current.error).toBe('Network error');
+        expect(result.current.error).toBe("Network error");
       });
 
       consoleSpy.mockRestore();
     });
 
-    it('sets error on non-ok response', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    it("sets error on non-ok response", async () => {
+      const consoleSpy = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
       // Reset and set new mock behavior
       mockFetch.mockReset();
       mockFetch.mockResolvedValue({
@@ -340,17 +387,19 @@ describe('useTierAccess', () => {
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
-        expect(result.current.error).toBe('HTTP 500');
+        expect(result.current.error).toBe("HTTP 500");
       });
 
       consoleSpy.mockRestore();
     });
 
-    it('returns default values on error', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    it("returns default values on error", async () => {
+      const consoleSpy = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
       // Reset and set new mock behavior
       mockFetch.mockReset();
-      mockFetch.mockRejectedValue(new Error('Network error'));
+      mockFetch.mockRejectedValue(new Error("Network error"));
 
       const { result } = renderHook(() => useTierAccess());
 
@@ -367,8 +416,8 @@ describe('useTierAccess', () => {
     });
   });
 
-  describe('caching', () => {
-    it('uses cached data for subsequent hook instances', async () => {
+  describe("caching", () => {
+    it("uses cached data for subsequent hook instances", async () => {
       // First hook instance - make sure mock is set up
       mockFetch.mockResolvedValue({
         ok: true,
@@ -389,7 +438,7 @@ describe('useTierAccess', () => {
 
       // Wait for second hook to initialize
       await waitFor(() => {
-        expect(result2.current.tier).toBe('pro');
+        expect(result2.current.tier).toBe("pro");
       });
 
       // Should still only have one fetch due to caching

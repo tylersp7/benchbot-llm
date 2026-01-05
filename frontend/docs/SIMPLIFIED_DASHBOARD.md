@@ -5,6 +5,7 @@ This document describes the simplified dashboard features implemented per the Fu
 ## Overview
 
 The simplified dashboard provides a streamlined view of advertising performance with:
+
 - Easy-to-understand metrics and forecasts
 - AI-powered recommendations with explainability
 - Context signals for market awareness
@@ -18,31 +19,38 @@ The simplified dashboard provides a streamlined view of advertising performance 
 Displays external market signals as visual chips to provide context for performance data.
 
 **Signal Types:**
+
 - `seasonality`: Calendar-based factors (holidays, weekends, seasonal patterns)
 - `economic`: FRED economic indicators (CPI, consumer sentiment, unemployment)
 - `trend`: Google Trends data showing search interest changes
 - `event`: One-time events (conferences, industry events)
 
 **Impact Levels:**
+
 - `positive`: Green background - favorable conditions
 - `negative`: Red background - challenging conditions
 - `neutral`: Gray background - stable conditions
 
 **Usage:**
+
 ```tsx
-import { ContextChips, ContextSignal } from '@/components/simplified/ContextChips';
+import {
+  ContextChips,
+  ContextSignal,
+} from "@/components/simplified/ContextChips";
 
 const signals: ContextSignal[] = [
-  { type: 'seasonality', label: 'Holiday season', impact: 'positive' },
-  { type: 'economic', label: 'Inflation at 3.2%', impact: 'negative' },
+  { type: "seasonality", label: "Holiday season", impact: "positive" },
+  { type: "economic", label: "Inflation at 3.2%", impact: "negative" },
 ];
 
-<ContextChips signals={signals} maxVisible={4} />
+<ContextChips signals={signals} maxVisible={4} />;
 ```
 
 **Helper Function:**
+
 ```tsx
-import { mapExternalSignalsToChips } from '@/components/simplified/ContextChips';
+import { mapExternalSignalsToChips } from "@/components/simplified/ContextChips";
 
 // Convert API response to chip format
 const chips = mapExternalSignalsToChips(apiSignals);
@@ -53,6 +61,7 @@ const chips = mapExternalSignalsToChips(apiSignals);
 SVG-based US state map showing regional performance data.
 
 **Features:**
+
 - Color-coded states based on performance metrics
 - Hover tooltips with region details
 - Clickable regions for detailed view
@@ -60,21 +69,23 @@ SVG-based US state map showing regional performance data.
 - Legend explaining color coding
 
 **Supported Metrics:**
+
 - `leads`: Total lead count
 - `spend`: Total ad spend
 - `costPerLead`: Cost efficiency (lower is better)
 - `roas`: Return on ad spend (higher is better)
 
 **Usage:**
+
 ```tsx
-import { GeoPerformanceMap } from '@/components/simplified/GeoPerformanceMap';
+import { GeoPerformanceMap } from "@/components/simplified/GeoPerformanceMap";
 
 <GeoPerformanceMap
   data={regionData}
   metric="leads"
   title="Geographic Performance"
-  onRegionClick={(region) => console.log(region)}
-/>
+  onRegionClick={region => console.log(region)}
+/>;
 ```
 
 ### 3. In-App Survey (`components/simplified/InAppSurvey.tsx`)
@@ -82,12 +93,14 @@ import { GeoPerformanceMap } from '@/components/simplified/GeoPerformanceMap';
 Configurable survey component for collecting user feedback.
 
 **Survey Types:**
+
 - `nps`: Net Promoter Score (0-10 scale)
 - `rating`: 5-star rating
 - `yesno`: Yes/No questions
 - `feedback`: Free-text feedback
 
 **Features:**
+
 - Configurable trigger conditions (minimum days active)
 - Maximum display limits
 - LocalStorage-based eligibility tracking
@@ -95,8 +108,9 @@ Configurable survey component for collecting user feedback.
 - Thank you message after submission
 
 **Usage:**
+
 ```tsx
-import { InAppSurvey } from '@/components/simplified/InAppSurvey';
+import { InAppSurvey } from "@/components/simplified/InAppSurvey";
 
 <InAppSurvey
   surveyId="dashboard-nps-v1"
@@ -105,8 +119,8 @@ import { InAppSurvey } from '@/components/simplified/InAppSurvey';
   type="nps"
   minDaysActive={3}
   maxDisplays={1}
-  onComplete={(response) => console.log(response)}
-/>
+  onComplete={response => console.log(response)}
+/>;
 ```
 
 ### 4. Recommendations (`components/simplified/Recommendations.tsx`)
@@ -114,6 +128,7 @@ import { InAppSurvey } from '@/components/simplified/InAppSurvey';
 AI-generated action recommendations with explainability.
 
 **Features:**
+
 - Priority-based ordering
 - Category icons (budget, targeting, creative, bidding, timing)
 - Impact severity coloring (high/medium/low)
@@ -122,6 +137,7 @@ AI-generated action recommendations with explainability.
 - Action buttons/links
 
 **Analytics Events:**
+
 - `recommendation_viewed`: Fired on component mount
 - `recommendation_clicked`: Fired when action is clicked
 - `recommendation_explainability_viewed`: Fired when "Why?" is opened
@@ -133,10 +149,12 @@ AI-generated action recommendations with explainability.
 Returns geographic performance data by region.
 
 **Query Parameters:**
+
 - `days` (optional): Number of days to include (default: 30)
 - `metric` (optional): Primary metric to optimize for (default: 'leads')
 
 **Response:**
+
 ```json
 {
   "ok": true,
@@ -163,6 +181,7 @@ Returns geographic performance data by region.
 Returns complete simplified dashboard data including context signals.
 
 **Response includes:**
+
 - `performanceSummary`: Traffic, cost efficiency, ROI forecast
 - `forecastBlock`: 7-day and 30-day projections with confidence
 - `recommendations`: AI-generated action items
@@ -173,27 +192,32 @@ Returns complete simplified dashboard data including context signals.
 The dashboard tracks the following events for product analytics:
 
 ### Landing Page
+
 - `landing_page_viewed`: User views the landing page
 - `landing_cta_clicked`: User clicks the main CTA button
 - `sample_report_viewed`: User views the sample report
 
 ### Dashboard
+
 - `dashboard_viewed`: User views any dashboard
 - `simplified_dashboard_viewed`: User views the simplified dashboard
 - `forecast_block_viewed`: Forecast component is rendered
 - `forecast_confidence_displayed`: Confidence score is shown
 
 ### Recommendations
+
 - `recommendation_viewed`: Recommendations are displayed
 - `recommendation_clicked`: User clicks a recommendation action
 - `recommendation_explainability_viewed`: User opens "Why?" panel
 
 ### Context & Geography
+
 - `context_chip_clicked`: User clicks a context signal chip
 - `geo_map_viewed`: Geographic map is displayed
 - `geo_region_clicked`: User clicks a region on the map
 
 ### Survey
+
 - `survey_displayed`: Survey is shown to user
 - `survey_completed`: User submits survey response
 - `survey_dismissed`: User dismisses survey
@@ -205,11 +229,13 @@ The landing page (`pages/index.tsx`) implements an OAuth-first flow:
 **Headline:** "Forecast your Ad ROI in 60 seconds"
 
 **Value Propositions:**
+
 1. "See what's coming" - 7-day and 30-day forecasts
 2. "Know what to do" - AI recommendations ranked by impact
 3. "Skip the guesswork" - One dashboard for all platforms
 
 **Trust Cues:**
+
 - 3-step process: Connect, Gather Data, See Forecast
 - Emphasis on OAuth security
 - Confidence scores for reliability
@@ -217,18 +243,22 @@ The landing page (`pages/index.tsx`) implements an OAuth-first flow:
 ## Testing
 
 Unit tests are located in `__tests__/unit/components/simplified/`:
+
 - `context-chips.test.tsx`: ContextChips component tests
 - `geo-performance-map.test.tsx`: GeoPerformanceMap component tests
 - `in-app-survey.test.tsx`: InAppSurvey component tests
 - `recommendations-analytics.test.tsx`: Recommendations analytics tests
 
 API tests:
+
 - `__tests__/unit/api/dashboard-geo-performance.test.ts`
 
 Analytics tests:
+
 - `__tests__/unit/components/analytics-expanded.test.ts`
 
 Run tests:
+
 ```bash
 npm run test:unit
 ```
@@ -238,6 +268,7 @@ npm run test:unit
 ### Widget Defaults
 
 Default widgets shown on the simplified dashboard:
+
 1. `ad_performance_overview`: Performance at a glance
 2. `simplified_forecast`: Forecast projections
 3. `simplified_recommendations`: AI recommendations
@@ -245,6 +276,7 @@ Default widgets shown on the simplified dashboard:
 ### Survey Trigger Settings
 
 The NPS survey is configured to:
+
 - Show after 3 days of use
 - Display maximum 1 time per user
 - Appear 5 seconds after page load

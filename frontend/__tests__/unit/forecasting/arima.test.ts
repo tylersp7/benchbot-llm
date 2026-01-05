@@ -1,17 +1,21 @@
 import { ARIMAPredictor } from "../../../lib/forecasting/arima-predictor";
 
 // Mock the 'arima' library
-jest.mock("arima", () => {
-  return jest.fn().mockImplementation(() => {
-    return {
-      train: jest.fn(),
-      predict: jest.fn().mockReturnValue([
-        [10, 11, 12], // predicted values
-        [0.1, 0.1, 0.1] // errors
-      ]),
-    };
-  });
-}, { virtual: true });
+jest.mock(
+  "arima",
+  () => {
+    return jest.fn().mockImplementation(() => {
+      return {
+        train: jest.fn(),
+        predict: jest.fn().mockReturnValue([
+          [10, 11, 12], // predicted values
+          [0.1, 0.1, 0.1], // errors
+        ]),
+      };
+    });
+  },
+  { virtual: true }
+);
 
 describe("ARIMAPredictor", () => {
   it("should predict values using ARIMA", () => {

@@ -98,7 +98,7 @@ export interface ShopifyLineItem {
   product_id?: number;
   variant_id?: number;
   title?: string;
-  name?: string;  // Full variant name (e.g., "T-Shirt - Large / Blue")
+  name?: string; // Full variant name (e.g., "T-Shirt - Large / Blue")
   sku?: string;
   quantity?: number;
   price?: string | number;

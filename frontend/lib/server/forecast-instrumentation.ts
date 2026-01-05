@@ -66,7 +66,7 @@ export async function logForecastMetrics(
   data: ForecastInstrumentationData
 ): Promise<void> {
   try {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `
         INSERT INTO forecast_metrics (
@@ -104,14 +104,10 @@ export async function logForecastMetrics(
     });
   } catch (error) {
     // Log error but don't throw - instrumentation failures shouldn't affect forecast execution
-    logger.error(
-      "Failed to log forecast metrics",
-      error as Error,
-      {
-        context: { orgId: data.orgId, metric: data.metric },
-        tags: ["forecasting", "observability", "error"],
-      }
-    );
+    logger.error("Failed to log forecast metrics", error as Error, {
+      context: { orgId: data.orgId, metric: data.metric },
+      tags: ["forecasting", "observability", "error"],
+    });
   }
 }
 
@@ -121,11 +117,9 @@ export async function logForecastMetrics(
  * @param data - Model history data to log
  * @returns Promise that resolves when logging completes (non-blocking)
  */
-export async function logModelHistory(
-  data: ModelHistoryData
-): Promise<void> {
+export async function logModelHistory(data: ModelHistoryData): Promise<void> {
   try {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `
         INSERT INTO model_history (
@@ -162,14 +156,10 @@ export async function logModelHistory(
       tags: ["forecasting", "model-history", "observability"],
     });
   } catch (error) {
-    logger.error(
-      "Failed to log model history",
-      error as Error,
-      {
-        context: { orgId: data.orgId, metric: data.metric },
-        tags: ["forecasting", "model-history", "error"],
-      }
-    );
+    logger.error("Failed to log model history", error as Error, {
+      context: { orgId: data.orgId, metric: data.metric },
+      tags: ["forecasting", "model-history", "error"],
+    });
   }
 }
 
@@ -204,7 +194,12 @@ export function extractInstrumentationFromProjection(
     smape: projection.backtest?.sMAPE,
     runtimeMs: runtimeMs || projection.diagnostics?.foundationModel?.latencyMs,
     seriesLength: projection.projected_values.length,
-    horizonDays: projection.period === "7_day" ? 7 : projection.period === "14_day" ? 14 : 30,
+    horizonDays:
+      projection.period === "7_day"
+        ? 7
+        : projection.period === "14_day"
+          ? 14
+          : 30,
   };
 }
 
@@ -227,7 +222,7 @@ export async function logForecastBatch(
 
   // Log all projections in parallel (non-blocking)
   await Promise.allSettled(
-    projections.map((projection) => {
+    projections.map(projection => {
       const data = extractInstrumentationFromProjection(
         projection,
         orgId,

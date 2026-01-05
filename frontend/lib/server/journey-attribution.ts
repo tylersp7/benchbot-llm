@@ -163,7 +163,8 @@ function calculateTimeDecay(
 
   for (const tp of touchpoints) {
     const daysBefore =
-      (conversionAt.getTime() - tp.occurredAt.getTime()) / (1000 * 60 * 60 * 24);
+      (conversionAt.getTime() - tp.occurredAt.getTime()) /
+      (1000 * 60 * 60 * 24);
     const weight = Math.pow(2, -daysBefore / halfLifeDays);
     weights.push({ id: tp.id, weight });
   }
@@ -184,7 +185,9 @@ function calculateTimeDecay(
  * - 40% to last touchpoint
  * - 20% split equally among middle touchpoints
  */
-function calculatePositionBased(touchpoints: Touchpoint[]): Map<string, number> {
+function calculatePositionBased(
+  touchpoints: Touchpoint[]
+): Map<string, number> {
   const credits = new Map<string, number>();
 
   if (touchpoints.length === 0) return credits;
@@ -291,7 +294,8 @@ export function calculateJourneyAttribution(
     let daysToConversion: number | undefined;
     if (conversionAt) {
       daysToConversion =
-        (conversionAt.getTime() - tp.occurredAt.getTime()) / (1000 * 60 * 60 * 24);
+        (conversionAt.getTime() - tp.occurredAt.getTime()) /
+        (1000 * 60 * 60 * 24);
     }
 
     attributionResults.push({
@@ -339,7 +343,9 @@ export function calculateJourneyAttribution(
 /**
  * Calculate attribution using all models for comparison
  */
-export function calculateAllModels(journey: Journey): JourneyAttributionResult[] {
+export function calculateAllModels(
+  journey: Journey
+): JourneyAttributionResult[] {
   const models: TouchAttributionModel[] = [
     "first_touch",
     "last_touch",
@@ -348,7 +354,7 @@ export function calculateAllModels(journey: Journey): JourneyAttributionResult[]
     "position_based",
   ];
 
-  return models.map((model) => calculateJourneyAttribution(journey, model));
+  return models.map(model => calculateJourneyAttribution(journey, model));
 }
 
 // ============================================================================
@@ -359,7 +365,7 @@ export function calculateAllModels(journey: Journey): JourneyAttributionResult[]
  * Load journey with touchpoints from database
  */
 export async function loadJourney(journeyId: string): Promise<Journey | null> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Load journey
     const journeyResult = await client.query<{
       id: string;
@@ -403,7 +409,7 @@ export async function loadJourney(journeyId: string): Promise<Journey | null> {
       [row.org_id, row.visitor_id]
     );
 
-    const touchpoints: Touchpoint[] = touchpointsResult.rows.map((tp) => ({
+    const touchpoints: Touchpoint[] = touchpointsResult.rows.map(tp => ({
       id: tp.id,
       platform: tp.platform,
       campaignId: tp.campaign_id ?? undefined,
@@ -423,7 +429,9 @@ export async function loadJourney(journeyId: string): Promise<Journey | null> {
       touchpoints,
       firstTouchAt: row.first_touch_at,
       conversionAt: row.conversion_at ?? undefined,
-      conversionValue: row.conversion_value ? parseFloat(row.conversion_value) : undefined,
+      conversionValue: row.conversion_value
+        ? parseFloat(row.conversion_value)
+        : undefined,
       conversionType: row.conversion_type ?? undefined,
     };
   });
@@ -436,7 +444,7 @@ export async function persistAttribution(
   journeyId: string,
   attribution: JourneyAttributionResult
 ): Promise<void> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Delete existing attributions for this journey/model
     await client.query(
       `DELETE FROM touch_attribution WHERE journey_id = $1 AND model = $2`,
@@ -501,7 +509,7 @@ export async function getOrgPlatformAttribution(
     avgTouchpointsPerJourney: number;
   }>
 > {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{
       platform: string;
       total_credit: string;
@@ -527,7 +535,7 @@ export async function getOrgPlatformAttribution(
       [orgId, model, dateFrom, dateTo]
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       platform: row.platform,
       totalCreditShare: parseFloat(row.total_credit),
       totalAttributedValue: parseFloat(row.total_value),
@@ -552,7 +560,7 @@ export async function getJourneyLengthDistribution(
     avgDaysToConversion: number;
   }>
 > {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{
       touchpoint_count: number;
       journey_count: string;
@@ -574,7 +582,7 @@ export async function getJourneyLengthDistribution(
       [orgId, dateFrom, dateTo]
     );
 
-    return result.rows.map((row) => ({
+    return result.rows.map(row => ({
       touchpointCount: row.touchpoint_count,
       journeyCount: parseInt(row.journey_count, 10),
       avgConversionValue: parseFloat(row.avg_value) || 0,
@@ -609,11 +617,16 @@ export async function compareAttributionModels(
   ];
 
   const results = await Promise.all(
-    models.map(async (model) => {
-      const platformData = await getOrgPlatformAttribution(orgId, model, dateFrom, dateTo);
+    models.map(async model => {
+      const platformData = await getOrgPlatformAttribution(
+        orgId,
+        model,
+        dateFrom,
+        dateTo
+      );
       return {
         model,
-        platformBreakdown: platformData.map((p) => ({
+        platformBreakdown: platformData.map(p => ({
           platform: p.platform,
           creditShare: p.totalCreditShare,
           attributedValue: p.totalAttributedValue,

@@ -5,7 +5,7 @@
  * Provides real-time metric updates, alerts, and connection status.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from "react";
 
 export interface LiveMetrics {
   spend: number;
@@ -20,7 +20,7 @@ export interface LiveMetrics {
 
 export interface LiveAlert {
   id: string;
-  severity: 'info' | 'warning' | 'critical';
+  severity: "info" | "warning" | "critical";
   message: string;
   metric?: string;
   value?: number;
@@ -53,7 +53,9 @@ export interface UseLiveUpdatesOptions {
   maxAlerts?: number;
 }
 
-export function useLiveUpdates(options: UseLiveUpdatesOptions = {}): LiveUpdateState & {
+export function useLiveUpdates(
+  options: UseLiveUpdatesOptions = {}
+): LiveUpdateState & {
   reconnect: () => void;
   disconnect: () => void;
   dismissAlert: (alertId: string) => void;
@@ -83,12 +85,12 @@ export function useLiveUpdates(options: UseLiveUpdatesOptions = {}): LiveUpdateS
   const maxReconnectAttempts = 5;
 
   const connect = useCallback(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     if (eventSourceRef.current?.readyState === EventSource.OPEN) return;
 
     setState(prev => ({ ...prev, connecting: true, error: null }));
 
-    const es = new EventSource('/api/stream/dashboard-updates');
+    const es = new EventSource("/api/stream/dashboard-updates");
     eventSourceRef.current = es;
 
     es.onopen = () => {
@@ -101,36 +103,39 @@ export function useLiveUpdates(options: UseLiveUpdatesOptions = {}): LiveUpdateS
         ...prev,
         connected: false,
         connecting: false,
-        error: 'Connection lost',
+        error: "Connection lost",
       }));
 
       es.close();
 
       // Attempt reconnection with exponential backoff
       if (reconnectAttempts.current < maxReconnectAttempts) {
-        const delay = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 30000);
+        const delay = Math.min(
+          1000 * Math.pow(2, reconnectAttempts.current),
+          30000
+        );
         reconnectAttempts.current++;
 
         reconnectTimeoutRef.current = setTimeout(() => {
           if (enabled) connect();
         }, delay);
       } else {
-        onError?.('Unable to connect after multiple attempts');
+        onError?.("Unable to connect after multiple attempts");
       }
     };
 
     // Handle connected event
-    es.addEventListener('connected', (event: MessageEvent) => {
+    es.addEventListener("connected", (event: MessageEvent) => {
       try {
         const data = JSON.parse(event.data);
-        console.log('[SSE] Connected:', data);
+        console.log("[SSE] Connected:", data);
       } catch (e) {
         // Ignore parse errors
       }
     });
 
     // Handle metrics updates
-    es.addEventListener('metrics', (event: MessageEvent) => {
+    es.addEventListener("metrics", (event: MessageEvent) => {
       try {
         const { data } = JSON.parse(event.data);
         setState(prev => ({
@@ -140,12 +145,12 @@ export function useLiveUpdates(options: UseLiveUpdatesOptions = {}): LiveUpdateS
         }));
         onMetricsUpdate?.(data);
       } catch (e) {
-        console.error('[SSE] Failed to parse metrics:', e);
+        console.error("[SSE] Failed to parse metrics:", e);
       }
     });
 
     // Handle alerts
-    es.addEventListener('alert', (event: MessageEvent) => {
+    es.addEventListener("alert", (event: MessageEvent) => {
       try {
         const { data, timestamp } = JSON.parse(event.data);
         const alert: LiveAlert = { ...data, timestamp };
@@ -156,12 +161,12 @@ export function useLiveUpdates(options: UseLiveUpdatesOptions = {}): LiveUpdateS
         }));
         onAlert?.(alert);
       } catch (e) {
-        console.error('[SSE] Failed to parse alert:', e);
+        console.error("[SSE] Failed to parse alert:", e);
       }
     });
 
     // Handle refresh events
-    es.addEventListener('refresh', (event: MessageEvent) => {
+    es.addEventListener("refresh", (event: MessageEvent) => {
       try {
         const { data, timestamp } = JSON.parse(event.data);
         const refreshEvent: RefreshEvent = { ...data, timestamp };
@@ -172,12 +177,12 @@ export function useLiveUpdates(options: UseLiveUpdatesOptions = {}): LiveUpdateS
         }));
         onRefresh?.(refreshEvent);
       } catch (e) {
-        console.error('[SSE] Failed to parse refresh:', e);
+        console.error("[SSE] Failed to parse refresh:", e);
       }
     });
 
     // Handle error events
-    es.addEventListener('error', (event: MessageEvent) => {
+    es.addEventListener("error", (event: MessageEvent) => {
       try {
         const { message } = JSON.parse(event.data);
         setState(prev => ({ ...prev, error: message }));

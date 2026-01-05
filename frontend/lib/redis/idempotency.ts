@@ -19,10 +19,10 @@
  * @see REDIS_CONFIG.idempotencyTtls for endpoint configurations
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { isRedisAvailable, getIdempotencyTtl, REDIS_CONFIG } from './config';
-import { redisGet, redisSet } from './client';
-import { buildIdempotencyKey, hashRequest, stableHash } from './keys';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { isRedisAvailable, getIdempotencyTtl, REDIS_CONFIG } from "./config";
+import { redisGet, redisSet } from "./client";
+import { buildIdempotencyKey, hashRequest, stableHash } from "./keys";
 
 // ============================================================================
 // Types
@@ -107,7 +107,7 @@ export async function executeWithIdempotency<T>(
   options: IdempotencyOptions = {}
 ): Promise<IdempotencyResult<T>> {
   // Get TTL from config or options
-  const endpoint = path.replace(/^\//, '').replace(/\?.*$/, '');
+  const endpoint = path.replace(/^\//, "").replace(/\?.*$/, "");
   const configTtl = getIdempotencyTtl(endpoint);
   const ttl = options.ttl ?? configTtl ?? 1800; // Default 30 minutes
 
@@ -126,11 +126,8 @@ export async function executeWithIdempotency<T>(
     hashInput.userId = options.userId;
   }
 
-  const requestHash = options.requestHash ?? hashRequest(
-    method,
-    endpoint,
-    hashInput
-  );
+  const requestHash =
+    options.requestHash ?? hashRequest(method, endpoint, hashInput);
 
   const key = buildIdempotencyKey(requestHash);
 
@@ -188,7 +185,7 @@ export async function checkIdempotency(
   body?: Record<string, unknown>,
   options: IdempotencyOptions = {}
 ): Promise<{ exists: boolean; key: string; data?: unknown }> {
-  const endpoint = path.replace(/^\//, '').replace(/\?.*$/, '');
+  const endpoint = path.replace(/^\//, "").replace(/\?.*$/, "");
 
   const hashInput: Record<string, unknown> = {
     method: method.toUpperCase(),
@@ -199,7 +196,8 @@ export async function checkIdempotency(
   if (options.orgId) hashInput.orgId = options.orgId;
   if (options.userId) hashInput.userId = options.userId;
 
-  const requestHash = options.requestHash ?? hashRequest(method, endpoint, hashInput);
+  const requestHash =
+    options.requestHash ?? hashRequest(method, endpoint, hashInput);
   const key = buildIdempotencyKey(requestHash);
 
   if (!isRedisAvailable()) {
@@ -207,7 +205,8 @@ export async function checkIdempotency(
   }
 
   try {
-    const { data: existing } = await redisGet<StoredIdempotencyResult<unknown>>(key);
+    const { data: existing } =
+      await redisGet<StoredIdempotencyResult<unknown>>(key);
     return {
       exists: existing !== null,
       key,
@@ -233,8 +232,8 @@ export function setIdempotencyHeaders(
   res: NextApiResponse,
   result: { key: string; cached: boolean }
 ): void {
-  res.setHeader('X-Idempotency-Key', result.key);
-  res.setHeader('X-Idempotency-Cached', result.cached ? 'true' : 'false');
+  res.setHeader("X-Idempotency-Key", result.key);
+  res.setHeader("X-Idempotency-Cached", result.cached ? "true" : "false");
 }
 
 // ============================================================================
@@ -262,14 +261,17 @@ export function setIdempotencyHeaders(
  */
 export function withIdempotencyHandler(options: WithIdempotencyOptions = {}) {
   return function <T>(
-    handler: (req: NextApiRequest, res: NextApiResponse<T>) => Promise<void | NextApiResponse<T>>
+    handler: (
+      req: NextApiRequest,
+      res: NextApiResponse<T>
+    ) => Promise<void | NextApiResponse<T>>
   ) {
     return async function idempotentHandler(
       req: NextApiRequest,
       res: NextApiResponse<T>
     ): Promise<void | NextApiResponse<T>> {
       // Only apply to POST/PUT/PATCH methods
-      if (!['POST', 'PUT', 'PATCH'].includes(req.method || '')) {
+      if (!["POST", "PUT", "PATCH"].includes(req.method || "")) {
         return handler(req, res);
       }
 
@@ -279,7 +281,8 @@ export function withIdempotencyHandler(options: WithIdempotencyOptions = {}) {
       }
 
       // Build hash components
-      const endpoint = options.endpoint ?? req.url?.replace(/\?.*$/, '') ?? 'unknown';
+      const endpoint =
+        options.endpoint ?? req.url?.replace(/\?.*$/, "") ?? "unknown";
       const orgId = options.getOrgId?.(req) ?? undefined;
       const userId = options.getUserId?.(req) ?? undefined;
 
@@ -298,7 +301,7 @@ export function withIdempotencyHandler(options: WithIdempotencyOptions = {}) {
       // Generate hash
       const hashInput: Record<string, unknown> = {
         method: req.method!.toUpperCase(),
-        path: endpoint.replace(/^\//, ''),
+        path: endpoint.replace(/^\//, ""),
         body: body || {},
       };
       if (orgId) hashInput.orgId = orgId;
@@ -308,7 +311,8 @@ export function withIdempotencyHandler(options: WithIdempotencyOptions = {}) {
       const key = buildIdempotencyKey(requestHash);
 
       // Check for existing result
-      const { data: existing } = await redisGet<StoredIdempotencyResult<T>>(key);
+      const { data: existing } =
+        await redisGet<StoredIdempotencyResult<T>>(key);
 
       if (existing) {
         setIdempotencyHeaders(res, { key, cached: true });
@@ -337,7 +341,7 @@ export function withIdempotencyHandler(options: WithIdempotencyOptions = {}) {
 
       // Store result if successful (2xx)
       if (captured !== null && capturedStatus >= 200 && capturedStatus < 300) {
-        const configTtl = getIdempotencyTtl(endpoint.replace(/^\//, ''));
+        const configTtl = getIdempotencyTtl(endpoint.replace(/^\//, ""));
         const ttl = options.ttl ?? configTtl ?? 1800;
 
         const storedResult: StoredIdempotencyResult<T> = {
@@ -389,7 +393,7 @@ export function generateIdempotencyKey(
   options?: { orgId?: string; userId?: string }
 ): string {
   // Normalize path: remove leading slash and query string
-  const normalizedPath = path.replace(/^\//, '').replace(/\?.*$/, '');
+  const normalizedPath = path.replace(/^\//, "").replace(/\?.*$/, "");
 
   const hashInput: Record<string, unknown> = {
     method: method.toUpperCase(),

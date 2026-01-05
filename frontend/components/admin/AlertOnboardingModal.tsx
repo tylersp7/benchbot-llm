@@ -86,18 +86,18 @@ export default function AlertOnboardingModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
-      <div className="bg-white rounded-lg shadow-2xl max-w-lg w-full mx-4 p-6 relative">
+      <div className="relative mx-4 w-full max-w-lg rounded-lg bg-white p-6 shadow-2xl">
         {/* Header */}
         <div className="mb-6">
-          <div className="flex items-center gap-3 mb-3">
+          <div className="mb-3 flex items-center gap-3">
             <div className="text-4xl">🔔</div>
             <h2 className="text-2xl font-bold text-gray-900">
               Set Up Forecast Alerts
             </h2>
           </div>
           <p className="text-gray-600">
-            Get notified when your forecast accuracy changes. We&apos;ll send you
-            alerts when performance degrades by more than 20%.
+            Get notified when your forecast accuracy changes. We&apos;ll send
+            you alerts when performance degrades by more than 20%.
           </p>
         </div>
 
@@ -109,16 +109,16 @@ export default function AlertOnboardingModal({
         )}
 
         {/* Form */}
-        <div className="space-y-4 mb-6">
+        <div className="mb-6 space-y-4">
           {/* Email Input */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1 block text-sm font-medium text-gray-700">
               Email Address (Optional)
             </label>
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={e => setEmail(e.target.value)}
               placeholder="alerts@example.com"
               className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500"
             />
@@ -129,10 +129,10 @@ export default function AlertOnboardingModal({
 
           {/* Default Settings Info */}
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h3 className="text-sm font-semibold text-gray-900 mb-2">
+            <h3 className="mb-2 text-sm font-semibold text-gray-900">
               Default Settings
             </h3>
-            <ul className="text-sm text-gray-700 space-y-1">
+            <ul className="space-y-1 text-sm text-gray-700">
               <li>✅ Alerts enabled</li>
               <li>✅ 20% degradation threshold</li>
               <li>✅ Warning and critical alerts</li>
@@ -161,7 +161,8 @@ export default function AlertOnboardingModal({
 
         {/* Footer Note */}
         <p className="mt-4 text-center text-xs text-gray-500">
-          You can configure Slack and webhooks in the Admin Dashboard. Zenduty is managed at the platform level.
+          You can configure Slack and webhooks in the Admin Dashboard. Zenduty
+          is managed at the platform level.
         </p>
       </div>
     </div>

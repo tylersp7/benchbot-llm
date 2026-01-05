@@ -18,7 +18,11 @@ import {
 describe("Guidance Experiment", () => {
   describe("assignGuidanceVariant", () => {
     it("returns a valid variant for any org ID", () => {
-      const validVariants: GuidanceVariant[] = ["control", "actionable", "educational"];
+      const validVariants: GuidanceVariant[] = [
+        "control",
+        "actionable",
+        "educational",
+      ];
       const testOrgIds = [
         "org_123",
         "org_456",
@@ -28,7 +32,7 @@ describe("Guidance Experiment", () => {
         "very-long-organization-identifier-12345",
       ];
 
-      testOrgIds.forEach((orgId) => {
+      testOrgIds.forEach(orgId => {
         const variant = assignGuidanceVariant(orgId);
         expect(validVariants).toContain(variant);
       });
@@ -66,7 +70,7 @@ describe("Guidance Experiment", () => {
     it("handles edge case org IDs", () => {
       const edgeCases = ["", " ", "0", "-1", "null", "undefined"];
 
-      edgeCases.forEach((orgId) => {
+      edgeCases.forEach(orgId => {
         const variant = assignGuidanceVariant(orgId);
         expect(["control", "actionable", "educational"]).toContain(variant);
       });
@@ -160,17 +164,25 @@ describe("Guidance Experiment", () => {
     it("variant weights sum to ~100", () => {
       const { variants } = GUIDANCE_EXPERIMENT_CONFIG;
       const totalWeight =
-        variants.control.weight + variants.actionable.weight + variants.educational.weight;
+        variants.control.weight +
+        variants.actionable.weight +
+        variants.educational.weight;
       expect(totalWeight).toBe(100);
     });
 
     it("has primary metric defined", () => {
-      expect(GUIDANCE_EXPERIMENT_CONFIG.primaryMetric).toBe("guidance_action_ctr");
+      expect(GUIDANCE_EXPERIMENT_CONFIG.primaryMetric).toBe(
+        "guidance_action_ctr"
+      );
     });
 
     it("has secondary metrics defined", () => {
-      expect(GUIDANCE_EXPERIMENT_CONFIG.secondaryMetrics).toContain("time_to_first_lead");
-      expect(GUIDANCE_EXPERIMENT_CONFIG.secondaryMetrics).toContain("guidance_feedback_score");
+      expect(GUIDANCE_EXPERIMENT_CONFIG.secondaryMetrics).toContain(
+        "time_to_first_lead"
+      );
+      expect(GUIDANCE_EXPERIMENT_CONFIG.secondaryMetrics).toContain(
+        "guidance_feedback_score"
+      );
     });
   });
 
@@ -182,7 +194,7 @@ describe("Guidance Experiment", () => {
     });
 
     it("each variant has headlines for both guidance states", () => {
-      Object.values(VARIANT_MESSAGING).forEach((messaging) => {
+      Object.values(VARIANT_MESSAGING).forEach(messaging => {
         expect(messaging.headlines.gathering).toBeTruthy();
         expect(messaging.headlines.limited).toBeTruthy();
       });

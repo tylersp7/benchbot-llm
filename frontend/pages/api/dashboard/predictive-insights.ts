@@ -9,19 +9,19 @@
  * @see docs/ENHANCEMENT_ROADMAP.md - Enhancement #5
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger, toError } from '@/lib/logger';
-import { cacheGetOrCompute } from '@/lib/redis';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger, toError } from "@/lib/logger";
+import { cacheGetOrCompute } from "@/lib/redis";
 import {
   generatePredictiveRecommendations,
   generatePredictiveOutlookSummary,
   detectSeasonalPatterns,
   type PredictiveRecommendation,
   type ForecastData,
-} from '@/lib/server/predictive-recommendations';
-import type { ExternalSignal } from '@/lib/external/types';
+} from "@/lib/server/predictive-recommendations";
+import type { ExternalSignal } from "@/lib/external/types";
 
 interface PredictiveInsightsResponse {
   ok: boolean;
@@ -32,7 +32,7 @@ interface PredictiveInsightsResponse {
       opportunityCount: number;
       riskCount: number;
       preparationCount: number;
-      topHorizon: '7d' | '30d' | '90d' | null;
+      topHorizon: "7d" | "30d" | "90d" | null;
     };
     seasonal: {
       currentPatterns: Array<{
@@ -58,11 +58,11 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<PredictiveInsightsResponse>
 ) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "GET") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
-  logger.setContext('route', 'api/dashboard/predictive-insights');
+  logger.setContext("route", "api/dashboard/predictive-insights");
 
   try {
     const { orgId } = await authenticateApiRequest(req);
@@ -74,17 +74,17 @@ export default async function handler(
     // Use Redis cache for predictive insights (120s TTL - balances freshness with performance)
     const cacheResult = await cacheGetOrCompute(
       orgId,
-      'dashboard',
-      { endpoint: 'predictive-insights', industry: industry || '', limit },
+      "dashboard",
+      { endpoint: "predictive-insights", industry: industry || "", limit },
       async () => computePredictiveInsights(orgId, industry, limit),
       { ttl: 120 }
     );
 
     // Set cache status header for debugging
-    res.setHeader('X-Cache', cacheResult.cached ? 'HIT' : 'MISS');
+    res.setHeader("X-Cache", cacheResult.cached ? "HIT" : "MISS");
 
     // Add CDN caching headers (60s cache, 5min stale-while-revalidate)
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+    res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=300");
 
     return res.status(200).json({
       ok: true,
@@ -93,11 +93,13 @@ export default async function handler(
   } catch (err) {
     const authError = err as { status?: number; message?: string };
     if (authError.status && authError.message) {
-      return res.status(authError.status).json({ ok: false, error: authError.message });
+      return res
+        .status(authError.status)
+        .json({ ok: false, error: authError.message });
     }
 
     const error = toError(err);
-    logger.error('Error fetching predictive insights:', error);
+    logger.error("Error fetching predictive insights:", error);
     return res.status(500).json({ ok: false, error: error.message });
   }
 }
@@ -109,7 +111,7 @@ async function computePredictiveInsights(
   orgId: string,
   industry: string | undefined,
   limit: number
-): Promise<PredictiveInsightsResponse['data']> {
+): Promise<PredictiveInsightsResponse["data"]> {
   // Fetch external signals and forecasts in parallel
   const [externalSignals, forecasts] = await Promise.all([
     fetchExternalSignals(orgId),
@@ -130,31 +132,38 @@ async function computePredictiveInsights(
   const outlook = generatePredictiveOutlookSummary(limitedRecommendations);
 
   // Count by type
-  const opportunityCount = recommendations.filter(r => r.type === 'opportunity').length;
-  const riskCount = recommendations.filter(r => r.type === 'risk').length;
-  const preparationCount = recommendations.filter(r => r.type === 'preparation').length;
+  const opportunityCount = recommendations.filter(
+    r => r.type === "opportunity"
+  ).length;
+  const riskCount = recommendations.filter(r => r.type === "risk").length;
+  const preparationCount = recommendations.filter(
+    r => r.type === "preparation"
+  ).length;
 
   // Determine top horizon (most immediate action needed)
-  const topHorizon = limitedRecommendations.length > 0
-    ? limitedRecommendations[0].horizon
-    : null;
+  const topHorizon =
+    limitedRecommendations.length > 0
+      ? limitedRecommendations[0].horizon
+      : null;
 
   // Get seasonal patterns
   const seasonalPatterns = detectSeasonalPatterns(new Date(), industry);
-  const nextMajorEvent = seasonalPatterns.length > 0
-    ? seasonalPatterns.sort((a, b) => b.effect - a.effect)[0].period
-    : null;
+  const nextMajorEvent =
+    seasonalPatterns.length > 0
+      ? seasonalPatterns.sort((a, b) => b.effect - a.effect)[0].period
+      : null;
 
   // Determine data source status for UI guidance
   const hasExternalSignals = externalSignals.length > 0;
   const hasForecasts = forecasts.length > 0;
 
   // Adjust outlook message if no external data available
-  const adjustedOutlook = !hasExternalSignals && !hasForecasts
-    ? 'Limited data available. Connect data sources or upload historical data to enable predictive insights.'
-    : !hasExternalSignals
-    ? 'Seasonal patterns detected. Enable external signals (Google Trends, FRED) for richer predictions.'
-    : outlook;
+  const adjustedOutlook =
+    !hasExternalSignals && !hasForecasts
+      ? "Limited data available. Connect data sources or upload historical data to enable predictive insights."
+      : !hasExternalSignals
+        ? "Seasonal patterns detected. Enable external signals (Google Trends, FRED) for richer predictions."
+        : outlook;
 
   return {
     recommendations: limitedRecommendations,
@@ -186,7 +195,7 @@ async function computePredictiveInsights(
  * Fetch external signals from the database
  */
 async function fetchExternalSignals(orgId: string): Promise<ExternalSignal[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query(
       `SELECT
         signal_type as source,
@@ -208,12 +217,12 @@ async function fetchExternalSignals(orgId: string): Promise<ExternalSignal[]> {
     return result.rows.map(row => ({
       source: mapSignalTypeToSource(row.source),
       metric: mapCategoryToMetric(row.metric),
-      label: row.label || '',
+      label: row.label || "",
       value: row.value,
       changeWk: row.changeWk,
       changeYr: row.changeYr,
       ts: row.ts,
-      raw: typeof row.raw === 'string' ? JSON.parse(row.raw) : row.raw,
+      raw: typeof row.raw === "string" ? JSON.parse(row.raw) : row.raw,
     }));
   });
 }
@@ -222,7 +231,7 @@ async function fetchExternalSignals(orgId: string): Promise<ExternalSignal[]> {
  * Fetch forecast data from the database
  */
 async function fetchForecasts(orgId: string): Promise<ForecastData[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Try to fetch from forecasts table if it exists
     const result = await client.query(
       `SELECT
@@ -242,8 +251,9 @@ async function fetchForecasts(orgId: string): Promise<ForecastData[]> {
     if (result.rows.length > 0) {
       return result.rows.map(row => ({
         metric: row.metric,
-        values: typeof row.values === 'string' ? JSON.parse(row.values) : row.values,
-        trend: row.trend as ForecastData['trend'],
+        values:
+          typeof row.values === "string" ? JSON.parse(row.values) : row.values,
+        trend: row.trend as ForecastData["trend"],
         trendMagnitude: row.trendMagnitude,
         confidence: row.confidence,
       }));
@@ -269,51 +279,58 @@ async function fetchForecasts(orgId: string): Promise<ForecastData[]> {
 
     const row = historicalResult.rows[0];
     const slope = row.slope || 0;
-    const trend: ForecastData['trend'] =
-      slope > 0.00001 ? 'increasing' :
-      slope < -0.00001 ? 'declining' : 'stable';
+    const trend: ForecastData["trend"] =
+      slope > 0.00001
+        ? "increasing"
+        : slope < -0.00001
+          ? "declining"
+          : "stable";
 
-    return [{
-      metric: 'Conversions',
-      values: [], // Simplified - actual forecasts would populate this
-      trend,
-      trendMagnitude: Math.abs(slope * 86400 * 30), // Extrapolate 30 days
-      confidence: row.stddev_value ? Math.max(0.3, 1 - (row.stddev_value / row.avg_value)) : 0.5,
-    }];
+    return [
+      {
+        metric: "Conversions",
+        values: [], // Simplified - actual forecasts would populate this
+        trend,
+        trendMagnitude: Math.abs(slope * 86400 * 30), // Extrapolate 30 days
+        confidence: row.stddev_value
+          ? Math.max(0.3, 1 - row.stddev_value / row.avg_value)
+          : 0.5,
+      },
+    ];
   });
 }
 
 /**
  * Map database signal types to ExternalSignal source types
  */
-function mapSignalTypeToSource(type: string): ExternalSignal['source'] {
-  const mapping: Record<string, ExternalSignal['source']> = {
-    'bls': 'bls',
-    'census': 'census',
-    'fred': 'fred',
-    'google_trends': 'gtrends',
-    'gtrends': 'gtrends',
-    'seasonality': 'calendar',
+function mapSignalTypeToSource(type: string): ExternalSignal["source"] {
+  const mapping: Record<string, ExternalSignal["source"]> = {
+    bls: "bls",
+    census: "census",
+    fred: "fred",
+    google_trends: "gtrends",
+    gtrends: "gtrends",
+    seasonality: "calendar",
   };
-  return mapping[type] || 'internal';
+  return mapping[type] || "internal";
 }
 
 /**
  * Map database categories to SignalMetric types
  */
-function mapCategoryToMetric(category: string): ExternalSignal['metric'] {
-  const mapping: Record<string, ExternalSignal['metric']> = {
-    'unemployment': 'unemployment_rate',
-    'unemployment_rate': 'unemployment_rate',
-    'retail': 'retail_sales',
-    'retail_sales': 'retail_sales',
-    'consumer_confidence': 'consumer_confidence',
-    'consumer_sentiment': 'consumer_sentiment',
-    'demand': 'demand_index',
-    'demand_index': 'demand_index',
-    'category_interest': 'category_interest',
-    'gdp': 'gdp_growth',
-    'gdp_growth': 'gdp_growth',
+function mapCategoryToMetric(category: string): ExternalSignal["metric"] {
+  const mapping: Record<string, ExternalSignal["metric"]> = {
+    unemployment: "unemployment_rate",
+    unemployment_rate: "unemployment_rate",
+    retail: "retail_sales",
+    retail_sales: "retail_sales",
+    consumer_confidence: "consumer_confidence",
+    consumer_sentiment: "consumer_sentiment",
+    demand: "demand_index",
+    demand_index: "demand_index",
+    category_interest: "category_interest",
+    gdp: "gdp_growth",
+    gdp_growth: "gdp_growth",
   };
-  return mapping[category] || 'demand_index';
+  return mapping[category] || "demand_index";
 }

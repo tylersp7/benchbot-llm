@@ -50,23 +50,30 @@ export default function SelectGoogleAdsAccount() {
 
       if (!res.ok) {
         // If we can't get details, just show the IDs
-        setAccounts(accountIds.map(id => ({
-          id,
-          displayName: formatAccountId(id),
-        })));
+        setAccounts(
+          accountIds.map(id => ({
+            id,
+            displayName: formatAccountId(id),
+          }))
+        );
       } else {
         const data = await res.json();
-        setAccounts(data.accounts || accountIds.map(id => ({
-          id,
-          displayName: formatAccountId(id),
-        })));
+        setAccounts(
+          data.accounts ||
+            accountIds.map(id => ({
+              id,
+              displayName: formatAccountId(id),
+            }))
+        );
       }
     } catch {
       // Fallback to just showing IDs
-      setAccounts(accountIds.map(id => ({
-        id,
-        displayName: formatAccountId(id),
-      })));
+      setAccounts(
+        accountIds.map(id => ({
+          id,
+          displayName: formatAccountId(id),
+        }))
+      );
     } finally {
       setIsLoading(false);
     }
@@ -137,7 +144,8 @@ export default function SelectGoogleAdsAccount() {
             Select Google Ads Account
           </h1>
           <p className="mb-6 text-sm text-gray-600">
-            You have access to multiple Google Ads accounts. Please select which one you&apos;d like to connect.
+            You have access to multiple Google Ads accounts. Please select which
+            one you&apos;d like to connect.
           </p>
 
           {error && (
@@ -164,7 +172,7 @@ export default function SelectGoogleAdsAccount() {
           ) : (
             <>
               <div className="mb-6 space-y-2">
-                {accounts.map((account) => (
+                {accounts.map(account => (
                   <label
                     key={account.id}
                     className={`flex cursor-pointer items-center rounded-lg border-2 p-4 transition-colors ${

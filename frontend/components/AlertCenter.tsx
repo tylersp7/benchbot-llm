@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import type { Alert } from './AlertBanner';
+import React, { useState, useEffect } from "react";
+import type { Alert } from "./AlertBanner";
 
 /**
  * AlertCenter
@@ -10,14 +10,14 @@ interface AlertCenterProps {
   orgId?: string;
 }
 
-type AlertFilter = 'all' | 'active' | 'dismissed';
-type AlertTypeFilter = 'all' | Alert['type'];
+type AlertFilter = "all" | "active" | "dismissed";
+type AlertTypeFilter = "all" | Alert["type"];
 
 export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [filter, setFilter] = useState<AlertFilter>('active');
-  const [typeFilter, setTypeFilter] = useState<AlertTypeFilter>('all');
+  const [filter, setFilter] = useState<AlertFilter>("active");
+  const [typeFilter, setTypeFilter] = useState<AlertTypeFilter>("all");
   const [preferences, setPreferences] = useState({
     anomalyAlerts: true,
     forecastAlerts: true,
@@ -34,16 +34,16 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
     try {
       setIsLoading(true);
       const params = new URLSearchParams();
-      if (filter !== 'all') params.append('status', filter);
-      if (typeFilter !== 'all') params.append('type', typeFilter);
+      if (filter !== "all") params.append("status", filter);
+      if (typeFilter !== "all") params.append("type", typeFilter);
 
       const response = await fetch(`/api/alerts?${params.toString()}`);
-      if (!response.ok) throw new Error('Failed to fetch alerts');
+      if (!response.ok) throw new Error("Failed to fetch alerts");
 
       const data = await response.json();
       setAlerts(data.alerts || []);
     } catch (error) {
-      console.error('[AlertCenter] Error fetching alerts:', error);
+      console.error("[AlertCenter] Error fetching alerts:", error);
     } finally {
       setIsLoading(false);
     }
@@ -51,102 +51,106 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
 
   const fetchPreferences = async () => {
     try {
-      const response = await fetch('/api/alerts/preferences');
-      if (!response.ok) throw new Error('Failed to fetch preferences');
+      const response = await fetch("/api/alerts/preferences");
+      if (!response.ok) throw new Error("Failed to fetch preferences");
 
       const data = await response.json();
       setPreferences(data.preferences || preferences);
     } catch (error) {
-      console.error('[AlertCenter] Error fetching preferences:', error);
+      console.error("[AlertCenter] Error fetching preferences:", error);
     }
   };
 
   const savePreferences = async () => {
     try {
-      const response = await fetch('/api/alerts/preferences', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/alerts/preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(preferences),
       });
 
-      if (!response.ok) throw new Error('Failed to save preferences');
+      if (!response.ok) throw new Error("Failed to save preferences");
     } catch (error) {
-      console.error('[AlertCenter] Error saving preferences:', error);
-      alert('Failed to save preferences');
+      console.error("[AlertCenter] Error saving preferences:", error);
+      alert("Failed to save preferences");
     }
   };
 
   const dismissAlert = async (alertId: string) => {
     try {
       const response = await fetch(`/api/alerts/${alertId}/dismiss`, {
-        method: 'POST',
+        method: "POST",
       });
 
-      if (!response.ok) throw new Error('Failed to dismiss alert');
+      if (!response.ok) throw new Error("Failed to dismiss alert");
 
       // Update local state
       setAlerts(prev =>
         prev.map(a => (a.id === alertId ? { ...a, dismissed: true } : a))
       );
     } catch (error) {
-      console.error('[AlertCenter] Error dismissing alert:', error);
+      console.error("[AlertCenter] Error dismissing alert:", error);
     }
   };
 
   const dismissAll = async () => {
     try {
-      const response = await fetch('/api/alerts/dismiss-all', {
-        method: 'POST',
+      const response = await fetch("/api/alerts/dismiss-all", {
+        method: "POST",
       });
 
-      if (!response.ok) throw new Error('Failed to dismiss all alerts');
+      if (!response.ok) throw new Error("Failed to dismiss all alerts");
 
       // Update local state
       setAlerts(prev => prev.map(a => ({ ...a, dismissed: true })));
     } catch (error) {
-      console.error('[AlertCenter] Error dismissing all alerts:', error);
+      console.error("[AlertCenter] Error dismissing all alerts:", error);
     }
   };
 
-  const getAlertIcon = (type: Alert['type']): string => {
+  const getAlertIcon = (type: Alert["type"]): string => {
     switch (type) {
-      case 'anomaly':
-        return '⚠️';
-      case 'forecast':
-        return '🔮';
-      case 'threshold':
-        return '🎯';
-      case 'info':
-        return 'ℹ️';
+      case "anomaly":
+        return "⚠️";
+      case "forecast":
+        return "🔮";
+      case "threshold":
+        return "🎯";
+      case "info":
+        return "ℹ️";
     }
   };
 
-  const getSeverityBadge = (severity: Alert['severity']): JSX.Element => {
+  const getSeverityBadge = (severity: Alert["severity"]): JSX.Element => {
     const styles = {
-      critical: 'bg-red-100 text-red-800 border-red-300',
-      warning: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-      info: 'bg-blue-100 text-blue-800 border-blue-300',
+      critical: "bg-red-100 text-red-800 border-red-300",
+      warning: "bg-yellow-100 text-yellow-800 border-yellow-300",
+      info: "bg-blue-100 text-blue-800 border-blue-300",
     };
 
     return (
-      <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${styles[severity]}`}>
+      <span
+        className={`rounded-full border px-2 py-0.5 text-xs font-medium ${styles[severity]}`}
+      >
         {severity}
       </span>
     );
   };
 
   const filteredAlerts = alerts.filter(alert => {
-    if (filter === 'active' && alert.dismissed) return false;
-    if (filter === 'dismissed' && !alert.dismissed) return false;
-    if (typeFilter !== 'all' && alert.type !== typeFilter) return false;
+    if (filter === "active" && alert.dismissed) return false;
+    if (filter === "dismissed" && !alert.dismissed) return false;
+    if (typeFilter !== "all" && alert.type !== typeFilter) return false;
     return true;
   });
 
   return (
-    <div className="bg-white rounded-lg shadow-lg p-6 max-w-4xl mx-auto">
+    <div className="mx-auto max-w-4xl rounded-lg bg-white p-6 shadow-lg">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">🔔 Alert Center</h1>
+        <h1 className="mb-2 text-2xl font-bold text-gray-900">
+          🔔 Alert Center
+        </h1>
         <p className="text-sm text-gray-600">
           Manage your performance alerts and notification preferences
         </p>
@@ -155,16 +159,18 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
       {/* Filters */}
       <div className="mb-6 flex flex-wrap gap-4">
         <div>
-          <label className="text-xs font-medium text-gray-700 mb-1 block">Status</label>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Status
+          </label>
           <div className="flex gap-2">
-            {(['all', 'active', 'dismissed'] as AlertFilter[]).map(f => (
+            {(["all", "active", "dismissed"] as AlertFilter[]).map(f => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
                   filter === f
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >
                 {f.charAt(0).toUpperCase() + f.slice(1)}
@@ -174,11 +180,13 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
         </div>
 
         <div>
-          <label className="text-xs font-medium text-gray-700 mb-1 block">Type</label>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Type
+          </label>
           <select
             value={typeFilter}
             onChange={e => setTypeFilter(e.target.value as AlertTypeFilter)}
-            className="px-3 py-1.5 border border-gray-300 rounded text-sm"
+            className="rounded border border-gray-300 px-3 py-1.5 text-sm"
           >
             <option value="all">All Types</option>
             <option value="anomaly">Anomalies</option>
@@ -188,12 +196,14 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
           </select>
         </div>
 
-        {filter === 'active' && filteredAlerts.length > 0 && (
+        {filter === "active" && filteredAlerts.length > 0 && (
           <div className="ml-auto">
-            <label className="text-xs font-medium text-gray-700 mb-1 block">&nbsp;</label>
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              &nbsp;
+            </label>
             <button
               onClick={dismissAll}
-              className="px-3 py-1.5 bg-gray-100 text-gray-700 rounded text-sm font-medium hover:bg-gray-200"
+              className="rounded bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-200"
             >
               Dismiss All
             </button>
@@ -205,31 +215,36 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map(i => (
-            <div key={i} className="animate-pulse bg-gray-100 h-24 rounded"></div>
+            <div
+              key={i}
+              className="h-24 animate-pulse rounded bg-gray-100"
+            ></div>
           ))}
         </div>
       ) : filteredAlerts.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-gray-500 text-sm">No alerts found</p>
+        <div className="py-12 text-center">
+          <p className="text-sm text-gray-500">No alerts found</p>
         </div>
       ) : (
-        <div className="space-y-3 mb-8">
+        <div className="mb-8 space-y-3">
           {filteredAlerts.map(alert => (
             <div
               key={alert.id}
-              className={`border rounded-lg p-4 ${
-                alert.dismissed ? 'bg-gray-50 opacity-60' : 'bg-white'
+              className={`rounded-lg border p-4 ${
+                alert.dismissed ? "bg-gray-50 opacity-60" : "bg-white"
               }`}
             >
               <div className="flex items-start justify-between">
-                <div className="flex items-start gap-3 flex-1">
+                <div className="flex flex-1 items-start gap-3">
                   <span className="text-2xl">{getAlertIcon(alert.type)}</span>
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-sm">{alert.title}</h3>
+                    <div className="mb-1 flex items-center gap-2">
+                      <h3 className="text-sm font-semibold">{alert.title}</h3>
                       {getSeverityBadge(alert.severity)}
                     </div>
-                    <p className="text-sm text-gray-700 mb-2">{alert.message}</p>
+                    <p className="mb-2 text-sm text-gray-700">
+                      {alert.message}
+                    </p>
                     <div className="flex items-center gap-4 text-xs text-gray-500">
                       <span>{new Date(alert.timestamp).toLocaleString()}</span>
                       {alert.metric && <span>Metric: {alert.metric}</span>}
@@ -239,10 +254,20 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
                 {!alert.dismissed && (
                   <button
                     onClick={() => dismissAlert(alert.id)}
-                    className="text-gray-400 hover:text-gray-600 p-1"
+                    className="p-1 text-gray-400 hover:text-gray-600"
                   >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    <svg
+                      className="h-5 w-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
                     </svg>
                   </button>
                 )}
@@ -254,56 +279,84 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
 
       {/* Preferences Section */}
       <div className="border-t pt-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">⚙️ Notification Preferences</h2>
+        <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          ⚙️ Notification Preferences
+        </h2>
         <div className="space-y-3">
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={preferences.anomalyAlerts}
-              onChange={e => setPreferences({ ...preferences, anomalyAlerts: e.target.checked })}
-              className="w-4 h-4 text-blue-600"
+              onChange={e =>
+                setPreferences({
+                  ...preferences,
+                  anomalyAlerts: e.target.checked,
+                })
+              }
+              className="h-4 w-4 text-blue-600"
             />
             <div>
-              <p className="font-medium text-sm">Anomaly Alerts</p>
-              <p className="text-xs text-gray-600">Get notified of unusual metric changes</p>
+              <p className="text-sm font-medium">Anomaly Alerts</p>
+              <p className="text-xs text-gray-600">
+                Get notified of unusual metric changes
+              </p>
             </div>
           </label>
 
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={preferences.forecastAlerts}
-              onChange={e => setPreferences({ ...preferences, forecastAlerts: e.target.checked })}
-              className="w-4 h-4 text-blue-600"
+              onChange={e =>
+                setPreferences({
+                  ...preferences,
+                  forecastAlerts: e.target.checked,
+                })
+              }
+              className="h-4 w-4 text-blue-600"
             />
             <div>
-              <p className="font-medium text-sm">Forecast Warnings</p>
-              <p className="text-xs text-gray-600">Alerts for predicted performance issues</p>
+              <p className="text-sm font-medium">Forecast Warnings</p>
+              <p className="text-xs text-gray-600">
+                Alerts for predicted performance issues
+              </p>
             </div>
           </label>
 
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={preferences.thresholdAlerts}
-              onChange={e => setPreferences({ ...preferences, thresholdAlerts: e.target.checked })}
-              className="w-4 h-4 text-blue-600"
+              onChange={e =>
+                setPreferences({
+                  ...preferences,
+                  thresholdAlerts: e.target.checked,
+                })
+              }
+              className="h-4 w-4 text-blue-600"
             />
             <div>
-              <p className="font-medium text-sm">Threshold Alerts</p>
-              <p className="text-xs text-gray-600">Notify when metrics exceed custom thresholds</p>
+              <p className="text-sm font-medium">Threshold Alerts</p>
+              <p className="text-xs text-gray-600">
+                Notify when metrics exceed custom thresholds
+              </p>
             </div>
           </label>
 
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={preferences.emailNotifications}
-              onChange={e => setPreferences({ ...preferences, emailNotifications: e.target.checked })}
-              className="w-4 h-4 text-blue-600"
+              onChange={e =>
+                setPreferences({
+                  ...preferences,
+                  emailNotifications: e.target.checked,
+                })
+              }
+              className="h-4 w-4 text-blue-600"
             />
             <div>
-              <p className="font-medium text-sm">Email Notifications</p>
+              <p className="text-sm font-medium">Email Notifications</p>
               <p className="text-xs text-gray-600">Receive alerts via email</p>
             </div>
           </label>
@@ -311,7 +364,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({ orgId }) => {
 
         <button
           onClick={savePreferences}
-          className="mt-4 px-4 py-2 bg-blue-600 text-white rounded font-medium hover:bg-blue-700"
+          className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
         >
           Save Preferences
         </button>

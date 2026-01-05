@@ -55,7 +55,10 @@ describe("Unsubscribe Page", () => {
 
   describe("initial state", () => {
     it("shows loading state initially", () => {
-      (useRouter as jest.Mock).mockReturnValue({ ...mockRouter, isReady: false });
+      (useRouter as jest.Mock).mockReturnValue({
+        ...mockRouter,
+        isReady: false,
+      });
       render(<UnsubscribePage />);
       expect(screen.getByText(/Loading/i)).toBeInTheDocument();
     });
@@ -66,7 +69,9 @@ describe("Unsubscribe Page", () => {
       await waitFor(() => {
         // Validation fetch includes both org and token in query params
         expect(fetchMock).toHaveBeenCalledWith(
-          expect.stringContaining("/api/email/unsubscribe?org=org_test123&token=token_abc")
+          expect.stringContaining(
+            "/api/email/unsubscribe?org=org_test123&token=token_abc"
+          )
         );
       });
     });
@@ -108,7 +113,9 @@ describe("Unsubscribe Page", () => {
         expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
       });
 
-      const unsubscribeButton = screen.getByRole("button", { name: /Unsubscribe/i });
+      const unsubscribeButton = screen.getByRole("button", {
+        name: /Unsubscribe/i,
+      });
       await user.click(unsubscribeButton);
 
       await waitFor(() => {
@@ -132,7 +139,9 @@ describe("Unsubscribe Page", () => {
         expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
       });
 
-      const unsubscribeButton = screen.getByRole("button", { name: /Unsubscribe/i });
+      const unsubscribeButton = screen.getByRole("button", {
+        name: /Unsubscribe/i,
+      });
       await user.click(unsubscribeButton);
 
       await waitFor(() => {
@@ -144,13 +153,22 @@ describe("Unsubscribe Page", () => {
 
   describe("error handling", () => {
     it("shows error message when API fails", async () => {
-      fetchMock.mockImplementationOnce(() => Promise.resolve({
-        ok: true,
-        json: async () => ({ success: true }),
-      })).mockImplementationOnce(() => Promise.resolve({
-        ok: false,
-        json: async () => ({ success: false, error: "Failed to unsubscribe" }),
-      }));
+      fetchMock
+        .mockImplementationOnce(() =>
+          Promise.resolve({
+            ok: true,
+            json: async () => ({ success: true }),
+          })
+        )
+        .mockImplementationOnce(() =>
+          Promise.resolve({
+            ok: false,
+            json: async () => ({
+              success: false,
+              error: "Failed to unsubscribe",
+            }),
+          })
+        );
 
       const user = userEvent.setup();
       render(<UnsubscribePage />);
@@ -159,7 +177,9 @@ describe("Unsubscribe Page", () => {
         expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
       });
 
-      const unsubscribeButton = screen.getByRole("button", { name: /Unsubscribe/i });
+      const unsubscribeButton = screen.getByRole("button", {
+        name: /Unsubscribe/i,
+      });
       await user.click(unsubscribeButton);
 
       await waitFor(() => {
@@ -176,7 +196,9 @@ describe("Unsubscribe Page", () => {
         expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
       });
 
-      const allLabel = screen.getByText(/Unsubscribe from All/i).closest("label");
+      const allLabel = screen
+        .getByText(/Unsubscribe from All/i)
+        .closest("label");
       expect(allLabel?.className).toContain("border-red");
     });
 
@@ -187,7 +209,9 @@ describe("Unsubscribe Page", () => {
         expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
       });
 
-      const settingsLink = screen.getByRole("link", { name: /manage all preferences/i });
+      const settingsLink = screen.getByRole("link", {
+        name: /manage all preferences/i,
+      });
       expect(settingsLink).toHaveAttribute("href", "/settings/notifications");
     });
   });

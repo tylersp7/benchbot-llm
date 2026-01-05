@@ -6,7 +6,10 @@
  */
 
 import jsPDF from "jspdf";
-import type { AccuracyReportData, AccuracyMetric } from "@/types/accuracy-report";
+import type {
+  AccuracyReportData,
+  AccuracyMetric,
+} from "@/types/accuracy-report";
 import {
   PAGE,
   COLORS,
@@ -45,7 +48,10 @@ function getBadgeColor(badge: string): [number, number, number] {
 /**
  * Get trend arrow and color
  */
-function getTrendDisplay(trend: string): { arrow: string; color: [number, number, number] } {
+function getTrendDisplay(trend: string): {
+  arrow: string;
+  color: [number, number, number];
+} {
   switch (trend) {
     case "improving":
       return { arrow: "↑", color: COLORS.good };
@@ -90,7 +96,11 @@ export async function generateAccuracyReportPdf(
 
   setFont(doc, FONTS.body);
   doc.setTextColor(...COLORS.muted);
-  doc.text(`${orgName} | ${formatMetricName(metric)} | ${period.start} to ${period.end}`, PAGE.marginX, y);
+  doc.text(
+    `${orgName} | ${formatMetricName(metric)} | ${period.start} to ${period.end}`,
+    PAGE.marginX,
+    y
+  );
   y += 12;
 
   // ─────────────────────────────────────────────────────────────
@@ -98,7 +108,15 @@ export async function generateAccuracyReportPdf(
   // ─────────────────────────────────────────────────────────────
   const summaryBoxHeight = 35;
   doc.setFillColor(...BACKGROUNDS.neutral);
-  doc.roundedRect(PAGE.marginX, y, PAGE.width - PAGE.marginX * 2, summaryBoxHeight, 3, 3, "F");
+  doc.roundedRect(
+    PAGE.marginX,
+    y,
+    PAGE.width - PAGE.marginX * 2,
+    summaryBoxHeight,
+    3,
+    3,
+    "F"
+  );
 
   const summaryY = y + 8;
   const colWidth = (PAGE.width - PAGE.marginX * 2) / 5;
@@ -132,9 +150,17 @@ export async function generateAccuracyReportPdf(
   if (summary.smapeChange !== undefined) {
     setFont(doc, FONTS.small);
     doc.setTextColor(
-      ...(summary.smapeChange < 0 ? COLORS.good : summary.smapeChange > 0 ? COLORS.bad : COLORS.muted)
+      ...(summary.smapeChange < 0
+        ? COLORS.good
+        : summary.smapeChange > 0
+          ? COLORS.bad
+          : COLORS.muted)
     );
-    doc.text(`${summary.smapeChange > 0 ? "+" : ""}${summary.smapeChange.toFixed(1)}% vs prior`, colX, summaryY + 15);
+    doc.text(
+      `${summary.smapeChange > 0 ? "+" : ""}${summary.smapeChange.toFixed(1)}% vs prior`,
+      colX,
+      summaryY + 15
+    );
   }
 
   // Coverage
@@ -147,7 +173,11 @@ export async function generateAccuracyReportPdf(
   doc.text(`${summary.avgIntervalCoverage.toFixed(1)}%`, colX, summaryY + 8);
   setFont(doc, FONTS.small);
   doc.setTextColor(...COLORS.muted);
-  doc.text(`Target: ${benchmarks.targetCoverage.min}-${benchmarks.targetCoverage.max}%`, colX, summaryY + 15);
+  doc.text(
+    `Target: ${benchmarks.targetCoverage.min}-${benchmarks.targetCoverage.max}%`,
+    colX,
+    summaryY + 15
+  );
 
   // Sample Count
   colX += colWidth;
@@ -168,7 +198,11 @@ export async function generateAccuracyReportPdf(
   doc.text(`<${benchmarks.targetSmape}%`, colX, summaryY + 8);
   setFont(doc, FONTS.small);
   doc.setTextColor(...COLORS.muted);
-  doc.text(`Industry avg: ${benchmarks.industryAvgSmape}%`, colX, summaryY + 15);
+  doc.text(
+    `Industry avg: ${benchmarks.industryAvgSmape}%`,
+    colX,
+    summaryY + 15
+  );
 
   y += summaryBoxHeight + 10;
 
@@ -194,7 +228,7 @@ export async function generateAccuracyReportPdf(
       { label: "Coverage", width: 30, align: "right" },
       { label: "Samples", width: 30, align: "right" },
     ],
-    rows: tableData.map((point) => [
+    rows: tableData.map(point => [
       new Date(point.date).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
@@ -227,14 +261,18 @@ export async function generateAccuracyReportPdf(
     y = addPageIfNeeded(doc, y, 60);
     y = sectionHeader(doc, "Methodology", y + 10);
 
-    y = renderBullets(doc, [
-      "sMAPE (Symmetric MAPE): Measures forecast error as a percentage, treating over and under-predictions symmetrically. Range: 0-200%, lower is better.",
-      "MAPE (Mean Absolute Percentage Error): Traditional percentage error metric. Can be undefined for zero actuals.",
-      `Interval Coverage: Percentage of actuals within the predicted confidence interval. Target: ${benchmarks.targetCoverage.min}-${benchmarks.targetCoverage.max}%.`,
-      "Good accuracy: sMAPE < 20%, Coverage 70-95%",
-      "Fair accuracy: sMAPE 20-40%, Coverage 60-95%",
-      "Poor accuracy: sMAPE > 40% or Coverage < 60%",
-    ], y);
+    y = renderBullets(
+      doc,
+      [
+        "sMAPE (Symmetric MAPE): Measures forecast error as a percentage, treating over and under-predictions symmetrically. Range: 0-200%, lower is better.",
+        "MAPE (Mean Absolute Percentage Error): Traditional percentage error metric. Can be undefined for zero actuals.",
+        `Interval Coverage: Percentage of actuals within the predicted confidence interval. Target: ${benchmarks.targetCoverage.min}-${benchmarks.targetCoverage.max}%.`,
+        "Good accuracy: sMAPE < 20%, Coverage 70-95%",
+        "Fair accuracy: sMAPE 20-40%, Coverage 60-95%",
+        "Poor accuracy: sMAPE > 40% or Coverage < 60%",
+      ],
+      y
+    );
   }
 
   // ─────────────────────────────────────────────────────────────

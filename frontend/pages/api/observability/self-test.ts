@@ -53,7 +53,9 @@ const handler = async (
   }
 
   const shouldSend =
-    req.method === "POST" || req.query.send === "1" || req.query.send === "true";
+    req.method === "POST" ||
+    req.query.send === "1" ||
+    req.query.send === "true";
   const hasSentryDsn = Boolean(
     process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN
   );

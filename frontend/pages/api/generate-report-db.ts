@@ -1,12 +1,12 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger } from '@/lib/logger';
-import { runReportGeneration, RawCSVRow } from '@/lib/server/reporting';
+import { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger } from "@/lib/logger";
+import { runReportGeneration, RawCSVRow } from "@/lib/server/reporting";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   const logger = createLogger();
@@ -14,9 +14,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
   try {
     const { orgId, userId } = await authenticateApiRequest(req);
-    const { enable_forecasting = true, industry = 'b2b_saas', client_name = 'My Organization' } = req.body;
+    const {
+      enable_forecasting = true,
+      industry = "b2b_saas",
+      client_name = "My Organization",
+    } = req.body;
 
-    const dbRows = await withPgClient(async (client) => {
+    const dbRows = await withPgClient(async client => {
       // normalized_metrics_unified stores metrics in narrow format (metric_type, metric_value)
       // We need to pivot to wide format (one row per date with spend, impressions, etc. as columns)
       const result = await client.query<{
@@ -45,9 +49,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     });
 
     if (dbRows.length === 0) {
-      return res.status(200).json({ 
-        success: false, 
-        error: "No data found. Please connect data sources and sync." 
+      return res.status(200).json({
+        success: false,
+        error: "No data found. Please connect data sources and sync.",
       });
     }
 
@@ -78,10 +82,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       rawData: data,
       message: "Report generated from database.",
     });
-
   } catch (error) {
-    logger.error('Error fetching dashboard data:', error instanceof Error ? error : undefined);
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+    logger.error(
+      "Error fetching dashboard data:",
+      error instanceof Error ? error : undefined
+    );
+    const message =
+      error instanceof Error ? error.message : "An unexpected error occurred";
     res.status(500).json({ success: false, error: message });
   }
 };

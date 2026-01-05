@@ -7,11 +7,11 @@
  * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
  */
 
-import OpenAI from 'openai';
-import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import type { Stream as _Stream } from 'openai/streaming';
-import type { ChatCompletionChunk as _ChatCompletionChunk } from 'openai/resources/chat/completions';
-import type { LlmCallPurpose } from './contracts';
+import OpenAI from "openai";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import type { Stream as _Stream } from "openai/streaming";
+import type { ChatCompletionChunk as _ChatCompletionChunk } from "openai/resources/chat/completions";
+import type { LlmCallPurpose } from "./contracts";
 
 // ============================================================================
 // Types
@@ -19,7 +19,7 @@ import type { LlmCallPurpose } from './contracts';
 
 export interface LlmClientConfig {
   model: string;
-  provider: 'openai' | 'anthropic';
+  provider: "openai" | "anthropic";
   apiKey?: string;
   baseUrl?: string;
   maxRetries: number;
@@ -73,7 +73,7 @@ export interface LlmStreamCallArgs {
 }
 
 export interface StreamChunk {
-  type: 'content' | 'done' | 'error';
+  type: "content" | "done" | "error";
   content?: string;
   error?: string;
   usage?: {
@@ -88,13 +88,13 @@ export interface StreamChunk {
 // ============================================================================
 
 const DEFAULT_CONFIG: LlmClientConfig = {
-  model: process.env.LLM_MODEL || 'gpt-4o-mini',
-  provider: (process.env.LLM_PROVIDER as 'openai' | 'anthropic') || 'openai',
+  model: process.env.LLM_MODEL || "gpt-4o-mini",
+  provider: (process.env.LLM_PROVIDER as "openai" | "anthropic") || "openai",
   apiKey: process.env.OPENAI_API_KEY,
   maxRetries: 1,
   defaultMaxTokens: 2000,
   temperature: 0.2, // Low temperature for consistent outputs
-  enableLogging: process.env.NODE_ENV === 'development',
+  enableLogging: process.env.NODE_ENV === "development",
 };
 
 // ============================================================================
@@ -109,7 +109,7 @@ export class LlmClient {
   constructor(config: Partial<LlmClientConfig> = {}) {
     this.config = { ...DEFAULT_CONFIG, ...config };
 
-    if (this.config.provider === 'openai' && this.config.apiKey) {
+    if (this.config.provider === "openai" && this.config.apiKey) {
       this.openai = new OpenAI({
         apiKey: this.config.apiKey,
         baseURL: this.config.baseUrl,
@@ -127,16 +127,27 @@ export class LlmClient {
     const temperature = args.temperature ?? this.config.temperature;
 
     try {
-      if (this.config.provider === 'openai') {
-        return await this.callOpenAI<T>(args, maxTokens, temperature, startTime);
-      } else if (this.config.provider === 'anthropic') {
-        return await this.callAnthropic<T>(args, maxTokens, temperature, startTime);
+      if (this.config.provider === "openai") {
+        return await this.callOpenAI<T>(
+          args,
+          maxTokens,
+          temperature,
+          startTime
+        );
+      } else if (this.config.provider === "anthropic") {
+        return await this.callAnthropic<T>(
+          args,
+          maxTokens,
+          temperature,
+          startTime
+        );
       } else {
         throw new Error(`Unsupported provider: ${this.config.provider}`);
       }
     } catch (error) {
       const latencyMs = Date.now() - startTime;
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
 
       this.log({
         callType: args.callType,
@@ -172,7 +183,7 @@ export class LlmClient {
     const temperature = args.temperature ?? this.config.temperature;
 
     try {
-      if (this.config.provider !== 'openai') {
+      if (this.config.provider !== "openai") {
         // For non-OpenAI providers, fall back to non-streaming
         const result = await this.generateJson({
           ...args,
@@ -181,21 +192,21 @@ export class LlmClient {
         });
 
         if (result.success && result.data) {
-          yield { type: 'content', content: JSON.stringify(result.data) };
-          yield { type: 'done', usage: result.usage };
+          yield { type: "content", content: JSON.stringify(result.data) };
+          yield { type: "done", usage: result.usage };
         } else {
-          yield { type: 'error', error: result.error || 'Unknown error' };
+          yield { type: "error", error: result.error || "Unknown error" };
         }
         return;
       }
 
       if (!this.openai) {
-        throw new Error('OpenAI client not initialized. Check OPENAI_API_KEY.');
+        throw new Error("OpenAI client not initialized. Check OPENAI_API_KEY.");
       }
 
       const messages: ChatCompletionMessageParam[] = [
-        { role: 'system', content: args.systemPrompt },
-        { role: 'user', content: args.userPrompt },
+        { role: "system", content: args.systemPrompt },
+        { role: "user", content: args.userPrompt },
       ];
 
       const stream = await this.openai.chat.completions.create({
@@ -207,14 +218,14 @@ export class LlmClient {
       });
 
       // Track full content for potential future use (e.g., logging, caching)
-      let _fullContent = '';
+      let _fullContent = "";
       let usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
 
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content;
         if (content) {
           _fullContent += content;
-          yield { type: 'content', content };
+          yield { type: "content", content };
         }
 
         // Capture usage from final chunk
@@ -240,10 +251,11 @@ export class LlmClient {
         timestamp: new Date().toISOString(),
       });
 
-      yield { type: 'done', usage };
+      yield { type: "done", usage };
     } catch (error) {
       const latencyMs = Date.now() - startTime;
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
 
       this.log({
         callType: args.callType,
@@ -257,7 +269,7 @@ export class LlmClient {
         timestamp: new Date().toISOString(),
       });
 
-      yield { type: 'error', error: errorMessage };
+      yield { type: "error", error: errorMessage };
     }
   }
 
@@ -271,12 +283,12 @@ export class LlmClient {
     startTime: number
   ): Promise<LlmCallResult<T>> {
     if (!this.openai) {
-      throw new Error('OpenAI client not initialized. Check OPENAI_API_KEY.');
+      throw new Error("OpenAI client not initialized. Check OPENAI_API_KEY.");
     }
 
     const messages: ChatCompletionMessageParam[] = [
-      { role: 'system', content: args.systemPrompt },
-      { role: 'user', content: args.userPrompt },
+      { role: "system", content: args.systemPrompt },
+      { role: "user", content: args.userPrompt },
     ];
 
     let lastError: Error | null = null;
@@ -289,14 +301,14 @@ export class LlmClient {
           messages,
           max_tokens: maxTokens,
           temperature,
-          response_format: { type: 'json_object' },
+          response_format: { type: "json_object" },
         });
 
         const latencyMs = Date.now() - startTime;
         const content = response.choices[0]?.message?.content;
 
         if (!content) {
-          throw new Error('Empty response from LLM');
+          throw new Error("Empty response from LLM");
         }
 
         const data = JSON.parse(content) as T;
@@ -331,18 +343,18 @@ export class LlmClient {
         if (attempts <= this.config.maxRetries) {
           // Add repair prompt on retry
           messages.push({
-            role: 'assistant',
-            content: 'I apologize, my previous response was invalid.',
+            role: "assistant",
+            content: "I apologize, my previous response was invalid.",
           });
           messages.push({
-            role: 'user',
+            role: "user",
             content: `Please try again. Ensure your response is valid JSON matching the expected schema. Error: ${lastError.message}`,
           });
         }
       }
     }
 
-    throw lastError ?? new Error('LLM call failed after retries');
+    throw lastError ?? new Error("LLM call failed after retries");
   }
 
   /**
@@ -357,24 +369,23 @@ export class LlmClient {
   ): Promise<LlmCallResult<T>> {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
-      throw new Error('ANTHROPIC_API_KEY not set');
+      throw new Error("ANTHROPIC_API_KEY not set");
     }
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
         model: this.config.model,
         max_tokens: maxTokens,
         temperature,
-        system: args.systemPrompt + '\n\nIMPORTANT: Respond with valid JSON only.',
-        messages: [
-          { role: 'user', content: args.userPrompt },
-        ],
+        system:
+          args.systemPrompt + "\n\nIMPORTANT: Respond with valid JSON only.",
+        messages: [{ role: "user", content: args.userPrompt }],
       }),
     });
 
@@ -388,13 +399,13 @@ export class LlmClient {
 
     const content = result.content?.[0]?.text;
     if (!content) {
-      throw new Error('Empty response from Anthropic');
+      throw new Error("Empty response from Anthropic");
     }
 
     // Extract JSON from response (Anthropic may include prose)
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      throw new Error('No JSON found in Anthropic response');
+      throw new Error("No JSON found in Anthropic response");
     }
 
     const data = JSON.parse(jsonMatch[0]) as T;
@@ -416,7 +427,9 @@ export class LlmClient {
       usage: {
         promptTokens: result.usage?.input_tokens ?? 0,
         completionTokens: result.usage?.output_tokens ?? 0,
-        totalTokens: (result.usage?.input_tokens ?? 0) + (result.usage?.output_tokens ?? 0),
+        totalTokens:
+          (result.usage?.input_tokens ?? 0) +
+          (result.usage?.output_tokens ?? 0),
       },
       latencyMs,
       model: this.config.model,
@@ -436,7 +449,7 @@ export class LlmClient {
     }
 
     if (this.config.enableLogging) {
-      const icon = entry.success ? '✓' : '✗';
+      const icon = entry.success ? "✓" : "✗";
       const tokens = `${entry.tokensIn}→${entry.tokensOut}`;
       console.log(
         `[LLM ${icon}] ${entry.callType} v${entry.promptVersion} | ${tokens} tokens | ${entry.latencyMs}ms`
@@ -471,7 +484,10 @@ export class LlmClient {
 
     const successful = this.logs.filter(l => l.success).length;
     const totalLatency = this.logs.reduce((sum, l) => sum + l.latencyMs, 0);
-    const totalTokens = this.logs.reduce((sum, l) => sum + l.tokensIn + l.tokensOut, 0);
+    const totalTokens = this.logs.reduce(
+      (sum, l) => sum + l.tokensIn + l.tokensOut,
+      0
+    );
 
     return {
       totalCalls: this.logs.length,
@@ -526,7 +542,7 @@ export class MockLlmClient extends LlmClient {
         data: mockData as T,
         usage: { promptTokens: 100, completionTokens: 200, totalTokens: 300 },
         latencyMs: Date.now() - startTime,
-        model: 'mock',
+        model: "mock",
         cached: false,
       };
     }
@@ -535,7 +551,7 @@ export class MockLlmClient extends LlmClient {
       success: false,
       error: `No mock response set for ${args.callType}`,
       latencyMs: Date.now() - startTime,
-      model: 'mock',
+      model: "mock",
       cached: false,
     };
   }

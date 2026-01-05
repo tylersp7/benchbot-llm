@@ -102,7 +102,7 @@ describe("Croston Forecaster", () => {
     const forecast = forecaster.forecast(series, 7);
 
     expect(forecast).toHaveLength(7);
-    forecast.forEach((val) => {
+    forecast.forEach(val => {
       expect(val).toBeGreaterThanOrEqual(0);
       expect(val).toBeLessThan(300); // Reasonable range
     });
@@ -114,7 +114,7 @@ describe("Croston Forecaster", () => {
     const forecast = forecaster.forecast(series, 7);
 
     expect(forecast).toHaveLength(7);
-    forecast.forEach((val) => expect(val).toBe(0));
+    forecast.forEach(val => expect(val).toBe(0));
   });
 
   test("handles single non-zero value", () => {
@@ -123,7 +123,7 @@ describe("Croston Forecaster", () => {
     const forecast = forecaster.forecast(series, 7);
 
     expect(forecast).toHaveLength(7);
-    forecast.forEach((val) => {
+    forecast.forEach(val => {
       expect(val).toBeGreaterThan(0);
       expect(val).toBeLessThan(200);
     });
@@ -135,7 +135,7 @@ describe("Croston Forecaster", () => {
     const forecast = forecaster.forecast(series, 7);
 
     expect(forecast).toHaveLength(7);
-    forecast.forEach((val) => expect(val).toBe(100));
+    forecast.forEach(val => expect(val).toBe(100));
   });
 
   test("handles different levels of intermittency", () => {
@@ -177,7 +177,7 @@ describe("Croston Forecaster", () => {
     const forecast = forecaster.forecast(series, 7);
 
     expect(forecast).toHaveLength(7);
-    forecast.forEach((val) => expect(val).toBe(100)); // Naive forecast
+    forecast.forEach(val => expect(val).toBe(100)); // Naive forecast
   });
 });
 
@@ -196,7 +196,9 @@ describe("SBA Forecaster", () => {
 
     // SBA should equal Croston * adjustment factor
     for (let i = 0; i < 7; i++) {
-      expect(sbaForecast[i]).toBeCloseTo((crostonForecast[i] ?? 0) * adjustmentFactor);
+      expect(sbaForecast[i]).toBeCloseTo(
+        (crostonForecast[i] ?? 0) * adjustmentFactor
+      );
     }
   });
 
@@ -221,7 +223,7 @@ describe("SBA Forecaster", () => {
     const forecast = sba.forecast(series, 7);
 
     expect(forecast).toHaveLength(7);
-    forecast.forEach((val) => expect(val).toBe(0));
+    forecast.forEach(val => expect(val).toBe(0));
   });
 });
 
@@ -284,7 +286,10 @@ describe("Integration: Model Selection Workflow", () => {
   });
 
   test("data quality score guides model selection", () => {
-    const highQualitySeries = Array.from({ length: 30 }, (_, i) => 100 + i * 10);
+    const highQualitySeries = Array.from(
+      { length: 30 },
+      (_, i) => 100 + i * 10
+    );
     const lowQualitySeries = [100, 0, 120]; // Small, sparse
 
     const highQuality = computeDataQuality(highQualitySeries);

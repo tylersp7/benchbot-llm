@@ -48,5 +48,10 @@ export const ensureOrgAndUser = async (
   }
 ): Promise<void> => {
   await ensureOrgRecord(client, orgId, options?.orgName, options?.orgSlug);
-  await ensureUserProfile(client, userId, options?.userName, options?.userEmail);
+  await ensureUserProfile(
+    client,
+    userId,
+    options?.userName,
+    options?.userEmail
+  );
 };

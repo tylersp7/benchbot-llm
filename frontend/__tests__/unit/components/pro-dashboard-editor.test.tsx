@@ -6,7 +6,8 @@ import { ProDashboard } from "@/components/ProDashboard";
 describe("ProDashboard widget editor and library flows", () => {
   const fetchMock = jest.spyOn(global, "fetch" as any);
 
-  const buildResponse = (body: any) => Promise.resolve({ ok: true, json: async () => body });
+  const buildResponse = (body: any) =>
+    Promise.resolve({ ok: true, json: async () => body });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -19,25 +20,57 @@ describe("ProDashboard widget editor and library flows", () => {
       }
       if (typeof url === "string" && url.includes("/api/widgets")) {
         if (opts?.method === "POST") {
-          return buildResponse({ id: 99, widget_name: "Created", widget_type: "kpi_card", config: {} });
+          return buildResponse({
+            id: 99,
+            widget_name: "Created",
+            widget_type: "kpi_card",
+            config: {},
+          });
         }
         return buildResponse([
-          { id: 1, widget_name: "Existing Widget", widget_type: "kpi_card", config: { title: "Spend", metric: "Spend" } },
+          {
+            id: 1,
+            widget_name: "Existing Widget",
+            widget_type: "kpi_card",
+            config: { title: "Spend", metric: "Spend" },
+          },
         ]);
       }
-      if (typeof url === "string" && url.includes("/api/widgets/1") && opts?.method === "PUT") {
-        return buildResponse({ id: 1, widget_name: "Renamed", widget_type: "kpi_card", config: { title: "Spend", metric: "Spend" } });
+      if (
+        typeof url === "string" &&
+        url.includes("/api/widgets/1") &&
+        opts?.method === "PUT"
+      ) {
+        return buildResponse({
+          id: 1,
+          widget_name: "Renamed",
+          widget_type: "kpi_card",
+          config: { title: "Spend", metric: "Spend" },
+        });
       }
-      if (typeof url === "string" && url.includes("/api/widgets/1") && opts?.method === "DELETE") {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/widgets/1") &&
+        opts?.method === "DELETE"
+      ) {
         return Promise.resolve({ ok: true, json: async () => ({}) });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/simplified-data")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/simplified-data")
+      ) {
         return buildResponse({ data: {} });
       }
-      if (typeof url === "string" && url.includes("/api/dashboard/widgets/reorder")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/dashboard/widgets/reorder")
+      ) {
         return buildResponse({ data: { positions: [] } });
       }
-      if (typeof url === "string" && url.includes("/api/platforms/comparison")) {
+      if (
+        typeof url === "string" &&
+        url.includes("/api/platforms/comparison")
+      ) {
         return buildResponse({ data: { platforms: [] } });
       }
       if (typeof url === "string" && url.includes("/api/geo-metrics")) {
@@ -79,7 +112,12 @@ describe("ProDashboard widget editor and library flows", () => {
     const saveButton = await screen.findByText(/Save Widget/i);
     await user.click(saveButton);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/widgets"), expect.objectContaining({ method: "POST" })));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/widgets"),
+        expect.objectContaining({ method: "POST" })
+      )
+    );
     // Toast appears with success message
     await screen.findByText(/Widget saved successfully!/i);
   });
@@ -92,7 +130,9 @@ describe("ProDashboard widget editor and library flows", () => {
     await user.click(editButton);
 
     // editor should open with prefilled values
-    const nameInput = await screen.findByPlaceholderText(/e.g., Q1 Spend Analysis/i);
+    const nameInput = await screen.findByPlaceholderText(
+      /e.g., Q1 Spend Analysis/i
+    );
     expect(nameInput).toHaveValue("Existing Widget");
 
     await user.clear(nameInput);
@@ -100,7 +140,12 @@ describe("ProDashboard widget editor and library flows", () => {
     const saveButton = await screen.findByText(/Save Widget/i);
     await user.click(saveButton);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/widgets/1"), expect.objectContaining({ method: "PUT" })));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/widgets/1"),
+        expect.objectContaining({ method: "PUT" })
+      )
+    );
     // Toast appears with success message (component uses same message for create/update)
     await screen.findByText(/Widget saved successfully!/i);
   });
@@ -113,6 +158,11 @@ describe("ProDashboard widget editor and library flows", () => {
     const confirmButton = await screen.findByText(/Confirm Delete/i);
     fireEvent.click(confirmButton);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/widgets/1"), expect.objectContaining({ method: "DELETE" })));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/widgets/1"),
+        expect.objectContaining({ method: "DELETE" })
+      )
+    );
   });
 });

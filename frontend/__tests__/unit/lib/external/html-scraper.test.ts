@@ -4,7 +4,11 @@
  * Tests the Cheerio-based HTML scraper for competitor landing pages.
  */
 
-import { scrapePage, scrapePages, extractLandingPageInfo } from "@/lib/external/scraping/html-scraper";
+import {
+  scrapePage,
+  scrapePages,
+  extractLandingPageInfo,
+} from "@/lib/external/scraping/html-scraper";
 
 // Mock fetch for testing
 const mockFetch = jest.fn();
@@ -75,7 +79,9 @@ describe("html-scraper", () => {
         text: async () => mockHtml,
       });
 
-      const result = await scrapePage("https://example.com", { extractImages: true });
+      const result = await scrapePage("https://example.com", {
+        extractImages: true,
+      });
 
       expect(result.images).toContain("https://example.com/relative/image.jpg");
       expect(result.images).toContain("https://cdn.example.com/absolute.png");
@@ -101,9 +107,11 @@ describe("html-scraper", () => {
         text: async () => mockHtml,
       });
 
-      const result = await scrapePage("https://example.com", { extractCTAs: true });
+      const result = await scrapePage("https://example.com", {
+        extractCTAs: true,
+      });
 
-      const ctaTexts = result.ctaButtons.map((c) => c.text);
+      const ctaTexts = result.ctaButtons.map(c => c.text);
       expect(ctaTexts).toContain("Sign Up Now");
       expect(ctaTexts).toContain("Book a Demo");
       expect(ctaTexts).toContain("Get Started");
@@ -135,7 +143,9 @@ describe("html-scraper", () => {
         text: async () => mockHtml,
       });
 
-      const result = await scrapePage("https://example.com", { extractStructuredData: true });
+      const result = await scrapePage("https://example.com", {
+        extractStructuredData: true,
+      });
 
       expect(result.structuredData).toBeDefined();
       expect(result.structuredData).toHaveLength(1);
@@ -152,7 +162,9 @@ describe("html-scraper", () => {
         statusText: "Not Found",
       });
 
-      await expect(scrapePage("https://example.com/notfound")).rejects.toThrow("HTTP 404");
+      await expect(scrapePage("https://example.com/notfound")).rejects.toThrow(
+        "HTTP 404"
+      );
     });
 
     it("should respect timeout option", async () => {
@@ -226,7 +238,8 @@ describe("html-scraper", () => {
         .mockResolvedValueOnce({
           ok: true,
           url: "https://success2.com",
-          text: async () => "<html><head><title>Success 2</title></head></html>",
+          text: async () =>
+            "<html><head><title>Success 2</title></head></html>",
         });
 
       const results = await scrapePages(
@@ -234,9 +247,15 @@ describe("html-scraper", () => {
         { delayMs: 0 }
       );
 
-      expect(results.get("https://success.com")).toHaveProperty("title", "Success");
+      expect(results.get("https://success.com")).toHaveProperty(
+        "title",
+        "Success"
+      );
       expect(results.get("https://error.com")).toBeInstanceOf(Error);
-      expect(results.get("https://success2.com")).toHaveProperty("title", "Success 2");
+      expect(results.get("https://success2.com")).toHaveProperty(
+        "title",
+        "Success 2"
+      );
     });
   });
 

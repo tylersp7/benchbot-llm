@@ -40,8 +40,12 @@ export default function CSVExporter({ report, className }: CSVExporterProps) {
         throw new Error("CSV export response missing payload.");
       }
 
-      const binary = Uint8Array.from(atob(payload.base64), char => char.charCodeAt(0));
-      const blob = new Blob([binary], { type: payload.contentType || "application/zip" });
+      const binary = Uint8Array.from(atob(payload.base64), char =>
+        char.charCodeAt(0)
+      );
+      const blob = new Blob([binary], {
+        type: payload.contentType || "application/zip",
+      });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -70,7 +74,8 @@ export default function CSVExporter({ report, className }: CSVExporterProps) {
 }
 function fallbackFilename(report: ClientReportV2): string {
   const name =
-    typeof report.client_name === "string" && report.client_name.trim().length > 0
+    typeof report.client_name === "string" &&
+    report.client_name.trim().length > 0
       ? report.client_name
       : "client";
   const slug =

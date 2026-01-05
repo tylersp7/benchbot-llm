@@ -18,11 +18,22 @@ describe("/api/dashboard/config/save (simplified payload)", () => {
   });
 
   it("stores simplified selection/order in config JSON and persists string widget ids", async () => {
-    (getAuth as jest.Mock).mockReturnValue({ userId: "user_1", orgId: "org_1" });
+    (getAuth as jest.Mock).mockReturnValue({
+      userId: "user_1",
+      orgId: "org_1",
+    });
     const mockQuery = jest.fn().mockImplementation((sql: string) => {
       if (sql.startsWith("INSERT INTO user_dashboard_config")) {
         return Promise.resolve({
-          rows: [{ org_id: "org_1", mode: "essentials", config: {}, theme: "default", layout: "stack" }],
+          rows: [
+            {
+              org_id: "org_1",
+              mode: "essentials",
+              config: {},
+              theme: "default",
+              layout: "stack",
+            },
+          ],
         });
       }
       return Promise.resolve({ rows: [], rowCount: 1 });
@@ -60,7 +71,14 @@ describe("/api/dashboard/config/save (simplified payload)", () => {
     );
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO user_widget_positions"),
-      expect.arrayContaining(["org_1", "a", 0, 0, expect.any(Number), expect.any(Number)])
+      expect.arrayContaining([
+        "org_1",
+        "a",
+        0,
+        0,
+        expect.any(Number),
+        expect.any(Number),
+      ])
     );
     expect(res._getStatusCode()).toBe(200);
   });

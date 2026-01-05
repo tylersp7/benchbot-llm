@@ -10,26 +10,34 @@ const { httpRequest } = jest.requireMock("@/lib/server/http-client") as {
 
 describe("fetchSalesforceData", () => {
   const orgId = "org-1";
-  const creds = { access_token: "token", instance_url: "https://example.salesforce.com" };
+  const creds = {
+    access_token: "token",
+    instance_url: "https://example.salesforce.com",
+  };
 
   beforeEach(() => {
     httpRequest.mockReset();
   });
 
   it("requires instance_url and access_token", async () => {
-    await expect(fetchSalesforceData(orgId, { access_token: "token" })).rejects.toThrow(
-      "Missing Salesforce instance_url"
-    );
-    await expect(fetchSalesforceData(orgId, { instance_url: "https://example.salesforce.com" })).rejects.toThrow(
-      "Missing Salesforce access_token"
-    );
+    await expect(
+      fetchSalesforceData(orgId, { access_token: "token" })
+    ).rejects.toThrow("Missing Salesforce instance_url");
+    await expect(
+      fetchSalesforceData(orgId, {
+        instance_url: "https://example.salesforce.com",
+      })
+    ).rejects.toThrow("Missing Salesforce access_token");
   });
 
   it("aggregates closed won opportunities", async () => {
     httpRequest
       .mockResolvedValueOnce({
         data: {
-          records: [{ CloseDate: "2025-01-01", Amount: 100 }, { CloseDate: "2025-01-01", Amount: 200 }],
+          records: [
+            { CloseDate: "2025-01-01", Amount: 100 },
+            { CloseDate: "2025-01-01", Amount: 200 },
+          ],
           nextRecordsUrl: "/services/data/v60.0/query/01g",
         },
       })
@@ -41,8 +49,20 @@ describe("fetchSalesforceData", () => {
 
     const rows = await fetchSalesforceData(orgId, creds);
     expect(rows).toEqual([
-      { orgId, date: "2025-01-01", source: "salesforce", revenue: 300, conversions: 2 },
-      { orgId, date: "2025-01-02", source: "salesforce", revenue: 300, conversions: 1 },
+      {
+        orgId,
+        date: "2025-01-01",
+        source: "salesforce",
+        revenue: 300,
+        conversions: 2,
+      },
+      {
+        orgId,
+        date: "2025-01-02",
+        source: "salesforce",
+        revenue: 300,
+        conversions: 1,
+      },
     ]);
     expect(httpRequest).toHaveBeenCalledTimes(2);
   });

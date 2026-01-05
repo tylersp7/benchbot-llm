@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Admin job retry flow", () => {
-  test("Admin can retry a failed job and see status updates", async ({ page }) => {
+  test("Admin can retry a failed job and see status updates", async ({
+    page,
+  }) => {
     const jobId = "job_e2e";
     const jobKind = "report_export";
     const jobStates = ["error", "queued", "success"];
@@ -30,21 +32,26 @@ test.describe("Admin job retry flow", () => {
       });
     });
 
-    await page.route(new RegExp(`/api/admin/jobs/${jobId}/retry`), async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ ok: true, jobId }),
-      });
-    });
+    await page.route(
+      new RegExp(`/api/admin/jobs/${jobId}/retry`),
+      async route => {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: true, jobId }),
+        });
+      }
+    );
 
     await page.goto("/admin");
 
     await expect(page.getByText(`${jobKind} • error`)).toBeVisible();
     await expect(page.getByRole("button", { name: /Retry/ })).toBeVisible();
 
-    const retryPromise = page.waitForResponse(resp =>
-      resp.url().includes(`/api/admin/jobs/${jobId}/retry`) && resp.request().method() === "POST"
+    const retryPromise = page.waitForResponse(
+      resp =>
+        resp.url().includes(`/api/admin/jobs/${jobId}/retry`) &&
+        resp.request().method() === "POST"
     );
     await page.getByRole("button", { name: /Retry/ }).click();
     await retryPromise;
@@ -102,7 +109,9 @@ test.describe("Admin job retry flow", () => {
     await page.goto("/admin");
 
     // Look for artifact link (could be a download button, link, etc.)
-    const artifactLink = page.locator(`a[href*="${reportId}"], button:has-text("Download")`).first();
+    const artifactLink = page
+      .locator(`a[href*="${reportId}"], button:has-text("Download")`)
+      .first();
     await expect(artifactLink).toBeVisible({ timeout: 5000 });
 
     // Click the artifact link
@@ -119,7 +128,8 @@ test.describe("Admin job retry flow", () => {
     const statusProgression = ["queued", "running", "success"];
 
     await page.route(/\/api\/admin\/jobs/, async route => {
-      const currentStatus = statusProgression[Math.min(pollCount, statusProgression.length - 1)];
+      const currentStatus =
+        statusProgression[Math.min(pollCount, statusProgression.length - 1)];
       pollCount += 1;
 
       await route.fulfill({
@@ -146,10 +156,14 @@ test.describe("Admin job retry flow", () => {
     await expect(page.getByText(/ingest • queued/i)).toBeVisible();
 
     // Wait for auto-refresh to show running status
-    await expect(page.getByText(/ingest • running/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/ingest • running/i)).toBeVisible({
+      timeout: 10000,
+    });
 
     // Wait for auto-refresh to show success status
-    await expect(page.getByText(/ingest • success/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/ingest • success/i)).toBeVisible({
+      timeout: 10000,
+    });
 
     // Verify polling happened multiple times
     expect(pollCount).toBeGreaterThanOrEqual(3);

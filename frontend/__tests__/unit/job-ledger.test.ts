@@ -42,7 +42,12 @@ describe("job-ledger helpers", () => {
       ],
     });
 
-    const job = await createJob({ orgId: "org_1", kind: "ingest", refId: "upload:abc", payload: { inserted: 5 } });
+    const job = await createJob({
+      orgId: "org_1",
+      kind: "ingest",
+      refId: "upload:abc",
+      payload: { inserted: 5 },
+    });
 
     expect(mockQuery).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO job_ledger"),

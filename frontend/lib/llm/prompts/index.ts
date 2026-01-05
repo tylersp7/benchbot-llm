@@ -21,20 +21,20 @@ import type {
   DashboardLayoutRequest,
   GuardrailRequest,
   AccuracySummaryRequest,
-} from '../contracts';
+} from "../contracts";
 
 // ============================================================================
 // Prompt Versions (for cache invalidation)
 // ============================================================================
 
 export const PROMPT_VERSIONS: Record<LlmCallPurpose, string> = {
-  'onboarding.strategy': 'v1.0',
-  'onboarding.data_priority': 'v1.0',
-  'forecast.narrative': 'v1.0',
-  'recommendations.narrative': 'v1.0',
-  'dashboard.layout': 'v1.0',
-  'guardrail.pass': 'v1.0',
-  'accuracy.summary': 'v1.0',
+  "onboarding.strategy": "v1.0",
+  "onboarding.data_priority": "v1.0",
+  "forecast.narrative": "v1.0",
+  "recommendations.narrative": "v1.0",
+  "dashboard.layout": "v1.0",
+  "guardrail.pass": "v1.0",
+  "accuracy.summary": "v1.0",
 };
 
 // ============================================================================
@@ -83,7 +83,9 @@ USER TIER: Enterprise
 // Call A: Onboarding Strategy Prompts
 // ============================================================================
 
-export function buildOnboardingStrategyPrompts(req: OnboardingStrategyRequest): {
+export function buildOnboardingStrategyPrompts(
+  req: OnboardingStrategyRequest
+): {
   system: string;
   user: string;
 } {
@@ -127,8 +129,8 @@ CONNECTED SOURCES:
 ${JSON.stringify(req.connections?.connectedSources || [], null, 2)}
 
 CONSTRAINTS:
-- Max widgets: ${tier === 'simplified' ? 7 : 15}
-- Prefer ${tier === 'simplified' ? 'simple, actionable widgets' : 'detailed analytics widgets'}
+- Max widgets: ${tier === "simplified" ? 7 : 15}
+- Prefer ${tier === "simplified" ? "simple, actionable widgets" : "detailed analytics widgets"}
 
 Provide your recommendation as JSON.
 `;
@@ -182,10 +184,18 @@ BUSINESS CONTEXT:
 ${JSON.stringify(req.business, null, 2)}
 
 CURRENTLY CONNECTED:
-${JSON.stringify(req.connections.connectedSources.filter(s => s.connected), null, 2)}
+${JSON.stringify(
+  req.connections.connectedSources.filter(s => s.connected),
+  null,
+  2
+)}
 
 NOT YET CONNECTED:
-${JSON.stringify(req.connections.connectedSources.filter(s => !s.connected), null, 2)}
+${JSON.stringify(
+  req.connections.connectedSources.filter(s => !s.connected),
+  null,
+  2
+)}
 
 Prioritize sources that will provide the most value for this business's goals.
 `;
@@ -212,7 +222,7 @@ CRITICAL RULES:
 - Do NOT change or invent numeric values
 - Always distinguish "Your data" vs "Industry benchmark"
 - Add warnings when data is insufficient
-- Keep tone ${tier === 'simplified' ? 'encouraging but honest' : 'professional and analytical'}
+- Keep tone ${tier === "simplified" ? "encouraging but honest" : "professional and analytical"}
 
 ${GUARDRAIL_RULES}
 
@@ -256,7 +266,7 @@ ${JSON.stringify(req.recommendations || [], null, 2)}
 GLOBAL WARNINGS:
 ${JSON.stringify(req.globalWarnings || [], null, 2)}
 
-Explain these results in ${tier === 'simplified' ? 'plain language suitable for a small business owner' : 'detailed language suitable for a marketing professional'}.
+Explain these results in ${tier === "simplified" ? "plain language suitable for a small business owner" : "detailed language suitable for a marketing professional"}.
 `;
 
   return { system, user };
@@ -311,16 +321,20 @@ BUSINESS CONTEXT:
 ${JSON.stringify(req.business, null, 2)}
 
 CONNECTED SOURCES:
-${JSON.stringify(req.connections.connectedSources.filter(s => s.connected), null, 2)}
+${JSON.stringify(
+  req.connections.connectedSources.filter(s => s.connected),
+  null,
+  2
+)}
 
 KPI ENABLEMENT:
 ${JSON.stringify(req.kpiEnablement || [], null, 2)}
 
 PREVIOUS LAYOUT (if any):
-${req.previousLayout || 'None'}
+${req.previousLayout || "None"}
 
 CONSTRAINTS:
-- Max widgets: ${tier === 'simplified' ? 7 : 20}
+- Max widgets: ${tier === "simplified" ? 7 : 20}
 - Tier: ${tier}
 `;
 
@@ -413,7 +427,7 @@ ${JSON.stringify(req.business, null, 2)}
 ACCURACY METRICS:
 ${JSON.stringify(req.accuracy, null, 2)}
 
-Provide a ${tier === 'simplified' ? 'simple, encouraging' : 'detailed, actionable'} summary.
+Provide a ${tier === "simplified" ? "simple, encouraging" : "detailed, actionable"} summary.
 `;
 
   return { system, user };

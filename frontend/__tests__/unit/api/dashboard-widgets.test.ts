@@ -3,7 +3,9 @@ import handler from "../../../pages/api/dashboard/widgets";
 
 jest.mock("@/lib/server/tenancy", () => ({
   resolveOrgContext: jest.fn(),
-  handleOrgContextError: jest.fn((err: any, res: any) => res.status(401).json({ error: "Unauthorized" })),
+  handleOrgContextError: jest.fn((err: any, res: any) =>
+    res.status(401).json({ error: "Unauthorized" })
+  ),
 }));
 
 jest.mock("../../../lib/server/db", () => ({
@@ -32,13 +34,21 @@ describe("/api/dashboard/widgets", () => {
   });
 
   it("lists widgets for the org", async () => {
-    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
-    mockQuery.mockResolvedValue({ rows: [{ id: 1, widget_name: "Test", widget_type: "chart", config: {} }] });
+    (resolveOrgContext as jest.Mock).mockReturnValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
+    mockQuery.mockResolvedValue({
+      rows: [{ id: 1, widget_name: "Test", widget_type: "chart", config: {} }],
+    });
 
     const { req, res } = createMocks({ method: "GET" });
     await handler(req, res);
 
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("FROM dashboard_widgets"), ["org_1"]);
+    expect(mockQuery).toHaveBeenCalledWith(
+      expect.stringContaining("FROM dashboard_widgets"),
+      ["org_1"]
+    );
     expect(res._getStatusCode()).toBe(200);
     const payload = JSON.parse(res._getData());
     expect(payload.success).toBe(true);
@@ -46,32 +56,60 @@ describe("/api/dashboard/widgets", () => {
   });
 
   it("validates POST payload", async () => {
-    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
+    (resolveOrgContext as jest.Mock).mockReturnValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
     const { req, res } = createMocks({ method: "POST", body: {} });
     await handler(req, res);
     expect(res._getStatusCode()).toBe(400);
   });
 
   it("rejects non-object config on POST", async () => {
-    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
+    (resolveOrgContext as jest.Mock).mockReturnValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
     const { req, res } = createMocks({
       method: "POST",
-      body: { widget_name: "Bad Widget", widget_type: "chart", config: "not-an-object" },
+      body: {
+        widget_name: "Bad Widget",
+        widget_type: "chart",
+        config: "not-an-object",
+      },
     });
     await handler(req, res);
     expect(res._getStatusCode()).toBe(400);
-    expect(JSON.parse(res._getData()).error).toMatch(/Config must be an object/);
+    expect(JSON.parse(res._getData()).error).toMatch(
+      /Config must be an object/
+    );
   });
 
   it("creates widget on POST", async () => {
-    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
+    (resolveOrgContext as jest.Mock).mockReturnValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
     mockQuery.mockResolvedValue({
-      rows: [{ id: 9, widget_name: "New Widget", widget_type: "chart", config: {}, created_at: "now", updated_at: "now" }],
+      rows: [
+        {
+          id: 9,
+          widget_name: "New Widget",
+          widget_type: "chart",
+          config: {},
+          created_at: "now",
+          updated_at: "now",
+        },
+      ],
     });
 
     const { req, res } = createMocks({
       method: "POST",
-      body: { widget_name: "New Widget", widget_type: "chart", config: { foo: "bar" } },
+      body: {
+        widget_name: "New Widget",
+        widget_type: "chart",
+        config: { foo: "bar" },
+      },
     });
     await handler(req, res);
 
@@ -83,14 +121,29 @@ describe("/api/dashboard/widgets", () => {
   });
 
   it("updates widget on PUT", async () => {
-    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
+    (resolveOrgContext as jest.Mock).mockReturnValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
     mockQuery.mockResolvedValue({
-      rows: [{ id: 1, widget_name: "Updated", widget_type: "chart", config: { a: 1 } }],
+      rows: [
+        {
+          id: 1,
+          widget_name: "Updated",
+          widget_type: "chart",
+          config: { a: 1 },
+        },
+      ],
     });
 
     const { req, res } = createMocks({
       method: "PUT",
-      body: { id: 1, widget_name: "Updated", widget_type: "chart", config: { a: 1 } },
+      body: {
+        id: 1,
+        widget_name: "Updated",
+        widget_type: "chart",
+        config: { a: 1 },
+      },
     });
     await handler(req, res);
 
@@ -102,18 +155,31 @@ describe("/api/dashboard/widgets", () => {
   });
 
   it("rejects invalid config on PUT", async () => {
-    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
+    (resolveOrgContext as jest.Mock).mockReturnValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
     const { req, res } = createMocks({
       method: "PUT",
-      body: { id: 1, widget_name: "Updated", widget_type: "chart", config: "nope" },
+      body: {
+        id: 1,
+        widget_name: "Updated",
+        widget_type: "chart",
+        config: "nope",
+      },
     });
     await handler(req, res);
     expect(res._getStatusCode()).toBe(400);
-    expect(JSON.parse(res._getData()).error).toMatch(/Config must be an object/);
+    expect(JSON.parse(res._getData()).error).toMatch(
+      /Config must be an object/
+    );
   });
 
   it("deletes widget on DELETE", async () => {
-    (resolveOrgContext as jest.Mock).mockReturnValue({ orgId: "org_1", userId: "user_1" });
+    (resolveOrgContext as jest.Mock).mockReturnValue({
+      orgId: "org_1",
+      userId: "user_1",
+    });
     mockQuery.mockResolvedValue({ rows: [{ id: 5 }] });
 
     const { req, res } = createMocks({ method: "DELETE", query: { id: "5" } });

@@ -80,7 +80,7 @@ async function fetchDetailedSamples(
   windowDays: number,
   orgId: string
 ): Promise<AccuracyMetricPoint[]> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const query = `
       SELECT
         DATE(fas.computed_at) as sample_date,
@@ -109,8 +109,8 @@ async function fetchDetailedSamples(
     }>(query, [metric, orgId, windowDays]);
 
     return result.rows
-      .filter((row) => row.smape !== null && row.interval_coverage !== null)
-      .map((row) => ({
+      .filter(row => row.smape !== null && row.interval_coverage !== null)
+      .map(row => ({
         date: row.sample_date.toISOString().split("T")[0],
         smape: Math.round((row.smape ?? 0) * 10) / 10,
         mape: Math.round((row.mape ?? row.smape ?? 0) * 10) / 10,
@@ -174,7 +174,7 @@ function buildReportData(
 }
 
 async function getOrgName(orgId: string): Promise<string> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     const result = await client.query<{ name: string }>(
       "SELECT name FROM organizations WHERE clerk_org_id = $1",
       [orgId]
@@ -190,12 +190,18 @@ async function logEmailDelivery(
   errorMessage?: string
 ): Promise<void> {
   try {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       await client.query(
         `INSERT INTO email_delivery_logs
          (org_id, email_type, recipients, success, error_message, sent_at)
          VALUES ($1, $2, $3, $4, $5, NOW())`,
-        ["accuracy_report", "accuracy_report", recipients, success, errorMessage]
+        [
+          "accuracy_report",
+          "accuracy_report",
+          recipients,
+          success,
+          errorMessage,
+        ]
       );
     });
   } catch (err) {
@@ -233,16 +239,13 @@ export default async function handler(
   const { orgId } = authContext;
 
   // Validate request body
-  const {
-    recipients,
-    metric,
-    windowDays,
-    includePdf = true,
-  } = req.body || {};
+  const { recipients, metric, windowDays, includePdf = true } = req.body || {};
 
   // Validate recipients
   if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
-    return res.status(400).json({ error: "At least one recipient is required" });
+    return res
+      .status(400)
+      .json({ error: "At least one recipient is required" });
   }
 
   if (recipients.length > 10) {
@@ -289,7 +292,8 @@ export default async function handler(
     const reportData = buildReportData(metric, windowNum, points);
 
     // Generate report URL
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.funnellift.ai";
+    const baseUrl =
+      process.env.NEXT_PUBLIC_APP_URL || "https://app.funnellift.ai";
     const reportUrl = `${baseUrl}/org/${orgId}/accuracy`;
 
     // Generate email content
@@ -360,7 +364,8 @@ export default async function handler(
       message: `Email sent to ${recipients.length} recipient(s)`,
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
     console.error("Email send error:", {
       metric,
       orgId,

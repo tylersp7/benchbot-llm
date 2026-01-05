@@ -6,8 +6,8 @@ import { httpRequest, type HttpResponse } from "./http-client";
  * When provided, fetchers should use these dates instead of the default 30-day window.
  */
 export interface FetcherDateRange {
-  startDate: string;  // YYYY-MM-DD
-  endDate: string;    // YYYY-MM-DD
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
 }
 
 import type {
@@ -42,7 +42,10 @@ const today = new Date().toISOString().slice(0, 10);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const thirtyDaysAgo = iso(new Date(Date.now() - 30 * 24 * 3600 * 1000));
 
-const stubFetch = async (orgId: string, source: string): Promise<UnifiedFact[]> => [
+const stubFetch = async (
+  orgId: string,
+  source: string
+): Promise<UnifiedFact[]> => [
   {
     orgId,
     date: today,
@@ -120,7 +123,9 @@ const normalizeDateValue = (value: unknown): string | null => {
   return null;
 };
 
-const guessDateFromRecord = (record: Record<string, unknown>): string | null => {
+const guessDateFromRecord = (
+  record: Record<string, unknown>
+): string | null => {
   for (const candidate of DATE_CANDIDATES) {
     const raw = record[candidate];
     const normalized = normalizeDateValue(raw);
@@ -129,12 +134,15 @@ const guessDateFromRecord = (record: Record<string, unknown>): string | null => 
   return null;
 };
 
-const guessValueFromRecord = (record: Record<string, unknown>): number | null => {
+const guessValueFromRecord = (
+  record: Record<string, unknown>
+): number | null => {
   for (const candidate of VALUE_CANDIDATES) {
     const raw = record[candidate];
-    const numeric = typeof raw === "object" && raw !== null && "value" in raw
-      ? Number((raw as { value?: unknown }).value)
-      : Number(raw);
+    const numeric =
+      typeof raw === "object" && raw !== null && "value" in raw
+        ? Number((raw as { value?: unknown }).value)
+        : Number(raw);
     if (Number.isFinite(numeric)) {
       return numeric;
     }
@@ -160,13 +168,15 @@ const buildRevenueFacts = async (
     }
   });
 
-  const facts = Object.entries(buckets).map(([date, { revenue, conversions }]) => ({
-    orgId,
-    date,
-    source,
-    revenue: Number.isFinite(revenue) ? revenue : undefined,
-    conversions: conversions || undefined,
-  }));
+  const facts = Object.entries(buckets).map(
+    ([date, { revenue, conversions }]) => ({
+      orgId,
+      date,
+      source,
+      revenue: Number.isFinite(revenue) ? revenue : undefined,
+      conversions: conversions || undefined,
+    })
+  );
 
   return facts.length > 0 ? facts : await stubFetch(orgId, source);
 };
@@ -177,7 +187,10 @@ export async function fetchGoogleAdsData(
   dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> {
   const accessToken = requireToken(credentials);
-  const customerId = (credentials.customer_id as string | undefined)?.replace(/-/g, "");
+  const customerId = (credentials.customer_id as string | undefined)?.replace(
+    /-/g,
+    ""
+  );
   if (!customerId) throw new Error("Missing Google Ads customer_id");
 
   // Use custom date range or default to last 30 days
@@ -198,22 +211,27 @@ export async function fetchGoogleAdsData(
   `;
 
   try {
-    const res = await httpRequest<GoogleAdsChunk[]>(`https://googleads.googleapis.com/v14/customers/${customerId}/googleAds:searchStream`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ query }),
-      retries: 1,
-    });
+    const res = await httpRequest<GoogleAdsChunk[]>(
+      `https://googleads.googleapis.com/v14/customers/${customerId}/googleAds:searchStream`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query }),
+        retries: 1,
+      }
+    );
 
     const facts: UnifiedFact[] = [];
     for (const chunk of res.data ?? []) {
       const rows = chunk.results ?? [];
       for (const row of rows) {
         const date = row?.segments?.date ?? today;
-        const costMicros = Number(row?.metrics?.costMicros ?? row?.metrics?.cost_micros ?? 0);
+        const costMicros = Number(
+          row?.metrics?.costMicros ?? row?.metrics?.cost_micros ?? 0
+        );
         const impressions = Number(row?.metrics?.impressions ?? 0);
         const clicks = Number(row?.metrics?.clicks ?? 0);
         const conversions = Number(row?.metrics?.conversions ?? 0);
@@ -286,7 +304,16 @@ export async function fetchGA4Data(
       const conversions = Number(metrics[3]?.value ?? 0);
       const revenue = Number(metrics[4]?.value ?? 0);
       const isoDate = `${dim.slice(0, 4)}-${dim.slice(4, 6)}-${dim.slice(6, 8)}`;
-      facts.push({ orgId, date: isoDate, source: "ga4", spend, impressions, clicks, conversions, revenue });
+      facts.push({
+        orgId,
+        date: isoDate,
+        source: "ga4",
+        spend,
+        impressions,
+        clicks,
+        conversions,
+        revenue,
+      });
     }
 
     return facts.length > 0 ? facts : await stubFetch(orgId, "ga4");
@@ -326,12 +353,23 @@ export async function fetchMetaAdsData(
       const actions: MetaAction[] = row.actions ?? [];
       const actionValues: MetaAction[] = row.action_values ?? [];
       const conversions = Number(
-        actions.find((a) => a.action_type === "purchase" || a.action_type === "lead")?.value ?? 0
+        actions.find(
+          a => a.action_type === "purchase" || a.action_type === "lead"
+        )?.value ?? 0
       );
       const revenue = Number(
-        actionValues.find((a) => a.action_type === "purchase")?.value ?? 0
+        actionValues.find(a => a.action_type === "purchase")?.value ?? 0
       );
-      facts.push({ orgId, date, source: "meta_ads", spend, impressions, clicks, conversions, revenue });
+      facts.push({
+        orgId,
+        date,
+        source: "meta_ads",
+        spend,
+        impressions,
+        clicks,
+        conversions,
+        revenue,
+      });
     }
     return facts.length > 0 ? facts : await stubFetch(orgId, "meta_ads");
   } catch {
@@ -348,26 +386,34 @@ export async function fetchLinkedInAdsData(
   if (!accountId) throw new Error("Missing LinkedIn account_id");
 
   try {
-    const res = await httpRequest<LinkedInAdsResponse>(`https://api.linkedin.com/rest/adAnalyticsV2`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        "LinkedIn-Version": "202401",
-        "X-Restli-Protocol-Version": "2.0.0",
-      },
-      body: JSON.stringify({
-        q: "analytics",
-        pivot: "ACCOUNT",
-        timeRange: {
-          start: new Date(thirtyDaysAgo).getTime(),
-          end: new Date(today).getTime(),
+    const res = await httpRequest<LinkedInAdsResponse>(
+      `https://api.linkedin.com/rest/adAnalyticsV2`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          "LinkedIn-Version": "202401",
+          "X-Restli-Protocol-Version": "2.0.0",
         },
-        accounts: [`urn:li:sponsoredAccount:${accountId}`],
-        fields: ["costInLocalCurrency", "impressions", "clicks", "conversions"],
-      }),
-      retries: 1,
-    });
+        body: JSON.stringify({
+          q: "analytics",
+          pivot: "ACCOUNT",
+          timeRange: {
+            start: new Date(thirtyDaysAgo).getTime(),
+            end: new Date(today).getTime(),
+          },
+          accounts: [`urn:li:sponsoredAccount:${accountId}`],
+          fields: [
+            "costInLocalCurrency",
+            "impressions",
+            "clicks",
+            "conversions",
+          ],
+        }),
+        retries: 1,
+      }
+    );
     const facts: UnifiedFact[] = [];
     for (const row of res.data?.elements ?? []) {
       const spend = Number(row.costInLocalCurrency ?? 0);
@@ -413,7 +459,13 @@ export async function fetchTikTokAdsData(
           service_type: "AUCTION",
           report_type: "BASIC",
           data_level: "AUCTION_CAMPAIGN",
-          metrics: ["spend", "impressions", "clicks", "conversions", "total_complete_payment_rate"],
+          metrics: [
+            "spend",
+            "impressions",
+            "clicks",
+            "conversions",
+            "total_complete_payment_rate",
+          ],
           start_date: thirtyDaysAgo,
           end_date: today,
         }),
@@ -428,7 +480,16 @@ export async function fetchTikTokAdsData(
       const clicks = Number(row.clicks ?? 0);
       const conversions = Number(row.conversions ?? 0);
       const revenue = Number(row.total_complete_payment_rate ?? 0);
-      facts.push({ orgId, date, source: "tiktok_ads", spend, impressions, clicks, conversions, revenue });
+      facts.push({
+        orgId,
+        date,
+        source: "tiktok_ads",
+        spend,
+        impressions,
+        clicks,
+        conversions,
+        revenue,
+      });
     }
     return facts.length > 0 ? facts : await stubFetch(orgId, "tiktok_ads");
   } catch {
@@ -445,7 +506,8 @@ export const fetchShopifyData = async (
 ): Promise<UnifiedFact[]> => {
   const accessToken = credentials?.access_token as string | undefined;
   const shopDomain =
-    (credentials?.shop_domain as string | undefined) || (credentials?.store_domain as string | undefined);
+    (credentials?.shop_domain as string | undefined) ||
+    (credentials?.store_domain as string | undefined);
   if (!accessToken) throw new Error("Missing Shopify access_token");
   if (!shopDomain) throw new Error("Missing Shopify shop_domain");
 
@@ -505,7 +567,8 @@ export const fetchWooCommerceData = async (
   const consumerKey = credentials?.consumer_key as string | undefined;
   const consumerSecret = credentials?.consumer_secret as string | undefined;
   if (!storeUrl) throw new Error("Missing WooCommerce store_url");
-  if (!consumerKey || !consumerSecret) throw new Error("Missing WooCommerce consumer_key or consumer_secret");
+  if (!consumerKey || !consumerSecret)
+    throw new Error("Missing WooCommerce consumer_key or consumer_secret");
 
   const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
   const url = `${storeUrl.replace(/\/$/, "")}/wp-json/wc/v3/orders?after=${encodeURIComponent(since)}&status=completed&per_page=100&consumer_key=${encodeURIComponent(
@@ -514,11 +577,14 @@ export const fetchWooCommerceData = async (
 
   try {
     const res = await httpRequest<WooCommerceResponse>(url, { retries: 1 });
-    const orders: WooCommerceOrder[] = res.data?.orders ?? (Array.isArray(res.data) ? res.data : []);
+    const orders: WooCommerceOrder[] =
+      res.data?.orders ?? (Array.isArray(res.data) ? res.data : []);
 
     const byDate: Record<string, { revenue: number; conversions: number }> = {};
     for (const order of orders) {
-      const day = dateOnly(order.date_created ?? order.date_created_gmt ?? today);
+      const day = dateOnly(
+        order.date_created ?? order.date_created_gmt ?? today
+      );
       const revenue = Number(order.total ?? order.total_price ?? 0);
       if (!byDate[day]) byDate[day] = { revenue: 0, conversions: 0 };
       byDate[day].revenue += Number.isFinite(revenue) ? revenue : 0;
@@ -539,7 +605,8 @@ export const fetchWooCommerceData = async (
   }
 };
 
-const HUBSPOT_DEALS_ENDPOINT = "https://api.hubapi.com/crm/v3/objects/deals/search";
+const HUBSPOT_DEALS_ENDPOINT =
+  "https://api.hubapi.com/crm/v3/objects/deals/search";
 
 type HubspotSearchResponse = {
   results?: Array<{ properties?: Record<string, string> }>;
@@ -580,24 +647,28 @@ export const fetchHubSpotData = async (
     Accept: "application/json",
   };
 
-  const aggregate: Record<string, { revenue: number; conversions: number }> = {};
+  const aggregate: Record<string, { revenue: number; conversions: number }> =
+    {};
   let after: string | undefined = undefined;
 
   do {
     try {
-      const res: HttpResponse<HubspotSearchResponse> = await httpRequest<HubspotSearchResponse>(HUBSPOT_DEALS_ENDPOINT, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(buildHubspotSearchBody(since, after)),
-        retries: 1,
-      });
+      const res: HttpResponse<HubspotSearchResponse> =
+        await httpRequest<HubspotSearchResponse>(HUBSPOT_DEALS_ENDPOINT, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(buildHubspotSearchBody(since, after)),
+          retries: 1,
+        });
 
       const deals = res.data?.results ?? [];
       if (!deals.length) break;
 
       deals.forEach(deal => {
         const props = deal.properties ?? {};
-        const dateValue = new Date(props.closedate ?? props.createdate ?? Date.now()).toISOString();
+        const dateValue = new Date(
+          props.closedate ?? props.createdate ?? Date.now()
+        ).toISOString();
         const day = dateOnly(dateValue);
         const amount = Number(props.amount ?? 0);
         if (!aggregate[day]) {
@@ -614,19 +685,23 @@ export const fetchHubSpotData = async (
     }
   } while (after);
 
-  const facts: UnifiedFact[] = Object.entries(aggregate).map(([date, vals]) => ({
-    orgId,
-    date,
-    source: "hubspot",
-    revenue: vals.revenue,
-    conversions: vals.conversions,
-  }));
+  const facts: UnifiedFact[] = Object.entries(aggregate).map(
+    ([date, vals]) => ({
+      orgId,
+      date,
+      source: "hubspot",
+      revenue: vals.revenue,
+      conversions: vals.conversions,
+    })
+  );
 
   return facts.length > 0 ? facts : stubFetch(orgId, "hubspot");
 };
 
-const fetchSalesforceRecords = async (url: string, headers: Record<string, string>) =>
-  httpRequest<SalesforceQueryResponse>(url, { headers, retries: 1 });
+const fetchSalesforceRecords = async (
+  url: string,
+  headers: Record<string, string>
+) => httpRequest<SalesforceQueryResponse>(url, { headers, retries: 1 });
 
 export const fetchSalesforceData = async (
   orgId: string,
@@ -637,7 +712,9 @@ export const fetchSalesforceData = async (
   if (!accessToken) throw new Error("Missing Salesforce access_token");
   if (!instanceUrl) throw new Error("Missing Salesforce instance_url");
 
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
   const query = encodeURIComponent(
     `SELECT CloseDate, Amount, IsWon FROM Opportunity WHERE CloseDate >= ${since} AND IsWon = TRUE ORDER BY CloseDate DESC`
   );
@@ -647,7 +724,8 @@ export const fetchSalesforceData = async (
     Accept: "application/json",
   };
 
-  const aggregate: Record<string, { revenue: number; conversions: number }> = {};
+  const aggregate: Record<string, { revenue: number; conversions: number }> =
+    {};
 
   do {
     try {
@@ -660,20 +738,24 @@ export const fetchSalesforceData = async (
         aggregate[day].revenue += Number.isFinite(revenue) ? revenue : 0;
         aggregate[day].conversions += 1;
       });
-      url = res.data?.nextRecordsUrl ? `${instanceUrl}${res.data.nextRecordsUrl}` : "";
+      url = res.data?.nextRecordsUrl
+        ? `${instanceUrl}${res.data.nextRecordsUrl}`
+        : "";
     } catch (error) {
       console.error("[fetchSalesforceData]", (error as Error).message);
       return stubFetch(orgId, "salesforce");
     }
   } while (url);
 
-  const facts: UnifiedFact[] = Object.entries(aggregate).map(([date, vals]) => ({
-    orgId,
-    date,
-    source: "salesforce",
-    revenue: vals.revenue,
-    conversions: vals.conversions,
-  }));
+  const facts: UnifiedFact[] = Object.entries(aggregate).map(
+    ([date, vals]) => ({
+      orgId,
+      date,
+      source: "salesforce",
+      revenue: vals.revenue,
+      conversions: vals.conversions,
+    })
+  );
 
   return facts.length > 0 ? facts : stubFetch(orgId, "salesforce");
 };
@@ -701,7 +783,10 @@ export const fetchMailchimpData = async (
   };
   let offset = 0;
   const perPage = 100;
-  const aggregate: Record<string, { impressions: number; clicks: number; conversions: number }> = {};
+  const aggregate: Record<
+    string,
+    { impressions: number; clicks: number; conversions: number }
+  > = {};
 
   while (true) {
     const params = new URLSearchParams({
@@ -710,10 +795,13 @@ export const fetchMailchimpData = async (
       offset: offset.toString(),
     });
     try {
-      const res = await httpRequest<MailchimpReportsResponse>(`${baseUrl}?${params.toString()}`, {
-        headers,
-        retries: 1,
-      });
+      const res = await httpRequest<MailchimpReportsResponse>(
+        `${baseUrl}?${params.toString()}`,
+        {
+          headers,
+          retries: 1,
+        }
+      );
 
       const reports = res.data?.reports ?? [];
       if (!reports.length) break;
@@ -739,15 +827,17 @@ export const fetchMailchimpData = async (
     }
   }
 
-  const facts: UnifiedFact[] = Object.entries(aggregate).map(([date, values]) => ({
-    orgId,
-    date,
-    source: "mailchimp",
-    spend: 0,
-    impressions: values.impressions,
-    clicks: values.clicks,
-    conversions: values.conversions,
-  }));
+  const facts: UnifiedFact[] = Object.entries(aggregate).map(
+    ([date, values]) => ({
+      orgId,
+      date,
+      source: "mailchimp",
+      spend: 0,
+      impressions: values.impressions,
+      clicks: values.clicks,
+      conversions: values.conversions,
+    })
+  );
 
   return facts.length > 0 ? facts : stubFetch(orgId, "mailchimp");
 };
@@ -771,7 +861,8 @@ export const fetchBigCommerceData = async (
     "X-Auth-Token": accessToken,
   };
 
-  const aggregate: Record<string, { revenue: number; conversions: number }> = {};
+  const aggregate: Record<string, { revenue: number; conversions: number }> =
+    {};
 
   let currentPage = 1;
   let totalPages = 1;
@@ -806,27 +897,33 @@ export const fetchBigCommerceData = async (
     currentPage += 1;
   } while (currentPage <= totalPages && currentPage <= maxPages);
 
-  const facts: UnifiedFact[] = Object.entries(aggregate).map(([date, vals]) => ({
-    orgId,
-    date,
-    source: "bigcommerce",
-    revenue: vals.revenue,
-    conversions: vals.conversions,
-  }));
+  const facts: UnifiedFact[] = Object.entries(aggregate).map(
+    ([date, vals]) => ({
+      orgId,
+      date,
+      source: "bigcommerce",
+      revenue: vals.revenue,
+      conversions: vals.conversions,
+    })
+  );
 
   return facts.length > 0 ? facts : stubFetch(orgId, "bigcommerce");
 };
 
-export const fetchAmazonSellerData = async (orgId: string) => stubFetch(orgId, "amazon_seller");
-export const fetchSquarePosData = async (orgId: string) => stubFetch(orgId, "square_pos");
-export const fetchCloverPosData = async (orgId: string) => stubFetch(orgId, "clover_pos");
+export const fetchAmazonSellerData = async (orgId: string) =>
+  stubFetch(orgId, "amazon_seller");
+export const fetchSquarePosData = async (orgId: string) =>
+  stubFetch(orgId, "square_pos");
+export const fetchCloverPosData = async (orgId: string) =>
+  stubFetch(orgId, "clover_pos");
 
 export const fetchZohoCrmData = async (
   orgId: string,
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> => {
   const accessToken = requireToken(credentials);
-  const domain = (credentials?.domain as string | undefined) ?? "www.zohoapis.com";
+  const domain =
+    (credentials?.domain as string | undefined) ?? "www.zohoapis.com";
   const url = `https://${domain.replace(/\/$/, "")}/crm/v3/Deals?fields=Closing_Date,Amount&per_page=200`;
 
   try {
@@ -837,7 +934,11 @@ export const fetchZohoCrmData = async (
       },
       retries: 1,
     });
-    return await buildRevenueFacts(orgId, "zoho_crm", (res.data?.data ?? []) as Array<Record<string, unknown>>);
+    return await buildRevenueFacts(
+      orgId,
+      "zoho_crm",
+      (res.data?.data ?? []) as Array<Record<string, unknown>>
+    );
   } catch (error) {
     console.error("[fetchZohoCrmData]", (error as Error).message);
     return await stubFetch(orgId, "zoho_crm");
@@ -853,7 +954,11 @@ export const fetchPipedriveData = async (
 
   try {
     const res = await httpRequest<PipedriveResponse>(url, { retries: 1 });
-    return await buildRevenueFacts(orgId, "pipedrive", (res.data?.data ?? []) as Array<Record<string, unknown>>);
+    return await buildRevenueFacts(
+      orgId,
+      "pipedrive",
+      (res.data?.data ?? []) as Array<Record<string, unknown>>
+    );
   } catch (error) {
     console.error("[fetchPipedriveData]", (error as Error).message);
     return await stubFetch(orgId, "pipedrive");
@@ -865,7 +970,10 @@ export const fetchActiveCampaignData = async (
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> => {
   const accessToken = requireToken(credentials);
-  const apiUrl = (credentials?.api_url as string | undefined)?.replace(/\/$/, "");
+  const apiUrl = (credentials?.api_url as string | undefined)?.replace(
+    /\/$/,
+    ""
+  );
   if (!apiUrl) throw new Error("Missing ActiveCampaign api_url");
   const url = `${apiUrl}/api/3/deals?limit=200`;
 
@@ -874,7 +982,11 @@ export const fetchActiveCampaignData = async (
       headers: { "Api-Token": accessToken, "Content-Type": "application/json" },
       retries: 1,
     });
-    return await buildRevenueFacts(orgId, "activecampaign", (res.data?.deals ?? []) as Array<Record<string, unknown>>);
+    return await buildRevenueFacts(
+      orgId,
+      "activecampaign",
+      (res.data?.deals ?? []) as Array<Record<string, unknown>>
+    );
   } catch (error) {
     console.error("[fetchActiveCampaignData]", (error as Error).message);
     return await stubFetch(orgId, "activecampaign");
@@ -890,10 +1002,17 @@ export const fetchConstantContactData = async (
 
   try {
     const res = await httpRequest<ConstantContactResponse>(url, {
-      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
       retries: 1,
     });
-    return await buildRevenueFacts(orgId, "constant_contact", (res.data?.campaigns ?? []) as Array<Record<string, unknown>>);
+    return await buildRevenueFacts(
+      orgId,
+      "constant_contact",
+      (res.data?.campaigns ?? []) as Array<Record<string, unknown>>
+    );
   } catch (error) {
     console.error("[fetchConstantContactData]", (error as Error).message);
     return await stubFetch(orgId, "constant_contact");
@@ -919,13 +1038,16 @@ export const fetchQuickBooksData = async (
   const url = `https://quickbooks.api.intuit.com/v3/company/${encodeURIComponent(realmId)}/reports/ProfitAndLoss?minorversion=65&date_macro=Last30Days`;
 
   try {
-    const res = await httpRequest<{ Rows?: Array<Record<string, unknown>> }>(url, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-      },
-      retries: 1,
-    });
+    const res = await httpRequest<{ Rows?: Array<Record<string, unknown>> }>(
+      url,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: "application/json",
+        },
+        retries: 1,
+      }
+    );
     const records = res.data?.Rows ?? [];
     return await buildRevenueFacts(orgId, "quickbooks", records);
   } catch (error) {
@@ -941,10 +1063,13 @@ export const fetchXeroData = async (
   const accessToken = requireToken(credentials);
   const tenantId = credentials?.tenant_id as string | undefined;
   if (!tenantId) throw new Error("Missing Xero tenant_id");
-  const url = "https://api.xero.com/api.xro/2.0/Reports/ProfitAndLoss?period=30Days";
+  const url =
+    "https://api.xero.com/api.xro/2.0/Reports/ProfitAndLoss?period=30Days";
 
   try {
-    const res = await httpRequest<{ Reports?: Array<{ Rows?: Array<Record<string, unknown>> }> }>(url, {
+    const res = await httpRequest<{
+      Reports?: Array<{ Rows?: Array<Record<string, unknown>> }>;
+    }>(url, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Xero-tenant-id": tenantId,
@@ -975,7 +1100,11 @@ export const fetchStripeData = async (
       },
       retries: 1,
     });
-    return await buildRevenueFacts(orgId, "stripe", (res.data?.data ?? []) as Array<Record<string, unknown>>);
+    return await buildRevenueFacts(
+      orgId,
+      "stripe",
+      (res.data?.data ?? []) as Array<Record<string, unknown>>
+    );
   } catch (error) {
     console.error("[fetchStripeData]", (error as Error).message);
     return await stubFetch(orgId, "stripe");
@@ -987,7 +1116,9 @@ export const fetchPaypalData = async (
   credentials: Record<string, unknown>
 ): Promise<UnifiedFact[]> => {
   const accessToken = requireToken(credentials);
-  const baseUrl = (credentials?.api_url as string | undefined)?.replace(/\/$/, "") ?? "https://api-m.paypal.com";
+  const baseUrl =
+    (credentials?.api_url as string | undefined)?.replace(/\/$/, "") ??
+    "https://api-m.paypal.com";
   const startDate = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
   const endDate = new Date().toISOString();
   const url = `${baseUrl}/v1/reporting/transactions?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}&fields=transaction_info`;
@@ -1029,7 +1160,8 @@ export const fetchBingAdsData = async (
   const endDate = dateRange?.endDate ?? today;
 
   // Microsoft Advertising REST API v13 - Campaign Performance Report
-  const reportUrl = "https://reporting.api.bingads.microsoft.com/Reporting/v13/GenerateReport";
+  const reportUrl =
+    "https://reporting.api.bingads.microsoft.com/Reporting/v13/GenerateReport";
 
   try {
     // Request a synchronous report
@@ -1043,10 +1175,25 @@ export const fetchBingAdsData = async (
         ReportName: "DailyPerformance",
         Aggregation: "Daily",
         Time: {
-          CustomDateRangeStart: { Day: parseInt(startDate.slice(8)), Month: parseInt(startDate.slice(5, 7)), Year: parseInt(startDate.slice(0, 4)) },
-          CustomDateRangeEnd: { Day: parseInt(endDate.slice(8)), Month: parseInt(endDate.slice(5, 7)), Year: parseInt(endDate.slice(0, 4)) },
+          CustomDateRangeStart: {
+            Day: parseInt(startDate.slice(8)),
+            Month: parseInt(startDate.slice(5, 7)),
+            Year: parseInt(startDate.slice(0, 4)),
+          },
+          CustomDateRangeEnd: {
+            Day: parseInt(endDate.slice(8)),
+            Month: parseInt(endDate.slice(5, 7)),
+            Year: parseInt(endDate.slice(0, 4)),
+          },
         },
-        Columns: ["TimePeriod", "Spend", "Impressions", "Clicks", "Conversions", "Revenue"],
+        Columns: [
+          "TimePeriod",
+          "Spend",
+          "Impressions",
+          "Clicks",
+          "Conversions",
+          "Revenue",
+        ],
         Scope: {
           AccountIds: [accountId],
         },
@@ -1079,7 +1226,9 @@ export const fetchBingAdsData = async (
       const spend = Number(row.Spend ?? 0);
       const impressions = Number(row.Impressions ?? 0);
       const clicks = Number(row.Clicks ?? 0);
-      const conversions = Number(row.Conversions ?? row.ConversionsQualified ?? 0);
+      const conversions = Number(
+        row.Conversions ?? row.ConversionsQualified ?? 0
+      );
       const revenue = Number(row.Revenue ?? 0);
 
       facts.push({
@@ -1107,9 +1256,12 @@ export const fetchSnapchatAdsData = async (
   dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> => {
   const accessToken = requireToken(credentials);
-  const adAccountId = credentials?.ad_account_id as string | undefined ?? credentials?.advertiser_id as string | undefined;
+  const adAccountId =
+    (credentials?.ad_account_id as string | undefined) ??
+    (credentials?.advertiser_id as string | undefined);
 
-  if (!adAccountId) throw new Error("Missing Snapchat ad_account_id or advertiser_id");
+  if (!adAccountId)
+    throw new Error("Missing Snapchat ad_account_id or advertiser_id");
 
   // Use custom date range or default to last 30 days
   const startTime = dateRange
@@ -1146,7 +1298,8 @@ export const fetchSnapchatAdsData = async (
         const impressions = Number(stats.impressions ?? 0);
         const clicks = Number(stats.swipes ?? 0); // Snapchat calls clicks "swipes"
         const conversions = Number(stats.total_conversions ?? 0);
-        const revenue = Number(stats.conversion_purchases_value ?? 0) / 1_000_000;
+        const revenue =
+          Number(stats.conversion_purchases_value ?? 0) / 1_000_000;
 
         facts.push({
           orgId,
@@ -1172,7 +1325,8 @@ export const fetchSnapchatAdsData = async (
         const impressions = Number(stats.impressions ?? 0);
         const clicks = Number(stats.swipes ?? 0);
         const conversions = Number(stats.total_conversions ?? 0);
-        const revenue = Number(stats.conversion_purchases_value ?? 0) / 1_000_000;
+        const revenue =
+          Number(stats.conversion_purchases_value ?? 0) / 1_000_000;
 
         facts.push({
           orgId,
@@ -1200,9 +1354,12 @@ export const fetchPinterestAdsData = async (
   dateRange?: FetcherDateRange
 ): Promise<UnifiedFact[]> => {
   const accessToken = requireToken(credentials);
-  const adAccountId = credentials?.ad_account_id as string | undefined ?? credentials?.advertiser_id as string | undefined;
+  const adAccountId =
+    (credentials?.ad_account_id as string | undefined) ??
+    (credentials?.advertiser_id as string | undefined);
 
-  if (!adAccountId) throw new Error("Missing Pinterest ad_account_id or advertiser_id");
+  if (!adAccountId)
+    throw new Error("Missing Pinterest ad_account_id or advertiser_id");
 
   // Use custom date range or default to last 30 days
   const startDate = dateRange?.startDate ?? thirtyDaysAgo;
@@ -1228,14 +1385,22 @@ export const fetchPinterestAdsData = async (
 
       // Pinterest spend is in micro dollars (millionths of a dollar)
       const spendMicro = Number(row.SPEND_IN_MICRO_DOLLAR ?? 0);
-      const spend = row.SPEND_IN_DOLLAR !== undefined
-        ? Number(row.SPEND_IN_DOLLAR)
-        : spendMicro / 1_000_000;
+      const spend =
+        row.SPEND_IN_DOLLAR !== undefined
+          ? Number(row.SPEND_IN_DOLLAR)
+          : spendMicro / 1_000_000;
 
       const impressions = Number(row.IMPRESSION_1 ?? row.IMPRESSION_2 ?? 0);
-      const clicks = Number(row.OUTBOUND_CLICK_1 ?? row.OUTBOUND_CLICK_2 ?? row.TOTAL_CLICKTHROUGH ?? 0);
+      const clicks = Number(
+        row.OUTBOUND_CLICK_1 ??
+          row.OUTBOUND_CLICK_2 ??
+          row.TOTAL_CLICKTHROUGH ??
+          0
+      );
       const conversions = Number(row.TOTAL_CONVERSION ?? row.CHECKOUT ?? 0);
-      const revenue = Number(row.TOTAL_CONVERSION_VALUE ?? row.CHECKOUT_VALUE ?? 0);
+      const revenue = Number(
+        row.TOTAL_CONVERSION_VALUE ?? row.CHECKOUT_VALUE ?? 0
+      );
 
       facts.push({
         orgId,
@@ -1316,10 +1481,14 @@ export const fetchRedditAdsData = async (
   }
 };
 
-export const fetchGoogleTrendsData = async (orgId: string) => stubFetch(orgId, "google_trends");
-export const fetchBlsPublicData = async (orgId: string) => stubFetch(orgId, "bls_public");
-export const fetchCensusPublicData = async (orgId: string) => stubFetch(orgId, "census_public");
-export const fetchFredPublicData = async (orgId: string) => stubFetch(orgId, "fred_public");
+export const fetchGoogleTrendsData = async (orgId: string) =>
+  stubFetch(orgId, "google_trends");
+export const fetchBlsPublicData = async (orgId: string) =>
+  stubFetch(orgId, "bls_public");
+export const fetchCensusPublicData = async (orgId: string) =>
+  stubFetch(orgId, "census_public");
+export const fetchFredPublicData = async (orgId: string) =>
+  stubFetch(orgId, "fred_public");
 
 export const fetchGscData = async (
   orgId: string,
@@ -1334,20 +1503,23 @@ export const fetchGscData = async (
   const startDate = thirtyDaysAgo;
 
   try {
-    const res = await httpRequest<GSCResponse>("https://searchconsole.googleapis.com/webmasters/v3/searchanalytics/query", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        startDate,
-        endDate,
-        dimensions: ["date"],
-        rowLimit: 500,
-      }),
-      retries: 1,
-    });
+    const res = await httpRequest<GSCResponse>(
+      "https://searchconsole.googleapis.com/webmasters/v3/searchanalytics/query",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          startDate,
+          endDate,
+          dimensions: ["date"],
+          rowLimit: 500,
+        }),
+        retries: 1,
+      }
+    );
 
     const facts: UnifiedFact[] = [];
     for (const row of res.data?.rows ?? []) {
@@ -1388,7 +1560,11 @@ export const fetchGbpData = async (
       body: JSON.stringify({
         locationNames: [],
         basicRequest: {
-          metricRequests: [{ metric: "QUERIES_DIRECT" }, { metric: "VIEWS_SEARCH" }, { metric: "ACTIONS_WEBSITE" }],
+          metricRequests: [
+            { metric: "QUERIES_DIRECT" },
+            { metric: "VIEWS_SEARCH" },
+            { metric: "ACTIONS_WEBSITE" },
+          ],
           timeRange: { startTime: thirtyDaysAgo, endTime: today },
         },
       }),
@@ -1398,11 +1574,15 @@ export const fetchGbpData = async (
     const byDate: Record<string, { impressions: number; clicks: number }> = {};
     for (const entry of res.data?.locationMetrics ?? []) {
       const metrics: GBPMetricValue[] = entry.metricValues ?? [];
-      metrics.forEach((mv) => {
+      metrics.forEach(mv => {
         const metric = mv.metric ?? "";
         const dimValues = mv.dimensions ?? [];
-        const date = dimValues.find((d) => d.timeDimension)?.timeDimension?.timeRange?.startTime ?? today;
-        const count = Number(mv.totalValue?.integerValue ?? mv.totalValue?.doubleValue ?? 0);
+        const date =
+          dimValues.find(d => d.timeDimension)?.timeDimension?.timeRange
+            ?.startTime ?? today;
+        const count = Number(
+          mv.totalValue?.integerValue ?? mv.totalValue?.doubleValue ?? 0
+        );
         if (!byDate[date]) byDate[date] = { impressions: 0, clicks: 0 };
         if (metric === "VIEWS_SEARCH" || metric === "QUERIES_DIRECT") {
           byDate[date].impressions += count;

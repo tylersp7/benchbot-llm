@@ -1,6 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { fetchCustomKPI, updateCustomKPI, deleteCustomKPI } from "@/lib/server/custom-kpi";
+import {
+  fetchCustomKPI,
+  updateCustomKPI,
+  deleteCustomKPI,
+} from "@/lib/server/custom-kpi";
 
 export default async function handler(
   req: NextApiRequest,

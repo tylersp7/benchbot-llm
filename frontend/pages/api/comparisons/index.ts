@@ -5,9 +5,9 @@
  * POST: Create new comparison config
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { requireAuthOrg } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { requireAuthOrg } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
 
 interface ComparisonConfig {
   id: string;
@@ -44,7 +44,7 @@ export default async function handler(
     const auth = await requireAuthOrg(req);
     const { orgId, userId } = auth;
 
-    if (req.method === 'GET') {
+    if (req.method === "GET") {
       const { configId, includeData } = req.query;
 
       if (configId) {
@@ -61,10 +61,10 @@ export default async function handler(
         });
 
         if (!config) {
-          return res.status(404).json({ error: 'Comparison config not found' });
+          return res.status(404).json({ error: "Comparison config not found" });
         }
 
-        if (includeData === 'true') {
+        if (includeData === "true") {
           const data = await fetchComparisonData(orgId, config);
           return res.status(200).json({ ok: true, ...data });
         }
@@ -100,29 +100,33 @@ export default async function handler(
       return res.status(200).json({ ok: true, configs, accounts });
     }
 
-    if (req.method === 'POST') {
+    if (req.method === "POST") {
       const {
         name,
         description,
         account_ids,
-        metrics = ['spend', 'leads', 'cost_per_lead', 'roas'],
-        date_range_preset = '7d',
-        chart_type = 'bar',
+        metrics = ["spend", "leads", "cost_per_lead", "roas"],
+        date_range_preset = "7d",
+        chart_type = "bar",
         normalize_data = false,
         is_default = false,
       } = req.body;
 
       // Validation
       if (!name?.trim()) {
-        return res.status(400).json({ error: 'Name is required' });
+        return res.status(400).json({ error: "Name is required" });
       }
 
       if (!Array.isArray(account_ids) || account_ids.length < 2) {
-        return res.status(400).json({ error: 'At least 2 accounts are required for comparison' });
+        return res
+          .status(400)
+          .json({ error: "At least 2 accounts are required for comparison" });
       }
 
       if (account_ids.length > 10) {
-        return res.status(400).json({ error: 'Maximum 10 accounts per comparison' });
+        return res
+          .status(400)
+          .json({ error: "Maximum 10 accounts per comparison" });
       }
 
       // Verify accounts belong to this org
@@ -136,7 +140,7 @@ export default async function handler(
       });
 
       if (validAccounts.length !== account_ids.length) {
-        return res.status(400).json({ error: 'Some account IDs are invalid' });
+        return res.status(400).json({ error: "Some account IDs are invalid" });
       }
 
       // If setting as default, unset existing default
@@ -156,7 +160,18 @@ export default async function handler(
            (org_id, name, description, account_ids, metrics, date_range_preset, chart_type, normalize_data, is_default, created_by)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
            RETURNING id, name, description, account_ids, metrics, date_range_preset, chart_type, normalize_data, is_default, created_at`,
-          [orgId, name.trim(), description || null, account_ids, metrics, date_range_preset, chart_type, normalize_data, is_default, userId]
+          [
+            orgId,
+            name.trim(),
+            description || null,
+            account_ids,
+            metrics,
+            date_range_preset,
+            chart_type,
+            normalize_data,
+            is_default,
+            userId,
+          ]
         );
         return result.rows[0];
       });
@@ -164,12 +179,12 @@ export default async function handler(
       return res.status(201).json({ ok: true, config: newConfig });
     }
 
-    res.setHeader('Allow', 'GET, POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+    res.setHeader("Allow", "GET, POST");
+    return res.status(405).json({ error: "Method not allowed" });
   } catch (error) {
-    console.error('[comparisons] failed', error);
+    console.error("[comparisons] failed", error);
     const status = (error as { status?: number }).status ?? 500;
-    const message = (error as Error).message ?? 'Unexpected error';
+    const message = (error as Error).message ?? "Unexpected error";
     return res.status(status).json({ error: message });
   }
 }
@@ -186,19 +201,19 @@ async function fetchComparisonData(
   let startDate = new Date();
 
   switch (config.date_range_preset) {
-    case '7d':
+    case "7d":
       startDate.setDate(endDate.getDate() - 7);
       break;
-    case '30d':
+    case "30d":
       startDate.setDate(endDate.getDate() - 30);
       break;
-    case '90d':
+    case "90d":
       startDate.setDate(endDate.getDate() - 90);
       break;
-    case 'mtd':
+    case "mtd":
       startDate = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
       break;
-    case 'ytd':
+    case "ytd":
       startDate = new Date(endDate.getFullYear(), 0, 1);
       break;
     default:
@@ -208,7 +223,10 @@ async function fetchComparisonData(
   const prevEndDate = new Date(startDate);
   prevEndDate.setDate(prevEndDate.getDate() - 1);
   const prevStartDate = new Date(prevEndDate);
-  prevStartDate.setDate(prevStartDate.getDate() - (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+  prevStartDate.setDate(
+    prevStartDate.getDate() -
+      (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
+  );
 
   const accounts = await withPgClient(async client => {
     const results: AccountMetrics[] = [];
@@ -244,7 +262,12 @@ async function fetchComparisonData(
            AND f.org_id = $2
            AND f.day >= $3
            AND f.day <= $4`,
-        [accountId, orgId, startDate.toISOString().split('T')[0], endDate.toISOString().split('T')[0]]
+        [
+          accountId,
+          orgId,
+          startDate.toISOString().split("T")[0],
+          endDate.toISOString().split("T")[0],
+        ]
       );
 
       // Get previous period metrics for trend
@@ -258,7 +281,12 @@ async function fetchComparisonData(
            AND f.org_id = $2
            AND f.day >= $3
            AND f.day <= $4`,
-        [accountId, orgId, prevStartDate.toISOString().split('T')[0], prevEndDate.toISOString().split('T')[0]]
+        [
+          accountId,
+          orgId,
+          prevStartDate.toISOString().split("T")[0],
+          prevEndDate.toISOString().split("T")[0],
+        ]
       );
 
       const curr = currentMetrics.rows[0] || {};
@@ -296,8 +324,8 @@ async function fetchComparisonData(
     config,
     accounts,
     dateRange: {
-      start: startDate.toISOString().split('T')[0],
-      end: endDate.toISOString().split('T')[0],
+      start: startDate.toISOString().split("T")[0],
+      end: endDate.toISOString().split("T")[0],
     },
   };
 }

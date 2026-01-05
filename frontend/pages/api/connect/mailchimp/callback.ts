@@ -1,20 +1,30 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
-import { markDataSourceError, setDataSourceCredentials } from "@/lib/server/onboarding-config";
+import {
+  markDataSourceError,
+  setDataSourceCredentials,
+} from "@/lib/server/onboarding-config";
 import { parse } from "cookie";
 
 const MAILCHIMP_TOKEN_URL = "https://login.mailchimp.com/oauth2/token";
 const MAILCHIMP_METADATA_URL = "https://login.mailchimp.com/oauth2/metadata";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   const auth = await requireAuthOrg(req);
-  const code = Array.isArray(req.query.code) ? req.query.code[0] : req.query.code;
-  const stateParam = Array.isArray(req.query.state) ? req.query.state[0] : req.query.state;
+  const code = Array.isArray(req.query.code)
+    ? req.query.code[0]
+    : req.query.code;
+  const stateParam = Array.isArray(req.query.state)
+    ? req.query.state[0]
+    : req.query.state;
 
   if (!code) {
     return res.status(400).json({ error: "Missing code" });
@@ -63,12 +73,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (!tokenRes.ok) {
       const text = await tokenRes.text();
-      await markDataSourceError(auth.orgId, sourceType, `token_exchange_failed: ${text}`);
-      res.writeHead(307, { Location: `/?connector=${sourceType}&status=error` });
+      await markDataSourceError(
+        auth.orgId,
+        sourceType,
+        `token_exchange_failed: ${text}`
+      );
+      res.writeHead(307, {
+        Location: `/?connector=${sourceType}&status=error`,
+      });
       return res.end();
     }
 
-    const tokenJson = (await tokenRes.json()) as { access_token: string; [key: string]: unknown };
+    const tokenJson = (await tokenRes.json()) as {
+      access_token: string;
+      [key: string]: unknown;
+    };
 
     // Step 2: Get metadata (API endpoint URL) using the access token
     const metadataRes = await fetch(MAILCHIMP_METADATA_URL, {
@@ -80,7 +99,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     let apiEndpoint = "";
     if (metadataRes.ok) {
-      const metadata = (await metadataRes.json()) as { api_endpoint?: string; dc?: string };
+      const metadata = (await metadataRes.json()) as {
+        api_endpoint?: string;
+        dc?: string;
+      };
       apiEndpoint = metadata.api_endpoint || "";
     }
 
@@ -98,9 +120,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     );
 
     // Clear the state cookie
-    res.setHeader("Set-Cookie", `mailchimp_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+    res.setHeader(
+      "Set-Cookie",
+      `mailchimp_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
+    );
 
-    res.writeHead(307, { Location: `/?connector=${sourceType}&status=connected` });
+    res.writeHead(307, {
+      Location: `/?connector=${sourceType}&status=connected`,
+    });
     res.end();
   } catch (error) {
     await markDataSourceError(auth.orgId, sourceType, (error as Error).message);

@@ -5,6 +5,7 @@ Server-side caching layer using Upstash Redis for BenchBot dashboard endpoints.
 ## Overview
 
 This module provides:
+
 - **Read caching** for dashboard API endpoints
 - **Rate limiting** for cost-sensitive endpoints (AI, export, forecast)
 - **Idempotency** for duplicate request prevention
@@ -16,6 +17,7 @@ This module provides:
 ### 1. Create Upstash Account
 
 Get free Redis credentials from [Upstash](https://upstash.com):
+
 1. Sign up at https://upstash.com
 2. Create a new Redis database
 3. Copy the REST URL and Token
@@ -42,6 +44,7 @@ npm run dev
 ### Development Without Redis
 
 Redis is **optional** for development. When `REDIS_ENABLED=false` (default):
+
 - All cache operations return cache misses (compute runs normally)
 - Rate limiting is bypassed
 - Idempotency checks are skipped
@@ -100,21 +103,21 @@ When disabled (default), all cache operations gracefully fall through to compute
 The primary pattern for adding caching to an endpoint:
 
 ```typescript
-import { cacheGetOrCompute } from '@/lib/redis';
+import { cacheGetOrCompute } from "@/lib/redis";
 
 // In your API handler:
 const cacheResult = await cacheGetOrCompute(
   orgId,
-  'dashboard',           // namespace (determines TTL)
-  { metric: 'roas' },    // params (included in cache key)
+  "dashboard", // namespace (determines TTL)
+  { metric: "roas" }, // params (included in cache key)
   async () => {
     // Expensive computation here
     return computeData();
   },
-  { ttl: 60 }            // optional TTL override
+  { ttl: 60 } // optional TTL override
 );
 
-res.setHeader('X-Cache', cacheResult.cached ? 'HIT' : 'MISS');
+res.setHeader("X-Cache", cacheResult.cached ? "HIT" : "MISS");
 return res.json({ data: cacheResult.data });
 ```
 
@@ -123,7 +126,7 @@ return res.json({ data: cacheResult.data });
 When data mutates, invalidate the org's cache:
 
 ```typescript
-import { invalidateOrgCache } from '@/lib/redis';
+import { invalidateOrgCache } from "@/lib/redis";
 
 // After a successful mutation:
 await invalidateOrgCache(orgId);
@@ -138,37 +141,38 @@ benchbot:{env}:{orgId}:{namespace}:{version}:cv={cacheVersion}:{hash}
 ```
 
 Example:
+
 ```
 benchbot:production:org_abc123:dashboard:v1:cv=5:a1b2c3d4e5f67890
 ```
 
 ## Configured Namespaces
 
-| Namespace | Default TTL | Use Case |
-|-----------|-------------|----------|
-| `dashboard` | 30s | High-churn metrics |
-| `goals` | 60s | Goal progress data |
-| `alerts` | 120s | Smart alerts |
+| Namespace         | Default TTL  | Use Case                 |
+| ----------------- | ------------ | ------------------------ |
+| `dashboard`       | 30s          | High-churn metrics       |
+| `goals`           | 60s          | Goal progress data       |
+| `alerts`          | 120s         | Smart alerts             |
 | `recommendations` | 900s (15min) | Platform recommendations |
-| `forecast` | 3600s (1hr) | Forecast data |
-| `benchmark` | 7200s (2hr) | Industry benchmarks |
+| `forecast`        | 3600s (1hr)  | Forecast data            |
+| `benchmark`       | 7200s (2hr)  | Industry benchmarks      |
 
 ## Cached Endpoints
 
-| Endpoint | TTL | Status |
-|----------|-----|--------|
-| `/api/dashboard/goal-progress` | 60s | Implemented |
-| `/api/dashboard/smart-alerts` | 120s | Implemented |
-| `/api/dashboard/predictive-insights` | 120s | Implemented |
-| `/api/dashboard/cohort-benchmarks` | 7200s (2hr) | Implemented |
-| `/api/forecast/recommendations` | 900s | Implemented |
+| Endpoint                             | TTL         | Status      |
+| ------------------------------------ | ----------- | ----------- |
+| `/api/dashboard/goal-progress`       | 60s         | Implemented |
+| `/api/dashboard/smart-alerts`        | 120s        | Implemented |
+| `/api/dashboard/predictive-insights` | 120s        | Implemented |
+| `/api/dashboard/cohort-benchmarks`   | 7200s (2hr) | Implemented |
+| `/api/forecast/recommendations`      | 900s        | Implemented |
 
 ## Cache Invalidation Triggers
 
-| Endpoint | Trigger |
-|----------|---------|
+| Endpoint                       | Trigger                |
+| ------------------------------ | ---------------------- |
 | `POST /api/onboarding/answers` | Goals/industry changes |
-| `POST /api/data-sources/sync` | Metrics data sync |
+| `POST /api/data-sources/sync`  | Metrics data sync      |
 
 ## Rate Limiting
 
@@ -176,18 +180,18 @@ Fixed-window rate limiting protects expensive endpoints from abuse.
 
 ### Configuration
 
-| Endpoint Pattern | Limit | Window |
-|-----------------|-------|--------|
-| `api/ai/*` | 10 req | 60s |
-| `api/forecast/*` | 20 req | 60s |
-| `api/export/*` | 5 req | 60s |
+| Endpoint Pattern | Limit  | Window |
+| ---------------- | ------ | ------ |
+| `api/ai/*`       | 10 req | 60s    |
+| `api/forecast/*` | 20 req | 60s    |
+| `api/export/*`   | 5 req  | 60s    |
 
 ### Using checkRateLimit
 
 ```typescript
-import { checkRateLimit, sendRateLimitResponse } from '@/lib/redis';
+import { checkRateLimit, sendRateLimitResponse } from "@/lib/redis";
 
-const result = await checkRateLimit(userId, 'api/ai/ask-analyst');
+const result = await checkRateLimit(userId, "api/ai/ask-analyst");
 
 if (!result.allowed) {
   return sendRateLimitResponse(res, result);
@@ -199,21 +203,22 @@ if (!result.allowed) {
 ### Using withRateLimit HOF
 
 ```typescript
-import { withRateLimit } from '@/lib/redis';
-import { getAuth } from '@clerk/nextjs/server';
+import { withRateLimit } from "@/lib/redis";
+import { getAuth } from "@clerk/nextjs/server";
 
 async function handler(req, res) {
   // Your handler logic
 }
 
 export default withRateLimit({
-  getUserId: (req) => getAuth(req).userId,
+  getUserId: req => getAuth(req).userId,
 })(handler);
 ```
 
 ### Response Headers
 
 Rate-limited endpoints return standard headers:
+
 - `X-RateLimit-Limit` - Maximum requests per window
 - `X-RateLimit-Remaining` - Requests remaining
 - `X-RateLimit-Reset` - Unix timestamp when window resets
@@ -225,21 +230,21 @@ Request deduplication prevents duplicate processing of expensive operations.
 
 ### Configuration
 
-| Endpoint Pattern | TTL |
-|-----------------|-----|
-| `api/ai/ask-analyst` | 30 min |
-| `api/export/*` | 60 min |
+| Endpoint Pattern        | TTL    |
+| ----------------------- | ------ |
+| `api/ai/ask-analyst`    | 30 min |
+| `api/export/*`          | 60 min |
 | `api/data-sources/sync` | 30 min |
 
 ### Using executeWithIdempotency
 
 ```typescript
-import { executeWithIdempotency } from '@/lib/redis';
+import { executeWithIdempotency } from "@/lib/redis";
 
 const { data, cached } = await executeWithIdempotency(
-  'POST',
-  '/api/ai/ask-analyst',
-  { question: 'What is my ROAS?' },
+  "POST",
+  "/api/ai/ask-analyst",
+  { question: "What is my ROAS?" },
   async () => {
     return await processAIRequest(question);
   },
@@ -247,29 +252,30 @@ const { data, cached } = await executeWithIdempotency(
 );
 
 if (cached) {
-  console.log('Returned cached response');
+  console.log("Returned cached response");
 }
 ```
 
 ### Using withIdempotencyHandler HOF
 
 ```typescript
-import { withIdempotencyHandler } from '@/lib/redis';
-import { getAuth } from '@clerk/nextjs/server';
+import { withIdempotencyHandler } from "@/lib/redis";
+import { getAuth } from "@clerk/nextjs/server";
 
 async function handler(req, res) {
   // Your POST handler logic
 }
 
 export default withIdempotencyHandler({
-  getOrgId: (req) => getAuth(req).orgId,
-  getUserId: (req) => getAuth(req).userId,
+  getOrgId: req => getAuth(req).orgId,
+  getUserId: req => getAuth(req).userId,
 })(handler);
 ```
 
 ### Response Headers
 
 Idempotent endpoints return:
+
 - `X-Idempotency-Key` - The hash used for deduplication
 - `X-Idempotency-Cached` - "true" if result was cached
 
@@ -278,6 +284,7 @@ Idempotent endpoints return:
 ### X-Cache Header
 
 All cached endpoints return an `X-Cache` header:
+
 - `HIT` - Served from cache
 - `MISS` - Computed fresh, now cached
 - `BYPASS` - Cache skipped (e.g., force_refresh=true)
@@ -285,6 +292,7 @@ All cached endpoints return an `X-Cache` header:
 ### Logs
 
 In development, cache operations log timing information:
+
 ```
 [Redis] GET benchbot:dev:org_123:dashboard:v1:cv=1:abc123 - 2.3ms (HIT)
 [Redis] SET benchbot:dev:org_123:dashboard:v1:cv=1:abc123 - 1.1ms
@@ -300,16 +308,16 @@ npm run test:unit -- --testPathPattern="lib/redis"
 
 ## Files
 
-| File | Purpose |
-|------|---------|
-| `config.ts` | Configuration, feature flags, namespace TTLs, rate limits |
-| `client.ts` | Upstash Redis client wrapper with graceful fallback |
-| `keys.ts` | Cache key generation and hashing utilities |
-| `cache-version.ts` | Org-scoped cache version management |
-| `cache.ts` | High-level cache primitives (get, set, getOrCompute) |
-| `rate-limit.ts` | Fixed-window rate limiting with HOF |
-| `idempotency.ts` | Request deduplication and duplicate prevention |
-| `index.ts` | Public exports |
+| File               | Purpose                                                   |
+| ------------------ | --------------------------------------------------------- |
+| `config.ts`        | Configuration, feature flags, namespace TTLs, rate limits |
+| `client.ts`        | Upstash Redis client wrapper with graceful fallback       |
+| `keys.ts`          | Cache key generation and hashing utilities                |
+| `cache-version.ts` | Org-scoped cache version management                       |
+| `cache.ts`         | High-level cache primitives (get, set, getOrCompute)      |
+| `rate-limit.ts`    | Fixed-window rate limiting with HOF                       |
+| `idempotency.ts`   | Request deduplication and duplicate prevention            |
+| `index.ts`         | Public exports                                            |
 
 ## Environment Variables
 

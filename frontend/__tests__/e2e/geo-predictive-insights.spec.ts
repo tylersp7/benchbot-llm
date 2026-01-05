@@ -84,7 +84,8 @@ test.describe("Geo Insights Widget", () => {
               regionsWithSignals: 2,
               totalRegions: 5,
               dominantTrend: "improving",
-              keyInsight: "Strong performance in California driven by favorable economics",
+              keyInsight:
+                "Strong performance in California driven by favorable economics",
             },
             topInsights: [
               {
@@ -115,15 +116,19 @@ test.describe("Geo Insights Widget", () => {
     await page.goto("/dashboard");
 
     // Wait for geo insights widget to load
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
 
     // Verify header and title
     await expect(page.getByText("Geo + Economic Insights")).toBeVisible();
 
     // Verify key insight
-    await expect(page.getByText(/Strong performance in California/)).toBeVisible();
+    await expect(
+      page.getByText(/Strong performance in California/)
+    ).toBeVisible();
 
     // Verify regions with signals count
     await expect(page.getByText("2/5 regions w/ signals")).toBeVisible();
@@ -132,7 +137,9 @@ test.describe("Geo Insights Widget", () => {
     await expect(page.getByText(/Improving/)).toBeVisible();
 
     // Verify insight headlines
-    await expect(page.getByText("California showing strong growth")).toBeVisible();
+    await expect(
+      page.getByText("California showing strong growth")
+    ).toBeVisible();
     await expect(page.getByText("New York underperforming")).toBeVisible();
 
     // Verify insight type badges
@@ -158,7 +165,10 @@ test.describe("Geo Insights Widget", () => {
                 spend: 25000,
                 conversions: 450,
                 roi: 28.5,
-                economicContext: { overall: "strong", summary: "Strong economy" },
+                economicContext: {
+                  overall: "strong",
+                  summary: "Strong economy",
+                },
                 economicSignals: [],
               },
               {
@@ -167,7 +177,10 @@ test.describe("Geo Insights Widget", () => {
                 spend: 18000,
                 conversions: 320,
                 roi: -5.3,
-                economicContext: { overall: "weak", summary: "Challenging conditions" },
+                economicContext: {
+                  overall: "weak",
+                  summary: "Challenging conditions",
+                },
                 economicSignals: [],
               },
             ],
@@ -186,12 +199,16 @@ test.describe("Geo Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
 
     // Find and click the regional breakdown toggle
-    const toggleButton = page.getByRole("button", { name: /View \d+ regional breakdowns/ });
+    const toggleButton = page.getByRole("button", {
+      name: /View \d+ regional breakdowns/,
+    });
     await expect(toggleButton).toBeVisible();
     await toggleButton.click();
 
@@ -241,12 +258,16 @@ test.describe("Geo Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
 
     await expect(page.getByText("Geo Insights")).toBeVisible();
-    await expect(page.getByText("No geographic data available yet")).toBeVisible();
+    await expect(
+      page.getByText("No geographic data available yet")
+    ).toBeVisible();
   });
 
   test("shows external signals tip when disabled", async ({ page }) => {
@@ -283,12 +304,16 @@ test.describe("Geo Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
 
     // Verify the external signals tip is shown
-    await expect(page.getByText(/Enable BLS, Census, or FRED signals/)).toBeVisible();
+    await expect(
+      page.getByText(/Enable BLS, Census, or FRED signals/)
+    ).toBeVisible();
   });
 
   test("displays divergence insight type", async ({ page }) => {
@@ -333,11 +358,15 @@ test.describe("Geo Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
 
-    await expect(page.getByText("Florida showing unusual patterns")).toBeVisible();
+    await expect(
+      page.getByText("Florida showing unusual patterns")
+    ).toBeVisible();
     await expect(page.getByText("Divergence")).toBeVisible();
   });
 });
@@ -370,7 +399,9 @@ test.describe("Predictive Insights Widget", () => {
     });
   });
 
-  test("displays predictive insights with recommendations", async ({ page }) => {
+  test("displays predictive insights with recommendations", async ({
+    page,
+  }) => {
     await page.route("/api/dashboard/predictive-insights", async route => {
       await route.fulfill({
         status: 200,
@@ -446,7 +477,9 @@ test.describe("Predictive Insights Widget", () => {
     await page.goto("/dashboard");
 
     // Wait for predictive insights widget to load
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
@@ -454,7 +487,9 @@ test.describe("Predictive Insights Widget", () => {
     await expect(page.getByText("Predictive Insights")).toBeVisible();
 
     // Verify outlook summary
-    await expect(page.getByText("Mixed signals with near-term opportunity")).toBeVisible();
+    await expect(
+      page.getByText("Mixed signals with near-term opportunity")
+    ).toBeVisible();
 
     // Verify quick stats
     await expect(page.getByText("1 opportunities")).toBeVisible();
@@ -462,7 +497,9 @@ test.describe("Predictive Insights Widget", () => {
     await expect(page.getByText("1 prep items")).toBeVisible();
 
     // Verify recommendation signals
-    await expect(page.getByText("Trending search interest increase")).toBeVisible();
+    await expect(
+      page.getByText("Trending search interest increase")
+    ).toBeVisible();
     await expect(page.getByText("Economic headwinds detected")).toBeVisible();
     await expect(page.getByText("Q2 seasonal shift approaching")).toBeVisible();
 
@@ -522,7 +559,9 @@ test.describe("Predictive Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
@@ -548,7 +587,8 @@ test.describe("Predictive Insights Widget", () => {
                 horizon: "7d",
                 signal: "Black Friday approaching",
                 prediction: "High conversion period expected",
-                suggestedAction: "Increase daily budget by 50% and focus on high-intent keywords",
+                suggestedAction:
+                  "Increase daily budget by 50% and focus on high-intent keywords",
                 confidence: 0.92,
                 metadata: {
                   sources: ["Google Trends", "Historical Data"],
@@ -573,7 +613,9 @@ test.describe("Predictive Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
@@ -586,7 +628,9 @@ test.describe("Predictive Insights Widget", () => {
     await expect(page.getByText("Confidence: 92%")).toBeVisible();
 
     // Verify data sources
-    await expect(page.getByText("Google Trends, Historical Data")).toBeVisible();
+    await expect(
+      page.getByText("Google Trends, Historical Data")
+    ).toBeVisible();
   });
 
   test("shows empty state with seasonal patterns only", async ({ page }) => {
@@ -617,12 +661,16 @@ test.describe("Predictive Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
     // Verify empty state message
-    await expect(page.getByText("No significant market signals detected")).toBeVisible();
+    await expect(
+      page.getByText("No significant market signals detected")
+    ).toBeVisible();
 
     // Verify seasonal patterns are still shown
     await expect(page.getByText("Current seasonal factors:")).toBeVisible();
@@ -668,12 +716,16 @@ test.describe("Predictive Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
     // Verify the external signals tip is shown
-    await expect(page.getByText(/Connect data sources to unlock/)).toBeVisible();
+    await expect(
+      page.getByText(/Connect data sources to unlock/)
+    ).toBeVisible();
   });
 
   test("shows signal strength indicators", async ({ page }) => {
@@ -715,7 +767,9 @@ test.describe("Predictive Insights Widget", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
@@ -785,10 +839,14 @@ test.describe("Widget Interactions", () => {
     await page.goto("/dashboard");
 
     // Wait for both widgets
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
@@ -817,7 +875,9 @@ test.describe("Widget Interactions", () => {
     await expect(page.getByText("Unable to load geo insights")).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.getByText("Unable to load predictive insights")).toBeVisible({
+    await expect(
+      page.getByText("Unable to load predictive insights")
+    ).toBeVisible({
       timeout: 10000,
     });
   });
@@ -876,9 +936,11 @@ test.describe("Mobile Responsiveness", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
 
     // Title should be visible on mobile
     await expect(page.getByText("Geo + Economic Insights")).toBeVisible();
@@ -929,7 +991,9 @@ test.describe("Mobile Responsiveness", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
@@ -985,9 +1049,11 @@ test.describe("Accessibility", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
 
     // Verify heading is present
     const heading = page.locator('[data-testid="geo-insights-card"] h3');
@@ -1018,7 +1084,9 @@ test.describe("Accessibility", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="predictive-insights-card"]')).toBeVisible({
+    await expect(
+      page.locator('[data-testid="predictive-insights-card"]')
+    ).toBeVisible({
       timeout: 10000,
     });
 
@@ -1060,12 +1128,16 @@ test.describe("Accessibility", () => {
 
     await page.goto("/dashboard");
 
-    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.locator('[data-testid="geo-insights-card"]')).toBeVisible(
+      {
+        timeout: 10000,
+      }
+    );
 
     // Find the toggle button
-    const toggleButton = page.getByRole("button", { name: /View \d+ regional breakdowns/ });
+    const toggleButton = page.getByRole("button", {
+      name: /View \d+ regional breakdowns/,
+    });
     await expect(toggleButton).toBeVisible();
 
     // Verify button is focusable via keyboard

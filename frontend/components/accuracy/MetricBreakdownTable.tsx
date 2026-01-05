@@ -21,8 +21,10 @@ const ROWS_PER_PAGE = 10;
  * Get badge color based on sMAPE value
  */
 function getSmapeBadge(smape: number): { color: string; label: string } {
-  if (smape < 20) return { color: "bg-green-100 text-green-800", label: "Good" };
-  if (smape < 40) return { color: "bg-yellow-100 text-yellow-800", label: "Fair" };
+  if (smape < 20)
+    return { color: "bg-green-100 text-green-800", label: "Good" };
+  if (smape < 40)
+    return { color: "bg-yellow-100 text-yellow-800", label: "Fair" };
   return { color: "bg-red-100 text-red-800", label: "Poor" };
 }
 
@@ -82,10 +84,10 @@ export function MetricBreakdownTable({
   // Sort indicator
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) {
-      return <span className="text-gray-300 ml-1">&#8597;</span>;
+      return <span className="ml-1 text-gray-300">&#8597;</span>;
     }
     return (
-      <span className="text-blue-600 ml-1">
+      <span className="ml-1 text-blue-600">
         {sortDirection === "asc" ? "↑" : "↓"}
       </span>
     );
@@ -94,7 +96,7 @@ export function MetricBreakdownTable({
   if (!dataPoints || dataPoints.length === 0) {
     return (
       <div
-        className={`py-12 text-center text-gray-500 bg-gray-50 rounded-lg ${className}`}
+        className={`rounded-lg bg-gray-50 py-12 text-center text-gray-500 ${className}`}
       >
         No accuracy data available
       </div>
@@ -102,10 +104,10 @@ export function MetricBreakdownTable({
   }
 
   return (
-    <div className={`bg-white rounded-lg border border-gray-200 ${className}`}>
-      <div className="px-6 py-4 border-b border-gray-200">
+    <div className={`rounded-lg border border-gray-200 bg-white ${className}`}>
+      <div className="border-b border-gray-200 px-6 py-4">
         <h4 className="text-md font-medium text-gray-900">Detailed Metrics</h4>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="mt-1 text-sm text-gray-500">
           Click column headers to sort
         </p>
       </div>
@@ -116,69 +118,69 @@ export function MetricBreakdownTable({
             <tr>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                className="cursor-pointer px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 hover:bg-gray-100"
                 onClick={() => handleSort("date")}
               >
                 Date <SortIcon field="date" />
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                className="cursor-pointer px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 hover:bg-gray-100"
                 onClick={() => handleSort("smape")}
               >
                 sMAPE <SortIcon field="smape" />
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                className="cursor-pointer px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 hover:bg-gray-100"
                 onClick={() => handleSort("mape")}
               >
                 MAPE <SortIcon field="mape" />
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                className="cursor-pointer px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 hover:bg-gray-100"
                 onClick={() => handleSort("intervalCoverage")}
               >
                 Coverage <SortIcon field="intervalCoverage" />
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                className="cursor-pointer px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 hover:bg-gray-100"
                 onClick={() => handleSort("sampleCount")}
               >
                 Samples <SortIcon field="sampleCount" />
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="divide-y divide-gray-200 bg-white">
             {paginatedData.map((point, idx) => {
               const smapeBadge = getSmapeBadge(point.smape);
               return (
                 <tr key={`${point.date}-${idx}`} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-900">
                     {new Date(point.date).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
                       year: "numeric",
                     })}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm">
                     <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${smapeBadge.color}`}
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${smapeBadge.color}`}
                     >
                       {point.smape.toFixed(1)}%
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
                     {point.mape.toFixed(1)}%
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm">
                     <span className={getCoverageBadge(point.intervalCoverage)}>
                       {point.intervalCoverage.toFixed(1)}%
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
                     {point.sampleCount.toLocaleString()}
                   </td>
                 </tr>
@@ -190,7 +192,7 @@ export function MetricBreakdownTable({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+        <div className="flex items-center justify-between border-t border-gray-200 px-6 py-4">
           <div className="text-sm text-gray-500">
             Showing {(currentPage - 1) * ROWS_PER_PAGE + 1} to{" "}
             {Math.min(currentPage * ROWS_PER_PAGE, sortedData.length)} of{" "}
@@ -198,9 +200,9 @@ export function MetricBreakdownTable({
           </div>
           <div className="flex gap-2">
             <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1 text-sm border rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Previous
             </button>
@@ -208,9 +210,9 @@ export function MetricBreakdownTable({
               Page {currentPage} of {totalPages}
             </span>
             <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 py-1 text-sm border rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
             </button>

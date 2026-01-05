@@ -18,45 +18,71 @@
  * @module pages/api/cron/measure-recommendation-outcomes
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "@/lib/server/db";
 
 // Define expected metric direction for each recommendation type
-const RECOMMENDATION_EXPECTATIONS: Record<string, {
-  metric: string;
-  direction: 'increase' | 'decrease';
-  minChangePct: number;
-}> = {
-  budget_reallocation: { metric: 'roas', direction: 'increase', minChangePct: 5 },
-  pause_campaign: { metric: 'cpa', direction: 'decrease', minChangePct: 10 },
-  increase_bid: { metric: 'conversions', direction: 'increase', minChangePct: 10 },
-  decrease_bid: { metric: 'cpa', direction: 'decrease', minChangePct: 5 },
-  expand_audience: { metric: 'conversions', direction: 'increase', minChangePct: 15 },
-  narrow_audience: { metric: 'ctr', direction: 'increase', minChangePct: 10 },
-  add_negative_keywords: { metric: 'ctr', direction: 'increase', minChangePct: 5 },
-  increase_budget: { metric: 'conversions', direction: 'increase', minChangePct: 20 },
-  decrease_budget: { metric: 'spend', direction: 'decrease', minChangePct: 15 },
-  optimize_schedule: { metric: 'cpa', direction: 'decrease', minChangePct: 5 },
-  refresh_creative: { metric: 'ctr', direction: 'increase', minChangePct: 10 },
-  default: { metric: 'roas', direction: 'increase', minChangePct: 5 },
+const RECOMMENDATION_EXPECTATIONS: Record<
+  string,
+  {
+    metric: string;
+    direction: "increase" | "decrease";
+    minChangePct: number;
+  }
+> = {
+  budget_reallocation: {
+    metric: "roas",
+    direction: "increase",
+    minChangePct: 5,
+  },
+  pause_campaign: { metric: "cpa", direction: "decrease", minChangePct: 10 },
+  increase_bid: {
+    metric: "conversions",
+    direction: "increase",
+    minChangePct: 10,
+  },
+  decrease_bid: { metric: "cpa", direction: "decrease", minChangePct: 5 },
+  expand_audience: {
+    metric: "conversions",
+    direction: "increase",
+    minChangePct: 15,
+  },
+  narrow_audience: { metric: "ctr", direction: "increase", minChangePct: 10 },
+  add_negative_keywords: {
+    metric: "ctr",
+    direction: "increase",
+    minChangePct: 5,
+  },
+  increase_budget: {
+    metric: "conversions",
+    direction: "increase",
+    minChangePct: 20,
+  },
+  decrease_budget: { metric: "spend", direction: "decrease", minChangePct: 15 },
+  optimize_schedule: { metric: "cpa", direction: "decrease", minChangePct: 5 },
+  refresh_creative: { metric: "ctr", direction: "increase", minChangePct: 10 },
+  default: { metric: "roas", direction: "increase", minChangePct: 5 },
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Authenticate cron request
   const authHeader = req.headers.authorization;
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     const start = Date.now();
 
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // Find acted-upon recommendations ready for measurement
       const pendingMeasurements = await client.query<{
         id: string;
@@ -83,8 +109,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       for (const rec of pendingMeasurements.rows) {
         try {
-          const expectation = RECOMMENDATION_EXPECTATIONS[rec.recommendation_type]
-            || RECOMMENDATION_EXPECTATIONS.default;
+          const expectation =
+            RECOMMENDATION_EXPECTATIONS[rec.recommendation_type] ||
+            RECOMMENDATION_EXPECTATIONS.default;
 
           // Get baseline metrics (7 days before action)
           const baselineResult = await client.query<{ avg_value: string }>(
@@ -108,8 +135,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             [rec.org_id, expectation.metric, rec.interaction_at]
           );
 
-          const baseline = parseFloat(baselineResult.rows[0]?.avg_value || '0');
-          const outcome = parseFloat(outcomeResult.rows[0]?.avg_value || '0');
+          const baseline = parseFloat(baselineResult.rows[0]?.avg_value || "0");
+          const outcome = parseFloat(outcomeResult.rows[0]?.avg_value || "0");
 
           // Skip if insufficient data
           if (baseline === 0 || outcome === 0) {
@@ -122,7 +149,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
           // Determine success based on expectation
           let wasSuccessful = false;
-          if (expectation.direction === 'increase') {
+          if (expectation.direction === "increase") {
             wasSuccessful = changePct >= expectation.minChangePct;
           } else {
             wasSuccessful = changePct <= -expectation.minChangePct;
@@ -152,7 +179,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           measured++;
           if (wasSuccessful) successful++;
         } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Unknown error';
+          const msg = err instanceof Error ? err.message : "Unknown error";
           errors.push(`Rec ${rec.id}: ${msg}`);
         }
       }
@@ -160,9 +187,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Recalculate aggregate effectiveness
       let effectivenessUpdated = 0;
       if (measured > 0) {
-        const effectivenessResult = await client.query<{ rows_updated: number }>(
-          `SELECT calculate_recommendation_effectiveness() as rows_updated`
-        );
+        const effectivenessResult = await client.query<{
+          rows_updated: number;
+        }>(`SELECT calculate_recommendation_effectiveness() as rows_updated`);
         effectivenessUpdated = effectivenessResult.rows[0]?.rows_updated ?? 0;
       }
 
@@ -171,7 +198,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         measured,
         skipped,
         successful,
-        successRate: measured > 0 ? Math.round((successful / measured) * 100) : null,
+        successRate:
+          measured > 0 ? Math.round((successful / measured) * 100) : null,
         effectivenessUpdated,
         errors: errors.length > 0 ? errors.slice(0, 5) : undefined,
       };
@@ -179,7 +207,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const duration = Date.now() - start;
 
-    console.log('[cron/measure-recommendation-outcomes] Complete:', {
+    console.log("[cron/measure-recommendation-outcomes] Complete:", {
       ...result,
       duration_ms: duration,
     });
@@ -190,8 +218,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       duration_ms: duration,
     });
   } catch (error) {
-    console.error('[cron/measure-recommendation-outcomes] Failed:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error("[cron/measure-recommendation-outcomes] Failed:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
     return res.status(500).json({ error: message });
   }
 }

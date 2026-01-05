@@ -322,8 +322,10 @@ export class PerformanceMonitor {
 
     // Check against budget if applicable
     const budgetKey = name.replace(/([A-Z])/g, "_$1").toLowerCase();
-    const apiBudgets = PERFORMANCE_BUDGETS
-      .apiPerformance as Record<string, number | undefined>;
+    const apiBudgets = PERFORMANCE_BUDGETS.apiPerformance as Record<
+      string,
+      number | undefined
+    >;
     const budget = apiBudgets[budgetKey];
 
     if (budget) {
@@ -363,12 +365,15 @@ export class PerformanceMonitor {
     Object.entries(metrics).forEach(([key, metric]) => {
       const status = metric.status;
       const value = typeof metric.value === "number" ? metric.value : undefined;
-      const budget = typeof metric.budget === "number" ? metric.budget : undefined;
+      const budget =
+        typeof metric.budget === "number" ? metric.budget : undefined;
 
       if (status === "fail" && value !== undefined && budget !== undefined) {
         violations.push(`${key}: ${value} exceeds budget of ${budget}`);
       } else if (status === "pass" && value !== undefined) {
-        passes.push(`${key}: ${value} within budget${budget ? ` (budget ${budget})` : ""}`);
+        passes.push(
+          `${key}: ${value} within budget${budget ? ` (budget ${budget})` : ""}`
+        );
       }
 
       if (
@@ -377,7 +382,9 @@ export class PerformanceMonitor {
         value > budget * 0.8 &&
         value <= budget
       ) {
-        warnings.push(`${key}: ${value} is approaching budget limit (${budget})`);
+        warnings.push(
+          `${key}: ${value} is approaching budget limit (${budget})`
+        );
       }
     });
 
@@ -394,7 +401,9 @@ export class PerformanceMonitor {
   /**
    * Calculate overall performance score (0-100)
    */
-  private calculatePerformanceScore(metrics: Record<string, PerformanceMetricValue>): number {
+  private calculatePerformanceScore(
+    metrics: Record<string, PerformanceMetricValue>
+  ): number {
     const scores: number[] = [];
 
     // Core Web Vitals weights
@@ -408,7 +417,11 @@ export class PerformanceMonitor {
 
     Object.entries(weights).forEach(([key, weight]) => {
       const metric = metrics[key];
-      if (metric && typeof metric.value === "number" && typeof metric.budget === "number") {
+      if (
+        metric &&
+        typeof metric.value === "number" &&
+        typeof metric.budget === "number"
+      ) {
         // Calculate score (100 = perfect, 0 = 2x budget)
         const ratio = metric.value / metric.budget;
         const score = Math.max(0, Math.min(100, 100 * (2 - ratio)));
@@ -481,8 +494,10 @@ export class ServerPerformanceMonitor {
 
     // Check against budget
     const budgetKey = metric.endpoint.replace(/^\/api\//, "").replace(/-/g, "");
-    const apiBudgets = PERFORMANCE_BUDGETS
-      .apiPerformance as Record<string, number | undefined>;
+    const apiBudgets = PERFORMANCE_BUDGETS.apiPerformance as Record<
+      string,
+      number | undefined
+    >;
     const budget = apiBudgets[budgetKey];
 
     if (budget && duration > budget) {

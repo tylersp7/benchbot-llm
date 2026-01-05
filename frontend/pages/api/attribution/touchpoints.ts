@@ -64,7 +64,10 @@ const DEFAULT_CONVERSION_WINDOWS: Record<string, number> = {
   default: 30,
 };
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   try {
     const auth = await requireAuthOrg(req);
 
@@ -122,7 +125,7 @@ async function handleRecordTouchpoint(
   const expiresAt = addDays(new Date(), conversionWindowDays);
 
   // Insert touchpoint
-  const result = await withPgClient(async (client) => {
+  const result = await withPgClient(async client => {
     // First, find or create session if sessionId provided
     let sessionUuid: string | null = null;
 
@@ -200,7 +203,14 @@ async function handleListTouchpoints(
   res: NextApiResponse,
   orgId: string
 ) {
-  const { visitorId, platform, dateFrom, dateTo, limit = "100", offset = "0" } = req.query;
+  const {
+    visitorId,
+    platform,
+    dateFrom,
+    dateTo,
+    limit = "100",
+    offset = "0",
+  } = req.query;
 
   if (!visitorId) {
     return res.status(400).json({ ok: false, error: "visitorId is required" });
@@ -236,11 +246,11 @@ async function handleListTouchpoints(
   query += ` LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}`;
   params.push(parseInt(limit as string, 10), parseInt(offset as string, 10));
 
-  const result = await withPgClient(async (client) => {
+  const result = await withPgClient(async client => {
     return client.query<TouchpointRow>(query, params);
   });
 
-  const touchpoints = result.rows.map((row) => ({
+  const touchpoints = result.rows.map(row => ({
     id: row.id,
     visitorId: row.visitor_id,
     sessionId: row.session_id,

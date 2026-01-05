@@ -10,7 +10,7 @@
  * All operations are fail-open: errors return null/succeed without throwing.
  */
 
-import { REDIS_CONFIG, isRedisAvailable } from './config';
+import { REDIS_CONFIG, isRedisAvailable } from "./config";
 
 // ============================================================================
 // Types
@@ -31,16 +31,20 @@ interface UpstashResponse<T> {
 // Logging
 // ============================================================================
 
-function log(level: 'debug' | 'info' | 'warn' | 'error', message: string, meta?: Record<string, unknown>): void {
+function log(
+  level: "debug" | "info" | "warn" | "error",
+  message: string,
+  meta?: Record<string, unknown>
+): void {
   if (!REDIS_CONFIG.logging.enabled) return;
 
-  const levels = ['debug', 'info', 'warn', 'error'];
+  const levels = ["debug", "info", "warn", "error"];
   const configLevel = levels.indexOf(REDIS_CONFIG.logging.level);
   const msgLevel = levels.indexOf(level);
 
   if (msgLevel >= configLevel) {
     const prefix = `[Redis]`;
-    const metaStr = meta ? ` ${JSON.stringify(meta)}` : '';
+    const metaStr = meta ? ` ${JSON.stringify(meta)}` : "";
     console[level](`${prefix} ${message}${metaStr}`);
   }
 }
@@ -53,7 +57,7 @@ function log(level: 'debug' | 'info' | 'warn' | 'error', message: string, meta?:
  * Make an HTTP request to Upstash Redis REST API
  */
 async function upstashRequest<T>(
-  method: 'GET' | 'POST',
+  method: "GET" | "POST",
   command: string,
   body?: unknown
 ): Promise<T | null> {
@@ -61,7 +65,7 @@ async function upstashRequest<T>(
   const token = process.env.KV_REST_API_TOKEN;
 
   if (!url || !token) {
-    log('warn', 'KV credentials not configured');
+    log("warn", "KV credentials not configured");
     return null;
   }
 
@@ -69,7 +73,7 @@ async function upstashRequest<T>(
     method,
     headers: {
       Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -78,7 +82,9 @@ async function upstashRequest<T>(
     if (response.status === 404) {
       return null;
     }
-    throw new Error(`Upstash request failed: ${response.status} ${response.statusText}`);
+    throw new Error(
+      `Upstash request failed: ${response.status} ${response.statusText}`
+    );
   }
 
   const data = (await response.json()) as UpstashResponse<T>;
@@ -105,23 +111,26 @@ export async function redisGet<T>(key: string): Promise<RedisResult<T>> {
   }
 
   try {
-    const result = await upstashRequest<string>('GET', `get/${encodeURIComponent(key)}`);
+    const result = await upstashRequest<string>(
+      "GET",
+      `get/${encodeURIComponent(key)}`
+    );
 
     const latencyMs = Date.now() - start;
 
     if (result === null) {
-      log('debug', `MISS: ${key}`, { latencyMs });
+      log("debug", `MISS: ${key}`, { latencyMs });
       return { data: null, cached: false, latencyMs };
     }
 
     // Parse JSON value
     const data = JSON.parse(result) as T;
-    log('debug', `HIT: ${key}`, { latencyMs });
+    log("debug", `HIT: ${key}`, { latencyMs });
     return { data, cached: true, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('warn', `GET failed: ${key}`, { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("warn", `GET failed: ${key}`, { error, latencyMs });
     return { data: null, cached: false, latencyMs, error };
   }
 }
@@ -143,18 +152,18 @@ export async function redisSet<T>(
   }
 
   try {
-    await upstashRequest('POST', `set/${encodeURIComponent(key)}`, {
+    await upstashRequest("POST", `set/${encodeURIComponent(key)}`, {
       value: JSON.stringify(value),
       ex: ttlSeconds,
     });
 
     const latencyMs = Date.now() - start;
-    log('debug', `SET: ${key}`, { ttlSeconds, latencyMs });
+    log("debug", `SET: ${key}`, { ttlSeconds, latencyMs });
     return { success: true, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('warn', `SET failed: ${key}`, { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("warn", `SET failed: ${key}`, { error, latencyMs });
     return { success: false, latencyMs, error };
   }
 }
@@ -174,15 +183,15 @@ export async function redisDel(
   }
 
   try {
-    await upstashRequest('POST', `del/${encodeURIComponent(key)}`);
+    await upstashRequest("POST", `del/${encodeURIComponent(key)}`);
 
     const latencyMs = Date.now() - start;
-    log('debug', `DEL: ${key}`, { latencyMs });
+    log("debug", `DEL: ${key}`, { latencyMs });
     return { success: true, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('warn', `DEL failed: ${key}`, { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("warn", `DEL failed: ${key}`, { error, latencyMs });
     return { success: false, latencyMs, error };
   }
 }
@@ -202,15 +211,18 @@ export async function redisIncr(
   }
 
   try {
-    const result = await upstashRequest<number>('POST', `incr/${encodeURIComponent(key)}`);
+    const result = await upstashRequest<number>(
+      "POST",
+      `incr/${encodeURIComponent(key)}`
+    );
 
     const latencyMs = Date.now() - start;
-    log('debug', `INCR: ${key} -> ${result}`, { latencyMs });
+    log("debug", `INCR: ${key} -> ${result}`, { latencyMs });
     return { value: result, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('warn', `INCR failed: ${key}`, { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("warn", `INCR failed: ${key}`, { error, latencyMs });
     return { value: null, latencyMs, error };
   }
 }
@@ -231,15 +243,18 @@ export async function redisExpire(
   }
 
   try {
-    await upstashRequest('POST', `expire/${encodeURIComponent(key)}/${ttlSeconds}`);
+    await upstashRequest(
+      "POST",
+      `expire/${encodeURIComponent(key)}/${ttlSeconds}`
+    );
 
     const latencyMs = Date.now() - start;
-    log('debug', `EXPIRE: ${key} -> ${ttlSeconds}s`, { latencyMs });
+    log("debug", `EXPIRE: ${key} -> ${ttlSeconds}s`, { latencyMs });
     return { success: true, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('warn', `EXPIRE failed: ${key}`, { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("warn", `EXPIRE failed: ${key}`, { error, latencyMs });
     return { success: false, latencyMs, error };
   }
 }
@@ -259,15 +274,18 @@ export async function redisTtl(
   }
 
   try {
-    const result = await upstashRequest<number>('GET', `ttl/${encodeURIComponent(key)}`);
+    const result = await upstashRequest<number>(
+      "GET",
+      `ttl/${encodeURIComponent(key)}`
+    );
 
     const latencyMs = Date.now() - start;
-    log('debug', `TTL: ${key} -> ${result}s`, { latencyMs });
+    log("debug", `TTL: ${key} -> ${result}s`, { latencyMs });
     return { ttl: result ?? -2, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('warn', `TTL failed: ${key}`, { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("warn", `TTL failed: ${key}`, { error, latencyMs });
     return { ttl: -2, latencyMs, error };
   }
 }
@@ -285,16 +303,19 @@ export async function redisExists(
   }
 
   try {
-    const result = await upstashRequest<number>('GET', `exists/${encodeURIComponent(key)}`);
+    const result = await upstashRequest<number>(
+      "GET",
+      `exists/${encodeURIComponent(key)}`
+    );
 
     const latencyMs = Date.now() - start;
     const exists = result === 1;
-    log('debug', `EXISTS: ${key} -> ${exists}`, { latencyMs });
+    log("debug", `EXISTS: ${key} -> ${exists}`, { latencyMs });
     return { exists, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('warn', `EXISTS failed: ${key}`, { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("warn", `EXISTS failed: ${key}`, { error, latencyMs });
     return { exists: false, latencyMs, error };
   }
 }
@@ -318,18 +339,18 @@ export async function redisSetNx<T>(
   try {
     // Use SET with NX and EX options
     const result = await upstashRequest<string | null>(
-      'POST',
+      "POST",
       `set/${encodeURIComponent(key)}/${encodeURIComponent(JSON.stringify(value))}/ex/${ttlSeconds}/nx`
     );
 
     const latencyMs = Date.now() - start;
-    const set = result === 'OK';
-    log('debug', `SETNX: ${key} -> ${set ? 'set' : 'exists'}`, { latencyMs });
+    const set = result === "OK";
+    log("debug", `SETNX: ${key} -> ${set ? "set" : "exists"}`, { latencyMs });
     return { set, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('warn', `SETNX failed: ${key}`, { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("warn", `SETNX failed: ${key}`, { error, latencyMs });
     return { set: false, latencyMs, error };
   }
 }
@@ -354,19 +375,19 @@ export async function redisHealthCheck(): Promise<{
     return {
       available: false,
       latencyMs: 0,
-      error: 'Redis is disabled or not configured',
+      error: "Redis is disabled or not configured",
     };
   }
 
   try {
-    await upstashRequest('GET', 'ping');
+    await upstashRequest("GET", "ping");
     const latencyMs = Date.now() - start;
-    log('info', 'Health check passed', { latencyMs });
+    log("info", "Health check passed", { latencyMs });
     return { available: true, latencyMs };
   } catch (err) {
     const latencyMs = Date.now() - start;
-    const error = err instanceof Error ? err.message : 'Unknown error';
-    log('error', 'Health check failed', { error, latencyMs });
+    const error = err instanceof Error ? err.message : "Unknown error";
+    log("error", "Health check failed", { error, latencyMs });
     return { available: false, latencyMs, error };
   }
 }

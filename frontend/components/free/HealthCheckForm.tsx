@@ -5,14 +5,14 @@
  * Collects: monthly spend, platforms, industry, primary goal, optional metrics.
  */
 
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import type {
   HealthCheckInput,
   Platform,
   Industry,
   PrimaryGoal,
   AdvancedMetrics,
-} from '@/types/health-check';
+} from "@/types/health-check";
 
 interface HealthCheckFormProps {
   onSubmit: (input: HealthCheckInput) => void;
@@ -21,40 +21,55 @@ interface HealthCheckFormProps {
 
 // Form options
 const PLATFORMS: { value: Platform; label: string; icon: string }[] = [
-  { value: 'google', label: 'Google Ads', icon: '🔍' },
-  { value: 'meta', label: 'Meta Ads', icon: '📘' },
-  { value: 'both', label: 'Both', icon: '🎯' },
+  { value: "google", label: "Google Ads", icon: "🔍" },
+  { value: "meta", label: "Meta Ads", icon: "📘" },
+  { value: "both", label: "Both", icon: "🎯" },
 ];
 
 const INDUSTRIES: { value: Industry; label: string }[] = [
-  { value: 'ecommerce', label: 'E-commerce / Retail' },
-  { value: 'local_services', label: 'Local Services' },
-  { value: 'b2b', label: 'B2B / Professional Services' },
-  { value: 'saas', label: 'SaaS / Software' },
-  { value: 'healthcare', label: 'Healthcare' },
-  { value: 'finance', label: 'Finance / Insurance' },
-  { value: 'education', label: 'Education' },
-  { value: 'other', label: 'Other' },
+  { value: "ecommerce", label: "E-commerce / Retail" },
+  { value: "local_services", label: "Local Services" },
+  { value: "b2b", label: "B2B / Professional Services" },
+  { value: "saas", label: "SaaS / Software" },
+  { value: "healthcare", label: "Healthcare" },
+  { value: "finance", label: "Finance / Insurance" },
+  { value: "education", label: "Education" },
+  { value: "other", label: "Other" },
 ];
 
 const GOALS: { value: PrimaryGoal; label: string; description: string }[] = [
-  { value: 'leads', label: 'Generate Leads', description: 'Form fills, signups' },
-  { value: 'purchases', label: 'Drive Sales', description: 'E-commerce purchases' },
-  { value: 'calls', label: 'Phone Calls', description: 'Call tracking' },
-  { value: 'installs', label: 'App Installs', description: 'Mobile downloads' },
-  { value: 'awareness', label: 'Brand Awareness', description: 'Reach & impressions' },
+  {
+    value: "leads",
+    label: "Generate Leads",
+    description: "Form fills, signups",
+  },
+  {
+    value: "purchases",
+    label: "Drive Sales",
+    description: "E-commerce purchases",
+  },
+  { value: "calls", label: "Phone Calls", description: "Call tracking" },
+  { value: "installs", label: "App Installs", description: "Mobile downloads" },
+  {
+    value: "awareness",
+    label: "Brand Awareness",
+    description: "Reach & impressions",
+  },
 ];
 
 const SPEND_RANGES = [
-  { min: 0, max: 1000, label: 'Under $1,000/mo' },
-  { min: 1000, max: 5000, label: '$1,000 - $5,000/mo' },
-  { min: 5000, max: 15000, label: '$5,000 - $15,000/mo' },
-  { min: 15000, max: 50000, label: '$15,000 - $50,000/mo' },
-  { min: 50000, max: 150000, label: '$50,000 - $150,000/mo' },
-  { min: 150000, max: 500000, label: '$150,000+/mo' },
+  { min: 0, max: 1000, label: "Under $1,000/mo" },
+  { min: 1000, max: 5000, label: "$1,000 - $5,000/mo" },
+  { min: 5000, max: 15000, label: "$5,000 - $15,000/mo" },
+  { min: 15000, max: 50000, label: "$15,000 - $50,000/mo" },
+  { min: 50000, max: 150000, label: "$50,000 - $150,000/mo" },
+  { min: 150000, max: 500000, label: "$150,000+/mo" },
 ];
 
-export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckFormProps) {
+export function HealthCheckForm({
+  onSubmit,
+  isLoading = false,
+}: HealthCheckFormProps) {
   // Form state
   const [monthlyAdSpend, setMonthlyAdSpend] = useState<number | null>(null);
   const [platforms, setPlatforms] = useState<Platform[]>([]);
@@ -64,7 +79,8 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
   const [advancedMetrics, setAdvancedMetrics] = useState<AdvancedMetrics>({});
 
   // Validation
-  const isValid = monthlyAdSpend !== null && platforms.length > 0 && industry && primaryGoal;
+  const isValid =
+    monthlyAdSpend !== null && platforms.length > 0 && industry && primaryGoal;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +94,9 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
     };
 
     // Only include advanced metrics if any are filled
-    const hasAdvanced = Object.values(advancedMetrics).some((v) => v !== undefined && v > 0);
+    const hasAdvanced = Object.values(advancedMetrics).some(
+      v => v !== undefined && v > 0
+    );
     if (hasAdvanced) {
       input.advancedMetrics = advancedMetrics;
     }
@@ -92,12 +110,12 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
   };
 
   const handlePlatformToggle = (platform: Platform) => {
-    if (platform === 'both') {
-      setPlatforms(['both']);
+    if (platform === "both") {
+      setPlatforms(["both"]);
     } else {
-      const newPlatforms = platforms.filter((p) => p !== 'both');
+      const newPlatforms = platforms.filter(p => p !== "both");
       if (newPlatforms.includes(platform)) {
-        setPlatforms(newPlatforms.filter((p) => p !== platform));
+        setPlatforms(newPlatforms.filter(p => p !== platform));
       } else {
         setPlatforms([...newPlatforms, platform]);
       }
@@ -110,11 +128,13 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
       <div className="space-y-3">
         <label className="block text-lg font-semibold text-gray-900">
           Monthly Ad Spend
-          <span className="text-red-500 ml-1">*</span>
+          <span className="ml-1 text-red-500">*</span>
         </label>
-        <p className="text-sm text-gray-500">Approximate total across all platforms</p>
+        <p className="text-sm text-gray-500">
+          Approximate total across all platforms
+        </p>
         <div className="grid grid-cols-2 gap-3">
-          {SPEND_RANGES.map((range) => {
+          {SPEND_RANGES.map(range => {
             const midpoint = Math.round((range.min + range.max) / 2);
             const isSelected = monthlyAdSpend === midpoint;
             return (
@@ -122,10 +142,10 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
                 key={range.label}
                 type="button"
                 onClick={() => handleSpendSelect(range.min, range.max)}
-                className={`p-4 rounded-xl border-2 text-left transition-all ${
+                className={`rounded-xl border-2 p-4 text-left transition-all ${
                   isSelected
-                    ? 'border-blue-500 bg-blue-50 text-blue-700'
-                    : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                    ? "border-blue-500 bg-blue-50 text-blue-700"
+                    : "border-gray-200 text-gray-700 hover:border-gray-300"
                 }`}
               >
                 <span className="font-medium">{range.label}</span>
@@ -139,27 +159,29 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
       <div className="space-y-3">
         <label className="block text-lg font-semibold text-gray-900">
           Advertising Platforms
-          <span className="text-red-500 ml-1">*</span>
+          <span className="ml-1 text-red-500">*</span>
         </label>
-        <p className="text-sm text-gray-500">Which platforms are you currently using?</p>
+        <p className="text-sm text-gray-500">
+          Which platforms are you currently using?
+        </p>
         <div className="grid grid-cols-3 gap-3">
-          {PLATFORMS.map((platform) => {
+          {PLATFORMS.map(platform => {
             const isSelected =
               platforms.includes(platform.value) ||
-              (platform.value === 'both' && platforms.includes('both'));
+              (platform.value === "both" && platforms.includes("both"));
             return (
               <button
                 key={platform.value}
                 type="button"
                 onClick={() => handlePlatformToggle(platform.value)}
-                className={`p-4 rounded-xl border-2 text-center transition-all ${
+                className={`rounded-xl border-2 p-4 text-center transition-all ${
                   isSelected
-                    ? 'border-blue-500 bg-blue-50 text-blue-700'
-                    : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                    ? "border-blue-500 bg-blue-50 text-blue-700"
+                    : "border-gray-200 text-gray-700 hover:border-gray-300"
                 }`}
               >
-                <span className="text-2xl block mb-1">{platform.icon}</span>
-                <span className="font-medium text-sm">{platform.label}</span>
+                <span className="mb-1 block text-2xl">{platform.icon}</span>
+                <span className="text-sm font-medium">{platform.label}</span>
               </button>
             );
           })}
@@ -170,15 +192,15 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
       <div className="space-y-3">
         <label className="block text-lg font-semibold text-gray-900">
           Industry
-          <span className="text-red-500 ml-1">*</span>
+          <span className="ml-1 text-red-500">*</span>
         </label>
         <select
-          value={industry || ''}
-          onChange={(e) => setIndustry(e.target.value as Industry)}
-          className="w-full p-4 rounded-xl border-2 border-gray-200 text-gray-700 focus:border-blue-500 focus:ring-0"
+          value={industry || ""}
+          onChange={e => setIndustry(e.target.value as Industry)}
+          className="w-full rounded-xl border-2 border-gray-200 p-4 text-gray-700 focus:border-blue-500 focus:ring-0"
         >
           <option value="">Select your industry...</option>
-          {INDUSTRIES.map((ind) => (
+          {INDUSTRIES.map(ind => (
             <option key={ind.value} value={ind.value}>
               {ind.label}
             </option>
@@ -190,31 +212,41 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
       <div className="space-y-3">
         <label className="block text-lg font-semibold text-gray-900">
           Primary Goal
-          <span className="text-red-500 ml-1">*</span>
+          <span className="ml-1 text-red-500">*</span>
         </label>
-        <p className="text-sm text-gray-500">What's the main objective of your campaigns?</p>
+        <p className="text-sm text-gray-500">
+          What's the main objective of your campaigns?
+        </p>
         <div className="space-y-2">
-          {GOALS.map((goal) => {
+          {GOALS.map(goal => {
             const isSelected = primaryGoal === goal.value;
             return (
               <button
                 key={goal.value}
                 type="button"
                 onClick={() => setPrimaryGoal(goal.value)}
-                className={`w-full p-4 rounded-xl border-2 text-left transition-all flex items-center justify-between ${
+                className={`flex w-full items-center justify-between rounded-xl border-2 p-4 text-left transition-all ${
                   isSelected
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-200 hover:border-gray-300'
+                    ? "border-blue-500 bg-blue-50"
+                    : "border-gray-200 hover:border-gray-300"
                 }`}
               >
                 <div>
-                  <span className={`font-medium ${isSelected ? 'text-blue-700' : 'text-gray-700'}`}>
+                  <span
+                    className={`font-medium ${isSelected ? "text-blue-700" : "text-gray-700"}`}
+                  >
                     {goal.label}
                   </span>
-                  <span className="text-sm text-gray-500 ml-2">{goal.description}</span>
+                  <span className="ml-2 text-sm text-gray-500">
+                    {goal.description}
+                  </span>
                 </div>
                 {isSelected && (
-                  <svg className="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                  <svg
+                    className="h-5 w-5 text-blue-500"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
                     <path
                       fillRule="evenodd"
                       d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -236,20 +268,27 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
           className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900"
         >
           <svg
-            className={`w-4 h-4 transition-transform ${showAdvanced ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 transition-transform ${showAdvanced ? "rotate-180" : ""}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M19 9l-7 7-7-7"
+            />
           </svg>
-          {showAdvanced ? 'Hide advanced metrics' : 'Add metrics for more accurate results'}
+          {showAdvanced
+            ? "Hide advanced metrics"
+            : "Add metrics for more accurate results"}
         </button>
 
         {showAdvanced && (
           <div className="mt-4 grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700">
                 Average CPA ($)
               </label>
               <input
@@ -257,52 +296,62 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
                 step="0.01"
                 min="0"
                 placeholder="e.g., 50"
-                value={advancedMetrics.cpa || ''}
-                onChange={(e) =>
+                value={advancedMetrics.cpa || ""}
+                onChange={e =>
                   setAdvancedMetrics({
                     ...advancedMetrics,
-                    cpa: e.target.value ? parseFloat(e.target.value) : undefined,
+                    cpa: e.target.value
+                      ? parseFloat(e.target.value)
+                      : undefined,
                   })
                 }
-                className="w-full p-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-gray-200 p-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">ROAS (e.g., 3.5)</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                ROAS (e.g., 3.5)
+              </label>
               <input
                 type="number"
                 step="0.1"
                 min="0"
                 placeholder="e.g., 3.5"
-                value={advancedMetrics.roas || ''}
-                onChange={(e) =>
+                value={advancedMetrics.roas || ""}
+                onChange={e =>
                   setAdvancedMetrics({
                     ...advancedMetrics,
-                    roas: e.target.value ? parseFloat(e.target.value) : undefined,
+                    roas: e.target.value
+                      ? parseFloat(e.target.value)
+                      : undefined,
                   })
                 }
-                className="w-full p-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-gray-200 p-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">CTR (%)</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                CTR (%)
+              </label>
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 placeholder="e.g., 2.5"
-                value={advancedMetrics.ctr || ''}
-                onChange={(e) =>
+                value={advancedMetrics.ctr || ""}
+                onChange={e =>
                   setAdvancedMetrics({
                     ...advancedMetrics,
-                    ctr: e.target.value ? parseFloat(e.target.value) : undefined,
+                    ctr: e.target.value
+                      ? parseFloat(e.target.value)
+                      : undefined,
                   })
                 }
-                className="w-full p-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-gray-200 p-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="mb-1 block text-sm font-medium text-gray-700">
                 Conversion Rate (%)
               </label>
               <input
@@ -310,14 +359,16 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
                 step="0.01"
                 min="0"
                 placeholder="e.g., 3.0"
-                value={advancedMetrics.cvr || ''}
-                onChange={(e) =>
+                value={advancedMetrics.cvr || ""}
+                onChange={e =>
                   setAdvancedMetrics({
                     ...advancedMetrics,
-                    cvr: e.target.value ? parseFloat(e.target.value) : undefined,
+                    cvr: e.target.value
+                      ? parseFloat(e.target.value)
+                      : undefined,
                   })
                 }
-                className="w-full p-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-gray-200 p-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -328,15 +379,15 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
       <button
         type="submit"
         disabled={!isValid || isLoading}
-        className={`w-full py-4 px-6 rounded-xl font-semibold text-lg transition-all ${
+        className={`w-full rounded-xl px-6 py-4 text-lg font-semibold transition-all ${
           isValid && !isLoading
-            ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg hover:shadow-xl'
-            : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+            ? "bg-blue-600 text-white shadow-lg hover:bg-blue-700 hover:shadow-xl"
+            : "cursor-not-allowed bg-gray-200 text-gray-400"
         }`}
       >
         {isLoading ? (
           <span className="flex items-center justify-center gap-2">
-            <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+            <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
               <circle
                 className="opacity-25"
                 cx="12"
@@ -355,7 +406,7 @@ export function HealthCheckForm({ onSubmit, isLoading = false }: HealthCheckForm
             Analyzing...
           </span>
         ) : (
-          'Get My Health Score'
+          "Get My Health Score"
         )}
       </button>
     </form>

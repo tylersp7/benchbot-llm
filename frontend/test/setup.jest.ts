@@ -28,18 +28,32 @@ jest.mock("react-chartjs-2", () => ({
   Bar: () => null,
 }));
 
-jest.mock("@clerk/nextjs/server", () => ({
-  getAuth: jest.fn(() => ({
-    userId: null,
-  })),
-  clerkClient: {
+jest.mock("@clerk/nextjs/server", () => {
+  const mockClient = {
     organizations: {
       getOrganization: jest.fn(),
-      getOrganizationMembership: jest.fn(),
+      getOrganizationMembershipList: jest.fn(),
     },
-  },
-  clerkMiddleware: jest.fn((handler) => handler),
-  createRouteMatcher: jest.fn(() => jest.fn(() => false)),
+  };
+  const clerkClient = jest.fn(async () => mockClient);
+  (clerkClient as any).organizations = mockClient.organizations;
+
+  return {
+    getAuth: jest.fn(() => ({
+      userId: null,
+    })),
+    clerkClient,
+    clerkMiddleware: jest.fn(handler => handler),
+    createRouteMatcher: jest.fn(() => jest.fn(() => false)),
+  };
+});
+
+jest.mock("resend", () => ({
+  Resend: jest.fn().mockImplementation(() => ({
+    emails: {
+      send: jest.fn().mockResolvedValue({ id: "email_test_123" }),
+    },
+  })),
 }));
 
 const errorSpy = jest.spyOn(console, "error").mockImplementation((...args) => {
@@ -162,7 +176,9 @@ if (typeof (global as any).EventSource === "undefined") {
 
     addEventListener(_type: string, _listener: EventListener) {}
     removeEventListener(_type: string, _listener: EventListener) {}
-    dispatchEvent(_event: Event) { return true; }
+    dispatchEvent(_event: Event) {
+      return true;
+    }
   }
   (global as any).EventSource = MockEventSource;
 }

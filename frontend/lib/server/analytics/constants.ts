@@ -108,7 +108,10 @@ export const METRIC_VOLUME_THRESHOLDS: Record<string, number> = {
   CPM: 50000,
 };
 
-export const METRIC_VOLUME_SOURCES: Record<string, (totals: Record<string, number>) => number> = {
+export const METRIC_VOLUME_SOURCES: Record<
+  string,
+  (totals: Record<string, number>) => number
+> = {
   Spend: totals => totals.Spend ?? 0,
   Impressions: totals => totals.Impressions ?? 0,
   Clicks: totals => totals.Clicks ?? 0,

@@ -8,7 +8,9 @@ describe("ensureNumber", () => {
   });
 
   it("throws for invalid inputs", () => {
-    expect(() => ensureNumber(undefined, "missing")) .toThrow("missing or invalid");
+    expect(() => ensureNumber(undefined, "missing")).toThrow(
+      "missing or invalid"
+    );
   });
 });
 
@@ -16,9 +18,7 @@ describe("guardReportDTO", () => {
   const baseReport = {
     client_name: "Client",
     period_dates: { current: "2025-01-07", previous: "2024-12-31" },
-    high_level: [
-      { label: "Spend", current: 100, previous: 90 },
-    ],
+    high_level: [{ label: "Spend", current: 100, previous: 90 }],
   };
 
   it("accepts a valid report", () => {
@@ -26,7 +26,9 @@ describe("guardReportDTO", () => {
   });
 
   it("rejects reports missing high level metrics", () => {
-    expect(() => guardReportDTO({ ...baseReport, high_level: [] })).toThrow("high_level metrics missing");
+    expect(() => guardReportDTO({ ...baseReport, high_level: [] })).toThrow(
+      "high_level metrics missing"
+    );
   });
 
   it("rejects invalid metric values", () => {
@@ -34,6 +36,8 @@ describe("guardReportDTO", () => {
       ...baseReport,
       high_level: [{ label: "Spend", current: "NaN", previous: 10 }],
     };
-    expect(() => guardReportDTO(invalid)).toThrow("high_level[0].current missing or invalid");
+    expect(() => guardReportDTO(invalid)).toThrow(
+      "high_level[0].current missing or invalid"
+    );
   });
 });

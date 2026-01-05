@@ -25,16 +25,16 @@
  * ```
  */
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef } from "react";
 
 interface ConversationMessage {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
 }
 
 interface StreamPromptArgs {
   prompt: string;
-  mode?: 'simple' | 'advanced';
+  mode?: "simple" | "advanced";
   context?: Record<string, unknown>;
   conversationHistory?: ConversationMessage[];
 }
@@ -62,7 +62,7 @@ interface UseLlmStreamReturn {
 }
 
 export function useLlmStream(): UseLlmStreamReturn {
-  const [streamingContent, setStreamingContent] = useState('');
+  const [streamingContent, setStreamingContent] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finalResponse, setFinalResponse] = useState<StreamResult | null>(null);
@@ -70,7 +70,7 @@ export function useLlmStream(): UseLlmStreamReturn {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const reset = useCallback(() => {
-    setStreamingContent('');
+    setStreamingContent("");
     setError(null);
     setFinalResponse(null);
   }, []);
@@ -95,14 +95,14 @@ export function useLlmStream(): UseLlmStreamReturn {
       abortControllerRef.current = abortController;
 
       try {
-        const response = await fetch('/api/ai/ask-analyst-stream', {
-          method: 'POST',
+        const response = await fetch("/api/ai/ask-analyst-stream", {
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             prompt: args.prompt,
-            mode: args.mode || 'advanced',
+            mode: args.mode || "advanced",
             context: args.context,
             conversationHistory: args.conversationHistory || [],
           }),
@@ -116,12 +116,12 @@ export function useLlmStream(): UseLlmStreamReturn {
 
         const reader = response.body?.getReader();
         if (!reader) {
-          throw new Error('No response body');
+          throw new Error("No response body");
         }
 
         const decoder = new TextDecoder();
-        let buffer = '';
-        let accumulatedContent = '';
+        let buffer = "";
+        let accumulatedContent = "";
         let result: StreamResult | null = null;
 
         while (true) {
@@ -134,16 +134,16 @@ export function useLlmStream(): UseLlmStreamReturn {
           buffer += decoder.decode(value, { stream: true });
 
           // Parse SSE events from buffer
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || ''; // Keep incomplete line in buffer
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || ""; // Keep incomplete line in buffer
 
           for (const line of lines) {
-            if (line.startsWith('event: ')) {
+            if (line.startsWith("event: ")) {
               // Skip event lines, we'll parse data on the next line
               continue;
             }
 
-            if (line.startsWith('data: ')) {
+            if (line.startsWith("data: ")) {
               const jsonStr = line.slice(6);
               try {
                 const data = JSON.parse(jsonStr);
@@ -163,17 +163,17 @@ export function useLlmStream(): UseLlmStreamReturn {
                 } else if (data.error !== undefined) {
                   // Error event - throw to outer catch block
                   const streamError = new Error(data.error);
-                  streamError.name = 'StreamError';
+                  streamError.name = "StreamError";
                   throw streamError;
                 }
               } catch (parseError) {
                 // Re-throw intentional stream errors
-                if ((parseError as Error).name === 'StreamError') {
+                if ((parseError as Error).name === "StreamError") {
                   throw parseError;
                 }
                 // Ignore non-JSON lines (like 'ping')
-                if (jsonStr.trim() && !jsonStr.includes('ping')) {
-                  console.warn('Failed to parse SSE data:', jsonStr);
+                if (jsonStr.trim() && !jsonStr.includes("ping")) {
+                  console.warn("Failed to parse SSE data:", jsonStr);
                 }
               }
             }
@@ -184,14 +184,14 @@ export function useLlmStream(): UseLlmStreamReturn {
         abortControllerRef.current = null;
         return result;
       } catch (err) {
-        if ((err as Error).name === 'AbortError') {
+        if ((err as Error).name === "AbortError") {
           // User aborted, not an error
           setIsStreaming(false);
           return null;
         }
 
         const errorMessage =
-          err instanceof Error ? err.message : 'Failed to stream response';
+          err instanceof Error ? err.message : "Failed to stream response";
         setError(errorMessage);
         setIsStreaming(false);
         abortControllerRef.current = null;

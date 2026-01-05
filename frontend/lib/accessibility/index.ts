@@ -6,7 +6,7 @@
  * across the application.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // ============================================================================
 // Focus Management
@@ -29,7 +29,7 @@ export function useFocusTrap(isActive: boolean = true) {
     const lastElement = focusableElements[focusableElements.length - 1];
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
+      if (e.key !== "Tab") return;
 
       if (e.shiftKey && document.activeElement === firstElement) {
         e.preventDefault();
@@ -43,8 +43,8 @@ export function useFocusTrap(isActive: boolean = true) {
     // Focus first element on mount
     firstElement?.focus();
 
-    container.addEventListener('keydown', handleKeyDown);
-    return () => container.removeEventListener('keydown', handleKeyDown);
+    container.addEventListener("keydown", handleKeyDown);
+    return () => container.removeEventListener("keydown", handleKeyDown);
   }, [isActive]);
 
   return containerRef;
@@ -62,8 +62,8 @@ export function useFocusOnRouteChange() {
       mainRef.current?.focus();
     };
 
-    window.addEventListener('popstate', handleRouteChange);
-    return () => window.removeEventListener('popstate', handleRouteChange);
+    window.addEventListener("popstate", handleRouteChange);
+    return () => window.removeEventListener("popstate", handleRouteChange);
   }, []);
 
   return mainRef;
@@ -79,41 +79,45 @@ export function useFocusOnRouteChange() {
 export function useKeyboardNavigation<T extends HTMLElement>(
   items: unknown[],
   options: {
-    orientation?: 'horizontal' | 'vertical' | 'grid';
+    orientation?: "horizontal" | "vertical" | "grid";
     wrap?: boolean;
     onSelect?: (index: number) => void;
   } = {}
 ) {
-  const { orientation = 'vertical', wrap = true, onSelect } = options;
+  const { orientation = "vertical", wrap = true, onSelect } = options;
   const [focusedIndex, setFocusedIndex] = useState(0);
   const containerRef = useRef<T | null>(null);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      const isVertical = orientation === 'vertical';
-      const _isHorizontal = orientation === 'horizontal';
-      const prevKey = isVertical ? 'ArrowUp' : 'ArrowLeft';
-      const nextKey = isVertical ? 'ArrowDown' : 'ArrowRight';
+      const isVertical = orientation === "vertical";
+      const _isHorizontal = orientation === "horizontal";
+      const prevKey = isVertical ? "ArrowUp" : "ArrowLeft";
+      const nextKey = isVertical ? "ArrowDown" : "ArrowRight";
 
       if (e.key === prevKey) {
         e.preventDefault();
-        setFocusedIndex((prev) => {
+        setFocusedIndex(prev => {
           const newIndex = prev - 1;
           return newIndex < 0 ? (wrap ? items.length - 1 : 0) : newIndex;
         });
       } else if (e.key === nextKey) {
         e.preventDefault();
-        setFocusedIndex((prev) => {
+        setFocusedIndex(prev => {
           const newIndex = prev + 1;
-          return newIndex >= items.length ? (wrap ? 0 : items.length - 1) : newIndex;
+          return newIndex >= items.length
+            ? wrap
+              ? 0
+              : items.length - 1
+            : newIndex;
         });
-      } else if (e.key === 'Home') {
+      } else if (e.key === "Home") {
         e.preventDefault();
         setFocusedIndex(0);
-      } else if (e.key === 'End') {
+      } else if (e.key === "End") {
         e.preventDefault();
         setFocusedIndex(items.length - 1);
-      } else if (e.key === 'Enter' || e.key === ' ') {
+      } else if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         onSelect?.(focusedIndex);
       }
@@ -125,8 +129,8 @@ export function useKeyboardNavigation<T extends HTMLElement>(
     const container = containerRef.current;
     if (!container) return;
 
-    container.addEventListener('keydown', handleKeyDown);
-    return () => container.removeEventListener('keydown', handleKeyDown);
+    container.addEventListener("keydown", handleKeyDown);
+    return () => container.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
   return { containerRef, focusedIndex, setFocusedIndex };
@@ -139,12 +143,15 @@ export function useKeyboardNavigation<T extends HTMLElement>(
 /**
  * Announce message to screen readers
  */
-export function announce(message: string, priority: 'polite' | 'assertive' = 'polite') {
-  const announcement = document.createElement('div');
-  announcement.setAttribute('role', 'status');
-  announcement.setAttribute('aria-live', priority);
-  announcement.setAttribute('aria-atomic', 'true');
-  announcement.className = 'sr-only';
+export function announce(
+  message: string,
+  priority: "polite" | "assertive" = "polite"
+) {
+  const announcement = document.createElement("div");
+  announcement.setAttribute("role", "status");
+  announcement.setAttribute("aria-live", priority);
+  announcement.setAttribute("aria-atomic", "true");
+  announcement.className = "sr-only";
   announcement.textContent = message;
 
   document.body.appendChild(announcement);
@@ -158,20 +165,17 @@ export function announce(message: string, priority: 'polite' | 'assertive' = 'po
 /**
  * Hook for managing live region announcements
  */
-export function useLiveRegion(_priority: 'polite' | 'assertive' = 'polite') {
-  const announce = useCallback(
-    (message: string) => {
-      const region = document.getElementById('a11y-live-region');
-      if (region) {
-        region.textContent = message;
-        // Clear after delay to allow repeat announcements
-        setTimeout(() => {
-          region.textContent = '';
-        }, 100);
-      }
-    },
-    []
-  );
+export function useLiveRegion(_priority: "polite" | "assertive" = "polite") {
+  const announce = useCallback((message: string) => {
+    const region = document.getElementById("a11y-live-region");
+    if (region) {
+      region.textContent = message;
+      // Clear after delay to allow repeat announcements
+      setTimeout(() => {
+        region.textContent = "";
+      }, 100);
+    }
+  }, []);
 
   return announce;
 }
@@ -184,7 +188,7 @@ export function useLiveRegion(_priority: 'polite' | 'assertive' = 'polite') {
  * Calculate relative luminance of a color
  */
 export function getLuminance(r: number, g: number, b: number): number {
-  const [rs, gs, bs] = [r, g, b].map((c) => {
+  const [rs, gs, bs] = [r, g, b].map(c => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   });
@@ -196,7 +200,7 @@ export function getLuminance(r: number, g: number, b: number): number {
  */
 export function getContrastRatio(color1: string, color2: string): number {
   const parseHex = (hex: string) => {
-    const h = hex.replace('#', '');
+    const h = hex.replace("#", "");
     return [
       parseInt(h.substr(0, 2), 16),
       parseInt(h.substr(2, 2), 16),
@@ -224,10 +228,10 @@ export function getContrastRatio(color1: string, color2: string): number {
  */
 export function meetsContrastRequirement(
   ratio: number,
-  level: 'AA' | 'AAA' = 'AA',
+  level: "AA" | "AAA" = "AA",
   isLargeText: boolean = false
 ): boolean {
-  if (level === 'AAA') {
+  if (level === "AAA") {
     return isLargeText ? ratio >= 4.5 : ratio >= 7;
   }
   return isLargeText ? ratio >= 3 : ratio >= 4.5;
@@ -244,15 +248,15 @@ export function useReducedMotion(): boolean {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     setPrefersReducedMotion(mediaQuery.matches);
 
     const handleChange = (e: MediaQueryListEvent) => {
       setPrefersReducedMotion(e.matches);
     };
 
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
   return prefersReducedMotion;
@@ -267,7 +271,7 @@ let idCounter = 0;
 /**
  * Generate unique ID for form associations
  */
-export function useUniqueId(prefix: string = 'a11y'): string {
+export function useUniqueId(prefix: string = "a11y"): string {
   const idRef = useRef<string | null>(null);
 
   if (!idRef.current) {
@@ -285,24 +289,26 @@ export function useUniqueId(prefix: string = 'a11y'): string {
  * Get appropriate aria-live value based on importance
  */
 export function getAriaLive(
-  importance: 'low' | 'medium' | 'high'
-): 'off' | 'polite' | 'assertive' {
+  importance: "low" | "medium" | "high"
+): "off" | "polite" | "assertive" {
   switch (importance) {
-    case 'high':
-      return 'assertive';
-    case 'medium':
-      return 'polite';
+    case "high":
+      return "assertive";
+    case "medium":
+      return "polite";
     default:
-      return 'off';
+      return "off";
   }
 }
 
 /**
  * Build aria-describedby from multiple IDs
  */
-export function combineAriaDescribedBy(...ids: (string | undefined | null)[]): string | undefined {
+export function combineAriaDescribedBy(
+  ...ids: (string | undefined | null)[]
+): string | undefined {
   const filtered = ids.filter(Boolean);
-  return filtered.length > 0 ? filtered.join(' ') : undefined;
+  return filtered.length > 0 ? filtered.join(" ") : undefined;
 }
 
 // ============================================================================
@@ -310,13 +316,13 @@ export function combineAriaDescribedBy(...ids: (string | undefined | null)[]): s
 // ============================================================================
 
 export const SkipLinks = {
-  mainContent: 'skip-to-main',
-  navigation: 'skip-to-nav',
-  search: 'skip-to-search',
+  mainContent: "skip-to-main",
+  navigation: "skip-to-nav",
+  search: "skip-to-search",
 };
 
 /**
  * CSS class for visually hiding content but keeping it accessible
  */
-export const srOnlyClass = 'sr-only';
-export const srOnlyFocusableClass = 'sr-only-focusable';
+export const srOnlyClass = "sr-only";
+export const srOnlyFocusableClass = "sr-only-focusable";

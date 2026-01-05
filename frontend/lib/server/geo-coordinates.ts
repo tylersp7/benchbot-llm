@@ -7,24 +7,24 @@ const STATE_CENTER: Record<string, { lat: number; lng: number }> = {
   CA: { lat: 37.1841, lng: -119.4696 },
   CO: { lat: 38.9972, lng: -105.5478 },
   CT: { lat: 41.6219, lng: -72.7273 },
-  DE: { lat: 38.9896, lng: -75.5050 },
+  DE: { lat: 38.9896, lng: -75.505 },
   FL: { lat: 28.6305, lng: -82.4497 },
   GA: { lat: 32.6415, lng: -83.4426 },
   HI: { lat: 20.2927, lng: -156.3737 },
-  ID: { lat: 44.3509, lng: -114.6130 },
+  ID: { lat: 44.3509, lng: -114.613 },
   IL: { lat: 40.0417, lng: -89.1965 },
   IN: { lat: 39.8942, lng: -86.2816 },
-  IA: { lat: 42.0751, lng: -93.4960 },
+  IA: { lat: 42.0751, lng: -93.496 },
   KS: { lat: 38.4937, lng: -98.3804 },
   KY: { lat: 37.5347, lng: -85.3021 },
   LA: { lat: 31.0689, lng: -91.9968 },
   ME: { lat: 45.3695, lng: -69.2428 },
-  MD: { lat: 39.0550, lng: -76.7909 },
+  MD: { lat: 39.055, lng: -76.7909 },
   MA: { lat: 42.2596, lng: -71.8083 },
   MI: { lat: 44.3467, lng: -85.4102 },
   MN: { lat: 46.2807, lng: -94.3053 },
   MS: { lat: 32.7364, lng: -89.6678 },
-  MO: { lat: 38.3566, lng: -92.4580 },
+  MO: { lat: 38.3566, lng: -92.458 },
   MT: { lat: 47.0527, lng: -109.6333 },
   NE: { lat: 41.5378, lng: -99.7951 },
   NV: { lat: 39.3289, lng: -116.6312 },
@@ -41,7 +41,7 @@ const STATE_CENTER: Record<string, { lat: number; lng: number }> = {
   RI: { lat: 41.6762, lng: -71.5562 },
   SC: { lat: 33.9169, lng: -80.8964 },
   SD: { lat: 44.4443, lng: -100.2263 },
-  TN: { lat: 35.8580, lng: -86.3505 },
+  TN: { lat: 35.858, lng: -86.3505 },
   TX: { lat: 31.4757, lng: -99.3312 },
   UT: { lat: 39.3055, lng: -111.6703 },
   VT: { lat: 44.0687, lng: -72.6658 },
@@ -52,13 +52,19 @@ const STATE_CENTER: Record<string, { lat: number; lng: number }> = {
   WY: { lat: 42.9957, lng: -107.5512 },
 };
 
-export function geoToLatLng(geoType: string, geoCode: string): { lat?: number; lng?: number } {
+export function geoToLatLng(
+  geoType: string,
+  geoCode: string
+): { lat?: number; lng?: number } {
   if (geoType === "state") {
     const coords = STATE_CENTER[geoCode.toUpperCase()];
     if (coords) return coords;
   }
   // Basic FIPS-based mapping: use state center and slight jitter for county/zip if code starts with state FIPS
-  if ((geoType === "county" || geoType === "zip") && /^[0-9]{5}$/.test(geoCode)) {
+  if (
+    (geoType === "county" || geoType === "zip") &&
+    /^[0-9]{5}$/.test(geoCode)
+  ) {
     const fipsState = geoCode.slice(0, 2);
     const state = FIPS_STATE[fipsState];
     if (state) {
@@ -66,9 +72,12 @@ export function geoToLatLng(geoType: string, geoCode: string): { lat?: number; l
       if (base) {
         const jitter = (seed: string) => {
           const n = parseInt(seed, 10) % 100;
-          return (n / 1000) - 0.05; // -0.05..0.05 degrees
+          return n / 1000 - 0.05; // -0.05..0.05 degrees
         };
-        return { lat: base.lat + jitter(geoCode.slice(2)), lng: base.lng + jitter(geoCode.slice(3)) };
+        return {
+          lat: base.lat + jitter(geoCode.slice(2)),
+          lng: base.lng + jitter(geoCode.slice(3)),
+        };
       }
     }
   }

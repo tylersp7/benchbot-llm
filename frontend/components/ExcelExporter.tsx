@@ -6,7 +6,10 @@ interface ExcelExporterProps {
   className?: string;
 }
 
-export default function ExcelExporter({ report, className }: ExcelExporterProps) {
+export default function ExcelExporter({
+  report,
+  className,
+}: ExcelExporterProps) {
   const [isExporting, setIsExporting] = React.useState(false);
 
   const downloadExcel = async () => {
@@ -39,7 +42,9 @@ export default function ExcelExporter({ report, className }: ExcelExporterProps)
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "") ||
         "benchbot";
-      const date = report.period_dates?.current?.split(" to ")[1] ?? new Date().toISOString().split("T")[0];
+      const date =
+        report.period_dates?.current?.split(" to ")[1] ??
+        new Date().toISOString().split("T")[0];
       link.download = `${slug}_${date}_BenchBot_Report.xlsx`;
       document.body.appendChild(link);
       link.click();

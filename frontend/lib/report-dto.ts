@@ -1,5 +1,8 @@
 import { ForecastingResult, TrendProjection } from "./forecasting";
-import { ForecastAccuracySummary, ConfidenceCalibration } from "./forecast-accuracy-types";
+import {
+  ForecastAccuracySummary,
+  ConfidenceCalibration,
+} from "./forecast-accuracy-types";
 
 export type NumericBand = "high" | "medium" | "low";
 
@@ -26,18 +29,18 @@ export type DataReadiness = "gathering" | "limited" | "ready";
  * Server decides which disclaimers to show based on report state.
  */
 export type DisclaimerID =
-  | 'forecasts_are_projections'
-  | 'data_readiness'
-  | 'confidence_adjusts'
-  | 'external_factors'
-  | 'methodology_summary';
+  | "forecasts_are_projections"
+  | "data_readiness"
+  | "confidence_adjusts"
+  | "external_factors"
+  | "methodology_summary";
 
 export interface DisclaimerBlock {
   id: DisclaimerID;
   title: string;
   body: string;
-  style?: 'info' | 'caution' | 'muted';
-  show?: boolean;  // Server decides when to render
+  style?: "info" | "caution" | "muted";
+  show?: boolean; // Server decides when to render
 }
 
 /**
@@ -50,7 +53,7 @@ export interface DisclaimerBlock {
 export interface SalesFAQ {
   q: string;
   a: string;
-  tag?: 'forecast' | 'tracking' | 'confidence' | 'data' | 'method';
+  tag?: "forecast" | "tracking" | "confidence" | "data" | "method";
 }
 
 export interface MethodologyNote {
@@ -163,8 +166,8 @@ export interface MetricEntry {
 
   // Spec #3: Zero-Lead Handling fields
   readiness?: DataReadiness;
-  suppressed?: boolean;              // Renderer hint (hide headline number)
-  suppressedReason?: string;         // Tooltip/callout copy
+  suppressed?: boolean; // Renderer hint (hide headline number)
+  suppressedReason?: string; // Tooltip/callout copy
 }
 
 export interface BrandingSettings {
@@ -319,11 +322,11 @@ export interface ClientReportV2 {
   branding?: BrandingSettings;
 
   // Spec #3: Zero-Lead Handling
-  globalReadiness?: DataReadiness;   // Overall banner state
+  globalReadiness?: DataReadiness; // Overall banner state
 
   // Spec #4: Messaging & Sales Readiness
-  disclaimers?: DisclaimerBlock[];   // Render near Forecast & Confidence
-  salesFAQ?: SalesFAQ[];             // Optional section at end of PDF/web
+  disclaimers?: DisclaimerBlock[]; // Render near Forecast & Confidence
+  salesFAQ?: SalesFAQ[]; // Optional section at end of PDF/web
 
   // External vendor context (cached for reproducibility)
   external?: {
@@ -356,14 +359,19 @@ const currencyMetrics = new Set(["Spend", "CPL", "CPA", "CPC", "CPM"]);
 const percentMetrics = new Set(["CTR", "CVR"]);
 
 function toClientSlug(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "client";
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "client"
+  );
 }
 
-export function formatMetricValue(label: string, value: number | null | undefined): string {
+export function formatMetricValue(
+  label: string,
+  value: number | null | undefined
+): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "N/A";
   }
@@ -387,7 +395,8 @@ export function mapTrendProjectionToBlocks(
   insights: string[],
   dates: string[]
 ): ForecastInsightBlock[] {
-  const horizon = parseInt(projection.period, 10) || projection.projected_values.length;
+  const horizon =
+    parseInt(projection.period, 10) || projection.projected_values.length;
   const overviewBlock: ForecastInsightBlock = {
     title: `${projection.metric_name} Forecast (${projection.period.replace("_", " ")})`,
     summary: `Trend is ${projection.trend_direction} with projected growth of ${projection.growth_rate.toFixed(
@@ -470,7 +479,9 @@ type RawReportInput = Partial<ClientReportV2> & {
   excelConfig?: ExcelConfig;
 };
 
-export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientReportV2 {
+export function adaptReportToV2(
+  raw: RawReportInput | null | undefined
+): ClientReportV2 {
   const input: RawReportInput = raw ?? {};
   const rawObject = input as Record<string, unknown>;
 
@@ -484,24 +495,24 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
     if (!Array.isArray(value)) {
       return undefined;
     }
-    return value.every(item => typeof item === "string") ? (value as string[]) : undefined;
+    return value.every(item => typeof item === "string")
+      ? (value as string[])
+      : undefined;
   };
 
   const metricReliabilityMap: Record<string, MetricReliability> =
-    input.metric_reliability ??
-    input.reliability?.metrics ??
-    {};
+    input.metric_reliability ?? input.reliability?.metrics ?? {};
 
   const rawGuidance =
-    input.zeroLeadGuidance ??
-    input.zero_lead_guidance ??
-    null;
+    input.zeroLeadGuidance ?? input.zero_lead_guidance ?? null;
 
   // Normalize readinessState from variant (backwards compatibility)
   const inferredState: ZeroLeadGuidanceVariant =
     rawGuidance?.readinessState ??
     rawGuidance?.variant ??
-    (rawGuidance?.headline?.toLowerCase().includes("limited") ? "limited" : "gathering");
+    (rawGuidance?.headline?.toLowerCase().includes("limited")
+      ? "limited"
+      : "gathering");
 
   const normalizedGuidance: ZeroLeadGuidance | null = rawGuidance
     ? {
@@ -531,7 +542,8 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
 
   (highLevel || []).forEach(metric => {
     const label = metric.label || "Metric";
-    const score = metric.confidence_score ?? confidenceSummary?.average_score ?? 60;
+    const score =
+      metric.confidence_score ?? confidenceSummary?.average_score ?? 60;
     const band = metric.confidence ?? deriveConfidenceBand(score);
     const explanation: ConfidenceExplanation = {
       score,
@@ -545,11 +557,13 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
     confidence[label] = explanation;
   });
 
-  const periodDates = input.period_dates ?? input.periodDates ?? { current: "", previous: "" };
+  const periodDates = input.period_dates ??
+    input.periodDates ?? { current: "", previous: "" };
 
   const reportV2: ClientReportV2 = {
     client_name: input.client_name ?? getString("clientName") ?? "Client",
-    period_label: input.period_label ?? getString("periodLabel") ?? "This Period vs Prior",
+    period_label:
+      input.period_label ?? getString("periodLabel") ?? "This Period vs Prior",
     period_dates: periodDates,
     high_level: highLevel,
     methodology: input.methodology ?? [],
@@ -623,7 +637,9 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
   }
 
   const aiRecommendations = Array.isArray(input.aiInsights?.recommendations)
-    ? input.aiInsights!.recommendations!.filter((item): item is string => typeof item === "string")
+    ? input.aiInsights!.recommendations!.filter(
+        (item): item is string => typeof item === "string"
+      )
     : undefined;
 
   const normalizedRecommendations = Array.isArray(input.recommendations)
@@ -639,8 +655,16 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
   const directInsights = Array.isArray(input.insights)
     ? input.insights.filter((item): item is string => typeof item === "string")
     : undefined;
-  const aiInsightFallback = input.aiInsights?.executive_summary?.what_happened ?? getStringArray("insights");
-  const normalizedInsights = directInsights ?? (Array.isArray(aiInsightFallback) ? aiInsightFallback.filter((item): item is string => typeof item === "string") : undefined);
+  const aiInsightFallback =
+    input.aiInsights?.executive_summary?.what_happened ??
+    getStringArray("insights");
+  const normalizedInsights =
+    directInsights ??
+    (Array.isArray(aiInsightFallback)
+      ? aiInsightFallback.filter(
+          (item): item is string => typeof item === "string"
+        )
+      : undefined);
   if (normalizedInsights && normalizedInsights.length > 0) {
     reportV2.insights = normalizedInsights;
   }
@@ -648,7 +672,9 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
   const executiveSummary = input.aiInsights?.executive_summary;
   if (
     executiveSummary &&
-    (executiveSummary.what_happened?.length || executiveSummary.efficiency || executiveSummary.interpretation)
+    (executiveSummary.what_happened?.length ||
+      executiveSummary.efficiency ||
+      executiveSummary.interpretation)
   ) {
     reportV2.ai = { executive_summary: executiveSummary };
   }
@@ -669,10 +695,15 @@ export function adaptReportToV2(raw: RawReportInput | null | undefined): ClientR
       const horizon = Number.isFinite(horizonParsed)
         ? horizonParsed
         : projection.projected_values.length;
-      const dates = Array.from({ length: projection.projected_values.length }, (_, index) =>
-        `Day ${index + 1}`
+      const dates = Array.from(
+        { length: projection.projected_values.length },
+        (_, index) => `Day ${index + 1}`
       );
-      const blocks = mapTrendProjectionToBlocks(projection, insightMap[projection.metric_name] || [], dates);
+      const blocks = mapTrendProjectionToBlocks(
+        projection,
+        insightMap[projection.metric_name] || [],
+        dates
+      );
       const label = projection.metric_name;
       const forecastDto: ForecastDTO = {
         metric: projection.metric_name,

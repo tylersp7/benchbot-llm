@@ -81,7 +81,9 @@ describe("jobs/recent API", () => {
       expect.objectContaining({ orgId: "org_1" }),
       "job",
       "read",
-      expect.objectContaining({ fallbackRoles: expect.arrayContaining(["VIEWER"]) })
+      expect.objectContaining({
+        fallbackRoles: expect.arrayContaining(["VIEWER"]),
+      })
     );
   });
 });

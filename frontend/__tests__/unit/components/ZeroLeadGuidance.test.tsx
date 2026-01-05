@@ -406,9 +406,7 @@ describe("ZeroLeadGuidance Component Tracking", () => {
     });
 
     it("should work without onFeedbackSubmit callback", () => {
-      render(
-        <ZeroLeadGuidance guidance={baseGuidance} showFeedback={true} />
-      );
+      render(<ZeroLeadGuidance guidance={baseGuidance} showFeedback={true} />);
 
       mockTrack.mockClear();
 
@@ -487,7 +485,9 @@ describe("ZeroLeadGuidance Component Tracking", () => {
       render(<ZeroLeadGuidance guidance={baseGuidance} />);
 
       expect(
-        screen.getByText("Gathering data — derived KPIs are temporarily hidden.")
+        screen.getByText(
+          "Gathering data — derived KPIs are temporarily hidden."
+        )
       ).toBeInTheDocument();
     });
 

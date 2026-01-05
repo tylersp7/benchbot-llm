@@ -54,8 +54,10 @@ interface CronResult {
 /**
  * Get list of active organizations to check
  */
-async function getActiveOrgs(): Promise<Array<{ org_id: string; org_name: string }>> {
-  return withPgClient(async (client) => {
+async function getActiveOrgs(): Promise<
+  Array<{ org_id: string; org_name: string }>
+> {
+  return withPgClient(async client => {
     const result = await client.query(`
       SELECT org_id, org_name
       FROM orgs
@@ -74,7 +76,7 @@ async function getOrgNotificationConfig(orgId: string): Promise<{
   webhookUrl?: string;
   slackWebhookUrl?: string;
 }> {
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Query org settings table for notification configuration
     // Note: Zenduty is now global (ZENDUTY_WEBHOOK_URL env var) for platform-level incident management
     const result = await client.query(
@@ -108,7 +110,11 @@ async function getOrgNotificationConfig(orgId: string): Promise<{
 async function checkOrgAccuracy(
   orgId: string,
   thresholdPercent: number
-): Promise<{ alertsTriggered: number; notificationsSent: number; errors: string[] }> {
+): Promise<{
+  alertsTriggered: number;
+  notificationsSent: number;
+  errors: string[];
+}> {
   const errors: string[] = [];
 
   try {
@@ -125,7 +131,10 @@ async function checkOrgAccuracy(
 
     // Get count of alerts triggered (for logging)
     const telemetryService = getTelemetryService();
-    const alerts = await telemetryService.detectAccuracyDegradation(orgId, thresholdPercent);
+    const alerts = await telemetryService.detectAccuracyDegradation(
+      orgId,
+      thresholdPercent
+    );
 
     logger.info("Org accuracy check completed", {
       context: {
@@ -145,14 +154,10 @@ async function checkOrgAccuracy(
     const errorMessage = error instanceof Error ? error.message : String(error);
     errors.push(`${orgId}: ${errorMessage}`);
 
-    logger.error(
-      "Failed to check accuracy for org",
-      error as Error,
-      {
-        context: { orgId },
-        tags: ["cron", "accuracy-alerts", "error"],
-      }
-    );
+    logger.error("Failed to check accuracy for org", error as Error, {
+      context: { orgId },
+      tags: ["cron", "accuracy-alerts", "error"],
+    });
 
     return {
       alertsTriggered: 0,
@@ -218,7 +223,7 @@ export default async function handler(
     let orgs: Array<{ org_id: string; org_name: string }>;
     if (specificOrgId) {
       // Check specific org only
-      orgs = await withPgClient(async (client) => {
+      orgs = await withPgClient(async client => {
         const result = await client.query(
           `SELECT org_id, org_name FROM orgs WHERE org_id = $1`,
           [specificOrgId]
@@ -241,7 +246,7 @@ export default async function handler(
 
     // Check each organization (in parallel for performance)
     const results = await Promise.allSettled(
-      orgs.map((org) => checkOrgAccuracy(org.org_id, thresholdPercent))
+      orgs.map(org => checkOrgAccuracy(org.org_id, thresholdPercent))
     );
 
     // Aggregate results
@@ -293,16 +298,13 @@ export default async function handler(
       errors: allErrors.length > 0 ? allErrors : undefined,
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
 
-    logger.error(
-      "Accuracy alert check failed",
-      error as Error,
-      {
-        context: { jobId: job.id },
-        tags: ["cron", "accuracy-alerts", "error"],
-      }
-    );
+    logger.error("Accuracy alert check failed", error as Error, {
+      context: { jobId: job.id },
+      tags: ["cron", "accuracy-alerts", "error"],
+    });
 
     // Update job status
     await updateJobStatus({

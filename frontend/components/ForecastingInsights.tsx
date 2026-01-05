@@ -91,8 +91,8 @@ export const ForecastingInsights: React.FC<ForecastingInsightsProps> = ({
   const renderTrendProjections = () => {
     // Get accuracy summaries from forecasting data (if available)
     const accuracySummaries = forecastingData.accuracy_summaries ?? {};
-    const trendProjections = forecastingData
-      .trend_projections as TrendProjectionWithConfidence[];
+    const trendProjections =
+      forecastingData.trend_projections as TrendProjectionWithConfidence[];
 
     return (
       <div className="space-y-6">

@@ -39,7 +39,9 @@ export function rollingStd(values: number[], windowSize: number): number[] {
 }
 
 export function detectOutlierVariance(series: number[]): boolean {
-  const cleaned = series.filter(value => Number.isFinite(value) && !Number.isNaN(value));
+  const cleaned = series.filter(
+    value => Number.isFinite(value) && !Number.isNaN(value)
+  );
   if (cleaned.length < 5) return false;
 
   const mad = medianAbsoluteDeviation(cleaned);
@@ -61,7 +63,7 @@ export function detectOutlierVariance(series: number[]): boolean {
       return true;
     }
     if (medStd === 0 && latestStd > 0) {
-        return true;
+      return true;
     }
   }
 
@@ -81,7 +83,9 @@ export function createReliabilityWarning(
   return warning;
 }
 
-export function dedupeWarnings(warnings: ReliabilityWarning[]): ReliabilityWarning[] {
+export function dedupeWarnings(
+  warnings: ReliabilityWarning[]
+): ReliabilityWarning[] {
   const seen = new Set<string>();
   const result: ReliabilityWarning[] = [];
   warnings.forEach(warning => {
@@ -112,7 +116,9 @@ export function assessReliability(
   const ctrVariance = detectOutlierVariance(ctrSeries);
   const cvrVariance = detectOutlierVariance(cvrSeries);
 
-  const hasTrackingSuspect = dataWarnings.some(warning => warning.type === "tracking_issue");
+  const hasTrackingSuspect = dataWarnings.some(
+    warning => warning.type === "tracking_issue"
+  );
 
   const baseWarnings: ReliabilityWarning[] = [];
   const globalWarnings: ReliabilityWarning[] = [];
@@ -160,11 +166,22 @@ export function assessReliability(
     globalWarnings.push(warning);
   }
 
-  const metricsToAssess = ["CTR", "CVR", "CPL", "CPC", "CPM", "Leads", "Conversions", "Spend"];
+  const metricsToAssess = [
+    "CTR",
+    "CVR",
+    "CPL",
+    "CPC",
+    "CPM",
+    "Leads",
+    "Conversions",
+    "Spend",
+  ];
   const metrics: Record<string, MetricReliability> = {};
 
   metricsToAssess.forEach(metric => {
-    const reasons: ReliabilityWarning[] = baseWarnings.map(warning => ({ ...warning }));
+    const reasons: ReliabilityWarning[] = baseWarnings.map(warning => ({
+      ...warning,
+    }));
     let minSampleNote: string | undefined;
 
     if (["CTR", "CVR", "CPC"].includes(metric) && clicks < config.minClicks) {
@@ -181,7 +198,10 @@ export function assessReliability(
       }
     }
 
-    if (["CVR", "CPL"].includes(metric) && conversions < config.minConversions) {
+    if (
+      ["CVR", "CPL"].includes(metric) &&
+      conversions < config.minConversions
+    ) {
       reasons.push(
         createReliabilityWarning(
           "LOW_CONVERSIONS",
@@ -197,7 +217,11 @@ export function assessReliability(
 
     if (metric === "CPL" && leads === 0) {
       reasons.push(
-        createReliabilityWarning("NO_LEADS", "critical", "Gathering data — no leads recorded yet.")
+        createReliabilityWarning(
+          "NO_LEADS",
+          "critical",
+          "Gathering data — no leads recorded yet."
+        )
       );
       minSampleNote = `Capture at least one lead to unlock CPL.`;
     }

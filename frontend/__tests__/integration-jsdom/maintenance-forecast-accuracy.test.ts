@@ -1,13 +1,10 @@
 import handler from "../../pages/api/maintenance/run-forecast-accuracy";
 import { createMocks } from "node-mocks-http";
 
-jest.mock(
-  "../../lib/ingest/accuracy",
-  () => ({
-    __esModule: true,
-    processForecastAccuracy: jest.fn(),
-  })
-);
+jest.mock("../../lib/ingest/accuracy", () => ({
+  __esModule: true,
+  processForecastAccuracy: jest.fn(),
+}));
 
 jest.mock(
   "@/lib/server/job-ledger",
@@ -19,11 +16,15 @@ jest.mock(
   { virtual: true }
 );
 
-const { processForecastAccuracy } = jest.requireMock("../../lib/ingest/accuracy") as {
+const { processForecastAccuracy } = jest.requireMock(
+  "../../lib/ingest/accuracy"
+) as {
   processForecastAccuracy: jest.Mock;
 };
 
-const { createJob, updateJobStatus } = jest.requireMock("@/lib/server/job-ledger") as {
+const { createJob, updateJobStatus } = jest.requireMock(
+  "@/lib/server/job-ledger"
+) as {
   createJob: jest.Mock;
   updateJobStatus: jest.Mock;
 };
@@ -53,7 +54,11 @@ describe("maintenance forecast accuracy endpoint", () => {
 
   it("runs accuracy job and records success", async () => {
     process.env.MAINTENANCE_API_KEY = "secret";
-    (processForecastAccuracy as jest.Mock).mockResolvedValue({ processed: 2, completed: 2, skipped: 0 });
+    (processForecastAccuracy as jest.Mock).mockResolvedValue({
+      processed: 2,
+      completed: 2,
+      skipped: 0,
+    });
     (createJob as jest.Mock).mockResolvedValue({ id: "job-acc" });
 
     const { req, res } = createMocks({
@@ -65,7 +70,9 @@ describe("maintenance forecast accuracy endpoint", () => {
 
     expect(createJob).toHaveBeenCalled();
     expect(processForecastAccuracy).toHaveBeenCalled();
-    expect(updateJobStatus).toHaveBeenCalledWith(expect.objectContaining({ status: "success" }));
+    expect(updateJobStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success" })
+    );
     expect(res._getStatusCode()).toBe(200);
   });
 });

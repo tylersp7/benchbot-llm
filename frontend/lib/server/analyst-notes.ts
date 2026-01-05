@@ -184,7 +184,10 @@ export async function updateAnalystNote(
   });
 }
 
-export async function deleteAnalystNote(orgId: string, noteId: string): Promise<void> {
+export async function deleteAnalystNote(
+  orgId: string,
+  noteId: string
+): Promise<void> {
   await withPgClient(async client => {
     await client.query(
       `DELETE FROM analyst_notes WHERE id = $1 AND org_id = $2`,
@@ -193,7 +196,10 @@ export async function deleteAnalystNote(orgId: string, noteId: string): Promise<
   });
 }
 
-export async function fetchAnalystNote(orgId: string, noteId: string): Promise<AnalystNote | null> {
+export async function fetchAnalystNote(
+  orgId: string,
+  noteId: string
+): Promise<AnalystNote | null> {
   return withPgClient(async client => {
     const result = await client.query(
       `SELECT id, org_id, report_id, content, content_rich, mode, created_at, updated_at,
@@ -291,7 +297,10 @@ export async function fetchLatestAnalystNotes(
 
 // ============ Versioning ============
 
-export async function fetchNoteVersions(orgId: string, noteId: string): Promise<NoteVersion[]> {
+export async function fetchNoteVersions(
+  orgId: string,
+  noteId: string
+): Promise<NoteVersion[]> {
   return withPgClient(async client => {
     const result = await client.query(
       `SELECT id, note_id, version_number, content, content_rich, edited_by, edit_summary, created_at
@@ -373,7 +382,10 @@ export async function addNoteComment(
   return id;
 }
 
-export async function fetchNoteComments(orgId: string, noteId: string): Promise<NoteComment[]> {
+export async function fetchNoteComments(
+  orgId: string,
+  noteId: string
+): Promise<NoteComment[]> {
   return withPgClient(async client => {
     const result = await client.query(
       `SELECT id, note_id, parent_comment_id, author_id, author_name, content,
@@ -438,7 +450,10 @@ export async function resolveNoteComment(
   });
 }
 
-export async function deleteNoteComment(orgId: string, commentId: string): Promise<void> {
+export async function deleteNoteComment(
+  orgId: string,
+  commentId: string
+): Promise<void> {
   await withPgClient(async client => {
     await client.query(
       `DELETE FROM analyst_note_comments WHERE id = $1 AND org_id = $2`,
@@ -476,7 +491,10 @@ export async function createMention(
   return id;
 }
 
-export async function fetchUnreadMentions(orgId: string, userId: string): Promise<NoteMention[]> {
+export async function fetchUnreadMentions(
+  orgId: string,
+  userId: string
+): Promise<NoteMention[]> {
   return withPgClient(async client => {
     const result = await client.query(
       `SELECT id, note_id, comment_id, mentioned_user_id, mentioned_by, is_read, created_at
@@ -498,7 +516,11 @@ export async function fetchUnreadMentions(orgId: string, userId: string): Promis
   });
 }
 
-export async function markMentionsAsRead(orgId: string, userId: string, mentionIds?: string[]): Promise<void> {
+export async function markMentionsAsRead(
+  orgId: string,
+  userId: string,
+  mentionIds?: string[]
+): Promise<void> {
   await withPgClient(async client => {
     if (mentionIds && mentionIds.length > 0) {
       await client.query(

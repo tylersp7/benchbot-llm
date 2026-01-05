@@ -40,9 +40,7 @@ const nodeProject = {
     "<rootDir>/__tests__/unit/*.test.[tj]s?(x)",
     "<rootDir>/__tests__/production/**/*.(test|spec).[tj]s?(x)",
   ],
-  testPathIgnorePatterns: [
-    ...sharedProjectConfig.testPathIgnorePatterns,
-  ],
+  testPathIgnorePatterns: [...sharedProjectConfig.testPathIgnorePatterns],
 };
 
 const jsdomProject = {

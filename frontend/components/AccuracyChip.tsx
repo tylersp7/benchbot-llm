@@ -30,7 +30,7 @@ interface AccuracyChipProps {
  */
 const getMAPEColor = (mape: number): string => {
   if (mape < 0.15) return "bg-green-100 text-green-800 border-green-300";
-  if (mape < 0.30) return "bg-yellow-100 text-yellow-800 border-yellow-300";
+  if (mape < 0.3) return "bg-yellow-100 text-yellow-800 border-yellow-300";
   return "bg-red-100 text-red-800 border-red-300";
 };
 
@@ -39,7 +39,7 @@ const getMAPEColor = (mape: number): string => {
  */
 const getMAPELabel = (mape: number): string => {
   if (mape < 0.15) return "Excellent";
-  if (mape < 0.30) return "Good";
+  if (mape < 0.3) return "Good";
   return "Needs Improvement";
 };
 
@@ -89,7 +89,9 @@ export const AccuracyChip: React.FC<AccuracyChipProps> = ({
               </div>
               <div className="flex justify-between space-x-4">
                 <span>Samples:</span>
-                <span className="font-medium">{accuracySummary.sampleCount}</span>
+                <span className="font-medium">
+                  {accuracySummary.sampleCount}
+                </span>
               </div>
               <div className="flex justify-between space-x-4">
                 <span>Coverage:</span>

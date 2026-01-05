@@ -1,21 +1,35 @@
 import { useState, useEffect, useCallback } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { useUser, useOrganization, useOrganizationList, SignInButton } from "@clerk/nextjs";
+import {
+  useUser,
+  useOrganization,
+  useOrganizationList,
+  SignInButton,
+} from "@clerk/nextjs";
 import { OnboardingForm } from "@/components/OnboardingForm";
-import { EssentialsOnboarding, OnboardingResponse } from "@/components/simplified/EssentialsOnboarding";
+import {
+  EssentialsOnboarding,
+  OnboardingResponse,
+} from "@/components/simplified/EssentialsOnboarding";
 import OrgRequiredModal from "@/components/OrgRequiredModal";
 
-type OnboardingMode = 'essentials' | 'pro' | null;
+type OnboardingMode = "essentials" | "pro" | null;
 
 export default function OnboardingPage() {
   const router = useRouter();
   const stepParam = router.query.step;
   const modeParam = router.query.mode as string | undefined;
-  const initialStep = typeof stepParam === "string" ? parseInt(stepParam, 10) : 1;
+  const initialStep =
+    typeof stepParam === "string" ? parseInt(stepParam, 10) : 1;
   const { isSignedIn, isLoaded: userLoaded } = useUser();
   const { organization, isLoaded: orgLoaded } = useOrganization();
-  const { userInvitations, userMemberships, setActive, isLoaded: invitationsLoaded } = useOrganizationList({
+  const {
+    userInvitations,
+    userMemberships,
+    setActive,
+    isLoaded: invitationsLoaded,
+  } = useOrganizationList({
     userInvitations: { status: "pending" },
     userMemberships: { infinite: true },
   });
@@ -29,7 +43,7 @@ export default function OnboardingPage() {
     if (!orgLoaded) return;
 
     // Check query param first (allows direct linking)
-    if (modeParam === 'essentials' || modeParam === 'pro') {
+    if (modeParam === "essentials" || modeParam === "pro") {
       setOnboardingMode(modeParam);
       setModeLoading(false);
       return;
@@ -39,17 +53,17 @@ export default function OnboardingPage() {
     if (organization) {
       const checkOrgMode = async () => {
         try {
-          const res = await fetch('/api/org/profile');
+          const res = await fetch("/api/org/profile");
           if (res.ok) {
             const data = await res.json();
             // Use planTier or default to essentials for new users
-            setOnboardingMode(data.planTier === 'pro' ? 'pro' : 'essentials');
+            setOnboardingMode(data.planTier === "pro" ? "pro" : "essentials");
           } else {
             // New org - default to essentials (simpler experience)
-            setOnboardingMode('essentials');
+            setOnboardingMode("essentials");
           }
         } catch {
-          setOnboardingMode('essentials');
+          setOnboardingMode("essentials");
         } finally {
           setModeLoading(false);
         }
@@ -57,16 +71,19 @@ export default function OnboardingPage() {
       checkOrgMode();
     } else {
       // No org yet - default to essentials
-      setOnboardingMode('essentials');
+      setOnboardingMode("essentials");
       setModeLoading(false);
     }
   }, [orgLoaded, organization, modeParam]);
 
   // Handle essentials onboarding completion
-  const handleEssentialsComplete = useCallback((_response: OnboardingResponse) => {
-    // Navigate to dashboard after completion
-    router.push('/dashboard');
-  }, [router]);
+  const handleEssentialsComplete = useCallback(
+    (_response: OnboardingResponse) => {
+      // Navigate to dashboard after completion
+      router.push("/dashboard");
+    },
+    [router]
+  );
 
   // Ensure organization is set as active in the session
   // This fixes the case where org shows in UI but getAuth() doesn't see it server-side
@@ -75,26 +92,47 @@ export default function OnboardingPage() {
     if (!isSignedIn) return;
 
     // If user has memberships but no active org, set the first one as active
-    if (!organization && userMemberships && userMemberships.count && userMemberships.count > 0) {
+    if (
+      !organization &&
+      userMemberships &&
+      userMemberships.count &&
+      userMemberships.count > 0
+    ) {
       const firstMembership = userMemberships.data?.[0];
       if (firstMembership?.organization?.id) {
         setActive({ organization: firstMembership.organization.id });
       }
     }
-  }, [userLoaded, orgLoaded, invitationsLoaded, isSignedIn, organization, userMemberships, setActive]);
+  }, [
+    userLoaded,
+    orgLoaded,
+    invitationsLoaded,
+    isSignedIn,
+    organization,
+    userMemberships,
+    setActive,
+  ]);
 
   // Check if user needs to create/select an organization
   useEffect(() => {
     if (!userLoaded || !orgLoaded || !invitationsLoaded) return;
 
     // If signed in but no org selected and no memberships, show the modal
-    const hasMemberships = userMemberships && userMemberships.count && userMemberships.count > 0;
+    const hasMemberships =
+      userMemberships && userMemberships.count && userMemberships.count > 0;
     if (isSignedIn && !organization && !hasMemberships) {
       setShowOrgModal(true);
     } else {
       setShowOrgModal(false);
     }
-  }, [userLoaded, orgLoaded, invitationsLoaded, isSignedIn, organization, userMemberships]);
+  }, [
+    userLoaded,
+    orgLoaded,
+    invitationsLoaded,
+    isSignedIn,
+    organization,
+    userMemberships,
+  ]);
 
   // Show loading state while Clerk loads or mode is being determined
   if (!userLoaded || !orgLoaded || modeLoading) {
@@ -114,7 +152,9 @@ export default function OnboardingPage() {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Sign In Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Sign In Required
+            </h1>
             <p className="mb-6 text-gray-600">
               Please sign in to access the onboarding flow.
             </p>
@@ -130,7 +170,8 @@ export default function OnboardingPage() {
   }
 
   // Show pending invitations if user has them
-  const hasPendingInvitations = userInvitations && (userInvitations.count ?? 0) > 0;
+  const hasPendingInvitations =
+    userInvitations && (userInvitations.count ?? 0) > 0;
 
   return (
     <>
@@ -146,11 +187,12 @@ export default function OnboardingPage() {
 
       {/* Show pending invitations banner */}
       {hasPendingInvitations && !organization && (
-        <div className="bg-blue-50 border-b border-blue-200 px-4 py-3">
-          <div className="mx-auto max-w-5xl flex items-center justify-between">
+        <div className="border-b border-blue-200 bg-blue-50 px-4 py-3">
+          <div className="mx-auto flex max-w-5xl items-center justify-between">
             <div>
               <p className="text-sm text-blue-800">
-                <strong>You have pending invitations!</strong> Accept an invitation to join an existing organization.
+                <strong>You have pending invitations!</strong> Accept an
+                invitation to join an existing organization.
               </p>
             </div>
             <a
@@ -164,16 +206,19 @@ export default function OnboardingPage() {
       )}
 
       <main className="mx-auto max-w-5xl px-4 py-10">
-        {onboardingMode === 'essentials' ? (
+        {onboardingMode === "essentials" ? (
           <>
             <header className="mb-8 text-center">
-              <h1 className="text-2xl font-bold text-gray-900">Let's Get Started</h1>
-              <p className="text-sm text-gray-600 mt-2">
+              <h1 className="text-2xl font-bold text-gray-900">
+                Let's Get Started
+              </h1>
+              <p className="mt-2 text-sm text-gray-600">
                 We'll set up your personalized dashboard in about 60 seconds.
               </p>
               {organization && (
                 <p className="mt-2 text-xs text-gray-500">
-                  Organization: <span className="font-medium">{organization.name}</span>
+                  Organization:{" "}
+                  <span className="font-medium">{organization.name}</span>
                 </p>
               )}
             </header>
@@ -184,10 +229,10 @@ export default function OnboardingPage() {
               />
             </div>
             {/* Mode switcher for users who want more control */}
-            <div className="text-center mt-8">
+            <div className="mt-8 text-center">
               <button
-                onClick={() => setOnboardingMode('pro')}
-                className="text-sm text-gray-500 hover:text-indigo-600 underline"
+                onClick={() => setOnboardingMode("pro")}
+                className="text-sm text-gray-500 underline hover:text-indigo-600"
               >
                 Need more control? Switch to Advanced Setup
               </button>
@@ -203,16 +248,17 @@ export default function OnboardingPage() {
               </p>
               {organization && (
                 <p className="mt-2 text-xs text-gray-500">
-                  Organization: <span className="font-medium">{organization.name}</span>
+                  Organization:{" "}
+                  <span className="font-medium">{organization.name}</span>
                 </p>
               )}
             </header>
             <OnboardingForm initialStep={initialStep || 1} />
             {/* Mode switcher for users who want simplicity */}
-            <div className="text-center mt-8">
+            <div className="mt-8 text-center">
               <button
-                onClick={() => setOnboardingMode('essentials')}
-                className="text-sm text-gray-500 hover:text-indigo-600 underline"
+                onClick={() => setOnboardingMode("essentials")}
+                className="text-sm text-gray-500 underline hover:text-indigo-600"
               >
                 Want a simpler experience? Try Quick Setup
               </button>

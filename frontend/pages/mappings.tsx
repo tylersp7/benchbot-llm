@@ -31,7 +31,9 @@ export default function MappingsPage() {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Sign In Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Sign In Required
+            </h1>
             <p className="mb-6 text-gray-600">
               Please sign in to manage column mappings.
             </p>
@@ -55,13 +57,15 @@ export default function MappingsPage() {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Organization Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Organization Required
+            </h1>
             <p className="mb-6 text-gray-600">
               Please select or create an organization to manage column mappings.
             </p>
             <Link
               href="/onboarding"
-              className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700 inline-block"
+              className="inline-block rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
             >
               Go to Onboarding
             </Link>
@@ -74,7 +78,7 @@ export default function MappingsPage() {
   const orgId = organization.id;
 
   const handleMappingSaved = () => {
-    setRefreshKey((prev) => prev + 1);
+    setRefreshKey(prev => prev + 1);
     setActiveTab("manage");
   };
 
@@ -97,9 +101,12 @@ export default function MappingsPage() {
         <div className="mx-auto max-w-4xl px-4 py-8">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900">Column Mappings</h1>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Column Mappings
+            </h1>
             <p className="mt-2 text-gray-600">
-              Map your CSV columns to FunnelLIFT AI's standard metrics for accurate data analysis.
+              Map your CSV columns to FunnelLIFT AI's standard metrics for
+              accurate data analysis.
             </p>
           </div>
 
@@ -108,20 +115,20 @@ export default function MappingsPage() {
             <nav className="-mb-px flex space-x-8" aria-label="Tabs">
               <button
                 onClick={() => setActiveTab("manage")}
-                className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm ${
+                className={`whitespace-nowrap border-b-2 px-1 py-4 text-sm font-medium ${
                   activeTab === "manage"
                     ? "border-indigo-500 text-indigo-600"
-                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                    : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
                 }`}
               >
                 Manage Mappings
               </button>
               <button
                 onClick={() => setActiveTab("create")}
-                className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm ${
+                className={`whitespace-nowrap border-b-2 px-1 py-4 text-sm font-medium ${
                   activeTab === "create"
                     ? "border-indigo-500 text-indigo-600"
-                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                    : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
                 }`}
               >
                 Create New Mapping
@@ -130,17 +137,20 @@ export default function MappingsPage() {
           </div>
 
           {/* Tab Content */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
             {activeTab === "manage" ? (
               <div key={refreshKey}>
-                <MappingManager orgId={orgId} onEditMapping={handleEditMapping} />
-                <div className="mt-6 pt-4 border-t border-gray-200">
+                <MappingManager
+                  orgId={orgId}
+                  onEditMapping={handleEditMapping}
+                />
+                <div className="mt-6 border-t border-gray-200 pt-4">
                   <button
                     onClick={() => setActiveTab("create")}
                     className="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                   >
                     <svg
-                      className="mr-2 -ml-1 h-5 w-5"
+                      className="-ml-1 mr-2 h-5 w-5"
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 20 20"
                       fill="currentColor"
@@ -165,13 +175,23 @@ export default function MappingsPage() {
           </div>
 
           {/* Help Section */}
-          <div className="mt-8 rounded-lg bg-blue-50 border border-blue-200 p-4">
-            <h3 className="text-sm font-semibold text-blue-800 mb-2">How Column Mappings Work</h3>
-            <ul className="text-sm text-blue-700 space-y-1">
+          <div className="mt-8 rounded-lg border border-blue-200 bg-blue-50 p-4">
+            <h3 className="mb-2 text-sm font-semibold text-blue-800">
+              How Column Mappings Work
+            </h3>
+            <ul className="space-y-1 text-sm text-blue-700">
               <li>1. Upload a CSV file with your data</li>
-              <li>2. Map each column to a FunnelLIFT AI metric (Spend, Impressions, Clicks, etc.)</li>
-              <li>3. Save the mapping for future uploads from the same source</li>
-              <li>4. When you upload data using a saved mapping, columns are automatically mapped</li>
+              <li>
+                2. Map each column to a FunnelLIFT AI metric (Spend,
+                Impressions, Clicks, etc.)
+              </li>
+              <li>
+                3. Save the mapping for future uploads from the same source
+              </li>
+              <li>
+                4. When you upload data using a saved mapping, columns are
+                automatically mapped
+              </li>
             </ul>
           </div>
 

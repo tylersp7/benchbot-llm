@@ -1,9 +1,19 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { requireAuthOrg } from "@/lib/server/auth";
 
-const XERO_SCOPES = ["openid", "profile", "email", "accounting.transactions.read", "accounting.contacts.read", "accounting.settings.read"];
+const XERO_SCOPES = [
+  "openid",
+  "profile",
+  "email",
+  "accounting.transactions.read",
+  "accounting.contacts.read",
+  "accounting.settings.read",
+];
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -16,13 +26,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const redirectUri = process.env.XERO_REDIRECT_URI;
     if (!clientId || !redirectUri) {
       return res.status(400).json({
-        error: "Missing Xero OAuth env (XERO_CLIENT_ID/XERO_REDIRECT_URI)"
+        error: "Missing Xero OAuth env (XERO_CLIENT_ID/XERO_REDIRECT_URI)",
       });
     }
 
     const nonce = crypto.randomUUID();
     const state = encodeURIComponent(JSON.stringify({ source: "xero", nonce }));
-    res.setHeader("Set-Cookie", `xero_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`);
+    res.setHeader(
+      "Set-Cookie",
+      `xero_oauth_state=${nonce}; Path=/; HttpOnly; Secure; SameSite=Lax`
+    );
 
     const scope = encodeURIComponent(XERO_SCOPES.join(" "));
     const url = `https://login.xero.com/identity/connect/authorize?client_id=${encodeURIComponent(

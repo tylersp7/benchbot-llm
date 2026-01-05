@@ -1,12 +1,26 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { authenticateApiRequest } from '@/lib/server/auth';
-import { withPgClient } from '@/lib/server/db';
-import { createLogger, Logger } from '@/lib/logger';
-import { runReportGeneration, RawCSVRow } from '@/lib/server/reporting';
-import { SimplifyReportContent, MetricsData, RecommendationContext } from '@/lib/server/simplify-content';
-import { refreshExternalSignals, getSignalsForForecasting, loadExternalSignals } from '@/lib/server/external-signals-service';
-import type { SimplifiedDashboardData, SimplifiedForecastBlock, SimplifiedRecommendation, ContextSignal, WeeklyTip } from '@/types/simplified-dashboard';
-import { getLlmOrchestrator } from '@/lib/llm';
+import { NextApiRequest, NextApiResponse } from "next";
+import { authenticateApiRequest } from "@/lib/server/auth";
+import { withPgClient } from "@/lib/server/db";
+import { createLogger, Logger } from "@/lib/logger";
+import { runReportGeneration, RawCSVRow } from "@/lib/server/reporting";
+import {
+  SimplifyReportContent,
+  MetricsData,
+  RecommendationContext,
+} from "@/lib/server/simplify-content";
+import {
+  refreshExternalSignals,
+  getSignalsForForecasting,
+  loadExternalSignals,
+} from "@/lib/server/external-signals-service";
+import type {
+  SimplifiedDashboardData,
+  SimplifiedForecastBlock,
+  SimplifiedRecommendation,
+  ContextSignal,
+  WeeklyTip,
+} from "@/types/simplified-dashboard";
+import { getLlmOrchestrator } from "@/lib/llm";
 
 const MIN_DAYS_FOR_FORECASTING = 7;
 
@@ -22,7 +36,7 @@ interface OnboardingContext {
  */
 async function getOnboardingContext(orgId: string): Promise<OnboardingContext> {
   try {
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       return client.query<{
         industry: string | null;
         primary_goal: string | null;
@@ -52,7 +66,15 @@ async function getOnboardingContext(orgId: string): Promise<OnboardingContext> {
 /**
  * Calculate aggregated metrics from raw data for recommendations
  */
-function calculateMetrics(rows: Array<{ spend: number; impressions: number; clicks: number; conversions: number; revenue: number }>): MetricsData {
+function calculateMetrics(
+  rows: Array<{
+    spend: number;
+    impressions: number;
+    clicks: number;
+    conversions: number;
+    revenue: number;
+  }>
+): MetricsData {
   if (rows.length === 0) return {};
 
   const totals = rows.reduce(
@@ -66,7 +88,8 @@ function calculateMetrics(rows: Array<{ spend: number; impressions: number; clic
     { spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0 }
   );
 
-  const ctr = totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
+  const ctr =
+    totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
   const cpc = totals.clicks > 0 ? totals.spend / totals.clicks : 0;
   const cpa = totals.conversions > 0 ? totals.spend / totals.conversions : 0;
   const roas = totals.spend > 0 ? totals.revenue / totals.spend : 0;
@@ -97,14 +120,27 @@ async function generateRecommendations(
     const recContext: RecommendationContext = {
       industry: context.industry,
       goal: context.primaryGoal,
-      userExperienceLevel: context.experienceLevel as 'beginner' | 'intermediate' | 'advanced' | undefined,
+      userExperienceLevel: context.experienceLevel as
+        | "beginner"
+        | "intermediate"
+        | "advanced"
+        | undefined,
     };
 
-    const recommendations = await service.generateRecommendationsWithExplainability(metrics, recContext);
-    logger.info('Generated recommendations with explainability', { context: { count: recommendations.length } });
+    const recommendations =
+      await service.generateRecommendationsWithExplainability(
+        metrics,
+        recContext
+      );
+    logger.info("Generated recommendations with explainability", {
+      context: { count: recommendations.length },
+    });
     return recommendations;
   } catch (error) {
-    logger.error('Error generating recommendations:', error instanceof Error ? error : undefined);
+    logger.error(
+      "Error generating recommendations:",
+      error instanceof Error ? error : undefined
+    );
     return [];
   }
 }
@@ -120,7 +156,7 @@ async function storeForecastSnapshot(
 ): Promise<void> {
   try {
     const today = new Date().toISOString().slice(0, 10);
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       // Store 7-day forecast snapshot
       if (forecast.sevenDay.value !== undefined) {
         const sevenDayEnd = new Date();
@@ -179,10 +215,14 @@ async function storeForecastSnapshot(
         );
       }
     });
-    logger.info('Stored forecast snapshot', { context: { orgId, metric: forecast.sevenDay.metric } });
+    logger.info("Stored forecast snapshot", {
+      context: { orgId, metric: forecast.sevenDay.metric },
+    });
   } catch (err) {
     // Log but don't throw - snapshot storage shouldn't block the response
-    logger.warn('Failed to store forecast snapshot', { context: { orgId, error: err } });
+    logger.warn("Failed to store forecast snapshot", {
+      context: { orgId, error: err },
+    });
   }
 }
 
@@ -197,7 +237,7 @@ async function storeRecommendations(
   if (recommendations.length === 0) return;
 
   try {
-    await withPgClient(async (client) => {
+    await withPgClient(async client => {
       for (const rec of recommendations) {
         await client.query(
           `INSERT INTO recommendations (
@@ -212,42 +252,50 @@ async function storeRecommendations(
             JSON.stringify(rec.explainability?.supportingMetrics ?? []),
             mapConfidence(rec.explainability?.confidence),
             rec.priority ?? 50,
-            'simplified',
+            "simplified",
             JSON.stringify({ estimatedImpact: rec.estimatedImpact }),
           ]
         );
       }
     });
-    logger.info('Stored recommendations', { context: { orgId, count: recommendations.length } });
+    logger.info("Stored recommendations", {
+      context: { orgId, count: recommendations.length },
+    });
   } catch (err) {
-    logger.warn('Failed to store recommendations', { context: { orgId, error: err } });
+    logger.warn("Failed to store recommendations", {
+      context: { orgId, error: err },
+    });
   }
 }
 
 /**
  * Map numeric confidence (0-100) to text confidence level
  */
-function mapConfidence(confidence?: number): 'low' | 'medium' | 'high' | null {
+function mapConfidence(confidence?: number): "low" | "medium" | "high" | null {
   if (confidence === undefined) return null;
-  if (confidence >= 80) return 'high';
-  if (confidence >= 50) return 'medium';
-  return 'low';
+  if (confidence >= 80) return "high";
+  if (confidence >= 50) return "medium";
+  return "low";
 }
 
 /**
  * Generate weekly tips from recommendations
  * Per spec: "Auto-suggest 2-3 weekly improvements"
  */
-function generateWeeklyTips(recommendations: SimplifiedRecommendation[]): WeeklyTip[] {
+function generateWeeklyTips(
+  recommendations: SimplifiedRecommendation[]
+): WeeklyTip[] {
   // Skip the top priority recommendation (used for turbo card)
   // Take next 2-3 recommendations and convert to quick tips format
-  const sortedRecs = [...recommendations].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
+  const sortedRecs = [...recommendations].sort(
+    (a, b) => (a.priority ?? 99) - (b.priority ?? 99)
+  );
   const tipsRecs = sortedRecs.slice(1, 4); // Skip first, take up to 3 more
 
   return tipsRecs.map((rec, idx) => ({
     id: rec.id || `tip-${idx}`,
     text: rec.title,
-    category: rec.category || 'general',
+    category: rec.category || "general",
     actionUrl: rec.action?.url,
     reason: rec.explainability?.dataSignal || rec.reason,
   }));
@@ -257,9 +305,13 @@ function generateWeeklyTips(recommendations: SimplifiedRecommendation[]): Weekly
  * Get the turbo recommendation (highest priority)
  * Per spec: "One recommendation at a time" for prominent display
  */
-function getTurboRecommendation(recommendations: SimplifiedRecommendation[]): SimplifiedRecommendation | undefined {
+function getTurboRecommendation(
+  recommendations: SimplifiedRecommendation[]
+): SimplifiedRecommendation | undefined {
   if (recommendations.length === 0) return undefined;
-  const sorted = [...recommendations].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
+  const sorted = [...recommendations].sort(
+    (a, b) => (a.priority ?? 99) - (b.priority ?? 99)
+  );
   return sorted[0];
 }
 
@@ -287,7 +339,7 @@ async function generateLlmNarrative(
     }> = [];
     if (forecast.sevenDay.value !== undefined) {
       forecasts.push({
-        platform: 'aggregate',
+        platform: "aggregate",
         horizonDays: 7,
         kpis: { spend: forecast.sevenDay.value },
         confidence: forecast.confidence ?? 0.5,
@@ -295,7 +347,7 @@ async function generateLlmNarrative(
     }
     if (forecast.thirtyDay.value !== undefined) {
       forecasts.push({
-        platform: 'aggregate',
+        platform: "aggregate",
         horizonDays: 30,
         kpis: { spend: forecast.thirtyDay.value },
         confidence: forecast.confidence ?? 0.5,
@@ -308,29 +360,48 @@ async function generateLlmNarrative(
       org: {
         orgId,
         userId,
-        tier: 'simplified',
+        tier: "simplified",
       },
       business: {
-        industryTags: onboardingContext.industry ? [onboardingContext.industry] : undefined,
-        goals: onboardingContext.primaryGoal ? [onboardingContext.primaryGoal as 'store_visits' | 'lead_generation' | 'brand_awareness' | 'ecommerce_sales' | 'booked_calls' | 'pipeline_growth' | 'lower_cpa' | 'higher_roas'] : undefined,
+        industryTags: onboardingContext.industry
+          ? [onboardingContext.industry]
+          : undefined,
+        goals: onboardingContext.primaryGoal
+          ? [
+              onboardingContext.primaryGoal as
+                | "store_visits"
+                | "lead_generation"
+                | "brand_awareness"
+                | "ecommerce_sales"
+                | "booked_calls"
+                | "pipeline_growth"
+                | "lower_cpa"
+                | "higher_roas",
+            ]
+          : undefined,
       },
       forecasts,
     });
 
     // Combine intro and items into a narrative string
-    const narrative = result.intro || '';
-    logger.info('Generated LLM forecast narrative', { context: { orgId, narrativeLength: narrative.length } });
+    const narrative = result.intro || "";
+    logger.info("Generated LLM forecast narrative", {
+      context: { orgId, narrativeLength: narrative.length },
+    });
     return narrative || null;
   } catch (error) {
     // LLM narrative is optional enhancement - don't fail the request
-    logger.warn('Failed to generate LLM narrative, using deterministic explanation', { context: { error } });
+    logger.warn(
+      "Failed to generate LLM narrative, using deterministic explanation",
+      { context: { error } }
+    );
     return null;
   }
 }
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (req.method !== "GET") {
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   const logger = createLogger();
@@ -339,7 +410,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   try {
     const { orgId, userId } = await authenticateApiRequest(req);
 
-    const dbRows = await withPgClient(async (client) => {
+    const dbRows = await withPgClient(async client => {
       const result = await client.query<{
         date: string;
         spend: number;
@@ -376,7 +447,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       if (days === 0) return "Connect your data sources to enable forecasting";
       if (days < MIN_DAYS_FOR_FORECASTING) {
         const remaining = MIN_DAYS_FOR_FORECASTING - days;
-        return `Need ${remaining} more day${remaining === 1 ? '' : 's'} of data for reliable forecasts`;
+        return `Need ${remaining} more day${remaining === 1 ? "" : "s"} of data for reliable forecasts`;
       }
       return "Your forecasts are based on sufficient historical data";
     };
@@ -396,7 +467,10 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     const fallback: SimplifiedDashboardData = {
       performanceSummary: {
         traffic: { value: "N/A", change: "0%", changeType: "neutral" },
-        costEfficiency: { status: "unknown", details: "No simplified data available yet" },
+        costEfficiency: {
+          status: "unknown",
+          details: "No simplified data available yet",
+        },
         roiForecast: { value: "N/A", period: "7d" },
         focusToday: "Add data to see insights",
       },
@@ -405,7 +479,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     };
 
     if (data.length === 0) {
-      return res.status(200).json({ ok: true, data: fallback, message: "No data available for your organization." });
+      return res.status(200).json({
+        ok: true,
+        data: fallback,
+        message: "No data available for your organization.",
+      });
     }
 
     const reportOutput = await runReportGeneration(
@@ -421,7 +499,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     );
 
     // Build forecast block with readiness info
-    const baseForecast = reportOutput.simplified_report?.forecastBlock ?? fallbackForecast;
+    const baseForecast =
+      reportOutput.simplified_report?.forecastBlock ?? fallbackForecast;
     const forecastWithReadiness: SimplifiedForecastBlock = {
       ...baseForecast,
       isReady,
@@ -430,53 +509,79 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       minDataPointsRequired: MIN_DAYS_FOR_FORECASTING,
       // Calculate confidence based on data availability (simple heuristic)
       confidence: isReady
-        ? Math.min(95, 50 + (dataPointsAvailable - MIN_DAYS_FOR_FORECASTING) * 3)
+        ? Math.min(
+            95,
+            50 + (dataPointsAvailable - MIN_DAYS_FOR_FORECASTING) * 3
+          )
         : Math.round((dataPointsAvailable / MIN_DAYS_FOR_FORECASTING) * 40),
     };
 
     // Refresh external signals in background (async, don't block response)
     const onboardingContext = await getOnboardingContext(orgId);
-    refreshExternalSignals(orgId, { industry: onboardingContext.industry }).catch(err => {
-      logger.warn('Failed to refresh external signals:', { context: { error: err } });
+    refreshExternalSignals(orgId, {
+      industry: onboardingContext.industry,
+    }).catch(err => {
+      logger.warn("Failed to refresh external signals:", {
+        context: { error: err },
+      });
     });
 
     // Get external signals for forecasting context
-    let externalSignalsContext: { seasonalityFactor: number; events: string[] } = {
+    let externalSignalsContext: {
+      seasonalityFactor: number;
+      events: string[];
+    } = {
       seasonalityFactor: 1.0,
       events: [],
     };
     try {
-      externalSignalsContext = await getSignalsForForecasting(orgId, new Date().toISOString().slice(0, 10));
+      externalSignalsContext = await getSignalsForForecasting(
+        orgId,
+        new Date().toISOString().slice(0, 10)
+      );
     } catch (err) {
-      logger.warn('Failed to get external signals for forecasting:', { context: { error: err } });
+      logger.warn("Failed to get external signals for forecasting:", {
+        context: { error: err },
+      });
     }
 
     // Store forecast snapshot for accuracy tracking (async, don't block response)
     if (isReady && forecastWithReadiness.sevenDay.projection !== "N/A") {
       storeForecastSnapshot(orgId, forecastWithReadiness, logger).catch(err => {
-        logger.error('Failed to store forecast snapshot:', err);
+        logger.error("Failed to store forecast snapshot:", err);
       });
     }
 
     // Generate recommendations with explainability
     const metrics = calculateMetrics(dbRows);
-    const recommendations = await generateRecommendations(metrics, onboardingContext, logger);
+    const recommendations = await generateRecommendations(
+      metrics,
+      onboardingContext,
+      logger
+    );
 
     // Store recommendations for history tracking (async, don't block response)
     if (recommendations.length > 0) {
       storeRecommendations(orgId, recommendations, logger).catch(err => {
-        logger.warn('Failed to store recommendations:', { context: { error: err } });
+        logger.warn("Failed to store recommendations:", {
+          context: { error: err },
+        });
       });
     }
 
     // Use generated recommendations if available, otherwise fall back to report output
-    const finalRecommendations = recommendations.length > 0
-      ? recommendations
-      : (reportOutput.simplified_report?.recommendations ?? fallback.recommendations);
+    const finalRecommendations =
+      recommendations.length > 0
+        ? recommendations
+        : (reportOutput.simplified_report?.recommendations ??
+          fallback.recommendations);
 
     // Add external signals context to forecast explanation
-    if (externalSignalsContext.events.length > 0 && forecastWithReadiness.explanation) {
-      forecastWithReadiness.explanation += ` Note: ${externalSignalsContext.events.join(', ')} may impact these forecasts.`;
+    if (
+      externalSignalsContext.events.length > 0 &&
+      forecastWithReadiness.explanation
+    ) {
+      forecastWithReadiness.explanation += ` Note: ${externalSignalsContext.events.join(", ")} may impact these forecasts.`;
     }
 
     // Generate LLM-enhanced narrative for forecast (optional enhancement)
@@ -508,67 +613,81 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
       contextSignals = storedSignals.map((signal): ContextSignal => {
         // Determine impact based on signal value
-        let impact: 'positive' | 'negative' | 'neutral' = 'neutral';
-        if (signal.signalValue > 1.1) impact = 'positive';
-        else if (signal.signalValue < 0.9) impact = 'negative';
+        let impact: "positive" | "negative" | "neutral" = "neutral";
+        if (signal.signalValue > 1.1) impact = "positive";
+        else if (signal.signalValue < 0.9) impact = "negative";
 
         // Generate user-friendly label
-        let label = '';
-        let type: ContextSignal['type'] = 'trend';
-        let details = '';
+        let label = "";
+        let type: ContextSignal["type"] = "trend";
+        let details = "";
 
         switch (signal.signalType) {
-          case 'seasonality':
-            type = 'seasonality';
+          case "seasonality":
+            type = "seasonality";
             const event = signal.metadata?.event as string | undefined;
             if (event) {
               label = event;
               details = `Expected ${Math.round((signal.signalValue - 1) * 100)}% impact`;
-            } else if (signal.category === 'weekend') {
-              label = 'Weekend pattern';
-            } else if (signal.category === 'month_end') {
-              label = 'Month-end push';
-              impact = 'positive';
-            } else if (signal.category === 'holiday') {
-              label = 'Holiday period';
-            } else if (signal.category === 'retail_peak') {
-              label = 'Retail peak';
-              impact = 'positive';
-            } else if (signal.category === 'summer_slowdown') {
-              label = 'Summer slowdown';
-              impact = 'negative';
+            } else if (signal.category === "weekend") {
+              label = "Weekend pattern";
+            } else if (signal.category === "month_end") {
+              label = "Month-end push";
+              impact = "positive";
+            } else if (signal.category === "holiday") {
+              label = "Holiday period";
+            } else if (signal.category === "retail_peak") {
+              label = "Retail peak";
+              impact = "positive";
+            } else if (signal.category === "summer_slowdown") {
+              label = "Summer slowdown";
+              impact = "negative";
             } else {
-              label = signal.category || 'Seasonal factor';
+              label = signal.category || "Seasonal factor";
             }
             break;
 
-          case 'fred':
-            type = 'economic';
-            if (signal.category === 'cpi') {
+          case "fred":
+            type = "economic";
+            if (signal.category === "cpi") {
               label = `Inflation ${signal.signalValue.toFixed(1)}%`;
-            } else if (signal.category === 'consumer_sentiment') {
-              const sentiment = signal.signalValue >= 70 ? 'strong' :
-                               signal.signalValue >= 50 ? 'moderate' : 'weak';
+            } else if (signal.category === "consumer_sentiment") {
+              const sentiment =
+                signal.signalValue >= 70
+                  ? "strong"
+                  : signal.signalValue >= 50
+                    ? "moderate"
+                    : "weak";
               label = `Consumer sentiment: ${sentiment}`;
-              impact = signal.signalValue >= 60 ? 'positive' : signal.signalValue < 50 ? 'negative' : 'neutral';
-            } else if (signal.category === 'unemployment') {
+              impact =
+                signal.signalValue >= 60
+                  ? "positive"
+                  : signal.signalValue < 50
+                    ? "negative"
+                    : "neutral";
+            } else if (signal.category === "unemployment") {
               label = `Unemployment ${signal.signalValue.toFixed(1)}%`;
-              impact = signal.signalValue < 4 ? 'positive' : signal.signalValue > 5 ? 'negative' : 'neutral';
+              impact =
+                signal.signalValue < 4
+                  ? "positive"
+                  : signal.signalValue > 5
+                    ? "negative"
+                    : "neutral";
             } else {
               label = `Economic: ${signal.category}`;
             }
             break;
 
-          case 'google_trends':
-            type = 'trend';
+          case "google_trends":
+            type = "trend";
             if (signal.signalValue > 1.1) {
-              label = 'Search interest rising';
-              impact = 'positive';
+              label = "Search interest rising";
+              impact = "positive";
             } else if (signal.signalValue < 0.9) {
-              label = 'Search interest declining';
-              impact = 'negative';
+              label = "Search interest declining";
+              impact = "negative";
             } else {
-              label = 'Search interest stable';
+              label = "Search interest stable";
             }
             break;
 
@@ -579,7 +698,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         return { type, label, impact, details };
       });
     } catch (err) {
-      logger.warn('Failed to load context signals:', { context: { error: err } });
+      logger.warn("Failed to load context signals:", {
+        context: { error: err },
+      });
     }
 
     // Generate turbo recommendation and weekly tips
@@ -587,7 +708,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     const weeklyTips = generateWeeklyTips(finalRecommendations);
 
     const merged: SimplifiedDashboardData = {
-      performanceSummary: reportOutput.simplified_report?.performanceSummary ?? fallback.performanceSummary,
+      performanceSummary:
+        reportOutput.simplified_report?.performanceSummary ??
+        fallback.performanceSummary,
       forecastBlock: forecastWithReadiness,
       recommendations: finalRecommendations,
       contextSignals: contextSignals.length > 0 ? contextSignals : undefined,
@@ -596,10 +719,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     };
 
     res.status(200).json({ ok: true, data: merged });
-
   } catch (error) {
-    logger.error('Error fetching simplified dashboard data:', error instanceof Error ? error : undefined);
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred';
+    logger.error(
+      "Error fetching simplified dashboard data:",
+      error instanceof Error ? error : undefined
+    );
+    const message =
+      error instanceof Error ? error.message : "An unexpected error occurred";
     res.status(500).json({ ok: false, error: message });
   }
 };

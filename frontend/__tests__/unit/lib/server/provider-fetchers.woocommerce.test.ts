@@ -21,15 +21,15 @@ describe("fetchWooCommerceData", () => {
   });
 
   it("throws when required creds are missing", async () => {
-    await expect(fetchWooCommerceData(orgId, { ...creds, store_url: undefined })).rejects.toThrow(
-      "Missing WooCommerce store_url"
-    );
-    await expect(fetchWooCommerceData(orgId, { ...creds, consumer_key: undefined })).rejects.toThrow(
-      "Missing WooCommerce consumer_key or consumer_secret"
-    );
-    await expect(fetchWooCommerceData(orgId, { ...creds, consumer_secret: undefined })).rejects.toThrow(
-      "Missing WooCommerce consumer_key or consumer_secret"
-    );
+    await expect(
+      fetchWooCommerceData(orgId, { ...creds, store_url: undefined })
+    ).rejects.toThrow("Missing WooCommerce store_url");
+    await expect(
+      fetchWooCommerceData(orgId, { ...creds, consumer_key: undefined })
+    ).rejects.toThrow("Missing WooCommerce consumer_key or consumer_secret");
+    await expect(
+      fetchWooCommerceData(orgId, { ...creds, consumer_secret: undefined })
+    ).rejects.toThrow("Missing WooCommerce consumer_key or consumer_secret");
   });
 
   it("aggregates completed orders into daily revenue and conversions", async () => {
@@ -43,8 +43,20 @@ describe("fetchWooCommerceData", () => {
 
     const rows = await fetchWooCommerceData(orgId, creds);
     expect(rows).toEqual([
-      { orgId, date: "2024-02-01", source: "woocommerce", revenue: 20, conversions: 2 },
-      { orgId, date: "2024-02-02", source: "woocommerce", revenue: 20, conversions: 1 },
+      {
+        orgId,
+        date: "2024-02-01",
+        source: "woocommerce",
+        revenue: 20,
+        conversions: 2,
+      },
+      {
+        orgId,
+        date: "2024-02-02",
+        source: "woocommerce",
+        revenue: 20,
+        conversions: 1,
+      },
     ]);
     expect(httpRequest).toHaveBeenCalled();
   });

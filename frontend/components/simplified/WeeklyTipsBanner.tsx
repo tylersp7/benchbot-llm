@@ -1,10 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { track } from '../../lib/analytics';
+import React, { useState, useEffect } from "react";
+import { track } from "../../lib/analytics";
 
 export interface WeeklyTip {
   id: string | number;
   text: string;
-  category?: 'budget' | 'creative' | 'targeting' | 'timing' | 'bidding' | 'general';
+  category?:
+    | "budget"
+    | "creative"
+    | "targeting"
+    | "timing"
+    | "bidding"
+    | "general";
   /** Optional action URL */
   actionUrl?: string;
   /** Why this tip is suggested */
@@ -21,11 +27,11 @@ interface WeeklyTipsBannerProps {
 }
 
 const categoryEmojis: Record<string, string> = {
-  budget: '💰',
-  creative: '🎨',
-  targeting: '🎯',
-  timing: '⏰',
-  general: '💡',
+  budget: "💰",
+  creative: "🎨",
+  targeting: "🎯",
+  timing: "⏰",
+  general: "💡",
 };
 
 /**
@@ -45,14 +51,16 @@ export const WeeklyTipsBanner = ({
   title = "This Week's Quick Wins",
 }: WeeklyTipsBannerProps) => {
   const [isDismissed, setIsDismissed] = useState(false);
-  const [expandedTipId, setExpandedTipId] = useState<string | number | null>(null);
+  const [expandedTipId, setExpandedTipId] = useState<string | number | null>(
+    null
+  );
 
   // Track banner view on mount
   useEffect(() => {
     if (tips && tips.length > 0) {
       track("weekly_tips_viewed", {
         tipCount: tips.length,
-        tipIds: tips.map(t => t.id).join(','),
+        tipIds: tips.map(t => t.id).join(","),
       });
     }
   }, [tips]);
@@ -71,7 +79,7 @@ export const WeeklyTipsBanner = ({
     track("weekly_tip_clicked", {
       tipId: tip.id,
       text: tip.text,
-      category: tip.category ?? 'general',
+      category: tip.category ?? "general",
     });
   };
 
@@ -87,16 +95,20 @@ export const WeeklyTipsBanner = ({
   };
 
   return (
-    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4 sm:p-5 shadow-sm">
+    <div className="rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-4 shadow-sm sm:p-5">
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 mb-4">
+      <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-xl" role="img" aria-label="sparkles">✨</span>
-          <h3 className="font-bold text-gray-900 text-base sm:text-lg">{title}</h3>
+          <span className="text-xl" role="img" aria-label="sparkles">
+            ✨
+          </span>
+          <h3 className="text-base font-bold text-gray-900 sm:text-lg">
+            {title}
+          </h3>
         </div>
         <button
           onClick={handleDismiss}
-          className="text-gray-400 hover:text-gray-600 text-lg leading-none p-1"
+          className="p-1 text-lg leading-none text-gray-400 hover:text-gray-600"
           aria-label="Dismiss tips"
         >
           &times;
@@ -106,41 +118,41 @@ export const WeeklyTipsBanner = ({
       {/* Tips List */}
       <ul className="space-y-3">
         {tips.slice(0, 3).map((tip, index) => {
-          const emoji = categoryEmojis[tip.category ?? 'general'];
+          const emoji = categoryEmojis[tip.category ?? "general"];
           const isExpanded = expandedTipId === tip.id;
 
           return (
             <li key={tip.id || index} className="flex flex-col">
               <div className="flex items-start gap-3">
-                <span className="text-lg flex-shrink-0">{emoji}</span>
+                <span className="flex-shrink-0 text-lg">{emoji}</span>
                 <div className="flex-grow">
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex flex-wrap items-center gap-2">
                     {tip.actionUrl ? (
                       <a
                         href={tip.actionUrl}
                         onClick={() => handleTipClick(tip)}
-                        className="text-sm sm:text-base text-blue-700 hover:text-blue-900 font-medium hover:underline"
+                        className="text-sm font-medium text-blue-700 hover:text-blue-900 hover:underline sm:text-base"
                       >
                         {tip.text}
                       </a>
                     ) : (
-                      <span className="text-sm sm:text-base text-gray-800 font-medium">
+                      <span className="text-sm font-medium text-gray-800 sm:text-base">
                         {tip.text}
                       </span>
                     )}
                     {tip.reason && (
                       <button
                         onClick={() => handleWhyClick(tip)}
-                        className="text-xs text-blue-600 hover:text-blue-800 underline"
+                        className="text-xs text-blue-600 underline hover:text-blue-800"
                       >
-                        {isExpanded ? 'hide' : 'why?'}
+                        {isExpanded ? "hide" : "why?"}
                       </button>
                     )}
                   </div>
 
                   {/* Expanded reason */}
                   {isExpanded && tip.reason && (
-                    <p className="text-xs text-gray-600 mt-1 pl-0 bg-white p-2 rounded border border-gray-200">
+                    <p className="mt-1 rounded border border-gray-200 bg-white p-2 pl-0 text-xs text-gray-600">
                       {tip.reason}
                     </p>
                   )}
@@ -152,9 +164,10 @@ export const WeeklyTipsBanner = ({
       </ul>
 
       {/* Footer */}
-      <div className="mt-4 pt-3 border-t border-blue-200">
+      <div className="mt-4 border-t border-blue-200 pt-3">
         <p className="text-xs text-gray-600">
-          <span className="font-medium">Pro tip:</span> Focus on one change at a time to see what works best.
+          <span className="font-medium">Pro tip:</span> Focus on one change at a
+          time to see what works best.
         </p>
       </div>
     </div>

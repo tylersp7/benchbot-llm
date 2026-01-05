@@ -304,7 +304,12 @@ export async function authenticateApiRequest(
   minRoles: Role[] = ["VIEWER"]
 ): Promise<AuthContext> {
   try {
-    return await requireRole(req, minRoles);
+    const useDbPolicies = process.env.AUTH_DB_POLICIES === "true";
+    const effectiveRoles = useDbPolicies
+      ? (["CLIENT", "VIEWER", "ANALYST", "ADMIN", "OWNER"] as Role[])
+      : minRoles;
+
+    return await requireRole(req, effectiveRoles);
   } catch (error) {
     const err = error as { status?: number; message?: string };
     const status = err.status ?? 500;
@@ -333,8 +338,7 @@ export function validateOrgScopedRequest(
   }
 
   // If payload includes orgId, it must match auth context
-  const payloadOrgId =
-    typeof payload.orgId === "string" ? payload.orgId : null;
+  const payloadOrgId = typeof payload.orgId === "string" ? payload.orgId : null;
 
   if (payloadOrgId && payloadOrgId !== authContext.orgId) {
     throw { status: 403, message: "Cross-organization access denied" };

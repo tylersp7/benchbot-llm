@@ -93,10 +93,12 @@ export interface ValidationError {
 /**
  * Convert Ajv errors to our format
  */
-function formatErrors(errors: ErrorObject[] | null | undefined): ValidationError[] {
+function formatErrors(
+  errors: ErrorObject[] | null | undefined
+): ValidationError[] {
   if (!errors) return [];
 
-  return errors.map((err) => ({
+  return errors.map(err => ({
     path: err.instancePath || "/",
     message: err.message || "Validation failed",
     keyword: err.keyword,
@@ -145,7 +147,14 @@ export function validateDashboardConfig(config: unknown): ValidationResult {
   if (!validator) {
     return {
       valid: false,
-      errors: [{ path: "/", message: "Dashboard schema not found", keyword: "schema", params: {} }],
+      errors: [
+        {
+          path: "/",
+          message: "Dashboard schema not found",
+          keyword: "schema",
+          params: {},
+        },
+      ],
     };
   }
 
@@ -158,7 +167,7 @@ export function validateDashboardConfig(config: unknown): ValidationResult {
     dashboardConfig.widgets.forEach((widget, index) => {
       const widgetResult = validateWidget(widget);
       if (!widgetResult.valid) {
-        widgetResult.errors.forEach((err) => {
+        widgetResult.errors.forEach(err => {
           errors.push({
             ...err,
             path: `/widgets/${index}${err.path}`,
@@ -177,10 +186,15 @@ export function validateDashboardConfig(config: unknown): ValidationResult {
 /**
  * Validate and return typed widget config (throws on invalid)
  */
-export function parseWidget<T = unknown>(widget: unknown, widgetType?: string): T {
+export function parseWidget<T = unknown>(
+  widget: unknown,
+  widgetType?: string
+): T {
   const result = validateWidget(widget, widgetType);
   if (!result.valid) {
-    const errorMessages = result.errors.map((e) => `${e.path}: ${e.message}`).join("; ");
+    const errorMessages = result.errors
+      .map(e => `${e.path}: ${e.message}`)
+      .join("; ");
     throw new Error(`Invalid widget configuration: ${errorMessages}`);
   }
   return widget as T;
@@ -192,7 +206,10 @@ export function parseWidget<T = unknown>(widget: unknown, widgetType?: string): 
 export function parseDashboardConfig<T = unknown>(config: unknown): T {
   const result = validateDashboardConfig(config);
   if (!result.valid) {
-    const errorMessages = result.errors.slice(0, 5).map((e) => `${e.path}: ${e.message}`).join("; ");
+    const errorMessages = result.errors
+      .slice(0, 5)
+      .map(e => `${e.path}: ${e.message}`)
+      .join("; ");
     throw new Error(`Invalid dashboard configuration: ${errorMessages}`);
   }
   return config as T;

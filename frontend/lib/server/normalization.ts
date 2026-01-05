@@ -128,7 +128,10 @@ export const getProviderIdByCode = async (
   return id;
 };
 
-type PreparedRawMetric = RawMetricInsert & { factIndex: number; metricName: string };
+type PreparedRawMetric = RawMetricInsert & {
+  factIndex: number;
+  metricName: string;
+};
 
 export const buildRawMetricsFromFacts = (
   facts: UnifiedFact[],
@@ -147,8 +150,13 @@ export const buildRawMetricsFromFacts = (
         metricName,
         orgId: fact.orgId,
         providerId,
-        sourceObjectType: fact.campaignId ? "campaign" : fact.accountId ? "account" : "org",
-        sourceObjectId: fact.campaignId?.toString() ?? fact.accountId?.toString() ?? "",
+        sourceObjectType: fact.campaignId
+          ? "campaign"
+          : fact.accountId
+            ? "account"
+            : "org",
+        sourceObjectId:
+          fact.campaignId?.toString() ?? fact.accountId?.toString() ?? "",
         metricValue,
         metricDate: fact.date,
         metricText: "",
@@ -320,7 +328,9 @@ export const persistRawAndNormalizedMetrics = async (
   const preparedRaw = buildRawMetricsFromFacts(facts, providerId);
   const rawIds = await persistRawMetrics(client, preparedRaw);
 
-  const rawMetricIdsByFact = preparedRaw.reduce<Record<number, Record<string, number>>>((acc, row, index) => {
+  const rawMetricIdsByFact = preparedRaw.reduce<
+    Record<number, Record<string, number>>
+  >((acc, row, index) => {
     const rawId = rawIds[index];
     if (!rawId) return acc;
     acc[row.factIndex] = acc[row.factIndex] ?? {};
@@ -334,7 +344,10 @@ export const persistRawAndNormalizedMetrics = async (
     descriptor.category,
     rawMetricIdsByFact
   );
-  const normalizedInserted = await persistNormalizedMetrics(client, normalizedRows);
+  const normalizedInserted = await persistNormalizedMetrics(
+    client,
+    normalizedRows
+  );
 
   return { rawInserted: rawIds.length, normalizedInserted };
 };
@@ -352,9 +365,12 @@ export const saveRawAndNormalizedMetrics = async (
     if (mapping) {
       processedFacts = facts.map(fact => {
         const newFact = { ...fact };
-        for (const [csvHeader, metricName] of Object.entries(mapping.column_mapping)) {
+        for (const [csvHeader, metricName] of Object.entries(
+          mapping.column_mapping
+        )) {
           if (newFact[csvHeader as keyof UnifiedFact] !== undefined) {
-            (newFact as any)[metricName] = newFact[csvHeader as keyof UnifiedFact];
+            (newFact as any)[metricName] =
+              newFact[csvHeader as keyof UnifiedFact];
             delete newFact[csvHeader as keyof UnifiedFact];
           }
         }
@@ -366,7 +382,9 @@ export const saveRawAndNormalizedMetrics = async (
   if (client) {
     return persistRawAndNormalizedMetrics(client, sourceType, processedFacts);
   }
-  return withPgClient(pgClient => persistRawAndNormalizedMetrics(pgClient, sourceType, processedFacts));
+  return withPgClient(pgClient =>
+    persistRawAndNormalizedMetrics(pgClient, sourceType, processedFacts)
+  );
 };
 
 /**
@@ -425,7 +443,9 @@ export const persistEnhancedFacts = async (
   const preparedRaw = buildRawMetricsFromFacts(facts, providerId);
   const rawIds = await persistRawMetrics(client, preparedRaw);
 
-  const rawMetricIdsByFact = preparedRaw.reduce<Record<number, Record<string, number>>>((acc, row, index) => {
+  const rawMetricIdsByFact = preparedRaw.reduce<
+    Record<number, Record<string, number>>
+  >((acc, row, index) => {
     const rawId = rawIds[index];
     if (!rawId) return acc;
     acc[row.factIndex] = acc[row.factIndex] ?? {};
@@ -440,7 +460,10 @@ export const persistEnhancedFacts = async (
     descriptor.category,
     rawMetricIdsByFact
   );
-  const normalizedInserted = await persistNormalizedMetrics(client, normalizedRows);
+  const normalizedInserted = await persistNormalizedMetrics(
+    client,
+    normalizedRows
+  );
 
   return { rawInserted: rawIds.length, normalizedInserted };
 };
@@ -466,7 +489,7 @@ export const normalizeWithDerivedMetrics = async (
 }> => {
   const { calculateDerived = true, lookbackDays = 7 } = options ?? {};
 
-  return withPgClient(async (client) => {
+  return withPgClient(async client => {
     // Step 1: Persist base metrics
     const baseResult = await persistEnhancedFacts(client, sourceType, facts);
 
@@ -479,7 +502,9 @@ export const normalizeWithDerivedMetrics = async (
       const maxDate = dates[dates.length - 1];
 
       // Extend range slightly to ensure we recalculate affected periods
-      const startDate = new Date(new Date(minDate).getTime() - lookbackDays * 24 * 60 * 60 * 1000)
+      const startDate = new Date(
+        new Date(minDate).getTime() - lookbackDays * 24 * 60 * 60 * 1000
+      )
         .toISOString()
         .slice(0, 10);
 
@@ -487,7 +512,12 @@ export const normalizeWithDerivedMetrics = async (
       const orgIds = [...new Set(facts.map(f => f.orgId))];
 
       for (const orgId of orgIds) {
-        const result = await persistDerivedMetrics(orgId, startDate, maxDate, client);
+        const result = await persistDerivedMetrics(
+          orgId,
+          startDate,
+          maxDate,
+          client
+        );
         derivedResult.calculated += result.calculated;
         derivedResult.inserted += result.inserted;
       }
@@ -508,7 +538,11 @@ export const normalizeWithDerivedMetrics = async (
 export const getNormalizedDataRange = async (
   orgId: string,
   client?: PoolClient
-): Promise<{ minDate: string | null; maxDate: string | null; rowCount: number }> => {
+): Promise<{
+  minDate: string | null;
+  maxDate: string | null;
+  rowCount: number;
+}> => {
   const execute = async (pgClient: PoolClient) => {
     const result = await pgClient.query<{
       min_date: string | null;

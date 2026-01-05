@@ -1,12 +1,21 @@
 import React, { useState, useCallback, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { useUser, useOrganization, UserButton, SignInButton } from "@clerk/nextjs";
+import {
+  useUser,
+  useOrganization,
+  UserButton,
+  SignInButton,
+} from "@clerk/nextjs";
 import { useDropzone } from "react-dropzone";
 import JSZip from "jszip";
 import OrgRequiredModal from "../components/OrgRequiredModal";
 import OrgSwitcher from "../components/OrgSwitcher";
-import { isValidFile, isValidCSVFile, isFileSizeValid } from "../lib/type-guards";
+import {
+  isValidFile,
+  isValidCSVFile,
+  isFileSizeValid,
+} from "../lib/type-guards";
 import type { ClientReportV2 } from "../lib/report-dto";
 
 interface BatchFile {
@@ -31,7 +40,10 @@ export default function BatchPage() {
   // All hooks must be called unconditionally (before any early returns)
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const newFiles = acceptedFiles
-      .filter(file => isValidFile(file) && isValidCSVFile(file) && isFileSizeValid(file))
+      .filter(
+        file =>
+          isValidFile(file) && isValidCSVFile(file) && isFileSizeValid(file)
+      )
       .map(file => ({
         id: Math.random().toString(36).substr(2, 9),
         file,
@@ -50,7 +62,11 @@ export default function BatchPage() {
 
   const processFile = async (batchFile: BatchFile) => {
     // Update status to processing
-    setFiles(prev => prev.map(f => f.id === batchFile.id ? { ...f, status: "processing", progress: 10 } : f));
+    setFiles(prev =>
+      prev.map(f =>
+        f.id === batchFile.id ? { ...f, status: "processing", progress: 10 } : f
+      )
+    );
 
     const formData = new FormData();
     formData.append("file", batchFile.file);
@@ -62,17 +78,19 @@ export default function BatchPage() {
     try {
       // Simulate progress
       const interval = setInterval(() => {
-        setFiles(prev => prev.map(f => {
-          if (f.id !== batchFile.id) return f;
-          return { ...f, progress: Math.min(f.progress + 5, 90) };
-        }));
+        setFiles(prev =>
+          prev.map(f => {
+            if (f.id !== batchFile.id) return f;
+            return { ...f, progress: Math.min(f.progress + 5, 90) };
+          })
+        );
       }, 500);
 
       const res = await fetch("/api/generate-report", {
         method: "POST",
         body: formData,
       });
-      
+
       clearInterval(interval);
 
       if (!res.ok) {
@@ -97,22 +115,30 @@ export default function BatchPage() {
       // Actually, standard pattern is to use the API for download.
       // For the ZIP, we'll fetch the blobs.
 
-      setFiles(prev => prev.map(f => {
-        if (f.id !== batchFile.id) return f;
-        return { 
-          ...f, 
-          status: "completed", 
-          progress: 100, 
-          report: data.report 
-        };
-      }));
-
+      setFiles(prev =>
+        prev.map(f => {
+          if (f.id !== batchFile.id) return f;
+          return {
+            ...f,
+            status: "completed",
+            progress: 100,
+            report: data.report,
+          };
+        })
+      );
     } catch (error) {
       console.error(error);
-      setFiles(prev => prev.map(f => {
-        if (f.id !== batchFile.id) return f;
-        return { ...f, status: "error", progress: 0, error: error instanceof Error ? error.message : "Unknown error" };
-      }));
+      setFiles(prev =>
+        prev.map(f => {
+          if (f.id !== batchFile.id) return f;
+          return {
+            ...f,
+            status: "error",
+            progress: 0,
+            error: error instanceof Error ? error.message : "Unknown error",
+          };
+        })
+      );
     }
   };
 
@@ -130,38 +156,42 @@ export default function BatchPage() {
   const downloadAllZip = async () => {
     const zip = new JSZip();
     const completed = files.filter(f => f.status === "completed" && f.report);
-    
+
     if (completed.length === 0) return;
 
     // We need to fetch the actual files (XLSX/PDF) for the zip.
     // We can call our generation APIs.
-    
-    await Promise.all(completed.map(async (f) => {
-      if (!f.report) return;
-      const slug = f.report.client_slug || "report";
-      
-      // Fetch XLSX
-      try {
-        const res = await fetch("/api/generate-report-xlsx", {
+
+    await Promise.all(
+      completed.map(async f => {
+        if (!f.report) return;
+        const slug = f.report.client_slug || "report";
+
+        // Fetch XLSX
+        try {
+          const res = await fetch("/api/generate-report-xlsx", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ report: f.report }),
-        });
-        if (res.ok) {
+          });
+          if (res.ok) {
             const blob = await res.blob();
             zip.file(`${slug}.xlsx`, blob);
+          }
+        } catch (e) {
+          console.error(e);
         }
-      } catch (e) { console.error(e); }
 
-      // Fetch PDF (optional, adds time)
-      // ...
-    }));
+        // Fetch PDF (optional, adds time)
+        // ...
+      })
+    );
 
     const content = await zip.generateAsync({ type: "blob" });
     const url = URL.createObjectURL(content);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `funnellift_batch_${new Date().toISOString().split('T')[0]}.zip`;
+    link.download = `funnellift_batch_${new Date().toISOString().split("T")[0]}.zip`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -179,7 +209,7 @@ export default function BatchPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50">
         <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mx-auto mb-4"></div>
+          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
           <p className="text-gray-600">Loading...</p>
         </div>
       </div>
@@ -195,7 +225,9 @@ export default function BatchPage() {
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
-            <h1 className="mb-4 text-3xl font-bold text-gray-900">Sign In Required</h1>
+            <h1 className="mb-4 text-3xl font-bold text-gray-900">
+              Sign In Required
+            </h1>
             <p className="mb-6 text-gray-600">
               Please sign in to access Batch Processing.
             </p>
@@ -219,7 +251,10 @@ export default function BatchPage() {
       <header className="bg-white shadow-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <div className="flex items-center space-x-4">
-            <Link href="/" className="text-xl font-bold text-indigo-600 hover:text-indigo-700">
+            <Link
+              href="/"
+              className="text-xl font-bold text-indigo-600 hover:text-indigo-700"
+            >
               FunnelLIFT AI
             </Link>
             <span className="text-gray-300">/</span>
@@ -240,13 +275,19 @@ export default function BatchPage() {
         </div>
       </header>
 
-      <OrgRequiredModal isOpen={showOrgModal} onOrgCreated={() => setShowOrgModal(false)} />
+      <OrgRequiredModal
+        isOpen={showOrgModal}
+        onOrgCreated={() => setShowOrgModal(false)}
+      />
 
       <main className="mx-auto max-w-7xl p-6">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">Batch Report Generation</h1>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Batch Report Generation
+          </h1>
           <p className="mt-1 text-gray-600">
-            Upload multiple CSV files to generate reports for multiple clients simultaneously.
+            Upload multiple CSV files to generate reports for multiple clients
+            simultaneously.
           </p>
         </div>
 
@@ -254,8 +295,10 @@ export default function BatchPage() {
           {/* Sidebar / Configuration */}
           <div className="space-y-6">
             <div className="rounded-lg bg-white p-6 shadow-sm">
-              <h2 className="mb-4 text-lg font-medium text-gray-900">Configuration</h2>
-              
+              <h2 className="mb-4 text-lg font-medium text-gray-900">
+                Configuration
+              </h2>
+
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
@@ -263,13 +306,13 @@ export default function BatchPage() {
                   </label>
                   <textarea
                     value={analystNotes}
-                    onChange={(e) => setAnalystNotes(e.target.value)}
+                    onChange={e => setAnalystNotes(e.target.value)}
                     className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
                     rows={4}
                     placeholder="Notes to include in all reports..."
                   />
                 </div>
-                
+
                 <div className="rounded-md bg-blue-50 p-4">
                   <div className="flex">
                     <div className="flex-shrink-0">
@@ -281,7 +324,7 @@ export default function BatchPage() {
                       </h3>
                       <div className="mt-2 text-sm text-blue-700">
                         <p>All reports will be generated with:</p>
-                        <ul className="list-disc pl-5 space-y-1 mt-1">
+                        <ul className="mt-1 list-disc space-y-1 pl-5">
                           <li>Forecasting: Enabled</li>
                           <li>Industry: B2B SaaS</li>
                           <li>Rank by: Spend</li>
@@ -295,14 +338,14 @@ export default function BatchPage() {
           </div>
 
           {/* Main Area */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-6 lg:col-span-2">
             {/* Dropzone */}
             <div
               {...getRootProps()}
               className={`relative cursor-pointer rounded-lg border-2 border-dashed p-12 text-center transition-colors ${
                 isDragActive
                   ? "border-indigo-500 bg-indigo-50"
-                  : "border-gray-300 hover:border-gray-400 bg-white"
+                  : "border-gray-300 bg-white hover:border-gray-400"
               }`}
             >
               <input {...getInputProps()} />
@@ -319,8 +362,8 @@ export default function BatchPage() {
 
             {/* File List */}
             {files.length > 0 && (
-              <div className="rounded-lg bg-white shadow-sm overflow-hidden">
-                <div className="border-b border-gray-200 bg-gray-50 px-6 py-4 flex justify-between items-center">
+              <div className="overflow-hidden rounded-lg bg-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-4">
                   <h3 className="font-medium text-gray-900">
                     Files ({files.length})
                   </h3>
@@ -333,25 +376,31 @@ export default function BatchPage() {
                       Clear All
                     </button>
                     {files.some(f => f.status === "completed") && (
-                       <button
-                         onClick={downloadAllZip}
-                         className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
-                       >
-                         Download All (ZIP)
-                       </button>
+                      <button
+                        onClick={downloadAllZip}
+                        className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                      >
+                        Download All (ZIP)
+                      </button>
                     )}
                   </div>
                 </div>
                 <ul className="divide-y divide-gray-200">
-                  {files.map((file) => (
+                  {files.map(file => (
                     <li key={file.id} className="p-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-3">
                           <span className="text-2xl">
-                            {file.status === "completed" ? "✅" : file.status === "error" ? "❌" : "📄"}
+                            {file.status === "completed"
+                              ? "✅"
+                              : file.status === "error"
+                                ? "❌"
+                                : "📄"}
                           </span>
                           <div>
-                            <p className="font-medium text-gray-900">{file.file.name}</p>
+                            <p className="font-medium text-gray-900">
+                              {file.file.name}
+                            </p>
                             <p className="text-xs text-gray-500">
                               {(file.file.size / 1024).toFixed(1)} KB
                             </p>
@@ -369,47 +418,63 @@ export default function BatchPage() {
                             </div>
                           )}
                           {file.status === "error" && (
-                            <span className="text-sm text-red-600">{file.error}</span>
+                            <span className="text-sm text-red-600">
+                              {file.error}
+                            </span>
                           )}
                           {file.status === "completed" && file.report && (
                             <div className="flex space-x-2">
-                                {/* Use simple download links hitting our API */}
-                                <button 
-                                    onClick={async () => {
-                                        const res = await fetch("/api/generate-report-xlsx", {
-                                            method: "POST",
-                                            headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ report: file.report }),
-                                        });
-                                        const blob = await res.blob();
-                                        const url = URL.createObjectURL(blob);
-                                        const a = document.createElement('a');
-                                        a.href = url;
-                                        a.download = `${file.report?.client_slug || 'report'}.xlsx`;
-                                        a.click();
-                                    }}
-                                    className="text-xs text-blue-600 hover:underline"
-                                >
-                                    XLSX
-                                </button>
-                                <button 
-                                    onClick={async () => {
-                                        const res = await fetch("/api/generate-report-pptx", {
-                                            method: "POST",
-                                            headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ report: file.report }),
-                                        });
-                                        const blob = await res.blob();
-                                        const url = URL.createObjectURL(blob);
-                                        const a = document.createElement('a');
-                                        a.href = url;
-                                        a.download = `${file.report?.client_slug || 'report'}.pptx`;
-                                        a.click();
-                                    }}
-                                    className="text-xs text-orange-600 hover:underline"
-                                >
-                                    PPTX
-                                </button>
+                              {/* Use simple download links hitting our API */}
+                              <button
+                                onClick={async () => {
+                                  const res = await fetch(
+                                    "/api/generate-report-xlsx",
+                                    {
+                                      method: "POST",
+                                      headers: {
+                                        "Content-Type": "application/json",
+                                      },
+                                      body: JSON.stringify({
+                                        report: file.report,
+                                      }),
+                                    }
+                                  );
+                                  const blob = await res.blob();
+                                  const url = URL.createObjectURL(blob);
+                                  const a = document.createElement("a");
+                                  a.href = url;
+                                  a.download = `${file.report?.client_slug || "report"}.xlsx`;
+                                  a.click();
+                                }}
+                                className="text-xs text-blue-600 hover:underline"
+                              >
+                                XLSX
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  const res = await fetch(
+                                    "/api/generate-report-pptx",
+                                    {
+                                      method: "POST",
+                                      headers: {
+                                        "Content-Type": "application/json",
+                                      },
+                                      body: JSON.stringify({
+                                        report: file.report,
+                                      }),
+                                    }
+                                  );
+                                  const blob = await res.blob();
+                                  const url = URL.createObjectURL(blob);
+                                  const a = document.createElement("a");
+                                  a.href = url;
+                                  a.download = `${file.report?.client_slug || "report"}.pptx`;
+                                  a.click();
+                                }}
+                                className="text-xs text-orange-600 hover:underline"
+                              >
+                                PPTX
+                              </button>
                             </div>
                           )}
                         </div>
@@ -420,7 +485,9 @@ export default function BatchPage() {
                 <div className="bg-gray-50 px-6 py-4">
                   <button
                     onClick={startBatch}
-                    disabled={isProcessing || files.every(f => f.status === "completed")}
+                    disabled={
+                      isProcessing || files.every(f => f.status === "completed")
+                    }
                     className="w-full rounded-md bg-indigo-600 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isProcessing ? "Processing..." : "Generate Reports"}

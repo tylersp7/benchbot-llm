@@ -88,13 +88,17 @@ describe("Unsubscribe Token Security", () => {
       const orgId = "org_test";
       const wrongToken = "completely-wrong-token";
 
-      expect(validateUnsubscribeToken(orgId, wrongToken, MOCK_SECRET)).toBe(false);
+      expect(validateUnsubscribeToken(orgId, wrongToken, MOCK_SECRET)).toBe(
+        false
+      );
     });
 
     it("rejects tokens for wrong org", () => {
       const token = generateUnsubscribeToken("org_123", MOCK_SECRET);
 
-      expect(validateUnsubscribeToken("org_456", token, MOCK_SECRET)).toBe(false);
+      expect(validateUnsubscribeToken("org_456", token, MOCK_SECRET)).toBe(
+        false
+      );
     });
 
     it("rejects empty tokens", () => {
@@ -103,8 +107,12 @@ describe("Unsubscribe Token Security", () => {
 
     it("rejects null-like tokens gracefully", () => {
       // These should not throw, just return false
-      expect(validateUnsubscribeToken("org_123", "null", MOCK_SECRET)).toBe(false);
-      expect(validateUnsubscribeToken("org_123", "undefined", MOCK_SECRET)).toBe(false);
+      expect(validateUnsubscribeToken("org_123", "null", MOCK_SECRET)).toBe(
+        false
+      );
+      expect(
+        validateUnsubscribeToken("org_123", "undefined", MOCK_SECRET)
+      ).toBe(false);
     });
   });
 
@@ -114,7 +122,8 @@ describe("Unsubscribe Token Security", () => {
       const validToken = generateUnsubscribeToken(orgId, MOCK_SECRET);
 
       // Generate a wrong token of the same length
-      const wrongToken = validToken.slice(0, -1) + (validToken.slice(-1) === "A" ? "B" : "A");
+      const wrongToken =
+        validToken.slice(0, -1) + (validToken.slice(-1) === "A" ? "B" : "A");
 
       // Both should complete without timing differences
       // (We can't directly test timing, but we verify the function uses timingSafeEqual)
@@ -131,11 +140,15 @@ describe("Unsubscribe Token Security", () => {
 
       // Shorter token
       const shortToken = validToken.slice(0, 10);
-      expect(validateUnsubscribeToken(orgId, shortToken, MOCK_SECRET)).toBe(false);
+      expect(validateUnsubscribeToken(orgId, shortToken, MOCK_SECRET)).toBe(
+        false
+      );
 
       // Longer token
       const longToken = validToken + "extra";
-      expect(validateUnsubscribeToken(orgId, longToken, MOCK_SECRET)).toBe(false);
+      expect(validateUnsubscribeToken(orgId, longToken, MOCK_SECRET)).toBe(
+        false
+      );
     });
   });
 

@@ -24,7 +24,10 @@ describe("journey-attribution", () => {
   });
 
   // Helper to create test journey
-  const createJourney = (touchpoints: Touchpoint[], conversionValue = 100): Journey => ({
+  const createJourney = (
+    touchpoints: Touchpoint[],
+    conversionValue = 100
+  ): Journey => ({
     id: "journey_1",
     orgId: "org_1",
     visitorId: "visitor_1",
@@ -54,7 +57,9 @@ describe("journey-attribution", () => {
     });
 
     it("should handle single touchpoint", () => {
-      const journey = createJourney([createTouchpoint("tp_1", "google_ads", 5)]);
+      const journey = createJourney([
+        createTouchpoint("tp_1", "google_ads", 5),
+      ]);
 
       const result = calculateJourneyAttribution(journey, "first_touch");
 
@@ -82,7 +87,9 @@ describe("journey-attribution", () => {
     });
 
     it("should handle single touchpoint", () => {
-      const journey = createJourney([createTouchpoint("tp_1", "google_ads", 5)]);
+      const journey = createJourney([
+        createTouchpoint("tp_1", "google_ads", 5),
+      ]);
 
       const result = calculateJourneyAttribution(journey, "last_touch");
 
@@ -121,7 +128,10 @@ describe("journey-attribution", () => {
       const result = calculateJourneyAttribution(journey, "linear");
 
       // Each should get ~33.33%
-      const totalCredit = result.touchpoints.reduce((sum, tp) => sum + tp.creditShare, 0);
+      const totalCredit = result.touchpoints.reduce(
+        (sum, tp) => sum + tp.creditShare,
+        0
+      );
       expect(totalCredit).toBeCloseTo(1, 6);
 
       for (const tp of result.touchpoints) {
@@ -151,7 +161,10 @@ describe("journey-attribution", () => {
       );
 
       // Total should sum to 1
-      const totalCredit = result.touchpoints.reduce((sum, tp) => sum + tp.creditShare, 0);
+      const totalCredit = result.touchpoints.reduce(
+        (sum, tp) => sum + tp.creditShare,
+        0
+      );
       expect(totalCredit).toBeCloseTo(1, 6);
     });
 
@@ -167,7 +180,8 @@ describe("journey-attribution", () => {
 
       // The 7-day-old touchpoint should have about half the weight of the recent one
       // (after normalization, the ratio should be roughly 1:2)
-      const ratio = result.touchpoints[1].creditShare / result.touchpoints[0].creditShare;
+      const ratio =
+        result.touchpoints[1].creditShare / result.touchpoints[0].creditShare;
       expect(ratio).toBeCloseTo(2, 0); // Allow some tolerance
     });
   });
@@ -207,7 +221,9 @@ describe("journey-attribution", () => {
     });
 
     it("should give 100% for single touchpoint", () => {
-      const journey = createJourney([createTouchpoint("tp_1", "google_ads", 5)]);
+      const journey = createJourney([
+        createTouchpoint("tp_1", "google_ads", 5),
+      ]);
 
       const result = calculateJourneyAttribution(journey, "position_based");
 
@@ -228,8 +244,12 @@ describe("journey-attribution", () => {
       const result = calculateJourneyAttribution(journey, "linear");
 
       // Each touchpoint gets 25%, so Google (3 touchpoints) gets 75%
-      const googlePlatform = result.platformBreakdown.find((p) => p.platform === "google_ads");
-      const metaPlatform = result.platformBreakdown.find((p) => p.platform === "meta_ads");
+      const googlePlatform = result.platformBreakdown.find(
+        p => p.platform === "google_ads"
+      );
+      const metaPlatform = result.platformBreakdown.find(
+        p => p.platform === "meta_ads"
+      );
 
       expect(googlePlatform?.creditShare).toBe(0.75);
       expect(googlePlatform?.attributedValue).toBe(300);
@@ -254,7 +274,7 @@ describe("journey-attribution", () => {
 
       expect(results.length).toBe(5);
 
-      const models = results.map((r) => r.model);
+      const models = results.map(r => r.model);
       expect(models).toContain("first_touch");
       expect(models).toContain("last_touch");
       expect(models).toContain("linear");
@@ -275,7 +295,10 @@ describe("journey-attribution", () => {
         expect(result.totalValue).toBe(500);
 
         // Sum of attributed values should equal total
-        const sum = result.touchpoints.reduce((s, tp) => s + (tp.attributedValue ?? 0), 0);
+        const sum = result.touchpoints.reduce(
+          (s, tp) => s + (tp.attributedValue ?? 0),
+          0
+        );
         expect(sum).toBeCloseTo(500, 1);
       }
     });
@@ -348,7 +371,10 @@ describe("journey-attribution", () => {
 
       for (const model of models) {
         const result = calculateJourneyAttribution(journey, model);
-        const totalCredit = result.touchpoints.reduce((sum, tp) => sum + tp.creditShare, 0);
+        const totalCredit = result.touchpoints.reduce(
+          (sum, tp) => sum + tp.creditShare,
+          0
+        );
         expect(totalCredit).toBeCloseTo(1, 6);
       }
     });

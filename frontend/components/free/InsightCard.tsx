@@ -5,8 +5,8 @@
  * Shows category icon, title, summary, and expandable details.
  */
 
-import React, { useState } from 'react';
-import type { Insight } from '@/types/health-check';
+import React, { useState } from "react";
+import type { Insight } from "@/types/health-check";
 
 interface InsightCardProps {
   insight: Insight;
@@ -17,40 +17,40 @@ export function InsightCard({ insight, index }: InsightCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   // Category icons
-  const categoryIcons: Record<Insight['category'], string> = {
-    spend_scale: '💰',
-    platform_mix: '🎯',
-    efficiency: '📈',
-    goal_alignment: '🎪',
+  const categoryIcons: Record<Insight["category"], string> = {
+    spend_scale: "💰",
+    platform_mix: "🎯",
+    efficiency: "📈",
+    goal_alignment: "🎪",
   };
 
   // Category labels
-  const categoryLabels: Record<Insight['category'], string> = {
-    spend_scale: 'Spend Analysis',
-    platform_mix: 'Platform Mix',
-    efficiency: 'Efficiency',
-    goal_alignment: 'Goal Alignment',
+  const categoryLabels: Record<Insight["category"], string> = {
+    spend_scale: "Spend Analysis",
+    platform_mix: "Platform Mix",
+    efficiency: "Efficiency",
+    goal_alignment: "Goal Alignment",
   };
 
   // Sentiment colors
   const sentimentClasses = {
     positive: {
-      border: 'border-green-200',
-      bg: 'bg-green-50',
-      icon: 'bg-green-100 text-green-600',
-      badge: 'bg-green-100 text-green-700',
+      border: "border-green-200",
+      bg: "bg-green-50",
+      icon: "bg-green-100 text-green-600",
+      badge: "bg-green-100 text-green-700",
     },
     neutral: {
-      border: 'border-blue-200',
-      bg: 'bg-blue-50',
-      icon: 'bg-blue-100 text-blue-600',
-      badge: 'bg-blue-100 text-blue-700',
+      border: "border-blue-200",
+      bg: "bg-blue-50",
+      icon: "bg-blue-100 text-blue-600",
+      badge: "bg-blue-100 text-blue-700",
     },
     negative: {
-      border: 'border-amber-200',
-      bg: 'bg-amber-50',
-      icon: 'bg-amber-100 text-amber-600',
-      badge: 'bg-amber-100 text-amber-700',
+      border: "border-amber-200",
+      bg: "bg-amber-50",
+      icon: "bg-amber-100 text-amber-600",
+      badge: "bg-amber-100 text-amber-700",
     },
   };
 
@@ -64,38 +64,38 @@ export function InsightCard({ insight, index }: InsightCardProps) {
       <div className="flex items-start gap-4">
         {/* Icon */}
         <div
-          className={`flex-shrink-0 w-12 h-12 rounded-xl ${colors.icon} flex items-center justify-center text-2xl`}
+          className={`h-12 w-12 flex-shrink-0 rounded-xl ${colors.icon} flex items-center justify-center text-2xl`}
         >
           {categoryIcons[insight.category]}
         </div>
 
         {/* Content */}
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1">
           {/* Category badge */}
           <span
-            className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colors.badge} mb-2`}
+            className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${colors.badge} mb-2`}
           >
             {categoryLabels[insight.category]}
           </span>
 
           {/* Title */}
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">
+          <h3 className="mb-1 text-lg font-semibold text-gray-900">
             {insight.title}
           </h3>
 
           {/* Summary */}
-          <p className="text-gray-700 leading-relaxed">{insight.summary}</p>
+          <p className="leading-relaxed text-gray-700">{insight.summary}</p>
 
           {/* Expandable details */}
           {insight.details && (
             <div className="mt-3">
               <button
                 onClick={() => setExpanded(!expanded)}
-                className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
               >
-                {expanded ? 'Show less' : 'Learn more'}
+                {expanded ? "Show less" : "Learn more"}
                 <svg
-                  className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                  className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -110,7 +110,7 @@ export function InsightCard({ insight, index }: InsightCardProps) {
               </button>
 
               {expanded && (
-                <p className="mt-2 text-sm text-gray-600 leading-relaxed border-t border-gray-200 pt-3">
+                <p className="mt-2 border-t border-gray-200 pt-3 text-sm leading-relaxed text-gray-600">
                   {insight.details}
                 </p>
               )}
@@ -127,14 +127,16 @@ export function InsightCard({ insight, index }: InsightCardProps) {
  */
 export function InsightRow({ insight }: { insight: Insight }) {
   const sentimentIcons = {
-    positive: '✅',
-    neutral: 'ℹ️',
-    negative: '⚠️',
+    positive: "✅",
+    neutral: "ℹ️",
+    negative: "⚠️",
   };
 
   return (
-    <div className="flex items-start gap-3 py-3 border-b border-gray-100 last:border-0">
-      <span className="text-lg flex-shrink-0">{sentimentIcons[insight.sentiment]}</span>
+    <div className="flex items-start gap-3 border-b border-gray-100 py-3 last:border-0">
+      <span className="flex-shrink-0 text-lg">
+        {sentimentIcons[insight.sentiment]}
+      </span>
       <div>
         <p className="font-medium text-gray-900">{insight.title}</p>
         <p className="text-sm text-gray-600">{insight.summary}</p>

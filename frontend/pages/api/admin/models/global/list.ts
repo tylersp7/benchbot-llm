@@ -23,12 +23,18 @@ export default async function handler(
   res: NextApiResponse<ListResponse>
 ) {
   if (req.method !== "GET") {
-    return res.status(405).json({ success: false, message: "Method not allowed" });
+    return res
+      .status(405)
+      .json({ success: false, message: "Method not allowed" });
   }
 
   try {
     // Authenticate and check admin permission
-    const authContext = await authenticateApiRequest(req, ["ADMIN", "OWNER", "ANALYST"]);
+    const authContext = await authenticateApiRequest(req, [
+      "ADMIN",
+      "OWNER",
+      "ANALYST",
+    ]);
 
     if (!canViewModels(authContext.role!)) {
       return res.status(403).json({

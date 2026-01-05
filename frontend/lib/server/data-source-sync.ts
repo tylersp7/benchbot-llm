@@ -67,7 +67,10 @@ export type SyncSummary = {
 
 const SOURCE_FETCHERS: Record<
   string,
-  (orgId: string, credentials: Record<string, unknown>) => Promise<UnifiedFact[]>
+  (
+    orgId: string,
+    credentials: Record<string, unknown>
+  ) => Promise<UnifiedFact[]>
 > = {
   google_ads: fetchGoogleAdsData,
   ga4: fetchGA4Data,
@@ -112,7 +115,11 @@ const SOURCE_FETCHERS: Record<
 
 const TOKEN_REFRESHERS: Record<
   string,
-  | ((orgId: string, sourceType: string, credentials: Record<string, unknown>) => Promise<Record<string, unknown>>)
+  | ((
+      orgId: string,
+      sourceType: string,
+      credentials: Record<string, unknown>
+    ) => Promise<Record<string, unknown>>)
   | undefined
 > = {
   google_ads: refreshGoogleToken,
@@ -160,12 +167,17 @@ const REQUIRED_FIELDS: Record<string, string[]> = {
 export const getRequiredFields = (sourceType: string): string[] =>
   REQUIRED_FIELDS[sourceType] ?? [];
 
-function ensureRequiredCreds(sourceType: string, creds: Record<string, unknown>) {
+function ensureRequiredCreds(
+  sourceType: string,
+  creds: Record<string, unknown>
+) {
   const required = getRequiredFields(sourceType);
   if (!required) return;
   const missing = required.filter(key => !creds?.[key]);
   if (missing.length) {
-    throw new Error(`Missing credentials for ${sourceType}: ${missing.join(", ")}`);
+    throw new Error(
+      `Missing credentials for ${sourceType}: ${missing.join(", ")}`
+    );
   }
 }
 
@@ -229,7 +241,7 @@ async function syncAndSave(
   orgId: string,
   source: { source_type: string; metadata_json: Record<string, unknown> },
   qualityWarnings: Set<string>,
-  mappingId?: number | null,
+  mappingId?: number | null
 ): Promise<SyncResult | null> {
   const { source_type, metadata_json } = source;
   const fetcher = SOURCE_FETCHERS[source_type];
@@ -239,29 +251,39 @@ async function syncAndSave(
 
   return withPgClient(async client => {
     try {
-      const baseCreds: Record<string, unknown> = (metadata_json?.credentials ?? {}) as Record<string, unknown>;
+      const baseCreds: Record<string, unknown> = (metadata_json?.credentials ??
+        {}) as Record<string, unknown>;
       let creds: Record<string, unknown> = baseCreds;
 
       const refreshFn = TOKEN_REFRESHERS[source_type];
       if (refreshFn && isExpired(baseCreds)) {
         const refreshed = await refreshFn(orgId, source_type, baseCreds);
         creds = { ...baseCreds, ...refreshed };
-        await updateDataSourceCredentials(client, orgId, source_type, { ...(metadata_json ?? {}), credentials: creds });
+        await updateDataSourceCredentials(client, orgId, source_type, {
+          ...(metadata_json ?? {}),
+          credentials: creds,
+        });
       }
 
       ensureRequiredCreds(source_type, creds);
-      await logProviderSync(client, orgId, source_type, "sync_start", { source: source_type });
+      await logProviderSync(client, orgId, source_type, "sync_start", {
+        source: source_type,
+      });
       const facts = await fetcher(orgId, creds);
       const issues = computeDataQualityIssues(facts);
       const issueReasons = issues.map(issue => issue.reason).filter(Boolean);
       issueReasons.forEach(reason => qualityWarnings.add(reason));
 
-      const { rawInserted, normalizedInserted } = await persistRawAndNormalizedMetrics(client, source_type, facts);
+      const { rawInserted, normalizedInserted } =
+        await persistRawAndNormalizedMetrics(client, source_type, facts);
 
       // Sync product-level data for ecommerce sources (async, non-blocking)
       if (source_type === "shopify") {
-        syncShopifyProducts(orgId, creds).catch((err) => {
-          console.warn("[data-source-sync] Product sync failed (non-blocking):", err);
+        syncShopifyProducts(orgId, creds).catch(err => {
+          console.warn(
+            "[data-source-sync] Product sync failed (non-blocking):",
+            err
+          );
         });
       }
 
@@ -271,22 +293,38 @@ async function syncAndSave(
         normalizedInserted,
       });
 
-      return { source: source_type, inserted: normalizedInserted, rawInserted, normalizedInserted, warnings: issueReasons };
+      return {
+        source: source_type,
+        inserted: normalizedInserted,
+        rawInserted,
+        normalizedInserted,
+        warnings: issueReasons,
+      };
     } catch (error) {
       const msg = (error as Error).message;
-      await logProviderSync(client, orgId, source_type, "sync_error", { source: source_type, error: msg });
+      await logProviderSync(client, orgId, source_type, "sync_error", {
+        source: source_type,
+        error: msg,
+      });
       await markDataSourceError(orgId, source_type, msg);
       return { source: source_type, inserted: 0, error: msg };
     }
   });
 }
 
-export async function syncDataSources(orgId: string, mappingId?: number | null): Promise<SyncSummary> {
+export async function syncDataSources(
+  orgId: string,
+  mappingId?: number | null
+): Promise<SyncSummary> {
   const sources = await loadCredentials(orgId);
   const qualityWarnings = new Set<string>();
 
-  const syncPromises = sources.map(source => syncAndSave(orgId, source, qualityWarnings, mappingId));
-  const results = (await Promise.all(syncPromises)).filter((r): r is SyncResult => r !== null);
+  const syncPromises = sources.map(source =>
+    syncAndSave(orgId, source, qualityWarnings, mappingId)
+  );
+  const results = (await Promise.all(syncPromises)).filter(
+    (r): r is SyncResult => r !== null
+  );
 
   return { results, qualityWarnings: Array.from(qualityWarnings) };
 }
@@ -296,7 +334,10 @@ async function loadCredentials(orgId: string) {
     // Include 'connected' and 'error' status - error sources may have been fixed
     // and need a retry. The ensureRequiredCreds check will skip invalid ones.
     // Exclude 'pending' (incomplete setup) and 'disconnected' (user disabled).
-    const res = await client.query<{ source_type: string; metadata_json: Record<string, unknown> }>(
+    const res = await client.query<{
+      source_type: string;
+      metadata_json: Record<string, unknown>;
+    }>(
       `SELECT source_type, metadata_json FROM data_sources WHERE org_id = $1 AND status IN ('connected', 'error')`,
       [orgId]
     );

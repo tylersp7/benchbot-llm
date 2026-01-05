@@ -63,7 +63,7 @@ async function runInternalJob(
       method,
       headers: {
         "x-cron-token": cronToken,
-        "Authorization": `Bearer ${cronToken}`,
+        Authorization: `Bearer ${cronToken}`,
         "Content-Type": "application/json",
       },
     });
@@ -118,7 +118,9 @@ export default async function handler(
   // Validate authorization
   const auth = validateCronRequest(req);
   if (!auth.authorized) {
-    return res.status(auth.status).json({ error: auth.error ?? "Unauthorized" });
+    return res
+      .status(auth.status)
+      .json({ error: auth.error ?? "Unauthorized" });
   }
 
   const timer = createCronTimer();
@@ -144,14 +146,25 @@ export default async function handler(
     condition?: () => boolean;
   }> = [
     // Always run scheduled reports (hourly check)
-    { path: "/api/cron/process-scheduled-reports", name: "process-scheduled-reports" },
+    {
+      path: "/api/cron/process-scheduled-reports",
+      name: "process-scheduled-reports",
+    },
 
     // Always run backfill processor (handles pending backfill jobs)
     // Note: Uses POST method based on existing implementation
-    { path: "/api/cron/process-backfill", name: "process-backfill", method: "POST" },
+    {
+      path: "/api/cron/process-backfill",
+      name: "process-backfill",
+      method: "POST",
+    },
 
     // Run cleanup once per day at midnight
-    { path: "/api/cron/cleanup-alerts", name: "cleanup-alerts", condition: isCleanupHour },
+    {
+      path: "/api/cron/cleanup-alerts",
+      name: "cleanup-alerts",
+      condition: isCleanupHour,
+    },
   ];
 
   // Execute jobs sequentially
@@ -176,7 +189,12 @@ export default async function handler(
       })
     );
 
-    const result = await runInternalJob(job.path, job.name, cronToken, job.method || "GET");
+    const result = await runInternalJob(
+      job.path,
+      job.name,
+      cronToken,
+      job.method || "GET"
+    );
     results.push(result);
 
     console.log(
@@ -193,7 +211,7 @@ export default async function handler(
 
   // For backfill: since we now run hourly instead of every 10 min,
   // run additional iterations if there's pending work (up to 5 more)
-  const backfillResult = results.find((r) => r.name === "process-backfill");
+  const backfillResult = results.find(r => r.name === "process-backfill");
   if (
     backfillResult?.status === "success" &&
     backfillResult.details &&
@@ -235,8 +253,8 @@ export default async function handler(
   }
 
   const totalDurationMs = timer.getResult().durationMs;
-  const jobsSucceeded = results.filter((r) => r.status === "success").length;
-  const jobsFailed = results.filter((r) => r.status === "error").length;
+  const jobsSucceeded = results.filter(r => r.status === "success").length;
+  const jobsFailed = results.filter(r => r.status === "error").length;
 
   timer.logComplete("orchestrator-frequent", {
     jobsRun: results.length,

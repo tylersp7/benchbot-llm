@@ -9,25 +9,28 @@
  * @module pages/api/cron/measure-forecast-accuracy
  */
 
-import type { NextApiRequest, NextApiResponse } from 'next';
-import { withPgClient } from '@/lib/server/db';
+import type { NextApiRequest, NextApiResponse } from "next";
+import { withPgClient } from "@/lib/server/db";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Authenticate cron request
   const authHeader = req.headers.authorization;
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
     const start = Date.now();
 
-    const result = await withPgClient(async (client) => {
+    const result = await withPgClient(async client => {
       // Find predictions whose dates have passed and have actual data
       const pendingPredictions = await client.query<{
         id: string;
@@ -64,13 +67,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
              WHERE org_id = $1
                AND metric_type = $2
                AND date = $3::date
-               ${pred.platform ? 'AND platform = $4' : ''}`,
+               ${pred.platform ? "AND platform = $4" : ""}`,
             pred.platform
-              ? [pred.org_id, pred.metric_type, pred.prediction_date, pred.platform]
+              ? [
+                  pred.org_id,
+                  pred.metric_type,
+                  pred.prediction_date,
+                  pred.platform,
+                ]
               : [pred.org_id, pred.metric_type, pred.prediction_date]
           );
 
-          const actualValue = parseFloat(actualResult.rows[0]?.actual_value || '0');
+          const actualValue = parseFloat(
+            actualResult.rows[0]?.actual_value || "0"
+          );
 
           // Skip if no actual data
           if (actualValue === 0) {
@@ -80,9 +90,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
           const predictedValue = parseFloat(pred.predicted_value);
           const absoluteError = Math.abs(actualValue - predictedValue);
-          const percentageError = actualValue !== 0
-            ? (absoluteError / actualValue) * 100
-            : predictedValue !== 0 ? 100 : 0;
+          const percentageError =
+            actualValue !== 0
+              ? (absoluteError / actualValue) * 100
+              : predictedValue !== 0
+                ? 100
+                : 0;
 
           // Update prediction with actual value and error
           await client.query(
@@ -97,7 +110,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
           measured++;
         } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Unknown error';
+          const msg = err instanceof Error ? err.message : "Unknown error";
           errors.push(`Pred ${pred.id}: ${msg}`);
         }
       }
@@ -127,13 +140,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         ORDER BY metric_type, mape ASC`
       );
 
-      const bestModels = bestModelsResult.rows.reduce((acc, row) => {
-        acc[row.metric_type] = {
-          model: row.model_type,
-          mape: parseFloat(row.mape).toFixed(1) + '%',
-        };
-        return acc;
-      }, {} as Record<string, { model: string; mape: string }>);
+      const bestModels = bestModelsResult.rows.reduce(
+        (acc, row) => {
+          acc[row.metric_type] = {
+            model: row.model_type,
+            mape: parseFloat(row.mape).toFixed(1) + "%",
+          };
+          return acc;
+        },
+        {} as Record<string, { model: string; mape: string }>
+      );
 
       return {
         pending: pendingPredictions.rows.length,
@@ -147,7 +163,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const duration = Date.now() - start;
 
-    console.log('[cron/measure-forecast-accuracy] Complete:', {
+    console.log("[cron/measure-forecast-accuracy] Complete:", {
       ...result,
       duration_ms: duration,
     });
@@ -158,8 +174,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       duration_ms: duration,
     });
   } catch (error) {
-    console.error('[cron/measure-forecast-accuracy] Failed:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error("[cron/measure-forecast-accuracy] Failed:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
     return res.status(500).json({ error: message });
   }
 }

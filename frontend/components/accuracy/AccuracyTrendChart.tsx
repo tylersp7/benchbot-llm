@@ -47,11 +47,11 @@ function CustomTooltip({
 }) {
   if (!active || !payload?.length) return null;
 
-  const smape = payload.find((p) => p.dataKey === "smape")?.value;
-  const coverage = payload.find((p) => p.dataKey === "intervalCoverage")?.value;
+  const smape = payload.find(p => p.dataKey === "smape")?.value;
+  const coverage = payload.find(p => p.dataKey === "intervalCoverage")?.value;
 
   return (
-    <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+    <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
       <p className="text-sm font-medium text-gray-900">{label}</p>
       <div className="mt-1 space-y-1">
         {smape !== undefined && (
@@ -61,7 +61,8 @@ function CustomTooltip({
         )}
         {coverage !== undefined && (
           <p className="text-sm text-gray-600">
-            Coverage: <span className="font-medium">{coverage.toFixed(1)}%</span>
+            Coverage:{" "}
+            <span className="font-medium">{coverage.toFixed(1)}%</span>
           </p>
         )}
       </div>
@@ -77,7 +78,7 @@ export function AccuracyTrendChart({
   if (!dataPoints || dataPoints.length === 0) {
     return (
       <div
-        className={`py-12 text-center text-gray-500 bg-gray-50 rounded-lg ${className}`}
+        className={`rounded-lg bg-gray-50 py-12 text-center text-gray-500 ${className}`}
         role="status"
         aria-live="polite"
       >
@@ -87,24 +88,27 @@ export function AccuracyTrendChart({
   }
 
   // Transform data for chart
-  const chartData = dataPoints.map((point) => ({
+  const chartData = dataPoints.map(point => ({
     ...point,
     date: formatDate(point.date),
     fullDate: point.date,
   }));
 
   // Calculate Y-axis domain (with some padding)
-  const maxSmape = Math.max(...dataPoints.map((p) => p.smape), targetSmape + 5);
+  const maxSmape = Math.max(...dataPoints.map(p => p.smape), targetSmape + 5);
   const yDomain = [0, Math.ceil(maxSmape / 10) * 10];
 
   return (
     <div
-      className={`bg-white rounded-lg border border-gray-200 p-6 ${className}`}
+      className={`rounded-lg border border-gray-200 bg-white p-6 ${className}`}
       role="img"
       aria-label="Line chart showing forecast accuracy (sMAPE) over time"
     >
-      <div className="flex items-center justify-between mb-4">
-        <h4 className="text-md font-medium text-gray-900" id="accuracy-chart-title">
+      <div className="mb-4 flex items-center justify-between">
+        <h4
+          className="text-md font-medium text-gray-900"
+          id="accuracy-chart-title"
+        >
           Accuracy Trend (sMAPE)
         </h4>
         <span className="text-xs text-gray-500">Lower is better</span>
@@ -113,7 +117,9 @@ export function AccuracyTrendChart({
       {/* Screen reader description */}
       <div className="sr-only">
         Chart data:{" "}
-        {chartData.map((d) => `${d.date}: ${d.smape.toFixed(1)}% sMAPE`).join(", ")}
+        {chartData
+          .map(d => `${d.date}: ${d.smape.toFixed(1)}% sMAPE`)
+          .join(", ")}
       </div>
 
       <ResponsiveContainer width="100%" height={300}>
@@ -139,7 +145,7 @@ export function AccuracyTrendChart({
             tick={{ fontSize: 12, fill: "#6B7280" }}
             tickLine={{ stroke: "#E5E7EB" }}
             axisLine={{ stroke: "#E5E7EB" }}
-            tickFormatter={(value) => `${value}%`}
+            tickFormatter={value => `${value}%`}
             label={{
               value: "sMAPE %",
               angle: -90,
@@ -189,11 +195,14 @@ export function AccuracyTrendChart({
       {/* Legend */}
       <div className="mt-4 flex items-center justify-center gap-6 text-sm">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-blue-500" />
+          <div className="h-3 w-3 rounded-full bg-blue-500" />
           <span className="text-gray-600">sMAPE</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-4 h-0.5 bg-emerald-500" style={{ borderStyle: "dashed" }} />
+          <div
+            className="h-0.5 w-4 bg-emerald-500"
+            style={{ borderStyle: "dashed" }}
+          />
           <span className="text-gray-600">Target ({targetSmape}%)</span>
         </div>
       </div>

@@ -31,10 +31,26 @@ export interface TierAccessResponse {
     forecastDays: number;
   };
   upgradeCTAs: {
-    dataSources: { title: string; description: string; targetTier: SubscriptionTier };
-    recommendations: { title: string; description: string; targetTier: SubscriptionTier };
-    simulator: { title: string; description: string; targetTier: SubscriptionTier };
-    reports: { title: string; description: string; targetTier: SubscriptionTier };
+    dataSources: {
+      title: string;
+      description: string;
+      targetTier: SubscriptionTier;
+    };
+    recommendations: {
+      title: string;
+      description: string;
+      targetTier: SubscriptionTier;
+    };
+    simulator: {
+      title: string;
+      description: string;
+      targetTier: SubscriptionTier;
+    };
+    reports: {
+      title: string;
+      description: string;
+      targetTier: SubscriptionTier;
+    };
     api: { title: string; description: string; targetTier: SubscriptionTier };
   };
 }
@@ -95,6 +111,8 @@ export default async function handler(
     return res.status(200).json(response);
   } catch (error) {
     console.error("[api/org/tier-access] Error:", error);
-    return res.status(500).json({ ok: false, error: "Failed to fetch tier access" });
+    return res
+      .status(500)
+      .json({ ok: false, error: "Failed to fetch tier access" });
   }
 }

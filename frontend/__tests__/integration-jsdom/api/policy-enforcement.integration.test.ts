@@ -11,11 +11,27 @@ import jobsHandler from "../../../pages/api/jobs/recent";
 import accuracyHandler from "../../../pages/api/forecast/accuracy";
 import signalsHandler from "../../../pages/api/external/signals";
 
-// Mock auth but allow authz to run normally
 jest.mock("../../../lib/server/auth", () => ({
   authenticateApiRequest: jest.fn(),
   validateOrgScopedRequest: jest.fn(),
 }));
+
+// Mock Clerk for API routes
+jest.mock("@clerk/nextjs/server", () => {
+  const mockClient = {
+    organizations: {
+      getOrganization: jest.fn(),
+      getOrganizationMembershipList: jest.fn(),
+    },
+  };
+  const clerkClient = jest.fn(async () => mockClient);
+  (clerkClient as any).organizations = mockClient.organizations;
+
+  return {
+    getAuth: jest.fn(),
+    clerkClient,
+  };
+});
 
 // Mock database operations
 jest.mock("../../../lib/ingest/orchestrator", () => ({
@@ -40,21 +56,26 @@ jest.mock("../../../lib/server/db", () => ({
   withPgClient: jest.fn(async (cb: any) => cb({ query: mockQuery })),
 }));
 
-import { authenticateApiRequest } from "../../../lib/server/auth";
 import { clearPolicyCache } from "../../../lib/server/authz";
-
-const mockAuth = authenticateApiRequest as jest.Mock;
+import { authenticateApiRequest } from "../../../lib/server/auth";
 
 describe("Policy Enforcement Integration", () => {
+  const originalAuthPolicies = process.env.AUTH_DB_POLICIES;
+
   beforeEach(() => {
     jest.clearAllMocks();
     clearPolicyCache(); // Clear policy cache between tests
     mockQuery.mockResolvedValue({ rowCount: 0, rows: [] });
+    process.env.AUTH_DB_POLICIES = "true";
+  });
+
+  afterEach(() => {
+    process.env.AUTH_DB_POLICIES = originalAuthPolicies;
   });
 
   describe("Role-based access control", () => {
     it("VIEWER role can read jobs", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_viewer",
         orgId: "org_test",
         role: "VIEWER",
@@ -73,13 +94,13 @@ describe("Policy Enforcement Integration", () => {
     });
 
     it("VIEWER role cannot ingest data (requires ANALYST+)", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_viewer",
         orgId: "org_test",
         role: "VIEWER",
       });
 
-      // No policy row exists, and VIEWER is not in fallback roles
+      // No policy row exists, and VIEWER is not in fallback roles for ingest.write
       mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
       const { req, res } = createMocks({
@@ -94,7 +115,7 @@ describe("Policy Enforcement Integration", () => {
     });
 
     it("ANALYST role can ingest data", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_analyst",
         orgId: "org_test",
         role: "ANALYST",
@@ -115,7 +136,7 @@ describe("Policy Enforcement Integration", () => {
     });
 
     it("ADMIN role can process forecast accuracy", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_admin",
         orgId: "org_test",
         role: "ADMIN",
@@ -135,7 +156,7 @@ describe("Policy Enforcement Integration", () => {
     });
 
     it("VIEWER role cannot process forecast accuracy (requires ADMIN+)", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_viewer",
         orgId: "org_test",
         role: "VIEWER",
@@ -154,10 +175,10 @@ describe("Policy Enforcement Integration", () => {
 
   describe("Explicit policy enforcement", () => {
     it("allows access when policy explicitly permits", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_custom",
         orgId: "org_test",
-        role: "CUSTOM_ROLE",
+        role: "VIEWER",
       });
 
       // Mock policy row that allows access
@@ -178,7 +199,7 @@ describe("Policy Enforcement Integration", () => {
     });
 
     it("denies access when policy explicitly denies", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_blocked",
         orgId: "org_test",
         role: "ADMIN",
@@ -203,17 +224,18 @@ describe("Policy Enforcement Integration", () => {
 
   describe("Cross-route consistency", () => {
     it("enforces policies consistently across different routes", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_analyst",
         orgId: "org_multi",
         role: "ANALYST",
       });
 
-      // Mock all database calls for both handlers
-      mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] }); // requireAccess for ingest
-      mockQuery.mockResolvedValueOnce({ rowCount: 1 }); // logAudit for ingest
-      mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] }); // requireAccess for signals
-      mockQuery.mockResolvedValueOnce({ rowCount: 1 }); // logAudit for signals
+      // Mock database calls for both handlers
+      mockQuery
+        .mockResolvedValueOnce({ rowCount: 0, rows: [] }) // ingest requireAccess
+        .mockResolvedValueOnce({ rowCount: 1 }) // ingest logAudit
+        .mockResolvedValueOnce({ rowCount: 0, rows: [] }) // signals requireAccess
+        .mockResolvedValueOnce({ rowCount: 1 }); // signals logAudit
 
       // Test ingest
       const { req: req1, res: res1 } = createMocks({
@@ -239,7 +261,7 @@ describe("Policy Enforcement Integration", () => {
 
   describe("Fallback Roles", () => {
     it("surface unauthorized when the database fails even if the role is normally allowed", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_analyst",
         orgId: "org_test",
         role: "ANALYST",
@@ -259,7 +281,7 @@ describe("Policy Enforcement Integration", () => {
     });
 
     it("should deny access when the database fails and the role lacks explicit policy", async () => {
-      mockAuth.mockResolvedValue({
+      authenticateApiRequest.mockResolvedValue({
         userId: "user_viewer",
         orgId: "org_test",
         role: "VIEWER",

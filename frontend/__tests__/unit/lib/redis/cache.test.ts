@@ -8,24 +8,40 @@ import {
   cacheGetOrCompute,
   invalidateOrgCache,
   checkCacheStatus,
-} from '../../../../lib/redis/cache';
-import * as clientModule from '../../../../lib/redis/client';
-import * as configModule from '../../../../lib/redis/config';
-import * as cacheVersionModule from '../../../../lib/redis/cache-version';
+} from "../../../../lib/redis/cache";
+import * as clientModule from "../../../../lib/redis/client";
+import * as configModule from "../../../../lib/redis/config";
+import * as cacheVersionModule from "../../../../lib/redis/cache-version";
 
 // Mock dependencies
-jest.mock('../../../../lib/redis/client');
-jest.mock('../../../../lib/redis/config');
-jest.mock('../../../../lib/redis/cache-version');
+jest.mock("../../../../lib/redis/client");
+jest.mock("../../../../lib/redis/config");
+jest.mock("../../../../lib/redis/cache-version");
 
-const mockRedisGet = clientModule.redisGet as jest.MockedFunction<typeof clientModule.redisGet>;
-const mockRedisSet = clientModule.redisSet as jest.MockedFunction<typeof clientModule.redisSet>;
-const mockIsRedisAvailable = configModule.isRedisAvailable as jest.MockedFunction<typeof configModule.isRedisAvailable>;
-const mockGetNamespaceConfig = configModule.getNamespaceConfig as jest.MockedFunction<typeof configModule.getNamespaceConfig>;
-const mockGetCacheVersion = cacheVersionModule.getCacheVersion as jest.MockedFunction<typeof cacheVersionModule.getCacheVersion>;
-const mockBumpCacheVersion = cacheVersionModule.bumpCacheVersion as jest.MockedFunction<typeof cacheVersionModule.bumpCacheVersion>;
+const mockRedisGet = clientModule.redisGet as jest.MockedFunction<
+  typeof clientModule.redisGet
+>;
+const mockRedisSet = clientModule.redisSet as jest.MockedFunction<
+  typeof clientModule.redisSet
+>;
+const mockIsRedisAvailable =
+  configModule.isRedisAvailable as jest.MockedFunction<
+    typeof configModule.isRedisAvailable
+  >;
+const mockGetNamespaceConfig =
+  configModule.getNamespaceConfig as jest.MockedFunction<
+    typeof configModule.getNamespaceConfig
+  >;
+const mockGetCacheVersion =
+  cacheVersionModule.getCacheVersion as jest.MockedFunction<
+    typeof cacheVersionModule.getCacheVersion
+  >;
+const mockBumpCacheVersion =
+  cacheVersionModule.bumpCacheVersion as jest.MockedFunction<
+    typeof cacheVersionModule.bumpCacheVersion
+  >;
 
-describe('Redis Cache Primitives', () => {
+describe("Redis Cache Primitives", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsRedisAvailable.mockReturnValue(true);
@@ -33,99 +49,121 @@ describe('Redis Cache Primitives', () => {
     mockGetCacheVersion.mockResolvedValue(1);
   });
 
-  describe('cacheGet', () => {
-    it('returns null when Redis is unavailable', async () => {
+  describe("cacheGet", () => {
+    it("returns null when Redis is unavailable", async () => {
       mockIsRedisAvailable.mockReturnValue(false);
 
-      const result = await cacheGet<string>('org_123', 'dashboard', {});
+      const result = await cacheGet<string>("org_123", "dashboard", {});
 
       expect(result.data).toBeNull();
       expect(result.cached).toBe(false);
       expect(mockRedisGet).not.toHaveBeenCalled();
     });
 
-    it('returns cached data on hit', async () => {
+    it("returns cached data on hit", async () => {
       mockRedisGet.mockResolvedValue({
-        data: { value: 'cached-data' },
+        data: { value: "cached-data" },
         cached: true,
         latencyMs: 2,
       });
 
-      const result = await cacheGet<{ value: string }>('org_123', 'dashboard', {});
+      const result = await cacheGet<{ value: string }>(
+        "org_123",
+        "dashboard",
+        {}
+      );
 
-      expect(result.data).toEqual({ value: 'cached-data' });
+      expect(result.data).toEqual({ value: "cached-data" });
       expect(result.cached).toBe(true);
       expect(mockRedisGet).toHaveBeenCalled();
     });
 
-    it('returns null on cache miss', async () => {
+    it("returns null on cache miss", async () => {
       mockRedisGet.mockResolvedValue({
         data: null,
         cached: false,
         latencyMs: 1,
       });
 
-      const result = await cacheGet<string>('org_123', 'dashboard', {});
+      const result = await cacheGet<string>("org_123", "dashboard", {});
 
       expect(result.data).toBeNull();
       expect(result.cached).toBe(false);
     });
 
-    it('includes cache version in key when enabled', async () => {
-      mockRedisGet.mockResolvedValue({ data: null, cached: false, latencyMs: 1 });
+    it("includes cache version in key when enabled", async () => {
+      mockRedisGet.mockResolvedValue({
+        data: null,
+        cached: false,
+        latencyMs: 1,
+      });
 
-      await cacheGet<string>('org_123', 'dashboard', {}, { useCacheVersion: true });
+      await cacheGet<string>(
+        "org_123",
+        "dashboard",
+        {},
+        { useCacheVersion: true }
+      );
 
-      expect(mockGetCacheVersion).toHaveBeenCalledWith('org_123');
+      expect(mockGetCacheVersion).toHaveBeenCalledWith("org_123");
     });
 
-    it('skips cache version when disabled', async () => {
-      mockRedisGet.mockResolvedValue({ data: null, cached: false, latencyMs: 1 });
+    it("skips cache version when disabled", async () => {
+      mockRedisGet.mockResolvedValue({
+        data: null,
+        cached: false,
+        latencyMs: 1,
+      });
 
-      await cacheGet<string>('org_123', 'dashboard', {}, { useCacheVersion: false });
+      await cacheGet<string>(
+        "org_123",
+        "dashboard",
+        {},
+        { useCacheVersion: false }
+      );
 
       expect(mockGetCacheVersion).not.toHaveBeenCalled();
     });
   });
 
-  describe('cacheSet', () => {
-    it('succeeds silently when Redis is unavailable', async () => {
+  describe("cacheSet", () => {
+    it("succeeds silently when Redis is unavailable", async () => {
       mockIsRedisAvailable.mockReturnValue(false);
 
-      const result = await cacheSet('org_123', 'dashboard', {}, 'data');
+      const result = await cacheSet("org_123", "dashboard", {}, "data");
 
       expect(result.success).toBe(true);
       expect(mockRedisSet).not.toHaveBeenCalled();
     });
 
-    it('stores data with correct TTL', async () => {
+    it("stores data with correct TTL", async () => {
       mockRedisSet.mockResolvedValue({ success: true, latencyMs: 1 });
       mockGetNamespaceConfig.mockReturnValue({ ttl: 120 });
 
-      await cacheSet('org_123', 'dashboard', {}, 'data');
+      await cacheSet("org_123", "dashboard", {}, "data");
 
       expect(mockRedisSet).toHaveBeenCalledWith(
         expect.any(String),
-        'data',
+        "data",
         120
       );
     });
 
-    it('uses custom TTL when provided', async () => {
+    it("uses custom TTL when provided", async () => {
       mockRedisSet.mockResolvedValue({ success: true, latencyMs: 1 });
 
-      await cacheSet('org_123', 'dashboard', {}, 'data', { ttl: 300 });
+      await cacheSet("org_123", "dashboard", {}, "data", { ttl: 300 });
 
       expect(mockRedisSet).toHaveBeenCalledWith(
         expect.any(String),
-        'data',
+        "data",
         300
       );
     });
   });
 
-  describe('cacheGetOrCompute', () => {
-    it('returns cached data without computing', async () => {
+  describe("cacheGetOrCompute", () => {
+    it("returns cached data without computing", async () => {
       mockRedisGet.mockResolvedValue({
         data: { cached: true },
         cached: true,
@@ -135,8 +173,8 @@ describe('Redis Cache Primitives', () => {
       const compute = jest.fn().mockResolvedValue({ computed: true });
 
       const result = await cacheGetOrCompute(
-        'org_123',
-        'dashboard',
+        "org_123",
+        "dashboard",
         {},
         compute
       );
@@ -146,15 +184,19 @@ describe('Redis Cache Primitives', () => {
       expect(compute).not.toHaveBeenCalled();
     });
 
-    it('computes and caches on miss', async () => {
-      mockRedisGet.mockResolvedValue({ data: null, cached: false, latencyMs: 1 });
+    it("computes and caches on miss", async () => {
+      mockRedisGet.mockResolvedValue({
+        data: null,
+        cached: false,
+        latencyMs: 1,
+      });
       mockRedisSet.mockResolvedValue({ success: true, latencyMs: 1 });
 
       const compute = jest.fn().mockResolvedValue({ computed: true });
 
       const result = await cacheGetOrCompute(
-        'org_123',
-        'dashboard',
+        "org_123",
+        "dashboard",
         {},
         compute
       );
@@ -167,14 +209,14 @@ describe('Redis Cache Primitives', () => {
       expect(mockRedisSet).toHaveBeenCalled();
     });
 
-    it('returns computed data when Redis unavailable', async () => {
+    it("returns computed data when Redis unavailable", async () => {
       mockIsRedisAvailable.mockReturnValue(false);
 
       const compute = jest.fn().mockResolvedValue({ computed: true });
 
       const result = await cacheGetOrCompute(
-        'org_123',
-        'dashboard',
+        "org_123",
+        "dashboard",
         {},
         compute
       );
@@ -185,40 +227,44 @@ describe('Redis Cache Primitives', () => {
     });
   });
 
-  describe('invalidateOrgCache', () => {
-    it('bumps cache version', async () => {
+  describe("invalidateOrgCache", () => {
+    it("bumps cache version", async () => {
       mockBumpCacheVersion.mockResolvedValue(2);
 
-      const result = await invalidateOrgCache('org_123');
+      const result = await invalidateOrgCache("org_123");
 
       expect(result).toBe(true);
-      expect(mockBumpCacheVersion).toHaveBeenCalledWith('org_123');
+      expect(mockBumpCacheVersion).toHaveBeenCalledWith("org_123");
     });
 
-    it('returns false when bump fails', async () => {
+    it("returns false when bump fails", async () => {
       mockBumpCacheVersion.mockResolvedValue(null);
 
-      const result = await invalidateOrgCache('org_123');
+      const result = await invalidateOrgCache("org_123");
 
       expect(result).toBe(false);
     });
   });
 
-  describe('checkCacheStatus', () => {
-    it('returns unavailable when Redis is down', async () => {
+  describe("checkCacheStatus", () => {
+    it("returns unavailable when Redis is down", async () => {
       mockIsRedisAvailable.mockReturnValue(false);
 
-      const result = await checkCacheStatus('org_123', 'dashboard', {});
+      const result = await checkCacheStatus("org_123", "dashboard", {});
 
       expect(result.available).toBe(false);
       expect(result.cacheVersion).toBeNull();
     });
 
-    it('returns cache status when available', async () => {
+    it("returns cache status when available", async () => {
       mockGetCacheVersion.mockResolvedValue(5);
-      mockRedisGet.mockResolvedValue({ data: 'test', cached: true, latencyMs: 1 });
+      mockRedisGet.mockResolvedValue({
+        data: "test",
+        cached: true,
+        latencyMs: 1,
+      });
 
-      const result = await checkCacheStatus('org_123', 'dashboard', {});
+      const result = await checkCacheStatus("org_123", "dashboard", {});
 
       expect(result.available).toBe(true);
       expect(result.cacheVersion).toBe(5);
@@ -227,7 +273,7 @@ describe('Redis Cache Primitives', () => {
   });
 });
 
-describe('Cache Key Parameters', () => {
+describe("Cache Key Parameters", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsRedisAvailable.mockReturnValue(true);
@@ -236,59 +282,59 @@ describe('Cache Key Parameters', () => {
     mockRedisGet.mockResolvedValue({ data: null, cached: false, latencyMs: 1 });
   });
 
-  it('generates different keys for different params', async () => {
+  it("generates different keys for different params", async () => {
     const keys: string[] = [];
     mockRedisGet.mockImplementation(async (key: string) => {
       keys.push(key);
       return { data: null, cached: false, latencyMs: 1 };
     });
 
-    await cacheGet('org_123', 'dashboard', { metric: 'roas' });
-    await cacheGet('org_123', 'dashboard', { metric: 'cpa' });
+    await cacheGet("org_123", "dashboard", { metric: "roas" });
+    await cacheGet("org_123", "dashboard", { metric: "cpa" });
 
     expect(keys[0]).not.toBe(keys[1]);
   });
 
-  it('generates same key for same params regardless of order', async () => {
+  it("generates same key for same params regardless of order", async () => {
     const keys: string[] = [];
     mockRedisGet.mockImplementation(async (key: string) => {
       keys.push(key);
       return { data: null, cached: false, latencyMs: 1 };
     });
 
-    await cacheGet('org_123', 'dashboard', { a: 1, b: 2 });
-    await cacheGet('org_123', 'dashboard', { b: 2, a: 1 });
+    await cacheGet("org_123", "dashboard", { a: 1, b: 2 });
+    await cacheGet("org_123", "dashboard", { b: 2, a: 1 });
 
     expect(keys[0]).toBe(keys[1]);
   });
 
-  it('generates different keys for different orgs', async () => {
+  it("generates different keys for different orgs", async () => {
     const keys: string[] = [];
     mockRedisGet.mockImplementation(async (key: string) => {
       keys.push(key);
       return { data: null, cached: false, latencyMs: 1 };
     });
 
-    await cacheGet('org_123', 'dashboard', {});
-    await cacheGet('org_456', 'dashboard', {});
+    await cacheGet("org_123", "dashboard", {});
+    await cacheGet("org_456", "dashboard", {});
 
     expect(keys[0]).not.toBe(keys[1]);
-    expect(keys[0]).toContain('org_123');
-    expect(keys[1]).toContain('org_456');
+    expect(keys[0]).toContain("org_123");
+    expect(keys[1]).toContain("org_456");
   });
 
-  it('generates different keys for different namespaces', async () => {
+  it("generates different keys for different namespaces", async () => {
     const keys: string[] = [];
     mockRedisGet.mockImplementation(async (key: string) => {
       keys.push(key);
       return { data: null, cached: false, latencyMs: 1 };
     });
 
-    await cacheGet('org_123', 'dashboard', {});
-    await cacheGet('org_123', 'forecast', {});
+    await cacheGet("org_123", "dashboard", {});
+    await cacheGet("org_123", "forecast", {});
 
     expect(keys[0]).not.toBe(keys[1]);
-    expect(keys[0]).toContain('dashboard');
-    expect(keys[1]).toContain('forecast');
+    expect(keys[0]).toContain("dashboard");
+    expect(keys[1]).toContain("forecast");
   });
 });

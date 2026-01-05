@@ -16,9 +16,9 @@ This runbook focuses on applying incremental migrations to existing databases. F
 ---
 
 ## 2. Prerequisites
-1. **Database URL** – export in the current shell (adjust if you use a different env var):
+1. **Database URL** – export in the current shell (preferred: `BENCHBOT_DB_URL`):
    ```bash
-   export BENCHBOT_DATABASE_URL="postgres://user:password@host:5432/benchbot"
+   export BENCHBOT_DB_URL="postgres://user:password@host:5432/benchbot"
    ```
 2. **psql** client available (tested with v14+).  
 3. Optional: run from the repo root for relative paths (`/home/.../benchbot`).
@@ -30,22 +30,22 @@ Execute each migration in order. All files are idempotent.
 
 ```bash
 # Auth policies + audit log
-psql "$BENCHBOT_DATABASE_URL" -f postgres/migrations/006_auth_policies_audit_log.sql
+psql "$BENCHBOT_DB_URL" -f postgres/migrations/006_auth_policies_audit_log.sql
 
 # External competitors + forecast interval tuning tables
-psql "$BENCHBOT_DATABASE_URL" -f postgres/migrations/007_external_advanced.sql
+psql "$BENCHBOT_DB_URL" -f postgres/migrations/007_external_advanced.sql
 
 # Default policy seeding function + trigger
-psql "$BENCHBOT_DATABASE_URL" -f postgres/migrations/008_seed_auth_policies.sql
+psql "$BENCHBOT_DB_URL" -f postgres/migrations/008_seed_auth_policies.sql
 
 # CRPS support columns
-psql "$BENCHBOT_DATABASE_URL" -f postgres/migrations/009_accuracy_crps.sql
+psql "$BENCHBOT_DB_URL" -f postgres/migrations/009_accuracy_crps.sql
 
 # Geo weighting configuration
-psql "$BENCHBOT_DATABASE_URL" -f postgres/migrations/010_geo_weights.sql
+psql "$BENCHBOT_DB_URL" -f postgres/migrations/010_geo_weights.sql
 
 # Extend external sources enum (cheap-mode support)
-psql "$BENCHBOT_DATABASE_URL" -f postgres/migrations/011_external_sources.sql
+psql "$BENCHBOT_DB_URL" -f postgres/migrations/011_external_sources.sql
 ```
 
 If you have a migration runner (e.g., sqitch, atlas), register these files there instead of calling `psql` directly.

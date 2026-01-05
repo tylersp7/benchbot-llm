@@ -38,7 +38,11 @@ const getCached = <T>(key: string): T | null => {
   return null;
 };
 
-const setCached = (key: string, value: GeoMetricRow[] | PublicOverlayRow[], ttlMs = DEFAULT_TTL_MS) => {
+const setCached = (
+  key: string,
+  value: GeoMetricRow[] | PublicOverlayRow[],
+  ttlMs = DEFAULT_TTL_MS
+) => {
   cache.set(key, { value, expiresAt: now() + ttlMs });
 };
 

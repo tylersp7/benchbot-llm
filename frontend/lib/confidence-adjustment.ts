@@ -25,9 +25,12 @@
  * - Accuracy penalties only apply when data is reliable but forecasts are inaccurate
  */
 
-import { ForecastAccuracySummary, ConfidenceCalibration } from './forecast-accuracy-types';
+import {
+  ForecastAccuracySummary,
+  ConfidenceCalibration,
+} from "./forecast-accuracy-types";
 
-const TARGET_COVERAGE = 0.80; // Target 80% interval coverage
+const TARGET_COVERAGE = 0.8; // Target 80% interval coverage
 
 /**
  * Clamp a value between min and max
@@ -54,7 +57,7 @@ function computeMAPEPenalty(mape: number): number {
   }
 
   // Exponential penalty: (MAPE / 0.20)^1.25
-  const penalty = Math.pow(mape / 0.20, 1.25);
+  const penalty = Math.pow(mape / 0.2, 1.25);
 
   // Cap at 1.0 (max penalty)
   return Math.min(1.0, penalty);
@@ -88,7 +91,7 @@ function computeCoveragePenalty(coverage: number | null): number {
     return Math.min(0.25, Math.abs(covGap) * 0.8);
   } else {
     // Over-coverage: intervals appropriately wide → small reward
-    return Math.max(-0.10, -covGap * 0.5);
+    return Math.max(-0.1, -covGap * 0.5);
   }
 }
 
@@ -104,7 +107,10 @@ function computeCoveragePenalty(coverage: number | null): number {
  * - 0.0: No penalty (perfect accuracy)
  * - 1.0: Max penalty (60% confidence reduction)
  */
-export function computeOverallPenalty(mape: number, coverage: number | null): number {
+export function computeOverallPenalty(
+  mape: number,
+  coverage: number | null
+): number {
   const penMAPE = computeMAPEPenalty(mape);
   const penCov = computeCoveragePenalty(coverage);
 
@@ -142,7 +148,9 @@ export function adjustConfidence(
 ): ConfidenceCalibration {
   // Validate base score
   if (baseScore < 0 || baseScore > 100 || isNaN(baseScore)) {
-    throw new Error(`Invalid baseScore: ${baseScore}. Must be between 0 and 100.`);
+    throw new Error(
+      `Invalid baseScore: ${baseScore}. Must be between 0 and 100.`
+    );
   }
 
   // Case 1: Reliability warnings present → cap at 60 instead of penalizing
@@ -210,10 +218,12 @@ export function adjustConfidence(
  * RETURNS:
  * - String explaining the adjustment (or null if no adjustment)
  */
-export function getConfidenceExplanation(calibration: ConfidenceCalibration): string | null {
+export function getConfidenceExplanation(
+  calibration: ConfidenceCalibration
+): string | null {
   // Case 1: Capped due to reliability warnings
   if (calibration.reliabilityCapped && calibration.reliabilityWarnings) {
-    const warningsList = calibration.reliabilityWarnings.join(', ');
+    const warningsList = calibration.reliabilityWarnings.join(", ");
     return `Confidence capped at 60 due to data quality concerns: ${warningsList}`;
   }
 
@@ -227,11 +237,12 @@ export function getConfidenceExplanation(calibration: ConfidenceCalibration): st
   const mapePercent =
     calibration.recentMAPE !== null && calibration.recentMAPE !== undefined
       ? (calibration.recentMAPE * 100).toFixed(1)
-      : 'N/A';
+      : "N/A";
   const coveragePercent =
-    calibration.recentCoverage !== null && calibration.recentCoverage !== undefined
+    calibration.recentCoverage !== null &&
+    calibration.recentCoverage !== undefined
       ? (calibration.recentCoverage * 100).toFixed(0)
-      : 'N/A';
+      : "N/A";
 
   let explanation = `Confidence reduced by ${reduction} points based on recent forecast accuracy: `;
   explanation += `MAPE = ${mapePercent}%, Coverage = ${coveragePercent}% `;
@@ -251,10 +262,10 @@ export function getConfidenceExplanation(calibration: ConfidenceCalibration): st
  * - "medium": Score 40-69
  * - "low": Score < 40
  */
-export function getConfidenceBadge(score: number): 'high' | 'medium' | 'low' {
-  if (score >= 70) return 'high';
-  if (score >= 40) return 'medium';
-  return 'low';
+export function getConfidenceBadge(score: number): "high" | "medium" | "low" {
+  if (score >= 70) return "high";
+  if (score >= 40) return "medium";
+  return "low";
 }
 
 /**
