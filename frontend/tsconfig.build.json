@@ -11,9 +11,7 @@
     "hooks/**/*",
     "middleware.ts",
     "scripts/**/*.ts",
-    "scripts/**/*.tsx",
-    "test/utils/**/*.ts",
-    "test/utils/**/*.tsx"
+    "scripts/**/*.tsx"
   ],
   "exclude": [
     "__tests__",
