@@ -158,7 +158,7 @@ export const HOMEPAGE_HERO = {
   headline: "Know where to spend your next ad dollar",
   headlineAccent: "before you waste it",
   subheadline:
-    "BenchBot monitors your ads, forecasts outcomes, and tells you exactly what to change.",
+    "FunnelLIFT AI monitors your ads, forecasts outcomes, and tells you exactly what to change.",
   taglines: [
     "Built for founders, not media buyers",
     "Multi-platform. Plain English. Actionable.",
@@ -178,7 +178,7 @@ export const HOW_IT_WORKS_CARDS = [
   {
     icon: "🔍",
     title: "Analyze",
-    description: "BenchBot detects inefficiencies, saturation, and spend decay",
+    description: "FunnelLIFT AI detects inefficiencies, saturation, and spend decay",
   },
   {
     icon: "✅",
