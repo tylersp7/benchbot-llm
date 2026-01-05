@@ -14,7 +14,9 @@
 - Repaired Prettier drift in auth performance tests to unblock `format:check`.
 - Refreshed migration runbook and recent changes docs to reflect current workflow + env conventions.
 - Ran CI-equivalent checks; `test:ci` still timed out while running `test:ci:run`.
-- Executed production migrations; several steps emitted warnings/errors for existing policies or schema mismatches (see details below).
+- Executed production migrations; initial run hit policy/schema warnings, then reran successfully after hardening.
+- Hardened migrations to guard existing RLS policies/triggers and avoid public-data FK type mismatches on reruns.
+- Added a UUID standardization migration for public data categories/points and enforced the FK.
 
 ### Checks & Ops
 

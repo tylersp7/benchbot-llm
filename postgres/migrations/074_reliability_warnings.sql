@@ -45,13 +45,25 @@ CREATE INDEX IF NOT EXISTS idx_reliability_warnings_level
     ON reliability_warnings(level);
 
 -- Enable RLS
-ALTER TABLE reliability_warnings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS reliability_warnings ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policy: Users can only see their org's warnings
-CREATE POLICY reliability_warnings_org_isolation
-    ON reliability_warnings
-    FOR ALL
-    USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'reliability_warnings'
+          AND policyname = 'reliability_warnings_org_isolation'
+    ) THEN
+        EXECUTE $policy$
+            CREATE POLICY reliability_warnings_org_isolation
+                ON reliability_warnings
+                FOR ALL
+                USING (org_id = current_setting('app.current_org_id', true))
+        $policy$;
+    END IF;
+END $$;
 
 -- Add updated_at trigger
 CREATE OR REPLACE FUNCTION update_reliability_warnings_updated_at()
@@ -62,10 +74,19 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER reliability_warnings_updated_at
-    BEFORE UPDATE ON reliability_warnings
-    FOR EACH ROW
-    EXECUTE FUNCTION update_reliability_warnings_updated_at();
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_trigger WHERE tgname = 'reliability_warnings_updated_at'
+    ) THEN
+        EXECUTE $trigger$
+            CREATE TRIGGER reliability_warnings_updated_at
+                BEFORE UPDATE ON reliability_warnings
+                FOR EACH ROW
+                EXECUTE FUNCTION update_reliability_warnings_updated_at()
+        $trigger$;
+    END IF;
+END $$;
 
 -- Grant permissions
 GRANT SELECT, INSERT, UPDATE, DELETE ON reliability_warnings TO authenticated;

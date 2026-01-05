@@ -69,15 +69,39 @@ CREATE INDEX IF NOT EXISTS idx_attribution_overlap_platforms
   ON attribution_overlap_estimates(org_id, platform_a, platform_b);
 
 -- Add RLS policies
-ALTER TABLE attribution_results ENABLE ROW LEVEL SECURITY;
-ALTER TABLE attribution_overlap_estimates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS attribution_results ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS attribution_overlap_estimates ENABLE ROW LEVEL SECURITY;
 
 -- Allow authenticated users to read/write their org's attribution data
-CREATE POLICY attribution_results_org_isolation ON attribution_results
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'attribution_results'
+      AND policyname = 'attribution_results_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY attribution_results_org_isolation ON attribution_results
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
-CREATE POLICY attribution_overlap_org_isolation ON attribution_overlap_estimates
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'attribution_overlap_estimates'
+      AND policyname = 'attribution_overlap_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY attribution_overlap_org_isolation ON attribution_overlap_estimates
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
 -- Comment on tables
 COMMENT ON TABLE attribution_results IS 'Stores computed cross-platform attribution results using statistical models';

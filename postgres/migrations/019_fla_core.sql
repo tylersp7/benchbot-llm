@@ -50,16 +50,78 @@ CREATE TABLE IF NOT EXISTS public_data_categories (
   UNIQUE (name, source)
 );
 
-CREATE TABLE IF NOT EXISTS public_data_points (
-  id BIGSERIAL PRIMARY KEY,
-  category_id BIGINT NOT NULL REFERENCES public_data_categories(id) ON DELETE CASCADE,
-  geo TEXT NOT NULL,
-  date DATE NOT NULL,
-  value NUMERIC(18,6) NOT NULL,
-  metadata JSONB DEFAULT '{}'::jsonb,
-  created_at TIMESTAMPTZ DEFAULT now(),
-  UNIQUE (category_id, geo, date)
-);
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'public_data_points'
+  ) THEN
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'public_data_categories'
+        AND column_name = 'id'
+        AND data_type = 'uuid'
+    ) THEN
+      EXECUTE $ddl$
+        CREATE TABLE public_data_points (
+          id BIGSERIAL PRIMARY KEY,
+          category_id UUID NOT NULL,
+          geo TEXT NOT NULL,
+          date DATE NOT NULL,
+          value NUMERIC(18,6) NOT NULL,
+          metadata JSONB DEFAULT '{}'::jsonb,
+          created_at TIMESTAMPTZ DEFAULT now(),
+          UNIQUE (category_id, geo, date)
+        )
+      $ddl$;
+    ELSE
+      EXECUTE $ddl$
+        CREATE TABLE public_data_points (
+          id BIGSERIAL PRIMARY KEY,
+          category_id BIGINT NOT NULL,
+          geo TEXT NOT NULL,
+          date DATE NOT NULL,
+          value NUMERIC(18,6) NOT NULL,
+          metadata JSONB DEFAULT '{}'::jsonb,
+          created_at TIMESTAMPTZ DEFAULT now(),
+          UNIQUE (category_id, geo, date)
+        )
+      $ddl$;
+    END IF;
+  END IF;
+END $$;
+
+DO $$
+DECLARE
+  category_type TEXT;
+  point_type TEXT;
+BEGIN
+  SELECT data_type INTO category_type
+  FROM information_schema.columns
+  WHERE table_schema = 'public'
+    AND table_name = 'public_data_categories'
+    AND column_name = 'id';
+
+  SELECT data_type INTO point_type
+  FROM information_schema.columns
+  WHERE table_schema = 'public'
+    AND table_name = 'public_data_points'
+    AND column_name = 'category_id';
+
+  IF category_type IS NOT NULL
+     AND point_type IS NOT NULL
+     AND category_type = point_type
+     AND NOT EXISTS (
+       SELECT 1 FROM information_schema.table_constraints
+       WHERE table_schema = 'public'
+         AND table_name = 'public_data_points'
+         AND constraint_name = 'public_data_points_category_id_fkey'
+     )
+  THEN
+    EXECUTE 'ALTER TABLE public_data_points ADD CONSTRAINT public_data_points_category_id_fkey FOREIGN KEY (category_id) REFERENCES public_data_categories(id) ON DELETE CASCADE';
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS analyst_notes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -8,6 +8,8 @@ This document summarizes the most important recent changes to the BenchBot proje
 - **Formatting**: Fixed Prettier drift in `frontend/__tests__/performance/auth-performance.test.ts` so `npm run format:check` passes cleanly.
 - **Performance tests**: Relaxed local audit-log memory budget to reduce flaky failures in `frontend/__tests__/performance/auth-performance.test.ts`.
 - **CI test runner**: Switched `npm run test:ci` to use `http-get://localhost:3000` for a more reliable readiness check.
+- **Migration hardening**: Added guards for existing RLS policies/triggers and conditional public-data FK creation to make re-runs idempotent.
+- **Public data UUIDs**: Added a migration to standardize public data category IDs on UUIDs and enforce the points FK.
 
 ## Pro Dashboard UX & Widget Workflows
 

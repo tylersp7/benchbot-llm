@@ -383,26 +383,86 @@ $$ LANGUAGE plpgsql;
 -- RLS POLICIES
 -- ============================================================================
 
-ALTER TABLE visitor_sessions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE ad_touchpoints ENABLE ROW LEVEL SECURITY;
-ALTER TABLE customer_journeys ENABLE ROW LEVEL SECURITY;
-ALTER TABLE touch_attribution ENABLE ROW LEVEL SECURITY;
-ALTER TABLE identity_stitches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS visitor_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS ad_touchpoints ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS customer_journeys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS touch_attribution ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS identity_stitches ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY visitor_sessions_org_isolation ON visitor_sessions
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'visitor_sessions'
+      AND policyname = 'visitor_sessions_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY visitor_sessions_org_isolation ON visitor_sessions
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
-CREATE POLICY ad_touchpoints_org_isolation ON ad_touchpoints
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'ad_touchpoints'
+      AND policyname = 'ad_touchpoints_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY ad_touchpoints_org_isolation ON ad_touchpoints
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
-CREATE POLICY customer_journeys_org_isolation ON customer_journeys
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'customer_journeys'
+      AND policyname = 'customer_journeys_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY customer_journeys_org_isolation ON customer_journeys
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
-CREATE POLICY touch_attribution_org_isolation ON touch_attribution
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'touch_attribution'
+      AND policyname = 'touch_attribution_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY touch_attribution_org_isolation ON touch_attribution
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
-CREATE POLICY identity_stitches_org_isolation ON identity_stitches
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'identity_stitches'
+      AND policyname = 'identity_stitches_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY identity_stitches_org_isolation ON identity_stitches
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
 -- ============================================================================
 -- COMMENTS

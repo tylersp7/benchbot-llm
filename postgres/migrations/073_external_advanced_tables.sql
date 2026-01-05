@@ -78,16 +78,52 @@ CREATE INDEX IF NOT EXISTS idx_ext_competitor_creatives_status
   ON ext_competitor_creatives (org_id, status);
 
 -- RLS policies
-ALTER TABLE category_embeddings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE ext_category_proposals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE ext_competitor_creatives ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS category_embeddings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS ext_category_proposals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS ext_competitor_creatives ENABLE ROW LEVEL SECURITY;
 
 -- Org-scoped access policies
-CREATE POLICY category_embeddings_org_isolation ON category_embeddings
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'category_embeddings'
+      AND policyname = 'category_embeddings_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY category_embeddings_org_isolation ON category_embeddings
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
-CREATE POLICY ext_category_proposals_org_isolation ON ext_category_proposals
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'ext_category_proposals'
+      AND policyname = 'ext_category_proposals_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY ext_category_proposals_org_isolation ON ext_category_proposals
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
 
-CREATE POLICY ext_competitor_creatives_org_isolation ON ext_competitor_creatives
-  FOR ALL USING (org_id = current_setting('app.current_org_id', true));
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'ext_competitor_creatives'
+      AND policyname = 'ext_competitor_creatives_org_isolation'
+  ) THEN
+    EXECUTE $policy$
+      CREATE POLICY ext_competitor_creatives_org_isolation ON ext_competitor_creatives
+        FOR ALL USING (org_id = current_setting('app.current_org_id', true))
+    $policy$;
+  END IF;
+END $$;
