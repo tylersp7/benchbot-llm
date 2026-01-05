@@ -57,7 +57,9 @@
     "hooks/**/*",
     "middleware.ts",
     "scripts/**/*.ts",
-    "scripts/**/*.tsx"
+    "scripts/**/*.tsx",
+    "types/**/*.ts",
+    "types/**/*.tsx"
   ],
   "exclude": [
     "__tests__",
