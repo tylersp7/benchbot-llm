@@ -213,8 +213,9 @@ const nextConfig = {
 
   // ESLint configuration
   eslint: {
-    // Enable ESLint during builds to catch issues early
-    ignoreDuringBuilds: false,
+    // ESLint is a devDependency and not available in Vercel production builds
+    // Linting is handled by the pre-deploy GitHub Action which runs before Vercel
+    ignoreDuringBuilds: true,
   },
 
   // TypeScript configuration
