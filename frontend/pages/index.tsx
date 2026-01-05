@@ -17,7 +17,6 @@ import {
 } from "@clerk/nextjs";
 import { useRouter } from "next/router";
 import OrgRequiredModal from "../components/OrgRequiredModal";
-import { useTierAccess } from "../hooks/useTierAccess";
 
 const AlertOnboardingModal = dynamic(
   () => import("../components/admin/AlertOnboardingModal"),
@@ -601,10 +600,6 @@ export default function UnifiedHomepage() {
   const { isSignedIn, user, isLoaded } = useUser();
   const { organization } = useOrganization();
   const router = useRouter();
-  const { isTierAtLeast, ready: tierReady } = useTierAccess({
-    enabled: isSignedIn,
-  });
-  const canUseBatchTools = tierReady && isTierAtLeast("pro");
 
   // Landing page state
   const [showDemo, setShowDemo] = useState(false);
@@ -1415,35 +1410,15 @@ export default function UnifiedHomepage() {
                 </button>
               )}
               {isSignedIn ? (
-                <>
-                  {canUseBatchTools && (
-                    <>
-                      <Link
-                        href="/batch"
-                        className="text-sm font-medium text-gray-700 hover:text-indigo-600"
-                        title="Batch Mode (Pro tier) — process multiple CSVs at once."
-                      >
-                        Batch Mode
-                      </Link>
-                      <Link
-                        href="/mappings"
-                        className="text-sm font-medium text-gray-700 hover:text-indigo-600"
-                        title="Column Mappings (Pro tier) — save reusable CSV mappings."
-                      >
-                        Column Mappings
-                      </Link>
-                    </>
-                  )}
-                  <UserButton afterSignOutUrl="/">
-                    <UserButton.MenuItems>
-                      <UserButton.Link
-                        label="Onboarding Settings"
-                        labelIcon={<span>🚀</span>}
-                        href="/onboarding"
-                      />
-                    </UserButton.MenuItems>
-                  </UserButton>
-                </>
+                <UserButton afterSignOutUrl="/">
+                  <UserButton.MenuItems>
+                    <UserButton.Link
+                      label="Onboarding Settings"
+                      labelIcon={<span>🚀</span>}
+                      href="/onboarding"
+                    />
+                  </UserButton.MenuItems>
+                </UserButton>
               ) : (
                 <SignInButton mode="modal">
                   <button
@@ -2507,3 +2482,19 @@ export default function UnifiedHomepage() {
     </>
   );
 }
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      router.replace("/dashboard");
+    }
+  }, [isLoaded, isSignedIn, router]);
+
+  if (isLoaded && isSignedIn) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
+          <p className="text-gray-600">Redirecting to your dashboard...</p>
+        </div>
+      </div>
+    );
+  }

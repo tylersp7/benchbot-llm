@@ -1,6 +1,12 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { EssentialsOnboarding } from "@/components/simplified/EssentialsOnboarding";
+
+const mockUseOrganization = jest.fn();
+
+jest.mock("@clerk/nextjs", () => ({
+  useOrganization: () => mockUseOrganization(),
+}));
 
 // Mock fetch
 const mockFetch = jest.fn();
@@ -9,6 +15,7 @@ global.fetch = mockFetch;
 describe("EssentialsOnboarding", () => {
   beforeEach(() => {
     mockFetch.mockClear();
+    mockUseOrganization.mockReturnValue({ organization: { name: "Test Org" } });
   });
 
   describe("saved answers loading", () => {
@@ -140,6 +147,38 @@ describe("EssentialsOnboarding", () => {
       await waitFor(() => {
         expect(mockFetch).toHaveBeenCalledWith("/api/data-sources/status");
       });
+    });
+  });
+
+  describe("validation", () => {
+    it("shows validation errors for missing business name and type", async () => {
+      mockUseOrganization.mockReturnValue({ organization: null });
+      mockFetch
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: null }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ sources: [] }),
+        });
+
+      render(
+        <EssentialsOnboarding onComplete={jest.fn()} showWelcome={false} />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/business basics/i)).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: /next/i }));
+
+      expect(
+        screen.getByText(/please enter a business name/i)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/please select a business type/i)
+      ).toBeInTheDocument();
     });
   });
 });

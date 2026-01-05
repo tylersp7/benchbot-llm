@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useOrganization } from "@clerk/nextjs";
 
 // Map simplified platform names to OAuth-compatible source IDs
 const PLATFORM_OAUTH_MAP: Record<string, string> = {
@@ -88,10 +89,17 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   showWelcome = true,
   compact = false,
 }) => {
+  const { organization } = useOrganization();
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState<Partial<OnboardingResponse>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingAnswers, setIsLoadingAnswers] = useState(true);
+  const [validationErrors, setValidationErrors] = useState<{
+    businessName?: string;
+    businessType?: string;
+    adPlatforms?: string;
+    primaryGoal?: string;
+  }>({});
   const [connectionStatus, setConnectionStatus] = useState<
     Record<string, ConnectionStatus>
   >({});
@@ -110,6 +118,7 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
 
             if (saved.industry) {
               restoredData.industryProfile = saved.industry;
+              restoredData.businessType = saved.industry;
             }
             if (saved.geography?.type) {
               restoredData.geographyType = saved.geography.type;
@@ -144,6 +153,12 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
     };
     fetchSavedAnswers();
   }, []);
+
+  useEffect(() => {
+    if (organization?.name && !formData.businessName) {
+      setFormData(prev => ({ ...prev, businessName: organization.name }));
+    }
+  }, [organization?.name, formData.businessName]);
 
   // Fetch existing connection status on mount
   useEffect(() => {
@@ -252,6 +267,30 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   ];
 
   const handleNext = async () => {
+    if (step === 0) {
+      const nextErrors: { businessName?: string; businessType?: string } = {};
+      if (!formData.businessName?.trim()) {
+        nextErrors.businessName = "Please enter a business name.";
+      }
+      if (!formData.businessType) {
+        nextErrors.businessType = "Please select a business type.";
+      }
+      if (Object.keys(nextErrors).length > 0) {
+        setValidationErrors(nextErrors);
+        return;
+      }
+    }
+    if (step === 1 && !formData.adPlatforms?.length) {
+      setValidationErrors({
+        adPlatforms: "Select at least one platform to continue.",
+      });
+      return;
+    }
+    if (step === 2 && !formData.primaryGoal) {
+      setValidationErrors({ primaryGoal: "Choose a primary goal to continue." });
+      return;
+    }
+
     if (step === 4) {
       // Last step - submit
       setIsLoading(true);
@@ -378,6 +417,14 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
       ...prev,
       [key]: value,
     }));
+    if (
+      key === "businessName" ||
+      key === "businessType" ||
+      key === "adPlatforms" ||
+      key === "primaryGoal"
+    ) {
+      setValidationErrors(prev => ({ ...prev, [key]: undefined }));
+    }
   };
 
   const handlePlatformToggle = (platform: string) => {
@@ -391,6 +438,7 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
       }
       return { ...prev, adPlatforms: [...platforms] };
     });
+    setValidationErrors(prev => ({ ...prev, adPlatforms: undefined }));
   };
 
   // Progress indicator
@@ -480,6 +528,11 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
                   onChange={e => handleChange("businessName", e.target.value)}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
+                {validationErrors.businessName && (
+                  <p className="mt-2 text-xs text-red-600">
+                    {validationErrors.businessName}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -501,6 +554,11 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
                     </button>
                   ))}
                 </div>
+                {validationErrors.businessType && (
+                  <p className="mt-2 text-xs text-red-600">
+                    {validationErrors.businessType}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -571,6 +629,11 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
                 You can connect platforms now or later from settings. Select the
                 ones you use to personalize your dashboard.
               </p>
+              {validationErrors.adPlatforms && (
+                <p className="text-xs text-red-600">
+                  {validationErrors.adPlatforms}
+                </p>
+              )}
             </div>
           )}
 
@@ -595,6 +658,11 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
                   </button>
                 ))}
               </div>
+              {validationErrors.primaryGoal && (
+                <p className="text-xs text-red-600">
+                  {validationErrors.primaryGoal}
+                </p>
+              )}
             </div>
           )}
 
@@ -673,12 +741,7 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
 
             <button
               onClick={handleNext}
-              disabled={
-                isLoading ||
-                (step === 0 && !formData.businessType) ||
-                (step === 1 && !formData.adPlatforms?.length) ||
-                (step === 2 && !formData.primaryGoal)
-              }
+              disabled={isLoading}
               className={`rounded-lg px-6 py-2 font-medium transition-colors ${
                 isLoading
                   ? "cursor-not-allowed bg-gray-300 text-gray-600"

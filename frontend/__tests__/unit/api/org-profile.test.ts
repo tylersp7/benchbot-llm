@@ -69,7 +69,7 @@ describe("/api/org/profile", () => {
       return cb({
         query: jest.fn(async (text: string) => {
           capturedQuery = text;
-          return { rows: [{ plan_tier: "pro" }] };
+          return { rows: [{ plan_tier: "pro", user_tier: "agency" }] };
         }),
       });
     });
@@ -79,7 +79,9 @@ describe("/api/org/profile", () => {
     expect(res._getStatusCode()).toBe(200);
     expect(JSON.parse(res._getData())).toEqual({
       ok: true,
+      orgId: "org_123",
       planTier: "pro",
+      userTier: "agency",
     });
     expect(capturedQuery).toMatch(/org_id\s*=\s*\$1/);
   });

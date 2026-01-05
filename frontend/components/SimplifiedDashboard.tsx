@@ -31,7 +31,7 @@ import { AttributionCard } from "./simplified/AttributionCard";
 import { track } from "../lib/analytics";
 import { useIsMobile } from "../hooks/useMediaQuery";
 import { useBrandSettings } from "../hooks/useBrandSettings";
-import { useTierAccess } from "../hooks/useTierAccess";
+import { useBatchToolsAccess } from "../hooks/useBatchToolsAccess";
 import { MobileDashboard } from "./mobile";
 import { WidgetErrorBoundary } from "./ErrorBoundary";
 import { AudioSummaryPlayer } from "@/components/audio";
@@ -65,8 +65,7 @@ export const SimplifiedDashboard = () => {
   const isMobile = useIsMobile();
   // Brand settings for logo display
   const { settings: brandSettings } = useBrandSettings();
-  const { isTierAtLeast, ready: tierReady } = useTierAccess();
-  const canUseBatchTools = tierReady && isTierAtLeast("pro");
+  const { eligible: canUseBatchTools } = useBatchToolsAccess();
 
   const [dashboardConfig, setDashboardConfig] =
     useState<DashboardConfig | null>(null);

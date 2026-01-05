@@ -20,6 +20,10 @@
 - Gated Batch Mode and Column Mappings nav links to Pro+ tiers and added tooltip hints.
 - Swept user-facing branding strings and export filenames to FunnelLIFT AI.
 - Added a unit test to ensure `useTierAccess` can skip fetching when disabled.
+- Consolidated signed-in entrypoint to `/dashboard` with a shared header and navigation.
+- Added quick-connect providers and Escape-key handling to the data sources modal.
+- Restored onboarding defaults (org name + business type) and added inline validation.
+- Gated batch tools to agency or multi-org users with a limited upgrade CTA.
 
 ### Checks & Ops
 

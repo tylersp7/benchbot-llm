@@ -12,6 +12,10 @@ This document summarizes the most important recent changes to the BenchBot proje
 - **Public data UUIDs**: Added a migration to standardize public data category IDs on UUIDs and enforce the points FK.
 - **Pro-only batch tools**: Gated Batch Mode/Column Mappings navigation to Pro+ tiers and added tooltips in the UI.
 - **Branding sweep**: Aligned user-facing FunnelLIFT AI strings and export filenames across the frontend.
+- **Dashboard consolidation**: Redirect signed-in users from `/` to `/dashboard` and added a consistent header on the dashboard page.
+- **Integrations modal**: Added quick-connect OAuth buttons, Escape-key close support, focus-visible states, and a link to the full connectors page.
+- **Onboarding validation**: Enforced required fields with inline errors and rehydrated essentials onboarding from saved answers and org name.
+- **Batch tools access**: Restricted Batch Mode/Column Mappings visibility to agency or multi-org users, with a limited upgrade CTA.
 
 ## Pro Dashboard UX & Widget Workflows
 

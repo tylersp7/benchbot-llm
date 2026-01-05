@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect } from "react";
 import { CollapsibleSection } from "../CollapsibleSection";
-import { useTierAccess } from "@/hooks/useTierAccess";
+import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
 
 interface SettingsViewProps {
   onOpenIntegrations: () => void;
@@ -240,8 +240,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenCSVUpload,
   onOpenWidgetGallery,
 }) => {
-  const { isTierAtLeast, ready: tierReady } = useTierAccess();
-  const canUseBatchTools = tierReady && isTierAtLeast("pro");
+  const { eligible: canUseBatchTools } = useBatchToolsAccess();
   const [dataSources, setDataSources] = useState<DataSource[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 

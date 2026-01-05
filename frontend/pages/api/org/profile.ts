@@ -17,7 +17,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     const result = await withPgClient(async client => {
       const { rows } = await client.query(
-        `SELECT plan_tier FROM public.orgs WHERE org_id = $1`,
+        `SELECT plan_tier, user_tier FROM public.orgs WHERE org_id = $1`,
         [orgId]
       );
       return rows[0];
@@ -29,7 +29,12 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         .json({ ok: false, error: "Organization not found" });
     }
 
-    res.status(200).json({ ok: true, planTier: result.plan_tier });
+    res.status(200).json({
+      ok: true,
+      orgId,
+      planTier: result.plan_tier,
+      userTier: result.user_tier,
+    });
   } catch (error) {
     console.error("Error fetching org profile:", error);
     const message =

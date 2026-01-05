@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { useIsMobile } from "../hooks/useMediaQuery";
-import type { ProviderCategory } from "../lib/provider-registry";
+import { PROVIDER_REGISTRY, type ProviderCategory } from "../lib/provider-registry";
 
 interface ProviderWithStatus {
   id: string;
@@ -44,6 +45,7 @@ export default function IntegrationsModal({
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
   const [summary, setSummary] = useState({ total: 0, connected: 0, errors: 0 });
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<
     Set<ProviderCategory>
@@ -52,6 +54,7 @@ export default function IntegrationsModal({
   const fetchProviders = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch("/api/integrations/providers");
       if (!res.ok) throw new Error("Failed to fetch providers");
       const data: ProvidersResponse = await res.json();
@@ -59,6 +62,8 @@ export default function IntegrationsModal({
       setSummary(data.summary);
     } catch (err) {
       console.error("Failed to fetch providers:", err);
+      setLoadError("We couldn't load provider status. Try the quick connects below.");
+      setGroups([]);
     } finally {
       setLoading(false);
     }
@@ -129,6 +134,27 @@ export default function IntegrationsModal({
     return date.toLocaleDateString();
   };
 
+  const quickConnectProviders = useMemo(
+    () =>
+      PROVIDER_REGISTRY.filter(provider =>
+        ["google_ads", "meta_ads", "linkedin_ads", "tiktok_ads"].includes(
+          provider.id
+        )
+      ),
+    []
+  );
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -169,7 +195,7 @@ export default function IntegrationsModal({
           </div>
           <button
             onClick={onClose}
-            className={`text-gray-500 hover:text-gray-700 ${isMobile ? "-mr-2 p-2" : ""}`}
+            className={`text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${isMobile ? "-mr-2 p-2" : ""}`}
             aria-label="Close"
           >
             <svg
@@ -196,6 +222,52 @@ export default function IntegrationsModal({
             </div>
           ) : (
             <div className="space-y-4">
+              <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
+                <p className="text-sm font-medium text-blue-900">
+                  Quick connect your main ad platforms
+                </p>
+                <p className="mt-1 text-xs text-blue-700">
+                  Prefer the full list?{" "}
+                  <Link
+                    href="/connectors"
+                    className="font-semibold text-blue-700 underline"
+                  >
+                    View all connectors
+                  </Link>
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {quickConnectProviders.map(provider => (
+                    <button
+                      key={provider.id}
+                      onClick={() =>
+                        handleConnect({
+                          id: provider.id,
+                          name: provider.name,
+                          category: provider.category,
+                          icon: provider.icon,
+                          description: provider.description,
+                          oauthPath: provider.oauthPath,
+                          dataSourceType: provider.dataSourceType,
+                          isConnected: false,
+                          status: "disconnected",
+                          lastSyncAt: null,
+                        })
+                      }
+                      className="flex flex-col items-center justify-center gap-1 rounded-lg border border-blue-200 bg-white px-2 py-2 text-xs font-medium text-blue-900 hover:border-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    >
+                      <span className="text-lg">{provider.icon}</span>
+                      {provider.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {loadError && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  {loadError}
+                </div>
+              )}
+
               {groups.map(group => (
                 <div
                   key={group.category}
@@ -204,7 +276,7 @@ export default function IntegrationsModal({
                   {/* Category Header */}
                   <button
                     onClick={() => toggleCategory(group.category)}
-                    className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 transition-colors hover:bg-gray-100"
+                    className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-gray-900">
@@ -289,7 +361,7 @@ export default function IntegrationsModal({
                                 : handleConnect(provider)
                             }
                             disabled={connecting === provider.id}
-                            className={`ml-3 shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                            className={`ml-3 shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                               isMobile ? "min-h-[44px] min-w-[100px]" : ""
                             } ${
                               provider.isConnected
@@ -350,7 +422,7 @@ export default function IntegrationsModal({
         >
           <button
             onClick={onClose}
-            className={`rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 ${
+            className={`rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
               isMobile ? "min-h-[44px] w-full" : ""
             }`}
           >

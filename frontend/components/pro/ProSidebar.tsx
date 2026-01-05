@@ -14,7 +14,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useOrganization, useOrganizationList, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { track } from "@/lib/analytics";
-import { useTierAccess } from "@/hooks/useTierAccess";
+import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
 
 interface OrgQuickStats {
   orgId: string;
@@ -39,8 +39,7 @@ export function ProSidebar({
   activePage,
 }: ProSidebarProps) {
   const { user } = useUser();
-  const { isTierAtLeast, ready: tierReady } = useTierAccess();
-  const canUseBatchTools = tierReady && isTierAtLeast("pro");
+  const { eligible: canUseBatchTools } = useBatchToolsAccess();
   const { organization: currentOrg, isLoaded: orgLoaded } = useOrganization();
   const {
     userMemberships,

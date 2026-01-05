@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from "react";
 import Head from "next/head";
-import { useUser, useOrganization, SignInButton } from "@clerk/nextjs";
+import { useUser, useOrganization, SignInButton, UserButton } from "@clerk/nextjs";
 import { SimplifiedDashboard } from "@/components/SimplifiedDashboard";
 import { ProDashboard } from "@/components/ProDashboard";
 import Link from "next/link";
+import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
 
 type PlanTier = "essentials" | "pro" | null;
 
 const DashboardPage = () => {
   const { isSignedIn, isLoaded: userLoaded } = useUser();
   const { organization, isLoaded: orgLoaded } = useOrganization();
+  const { eligible: canUseBatchTools, loading: batchToolsLoading } =
+    useBatchToolsAccess();
   const [planTier, setPlanTier] = useState<PlanTier>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -106,12 +109,72 @@ const DashboardPage = () => {
     );
   }
 
+  const showBatchUpgradeCta =
+    !batchToolsLoading && !canUseBatchTools && planTier === "essentials";
+
+  const dashboardHeader = (
+    <header className="border-b border-gray-200 bg-white">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600" />
+          <span className="text-lg font-semibold text-gray-900">
+            FunnelLIFT AI
+          </span>
+        </div>
+        <nav className="flex items-center gap-4">
+          <Link
+            href="/dashboard"
+            className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+          >
+            Dashboard
+          </Link>
+          <Link
+            href="/connectors"
+            className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+          >
+            Connect Data
+          </Link>
+          {canUseBatchTools && (
+            <>
+              <Link
+                href="/batch"
+                className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+                title="Batch Mode — process multiple CSVs at once."
+              >
+                Batch Mode
+              </Link>
+              <Link
+                href="/mappings"
+                className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+                title="Column Mappings — save reusable CSV mappings."
+              >
+                Column Mappings
+              </Link>
+            </>
+          )}
+          {showBatchUpgradeCta && (
+            <Link
+              href={`/org/${organization.id}/settings/billing`}
+              className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700"
+            >
+              Upgrade for Batch Tools
+            </Link>
+          )}
+          <UserButton afterSignOutUrl="/" />
+        </nav>
+      </div>
+    </header>
+  );
+
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
-          <p className="text-gray-600">Loading dashboard...</p>
+      <div className="min-h-screen bg-gray-50">
+        {dashboardHeader}
+        <div className="flex items-center justify-center py-16">
+          <div className="text-center">
+            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
+            <p className="text-gray-600">Loading dashboard...</p>
+          </div>
         </div>
       </div>
     );
@@ -119,22 +182,40 @@ const DashboardPage = () => {
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-red-500">Error: {error}</p>
+      <div className="min-h-screen bg-gray-50">
+        {dashboardHeader}
+        <div className="flex items-center justify-center py-16">
+          <p className="text-red-500">Error: {error}</p>
+        </div>
       </div>
     );
   }
 
   if (planTier === "essentials") {
-    return <SimplifiedDashboard />;
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {dashboardHeader}
+        <SimplifiedDashboard />
+      </div>
+    );
   }
 
   if (planTier === "pro") {
-    return <ProDashboard />;
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {dashboardHeader}
+        <ProDashboard />
+      </div>
+    );
   }
 
   // Fallback or default view if planTier is not set
-  return <SimplifiedDashboard />;
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {dashboardHeader}
+      <SimplifiedDashboard />
+    </div>
+  );
 };
 
 export default DashboardPage;
