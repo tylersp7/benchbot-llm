@@ -18,6 +18,8 @@
 - Hardened migrations to guard existing RLS policies/triggers and avoid public-data FK type mismatches on reruns.
 - Added a UUID standardization migration for public data categories/points and enforced the FK.
 - Gated Batch Mode and Column Mappings nav links to Pro+ tiers and added tooltip hints.
+- Swept user-facing branding strings and export filenames to FunnelLIFT AI.
+- Added a unit test to ensure `useTierAccess` can skip fetching when disabled.
 
 ### Checks & Ops
 

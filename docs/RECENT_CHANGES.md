@@ -11,6 +11,7 @@ This document summarizes the most important recent changes to the BenchBot proje
 - **Migration hardening**: Added guards for existing RLS policies/triggers and conditional public-data FK creation to make re-runs idempotent.
 - **Public data UUIDs**: Added a migration to standardize public data category IDs on UUIDs and enforce the points FK.
 - **Pro-only batch tools**: Gated Batch Mode/Column Mappings navigation to Pro+ tiers and added tooltips in the UI.
+- **Branding sweep**: Aligned user-facing FunnelLIFT AI strings and export filenames across the frontend.
 
 ## Pro Dashboard UX & Widget Workflows
 

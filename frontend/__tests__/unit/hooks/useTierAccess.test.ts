@@ -444,5 +444,15 @@ describe("useTierAccess", () => {
       // Should still only have one fetch due to caching
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
+
+    it("skips fetching when disabled", () => {
+      const { result } = renderHook(() =>
+        useTierAccess({ enabled: false })
+      );
+
+      expect(result.current.loading).toBe(false);
+      expect(result.current.ready).toBe(false);
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
   });
 });
