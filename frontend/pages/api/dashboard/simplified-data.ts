@@ -426,7 +426,32 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
           ORDER BY day ASC`,
         [orgId]
       );
-      return result.rows;
+      if (result.rows.length > 0) {
+        return result.rows;
+      }
+
+      const fallback = await client.query<{
+        date: string;
+        spend: number;
+        impressions: number;
+        clicks: number;
+        conversions: number;
+        revenue: number;
+      }>(
+        `SELECT day as date,
+                COALESCE(SUM(spend), 0) AS spend,
+                COALESCE(SUM(impressions), 0) AS impressions,
+                COALESCE(SUM(clicks), 0) AS clicks,
+                COALESCE(SUM(conversions), 0) AS conversions,
+                COALESCE(SUM(revenue), 0) AS revenue
+           FROM facts_daily
+          WHERE org_id = $1
+            AND day >= CURRENT_DATE - INTERVAL '30 days'
+          GROUP BY day
+          ORDER BY day ASC`,
+        [orgId]
+      );
+      return fallback.rows;
     });
 
     const data: RawCSVRow[] = dbRows.map(row => ({
