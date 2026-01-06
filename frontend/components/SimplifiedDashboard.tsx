@@ -889,6 +889,16 @@ export const SimplifiedDashboard = () => {
                 </div>
               </button>
             </div>
+
+            <div className="mt-6 flex justify-center">
+              <button
+                onClick={fetchDashboardData}
+                className="rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isLoading}
+              >
+                {isLoading ? "Refreshing..." : "Sync & Regenerate Dashboard"}
+              </button>
+            </div>
           </div>
         </div>
 
