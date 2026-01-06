@@ -47,7 +47,7 @@ const ConnectorButton = ({
           : "border border-blue-200 bg-blue-50 text-blue-700 transition hover:-translate-y-0.5 hover:bg-blue-100"
       }`}
     >
-      {disabled ? "Missing env vars" : "Continue"}
+      {disabled ? "Coming soon" : "Continue"}
     </a>
   </div>
 );

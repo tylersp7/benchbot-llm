@@ -64,16 +64,24 @@ export default async function handler(
     const categoryFilter = req.query.category as ProviderCategory | undefined;
 
     // Fetch connected data sources for this org
-    const connectedSources = await withPgClient(async client => {
-      const result = await client.query<ConnectedSource>(
-        `SELECT type, status, last_synced_at,
-                config->>'error_message' as error_message
-         FROM data_sources
-         WHERE org_id = $1`,
-        [orgId]
+    let connectedSources: ConnectedSource[] = [];
+    try {
+      connectedSources = await withPgClient(async client => {
+        const result = await client.query<ConnectedSource>(
+          `SELECT type, status, last_synced_at,
+                  config->>'error_message' as error_message
+           FROM data_sources
+           WHERE org_id = $1`,
+          [orgId]
+        );
+        return result.rows;
+      });
+    } catch (dbError) {
+      console.warn(
+        "Providers API warning: failed to load connected sources, returning defaults.",
+        dbError
       );
-      return result.rows;
-    });
+    }
 
     // Create a lookup map for quick access
     const connectionMap = new Map<string, ConnectedSource>();
