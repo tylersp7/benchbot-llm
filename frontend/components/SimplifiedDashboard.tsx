@@ -321,9 +321,10 @@ export const SimplifiedDashboard = () => {
         throw new Error("Failed to fetch dashboard configuration");
       }
       const configResult = await configResponse.json();
-      const fetchedConfig: DashboardConfig = configResult.config;
+      const fetchedConfig: DashboardConfig | null =
+        configResult?.config ?? null;
       setDashboardConfig(fetchedConfig);
-      const cfg = fetchedConfig as DashboardConfig & {
+      const cfg = (fetchedConfig ?? {}) as DashboardConfig & {
         selection?: string[];
         order?: string[];
         llmStrategy?: {
@@ -350,7 +351,9 @@ export const SimplifiedDashboard = () => {
         });
       }
 
-      if (fetchedConfig?.mode === "essentials") {
+      const isEssentialsMode =
+        fetchedConfig?.mode === "essentials" || !fetchedConfig?.mode;
+      if (isEssentialsMode) {
         const simplifiedDataResponse = await fetch(
           "/api/dashboard/simplified-data"
         );
