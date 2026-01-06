@@ -102,6 +102,7 @@ export default async function handler(
         uploadId = upload.rows[0]?.id ?? null;
 
         if (uploadId) {
+          const currentUploadId = uploadId;
           const values: Array<string> = [];
           const params: Array<string | number | Record<string, string>> = [];
 
@@ -110,7 +111,7 @@ export default async function handler(
               .createHash("sha1")
               .update(JSON.stringify(row))
               .digest("hex");
-            params.push(uploadId, index + 1, rowHash, row);
+            params.push(currentUploadId, index + 1, rowHash, row);
             const paramOffset = params.length - 3;
             values.push(
               `($${paramOffset}, $${paramOffset + 1}, $${paramOffset + 2}, $${paramOffset + 3})`
