@@ -716,6 +716,7 @@ export default function UnifiedHomepage() {
   });
   const [jobActivity, setJobActivity] = useState<JobEntry[]>([]);
   const [jobError, setJobError] = useState<string | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const { data: jobStatusData, done: jobPollingDone } = useJobPoll(activeJobId);
   const simplifiedMode = process.env.NEXT_PUBLIC_SMB_DASHBOARD === "1";
@@ -1451,51 +1452,151 @@ export default function UnifiedHomepage() {
                 FunnelLIFT AI
               </span>
             </div>
-            <nav className="flex items-center space-x-6">
-              {!isSignedIn && (
-                <button
-                  onClick={() => {
-                    setShowDemo(true);
-                    track("sample_report_viewed", {});
-                    // Scroll to sample report section
-                    setTimeout(() => {
-                      document.getElementById("sample-report")?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }, 100);
-                  }}
+            <div className="flex items-center gap-3">
+              <nav className="hidden items-center space-x-6 md:flex">
+                {!isSignedIn && (
+                  <button
+                    onClick={() => {
+                      setShowDemo(true);
+                      track("sample_report_viewed", {});
+                      // Scroll to sample report section
+                      setTimeout(() => {
+                        document.getElementById("sample-report")?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        });
+                      }, 100);
+                    }}
+                    className="text-primary-brand hover:text-primary-brand-dark"
+                  >
+                    View Sample Report
+                  </button>
+                )}
+                <Link
+                  href="/pricing"
                   className="text-primary-brand hover:text-primary-brand-dark"
                 >
-                  View Sample Report
-                </button>
-              )}
-              {isSignedIn ? (
-                <UserButton afterSignOutUrl="/">
-                  <UserButton.MenuItems>
-                    <UserButton.Link
-                      label="Onboarding Settings"
-                      labelIcon={<span>🚀</span>}
-                      href="/onboarding"
-                    />
-                  </UserButton.MenuItems>
-                </UserButton>
-              ) : (
-                <SignInButton mode="modal">
-                  <button
-                    className="rounded-lg px-5 py-2 text-white transition-all hover:scale-[1.02]"
-                    style={{
-                      backgroundColor:
-                        brandingSettings.brand_primary_color ||
-                        "var(--color-brand-primary, #6366F1)",
-                    }}
-                  >
-                    Sign In
-                  </button>
-                </SignInButton>
-              )}
-            </nav>
+                  Pricing
+                </Link>
+                {isSignedIn ? (
+                  <UserButton afterSignOutUrl="/">
+                    <UserButton.MenuItems>
+                      <UserButton.Link
+                        label="Onboarding Settings"
+                        labelIcon={<span>🚀</span>}
+                        href="/onboarding"
+                      />
+                    </UserButton.MenuItems>
+                  </UserButton>
+                ) : (
+                  <SignInButton mode="modal">
+                    <button
+                      className="rounded-lg px-5 py-2 text-white transition-all hover:scale-[1.02]"
+                      style={{
+                        backgroundColor:
+                          brandingSettings.brand_primary_color ||
+                          "var(--color-brand-primary, #6366F1)",
+                      }}
+                    >
+                      Sign In
+                    </button>
+                  </SignInButton>
+                )}
+              </nav>
+              <button
+                type="button"
+                className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white px-3 py-2 text-gray-700 shadow-sm md:hidden"
+                aria-label="Toggle navigation"
+                aria-expanded={mobileNavOpen}
+                onClick={() => setMobileNavOpen(prev => !prev)}
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d={
+                      mobileNavOpen
+                        ? "M6 18L18 6M6 6l12 12"
+                        : "M4 6h16M4 12h16M4 18h16"
+                    }
+                  />
+                </svg>
+              </button>
+            </div>
           </div>
+          {mobileNavOpen && (
+            <div className="mt-4 rounded-lg border border-gray-200 bg-white/90 p-4 shadow-sm md:hidden">
+              <div className="flex flex-col gap-3 text-sm text-gray-700">
+                {!isSignedIn && (
+                  <button
+                    onClick={() => {
+                      setShowDemo(true);
+                      setMobileNavOpen(false);
+                      track("sample_report_viewed", {});
+                      setTimeout(() => {
+                        document.getElementById("sample-report")?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        });
+                      }, 100);
+                    }}
+                    className="rounded-md border border-gray-200 bg-white px-4 py-2 text-left text-primary-brand"
+                  >
+                    View Sample Report
+                  </button>
+                )}
+                <Link
+                  href="/pricing"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="rounded-md border border-gray-200 bg-white px-4 py-2 text-primary-brand"
+                >
+                  Pricing
+                </Link>
+                <Link
+                  href="/user-guide"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="rounded-md border border-gray-200 bg-white px-4 py-2 text-primary-brand"
+                >
+                  User Guide
+                </Link>
+                <Link
+                  href="/contact"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="rounded-md border border-gray-200 bg-white px-4 py-2 text-primary-brand"
+                >
+                  Contact
+                </Link>
+                {isSignedIn ? (
+                  <div className="rounded-md border border-gray-200 bg-white px-4 py-2">
+                    <UserButton afterSignOutUrl="/">
+                      <UserButton.MenuItems>
+                        <UserButton.Link
+                          label="Onboarding Settings"
+                          labelIcon={<span>🚀</span>}
+                          href="/onboarding"
+                        />
+                      </UserButton.MenuItems>
+                    </UserButton>
+                  </div>
+                ) : (
+                  <SignInButton mode="modal">
+                    <button
+                      className="rounded-md bg-primary-brand px-4 py-2 text-white"
+                      onClick={() => setMobileNavOpen(false)}
+                    >
+                      Sign In
+                    </button>
+                  </SignInButton>
+                )}
+              </div>
+            </div>
+          )}
         </header>
 
         {isSignedIn && (
@@ -1510,7 +1611,7 @@ export default function UnifiedHomepage() {
           <section className="mx-auto max-w-4xl px-6 py-16">
             {/* Hero Section */}
             <div className="mb-16 text-center">
-              <h1 className="mb-6 text-4xl font-bold leading-tight text-gray-900 md:text-5xl">
+              <h1 className="mb-6 break-words text-3xl font-bold leading-tight text-gray-900 sm:text-4xl md:text-5xl">
                 {HOMEPAGE_HERO.headline}
                 <br />
                 <span className="bg-gradient-to-r from-[var(--color-brand-primary)] to-[color-mix(in_srgb,_var(--color-brand-primary),_black_20%)] bg-clip-text text-transparent">
@@ -2454,7 +2555,7 @@ export default function UnifiedHomepage() {
                 Join teams making smarter decisions with AI-powered forecasting
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               <div className="rounded-xl bg-white p-6 shadow-sm">
                 <p className="mb-4 text-gray-600">
                   "The forecasts helped us reallocate budget before our campaign
@@ -2509,28 +2610,42 @@ export default function UnifiedHomepage() {
                 support@benchbotreportingai.com
               </a>
             </p>
-            <p className="mb-4 space-x-4">
+            <div className="mb-4 flex flex-wrap justify-center gap-3 text-sm">
               <Link
                 href="/user-guide"
                 className="text-primary-brand hover:text-primary-brand-dark"
               >
                 User Guide
               </Link>
-              <span className="text-gray-400">|</span>
+              <span className="text-gray-400">•</span>
+              <Link
+                href="/pricing"
+                className="text-primary-brand hover:text-primary-brand-dark"
+              >
+                Pricing
+              </Link>
+              <span className="text-gray-400">•</span>
+              <Link
+                href="/contact"
+                className="text-primary-brand hover:text-primary-brand-dark"
+              >
+                Contact
+              </Link>
+              <span className="text-gray-400">•</span>
               <Link
                 href="/terms"
                 className="text-primary-brand hover:text-primary-brand-dark"
               >
                 Terms of Service
               </Link>
-              <span className="text-gray-400">|</span>
+              <span className="text-gray-400">•</span>
               <Link
                 href="/privacy"
                 className="text-primary-brand hover:text-primary-brand-dark"
               >
                 Privacy Policy
               </Link>
-            </p>
+            </div>
             <p className="mb-4 text-sm">
               © 2026 FunnelLIFT AI. AI-powered ads forecasting for smarter
               campaigns.

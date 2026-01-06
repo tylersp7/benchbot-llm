@@ -43,7 +43,7 @@ export const PROVIDER_REGISTRY: ProviderInfo[] = [
     category: "advertising",
     icon: "🔍",
     description: "Import spend, clicks, conversions, and campaign performance",
-    oauthPath: "google-ads",
+    oauthPath: "google",
     dataSourceType: "google_ads",
   },
   {

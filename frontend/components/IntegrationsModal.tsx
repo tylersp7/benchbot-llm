@@ -134,6 +134,14 @@ export default function IntegrationsModal({
     return date.toLocaleDateString();
   };
 
+  const formatProviderError = (message?: string | null) => {
+    if (!message) return "Connection failed";
+    if (message.toLowerCase().includes("missing env")) {
+      return "Coming soon";
+    }
+    return message;
+  };
+
   const quickConnectProviders = useMemo(
     () =>
       PROVIDER_REGISTRY.filter(provider =>
@@ -341,9 +349,7 @@ export default function IntegrationsModal({
                                 <div className="flex items-center gap-1.5">
                                   <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />
                                   <span className="truncate text-xs text-amber-600">
-                                    Error:{" "}
-                                    {provider.errorMessage ||
-                                      "Connection failed"}
+                                    Error: {formatProviderError(provider.errorMessage)}
                                   </span>
                                 </div>
                               ) : (

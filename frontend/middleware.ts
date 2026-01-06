@@ -28,6 +28,9 @@ const isPublicRoute = createRouteMatcher([
   "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  "/pricing",
+  "/contact",
+  "/404",
   "/health",
   "/api/health",
   "/api/health/db",
@@ -70,6 +73,13 @@ const isPublicRoute = createRouteMatcher([
   "/favicon.ico",
 ]);
 
+const isProtectedRoute = createRouteMatcher([
+  "/admin(.*)",
+  "/org/(.*)",
+  "/pro/(.*)",
+  "/upload(.*)",
+]);
+
 const bypassAuthMiddleware = (_req: NextRequest) => NextResponse.next();
 
 const authMiddleware = clerkMiddleware(async (auth, req) => {
@@ -93,24 +103,26 @@ const authMiddleware = clerkMiddleware(async (auth, req) => {
     return NextResponse.next();
   }
 
-  // 3. Allow authenticated users to access protected routes
-  if (userId) {
-    return NextResponse.next();
-  }
-
-  // 4. Handle unauthenticated access to protected routes
-  // For API routes, return 401 Unauthorized instead of redirecting
+  // 3. Enforce auth for API routes (unless public)
   if (pathname.startsWith("/api/")) {
+    if (userId) {
+      return NextResponse.next();
+    }
     return NextResponse.json(
       { error: "Unauthorized", message: "Authentication required" },
       { status: 401 }
     );
   }
 
-  // For page routes, redirect to sign-in
-  const signInUrl = new URL("/sign-in", req.url);
-  signInUrl.searchParams.set("redirect_url", pathname);
-  return NextResponse.redirect(signInUrl);
+  // 4. Enforce auth for protected page routes
+  if (isProtectedRoute(req) && !userId) {
+    const signInUrl = new URL("/sign-in", req.url);
+    signInUrl.searchParams.set("redirect_url", pathname);
+    return NextResponse.redirect(signInUrl);
+  }
+
+  // 5. Allow all other routes (enables public marketing pages + 404s)
+  return NextResponse.next();
 });
 
 export default isE2EBypassEnabled ? bypassAuthMiddleware : authMiddleware;
