@@ -172,7 +172,8 @@ export default defineConfig({
   webServer: process.env.CI
     ? undefined
     : {
-        command: "npm run dev",
+        command:
+          "NEXT_PUBLIC_E2E_BYPASS_AUTH=true npm run dev -- --hostname 127.0.0.1 --port 3000",
         url: "http://localhost:3000",
         reuseExistingServer: !process.env.CI,
         timeout: 120000,

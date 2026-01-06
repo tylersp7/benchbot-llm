@@ -13,6 +13,14 @@ const DashboardPage = () => {
   const { organization, isLoaded: orgLoaded } = useOrganization();
   const { eligible: canUseBatchTools, loading: batchToolsLoading } =
     useBatchToolsAccess();
+  const bypassAuth = process.env.NEXT_PUBLIC_E2E_BYPASS_AUTH === "true";
+  const effectiveSignedIn = bypassAuth || isSignedIn;
+  const effectiveUserLoaded = bypassAuth || userLoaded;
+  const effectiveOrgLoaded = bypassAuth || orgLoaded;
+  const effectiveOrganization =
+    bypassAuth && !organization
+      ? { id: "org_e2e", name: "E2E Org" }
+      : organization;
   const [planTier, setPlanTier] = useState<PlanTier>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +28,7 @@ const DashboardPage = () => {
   // Fetch org profile once auth is ready
   useEffect(() => {
     // Only fetch if user is signed in and org is loaded
-    if (!userLoaded || !orgLoaded || !isSignedIn) {
+    if (!effectiveUserLoaded || !effectiveOrgLoaded || !effectiveSignedIn) {
       return;
     }
 
@@ -44,10 +52,10 @@ const DashboardPage = () => {
     };
 
     fetchOrgProfile();
-  }, [userLoaded, orgLoaded, isSignedIn]);
+  }, [effectiveUserLoaded, effectiveOrgLoaded, effectiveSignedIn]);
 
   // Show loading while Clerk loads
-  if (!userLoaded || !orgLoaded) {
+  if (!effectiveUserLoaded || !effectiveOrgLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
@@ -56,7 +64,7 @@ const DashboardPage = () => {
   }
 
   // Show sign-in prompt if not authenticated
-  if (!isSignedIn) {
+  if (!effectiveSignedIn) {
     return (
       <>
         <Head>
@@ -82,7 +90,7 @@ const DashboardPage = () => {
   }
 
   // Require organization context
-  if (!organization) {
+  if (!effectiveOrganization) {
     return (
       <>
         <Head>
@@ -152,9 +160,9 @@ const DashboardPage = () => {
               </Link>
             </>
           )}
-          {showBatchUpgradeCta && (
+          {showBatchUpgradeCta && effectiveOrganization && (
             <Link
-              href={`/org/${organization.id}/settings/billing`}
+              href={`/org/${effectiveOrganization.id}/settings/billing`}
               className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700"
             >
               Upgrade for Batch Tools

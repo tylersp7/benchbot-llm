@@ -259,7 +259,19 @@ export const PredictiveInsightsCard: React.FC<{
     );
   }
 
-  const { recommendations, summary, seasonal, _meta } = data.data;
+  const recommendations = data.data.recommendations ?? [];
+  const summary = data.data.summary ?? {
+    outlook: "No signals yet",
+    opportunityCount: 0,
+    riskCount: 0,
+    preparationCount: 0,
+    topHorizon: null,
+  };
+  const seasonal = data.data.seasonal ?? {
+    currentPatterns: [],
+    nextMajorEvent: null,
+  };
+  const { _meta } = data.data;
   const hasExternalSignals = _meta?.hasExternalSignals ?? true;
   const hasForecasts = _meta?.hasForecasts ?? true;
 

@@ -19,7 +19,9 @@
  */
 
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+
+const isE2EBypassEnabled = process.env.NEXT_PUBLIC_E2E_BYPASS_AUTH === "true";
 
 // Define public routes that don't require authentication
 const isPublicRoute = createRouteMatcher([
@@ -68,7 +70,9 @@ const isPublicRoute = createRouteMatcher([
   "/favicon.ico",
 ]);
 
-export default clerkMiddleware(async (auth, req) => {
+const bypassAuthMiddleware = (_req: NextRequest) => NextResponse.next();
+
+const authMiddleware = clerkMiddleware(async (auth, req) => {
   const { userId } = await auth();
   const pathname = req.nextUrl.pathname;
 
@@ -108,6 +112,8 @@ export default clerkMiddleware(async (auth, req) => {
   signInUrl.searchParams.set("redirect_url", pathname);
   return NextResponse.redirect(signInUrl);
 });
+
+export default isE2EBypassEnabled ? bypassAuthMiddleware : authMiddleware;
 
 export const config = {
   // Match all routes except static files
