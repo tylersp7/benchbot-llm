@@ -785,8 +785,17 @@ export async function runReportGeneration(
   const noteContent =
     analystNotes || aiInsights.executive_summary.interpretation;
   if (noteContent) {
-    const reportIdForDb = isUuid(reportId) ? reportId : null;
     await withPgClient(async client => {
+      let reportIdForDb: string | null = null;
+      if (isUuid(reportId)) {
+        const exists = await client.query<{ exists: boolean }>(
+          `SELECT EXISTS(
+             SELECT 1 FROM reports WHERE id = $1 AND org_id = $2
+           ) as exists`,
+          [reportId, orgId]
+        );
+        reportIdForDb = exists.rows[0]?.exists ? reportId : null;
+      }
       await client.query(
         `INSERT INTO public.analyst_notes (org_id, report_id, content, ai_model_version)
          VALUES ($1, $2, $3, $4)`,
