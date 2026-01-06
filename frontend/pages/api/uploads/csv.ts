@@ -98,11 +98,11 @@ export default async function handler(
           getValue("platform") || getValue("source") || getValue("channel");
         const dateValue = getValue("date") || getValue("day");
 
-        const missingFields: string[] = [];
-        if (!platformValue) missingFields.push("platform");
-        if (!dateValue) missingFields.push("date");
-
-        if (missingFields.length > 0) {
+        if (!platformValue || !dateValue) {
+          const missingFields = [
+            ...(platformValue ? [] : ["platform"]),
+            ...(dateValue ? [] : ["date"]),
+          ];
           missingRows.push({ index: index + 1, fields: missingFields });
           return null;
         }
