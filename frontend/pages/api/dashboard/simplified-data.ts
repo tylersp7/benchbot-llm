@@ -411,6 +411,25 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     const { orgId, userId } = await authenticateApiRequest(req);
 
     const dbRows = await withPgClient(async client => {
+      const latestNormalized = await client.query<{ max_date: string | null }>(
+        `SELECT MAX(day) AS max_date
+           FROM normalized_metrics_unified
+          WHERE org_id = $1`,
+        [orgId]
+      );
+      let maxDate = latestNormalized.rows[0]?.max_date ?? null;
+      if (!maxDate) {
+        const latestFacts = await client.query<{ max_date: string | null }>(
+          `SELECT MAX(day) AS max_date
+             FROM facts_daily
+            WHERE org_id = $1`,
+          [orgId]
+        );
+        maxDate = latestFacts.rows[0]?.max_date ?? null;
+      }
+
+      const windowAnchor = maxDate ?? new Date().toISOString().slice(0, 10);
+
       const result = await client.query<{
         date: string;
         spend: number;
@@ -422,9 +441,10 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         `SELECT day as date, spend, impressions, clicks, conversions, revenue
            FROM normalized_metrics_unified
           WHERE org_id = $1
-            AND day >= CURRENT_DATE - INTERVAL '30 days'
+            AND day >= $2::date - INTERVAL '30 days'
+            AND day <= $2::date
           ORDER BY day ASC`,
-        [orgId]
+        [orgId, windowAnchor]
       );
       if (result.rows.length > 0) {
         return result.rows;
@@ -446,10 +466,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
                 COALESCE(SUM(revenue), 0) AS revenue
            FROM facts_daily
           WHERE org_id = $1
-            AND day >= CURRENT_DATE - INTERVAL '30 days'
+            AND day >= $2::date - INTERVAL '30 days'
+            AND day <= $2::date
           GROUP BY day
           ORDER BY day ASC`,
-        [orgId]
+        [orgId, windowAnchor]
       );
       return fallback.rows;
     });
