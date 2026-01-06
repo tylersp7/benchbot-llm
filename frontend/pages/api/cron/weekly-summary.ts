@@ -58,7 +58,7 @@ export default async function handler(
   try {
     // Fetch all organizations that have email summaries enabled
     const { rows: orgs } = await pool.query(
-      `SELECT org_id, org_name, contact_email, subscription_tier, email_preferences
+      `SELECT org_id, name as org_name, contact_email, subscription_tier, email_preferences
        FROM orgs
        WHERE contact_email IS NOT NULL
        AND (email_preferences->>'weekly_summary')::boolean IS NOT FALSE`

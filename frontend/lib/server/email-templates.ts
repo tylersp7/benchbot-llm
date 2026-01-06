@@ -401,7 +401,7 @@ export async function fetchWeeklySummaryData(
 
     // Fetch organization details
     const { rows: orgRows } = await pool.query(
-      `SELECT org_name, subscription_tier FROM orgs WHERE org_id = $1`,
+      `SELECT name as org_name, subscription_tier FROM orgs WHERE org_id = $1`,
       [orgId]
     );
 

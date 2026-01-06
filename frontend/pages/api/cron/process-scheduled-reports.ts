@@ -410,7 +410,7 @@ export default async function handler(
       const result = await client.query<ScheduleRow>(
         `SELECT
            rs.*,
-           o.org_name,
+           o.name as org_name,
            os.logo_url,
            os.brand_primary_color,
            os.brand_secondary_color,

@@ -91,7 +91,7 @@ export default async function handler(
 
     try {
       const { rows } = await pool.query(
-        `SELECT org_name, email_preferences FROM orgs WHERE org_id = $1`,
+        `SELECT name as org_name, email_preferences FROM orgs WHERE org_id = $1`,
         [org]
       );
 

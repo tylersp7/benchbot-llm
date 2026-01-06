@@ -99,7 +99,7 @@ export default async function handler(
   try {
     // Fetch all organizations that have report card emails enabled
     const { rows: orgs } = await pool.query<OrgRow>(
-      `SELECT org_id, org_name, contact_email, subscription_tier, email_preferences
+      `SELECT org_id, name as org_name, contact_email, subscription_tier, email_preferences
        FROM orgs
        WHERE contact_email IS NOT NULL
        AND (email_preferences->>'weekly_report_card')::boolean IS NOT FALSE`

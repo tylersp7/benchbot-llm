@@ -59,7 +59,7 @@ async function getActiveOrgs(): Promise<
 > {
   return withPgClient(async client => {
     const result = await client.query(`
-      SELECT org_id, org_name
+      SELECT org_id, name as org_name
       FROM orgs
       WHERE active = true
       ORDER BY org_id
@@ -225,7 +225,7 @@ export default async function handler(
       // Check specific org only
       orgs = await withPgClient(async client => {
         const result = await client.query(
-          `SELECT org_id, org_name FROM orgs WHERE org_id = $1`,
+          `SELECT org_id, name as org_name FROM orgs WHERE org_id = $1`,
           [specificOrgId]
         );
         return result.rows;
