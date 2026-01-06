@@ -61,6 +61,13 @@ export class Logger {
 
     if (levels[level] < levels[logLevel as LogLevel]) return;
 
+    const memoryUsage =
+      typeof process !== "undefined" &&
+      typeof (process as { memoryUsage?: () => { heapUsed: number; heapTotal: number } })
+        .memoryUsage === "function"
+        ? (process as { memoryUsage: () => { heapUsed: number; heapTotal: number } }).memoryUsage()
+        : { heapUsed: 0, heapTotal: 0 };
+
     const entry: LogEntry = {
       level,
       message,
@@ -70,7 +77,7 @@ export class Logger {
       duration: Date.now() - this.startTime,
       performance: {
         duration: Date.now() - this.startTime,
-        memoryUsage: process.memoryUsage(),
+        memoryUsage,
       },
       context: { ...this.context, ...meta.context },
       tags: [...(this.context.tags || []), ...(meta.tags || [])],
