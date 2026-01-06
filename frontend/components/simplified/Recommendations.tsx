@@ -17,6 +17,8 @@ interface RecommendationsProps {
   onUpgradeClick?: () => void;
   /** Show filter/sort controls (V2) */
   showFilters?: boolean;
+  /** Show component title/header */
+  showTitle?: boolean;
 }
 
 /**
@@ -166,6 +168,7 @@ export const Recommendations = ({
   industry,
   onUpgradeClick,
   showFilters = false,
+  showTitle = true,
 }: RecommendationsProps) => {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>("priority");
@@ -570,12 +573,16 @@ export const Recommendations = ({
   // Card layout (default)
   return (
     <div className="rounded-lg bg-white p-4 shadow sm:p-6">
-      <h2 className="mb-2 text-lg font-semibold text-gray-800 sm:text-xl">
-        Recommendations
-      </h2>
-      <p className="mb-4 text-sm text-gray-600">
-        Actions that could improve your results
-      </p>
+      {showTitle && (
+        <>
+          <h2 className="mb-2 text-lg font-semibold text-gray-800 sm:text-xl">
+            Recommendations
+          </h2>
+          <p className="mb-4 text-sm text-gray-600">
+            Actions that could improve your results
+          </p>
+        </>
+      )}
 
       {/* V2: Filter controls */}
       {showFilters && <FilterControls />}

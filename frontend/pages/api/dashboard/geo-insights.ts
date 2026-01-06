@@ -171,27 +171,31 @@ async function fetchGeoMetrics(orgId: string): Promise<GeoMetric[]> {
       );
 
       if (result.rows.length > 0) {
-        return result.rows.map(row => ({
-          geoCode: row.geoCode,
-          geoName: row.geoName,
-          geoType: row.geoType as GeoLevel,
-          spend: Number(row.spend) || 0,
-          clicks: Number(row.clicks) || 0,
-          conversions: Number(row.conversions) || 0,
-          roi:
-            Number(row.spend) > 0
-              ? ((Number(row.revenue) || 0) - Number(row.spend)) /
-                Number(row.spend) *
-                100
-              : 0,
-          conversionRate:
-            Number(row.clicks) > 0
-              ? (Number(row.conversions) / Number(row.clicks)) * 100
-              : 0,
-          dataPoints: Number(row.dataPoints) || 0,
-          trend: undefined,
-          trendPercent: undefined,
-        }));
+        return result.rows.map(row => {
+          const spend = Number(row.spend) || 0;
+          const clicks = Number(row.clicks) || 0;
+          const conversions = Number(row.conversions) || 0;
+          const revenue = Number(row.revenue) || 0;
+          const roi =
+            spend > 0 && revenue > 0
+              ? ((revenue - spend) / spend) * 100
+              : undefined;
+
+          return {
+            geoCode: row.geoCode,
+            geoName: row.geoName,
+            geoType: row.geoType as GeoLevel,
+            spend,
+            clicks,
+            conversions,
+            roi,
+            conversionRate:
+              clicks > 0 ? (conversions / clicks) * 100 : undefined,
+            dataPoints: Number(row.dataPoints) || 0,
+            trend: undefined,
+            trendPercent: undefined,
+          };
+        });
       }
     } catch (error) {
       const err = error as { code?: string };

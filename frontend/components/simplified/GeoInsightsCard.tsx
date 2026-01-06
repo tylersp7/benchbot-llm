@@ -148,10 +148,16 @@ const RegionRow: React.FC<{ region: EnrichedGeoMetric }> = ({ region }) => {
         <span className="text-gray-600">
           {region.conversions.toLocaleString()} conv.
         </span>
-        <span className={region.roi >= 0 ? "text-green-600" : "text-red-600"}>
-          {region.roi >= 0 ? "+" : ""}
-          {region.roi.toFixed(0)}% ROI
-        </span>
+        {typeof region.roi === "number" ? (
+          <span
+            className={region.roi >= 0 ? "text-green-600" : "text-red-600"}
+          >
+            {region.roi >= 0 ? "+" : ""}
+            {region.roi.toFixed(0)}% ROI
+          </span>
+        ) : (
+          <span className="text-gray-400">ROI N/A</span>
+        )}
       </div>
     </div>
   );

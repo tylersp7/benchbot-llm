@@ -316,6 +316,58 @@ function generateWeeklyTips(
   }));
 }
 
+function sanitizeMetricValue(value: unknown): string {
+  if (value === undefined || value === null || value === "") return "N/A";
+  const numeric =
+    typeof value === "number" ? value : Number.parseFloat(String(value));
+  if (!Number.isFinite(numeric)) return "N/A";
+  const maxMagnitude = 1_000_000_000_000;
+  if (Math.abs(numeric) > maxMagnitude) return "N/A";
+  return String(value);
+}
+
+function sanitizeExplainabilityText(text?: string): string | undefined {
+  if (!text) return undefined;
+  const numericToken = /-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi;
+  return text.replace(numericToken, match => {
+    const numeric = Number.parseFloat(match);
+    if (!Number.isFinite(numeric)) return "N/A";
+    if (Math.abs(numeric) > 1_000_000_000_000) return "N/A";
+    return match;
+  });
+}
+
+function sanitizeRecommendation(
+  recommendation: SimplifiedRecommendation
+): SimplifiedRecommendation {
+  const explainability = recommendation.explainability
+    ? {
+        ...recommendation.explainability,
+        dataSignal:
+          sanitizeExplainabilityText(
+            recommendation.explainability.dataSignal
+          ) ?? recommendation.explainability.dataSignal,
+        methodology:
+          sanitizeExplainabilityText(
+            recommendation.explainability.methodology
+          ) ?? recommendation.explainability.methodology,
+        supportingMetrics: recommendation.explainability.supportingMetrics?.map(
+          metric => ({
+            ...metric,
+            value: sanitizeMetricValue(metric.value),
+          })
+        ),
+      }
+    : undefined;
+
+  return {
+    ...recommendation,
+    reason:
+      sanitizeExplainabilityText(recommendation.reason) ?? recommendation.reason,
+    explainability,
+  };
+}
+
 /**
  * Get the turbo recommendation (highest priority)
  * Per spec: "One recommendation at a time" for prominent display
@@ -642,6 +694,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         ? recommendations
         : (reportOutput.simplified_report?.recommendations ??
           fallback.recommendations);
+    const sanitizedRecommendations = finalRecommendations.map(
+      sanitizeRecommendation
+    );
 
     // Add external signals context to forecast explanation
     if (
@@ -771,15 +826,15 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     }
 
     // Generate turbo recommendation and weekly tips
-    const turboRecommendation = getTurboRecommendation(finalRecommendations);
-    const weeklyTips = generateWeeklyTips(finalRecommendations);
+    const turboRecommendation = getTurboRecommendation(sanitizedRecommendations);
+    const weeklyTips = generateWeeklyTips(sanitizedRecommendations);
 
     const merged: SimplifiedDashboardData = {
       performanceSummary:
         reportOutput.simplified_report?.performanceSummary ??
         fallback.performanceSummary,
       forecastBlock: forecastWithReadiness,
-      recommendations: finalRecommendations,
+      recommendations: sanitizedRecommendations,
       contextSignals: contextSignals.length > 0 ? contextSignals : undefined,
       turboRecommendation,
       weeklyTips: weeklyTips.length > 0 ? weeklyTips : undefined,

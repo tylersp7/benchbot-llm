@@ -184,9 +184,17 @@ export async function withRetry<T>(
     } catch (error) {
       lastError = error as Error;
       const pgError = error as DatabaseError;
+      const message = lastError?.message ?? "";
+      const isConnectionTermination =
+        message.includes("Connection terminated unexpectedly") ||
+        message.includes("terminating connection due to administrator command") ||
+        message.includes("Connection terminated");
 
       // Retry only on transient errors
-      if (pgError.code && TRANSIENT_ERROR_CODES.includes(pgError.code)) {
+      if (
+        (pgError.code && TRANSIENT_ERROR_CODES.includes(pgError.code)) ||
+        isConnectionTermination
+      ) {
         if (attempt < maxRetries) {
           // Exponential backoff: 100ms, 200ms, 300ms
           await new Promise(resolve => setTimeout(resolve, attempt * 100));

@@ -576,6 +576,16 @@ export const SimplifiedDashboard = () => {
     }
 
     if (widgetId === "ad_performance_overview") {
+      const trafficChangeRaw = Number.parseFloat(
+        String(simplifiedData.performanceSummary.traffic.change ?? "").replace(
+          /[^0-9.-]/g,
+          ""
+        )
+      );
+      const trafficChange = Number.isFinite(trafficChangeRaw)
+        ? trafficChangeRaw
+        : undefined;
+
       return simplifiedData.performanceSummary ? (
         chrome(
           <>
@@ -599,9 +609,7 @@ export const SimplifiedDashboard = () => {
                     />
                   </div>
                   <TrendArrow
-                    value={parseFloat(
-                      simplifiedData.performanceSummary.traffic.change
-                    )}
+                    percentage={trafficChange}
                     direction={
                       simplifiedData.performanceSummary.traffic.changeType ===
                       "increase"
@@ -711,6 +719,7 @@ export const SimplifiedDashboard = () => {
           <Recommendations
             data={simplifiedData.recommendations}
             layout="cards"
+            showTitle={false}
           />
         )
       ) : (

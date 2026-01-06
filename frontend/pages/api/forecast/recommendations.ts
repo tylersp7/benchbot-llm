@@ -12,7 +12,7 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getAuth } from "@clerk/nextjs/server";
-import { withPgClient } from "@/lib/server/db";
+import { getPoolStats, withPgClient } from "@/lib/server/db";
 import {
   cacheGetOrCompute,
   checkRateLimit,
@@ -456,7 +456,10 @@ export default async function handler(
       data: cacheResult.data,
     });
   } catch (error) {
-    console.error("[forecast/recommendations] Error:", error);
+    console.error("[forecast/recommendations] Error:", {
+      error,
+      pool: getPoolStats(),
+    });
     return res.status(500).json({
       success: false,
       error: "Internal server error",
