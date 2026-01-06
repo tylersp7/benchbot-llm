@@ -129,9 +129,32 @@ return legacy.rows;
 
 The long-term strategy is to:
 
-1. **Dual-Write** (Future): Modify `merge_upload()` to also write to `normalized_metrics_unified`
+1. **Dual-Write** (Current): `merge_upload()` writes to both `facts_daily` and `normalized_metrics_unified`
 2. **Consistent Queries**: Use the fallback pattern in all queries
 3. **Gradual Migration**: As OAuth connections replace CSV uploads, `facts_daily` usage naturally decreases
+
+## Audit Notes (New Org + First Upload)
+
+Findings from the onboarding + ingestion audit for a brand-new user/org:
+
+**Confirmed Data Paths**
+
+- Clerk webhooks create `orgs`, `user_profiles`, and `memberships` (`pages/api/webhooks/clerk.ts`).
+- Onboarding APIs backfill minimal `orgs`/`user_profiles` to prevent webhook race conditions (`pages/api/onboarding/answers.ts`, `lib/server/identity.ts`).
+- CSV uploads write `csv_uploads` + `csv_rows_staging` and call `merge_upload()` to populate `facts_daily` and `normalized_metrics_unified` (`pages/api/uploads/csv.ts`, `migrations/096_update_merge_upload_normalize.sql`).
+
+**Gaps to Fix**
+
+1. **Onboarding still assigns Pro in multiple places**:
+   - `components/simplified/EssentialsOnboarding.tsx` sends `mode: "pro"` for advanced users.
+   - `components/OnboardingForm.tsx` posts `mode` based on experience level.
+   - `pages/api/dashboard/auto-generate.ts` maps `experience_level` → `pro`.
+2. **Tier lookup bug**: `lib/server/tier-limits.ts` queries `orgs.id` but schema uses `orgs.org_id`, so tier gating can silently fail.
+
+**Expected Target**
+
+- New users default to Essentials unless billing tier is Pro/Enterprise.
+- Tier gating should use `subscription_tier` consistently and match `orgs.org_id`.
 
 ## Adding New Queries
 

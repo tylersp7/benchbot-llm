@@ -650,9 +650,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
               ? `${payload.geographyScope === "local" ? "Local" : "Regional"}: ${payload.geographyLocations.join(", ")}`
               : payload.geographyScope;
 
-      // Determine mode based on experience level
-      const mode =
-        payload.experienceLevel === "Advanced" ? "pro" : "simplified";
+      const mode = "essentials";
 
       try {
         const res = await fetch("/api/onboarding/answers", {

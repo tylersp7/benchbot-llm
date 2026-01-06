@@ -153,7 +153,7 @@ export async function getOrgTier(orgId: string): Promise<SubscriptionTier> {
   try {
     const result = await withPgClient(async client => {
       const res = await client.query<{ subscription_tier: string }>(
-        "SELECT subscription_tier FROM orgs WHERE id = $1",
+        "SELECT subscription_tier FROM orgs WHERE org_id = $1",
         [orgId]
       );
       return res.rows[0]?.subscription_tier || "free";

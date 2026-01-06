@@ -36,25 +36,36 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     logger.info(`Auto-generating dashboard for org: ${orgId}`);
 
-    // 1. Fetch onboarding answers including new simplified fields
-    const { rows: onboardingRows } = await withPgClient(async client => {
-      return client.query(
-        `SELECT industry, geography, goals, experience_level, mode,
-                primary_goal, budget_range, website_url
-         FROM user_onboarding_answers
-         WHERE org_id = $1
-         ORDER BY created_at DESC
-         LIMIT 1`,
-        [orgId]
-      );
-    });
+    const { rows: onboardingRows, orgTier } = await withPgClient(
+      async client => {
+        const onboardingPromise = client.query(
+          `SELECT industry, geography, goals, experience_level, mode,
+                  primary_goal, budget_range, website_url
+           FROM user_onboarding_answers
+           WHERE org_id = $1
+           ORDER BY created_at DESC
+           LIMIT 1`,
+          [orgId]
+        );
+        const tierPromise = client.query<{ subscription_tier: string | null }>(
+          `SELECT subscription_tier FROM orgs WHERE org_id = $1`,
+          [orgId]
+        );
+        const [onboardingResult, tierResult] = await Promise.all([
+          onboardingPromise,
+          tierPromise,
+        ]);
+        return {
+          rows: onboardingResult.rows,
+          orgTier: tierResult.rows[0]?.subscription_tier ?? null,
+        };
+      }
+    );
 
     const onboardingAnswers = onboardingRows[0] || {};
 
-    // Determine mode: simplified for beginners, pro for advanced
-    const experienceLevel = onboardingAnswers?.experience_level || "Beginner";
-    const mode: "simplified" | "pro" =
-      experienceLevel === "Advanced" ? "pro" : "simplified";
+    const mode: "essentials" | "pro" =
+      orgTier === "pro" || orgTier === "enterprise" ? "pro" : "essentials";
 
     // 2. Fetch connected data sources
     const { rows: connectionRows } = await withPgClient(async client => {

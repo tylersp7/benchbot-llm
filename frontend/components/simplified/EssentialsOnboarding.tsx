@@ -315,10 +315,7 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           geography: response.geographyType,
           goals: [response.primaryGoal].filter(Boolean),
           experienceLevel: response.analyticsComfortLevel,
-          mode:
-            response.analyticsComfortLevel === "beginner"
-              ? "essentials"
-              : "pro",
+          mode: "essentials",
           dataSources: response.adPlatforms,
         };
 
@@ -347,10 +344,7 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
 
         const llmPayload = {
           orgId: configData.orgId || "default",
-          tier:
-            response.analyticsComfortLevel === "beginner"
-              ? "simplified"
-              : "pro",
+          tier: "simplified",
           business: {
             industryTags: [response.businessType],
             goals: [goalMap[response.primaryGoal] || "lead_generation"],
