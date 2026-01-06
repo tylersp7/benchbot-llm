@@ -107,11 +107,13 @@ const createPool = (): Pool => {
 
   const pool = new Pool({
     connectionString,
-    max: Number(process.env.BENCHBOT_PG_POOL_MAX ?? 2), // OPTIMIZED: Reduced to 2 for serverless to avoid Supabase limits
-    idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 10000), // Reduced from 30s to 10s
+    max: Number(process.env.BENCHBOT_PG_POOL_MAX ?? 1), // OPTIMIZED: Reduce to 1 to avoid session pool exhaustion in serverless
+    idleTimeoutMillis: Number(process.env.BENCHBOT_PG_IDLE_TIMEOUT_MS ?? 5000), // Reduced from 10s to 5s
     connectionTimeoutMillis: Number(
       process.env.BENCHBOT_PG_CONNECTION_TIMEOUT_MS ?? 5000
     ), // Increased from 3s to 5s
+    maxUses: Number(process.env.BENCHBOT_PG_MAX_USES ?? 200),
+    allowExitOnIdle: true,
     // Note: statement_timeout is set per-query in critical sections
     ssl: caPem
       ? { ca: caPem, rejectUnauthorized: true }
@@ -137,13 +139,15 @@ export const getPool = (): Pool => {
 export const withPgClient = async <T>(
   callback: (client: PoolClient) => Promise<T>
 ): Promise<T> => {
-  const pool = getPool();
-  const client = await pool.connect();
-  try {
-    return await callback(client);
-  } finally {
-    client.release();
-  }
+  return withRetry(async () => {
+    const pool = getPool();
+    const client = await pool.connect();
+    try {
+      return await callback(client);
+    } finally {
+      client.release();
+    }
+  });
 };
 
 export const closePool = async (): Promise<void> => {
