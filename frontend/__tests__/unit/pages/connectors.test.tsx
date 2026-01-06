@@ -22,5 +22,15 @@ describe("Connectors page", () => {
     expect(screen.getByText(/LinkedIn Ads/i)).toBeInTheDocument();
     expect(screen.getByText(/TikTok Ads/i)).toBeInTheDocument();
   });
+
+  it("shows coming soon for disabled providers", () => {
+    render(<ConnectorsPage />);
+    const amazonSeller = screen.getByText(/Amazon Seller/i);
+    const card = amazonSeller.closest("div");
+    expect(card).not.toBeNull();
+    const button = card?.querySelector("a");
+    expect(button).not.toBeNull();
+    expect(button).toHaveTextContent(/Coming soon/i);
+  });
 });
 /** @jest-environment jsdom */
