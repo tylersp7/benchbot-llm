@@ -237,7 +237,7 @@ export default async function handler(
       // Fetch org name for personalized summary
       const orgData = await withPgClient(async client => {
         const result = await client.query(
-          `SELECT org_name FROM orgs WHERE org_id = $1`,
+          `SELECT name as org_name FROM orgs WHERE org_id = $1`,
           [orgId]
         );
         return result.rows[0];
