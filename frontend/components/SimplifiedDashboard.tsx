@@ -351,18 +351,14 @@ export const SimplifiedDashboard = () => {
         });
       }
 
-      const isEssentialsMode =
-        fetchedConfig?.mode === "essentials" || !fetchedConfig?.mode;
-      if (isEssentialsMode) {
-        const simplifiedDataResponse = await fetch(
-          "/api/dashboard/simplified-data"
-        );
-        if (!simplifiedDataResponse.ok) {
-          throw new Error("Failed to fetch simplified dashboard data");
-        }
-        const simplifiedDataResult = await simplifiedDataResponse.json();
-        setSimplifiedData(simplifiedDataResult.data);
+      const simplifiedDataResponse = await fetch(
+        "/api/dashboard/simplified-data"
+      );
+      if (!simplifiedDataResponse.ok) {
+        throw new Error("Failed to fetch simplified dashboard data");
       }
+      const simplifiedDataResult = await simplifiedDataResponse.json();
+      setSimplifiedData(simplifiedDataResult.data);
       setWidgetStatus(prev => {
         const next = { ...prev };
         layoutOrder.forEach(id => {
