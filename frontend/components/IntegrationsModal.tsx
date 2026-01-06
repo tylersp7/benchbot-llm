@@ -91,8 +91,15 @@ export default function IntegrationsModal({
     setConnecting(provider.id);
     try {
       // Redirect to OAuth flow
-      const callbackUrl = encodeURIComponent(window.location.href);
-      window.location.href = `/api/connect/${provider.oauthPath}/authorize?callback=${callbackUrl}`;
+      const url = new URL(
+        `/api/connect/${provider.oauthPath}/authorize`,
+        window.location.origin
+      );
+      url.searchParams.set("callback", window.location.href);
+      if (provider.oauthPath === "google") {
+        url.searchParams.set("source", provider.dataSourceType);
+      }
+      window.location.href = url.toString();
     } catch (err) {
       console.error("Failed to initiate connection:", err);
       setConnecting(null);

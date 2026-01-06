@@ -23,7 +23,7 @@ import {
 } from "../../../lib/provider-registry";
 
 interface ConnectedSource {
-  type: string;
+  source_type: string;
   status: string;
   last_synced_at: string | null;
   error_message?: string | null;
@@ -68,8 +68,8 @@ export default async function handler(
     try {
       connectedSources = await withPgClient(async client => {
         const result = await client.query<ConnectedSource>(
-          `SELECT type, status, last_synced_at,
-                  config->>'error_message' as error_message
+          `SELECT source_type, status, last_synced_at,
+                  metadata_json->>'error_message' as error_message
            FROM data_sources
            WHERE org_id = $1`,
           [orgId]
@@ -86,7 +86,7 @@ export default async function handler(
     // Create a lookup map for quick access
     const connectionMap = new Map<string, ConnectedSource>();
     for (const source of connectedSources) {
-      connectionMap.set(source.type, source);
+      connectionMap.set(source.source_type, source);
     }
 
     // Merge provider registry with connection status

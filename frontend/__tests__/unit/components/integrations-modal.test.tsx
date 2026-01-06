@@ -109,4 +109,37 @@ describe("IntegrationsModal", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("adds source when connecting Google providers", async () => {
+    const originalLocation = window.location;
+    const mockedLocation = {
+      href: "http://localhost/dashboard",
+      origin: "http://localhost",
+    };
+    Object.defineProperty(window, "location", {
+      value: mockedLocation,
+      writable: true,
+      configurable: true,
+    });
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ grouped: [], summary: { total: 0, connected: 0, errors: 0 } }),
+    } as Response);
+
+    render(<IntegrationsModal isOpen={true} onClose={jest.fn()} />);
+
+    await screen.findByText("Quick connect your main ad platforms");
+    fireEvent.click(screen.getByRole("button", { name: /Google Ads/i }));
+
+    expect(mockedLocation.href).toContain("/api/connect/google/authorize");
+    expect(mockedLocation.href).toContain("source=google_ads");
+    expect(mockedLocation.href).toContain("callback=");
+
+    Object.defineProperty(window, "location", {
+      value: originalLocation,
+      writable: true,
+      configurable: true,
+    });
+  });
 });
