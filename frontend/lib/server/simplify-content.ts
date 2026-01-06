@@ -353,8 +353,9 @@ Important:
         explainability: rec.explainability
           ? {
               dataSignal:
-                rec.explainability.dataSignal ||
-                "Performance patterns detected",
+                this.sanitizeExplainabilityText(
+                  rec.explainability.dataSignal
+                ) || "Performance patterns detected",
               methodology:
                 rec.explainability.methodology ||
                 "Analyzed recent performance trends",
@@ -368,7 +369,7 @@ Important:
                 ? rec.explainability.supportingMetrics.map(
                     (m: { name?: string; value?: string; trend?: string }) => ({
                       name: m.name || "Metric",
-                      value: String(m.value || "N/A"),
+                      value: this.sanitizeMetricValue(m.value),
                       trend: this.validateTrend(m.trend),
                     })
                   )
@@ -419,6 +420,27 @@ Important:
       return trend;
     }
     return "stable";
+  }
+
+  private sanitizeMetricValue(value: unknown): string {
+    if (value === undefined || value === null || value === "") return "N/A";
+    const numeric =
+      typeof value === "number" ? value : Number.parseFloat(String(value));
+    if (!Number.isFinite(numeric)) return "N/A";
+    const maxMagnitude = 1_000_000_000_000;
+    if (Math.abs(numeric) > maxMagnitude) return "N/A";
+    return String(value);
+  }
+
+  private sanitizeExplainabilityText(text?: string): string | undefined {
+    if (!text) return undefined;
+    const numericToken = /-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi;
+    return text.replace(numericToken, match => {
+      const numeric = Number.parseFloat(match);
+      if (!Number.isFinite(numeric)) return "N/A";
+      if (Math.abs(numeric) > 1_000_000_000_000) return "N/A";
+      return match;
+    });
   }
 
   /**

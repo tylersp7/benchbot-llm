@@ -77,6 +77,16 @@ function calculateMetrics(
 ): MetricsData {
   if (rows.length === 0) return {};
 
+  const maxMetric = 1_000_000_000_000;
+  const clampMetric = (value: number) => {
+    if (!Number.isFinite(value)) return 0;
+    const absValue = Math.abs(value);
+    if (absValue > maxMetric) {
+      return Math.sign(value) * maxMetric;
+    }
+    return value;
+  };
+
   const totals = rows.reduce(
     (acc, row) => ({
       spend: acc.spend + (row.spend || 0),
@@ -88,18 +98,23 @@ function calculateMetrics(
     { spend: 0, impressions: 0, clicks: 0, conversions: 0, revenue: 0 }
   );
 
-  const ctr =
-    totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
-  const cpc = totals.clicks > 0 ? totals.spend / totals.clicks : 0;
-  const cpa = totals.conversions > 0 ? totals.spend / totals.conversions : 0;
-  const roas = totals.spend > 0 ? totals.revenue / totals.spend : 0;
+  const spend = clampMetric(totals.spend);
+  const impressions = clampMetric(totals.impressions);
+  const clicks = clampMetric(totals.clicks);
+  const conversions = clampMetric(totals.conversions);
+  const revenue = clampMetric(totals.revenue);
+
+  const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
+  const cpc = clicks > 0 ? spend / clicks : 0;
+  const cpa = conversions > 0 ? spend / conversions : 0;
+  const roas = spend > 0 ? revenue / spend : 0;
 
   return {
-    spend: Math.round(totals.spend * 100) / 100,
-    impressions: totals.impressions,
-    clicks: totals.clicks,
-    conversions: totals.conversions,
-    revenue: Math.round(totals.revenue * 100) / 100,
+    spend: Math.round(spend * 100) / 100,
+    impressions: Math.round(impressions),
+    clicks: Math.round(clicks),
+    conversions: Math.round(conversions),
+    revenue: Math.round(revenue * 100) / 100,
     ctr: Math.round(ctr * 100) / 100,
     cpc: Math.round(cpc * 100) / 100,
     cpa: Math.round(cpa * 100) / 100,

@@ -54,6 +54,20 @@ export const PerformanceSummary = ({
   };
 
   const efficiencyColors = getEfficiencyColor(data.costEfficiency.status);
+  const trafficChangeRaw = Number.parseFloat(
+    String(data.traffic.change ?? "").replace(/[^0-9.-]/g, "")
+  );
+  const trafficChange = Number.isFinite(trafficChangeRaw)
+    ? trafficChangeRaw
+    : undefined;
+  const trafficDirection =
+    trafficChange !== undefined
+      ? trafficChange > 0
+        ? "up"
+        : trafficChange < 0
+          ? "down"
+          : "neutral"
+      : "neutral";
 
   if (compact) {
     // Mobile-optimized compact view
@@ -73,14 +87,8 @@ export const PerformanceSummary = ({
               </p>
               <div className={changeColor(data.traffic.changeType)}>
                 <TrendArrow
-                  direction={
-                    data.traffic.changeType === "increase"
-                      ? "up"
-                      : data.traffic.changeType === "decrease"
-                        ? "down"
-                        : "neutral"
-                  }
-                  percentage={parseInt(data.traffic.change)}
+                  direction={trafficDirection}
+                  percentage={trafficChange}
                   inline
                 />
               </div>
@@ -139,14 +147,8 @@ export const PerformanceSummary = ({
           </p>
           <div className="flex items-center gap-2">
             <TrendArrow
-              direction={
-                data.traffic.changeType === "increase"
-                  ? "up"
-                  : data.traffic.changeType === "decrease"
-                    ? "down"
-                    : "neutral"
-              }
-              percentage={parseInt(data.traffic.change)}
+              direction={trafficDirection}
+              percentage={trafficChange}
               inline
             />
             <span className="text-sm text-blue-100">vs last period</span>
