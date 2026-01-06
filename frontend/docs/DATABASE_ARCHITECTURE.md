@@ -33,7 +33,7 @@ facts_daily (
 **Data Flow**:
 
 ```
-CSV Upload → staging_rows → merge_upload() → facts_daily
+CSV Upload → staging_rows → merge_upload() → facts_daily + normalized_metrics_unified
 ```
 
 **Used By**:
@@ -46,7 +46,7 @@ CSV Upload → staging_rows → merge_upload() → facts_daily
 
 ### `normalized_metrics_unified` (New/OAuth Pipeline)
 
-**Purpose**: Normalized storage for OAuth-connected data sources (Google Ads, Meta, etc.)
+**Purpose**: Normalized storage for OAuth-connected data sources (Google Ads, Meta, etc.) and CSV uploads (via `merge_upload`).
 
 **Schema** (narrow/EAV format):
 

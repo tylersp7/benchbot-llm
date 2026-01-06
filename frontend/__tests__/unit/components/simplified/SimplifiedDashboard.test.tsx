@@ -234,4 +234,32 @@ describe("SimplifiedDashboard", () => {
       { timeout: 3000 }
     );
   });
+
+  it("fetches simplified data when config mode is missing", async () => {
+    (global.fetch as jest.Mock).mockImplementation(url => {
+      if (url === "/api/dashboard/config") {
+        const { mode, ...rest } = mockConfig;
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ config: rest }),
+        });
+      }
+      if (url === "/api/dashboard/simplified-data") {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ data: mockSimplifiedData }),
+        });
+      }
+      return Promise.resolve({
+        ok: false,
+        json: () => Promise.resolve({ error: "Not Found" }),
+      });
+    });
+
+    render(<SimplifiedDashboard />);
+
+    await waitFor(() =>
+      expect(global.fetch).toHaveBeenCalledWith("/api/dashboard/simplified-data")
+    );
+  });
 });

@@ -10,6 +10,10 @@ platform.
   CSV staging, `dim_*`, `facts_daily`, forecasting runs/accuracy, `reports`).
 - `migrations/002_merge_function.sql` – idempotent `merge_upload(org_id, upload_id)`
   function that promotes staged CSV rows into dimensions and facts.
+- `migrations/095_schema_migrations.sql` – tracks applied migrations in
+  `schema_migrations`.
+- `migrations/096_update_merge_upload_normalize.sql` – extends `merge_upload`
+  to also populate `normalized_metrics_unified` from CSV uploads.
 - `migrations/003_external_signals.sql` – external vendor cache (`ext_term_sets`,
   `ext_fetch_runs`, `ext_signals`, `ext_series_points`, `ext_annotations`,
   `report_signal_links`).
@@ -43,3 +47,12 @@ After applying the migrations, load CSV data by:
 4. `POST /api/external/signals` — persists normalized third-party metrics (`ext_fetch_runs`, `ext_signals`, annotations) to power cached external context packs.
 5. Scheduling forecast accuracy recalculations + report archival according to
    `BenchBot_Postgres_Spec.md` (sections 5–11).
+
+## Migration Tracking
+
+Use the helper scripts to track and record migrations:
+
+```bash
+postgres/scripts/migrations-status.sh
+postgres/scripts/record-migrations.sh
+```
