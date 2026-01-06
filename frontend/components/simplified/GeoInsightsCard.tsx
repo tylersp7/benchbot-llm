@@ -210,7 +210,15 @@ export const GeoInsightsCard: React.FC<{
     );
   }
 
-  const { regions, summary, topInsights, _meta } = data.data;
+  const regions = data.data.regions ?? [];
+  const summary = data.data.summary ?? {
+    regionsWithSignals: 0,
+    totalRegions: 0,
+    dominantTrend: "stable",
+    keyInsight: "Regional insights are loading.",
+  };
+  const topInsights = data.data.topInsights ?? [];
+  const { _meta } = data.data;
   const trendConfig = TREND_CONFIG[summary.dominantTrend];
   const hasExternalSignals = _meta?.hasExternalSignals ?? true;
 
