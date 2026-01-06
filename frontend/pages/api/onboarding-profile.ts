@@ -51,8 +51,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       return res.status(400).json({ ok: false, error: "Invalid request body" });
     }
 
-    // Determine plan_tier based on experience level
-    const planTier = body.experienceLevel === "advanced" ? "pro" : "essentials";
+    const planTier = "essentials";
 
     // Persist the data to the database
     const result = await withPgClient(async client => {

@@ -65,10 +65,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       goals: answers.goals,
       experienceLevel: answers.experienceLevel,
       dataSources: payload.dataSources,
-      mode:
-        answers.experienceLevel?.toLowerCase() === "beginner"
-          ? "essentials"
-          : (answers.mode ?? "pro"),
+      mode: answers.mode ?? "essentials",
       normalizedCoverage,
       qualityWarnings: combinedWarnings,
       hasForecastData: hasSyncData,

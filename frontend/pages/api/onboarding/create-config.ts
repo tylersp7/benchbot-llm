@@ -41,11 +41,7 @@ export default async function handler(
     }
 
     const payload = parsed.data;
-    const resolvedMode =
-      payload.mode ??
-      (payload.experienceLevel?.toLowerCase() === "beginner"
-        ? "essentials"
-        : "pro");
+    const resolvedMode = payload.mode ?? "essentials";
 
     const normalizedCoverage = await getNormalizedCoverage(auth.orgId);
 

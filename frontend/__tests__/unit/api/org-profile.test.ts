@@ -62,14 +62,22 @@ describe("/api/org/profile", () => {
     });
   });
 
-  it("returns plan tier and queries by org_id", async () => {
+  it("returns essentials when subscription tier is not pro", async () => {
     mockAuth.mockResolvedValueOnce({ orgId: "org_123" });
     let capturedQuery = "";
     mockWithPgClient.mockImplementationOnce(async (cb: any) => {
       return cb({
         query: jest.fn(async (text: string) => {
           capturedQuery = text;
-          return { rows: [{ plan_tier: "pro", user_tier: "agency" }] };
+          return {
+            rows: [
+              {
+                plan_tier: "pro",
+                user_tier: "agency",
+                subscription_tier: "essentials",
+              },
+            ],
+          };
         }),
       });
     });
@@ -80,9 +88,36 @@ describe("/api/org/profile", () => {
     expect(JSON.parse(res._getData())).toEqual({
       ok: true,
       orgId: "org_123",
-      planTier: "pro",
+      planTier: "essentials",
       userTier: "agency",
     });
     expect(capturedQuery).toMatch(/org_id\s*=\s*\$1/);
+  });
+
+  it("returns pro when subscription tier is pro", async () => {
+    mockAuth.mockResolvedValueOnce({ orgId: "org_456" });
+    mockWithPgClient.mockImplementationOnce(async (cb: any) => {
+      return cb({
+        query: jest.fn().mockResolvedValue({
+          rows: [
+            {
+              plan_tier: "essentials",
+              user_tier: "agency",
+              subscription_tier: "pro",
+            },
+          ],
+        }),
+      });
+    });
+
+    const res = await invoke();
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(JSON.parse(res._getData())).toEqual({
+      ok: true,
+      orgId: "org_456",
+      planTier: "pro",
+      userTier: "agency",
+    });
   });
 });

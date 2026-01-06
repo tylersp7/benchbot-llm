@@ -175,10 +175,9 @@ const filterWidgetsByCoverage = (
   return filtered.length > 0 ? filtered : widgetIds;
 };
 
-const normalizeMode = (inputMode?: Mode, experienceLevel?: string): Mode => {
+const normalizeMode = (inputMode?: Mode, _experienceLevel?: string): Mode => {
   if (inputMode) return inputMode;
-  if (experienceLevel?.toLowerCase() === "beginner") return "essentials";
-  return "pro";
+  return "essentials";
 };
 
 export function buildDashboardConfig(input: GeneratorInput): DashboardConfig {
