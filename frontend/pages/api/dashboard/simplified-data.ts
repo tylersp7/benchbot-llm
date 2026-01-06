@@ -412,7 +412,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     const dbRows = await withPgClient(async client => {
       const latestNormalized = await client.query<{ max_date: string | null }>(
-        `SELECT MAX(day) AS max_date
+        `SELECT MAX(date) AS max_date
            FROM normalized_metrics_unified
           WHERE org_id = $1`,
         [orgId]
@@ -438,12 +438,18 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         conversions: number;
         revenue: number;
       }>(
-        `SELECT day as date, spend, impressions, clicks, conversions, revenue
+        `SELECT date,
+                COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) AS spend,
+                COALESCE(SUM(CASE WHEN metric_type = 'impressions' THEN metric_value END), 0) AS impressions,
+                COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) AS clicks,
+                COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) AS conversions,
+                COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) AS revenue
            FROM normalized_metrics_unified
           WHERE org_id = $1
-            AND day >= $2::date - INTERVAL '30 days'
-            AND day <= $2::date
-          ORDER BY day ASC`,
+            AND date >= $2::date - INTERVAL '30 days'
+            AND date <= $2::date
+          GROUP BY date
+          ORDER BY date ASC`,
         [orgId, windowAnchor]
       );
       if (result.rows.length > 0) {
