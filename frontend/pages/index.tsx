@@ -53,8 +53,7 @@ const OnboardingCta = ({ onboardingComplete }: OnboardingCtaProps) => {
 const ReactMarkdown = dynamic(() => import("react-markdown"), {
   loading: () => <div className="h-48 animate-pulse rounded bg-gray-100"></div>,
 });
-
-import remarkGfm from "remark-gfm";
+type RemarkGfmPlugin = typeof import("remark-gfm").default;
 import {
   HOMEPAGE_HERO,
   HOW_IT_WORKS_CARDS,
@@ -684,6 +683,7 @@ export default function UnifiedHomepage() {
   const [_geoPrefix, _setGeoPrefix] = useState<string>("");
   const [_loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null); // markdown
+  const [remarkGfm, setRemarkGfm] = useState<RemarkGfmPlugin | null>(null);
   const [debug, setDebug] = useState<DebugInfo | null>(null);
   const [_uploadProgress, setUploadProgress] = useState<number>(0);
   const [errors, setErrors] = useState<string[]>([]);
@@ -726,6 +726,25 @@ export default function UnifiedHomepage() {
     brand_primary_color: null,
   });
   const [onboardingComplete, setOnboardingComplete] = useState(false);
+
+  useEffect(() => {
+    if (!summary || remarkGfm) {
+      return;
+    }
+    let active = true;
+    import("remark-gfm")
+      .then(module => {
+        if (active) {
+          setRemarkGfm(() => module.default ?? module);
+        }
+      })
+      .catch(() => {
+        // Ignore markdown enhancer load failures; fall back to basic rendering.
+      });
+    return () => {
+      active = false;
+    };
+  }, [summary, remarkGfm]);
 
   // Fetch branding settings
   useEffect(() => {
@@ -2027,7 +2046,7 @@ export default function UnifiedHomepage() {
                       </div>
                       <div className="prose prose-sm max-w-none">
                         <ReactMarkdown
-                          remarkPlugins={[remarkGfm]}
+                          remarkPlugins={remarkGfm ? [remarkGfm] : []}
                           components={{
                             p: ({ children }) => {
                               const text = Array.isArray(children)

@@ -1,6 +1,14 @@
 import Head from "next/head";
 import Link from "next/link";
-import { SignInButton } from "@clerk/nextjs";
+import dynamic from "next/dynamic";
+
+const PublicAuthControls = dynamic(
+  () => import("../components/PublicAuthControls"),
+  {
+    ssr: false,
+    loading: () => <div className="h-9 w-24 rounded bg-gray-200" />,
+  }
+);
 
 export default function PricingPage() {
   return (
@@ -18,11 +26,9 @@ export default function PricingPage() {
           <Link href="/" className="text-xl font-bold text-gray-900">
             FunnelLIFT AI
           </Link>
-          <SignInButton mode="modal">
-            <button className="rounded-lg bg-primary-brand px-4 py-2 text-sm font-semibold text-white hover:bg-primary-brand-dark">
-              Sign In
-            </button>
-          </SignInButton>
+          <PublicAuthControls
+            signInClassName="rounded-lg bg-primary-brand px-4 py-2 text-sm font-semibold text-white hover:bg-primary-brand-dark"
+          />
         </header>
 
         <main className="mx-auto max-w-6xl px-6 pb-16 pt-4">

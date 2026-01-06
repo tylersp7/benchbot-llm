@@ -1,6 +1,14 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
+import dynamic from "next/dynamic";
+
+const PublicAuthControls = dynamic(
+  () => import("../components/PublicAuthControls"),
+  {
+    ssr: false,
+    loading: () => <div className="h-9 w-24 rounded bg-gray-200" />,
+  }
+);
 
 /**
  * User Guide Page
@@ -17,8 +25,6 @@ import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
  */
 
 export default function UserGuidePage() {
-  const { isSignedIn } = useUser();
-
   return (
     <>
       <Head>
@@ -51,23 +57,15 @@ export default function UserGuidePage() {
                 >
                   API Docs
                 </Link>
-                {isSignedIn ? (
-                  <UserButton afterSignOutUrl="/">
-                    <UserButton.MenuItems>
-                      <UserButton.Link
-                        label="Onboarding Settings"
-                        labelIcon={<span>🚀</span>}
-                        href="/onboarding"
-                      />
-                    </UserButton.MenuItems>
-                  </UserButton>
-                ) : (
-                  <SignInButton mode="modal">
-                    <button className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">
-                      Sign In
-                    </button>
-                  </SignInButton>
-                )}
+                <PublicAuthControls
+                  menuItems={[
+                    {
+                      label: "Onboarding Settings",
+                      href: "/onboarding",
+                      icon: <span>🚀</span>,
+                    },
+                  ]}
+                />
               </nav>
             </div>
           </div>
@@ -160,16 +158,12 @@ export default function UserGuidePage() {
                       Navigate to the FunnelLIFT AI application
                     </h3>
                     <p className="text-gray-700">
-                      {isSignedIn ? (
-                        <Link
-                          href="/"
-                          className="text-indigo-600 hover:underline"
-                        >
-                          Go to homepage →
-                        </Link>
-                      ) : (
-                        "Sign in to access the application"
-                      )}
+                      <Link
+                        href="/"
+                        className="text-indigo-600 hover:underline"
+                      >
+                        Go to the FunnelLIFT AI app →
+                      </Link>
                     </p>
                   </div>
                 </div>
@@ -522,20 +516,12 @@ export default function UserGuidePage() {
                 Upload your marketing data and get AI-powered insights in 60
                 seconds
               </p>
-              {isSignedIn ? (
-                <Link
-                  href="/"
-                  className="inline-flex items-center rounded-lg bg-white px-6 py-3 font-semibold text-indigo-600 hover:bg-indigo-50"
-                >
-                  Go to Dashboard →
-                </Link>
-              ) : (
-                <SignInButton mode="modal">
-                  <button className="inline-flex items-center rounded-lg bg-white px-6 py-3 font-semibold text-indigo-600 hover:bg-indigo-50">
-                    Sign In to Get Started →
-                  </button>
-                </SignInButton>
-              )}
+              <Link
+                href="/"
+                className="inline-flex items-center rounded-lg bg-white px-6 py-3 font-semibold text-indigo-600 hover:bg-indigo-50"
+              >
+                Go to Dashboard →
+              </Link>
             </div>
           </div>
         </div>

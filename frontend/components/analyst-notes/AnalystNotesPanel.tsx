@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { formatDistanceToNow } from "date-fns";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+
+const ReactMarkdown = dynamic(() => import("react-markdown"), {
+  ssr: false,
+  loading: () => <div className="h-24 animate-pulse rounded bg-gray-100" />,
+});
+
+type RemarkGfmPlugin = typeof import("remark-gfm").default;
 
 interface AnalystNote {
   id: string;
@@ -70,6 +76,23 @@ export function AnalystNotesPanel({
   const [enhancedAnalysis, setEnhancedAnalysis] =
     useState<EnhancedAnalysis | null>(null);
   const [generatingInsights, setGeneratingInsights] = useState(false);
+  const [remarkGfm, setRemarkGfm] = useState<RemarkGfmPlugin | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    import("remark-gfm")
+      .then(module => {
+        if (active) {
+          setRemarkGfm(() => module.default ?? module);
+        }
+      })
+      .catch(() => {
+        // Ignore markdown enhancer load failures; fall back to basic rendering.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Fetch notes
   const fetchNotes = useCallback(async () => {
@@ -454,7 +477,7 @@ export function AnalystNotesPanel({
                   </div>
                 ) : (
                   <div className="prose dark:prose-invert prose-headings:text-gray-900 dark:prose-headings:text-white prose-p:text-gray-700 dark:prose-p:text-gray-300 prose-li:text-gray-700 dark:prose-li:text-gray-300 prose-code:bg-gray-100 dark:prose-code:bg-gray-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded max-w-none">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    <ReactMarkdown remarkPlugins={remarkGfm ? [remarkGfm] : []}>
                       {selectedNote.content}
                     </ReactMarkdown>
                   </div>
@@ -497,7 +520,9 @@ export function AnalystNotesPanel({
                         📊 Statistical Interpretation
                       </h3>
                       <div className="prose prose-sm dark:prose-invert max-w-none text-blue-900 dark:text-blue-100">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        <ReactMarkdown
+                          remarkPlugins={remarkGfm ? [remarkGfm] : []}
+                        >
                           {enhancedAnalysis.statisticalInterpretation ||
                             "No statistical interpretation available."}
                         </ReactMarkdown>
@@ -537,7 +562,9 @@ export function AnalystNotesPanel({
                         🔍 Root Cause Analysis
                       </h3>
                       <div className="prose prose-sm dark:prose-invert max-w-none text-amber-900 dark:text-amber-100">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        <ReactMarkdown
+                          remarkPlugins={remarkGfm ? [remarkGfm] : []}
+                        >
                           {enhancedAnalysis.rootCauseAnalysis ||
                             "No root cause analysis available."}
                         </ReactMarkdown>

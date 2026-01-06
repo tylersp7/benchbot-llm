@@ -6,11 +6,11 @@
  * - Session replay: Captures user sessions on errors
  * - Tunnel mode: Bypasses ad blockers via /api/monitoring proxy
  */
-import * as Sentry from "@sentry/nextjs";
+import type * as SentryTypes from "@sentry/nextjs";
 
 declare global {
   interface Window {
-    Sentry?: typeof Sentry;
+    Sentry?: typeof import("@sentry/nextjs");
   }
 }
 
@@ -65,10 +65,19 @@ if (!dsn && process.env.NODE_ENV !== "production") {
 const isReplayEnabled =
   replaysSessionSampleRate > 0 || replaysOnErrorSampleRate > 0;
 
+let captureRouterTransitionStart:
+  | typeof SentryTypes.captureRouterTransitionStart
+  | undefined;
+
 const initSentry = async () => {
+  if (!dsn) {
+    return;
+  }
+
+  const Sentry = await import("@sentry/nextjs");
   const integrations: unknown[] = [];
 
-  if (dsn && isReplayEnabled) {
+  if (isReplayEnabled) {
     try {
       const { replayIntegration } = await import("@sentry/replay");
       integrations.push(
@@ -86,8 +95,8 @@ const initSentry = async () => {
   }
 
   Sentry.init({
-    ...(dsn ? { dsn } : {}),
-    enabled: Boolean(dsn),
+    dsn,
+    enabled: true,
     release,
     environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.NODE_ENV,
     tracesSampleRate,
@@ -115,8 +124,11 @@ const initSentry = async () => {
   if (typeof window !== "undefined") {
     window.Sentry = Sentry;
   }
+
+  captureRouterTransitionStart = Sentry.captureRouterTransitionStart;
 };
 
 void initSentry();
 
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+export const onRouterTransitionStart: typeof SentryTypes.captureRouterTransitionStart =
+  (...args) => captureRouterTransitionStart?.(...args);

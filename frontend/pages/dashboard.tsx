@@ -1,12 +1,31 @@
 import React, { useState, useEffect } from "react";
 import Head from "next/head";
 import { useUser, useOrganization, SignInButton, UserButton } from "@clerk/nextjs";
-import { SimplifiedDashboard } from "@/components/SimplifiedDashboard";
-import { ProDashboard } from "@/components/ProDashboard";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
 
 type PlanTier = "essentials" | "pro" | null;
+
+const SimplifiedDashboard = dynamic(
+  () =>
+    import("@/components/SimplifiedDashboard").then(
+      module => module.SimplifiedDashboard
+    ),
+  {
+    loading: () => (
+      <div className="h-64 animate-pulse rounded-lg bg-gray-100" />
+    ),
+  }
+);
+const ProDashboard = dynamic(
+  () => import("@/components/ProDashboard").then(module => module.ProDashboard),
+  {
+    loading: () => (
+      <div className="h-64 animate-pulse rounded-lg bg-gray-100" />
+    ),
+  }
+);
 
 const DashboardPage = () => {
   const { isSignedIn, isLoaded: userLoaded } = useUser();

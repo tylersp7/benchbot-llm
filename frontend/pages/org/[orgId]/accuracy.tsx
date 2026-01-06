@@ -7,6 +7,7 @@
 
 import React, { useState, useCallback } from "react";
 import Head from "next/head";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useOrganization } from "@clerk/nextjs";
@@ -15,11 +16,16 @@ import type {
   AccuracyMetric,
   AccuracyDetailedResponse,
 } from "@/types/accuracy-report";
-import {
-  AccuracyReportHeader,
-  AccuracyTrendChart,
-  MetricBreakdownTable,
-} from "@/components/accuracy";
+import { AccuracyReportHeader, MetricBreakdownTable } from "@/components/accuracy";
+
+const AccuracyTrendChart = dynamic(
+  () =>
+    import("@/components/accuracy").then(module => module.AccuracyTrendChart),
+  {
+    ssr: false,
+    loading: () => <div className="h-64 animate-pulse rounded bg-gray-100" />,
+  }
+);
 
 /**
  * SWR fetcher
