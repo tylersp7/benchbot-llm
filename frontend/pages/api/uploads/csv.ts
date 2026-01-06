@@ -73,12 +73,87 @@ export default async function handler(
     }
 
     const rows = parsed.data || [];
+    const missingRows: Array<{ index: number; fields: string[] }> = [];
+    const normalizedRows = rows
+      .map((row, index) => {
+        const normalized: Record<string, string> = {};
+        const byLower: Record<string, string> = {};
+
+        Object.entries(row).forEach(([key, value]) => {
+          if (!key) return;
+          const normalizedKey = key.trim().toLowerCase();
+          const normalizedValue =
+            typeof value === "string" ? value.trim() : String(value ?? "");
+          byLower[normalizedKey] = normalizedValue;
+        });
+
+        const getValue = (key: string): string | undefined => {
+          const raw = byLower[key];
+          if (!raw) return undefined;
+          const trimmed = raw.trim();
+          return trimmed.length > 0 ? trimmed : undefined;
+        };
+
+        const platform =
+          getValue("platform") || getValue("source") || getValue("channel");
+        const date = getValue("date") || getValue("day");
+
+        const missingFields: string[] = [];
+        if (!platform) missingFields.push("platform");
+        if (!date) missingFields.push("date");
+
+        if (missingFields.length > 0) {
+          missingRows.push({ index: index + 1, fields: missingFields });
+          return null;
+        }
+
+        const accountId =
+          getValue("external_account_id") ||
+          getValue("account_id") ||
+          getValue("account") ||
+          `${platform}_account`;
+        const campaignId =
+          getValue("external_campaign_id") ||
+          getValue("campaign_id") ||
+          getValue("campaign") ||
+          `${platform}_campaign`;
+
+        normalized.platform = platform;
+        normalized.external_account_id = accountId;
+        normalized.external_campaign_id = campaignId;
+        normalized.date = date;
+        normalized.source = getValue("source") || platform;
+        normalized.channel = getValue("channel") || platform;
+        normalized.account_name =
+          getValue("account_name") || getValue("account") || accountId;
+        normalized.campaign_name =
+          getValue("campaign_name") || getValue("campaign") || campaignId;
+        normalized.spend = getValue("spend") || "0";
+        normalized.impressions = getValue("impressions") || "0";
+        normalized.clicks = getValue("clicks") || "0";
+        normalized.leads = getValue("leads") || "0";
+        normalized.conversions = getValue("conversions") || "0";
+        normalized.revenue = getValue("revenue") || "0";
+
+        return normalized;
+      })
+      .filter((row): row is Record<string, string> => row !== null);
+
+    if (missingRows.length > 0) {
+      return res.status(400).json({
+        error: "Missing required fields in CSV rows",
+        details: {
+          missingRows: missingRows.slice(0, 10),
+          totalMissingRows: missingRows.length,
+        },
+      });
+    }
     const headerFields = parsed.meta.fields || [];
     const headerHash = crypto
       .createHash("sha1")
       .update(headerFields.join(","))
       .digest("hex");
-    const rowsStaged = rows.length;
+    const rowsStaged = normalizedRows.length;
 
     let uploadId: string | null = null;
     await withPgClient(async client => {
@@ -106,7 +181,7 @@ export default async function handler(
           const values: Array<string> = [];
           const params: Array<string | number | Record<string, string>> = [];
 
-          rows.forEach((row, index) => {
+          normalizedRows.forEach((row, index) => {
             const rowHash = crypto
               .createHash("sha1")
               .update(JSON.stringify(row))

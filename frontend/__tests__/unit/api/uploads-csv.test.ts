@@ -80,7 +80,7 @@ const mockAuth = authenticateApiRequest as jest.Mock;
 const mockRequireAccess = requireAccess as jest.Mock;
 const mockLogAudit = logAudit as jest.Mock;
 
-const csvContent = "Date,Spend\n2025-01-01,100\n";
+const csvContent = "Date,Platform,Spend\n2025-01-01,google_ads,100\n";
 
 beforeEach(() => {
   jest.clearAllMocks();
