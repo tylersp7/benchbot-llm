@@ -70,6 +70,8 @@ frontend/test/__fixtures__/**/*.failed.pdf
 backend/uploads/
 backend/temp/
 uploads/
+!frontend/pages/api/uploads/
+!frontend/pages/api/uploads/**
 temp_uploads/
 
 # Generated charts and matplotlib images

@@ -60,7 +60,7 @@ export default async function handler(
     // Fetch existing dashboard config
     const { rows: existingRows } = await withPgClient(async client => {
       return client.query(
-        `SELECT id, config FROM public.dashboard_configs WHERE org_id = $1`,
+        `SELECT id, config_json FROM public.dashboard_configs WHERE org_id = $1`,
         [auth.orgId]
       );
     });
@@ -69,7 +69,7 @@ export default async function handler(
       return res.status(404).json({ error: "Dashboard config not found" });
     }
 
-    const existingConfig = existingRows[0].config || {};
+    const existingConfig = existingRows[0].config_json || {};
     const configId = existingRows[0].id;
 
     // Merge LLM strategy into existing config
@@ -100,7 +100,7 @@ export default async function handler(
     await withPgClient(async client => {
       return client.query(
         `UPDATE public.dashboard_configs
-         SET config = $1, updated_at = NOW()
+         SET config_json = $1, updated_at = NOW()
          WHERE id = $2`,
         [JSON.stringify(updatedConfig), configId]
       );

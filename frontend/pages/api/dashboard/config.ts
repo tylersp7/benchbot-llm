@@ -17,7 +17,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     const { rows } = await withPgClient(async client => {
       return client.query(
-        `SELECT config FROM public.dashboard_configs WHERE org_id = $1`,
+        `SELECT config_json FROM public.dashboard_configs WHERE org_id = $1`,
         [orgId]
       );
     });
@@ -29,7 +29,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       });
     }
 
-    res.status(200).json({ ok: true, config: rows[0].config });
+    res.status(200).json({ ok: true, config: rows[0].config_json });
   } catch (error) {
     logger.error(
       "Error fetching dashboard config:",
