@@ -11,13 +11,13 @@ describe("dashboard-generator", () => {
     const widgetIds = config.widgets.map(w => w.id);
     expect(widgetIds).toEqual(
       expect.arrayContaining([
-        "w_roas",
         "w_revenue_trend",
-        "w_cart_funnel",
-        "w_pipeline",
-        "w_email_engagement",
-        "w_web_traffic",
+        "w_revenue_forecast",
+        "w_channel_revenue",
+        "w_aov",
         "w_forecast",
+        "w_top_channels",
+        "w_recommendations",
       ])
     );
   });
@@ -50,7 +50,7 @@ describe("dashboard-generator", () => {
     });
 
     const widgetIds = config.widgets.map(w => w.id);
-    expect(widgetIds).toContain("w_roas");
+    expect(widgetIds).not.toContain("w_roas");
     expect(widgetIds).not.toContain("w_web_traffic");
     expect(widgetIds).not.toContain("w_revenue_trend");
   });

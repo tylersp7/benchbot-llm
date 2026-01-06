@@ -1,3 +1,5 @@
+import { randomUUID } from "crypto";
+
 /**
  * Unit Tests for Email Utility Functions
  *
@@ -492,23 +494,14 @@ describe("Email Utility Functions", () => {
     });
 
     test("creates unique report IDs", () => {
-      const createReportId = (clientName: string) => {
-        return `rpt_${Date.now()}_${clientName.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
-      };
+      const createReportId = () => randomUUID();
 
-      const dateSpy = jest
-        .spyOn(Date, "now")
-        .mockReturnValueOnce(1_760_092_686_474)
-        .mockReturnValueOnce(1_760_092_686_874);
+      const id1 = createReportId();
+      const id2 = createReportId();
 
-      const id1 = createReportId("Test Client");
-      const id2 = createReportId("Test Client");
-
-      expect(id1).toMatch(/^rpt_\d+_testclient$/);
-      expect(id2).toMatch(/^rpt_\d+_testclient$/);
+      expect(id1).toMatch(/^[0-9a-f-]{36}$/i);
+      expect(id2).toMatch(/^[0-9a-f-]{36}$/i);
       expect(id1).not.toBe(id2);
-
-      dateSpy.mockRestore();
     });
   });
 

@@ -527,7 +527,7 @@ export async function runReportGeneration(
   userId: string,
   logger: Logger
 ) {
-  const reportId = `rpt_${crypto.randomBytes(6).toString("hex")}`;
+  const reportId = crypto.randomUUID();
   const clientSlug = toClientSlug(clientName || "client");
   const createdAt = new Date().toISOString();
 

@@ -39,6 +39,10 @@ interface GoalProgressResponse {
   error?: string;
 }
 
+type GoalTargetRow = { goal: string; target_value: number };
+
+const MISSING_RELATION = "42P01";
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<GoalProgressResponse>
@@ -91,19 +95,7 @@ export default async function handler(
         }
 
         // Fetch user targets (if set)
-        const targetsResult = await withPgClient(async client => {
-          return client.query<{ goal: string; target_value: number }>(
-            `SELECT goal, target_value
-             FROM goal_targets
-             WHERE org_id = $1`,
-            [orgId]
-          );
-        });
-
-        const userTargets: Partial<Record<PrimaryGoal, number>> = {};
-        for (const row of targetsResult.rows) {
-          userTargets[row.goal as PrimaryGoal] = row.target_value;
-        }
+        const userTargets = await fetchGoalTargets(orgId, logger);
 
         // Fetch current period metrics (last 7 days)
         const currentMetricsResult = await withPgClient(async client => {
@@ -115,14 +107,14 @@ export default async function handler(
             revenue: number;
           }>(
             `SELECT
-               COALESCE(SUM(spend), 0) as spend,
-               COALESCE(SUM(impressions), 0) as impressions,
-               COALESCE(SUM(clicks), 0) as clicks,
-               COALESCE(SUM(conversions), 0) as conversions,
-               COALESCE(SUM(revenue), 0) as revenue
+               COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) as spend,
+               COALESCE(SUM(CASE WHEN metric_type = 'impressions' THEN metric_value END), 0) as impressions,
+               COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) as clicks,
+               COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) as conversions,
+               COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) as revenue
              FROM normalized_metrics_unified
              WHERE org_id = $1
-               AND day >= CURRENT_DATE - INTERVAL '7 days'`,
+               AND date >= CURRENT_DATE - INTERVAL '7 days'`,
             [orgId]
           );
         });
@@ -137,15 +129,15 @@ export default async function handler(
             revenue: number;
           }>(
             `SELECT
-               COALESCE(SUM(spend), 0) as spend,
-               COALESCE(SUM(impressions), 0) as impressions,
-               COALESCE(SUM(clicks), 0) as clicks,
-               COALESCE(SUM(conversions), 0) as conversions,
-               COALESCE(SUM(revenue), 0) as revenue
+               COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) as spend,
+               COALESCE(SUM(CASE WHEN metric_type = 'impressions' THEN metric_value END), 0) as impressions,
+               COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) as clicks,
+               COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) as conversions,
+               COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) as revenue
              FROM normalized_metrics_unified
              WHERE org_id = $1
-               AND day >= CURRENT_DATE - INTERVAL '14 days'
-               AND day < CURRENT_DATE - INTERVAL '7 days'`,
+               AND date >= CURRENT_DATE - INTERVAL '14 days'
+               AND date < CURRENT_DATE - INTERVAL '7 days'`,
             [orgId]
           );
         });
@@ -258,5 +250,36 @@ export default async function handler(
     const error = toError(err);
     logger.error("Error fetching goal progress:", error);
     return res.status(500).json({ ok: false, error: error.message });
+  }
+}
+
+async function fetchGoalTargets(
+  orgId: string,
+  logger: ReturnType<typeof createLogger>
+): Promise<Partial<Record<PrimaryGoal, number>>> {
+  try {
+    const targetsResult = await withPgClient(async client => {
+      return client.query<GoalTargetRow>(
+        `SELECT goal, target_value
+         FROM goal_targets
+         WHERE org_id = $1`,
+        [orgId]
+      );
+    });
+
+    const userTargets: Partial<Record<PrimaryGoal, number>> = {};
+    for (const row of targetsResult.rows) {
+      userTargets[row.goal as PrimaryGoal] = row.target_value;
+    }
+    return userTargets;
+  } catch (error) {
+    const err = error as { code?: string };
+    if (err.code === MISSING_RELATION) {
+      logger.info("Goal targets table missing; returning defaults", {
+        context: { orgId },
+      });
+      return {};
+    }
+    throw error;
   }
 }

@@ -202,8 +202,8 @@ async function fetchExternalSignals(orgId: string): Promise<ExternalSignal[]> {
         category as metric,
         region as label,
         signal_value as value,
-        signal_change_week as "changeWk",
-        signal_change_year as "changeYr",
+        NULL::numeric as "changeWk",
+        NULL::numeric as "changeYr",
         signal_date as ts,
         signal_metadata_json as raw
       FROM external_signals
@@ -233,42 +233,52 @@ async function fetchExternalSignals(orgId: string): Promise<ExternalSignal[]> {
 async function fetchForecasts(orgId: string): Promise<ForecastData[]> {
   return withPgClient(async client => {
     // Try to fetch from forecasts table if it exists
-    const result = await client.query(
-      `SELECT
-        metric,
-        forecast_values as values,
-        trend,
-        trend_magnitude as "trendMagnitude",
-        confidence
-      FROM metric_forecasts
-      WHERE org_id = $1
-        AND created_at >= NOW() - INTERVAL '7 days'
-      ORDER BY created_at DESC
-      LIMIT 10`,
-      [orgId]
-    );
+    try {
+      const result = await client.query(
+        `SELECT
+          metric,
+          forecast_values as values,
+          trend,
+          trend_magnitude as "trendMagnitude",
+          confidence
+        FROM metric_forecasts
+        WHERE org_id = $1
+          AND created_at >= NOW() - INTERVAL '7 days'
+        ORDER BY created_at DESC
+        LIMIT 10`,
+        [orgId]
+      );
 
-    if (result.rows.length > 0) {
-      return result.rows.map(row => ({
-        metric: row.metric,
-        values:
-          typeof row.values === "string" ? JSON.parse(row.values) : row.values,
-        trend: row.trend as ForecastData["trend"],
-        trendMagnitude: row.trendMagnitude,
-        confidence: row.confidence,
-      }));
+      if (result.rows.length > 0) {
+        return result.rows.map(row => ({
+          metric: row.metric,
+          values:
+            typeof row.values === "string"
+              ? JSON.parse(row.values)
+              : row.values,
+          trend: row.trend as ForecastData["trend"],
+          trendMagnitude: row.trendMagnitude,
+          confidence: row.confidence,
+        }));
+      }
+    } catch (error) {
+      const err = error as { code?: string };
+      if (err.code !== "42P01") {
+        throw error;
+      }
     }
 
     // Fallback: generate simple forecasts from historical data
     const historicalResult = await client.query(
       `SELECT
         'conversions' as metric,
-        AVG(conversions) as avg_value,
-        STDDEV(conversions) as stddev_value,
-        REGR_SLOPE(conversions, EXTRACT(EPOCH FROM metric_date)) as slope
+        AVG(metric_value) as avg_value,
+        STDDEV(metric_value) as stddev_value,
+        REGR_SLOPE(metric_value, EXTRACT(EPOCH FROM date)) as slope
       FROM normalized_metrics_unified
       WHERE org_id = $1
-        AND metric_date >= NOW() - INTERVAL '30 days'
+        AND metric_type = 'conversions'
+        AND date >= NOW() - INTERVAL '30 days'
       HAVING COUNT(*) >= 7`,
       [orgId]
     );

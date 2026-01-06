@@ -15,7 +15,7 @@ const SAMPLE_REPORT_DATA = {
   client_name: "Acme Testing",
   period: "This Week vs Last Week",
   generated_at: new Date("2024-12-15").toISOString(),
-  report_id: "rpt_1734307200000_sample",
+  report_id: "3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
   metrics: {
     Spend: {
       current: "$12,450.00",

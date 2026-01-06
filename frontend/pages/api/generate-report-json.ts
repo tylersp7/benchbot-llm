@@ -1,4 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
+import { randomUUID } from "crypto";
 import OpenAI from "openai";
 import { createLogger } from "../../lib/logger";
 import type { Logger } from "../../lib/logger";
@@ -620,7 +621,7 @@ export default async function handler(
       },
     });
 
-    const reportId = `rpt_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+    const reportId = randomUUID();
     const report = {
       client_name: clientName || "Client",
       period: "This Week vs Last Week",

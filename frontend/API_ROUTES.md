@@ -203,7 +203,7 @@ curl -X POST http://localhost:3000/api/generate-report \
 
 ```json
 {
-  "report_id": "rpt_abc123",
+  "report_id": "3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
   "client_name": "Acme Corp",
   "created_at": "2025-10-20T12:00:00Z",
   "high_level": [

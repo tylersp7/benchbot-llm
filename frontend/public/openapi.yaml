@@ -1256,7 +1256,7 @@ components:
         report_id:
           type: string
           description: Unique identifier for the report
-          example: rpt_abc123
+          example: 3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2
         client_slug:
           type: string
           description: URL-friendly client identifier

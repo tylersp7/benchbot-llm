@@ -290,7 +290,7 @@ export function buildSampleReport(
     : [];
 
   const report: ClientReportV2 = {
-    report_id: "rpt_sample_1337",
+    report_id: "3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
     client_name: "Acme Inc. (Sample)",
     client_slug: "acme-inc-sample",
     created_at: generatedAt.toISOString(),

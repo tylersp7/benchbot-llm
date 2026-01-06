@@ -186,9 +186,14 @@ export default async function handler(
         align: "center",
       }
     );
-    doc.text("Report ID: rpt_1734307200000_sample", 105, footerY + 5, {
-      align: "center",
-    });
+    doc.text(
+      "Report ID: 3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
+      105,
+      footerY + 5,
+      {
+        align: "center",
+      }
+    );
     doc.text("Generated automatically in 60 seconds", 105, footerY + 10, {
       align: "center",
     });
@@ -210,7 +215,7 @@ export default async function handler(
       userId: authContext.userId,
       action: "report.sample",
       resource: "report",
-      refId: "rpt_1734307200000_sample",
+      refId: "3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
       meta: { format: "pdf_sample_static" },
     });
 

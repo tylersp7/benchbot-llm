@@ -333,14 +333,14 @@ async function computeCohortBenchmarks(
       revenue: number;
     }>(
       `SELECT
-         COALESCE(SUM(spend), 0) as spend,
-         COALESCE(SUM(impressions), 0) as impressions,
-         COALESCE(SUM(clicks), 0) as clicks,
-         COALESCE(SUM(conversions), 0) as conversions,
-         COALESCE(SUM(revenue), 0) as revenue
+         COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) as spend,
+         COALESCE(SUM(CASE WHEN metric_type = 'impressions' THEN metric_value END), 0) as impressions,
+         COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) as clicks,
+         COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) as conversions,
+         COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) as revenue
        FROM normalized_metrics_unified
        WHERE org_id = $1
-         AND day >= CURRENT_DATE - INTERVAL '30 days'`,
+         AND date >= CURRENT_DATE - INTERVAL '30 days'`,
       [orgId]
     );
   });

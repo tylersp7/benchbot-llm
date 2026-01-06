@@ -21,7 +21,7 @@ describe("CSV Export with Reliability Features", () => {
   describe("buildMetaRows with reliability config", () => {
     it("should include reliability config columns in meta CSV", () => {
       const report: ClientReportV2 = {
-        report_id: "rpt_test123",
+        report_id: "3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
         client_name: "Test Client",
         client_slug: "test-client",
         period_label: "Week 1 vs Week 2",
@@ -609,7 +609,7 @@ describe("CSV Export with Reliability Features", () => {
   describe("Integration tests", () => {
     it("should export complete report with all reliability features", () => {
       const report: ClientReportV2 = {
-        report_id: "rpt_complete",
+        report_id: "3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
         client_name: "Complete Test Client",
         client_slug: "complete-test-client",
         period_label: "Week 1 vs Week 2",

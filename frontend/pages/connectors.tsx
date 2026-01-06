@@ -15,6 +15,7 @@ type ButtonProps = {
   recommended?: boolean;
   disabled?: boolean;
   error?: string;
+  testId?: string;
 };
 
 const ConnectorButton = ({
@@ -24,8 +25,12 @@ const ConnectorButton = ({
   recommended,
   disabled,
   error,
+  testId,
 }: ButtonProps) => (
-  <div className="flex flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+  <div
+    className="flex flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+    data-testid={testId}
+  >
     <div className="flex items-center justify-between gap-2">
       <span className="text-sm font-semibold text-gray-900">{label}</span>
       {recommended && (
@@ -151,6 +156,7 @@ export default function ConnectorsPage() {
                     recommended={recommendedProviders.has(provider.code)}
                     disabled={provider.comingSoon}
                     error={provider.comingSoon ? "Coming soon" : undefined}
+                    testId={`connector-${provider.code}`}
                   />
                 ))}
               </div>

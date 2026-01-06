@@ -25,12 +25,9 @@ describe("Connectors page", () => {
 
   it("shows coming soon for disabled providers", () => {
     render(<ConnectorsPage />);
-    const amazonSeller = screen.getByText(/Amazon Seller/i);
-    const card = amazonSeller.closest("div");
-    expect(card).not.toBeNull();
-    const button = card?.querySelector("a");
-    expect(button).not.toBeNull();
-    expect(button).toHaveTextContent(/Coming soon/i);
+    const card = screen.getByTestId("connector-amazon_seller");
+    expect(card).toBeInTheDocument();
+    expect(card.querySelector("a")).toHaveTextContent(/Coming soon/i);
   });
 });
 /** @jest-environment jsdom */

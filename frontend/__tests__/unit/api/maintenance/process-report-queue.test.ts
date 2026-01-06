@@ -75,7 +75,7 @@ const buildJob = (overrides: Partial<JobRecord> = {}): JobRecord => ({
   id: "job_1",
   orgId: "org_1",
   kind: "report_export",
-  refId: "report:rpt_1",
+  refId: "report:3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
   status: "queued",
   payload: { report: baseReport, userId: "user_1", externalRunIds: ["run_1"] },
   errorMessage: null,

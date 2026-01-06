@@ -149,59 +149,96 @@ export default async function handler(
 async function fetchGeoMetrics(orgId: string): Promise<GeoMetric[]> {
   return withPgClient(async client => {
     // Try to fetch from geo_metrics table
-    const result = await client.query(
-      `SELECT
-        geo_code as "geoCode",
-        geo_name as "geoName",
-        geo_type as "geoType",
-        COALESCE(spend, 0) as spend,
-        COALESCE(clicks, 0) as clicks,
-        COALESCE(conversions, 0) as conversions,
-        CASE WHEN spend > 0 THEN (revenue - spend) / spend * 100 ELSE 0 END as roi,
-        CASE WHEN clicks > 0 THEN conversions::float / clicks * 100 ELSE 0 END as "conversionRate",
-        data_points as "dataPoints",
-        trend,
-        trend_percent as "trendPercent"
-      FROM geo_metrics
-      WHERE org_id = $1
-        AND geo_type IN ('state', 'national')
-      ORDER BY spend DESC
-      LIMIT 50`,
-      [orgId]
-    );
+    try {
+      const result = await client.query(
+        `SELECT
+          geo_code as "geoCode",
+          geo_code as "geoName",
+          geo_level as "geoType",
+          COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) as spend,
+          COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) as clicks,
+          COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) as conversions,
+          COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) as revenue,
+          COUNT(*) as "dataPoints"
+        FROM geo_metrics
+        WHERE org_id = $1
+          AND geo_level IN ('state', 'national')
+          AND date >= CURRENT_DATE - INTERVAL '30 days'
+        GROUP BY geo_code, geo_level
+        ORDER BY spend DESC
+        LIMIT 50`,
+        [orgId]
+      );
 
-    if (result.rows.length > 0) {
-      return result.rows.map(row => ({
-        ...row,
-        geoType: row.geoType as GeoLevel,
-      }));
+      if (result.rows.length > 0) {
+        return result.rows.map(row => ({
+          geoCode: row.geoCode,
+          geoName: row.geoName,
+          geoType: row.geoType as GeoLevel,
+          spend: Number(row.spend) || 0,
+          clicks: Number(row.clicks) || 0,
+          conversions: Number(row.conversions) || 0,
+          roi:
+            Number(row.spend) > 0
+              ? ((Number(row.revenue) || 0) - Number(row.spend)) /
+                Number(row.spend) *
+                100
+              : 0,
+          conversionRate:
+            Number(row.clicks) > 0
+              ? (Number(row.conversions) / Number(row.clicks)) * 100
+              : 0,
+          dataPoints: Number(row.dataPoints) || 0,
+          trend: undefined,
+          trendPercent: undefined,
+        }));
+      }
+    } catch (error) {
+      const err = error as { code?: string };
+      if (err.code !== "42P01") {
+        throw error;
+      }
     }
 
     // Fallback: aggregate from normalized_metrics_unified if geo_metrics is empty
     const fallbackResult = await client.query(
       `SELECT
-        COALESCE(geo_state, 'US') as "geoCode",
-        COALESCE(geo_state, 'National') as "geoName",
+        COALESCE(geo_code, 'US') as "geoCode",
+        COALESCE(geo_code, 'National') as "geoName",
         'state' as "geoType",
-        SUM(spend) as spend,
-        SUM(clicks) as clicks,
-        SUM(conversions) as conversions,
-        CASE WHEN SUM(spend) > 0 THEN (SUM(revenue) - SUM(spend)) / SUM(spend) * 100 ELSE 0 END as roi,
-        CASE WHEN SUM(clicks) > 0 THEN SUM(conversions)::float / SUM(clicks) * 100 ELSE 0 END as "conversionRate",
+        COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) as spend,
+        COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) as clicks,
+        COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) as conversions,
+        COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) as revenue,
         COUNT(*) as "dataPoints"
       FROM normalized_metrics_unified
       WHERE org_id = $1
-        AND metric_date >= NOW() - INTERVAL '30 days'
-      GROUP BY COALESCE(geo_state, 'US'), COALESCE(geo_state, 'National')
-      HAVING SUM(spend) > 0
-      ORDER BY SUM(spend) DESC
+        AND date >= CURRENT_DATE - INTERVAL '30 days'
+      GROUP BY COALESCE(geo_code, 'US'), COALESCE(geo_code, 'National')
+      HAVING COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) > 0
+      ORDER BY spend DESC
       LIMIT 50`,
       [orgId]
     );
 
     return fallbackResult.rows.map(row => ({
-      ...row,
+      geoCode: row.geoCode,
+      geoName: row.geoName,
       geoType: "state" as GeoLevel,
+      spend: Number(row.spend) || 0,
+      clicks: Number(row.clicks) || 0,
+      conversions: Number(row.conversions) || 0,
+      roi:
+        Number(row.spend) > 0
+          ? ((Number(row.revenue) || 0) - Number(row.spend)) /
+            Number(row.spend) *
+            100
+          : 0,
+      conversionRate:
+        Number(row.clicks) > 0
+          ? (Number(row.conversions) / Number(row.clicks)) * 100
+          : 0,
+      dataPoints: Number(row.dataPoints) || 0,
       trend: undefined,
       trendPercent: undefined,
     }));

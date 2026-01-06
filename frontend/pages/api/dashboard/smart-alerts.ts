@@ -80,6 +80,8 @@ interface SmartAlertsResponse {
   error?: string;
 }
 
+const MISSING_RELATION = "42P01";
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<SmartAlertsResponse>
@@ -185,52 +187,72 @@ export default async function handler(
  * Fetch forecast data for alert generation
  */
 async function fetchForecastData(orgId: string): Promise<ForecastAlertInput[]> {
-  const result = await withPgClient(async client => {
-    return client.query<{
-      platform: string;
-      metric: string;
-      current_value: number;
-      forecast_value: number;
-      confidence: number;
-      horizon: number;
-    }>(
-      `SELECT
-         platform,
-         metric,
-         current_value,
-         forecast_value,
-         confidence,
-         horizon
-       FROM forecast_series
-       WHERE org_id = $1
-         AND created_at >= CURRENT_DATE - INTERVAL '1 day'
-       ORDER BY created_at DESC`,
-      [orgId]
-    );
-  });
+  try {
+    const result = await withPgClient(async client => {
+      return client.query<{
+        platform: string;
+        metric: string;
+        confidence: number | null;
+        horizon_days: number;
+        forecast_json: { p50?: number[] } | string | null;
+      }>(
+        `SELECT
+           platform,
+           metric,
+           confidence,
+           horizon_days,
+           forecast_json
+         FROM platform_forecast_runs
+         WHERE org_id = $1
+           AND issued_at >= CURRENT_DATE - INTERVAL '7 days'
+         ORDER BY issued_at DESC`,
+        [orgId]
+      );
+    });
 
-  return result.rows.map(row => {
-    const changePercent =
-      row.current_value > 0
-        ? ((row.forecast_value - row.current_value) / row.current_value) * 100
-        : 0;
+    if (result.rows.length === 0) {
+      return [];
+    }
 
-    let trend: "increasing" | "stable" | "declining";
-    if (changePercent > 5) trend = "increasing";
-    else if (changePercent < -5) trend = "declining";
-    else trend = "stable";
+    const currentValues = await fetchCurrentMetricAverages(orgId);
 
-    return {
-      platform: row.platform,
-      metric: row.metric,
-      currentValue: Number(row.current_value),
-      forecastValue: Number(row.forecast_value),
-      changePercent,
-      confidence: Number(row.confidence),
-      trend,
-      horizon: row.horizon as 7 | 14 | 30,
-    };
-  });
+    return result.rows.map(row => {
+      const parsed =
+        typeof row.forecast_json === "string"
+          ? JSON.parse(row.forecast_json)
+          : row.forecast_json ?? {};
+      const p50 = Array.isArray(parsed?.p50) ? parsed.p50 : [];
+      const forecastValue = p50.length ? Number(p50[p50.length - 1]) : 0;
+      const currentValue =
+        currentValues.get(`${row.platform}:${row.metric}`) ?? 0;
+      const changePercent =
+        currentValue > 0
+          ? ((forecastValue - currentValue) / currentValue) * 100
+          : 0;
+
+      let trend: "increasing" | "stable" | "declining";
+      if (changePercent > 5) trend = "increasing";
+      else if (changePercent < -5) trend = "declining";
+      else trend = "stable";
+
+      return {
+        platform: row.platform,
+        metric: row.metric,
+        currentValue,
+        forecastValue,
+        changePercent,
+        confidence: Number(row.confidence ?? 0),
+        trend,
+        horizon: row.horizon_days as 7 | 14 | 30,
+      };
+    });
+  } catch (error) {
+    const err = error as { code?: string };
+    if (err.code === MISSING_RELATION) {
+      return [];
+    }
+    throw error;
+  }
 }
 
 /**
@@ -264,21 +286,11 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
   }
 
   if (userGoals.length === 0) {
-    return [];
+    userGoals.push("leads");
   }
 
   // Fetch targets
-  const targetsResult = await withPgClient(async client => {
-    return client.query<{ goal: string; target_value: number }>(
-      `SELECT goal, target_value FROM goal_targets WHERE org_id = $1`,
-      [orgId]
-    );
-  });
-
-  const userTargets: Partial<Record<PrimaryGoal, number>> = {};
-  for (const row of targetsResult.rows) {
-    userTargets[row.goal as PrimaryGoal] = row.target_value;
-  }
+  const userTargets = await fetchGoalTargets(orgId);
 
   // Fetch current and previous period metrics
   const [currentResult, previousResult] = await Promise.all([
@@ -291,14 +303,14 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
         revenue: number;
       }>(
         `SELECT
-           COALESCE(SUM(spend), 0) as spend,
-           COALESCE(SUM(impressions), 0) as impressions,
-           COALESCE(SUM(clicks), 0) as clicks,
-           COALESCE(SUM(conversions), 0) as conversions,
-           COALESCE(SUM(revenue), 0) as revenue
+           COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) as spend,
+           COALESCE(SUM(CASE WHEN metric_type = 'impressions' THEN metric_value END), 0) as impressions,
+           COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) as clicks,
+           COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) as conversions,
+           COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) as revenue
          FROM normalized_metrics_unified
          WHERE org_id = $1
-           AND day >= CURRENT_DATE - INTERVAL '7 days'`,
+           AND date >= CURRENT_DATE - INTERVAL '7 days'`,
         [orgId]
       );
     }),
@@ -311,15 +323,15 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
         revenue: number;
       }>(
         `SELECT
-           COALESCE(SUM(spend), 0) as spend,
-           COALESCE(SUM(impressions), 0) as impressions,
-           COALESCE(SUM(clicks), 0) as clicks,
-           COALESCE(SUM(conversions), 0) as conversions,
-           COALESCE(SUM(revenue), 0) as revenue
+           COALESCE(SUM(CASE WHEN metric_type = 'spend' THEN metric_value END), 0) as spend,
+           COALESCE(SUM(CASE WHEN metric_type = 'impressions' THEN metric_value END), 0) as impressions,
+           COALESCE(SUM(CASE WHEN metric_type = 'clicks' THEN metric_value END), 0) as clicks,
+           COALESCE(SUM(CASE WHEN metric_type = 'conversions' THEN metric_value END), 0) as conversions,
+           COALESCE(SUM(CASE WHEN metric_type = 'revenue' THEN metric_value END), 0) as revenue
          FROM normalized_metrics_unified
          WHERE org_id = $1
-           AND day >= CURRENT_DATE - INTERVAL '14 days'
-           AND day < CURRENT_DATE - INTERVAL '7 days'`,
+           AND date >= CURRENT_DATE - INTERVAL '14 days'
+           AND date < CURRENT_DATE - INTERVAL '7 days'`,
         [orgId]
       );
     }),
@@ -348,6 +360,63 @@ async function fetchGoalProgressData(orgId: string): Promise<GoalProgress[]> {
     buildMetrics(previousRow),
     userTargets
   );
+}
+
+async function fetchCurrentMetricAverages(
+  orgId: string
+): Promise<Map<string, number>> {
+  const rows = await withPgClient(async client => {
+    return client.query<{
+      platform: string;
+      metric_type: string;
+      avg_value: number | null;
+    }>(
+      `SELECT
+         platform,
+         metric_type,
+         AVG(metric_value) as avg_value
+       FROM normalized_metrics_unified
+       WHERE org_id = $1
+         AND date >= CURRENT_DATE - INTERVAL '7 days'
+       GROUP BY platform, metric_type`,
+      [orgId]
+    );
+  });
+
+  const map = new Map<string, number>();
+  for (const row of rows.rows) {
+    if (!row.platform) continue;
+    map.set(
+      `${row.platform}:${row.metric_type}`,
+      Number(row.avg_value) || 0
+    );
+  }
+  return map;
+}
+
+async function fetchGoalTargets(
+  orgId: string
+): Promise<Partial<Record<PrimaryGoal, number>>> {
+  try {
+    const targetsResult = await withPgClient(async client => {
+      return client.query<{ goal: string; target_value: number }>(
+        `SELECT goal, target_value FROM goal_targets WHERE org_id = $1`,
+        [orgId]
+      );
+    });
+
+    const userTargets: Partial<Record<PrimaryGoal, number>> = {};
+    for (const row of targetsResult.rows) {
+      userTargets[row.goal as PrimaryGoal] = row.target_value;
+    }
+    return userTargets;
+  } catch (error) {
+    const err = error as { code?: string };
+    if (err.code === MISSING_RELATION) {
+      return {};
+    }
+    throw error;
+  }
 }
 
 /**

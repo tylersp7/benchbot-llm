@@ -285,7 +285,7 @@ describe("adaptReportToV2", () => {
   describe("Comprehensive reliability integration", () => {
     it("should handle complete reliability data structure", () => {
       const rawReport = {
-        report_id: "rpt_test123",
+        report_id: "3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
         client_name: "Test Client",
         period_label: "Week 1 vs Week 2",
         period_dates: {
@@ -355,7 +355,7 @@ describe("adaptReportToV2", () => {
       const result = adaptReportToV2(rawReport);
 
       // Verify report structure
-      expect(result.report_id).toBe("rpt_test123");
+      expect(result.report_id).toBe("3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2");
       expect(result.client_name).toBe("Test Client");
 
       // Verify metric reliability mapping

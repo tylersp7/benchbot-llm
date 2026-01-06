@@ -62,7 +62,7 @@ async function getConnectedPlatforms(orgId: string): Promise<Platform[]> {
        JOIN providers p ON opc.provider_id = p.id
        WHERE opc.org_id = $1
          AND opc.status = 'active'
-         AND p.type = 'ads'`,
+         AND p.category = 'ads'`,
       [orgId]
     );
 

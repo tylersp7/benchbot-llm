@@ -18,7 +18,7 @@ jest.mock("../../../lib/server/authz", () => ({
 
 describe("API /generate-report-csv", () => {
   const baseReport = {
-    report_id: "rpt_1728662400_XYZ",
+    report_id: "3f4c2d2a-7a49-4a9d-9e41-b9c3a9d0e9b2",
     client_name: "Acme Inc.",
     client_slug: "acme-inc",
     period_label: "Last 7 days",
