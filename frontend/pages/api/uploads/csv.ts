@@ -1,11 +1,16 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { IncomingForm, type File, type Files } from "formidable";
 import { promises as fs } from "fs";
+import Papa from "papaparse";
+import crypto from "crypto";
 import { authenticateApiRequest } from "@/lib/server/auth";
 import { requireAccess, logAudit } from "@/lib/server/authz";
 import { withPgClient } from "@/lib/server/db";
 import { ensureOrgAndUser } from "@/lib/server/identity";
 import { trackServerEvent } from "@/lib/analytics";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("csv-upload-api");
 
 export const config = {
   api: {
@@ -52,8 +57,28 @@ export default async function handler(
     }
 
     const contents = await fs.readFile(file.filepath, "utf8");
-    const rows = contents.split(/\r?\n/).filter(Boolean);
-    const rowsStaged = Math.max(rows.length - 1, 0);
+    const parsed = Papa.parse<Record<string, string>>(contents, {
+      header: true,
+      skipEmptyLines: true,
+    });
+
+    if (parsed.errors.length > 0) {
+      logger.error("CSV parsing errors", undefined, {
+        context: { errors: parsed.errors },
+      });
+      return res.status(400).json({
+        error: "Invalid CSV format",
+        details: parsed.errors,
+      });
+    }
+
+    const rows = parsed.data || [];
+    const headerFields = parsed.meta.fields || [];
+    const headerHash = crypto
+      .createHash("sha1")
+      .update(headerFields.join(","))
+      .digest("hex");
+    const rowsStaged = rows.length;
 
     let uploadId: string | null = null;
     await withPgClient(async client => {
@@ -61,26 +86,49 @@ export default async function handler(
       await client.query("BEGIN");
       try {
         const upload = await client.query<{ id: string }>(
-          `INSERT INTO csv_uploads (org_id, filename, byte_size, created_by)
-             VALUES ($1, $2, $3, $4)
+          `INSERT INTO csv_uploads (org_id, user_id, source, filename, bytes, header_hash, row_count)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
              RETURNING id`,
           [
             auth.orgId,
+            auth.userId,
+            "csv",
             file.originalFilename ?? "upload.csv",
             file.size ?? contents.length,
-            auth.userId,
+            headerHash,
+            rowsStaged,
           ]
         );
         uploadId = upload.rows[0]?.id ?? null;
 
         if (uploadId) {
-          await client.query(
-            `INSERT INTO csv_rows_staging (upload_id, raw_payload)
-               VALUES ($1, $2)`,
-            [uploadId, contents]
-          );
+          const values: Array<string> = [];
+          const params: Array<string | number | Record<string, string>> = [];
 
-          await client.query("SELECT * FROM merge_upload($1)", [uploadId]);
+          rows.forEach((row, index) => {
+            const rowHash = crypto
+              .createHash("sha1")
+              .update(JSON.stringify(row))
+              .digest("hex");
+            params.push(uploadId, index + 1, rowHash, row);
+            const paramOffset = params.length - 3;
+            values.push(
+              `($${paramOffset}, $${paramOffset + 1}, $${paramOffset + 2}, $${paramOffset + 3})`
+            );
+          });
+
+          if (values.length > 0) {
+            await client.query(
+              `INSERT INTO csv_rows_staging (upload_id, row_index, row_hash, data)
+                 VALUES ${values.join(", ")}`,
+              params
+            );
+          }
+
+          await client.query("SELECT * FROM merge_upload($1::text, $2::uuid)", [
+            auth.orgId,
+            uploadId,
+          ]);
         }
 
         await client.query("COMMIT");
@@ -105,6 +153,10 @@ export default async function handler(
 
     return res.status(200).json({ ok: true, uploadId, rowsStaged });
   } catch (error) {
+    logger.error(
+      "CSV upload failed",
+      error instanceof Error ? error : undefined
+    );
     const status = (error as { status?: number }).status ?? 500;
     const message = (error as Error).message ?? "Unexpected error";
     return res.status(status).json({ error: message });
