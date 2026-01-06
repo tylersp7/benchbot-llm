@@ -66,6 +66,11 @@ import { logForecastBatch } from "../../lib/server/forecast-instrumentation";
 const envLogger = createLogger("generate-report:init");
 envLogger.setContext("module", "pages/api/generate-report");
 
+const isUuid = (value: string): boolean =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value
+  );
+
 /**
  * Enhanced report generation API endpoint with marketing partner feedback features
  *
@@ -780,11 +785,12 @@ export async function runReportGeneration(
   const noteContent =
     analystNotes || aiInsights.executive_summary.interpretation;
   if (noteContent) {
+    const reportIdForDb = isUuid(reportId) ? reportId : null;
     await withPgClient(async client => {
       await client.query(
         `INSERT INTO public.analyst_notes (org_id, report_id, content, ai_model_version)
          VALUES ($1, $2, $3, $4)`,
-        [orgId, reportId, noteContent, "gpt-4o-mini"]
+        [orgId, reportIdForDb, noteContent, "gpt-4o-mini"]
       );
     });
   }
