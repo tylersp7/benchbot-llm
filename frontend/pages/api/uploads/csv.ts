@@ -94,19 +94,21 @@ export default async function handler(
           return trimmed.length > 0 ? trimmed : undefined;
         };
 
-        const platform =
+        const platformValue =
           getValue("platform") || getValue("source") || getValue("channel");
-        const date = getValue("date") || getValue("day");
+        const dateValue = getValue("date") || getValue("day");
 
         const missingFields: string[] = [];
-        if (!platform) missingFields.push("platform");
-        if (!date) missingFields.push("date");
+        if (!platformValue) missingFields.push("platform");
+        if (!dateValue) missingFields.push("date");
 
         if (missingFields.length > 0) {
           missingRows.push({ index: index + 1, fields: missingFields });
           return null;
         }
 
+        const platform = platformValue;
+        const date = dateValue;
         const accountId =
           getValue("external_account_id") ||
           getValue("account_id") ||
