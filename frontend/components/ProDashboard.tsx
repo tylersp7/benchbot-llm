@@ -3,12 +3,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { WidgetLibrary } from "@/components/WidgetLibrary";
-import { WidgetEditor } from "@/components/WidgetEditor";
 import type { WidgetType } from "@/components/WidgetTypeSelector";
 import type { WidgetConfig } from "@/components/WidgetConfigurator";
-import { ExecutiveOverview } from "@/components/pro/ExecutiveOverview";
-import { PlatformComparisonTable } from "@/components/pro/PlatformComparisonTable";
 import type { DashboardConfig } from "@/lib/schemas/dashboard-config";
 
 // Import Phase 1 components for consistency
@@ -41,6 +37,36 @@ const EnhancedGeoMap = dynamic(
       <div className="h-64 animate-pulse rounded-lg bg-gray-200" />
     ),
     ssr: false,
+  }
+);
+const WidgetLibrary = dynamic(
+  () => import("@/components/WidgetLibrary").then(mod => mod.WidgetLibrary),
+  {
+    loading: () => <div className="h-48 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const WidgetEditor = dynamic(
+  () => import("@/components/WidgetEditor").then(mod => mod.WidgetEditor),
+  {
+    loading: () => <div className="h-48 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const ExecutiveOverview = dynamic(
+  () =>
+    import("@/components/pro/ExecutiveOverview").then(
+      mod => mod.ExecutiveOverview
+    ),
+  {
+    loading: () => <div className="h-32 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const PlatformComparisonTable = dynamic(
+  () =>
+    import("@/components/pro/PlatformComparisonTable").then(
+      mod => mod.PlatformComparisonTable
+    ),
+  {
+    loading: () => <div className="h-40 animate-pulse rounded bg-gray-200" />,
   }
 );
 const AskAnalyst = dynamic(

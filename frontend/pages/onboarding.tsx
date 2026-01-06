@@ -1,20 +1,33 @@
 import { useState, useEffect, useCallback } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
+import dynamic from "next/dynamic";
 import {
   useUser,
   useOrganization,
   useOrganizationList,
   SignInButton,
 } from "@clerk/nextjs";
-import { OnboardingForm } from "@/components/OnboardingForm";
-import {
-  EssentialsOnboarding,
-  OnboardingResponse,
-} from "@/components/simplified/EssentialsOnboarding";
+import type { OnboardingResponse } from "@/components/simplified/EssentialsOnboarding";
 import OrgRequiredModal from "@/components/OrgRequiredModal";
 
 type OnboardingMode = "essentials" | "pro" | null;
+
+const OnboardingForm = dynamic(
+  () => import("@/components/OnboardingForm").then(mod => mod.OnboardingForm),
+  {
+    loading: () => <div className="h-64 animate-pulse rounded bg-gray-100" />,
+  }
+);
+const EssentialsOnboarding = dynamic(
+  () =>
+    import("@/components/simplified/EssentialsOnboarding").then(
+      mod => mod.EssentialsOnboarding
+    ),
+  {
+    loading: () => <div className="h-64 animate-pulse rounded bg-gray-100" />,
+  }
+);
 
 export default function OnboardingPage() {
   const router = useRouter();

@@ -10,24 +10,8 @@ import React, {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
-import { Recommendations } from "./simplified/Recommendations";
 import { TrendArrow } from "./simplified/TrendArrow";
-import { SimpleNarrative } from "./simplified/SimpleNarrative";
-import { GlossaryTooltip } from "./simplified/GlossaryTooltip";
-import {
-  WidgetGallery,
-  DEFAULT_ESSENTIALS_WIDGETS,
-} from "./simplified/WidgetGallery";
-import { InAppSurvey } from "./simplified/InAppSurvey";
-import { TurboRecommendation } from "./simplified/TurboRecommendation";
-import { WeeklyTipsBanner } from "./simplified/WeeklyTipsBanner";
-import { PlatformRecommendationCard } from "./simplified/PlatformRecommendationCard";
-import { GoalProgressCard } from "./simplified/GoalProgressCard";
-import { SmartAlertsCard } from "./simplified/SmartAlertsCard";
-import { CohortBenchmarkCard } from "./simplified/CohortBenchmarkCard";
-import { GeoInsightsCard } from "./simplified/GeoInsightsCard";
-import { PredictiveInsightsCard } from "./simplified/PredictiveInsightsCard";
-import { AttributionCard } from "./simplified/AttributionCard";
+import { DEFAULT_ESSENTIALS_WIDGETS } from "./simplified/widget-gallery-config";
 import { track } from "../lib/analytics";
 import { useIsMobile } from "../hooks/useMediaQuery";
 import { useBrandSettings } from "../hooks/useBrandSettings";
@@ -47,6 +31,107 @@ const AskAnalyst = dynamic(
   {
     loading: () => <div className="h-10 animate-pulse rounded bg-gray-200" />,
     ssr: false,
+  }
+);
+const Recommendations = dynamic(
+  () =>
+    import("./simplified/Recommendations").then(mod => mod.Recommendations),
+  {
+    loading: () => <div className="h-32 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const SimpleNarrative = dynamic(
+  () => import("./simplified/SimpleNarrative").then(mod => mod.SimpleNarrative),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const GlossaryTooltip = dynamic(
+  () =>
+    import("./simplified/GlossaryTooltip").then(mod => mod.GlossaryTooltip),
+  {
+    loading: () => <span className="inline-block h-4 w-4 rounded bg-gray-200" />,
+  }
+);
+const WidgetGallery = dynamic(
+  () => import("./simplified/WidgetGallery").then(mod => mod.WidgetGallery),
+  {
+    loading: () => <div className="h-40 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const InAppSurvey = dynamic(
+  () => import("./simplified/InAppSurvey").then(mod => mod.InAppSurvey),
+  {
+    loading: () => <div className="h-24 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const TurboRecommendation = dynamic(
+  () =>
+    import("./simplified/TurboRecommendation").then(
+      mod => mod.TurboRecommendation
+    ),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const WeeklyTipsBanner = dynamic(
+  () =>
+    import("./simplified/WeeklyTipsBanner").then(
+      mod => mod.WeeklyTipsBanner
+    ),
+  {
+    loading: () => <div className="h-16 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const PlatformRecommendationCard = dynamic(
+  () =>
+    import("./simplified/PlatformRecommendationCard").then(
+      mod => mod.PlatformRecommendationCard
+    ),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const GoalProgressCard = dynamic(
+  () => import("./simplified/GoalProgressCard").then(mod => mod.GoalProgressCard),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const SmartAlertsCard = dynamic(
+  () => import("./simplified/SmartAlertsCard").then(mod => mod.SmartAlertsCard),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const CohortBenchmarkCard = dynamic(
+  () =>
+    import("./simplified/CohortBenchmarkCard").then(
+      mod => mod.CohortBenchmarkCard
+    ),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const GeoInsightsCard = dynamic(
+  () => import("./simplified/GeoInsightsCard").then(mod => mod.GeoInsightsCard),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const PredictiveInsightsCard = dynamic(
+  () =>
+    import("./simplified/PredictiveInsightsCard").then(
+      mod => mod.PredictiveInsightsCard
+    ),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
+  }
+);
+const AttributionCard = dynamic(
+  () => import("./simplified/AttributionCard").then(mod => mod.AttributionCard),
+  {
+    loading: () => <div className="h-20 animate-pulse rounded bg-gray-200" />,
   }
 );
 const CSVUploadModal = dynamic(() => import("./CSVUploadModal"), {

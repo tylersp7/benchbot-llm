@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { DEFAULT_ESSENTIALS_WIDGETS } from "./widget-gallery-config";
 
 export type AvailableWidget = {
   id: string;
@@ -256,76 +257,4 @@ export const WidgetGallery: React.FC<WidgetGalleryProps> = ({
 /**
  * Default widget list for Essentials dashboard
  */
-export const DEFAULT_ESSENTIALS_WIDGETS: AvailableWidget[] = [
-  {
-    id: "spend-breakdown",
-    name: "Spend Breakdown",
-    description: "See where your budget goes by platform",
-    icon: "💰",
-    category: "performance",
-  },
-  {
-    id: "platform-comparison",
-    name: "Platform Comparison",
-    description: "Compare performance across platforms",
-    icon: "📊",
-    category: "performance",
-  },
-  {
-    id: "trends-over-time",
-    name: "Trends Over Time",
-    description: "View how metrics have changed recently",
-    icon: "📉",
-    category: "trends",
-  },
-  {
-    id: "creative-performance",
-    name: "Creative Performance",
-    description: "Which ads are getting the best results",
-    icon: "🎨",
-    category: "performance",
-  },
-  {
-    id: "conversion-funnel",
-    name: "Conversion Funnel",
-    description: "Track your path to conversions",
-    icon: "⏭️",
-    category: "performance",
-  },
-  {
-    id: "forecast-advanced",
-    name: "Extended Forecast",
-    description: "60 and 90 day projections",
-    icon: "🔮",
-    category: "forecast",
-  },
-  {
-    id: "weekly-summary",
-    name: "Weekly Summary",
-    description: "Auto-generated weekly email summary",
-    icon: "📧",
-    category: "custom",
-  },
-  {
-    id: "goal-tracker",
-    name: "Goal Tracker",
-    description: "Progress toward your business goals",
-    icon: "🎯",
-    category: "trends",
-  },
-  {
-    id: "geo-insights",
-    name: "Geo + Economic Insights",
-    description: "Regional performance with BLS, Census, FRED economic context",
-    icon: "🌍",
-    category: "trends",
-  },
-  {
-    id: "predictive-insights",
-    name: "Predictive Insights",
-    description:
-      "Forward-looking guidance using Trends, FRED, and seasonal patterns",
-    icon: "🔮",
-    category: "forecast",
-  },
-];
+export { DEFAULT_ESSENTIALS_WIDGETS };

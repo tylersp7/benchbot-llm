@@ -46,14 +46,14 @@ const pickRate = (key: string, fallback: number): number =>
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 const release = getRelease();
 const tracesSampleRate = pickRate("NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE", 0.1);
-const replaysSessionSampleRate = pickRate(
-  "NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE",
-  0
-);
-const replaysOnErrorSampleRate = pickRate(
-  "NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE",
-  1
-);
+const replayEnabled =
+  process.env.NEXT_PUBLIC_SENTRY_ENABLE_REPLAY === "true";
+const replaysSessionSampleRate = replayEnabled
+  ? pickRate("NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE", 0)
+  : 0;
+const replaysOnErrorSampleRate = replayEnabled
+  ? pickRate("NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE", 0)
+  : 0;
 
 if (!dsn && process.env.NODE_ENV !== "production") {
   // eslint-disable-next-line no-console -- surfaced only for observability configuration feedback
@@ -63,7 +63,8 @@ if (!dsn && process.env.NODE_ENV !== "production") {
 }
 
 const isReplayEnabled =
-  replaysSessionSampleRate > 0 || replaysOnErrorSampleRate > 0;
+  replayEnabled &&
+  (replaysSessionSampleRate > 0 || replaysOnErrorSampleRate > 0);
 
 let captureRouterTransitionStart:
   | typeof SentryTypes.captureRouterTransitionStart

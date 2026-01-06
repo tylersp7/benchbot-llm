@@ -203,6 +203,16 @@ const nextConfig = {
       "@utils": require("path").resolve(__dirname, "utils"),
     };
 
+    if (!isServer) {
+      config.resolve.alias["@clerk/backend"] = false;
+      config.resolve.alias["@clerk/backend/dist"] = false;
+
+      if (process.env.NEXT_PUBLIC_SENTRY_ENABLE_REPLAY !== "true") {
+        config.resolve.alias["@sentry/replay"] = false;
+        config.resolve.alias["@sentry-internal/replay"] = false;
+      }
+    }
+
     // Ignore unnecessary files
     config.module.rules.push({
       test: /\.(test|spec)\.(js|jsx|ts|tsx)$/,
