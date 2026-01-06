@@ -14,53 +14,20 @@
 import { useEffect } from "react";
 import Router from "next/router";
 import type { AppProps } from "next/app";
-import { useUser } from "@clerk/nextjs";
-import { Analytics } from "@vercel/analytics/react";
-import { ensureTrackJS, syncTrackJSUser } from "@/lib/trackjs";
+import dynamic from "next/dynamic";
 import { BrandThemeProvider } from "@/components/BrandThemeProvider";
-import {
-  SafeClerkProvider,
-  useClerkAvailable,
-} from "@/components/SafeClerkProvider";
+import { SafeClerkProvider } from "@/components/SafeClerkProvider";
 import "@/styles/globals.css";
 
-/**
- * TrackJS user sync component - only runs when Clerk is available
- */
-const TrackJSWithClerk = () => {
-  const { user } = useUser();
+const TrackJSInitializer = dynamic(
+  () => import("@/components/TrackJSInitializer"),
+  { ssr: false }
+);
 
-  useEffect(() => {
-    syncTrackJSUser({
-      id: user?.id ?? null,
-      email: user?.primaryEmailAddress?.emailAddress ?? null,
-    });
-
-    return () => {
-      syncTrackJSUser(undefined);
-    };
-  }, [user?.id, user?.primaryEmailAddress?.emailAddress]);
-
-  return null;
-};
-
-/**
- * TrackJS initializer that's safe for CI builds without Clerk
- */
-const TrackJSInitializer = () => {
-  const clerkAvailable = useClerkAvailable();
-
-  useEffect(() => {
-    ensureTrackJS();
-  }, []);
-
-  // Only sync user when Clerk is available
-  if (clerkAvailable) {
-    return <TrackJSWithClerk />;
-  }
-
-  return null;
-};
+const Analytics = dynamic(
+  () => import("@vercel/analytics/react").then(mod => mod.Analytics),
+  { ssr: false }
+);
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   useEffect(() => {
