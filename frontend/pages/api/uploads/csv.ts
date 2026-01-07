@@ -9,6 +9,7 @@ import { withPgClient } from "@/lib/server/db";
 import { ensureOrgAndUser } from "@/lib/server/identity";
 import { trackServerEvent } from "@/lib/analytics";
 import { createLogger } from "@/lib/logger";
+import { invalidateOrgCache } from "@/lib/redis";
 
 const logger = createLogger("csv-upload-api");
 
@@ -227,6 +228,11 @@ export default async function handler(
     trackServerEvent("csv_upload_succeeded", {
       orgId: auth.orgId,
       rows: rowsStaged,
+    });
+
+    // Invalidate dashboard cache so new CSV data appears immediately
+    invalidateOrgCache(auth.orgId).catch(err => {
+      logger.warn("Failed to invalidate cache after CSV upload", err);
     });
 
     return res.status(200).json({ ok: true, uploadId, rowsStaged });
