@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { logErrorIfUnexpected } from "@/lib/errors";
 
 interface PlatformAttributionData {
   platform: string;
@@ -117,7 +118,8 @@ export const AttributionCard: React.FC<AttributionCardProps> = ({
       setTotalConversions(result.result.totalConversions);
       setWarnings(result.result.warnings || []);
     } catch (err) {
-      console.error("[AttributionCard] Fetch error:", err);
+      // Suppress expected errors during new user sign-in (no org yet)
+      logErrorIfUnexpected("[AttributionCard] Fetch error:", err);
       setError(
         err instanceof Error ? err.message : "Failed to load attribution"
       );

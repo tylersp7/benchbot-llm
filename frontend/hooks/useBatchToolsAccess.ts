@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOrganizationList, useUser } from "@clerk/nextjs";
+import { logErrorIfUnexpected } from "@/lib/errors";
 
 interface OrgProfileResponse {
   ok: boolean;
@@ -39,7 +40,8 @@ export function useBatchToolsAccess(): BatchToolsAccess {
         const data: OrgProfileResponse = await res.json();
         setUserTier(data.userTier ?? null);
       } catch (err) {
-        console.error("[useBatchToolsAccess] Error:", err);
+        // Suppress expected errors during new user sign-in (no org yet)
+        logErrorIfUnexpected("[useBatchToolsAccess] Error:", err);
         setUserTier(null);
       } finally {
         setLoading(false);

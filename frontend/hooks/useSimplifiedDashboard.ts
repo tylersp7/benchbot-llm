@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import type { SimplifiedDashboardData } from "../types/simplified-dashboard";
 import type { DashboardConfig } from "@/lib/schemas/dashboard-config";
+import { logErrorIfUnexpected } from "@/lib/errors";
 
 export interface LlmStrategy {
   uiTone?: "plain" | "balanced" | "analyst";
@@ -88,7 +89,8 @@ export function useSimplifiedDashboard(
       const message =
         err instanceof Error ? err.message : "Failed to load dashboard";
       setError(message);
-      console.error("Dashboard fetch error:", err);
+      // Suppress expected errors during new user sign-in (no org yet)
+      logErrorIfUnexpected("[useSimplifiedDashboard] Dashboard fetch error:", err);
     } finally {
       setIsLoading(false);
     }
@@ -105,7 +107,7 @@ export function useSimplifiedDashboard(
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to refresh widget";
-      console.error(`Widget refresh error (${widgetId}):`, message);
+      logErrorIfUnexpected(`[useSimplifiedDashboard] Widget refresh error (${widgetId}):`, err);
       throw err;
     }
   }, []);

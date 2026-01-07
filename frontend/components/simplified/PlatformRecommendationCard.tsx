@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { CostDeltaBadge } from "../shared/IndustryDeltaBadge";
 import { track } from "../../lib/analytics";
+import { logErrorIfUnexpected } from "@/lib/errors";
 import type { Platform, PlatformFlag } from "../../types/platform-forecast";
 
 interface ActionStyle {
@@ -80,7 +81,8 @@ export const PlatformRecommendationCard = ({
       }
     } catch (err) {
       setError("Failed to load recommendations");
-      console.error("[PlatformRecommendationCard] Error:", err);
+      // Suppress expected errors during new user sign-in (no org yet)
+      logErrorIfUnexpected("[PlatformRecommendationCard] Error:", err);
     } finally {
       setLoading(false);
     }

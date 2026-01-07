@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { logErrorIfUnexpected } from "@/lib/errors";
 
 /**
  * AlertBanner
@@ -56,7 +57,8 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
       const data = await response.json();
       setAlerts(data.alerts || []);
     } catch (error) {
-      console.error("[AlertBanner] Error fetching alerts:", error);
+      // Suppress expected errors during new user sign-in (no org yet)
+      logErrorIfUnexpected("[AlertBanner] Error fetching alerts:", error);
     } finally {
       setIsLoading(false);
     }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useOrganization } from "@clerk/nextjs";
+import { logErrorIfUnexpected } from "@/lib/errors";
 
 // Map simplified platform names to OAuth-compatible source IDs
 const PLATFORM_OAUTH_MAP: Record<string, string> = {
@@ -146,7 +147,8 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           }
         }
       } catch (err) {
-        console.error("Failed to fetch saved onboarding answers:", err);
+        // Suppress expected errors during new user sign-in (no org yet)
+        logErrorIfUnexpected("[EssentialsOnboarding] Failed to fetch saved onboarding answers:", err);
       } finally {
         setIsLoadingAnswers(false);
       }
@@ -181,7 +183,8 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           setConnectionStatus(statusMap);
         }
       } catch (err) {
-        console.error("Failed to fetch connection status:", err);
+        // Suppress expected errors during new user sign-in (no org yet)
+        logErrorIfUnexpected("[EssentialsOnboarding] Failed to fetch connection status:", err);
       }
     };
     fetchConnectionStatus();
