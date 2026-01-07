@@ -1465,13 +1465,16 @@ export default function UnifiedHomepage() {
                     onClick={() => {
                       setShowDemo(true);
                       track("sample_report_viewed", {});
-                      // Scroll to sample report section
-                      setTimeout(() => {
-                        document.getElementById("sample-report")?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "start",
-                        });
-                      }, 100);
+                      // Scroll to sample report section after React renders
+                      const scrollToReport = (attempts = 0) => {
+                        const el = document.getElementById("sample-report");
+                        if (el) {
+                          el.scrollIntoView({ behavior: "smooth", block: "start" });
+                        } else if (attempts < 10) {
+                          setTimeout(() => scrollToReport(attempts + 1), 50);
+                        }
+                      };
+                      setTimeout(scrollToReport, 50);
                     }}
                     className="text-primary-brand hover:text-primary-brand-dark"
                   >
@@ -1545,12 +1548,16 @@ export default function UnifiedHomepage() {
                       setShowDemo(true);
                       setMobileNavOpen(false);
                       track("sample_report_viewed", {});
-                      setTimeout(() => {
-                        document.getElementById("sample-report")?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "start",
-                        });
-                      }, 100);
+                      // Scroll to sample report section after React renders
+                      const scrollToReport = (attempts = 0) => {
+                        const el = document.getElementById("sample-report");
+                        if (el) {
+                          el.scrollIntoView({ behavior: "smooth", block: "start" });
+                        } else if (attempts < 10) {
+                          setTimeout(() => scrollToReport(attempts + 1), 50);
+                        }
+                      };
+                      setTimeout(scrollToReport, 50);
                     }}
                     className="rounded-md border border-gray-200 bg-white px-4 py-2 text-left text-primary-brand"
                   >

@@ -6,7 +6,7 @@
  * and merges it via the merge_upload() stored procedure.
  */
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useIsMobile } from "../hooks/useMediaQuery";
 
 interface CSVUploadModalProps {
@@ -155,6 +155,20 @@ export default function CSVUploadModal({
   const handleBrowseClick = useCallback(() => {
     fileInputRef.current?.click();
   }, []);
+
+  // Handle escape key to close modal
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        handleClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, handleClose]);
 
   if (!isOpen) return null;
 
