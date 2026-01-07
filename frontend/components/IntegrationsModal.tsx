@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useIsMobile } from "../hooks/useMediaQuery";
 import { PROVIDER_REGISTRY, type ProviderCategory } from "../lib/provider-registry";
+import { logErrorIfUnexpected } from "@/lib/errors";
 
 interface ProviderWithStatus {
   id: string;
@@ -61,7 +62,8 @@ export default function IntegrationsModal({
       setGroups(data.grouped);
       setSummary(data.summary);
     } catch (err) {
-      console.error("Failed to fetch providers:", err);
+      // Suppress expected errors during new user sign-in (no org yet)
+      logErrorIfUnexpected("[IntegrationsModal] Failed to fetch providers:", err);
       setLoadError("We couldn't load provider status. Try the quick connects below.");
       setGroups([]);
     } finally {
