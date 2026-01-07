@@ -21,6 +21,7 @@ import type {
   WeeklyTip,
 } from "@/types/simplified-dashboard";
 import { getLlmOrchestrator } from "@/lib/llm";
+import { cacheGet, cacheSet } from "@/lib/redis/cache";
 
 const MIN_DAYS_FOR_FORECASTING = 7;
 
@@ -477,6 +478,27 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   try {
     const { orgId, userId } = await authenticateApiRequest(req);
 
+    // Check Redis cache first (2-minute TTL for this expensive endpoint)
+    const skipCache = req.query.refresh === "true";
+    if (!skipCache) {
+      const cached = await cacheGet<{ ok: boolean; data: SimplifiedDashboardData }>(
+        orgId,
+        "dashboard-simplified",
+        {} // No additional params - response is per-org
+      );
+
+      if (cached.data) {
+        logger.info("Returning cached simplified dashboard data", {
+          context: { orgId, latencyMs: cached.latencyMs },
+        });
+        res.setHeader("X-Cache", "HIT");
+        res.setHeader("X-Cache-Latency", `${cached.latencyMs}ms`);
+        return res.status(200).json(cached.data);
+      }
+    }
+
+    res.setHeader("X-Cache", skipCache ? "BYPASS" : "MISS");
+
     const dbRows = await withPgClient(async client => {
       const latestNormalized = await client.query<{ max_date: string | null }>(
         `SELECT MAX(date) AS max_date
@@ -840,7 +862,21 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       weeklyTips: weeklyTips.length > 0 ? weeklyTips : undefined,
     };
 
-    res.status(200).json({ ok: true, data: merged });
+    const responsePayload = { ok: true, data: merged };
+
+    // Cache the successful response (fire-and-forget, don't block response)
+    cacheSet(
+      orgId,
+      "dashboard-simplified",
+      {},
+      responsePayload
+    ).catch(err => {
+      logger.warn("Failed to cache simplified dashboard data", {
+        context: { orgId, error: err },
+      });
+    });
+
+    res.status(200).json(responsePayload);
   } catch (error) {
     logger.error(
       "Error fetching simplified dashboard data:",

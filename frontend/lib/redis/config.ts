@@ -68,6 +68,16 @@ export const REDIS_CONFIG: RedisConfig = {
 
   // Namespace-specific TTLs (shorter for high-churn data)
   namespaces: {
+    // Dashboard config changes rarely - longer TTL
+    "dashboard-config": {
+      ttl: 300, // 5 minutes
+      description: "Dashboard configuration (layout, widgets)",
+    },
+    // Simplified dashboard data - moderate TTL (expensive to compute)
+    "dashboard-simplified": {
+      ttl: 120, // 2 minutes
+      description: "Simplified dashboard metrics, forecasts, recommendations",
+    },
     // High-churn dashboard data - short TTL
     dashboard: {
       ttl: 30,

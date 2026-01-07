@@ -316,7 +316,13 @@ export const SimplifiedDashboard = () => {
       return next;
     });
     try {
-      const configResponse = await fetch("/api/dashboard/config");
+      // Fetch config and simplified data in parallel for faster loading
+      const [configResponse, simplifiedDataResponse] = await Promise.all([
+        fetch("/api/dashboard/config"),
+        fetch("/api/dashboard/simplified-data"),
+      ]);
+
+      // Process config response
       if (!configResponse.ok) {
         throw new Error("Failed to fetch dashboard configuration");
       }
@@ -351,9 +357,7 @@ export const SimplifiedDashboard = () => {
         });
       }
 
-      const simplifiedDataResponse = await fetch(
-        "/api/dashboard/simplified-data"
-      );
+      // Process simplified data response
       if (!simplifiedDataResponse.ok) {
         throw new Error("Failed to fetch simplified dashboard data");
       }
