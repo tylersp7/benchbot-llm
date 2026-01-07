@@ -90,6 +90,7 @@ describe("/api/org/profile", () => {
       orgId: "org_123",
       planTier: "essentials",
       userTier: "agency",
+      onboardingComplete: false,
     });
     expect(capturedQuery).toMatch(/org_id\s*=\s*\$1/);
   });
@@ -118,6 +119,7 @@ describe("/api/org/profile", () => {
       orgId: "org_456",
       planTier: "pro",
       userTier: "agency",
+      onboardingComplete: false,
     });
   });
 });

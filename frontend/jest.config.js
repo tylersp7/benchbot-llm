@@ -39,6 +39,7 @@ const nodeProject = {
     "<rootDir>/__tests__/unit/lib/**/*.(test|spec).[tj]s?(x)",
     "<rootDir>/__tests__/unit/*.test.[tj]s?(x)",
     "<rootDir>/__tests__/production/**/*.(test|spec).[tj]s?(x)",
+    "<rootDir>/__tests__/integration/**/*.(test|spec).[tj]s?(x)",
   ],
   testPathIgnorePatterns: [...sharedProjectConfig.testPathIgnorePatterns],
 };

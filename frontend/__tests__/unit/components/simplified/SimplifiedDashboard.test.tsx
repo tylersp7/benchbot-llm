@@ -1,7 +1,15 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
+import { SWRConfig } from "swr";
 import { SimplifiedDashboard } from "@/components/SimplifiedDashboard";
 import { track } from "@/lib/analytics";
+
+// Wrapper to disable SWR caching in tests
+const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+    {children}
+  </SWRConfig>
+);
 
 // Mock EventSource for live updates hook
 class MockEventSource {
@@ -150,23 +158,23 @@ const mockSimplifiedData = {
   ],
 };
 
-// Mock fetch
+// Mock fetch - responses must include ok: true for SWR hooks to extract data
 global.fetch = jest.fn(url => {
   if (url === "/api/dashboard/config") {
     return Promise.resolve({
       ok: true,
-      json: () => Promise.resolve({ config: mockConfig }),
+      json: () => Promise.resolve({ ok: true, config: mockConfig }),
     });
   }
   if (url === "/api/dashboard/simplified-data") {
     return Promise.resolve({
       ok: true,
-      json: () => Promise.resolve({ data: mockSimplifiedData }),
+      json: () => Promise.resolve({ ok: true, data: mockSimplifiedData }),
     });
   }
   return Promise.resolve({
     ok: false,
-    json: () => Promise.resolve({ error: "Not Found" }),
+    json: () => Promise.resolve({ ok: false, error: "Not Found" }),
   });
 }) as jest.Mock;
 
@@ -174,28 +182,29 @@ describe("SimplifiedDashboard", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // Reset fetch to default successful behavior
+    // Responses must include ok: true for SWR hooks to extract data
     (global.fetch as jest.Mock).mockImplementation(url => {
       if (url === "/api/dashboard/config") {
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({ config: mockConfig }),
+          json: () => Promise.resolve({ ok: true, config: mockConfig }),
         });
       }
       if (url === "/api/dashboard/simplified-data") {
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({ data: mockSimplifiedData }),
+          json: () => Promise.resolve({ ok: true, data: mockSimplifiedData }),
         });
       }
       return Promise.resolve({
         ok: false,
-        json: () => Promise.resolve({ error: "Not Found" }),
+        json: () => Promise.resolve({ ok: false, error: "Not Found" }),
       });
     });
   });
 
   it("renders the dashboard header", async () => {
-    render(<SimplifiedDashboard />);
+    render(<SimplifiedDashboard />, { wrapper: TestWrapper });
 
     // Check for the main heading - this always renders
     await waitFor(() => {
@@ -208,11 +217,11 @@ describe("SimplifiedDashboard", () => {
     (global.fetch as jest.Mock).mockImplementation(() =>
       Promise.resolve({
         ok: false,
-        json: () => Promise.resolve({ error: "Not found" }),
+        json: () => Promise.resolve({ ok: false, error: "Not found" }),
       })
     );
 
-    render(<SimplifiedDashboard />);
+    render(<SimplifiedDashboard />, { wrapper: TestWrapper });
 
     await waitFor(() => {
       expect(screen.getByText("No Data Yet")).toBeInTheDocument();
@@ -222,7 +231,7 @@ describe("SimplifiedDashboard", () => {
   });
 
   it("tracks dashboard view on mount when data loads", async () => {
-    render(<SimplifiedDashboard />);
+    render(<SimplifiedDashboard />, { wrapper: TestWrapper });
 
     await waitFor(
       () => {
@@ -241,22 +250,22 @@ describe("SimplifiedDashboard", () => {
         const { mode, ...rest } = mockConfig;
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({ config: rest }),
+          json: () => Promise.resolve({ ok: true, config: rest }),
         });
       }
       if (url === "/api/dashboard/simplified-data") {
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({ data: mockSimplifiedData }),
+          json: () => Promise.resolve({ ok: true, data: mockSimplifiedData }),
         });
       }
       return Promise.resolve({
         ok: false,
-        json: () => Promise.resolve({ error: "Not Found" }),
+        json: () => Promise.resolve({ ok: false, error: "Not Found" }),
       });
     });
 
-    render(<SimplifiedDashboard />);
+    render(<SimplifiedDashboard />, { wrapper: TestWrapper });
 
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith("/api/dashboard/simplified-data")
