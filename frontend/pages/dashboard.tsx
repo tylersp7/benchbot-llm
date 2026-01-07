@@ -5,6 +5,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
 import { prefetchDashboardData } from "@/hooks/useDashboardData";
+import { useIsMobile } from "@/hooks/useMediaQuery";
+import { MobileLayout } from "@/components/mobile/MobileLayout";
+import type { TabId } from "@/components/mobile/BottomTabBar";
 
 type PlanTier = "essentials" | "pro" | null;
 
@@ -45,6 +48,7 @@ const DashboardPage = () => {
   const { organization, isLoaded: orgLoaded } = useOrganization();
   const { eligible: canUseBatchTools, loading: batchToolsLoading } =
     useBatchToolsAccess();
+  const isMobile = useIsMobile();
   const bypassAuth = process.env.NEXT_PUBLIC_E2E_BYPASS_AUTH === "true";
   const effectiveSignedIn = bypassAuth || isSignedIn;
   const effectiveUserLoaded = bypassAuth || userLoaded;
@@ -57,6 +61,8 @@ const DashboardPage = () => {
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>("dashboard");
+  const [alertCount] = useState(0); // TODO: Fetch from alerts API
 
   // Fetch org profile once auth is ready
   useEffect(() => {
@@ -255,6 +261,96 @@ const DashboardPage = () => {
     );
   }
 
+  // Mobile tab content renderer
+  const renderMobileTabContent = () => {
+    switch (activeTab) {
+      case "dashboard":
+        return planTier === "pro" ? <ProDashboard /> : <SimplifiedDashboard />;
+      case "alerts":
+        return (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="mb-4 rounded-full bg-blue-100 p-4">
+              <svg className="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+              </svg>
+            </div>
+            <h2 className="mb-2 text-lg font-semibold text-gray-900">Alerts</h2>
+            <p className="text-sm text-gray-600">Your alerts will appear here</p>
+          </div>
+        );
+      case "insights":
+        return (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="mb-4 rounded-full bg-purple-100 p-4">
+              <svg className="h-8 w-8 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+            </div>
+            <h2 className="mb-2 text-lg font-semibold text-gray-900">Insights</h2>
+            <p className="text-sm text-gray-600">Performance insights coming soon</p>
+          </div>
+        );
+      case "settings":
+        return (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold text-gray-900">Settings</h2>
+            <div className="space-y-2">
+              <Link
+                href="/connectors"
+                className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+              >
+                <span className="font-medium text-gray-700">Connect Data Sources</span>
+                <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </Link>
+              {effectiveOrganization && (
+                <Link
+                  href={`/org/${effectiveOrganization.id}/settings`}
+                  className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+                >
+                  <span className="font-medium text-gray-700">Organization Settings</span>
+                  <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </Link>
+              )}
+            </div>
+            <div className="pt-4">
+              <UserButton afterSignOutUrl="/" />
+            </div>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  // Mobile layout
+  if (isMobile) {
+    return (
+      <>
+        <Head>
+          <title>Dashboard | FunnelLIFT</title>
+        </Head>
+        <MobileLayout
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          alertCount={alertCount}
+          headerTitle={activeTab === "dashboard" ? "FunnelLIFT AI" : undefined}
+          headerRightAction={
+            activeTab === "dashboard" ? (
+              <UserButton afterSignOutUrl="/" />
+            ) : undefined
+          }
+        >
+          {renderMobileTabContent()}
+        </MobileLayout>
+      </>
+    );
+  }
+
+  // Desktop layout
   if (planTier === "essentials") {
     return (
       <div className="min-h-screen bg-gray-50">

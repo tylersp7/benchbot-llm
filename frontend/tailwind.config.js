@@ -27,6 +27,8 @@ module.exports = {
         "touch-xl": "56px",
         "mobile-header": "48px",
         "tab-bar": "64px",
+        "safe-top": "var(--safe-area-inset-top, 0px)",
+        "safe-bottom": "var(--safe-area-inset-bottom, 0px)",
       },
       // Safe area spacing
       spacing: {
