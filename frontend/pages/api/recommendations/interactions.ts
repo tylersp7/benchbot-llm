@@ -48,13 +48,23 @@ export default async function handler(
     return res.status(401).json({ error: "Unauthorized" });
   }
 
+  // Parse body if it's a string (handles cases where Content-Type wasn't set correctly)
+  let body = req.body;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      return res.status(400).json({ error: "Invalid JSON body" });
+    }
+  }
+
   // Support both single and batch interactions
-  const isBatch = "interactions" in req.body;
+  const isBatch = body && typeof body === "object" && "interactions" in body;
 
   try {
     if (isBatch) {
       // Batch mode
-      const parseResult = BatchInteractionSchema.safeParse(req.body);
+      const parseResult = BatchInteractionSchema.safeParse(body);
       if (!parseResult.success) {
         return res.status(400).json({
           error: "Invalid request body",
@@ -97,7 +107,7 @@ export default async function handler(
       return res.status(200).json({ ok: true, recorded: interactions.length });
     } else {
       // Single interaction mode
-      const parseResult = InteractionSchema.safeParse(req.body);
+      const parseResult = InteractionSchema.safeParse(body);
       if (!parseResult.success) {
         return res.status(400).json({
           error: "Invalid request body",
