@@ -177,6 +177,144 @@ export async function cacheGetOrCompute<T>(
 }
 
 // ============================================================================
+// Stale-While-Revalidate Pattern
+// ============================================================================
+
+interface CachedWithTimestamp<T> {
+  data: T;
+  cachedAt: number;
+}
+
+export interface SWROptions extends Partial<CacheOptions> {
+  /** Time in seconds after which cached data is considered stale (triggers background refresh) */
+  staleTtl: number;
+  /** Maximum time in seconds to use cached data (after this, wait for fresh) */
+  maxTtl: number;
+}
+
+export interface SWRResult<T> extends CacheResult<T> {
+  /** Whether a background refresh was triggered */
+  revalidating: boolean;
+  /** Age of the cached data in seconds */
+  age?: number;
+}
+
+/**
+ * Stale-While-Revalidate cache pattern
+ *
+ * Returns cached data immediately while refreshing in the background if stale.
+ * - Fresh (< staleTtl): Return cached, no refresh
+ * - Stale (staleTtl < age < maxTtl): Return cached, trigger background refresh
+ * - Expired (> maxTtl): Wait for fresh data
+ *
+ * @example
+ * ```ts
+ * const result = await cacheGetOrComputeSWR(
+ *   orgId,
+ *   "dashboard-simplified",
+ *   {},
+ *   async () => computeExpensiveData(),
+ *   { staleTtl: 60, maxTtl: 300 } // Fresh for 1min, usable for 5min
+ * );
+ * ```
+ */
+export async function cacheGetOrComputeSWR<T>(
+  orgId: string,
+  namespace: string,
+  params: Record<string, unknown>,
+  compute: () => Promise<T>,
+  options: SWROptions
+): Promise<SWRResult<T>> {
+  const { staleTtl, maxTtl, ...cacheOptions } = options;
+
+  if (!isRedisAvailable()) {
+    // No cache - just compute
+    const computeStart = Date.now();
+    const data = await compute();
+    return {
+      data,
+      cached: false,
+      revalidating: false,
+      latencyMs: Date.now() - computeStart,
+    };
+  }
+
+  // Try cache first
+  const cached = await cacheGet<CachedWithTimestamp<T>>(
+    orgId,
+    namespace,
+    params,
+    { ...cacheOptions, ttl: maxTtl }
+  );
+
+  const now = Date.now();
+
+  if (cached.data !== null) {
+    const age = (now - cached.data.cachedAt) / 1000;
+    const isStale = age > staleTtl;
+    const isExpired = age > maxTtl;
+
+    if (!isExpired) {
+      // Data is usable (fresh or stale)
+      if (isStale) {
+        // Trigger background refresh (fire-and-forget)
+        setImmediate(() => {
+          compute()
+            .then(freshData => {
+              const wrapped: CachedWithTimestamp<T> = {
+                data: freshData,
+                cachedAt: Date.now(),
+              };
+              return cacheSet(orgId, namespace, params, wrapped, {
+                ...cacheOptions,
+                ttl: maxTtl,
+              });
+            })
+            .catch(err => {
+              console.warn("[Redis SWR] Background refresh failed:", err);
+            });
+        });
+      }
+
+      return {
+        data: cached.data.data,
+        cached: true,
+        revalidating: isStale,
+        cacheKey: cached.cacheKey,
+        latencyMs: cached.latencyMs,
+        age: Math.round(age),
+      };
+    }
+    // Data is expired - fall through to compute fresh
+  }
+
+  // Cache miss or expired - compute fresh data
+  const computeStart = Date.now();
+  const data = await compute();
+  const computeTime = Date.now() - computeStart;
+
+  // Store with timestamp (don't await - fire and forget)
+  const wrapped: CachedWithTimestamp<T> = {
+    data,
+    cachedAt: Date.now(),
+  };
+  cacheSet(orgId, namespace, params, wrapped, {
+    ...cacheOptions,
+    ttl: maxTtl,
+  }).catch(err => {
+    console.warn("[Redis SWR] Failed to cache computed value:", err);
+  });
+
+  return {
+    data,
+    cached: false,
+    revalidating: false,
+    cacheKey: cached.cacheKey,
+    latencyMs: computeTime,
+  };
+}
+
+// ============================================================================
 // API Handler Wrapper
 // ============================================================================
 

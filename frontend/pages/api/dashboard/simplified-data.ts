@@ -22,6 +22,16 @@ import type {
 } from "@/types/simplified-dashboard";
 import { getLlmOrchestrator } from "@/lib/llm";
 import { cacheGet, cacheSet } from "@/lib/redis/cache";
+import { isRedisAvailable } from "@/lib/redis/config";
+
+// SWR timing constants (in seconds)
+const SWR_STALE_TTL = 60; // Return cached, start background refresh
+const SWR_MAX_TTL = 300; // Maximum cache age before forcing recompute
+
+interface CachedDashboardData {
+  payload: { ok: boolean; data: SimplifiedDashboardData };
+  cachedAt: number;
+}
 
 const MIN_DAYS_FOR_FORECASTING = 7;
 
@@ -478,22 +488,73 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   try {
     const { orgId, userId } = await authenticateApiRequest(req);
 
-    // Check Redis cache first (2-minute TTL for this expensive endpoint)
+    // Stale-While-Revalidate cache check
+    // - Fresh (< 60s): Return cached immediately
+    // - Stale (60s-300s): Return cached, trigger background refresh
+    // - Expired (> 300s): Wait for fresh data
     const skipCache = req.query.refresh === "true";
-    if (!skipCache) {
-      const cached = await cacheGet<{ ok: boolean; data: SimplifiedDashboardData }>(
+    let triggerBackgroundRefresh = false;
+
+    if (!skipCache && isRedisAvailable()) {
+      const cached = await cacheGet<CachedDashboardData>(
         orgId,
         "dashboard-simplified",
         {} // No additional params - response is per-org
       );
 
       if (cached.data) {
-        logger.info("Returning cached simplified dashboard data", {
-          context: { orgId, latencyMs: cached.latencyMs },
+        const ageSeconds = (Date.now() - cached.data.cachedAt) / 1000;
+        const isStale = ageSeconds > SWR_STALE_TTL;
+        const isExpired = ageSeconds > SWR_MAX_TTL;
+
+        if (!isExpired) {
+          // Data is usable - return immediately
+          logger.info("Returning cached simplified dashboard data", {
+            context: {
+              orgId,
+              latencyMs: cached.latencyMs,
+              age: Math.round(ageSeconds),
+              stale: isStale,
+            },
+          });
+
+          res.setHeader("X-Cache", isStale ? "STALE" : "HIT");
+          res.setHeader("X-Cache-Age", `${Math.round(ageSeconds)}s`);
+          res.setHeader("X-Cache-Latency", `${cached.latencyMs}ms`);
+
+          if (isStale) {
+            // Trigger background refresh after sending response
+            // We'll do this by making a self-request with refresh=true
+            res.setHeader("X-Cache-Revalidating", "true");
+            triggerBackgroundRefresh = true;
+          }
+
+          // Send cached response immediately
+          res.status(200).json(cached.data.payload);
+
+          // Trigger background refresh if stale (fire-and-forget)
+          if (triggerBackgroundRefresh) {
+            setImmediate(() => {
+              const refreshUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/dashboard/simplified-data?refresh=true`;
+              fetch(refreshUrl, {
+                method: "GET",
+                headers: {
+                  Cookie: req.headers.cookie || "",
+                  Authorization: req.headers.authorization || "",
+                },
+              }).catch(err => {
+                logger.warn("Background SWR refresh failed", {
+                  context: { orgId, error: err },
+                });
+              });
+            });
+          }
+          return;
+        }
+        // Data is expired - fall through to compute fresh
+        logger.info("Cache expired, computing fresh data", {
+          context: { orgId, age: Math.round(ageSeconds) },
         });
-        res.setHeader("X-Cache", "HIT");
-        res.setHeader("X-Cache-Latency", `${cached.latencyMs}ms`);
-        return res.status(200).json(cached.data);
       }
     }
 
@@ -864,12 +925,17 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     const responsePayload = { ok: true, data: merged };
 
-    // Cache the successful response (fire-and-forget, don't block response)
+    // Cache the successful response with timestamp for SWR (fire-and-forget)
+    const cachedData: CachedDashboardData = {
+      payload: responsePayload,
+      cachedAt: Date.now(),
+    };
     cacheSet(
       orgId,
       "dashboard-simplified",
       {},
-      responsePayload
+      cachedData,
+      { ttl: SWR_MAX_TTL } // Use max TTL for Redis expiry
     ).catch(err => {
       logger.warn("Failed to cache simplified dashboard data", {
         context: { orgId, error: err },
