@@ -16,13 +16,14 @@ import { track } from "../lib/analytics";
 import { useIsMobile } from "../hooks/useMediaQuery";
 import { useBrandSettings } from "../hooks/useBrandSettings";
 import { useBatchToolsAccess } from "../hooks/useBatchToolsAccess";
+import { useDashboardData } from "../hooks/useDashboardData";
 import { MobileDashboard } from "./mobile";
 import { WidgetErrorBoundary } from "./ErrorBoundary";
 import { AudioSummaryPlayer } from "@/components/audio";
 import { LiveUpdatesIndicator } from "@/components/live/LiveUpdatesIndicator";
 import AccuracySparkline from "@/components/analytics/AccuracySparkline";
+import { LazyLoad } from "./LazyLoad";
 
-import type { SimplifiedDashboardData } from "../types/simplified-dashboard";
 import type { DashboardConfig } from "@/lib/schemas/dashboard-config";
 
 // Lazy-loaded components for better initial bundle size
@@ -152,17 +153,33 @@ export const SimplifiedDashboard = () => {
   const { settings: brandSettings } = useBrandSettings();
   const { eligible: canUseBatchTools } = useBatchToolsAccess();
 
-  const [dashboardConfig, setDashboardConfig] =
-    useState<DashboardConfig | null>(null);
-  const [simplifiedData, setSimplifiedData] =
-    useState<SimplifiedDashboardData | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [llmStrategy, setLlmStrategy] = useState<{
-    uiTone?: "plain" | "balanced" | "analyst";
-    nextSteps?: string[];
-    recommendedDataSources?: string[];
-  } | null>(null);
+  // SWR-powered data fetching with client-side caching
+  const {
+    config: dashboardConfig,
+    data: simplifiedData,
+    isLoading,
+    isValidating,
+    error,
+    refresh: refreshDashboardData,
+  } = useDashboardData();
+
+  // Extract LLM strategy from config
+  const llmStrategy = useMemo(() => {
+    const cfg = dashboardConfig as DashboardConfig & {
+      llmStrategy?: {
+        uiTone?: "plain" | "balanced" | "analyst";
+        nextSteps?: string[];
+        recommendedDataSources?: string[];
+      };
+    } | null;
+    if (!cfg?.llmStrategy) return null;
+    return {
+      uiTone: cfg.llmStrategy.uiTone,
+      nextSteps: cfg.llmStrategy.nextSteps,
+      recommendedDataSources: cfg.llmStrategy.recommendedDataSources,
+    };
+  }, [dashboardConfig]);
+
   const STORAGE_KEY = "benchbot.simplified.widgets";
   const ORDER_STORAGE_KEY = "benchbot.simplified.layout";
   const DEFAULT_WIDGETS = [
@@ -190,31 +207,32 @@ export const SimplifiedDashboard = () => {
     };
   }, [simplifiedData]);
 
-  const fetchWidgetData = useCallback(async (widgetId: string) => {
-    setWidgetStatus(prev => ({
-      ...prev,
-      [widgetId]: { loading: true, error: null },
-    }));
-    try {
-      const response = await fetch("/api/dashboard/simplified-data");
-      if (!response.ok) throw new Error("Failed to refresh widget");
-      const json = await response.json();
-      setSimplifiedData(json.data);
+  // Widget refresh uses SWR mutate under the hood
+  const fetchWidgetData = useCallback(
+    async (widgetId: string) => {
       setWidgetStatus(prev => ({
         ...prev,
-        [widgetId]: { loading: false, error: null },
+        [widgetId]: { loading: true, error: null },
       }));
-    } catch (err) {
-      setWidgetStatus(prev => ({
-        ...prev,
-        [widgetId]: {
-          loading: false,
-          error:
-            err instanceof Error ? err.message : "Failed to refresh widget",
-        },
-      }));
-    }
-  }, []);
+      try {
+        await refreshDashboardData();
+        setWidgetStatus(prev => ({
+          ...prev,
+          [widgetId]: { loading: false, error: null },
+        }));
+      } catch (err) {
+        setWidgetStatus(prev => ({
+          ...prev,
+          [widgetId]: {
+            loading: false,
+            error:
+              err instanceof Error ? err.message : "Failed to refresh widget",
+          },
+        }));
+      }
+    },
+    [refreshDashboardData]
+  );
 
   // hydrate widget selection from localStorage
   useEffect(() => {
@@ -305,91 +323,6 @@ export const SimplifiedDashboard = () => {
 
   const availableWidgets = useMemo(() => DEFAULT_ESSENTIALS_WIDGETS, []);
 
-  const fetchDashboardData = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    setWidgetStatus(prev => {
-      const next = { ...prev };
-      layoutOrder.forEach(id => {
-        next[id] = { loading: true, error: null };
-      });
-      return next;
-    });
-    try {
-      // Fetch config and simplified data in parallel for faster loading
-      const [configResponse, simplifiedDataResponse] = await Promise.all([
-        fetch("/api/dashboard/config"),
-        fetch("/api/dashboard/simplified-data"),
-      ]);
-
-      // Process config response
-      if (!configResponse.ok) {
-        throw new Error("Failed to fetch dashboard configuration");
-      }
-      const configResult = await configResponse.json();
-      const fetchedConfig: DashboardConfig | null =
-        configResult?.config ?? null;
-      setDashboardConfig(fetchedConfig);
-      const cfg = (fetchedConfig ?? {}) as DashboardConfig & {
-        selection?: string[];
-        order?: string[];
-        llmStrategy?: {
-          provider?: string;
-          model?: string;
-          systemPrompt?: string;
-          uiTone?: "plain" | "balanced" | "analyst";
-          nextSteps?: string[];
-          recommendedDataSources?: string[];
-        };
-      };
-      if (cfg?.selection && Array.isArray(cfg.selection)) {
-        setAddedWidgets(cfg.selection.slice(0, 6));
-      }
-      if (cfg?.order && Array.isArray(cfg.order)) {
-        setLayoutOrder(cfg.order.slice(0, 6));
-      }
-      // Extract LLM strategy if available
-      if (cfg?.llmStrategy) {
-        setLlmStrategy({
-          uiTone: cfg.llmStrategy.uiTone,
-          nextSteps: cfg.llmStrategy.nextSteps,
-          recommendedDataSources: cfg.llmStrategy.recommendedDataSources,
-        });
-      }
-
-      // Process simplified data response
-      if (!simplifiedDataResponse.ok) {
-        throw new Error("Failed to fetch simplified dashboard data");
-      }
-      const simplifiedDataResult = await simplifiedDataResponse.json();
-      setSimplifiedData(simplifiedDataResult.data);
-      setWidgetStatus(prev => {
-        const next = { ...prev };
-        layoutOrder.forEach(id => {
-          next[id] = { loading: false, error: null };
-        });
-        return next;
-      });
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "An unexpected error occurred"
-      );
-      console.error("Dashboard fetch error:", err);
-      setWidgetStatus(prev => {
-        const next = { ...prev };
-        layoutOrder.forEach(id => {
-          next[id] = {
-            loading: false,
-            error: err instanceof Error ? err.message : "Error loading widget",
-          };
-        });
-        return next;
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [layoutOrder]);
-
   useEffect(() => {
     if (!simplifiedData) return;
     setWidgetStatus(prev => {
@@ -462,10 +395,6 @@ export const SimplifiedDashboard = () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     };
   }, [persistConfig, simplifiedData, addedWidgets, layoutOrder]);
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, [fetchDashboardData]);
 
   // Track simplified dashboard view for analytics
   useEffect(() => {
@@ -767,7 +696,7 @@ export const SimplifiedDashboard = () => {
           onOpenIntegrations={() => setShowIntegrationsModal(true)}
           onOpenCSVUpload={() => setShowCSVUploadModal(true)}
           onOpenWidgetGallery={() => setShowWidgetGallery(true)}
-          onRefresh={fetchDashboardData}
+          onRefresh={refreshDashboardData}
           onExport={
             canUseBatchTools ? () => (window.location.href = "/batch") : undefined
           }
@@ -780,7 +709,7 @@ export const SimplifiedDashboard = () => {
             console.log(
               `CSV upload complete: ${rowsStaged} rows imported (ID: ${uploadId})`
             );
-            fetchDashboardData();
+            refreshDashboardData();
           }}
         />
         <IntegrationsModal
@@ -947,7 +876,7 @@ export const SimplifiedDashboard = () => {
 
             <div className="mt-6 flex justify-center">
               <button
-                onClick={fetchDashboardData}
+                onClick={refreshDashboardData}
                 className="rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isLoading}
               >
@@ -963,7 +892,7 @@ export const SimplifiedDashboard = () => {
           onClose={() => setShowCSVUploadModal(false)}
           onSuccess={() => {
             setShowCSVUploadModal(false);
-            fetchDashboardData();
+            refreshDashboardData();
           }}
         />
         <IntegrationsModal
@@ -1135,64 +1064,80 @@ export const SimplifiedDashboard = () => {
 
         {/* Turbo Recommendation - Single most important action */}
         {simplifiedData?.turboRecommendation && (
-          <div className="mb-6">
-            <TurboRecommendation
-              recommendation={simplifiedData.turboRecommendation}
-            />
-          </div>
+          <LazyLoad height={80}>
+            <div className="mb-6">
+              <TurboRecommendation
+                recommendation={simplifiedData.turboRecommendation}
+              />
+            </div>
+          </LazyLoad>
         )}
 
         {/* Weekly Tips Banner - 2-3 quick wins */}
         {simplifiedData?.weeklyTips && simplifiedData.weeklyTips.length > 0 && (
-          <div className="mb-6">
-            <WeeklyTipsBanner tips={simplifiedData.weeklyTips} />
-          </div>
+          <LazyLoad height={64}>
+            <div className="mb-6">
+              <WeeklyTipsBanner tips={simplifiedData.weeklyTips} />
+            </div>
+          </LazyLoad>
         )}
 
         {/* Platform Recommendations - Per spec: Ranked platform comparison */}
-        <div className="mb-6">
-          <WidgetErrorBoundary widgetName="Platform Recommendations">
-            <PlatformRecommendationCard
-              maxDisplay={3}
-              showExplainability={true}
-            />
-          </WidgetErrorBoundary>
-        </div>
+        <LazyLoad height={80}>
+          <div className="mb-6">
+            <WidgetErrorBoundary widgetName="Platform Recommendations">
+              <PlatformRecommendationCard
+                maxDisplay={3}
+                showExplainability={true}
+              />
+            </WidgetErrorBoundary>
+          </div>
+        </LazyLoad>
 
         {/* Goal Progress - Enhancement #6: Track progress toward user-stated goals */}
-        <div className="mb-6">
-          <WidgetErrorBoundary widgetName="Goal Progress">
-            <GoalProgressCard />
-          </WidgetErrorBoundary>
-        </div>
+        <LazyLoad height={80}>
+          <div className="mb-6">
+            <WidgetErrorBoundary widgetName="Goal Progress">
+              <GoalProgressCard />
+            </WidgetErrorBoundary>
+          </div>
+        </LazyLoad>
 
         {/* Cohort Benchmarks - Enhancement #8: Anonymized peer comparison */}
-        <div className="mb-6">
-          <WidgetErrorBoundary widgetName="Cohort Benchmarks">
-            <CohortBenchmarkCard displayMode="compact" />
-          </WidgetErrorBoundary>
-        </div>
+        <LazyLoad height={80}>
+          <div className="mb-6">
+            <WidgetErrorBoundary widgetName="Cohort Benchmarks">
+              <CohortBenchmarkCard displayMode="compact" />
+            </WidgetErrorBoundary>
+          </div>
+        </LazyLoad>
 
         {/* Geo + Economic Insights - Enhancement #4: Regional performance with BLS/Census/FRED data */}
-        <div className="mb-6">
-          <WidgetErrorBoundary widgetName="Geo Insights">
-            <GeoInsightsCard maxInsights={3} />
-          </WidgetErrorBoundary>
-        </div>
+        <LazyLoad height={80}>
+          <div className="mb-6">
+            <WidgetErrorBoundary widgetName="Geo Insights">
+              <GeoInsightsCard maxInsights={3} />
+            </WidgetErrorBoundary>
+          </div>
+        </LazyLoad>
 
         {/* Predictive Insights - Enhancement #5: Forward-looking with Trends + FRED + Seasonal */}
-        <div className="mb-6">
-          <WidgetErrorBoundary widgetName="Predictive Insights">
-            <PredictiveInsightsCard maxDisplay={3} />
-          </WidgetErrorBoundary>
-        </div>
+        <LazyLoad height={80}>
+          <div className="mb-6">
+            <WidgetErrorBoundary widgetName="Predictive Insights">
+              <PredictiveInsightsCard maxDisplay={3} />
+            </WidgetErrorBoundary>
+          </div>
+        </LazyLoad>
 
         {/* Cross-Platform Attribution - D1: How platforms contribute to conversions */}
-        <div className="mb-6">
-          <WidgetErrorBoundary widgetName="Platform Attribution">
-            <AttributionCard compact={false} />
-          </WidgetErrorBoundary>
-        </div>
+        <LazyLoad height={80}>
+          <div className="mb-6">
+            <WidgetErrorBoundary widgetName="Platform Attribution">
+              <AttributionCard compact={false} />
+            </WidgetErrorBoundary>
+          </div>
+        </LazyLoad>
 
         <div className="space-y-6">
           {error && (
@@ -1204,7 +1149,7 @@ export const SimplifiedDashboard = () => {
                 <p className="text-sm text-red-800">{error}</p>
               </div>
               <button
-                onClick={fetchDashboardData}
+                onClick={refreshDashboardData}
                 className="rounded-md bg-red-600 px-3 py-2 text-sm text-white transition-colors hover:bg-red-700"
               >
                 Retry
@@ -1310,7 +1255,7 @@ export const SimplifiedDashboard = () => {
             `CSV upload complete: ${rowsStaged} rows imported (ID: ${uploadId})`
           );
           // Refresh dashboard data to show the new metrics
-          fetchDashboardData();
+          refreshDashboardData();
         }}
       />
 

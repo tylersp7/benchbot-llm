@@ -521,6 +521,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
           res.setHeader("X-Cache", isStale ? "STALE" : "HIT");
           res.setHeader("X-Cache-Age", `${Math.round(ageSeconds)}s`);
           res.setHeader("X-Cache-Latency", `${cached.latencyMs}ms`);
+          // Browser caching - shorter for cached responses
+          res.setHeader(
+            "Cache-Control",
+            "private, max-age=30, stale-while-revalidate=120"
+          );
 
           if (isStale) {
             // Trigger background refresh after sending response
@@ -560,23 +565,21 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     res.setHeader("X-Cache", skipCache ? "BYPASS" : "MISS");
 
+    // Run onboarding context fetch in parallel with main data query
+    // This saves ~50-100ms by not waiting sequentially
+    const onboardingContextPromise = getOnboardingContext(orgId);
+
     const dbRows = await withPgClient(async client => {
-      const latestNormalized = await client.query<{ max_date: string | null }>(
-        `SELECT MAX(date) AS max_date
-           FROM normalized_metrics_unified
-          WHERE org_id = $1`,
+      // Combined query: Get max date from either table in a single round-trip
+      // This replaces 2 sequential queries with 1
+      const latestDate = await client.query<{ max_date: string | null }>(
+        `SELECT COALESCE(
+          (SELECT MAX(date) FROM normalized_metrics_unified WHERE org_id = $1),
+          (SELECT MAX(day) FROM facts_daily WHERE org_id = $1)
+        ) AS max_date`,
         [orgId]
       );
-      let maxDate = latestNormalized.rows[0]?.max_date ?? null;
-      if (!maxDate) {
-        const latestFacts = await client.query<{ max_date: string | null }>(
-          `SELECT MAX(day) AS max_date
-             FROM facts_daily
-            WHERE org_id = $1`,
-          [orgId]
-        );
-        maxDate = latestFacts.rows[0]?.max_date ?? null;
-      }
+      const maxDate = latestDate.rows[0]?.max_date ?? null;
 
       const windowAnchor = maxDate ?? new Date().toISOString().slice(0, 10);
 
@@ -719,7 +722,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     };
 
     // Refresh external signals in background (async, don't block response)
-    const onboardingContext = await getOnboardingContext(orgId);
+    // Await the parallel promise we started earlier
+    const onboardingContext = await onboardingContextPromise;
     refreshExternalSignals(orgId, {
       industry: onboardingContext.industry,
     }).catch(err => {
@@ -942,6 +946,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       });
     });
 
+    // Add browser caching headers (shorter than server cache to ensure freshness)
+    res.setHeader(
+      "Cache-Control",
+      "private, max-age=30, stale-while-revalidate=120"
+    );
     res.status(200).json(responsePayload);
   } catch (error) {
     logger.error(

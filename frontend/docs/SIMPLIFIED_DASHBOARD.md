@@ -290,6 +290,105 @@ The NPS survey is configured to:
 4. **Geographic Data**: Loaded from `normalized_metrics_unified` table with geo column
 5. **Survey Eligibility**: Checked against localStorage on component mount
 
+## Performance Optimizations
+
+The dashboard implements a multi-tier caching and loading strategy for optimal performance:
+
+### 1. SWR Client-Side Caching (`hooks/useDashboardData.ts`)
+
+Uses the SWR library for client-side data fetching with:
+
+- **Automatic request deduplication**: Same URL won't be re-fetched within 2 seconds
+- **Stale-while-revalidate**: Shows cached data immediately while refreshing in background
+- **Focus/reconnect revalidation**: Automatically refreshes when user returns to tab
+- **Error retry with exponential backoff**: Retries failed requests up to 3 times
+
+```typescript
+import { useDashboardData, prefetchDashboardData } from "@/hooks/useDashboardData";
+
+// In component
+const { config, data, isLoading, isValidating, error, refresh } = useDashboardData();
+
+// Prefetch before navigation (called in dashboard.tsx after auth)
+await prefetchDashboardData();
+```
+
+**SWR Configuration:**
+- Config endpoint: Refresh every 5 minutes, focus throttle 1 minute
+- Data endpoint: Refresh every 2 minutes, focus throttle 30 seconds
+
+### 2. Server-Side Redis Caching
+
+The API endpoints use Redis with a stale-while-revalidate pattern:
+
+- **`/api/dashboard/config`**: 5-minute TTL, rarely changes
+- **`/api/dashboard/simplified-data`**:
+  - Fresh (< 60s): Return cached immediately
+  - Stale (60s-300s): Return cached, trigger background refresh
+  - Expired (> 300s): Wait for fresh data
+
+### 3. HTTP Browser Caching
+
+Response headers enable browser-level caching:
+
+```
+Cache-Control: private, max-age=60, stale-while-revalidate=300  // config
+Cache-Control: private, max-age=30, stale-while-revalidate=120  // data
+```
+
+### 4. Progressive Widget Loading (`components/LazyLoad.tsx`)
+
+Below-fold widgets are deferred using IntersectionObserver:
+
+```typescript
+import { LazyLoad } from "@/components/LazyLoad";
+
+// Above-fold content loads immediately
+<SmartAlertsCard maxDisplay={3} />
+
+// Below-fold content deferred until near viewport
+<LazyLoad height={80}>
+  <GoalProgressCard />
+</LazyLoad>
+```
+
+**LazyLoad Props:**
+- `height`: Placeholder height (default: "auto")
+- `rootMargin`: Load trigger distance (default: "200px" before visible)
+- `immediate`: Skip lazy loading for above-fold content
+- `placeholder`: Custom placeholder component
+
+### 5. Database Query Optimization
+
+The `/api/dashboard/simplified-data` endpoint optimizes queries:
+
+- **Parallel fetching**: Onboarding context fetched concurrently with main data
+- **Combined queries**: MAX date lookup uses single COALESCE subquery instead of sequential queries
+
+### 6. Prefetch on Authentication
+
+Dashboard data is prefetched in `pages/dashboard.tsx` while checking org profile:
+
+```typescript
+// Run in parallel with org profile fetch
+fetchOrgProfile();
+prefetchDashboardData().catch(() => {
+  // Non-critical - dashboard will fetch on mount
+});
+```
+
+### Caching Hierarchy
+
+```
+Browser Cache (30-60s)
+    ↓ miss
+SWR Client Cache (2-5min refresh)
+    ↓ miss
+Redis Server Cache (60s stale, 300s max)
+    ↓ miss
+Database Query
+```
+
 ## Future Enhancements
 
 - [ ] Interactive state map with D3.js or react-simple-maps

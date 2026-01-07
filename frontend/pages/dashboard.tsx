@@ -4,6 +4,7 @@ import { useUser, useOrganization, SignInButton, UserButton } from "@clerk/nextj
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
+import { prefetchDashboardData } from "@/hooks/useDashboardData";
 
 type PlanTier = "essentials" | "pro" | null;
 
@@ -84,7 +85,12 @@ const DashboardPage = () => {
       }
     };
 
+    // Run org profile fetch and dashboard prefetch in parallel
+    // This warms the SWR cache so dashboard data is ready when SimplifiedDashboard mounts
     fetchOrgProfile();
+    prefetchDashboardData().catch(() => {
+      // Prefetch failure is non-critical - dashboard will fetch on mount
+    });
   }, [effectiveUserLoaded, effectiveOrgLoaded, effectiveSignedIn]);
 
   // Show loading while Clerk loads

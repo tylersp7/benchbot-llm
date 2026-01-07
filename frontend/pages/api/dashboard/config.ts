@@ -37,7 +37,12 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     );
 
     // Add cache headers for client-side caching
+    // Config rarely changes - use stale-while-revalidate for browser caching
     res.setHeader("X-Cache", cacheResult.cached ? "HIT" : "MISS");
+    res.setHeader(
+      "Cache-Control",
+      "private, max-age=60, stale-while-revalidate=300"
+    );
     if (cacheResult.latencyMs !== undefined) {
       res.setHeader("X-Cache-Latency", `${cacheResult.latencyMs}ms`);
     }
