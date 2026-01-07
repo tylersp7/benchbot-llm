@@ -76,11 +76,15 @@ export const GlossaryTooltip: React.FC<GlossaryTooltipProps> = ({
     <div className="relative inline-block">
       {/* Trigger text */}
       <button
+        type="button"
         onMouseEnter={() => setIsVisible(true)}
         onMouseLeave={() => setIsVisible(false)}
         onFocus={() => setIsVisible(true)}
         onBlur={() => setIsVisible(false)}
-        onClick={() => setIsVisible(!isVisible)}
+        onClick={e => {
+          e.preventDefault();
+          setIsVisible(!isVisible);
+        }}
         onKeyDown={handleKeyDown}
         className="cursor-help rounded font-medium text-blue-600 hover:text-blue-800 hover:underline focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
         aria-describedby={isVisible ? tooltipId : undefined}
