@@ -720,8 +720,9 @@ export const SimplifiedDashboard = () => {
     );
   }
 
-  // Show loading state while initial data is being fetched
-  if (isLoading && !dashboardConfig && !simplifiedData) {
+  // Show loading state while data is being fetched or refreshed
+  // This prevents showing "No Data Yet" during background refresh
+  if ((isLoading || isValidating) && !dashboardConfig && !simplifiedData) {
     return (
       <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
         <div className="mx-auto max-w-4xl">
@@ -761,8 +762,8 @@ export const SimplifiedDashboard = () => {
     );
   }
 
-  // Show empty state only when not loading and truly no data
-  if (!dashboardConfig || !simplifiedData) {
+  // Show empty state only when not loading/validating and truly no data
+  if (!isLoading && !isValidating && (!dashboardConfig || !simplifiedData)) {
     return (
       <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
         <div className="mx-auto max-w-4xl">
