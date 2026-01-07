@@ -787,6 +787,48 @@ export const SimplifiedDashboard = () => {
     );
   }
 
+  // Show loading state while initial data is being fetched
+  if (isLoading && !dashboardConfig && !simplifiedData) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
+        <div className="mx-auto max-w-4xl">
+          {/* Header */}
+          <div className="mb-8 flex items-center gap-4">
+            {brandSettings.logo_url && (
+              <img
+                src={brandSettings.logo_url}
+                alt="Organization logo"
+                className="h-10 w-auto max-w-[80px] object-contain"
+              />
+            )}
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
+                Your Dashboard
+              </h1>
+              <p className="mt-1 text-sm text-gray-600 sm:text-base">
+                Loading your marketing insights...
+              </p>
+            </div>
+          </div>
+
+          {/* Loading State Card */}
+          <div className="rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+              <h2 className="mb-2 text-xl font-semibold text-gray-900">
+                Loading Dashboard
+              </h2>
+              <p className="text-gray-600">
+                Fetching your latest performance data...
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show empty state only when not loading and truly no data
   if (!dashboardConfig || !simplifiedData) {
     return (
       <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
