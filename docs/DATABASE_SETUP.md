@@ -177,7 +177,67 @@ psql "$FUNNELLIFT_PG_CONNECTION_STRING" -f postgres/migrations/025_onboarding_qu
 ## Performance Tuning
 
 - **Indexing**: The schema includes several indexes to optimize query performance. You can add additional indexes as needed based on your specific query patterns.
-- **Connection Pooling**: Use a connection pooler like PgBouncer for production environments to manage connections efficiently.
+- **Connection Pooling**: For Supabase, use the built-in transaction pooler (see below).
+
+### Supabase Transaction Pooler Configuration
+
+For Vercel serverless deployments, the **transaction pooler** is strongly recommended over the session pooler to prevent connection exhaustion.
+
+#### Why Transaction Pooler?
+
+| Pooler Type | Port | Behavior | Best For |
+|-------------|------|----------|----------|
+| **Session** | 5432 | Connection held for entire session | Long-lived servers |
+| **Transaction** | 6543 | Connection returned after each transaction | Serverless (Vercel) |
+
+Serverless functions scale horizontally, each instance creates its own connection pool. Without transaction pooling, you can quickly exhaust Supabase's connection limits (e.g., 60 connections on free tier).
+
+#### Connection URL Format
+
+```bash
+# Transaction pooler (RECOMMENDED for Vercel)
+postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-[N]-[REGION].pooler.supabase.com:6543/postgres
+
+# Session pooler (for long-lived servers only)
+postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-[N]-[REGION].pooler.supabase.com:5432/postgres
+```
+
+**Important**: Get the exact hostname from Supabase Dashboard → Settings → Database → Connection string. The `aws-[N]` prefix varies by project.
+
+#### Optimized Pool Settings for Serverless
+
+```bash
+# .env.local (optimized for Vercel + transaction pooler)
+BENCHBOT_DATABASE_URL=postgresql://postgres.xxx:[PASSWORD]@aws-1-us-east-1.pooler.supabase.com:6543/postgres
+
+# Pool settings
+BENCHBOT_PG_POOL_MAX=1                    # One connection per function instance
+BENCHBOT_PG_IDLE_TIMEOUT_MS=1000          # Release connections quickly (1 second)
+BENCHBOT_PG_CONNECTION_TIMEOUT_MS=5000    # Allow time for cold starts
+BENCHBOT_PG_MAX_USES=100                  # Recycle connections frequently
+```
+
+#### Why These Values?
+
+| Setting | Value | Reasoning |
+|---------|-------|-----------|
+| `POOL_MAX=1` | Each Vercel function is isolated. Multiple connections per instance wastes resources. |
+| `IDLE_TIMEOUT=1000ms` | Transaction pooler handles connection reuse server-side. Release quickly to avoid holding slots. |
+| `CONNECTION_TIMEOUT=5000ms` | Cold starts need time; too low causes failures under load. |
+| `MAX_USES=100` | Recycle more often to avoid stale connection issues from Supabase's connection termination. |
+
+#### Retry Logic
+
+The `db.ts` module includes automatic retry logic for transient errors:
+
+- `40001` - Serialization failure (deadlock)
+- `40P01` - Deadlock detected
+- `08003/08006` - Connection failures
+- `57P03` - Server starting/stopping
+- `XX000` - Internal error (includes Supabase db_termination)
+- `57P01` - Admin shutdown
+
+Exponential backoff: 100ms → 200ms → 300ms (max 3 retries)
 
 ---
 
