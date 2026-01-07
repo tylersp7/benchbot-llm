@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
 import { prefetchDashboardData } from "@/hooks/useDashboardData";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useMaxWidth } from "@/hooks/useMediaQuery";
 import { MobileLayout } from "@/components/mobile/MobileLayout";
 import type { TabId } from "@/components/mobile/BottomTabBar";
 
@@ -48,7 +48,8 @@ const DashboardPage = () => {
   const { organization, isLoaded: orgLoaded } = useOrganization();
   const { eligible: canUseBatchTools, loading: batchToolsLoading } =
     useBatchToolsAccess();
-  const isMobile = useIsMobile();
+  // Use mobile/tablet layout for touch devices (< 1024px / lg breakpoint)
+  const isTouchDevice = useMaxWidth("lg");
   const bypassAuth = process.env.NEXT_PUBLIC_E2E_BYPASS_AUTH === "true";
   const effectiveSignedIn = bypassAuth || isSignedIn;
   const effectiveUserLoaded = bypassAuth || userLoaded;
@@ -326,8 +327,8 @@ const DashboardPage = () => {
     }
   };
 
-  // Mobile layout
-  if (isMobile) {
+  // Mobile/Tablet layout (touch devices < 1024px)
+  if (isTouchDevice) {
     return (
       <>
         <Head>
