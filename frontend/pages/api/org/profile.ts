@@ -16,8 +16,15 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     }
 
     const result = await withPgClient(async client => {
+      // Fetch org info and check if onboarding is complete (has dashboard_config)
       const { rows } = await client.query(
-        `SELECT plan_tier, user_tier, subscription_tier FROM public.orgs WHERE org_id = $1`,
+        `SELECT
+          o.plan_tier,
+          o.user_tier,
+          o.subscription_tier,
+          EXISTS(SELECT 1 FROM dashboard_configs dc WHERE dc.org_id = o.org_id) as has_dashboard_config
+        FROM public.orgs o
+        WHERE o.org_id = $1`,
         [orgId]
       );
       return rows[0];
@@ -40,6 +47,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       orgId,
       planTier,
       userTier: result.user_tier,
+      onboardingComplete: result.has_dashboard_config === true,
     });
   } catch (error) {
     console.error("Error fetching org profile:", error);

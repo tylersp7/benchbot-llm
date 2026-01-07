@@ -7,6 +7,18 @@ import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
 
 type PlanTier = "essentials" | "pro" | null;
 
+const EssentialsOnboarding = dynamic(
+  () =>
+    import("@/components/simplified/EssentialsOnboarding").then(
+      module => module.EssentialsOnboarding
+    ),
+  {
+    loading: () => (
+      <div className="h-64 animate-pulse rounded-lg bg-gray-100" />
+    ),
+  }
+);
+
 const SimplifiedDashboard = dynamic(
   () =>
     import("@/components/SimplifiedDashboard").then(
@@ -41,6 +53,7 @@ const DashboardPage = () => {
       ? { id: "org_e2e", name: "E2E Org" }
       : organization;
   const [planTier, setPlanTier] = useState<PlanTier>(null);
+  const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +74,7 @@ const DashboardPage = () => {
         }
         const data = await response.json();
         setPlanTier(data.planTier);
+        setOnboardingComplete(data.onboardingComplete ?? false);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "An unexpected error occurred"
@@ -213,6 +227,23 @@ const DashboardPage = () => {
         {dashboardHeader}
         <div className="flex items-center justify-center py-16">
           <p className="text-red-500">Error: {error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show onboarding if user hasn't completed it yet
+  if (onboardingComplete === false) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {dashboardHeader}
+        <div className="mx-auto max-w-4xl px-4 py-8">
+          <EssentialsOnboarding
+            onComplete={(_response) => {
+              // Refresh the page to reload dashboard with new config
+              window.location.reload();
+            }}
+          />
         </div>
       </div>
     );
