@@ -152,10 +152,12 @@ export async function redisSet<T>(
   }
 
   try {
-    await upstashRequest("POST", `set/${encodeURIComponent(key)}`, {
-      value: JSON.stringify(value),
-      ex: ttlSeconds,
-    });
+    // Use Upstash REST API URL format: /set/:key/:value/EX/:seconds
+    const encodedValue = encodeURIComponent(JSON.stringify(value));
+    await upstashRequest(
+      "POST",
+      `set/${encodeURIComponent(key)}/${encodedValue}/EX/${ttlSeconds}`
+    );
 
     const latencyMs = Date.now() - start;
     log("debug", `SET: ${key}`, { ttlSeconds, latencyMs });
