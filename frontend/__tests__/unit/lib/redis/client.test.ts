@@ -125,11 +125,11 @@ describe("Redis Client", () => {
       const result = await redisSet("test-key", { foo: "bar" }, 60);
 
       expect(result.success).toBe(true);
+      // Upstash REST API uses URL path format: /set/:key/:value/EX/:seconds
       expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining("/set/"),
+        expect.stringMatching(/\/set\/test-key\/.*\/EX\/60$/),
         expect.objectContaining({
           method: "POST",
-          body: expect.stringContaining('"ex":60'),
         })
       );
     });

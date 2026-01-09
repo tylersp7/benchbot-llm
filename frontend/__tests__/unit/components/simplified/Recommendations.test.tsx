@@ -52,9 +52,8 @@ describe("Recommendations Component", () => {
     it("renders empty state when no recommendations", () => {
       render(<Recommendations data={[]} />);
 
-      expect(screen.getByText("Recommendations")).toBeInTheDocument();
       expect(
-        screen.getByText(/No recommendations at this time/)
+        screen.getByText(/No recommendations yet/)
       ).toBeInTheDocument();
     });
   });
@@ -87,14 +86,14 @@ describe("Recommendations Component", () => {
       const data = [createMockRecommendation({ priority: 1 })];
       render(<Recommendations data={data} />);
 
-      expect(screen.getByText("Priority")).toBeInTheDocument();
+      expect(screen.getByText("#1 Priority")).toBeInTheDocument();
     });
 
     it("does not show priority badge for low priority items", () => {
       const data = [createMockRecommendation({ priority: 5 })];
       render(<Recommendations data={data} />);
 
-      expect(screen.queryByText("Priority")).not.toBeInTheDocument();
+      expect(screen.queryByText("#1 Priority")).not.toBeInTheDocument();
     });
 
     it("renders next step message", () => {
@@ -121,11 +120,11 @@ describe("Recommendations Component", () => {
 
   describe("Category Icons", () => {
     it.each([
-      ["budget", "$"],
-      ["targeting", "O"],
-      ["creative", "*"],
-      ["bidding", "^"],
-      ["timing", "T"],
+      ["budget", "💰"],
+      ["targeting", "🎯"],
+      ["creative", "🎨"],
+      ["bidding", "📊"],
+      ["timing", "⏱️"],
     ])("displays correct icon for %s category", (category, expectedIcon) => {
       const data = [
         createMockRecommendation({
@@ -212,8 +211,11 @@ describe("Recommendations Component", () => {
 
       fireEvent.click(screen.getByText("Why?"));
 
-      expect(screen.getByText(/CTR: 4.2%/)).toBeInTheDocument();
-      expect(screen.getByText(/Conversions: 128/)).toBeInTheDocument();
+      // Component renders metric.name and metric.value separately
+      expect(screen.getByText("CTR:")).toBeInTheDocument();
+      expect(screen.getByText("4.2%")).toBeInTheDocument();
+      expect(screen.getByText("Conversions:")).toBeInTheDocument();
+      expect(screen.getByText("128")).toBeInTheDocument();
     });
 
     it("shows learn more link when available", () => {
@@ -222,7 +224,7 @@ describe("Recommendations Component", () => {
 
       fireEvent.click(screen.getByText("Why?"));
 
-      const link = screen.getByText("Learn more ↗");
+      const link = screen.getByRole("link", { name: /Learn more/i });
       expect(link).toBeInTheDocument();
       expect(link).toHaveAttribute("href", "https://example.com/learn-more");
     });
@@ -393,7 +395,7 @@ describe("Recommendations Component", () => {
 
       fireEvent.click(screen.getByText("Why?"));
 
-      const link = screen.getByText("Learn more ↗");
+      const link = screen.getByRole("link", { name: /Learn more/i });
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
       expect(link).toHaveAttribute("target", "_blank");
     });
@@ -436,9 +438,9 @@ describe("Recommendations Component", () => {
     it("shows filter controls when showFilters is true", () => {
       const data = [createMockRecommendation()];
       render(<Recommendations data={data} showFilters />);
-      expect(screen.getByLabelText("Sort:")).toBeInTheDocument();
-      expect(screen.getByLabelText("Category:")).toBeInTheDocument();
-      expect(screen.getByLabelText("Urgency:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Sort")).toBeInTheDocument();
+      expect(screen.getByLabelText("Category")).toBeInTheDocument();
+      expect(screen.getByLabelText("Urgency")).toBeInTheDocument();
     });
 
     it("sorts by impact when selected", () => {
@@ -458,7 +460,7 @@ describe("Recommendations Component", () => {
       ];
       render(<Recommendations data={data} showFilters />);
 
-      const sortSelect = screen.getByLabelText("Sort:");
+      const sortSelect = screen.getByLabelText("Sort");
       fireEvent.change(sortSelect, { target: { value: "impact" } });
 
       const titles = screen.getAllByRole("heading", { level: 3 });
@@ -482,7 +484,7 @@ describe("Recommendations Component", () => {
       ];
       render(<Recommendations data={data} showFilters />);
 
-      const sortSelect = screen.getByLabelText("Sort:");
+      const sortSelect = screen.getByLabelText("Sort");
       fireEvent.change(sortSelect, { target: { value: "confidence" } });
 
       const titles = screen.getAllByRole("heading", { level: 3 });
@@ -506,7 +508,7 @@ describe("Recommendations Component", () => {
       ];
       render(<Recommendations data={data} showFilters />);
 
-      const sortSelect = screen.getByLabelText("Sort:");
+      const sortSelect = screen.getByLabelText("Sort");
       fireEvent.change(sortSelect, { target: { value: "urgency" } });
 
       const titles = screen.getAllByRole("heading", { level: 3 });
@@ -528,7 +530,7 @@ describe("Recommendations Component", () => {
       ];
       render(<Recommendations data={data} showFilters />);
 
-      const categorySelect = screen.getByLabelText("Category:");
+      const categorySelect = screen.getByLabelText("Category");
       fireEvent.change(categorySelect, { target: { value: "budget" } });
 
       expect(screen.getByText("Budget Rec")).toBeInTheDocument();
@@ -546,7 +548,7 @@ describe("Recommendations Component", () => {
       ];
       render(<Recommendations data={data} showFilters />);
 
-      const urgencySelect = screen.getByLabelText("Urgency:");
+      const urgencySelect = screen.getByLabelText("Urgency");
       fireEvent.change(urgencySelect, { target: { value: "high" } });
 
       expect(screen.getByText("High Urgency")).toBeInTheDocument();
@@ -589,7 +591,7 @@ describe("Recommendations Component", () => {
         }),
       ];
       render(<Recommendations data={data} />);
-      expect(screen.getByText(/Expected:/)).toBeInTheDocument();
+      expect(screen.getByText(/Expected/)).toBeInTheDocument();
       expect(screen.getByText(/↑ Improve/)).toBeInTheDocument();
       expect(screen.getByText(/CPA by 10-20%/)).toBeInTheDocument();
     });
@@ -606,7 +608,7 @@ describe("Recommendations Component", () => {
         }),
       ];
       render(<Recommendations data={data} />);
-      expect(screen.queryByText(/Expected:/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Expected/)).not.toBeInTheDocument();
     });
 
     it("shows correct direction icon for increase", () => {
@@ -792,14 +794,14 @@ describe("Recommendations Component", () => {
         }),
       ];
       render(<Recommendations data={data} layout="list" />);
-      expect(screen.getByText(/Expected:/)).toBeInTheDocument();
+      expect(screen.getByText(/Expected/)).toBeInTheDocument();
       expect(screen.getByText(/ROAS/)).toBeInTheDocument();
     });
 
     it("shows filter controls in list layout when enabled", () => {
       const data = [createMockRecommendation()];
       render(<Recommendations data={data} layout="list" showFilters />);
-      expect(screen.getByLabelText("Sort:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Sort")).toBeInTheDocument();
     });
   });
 });

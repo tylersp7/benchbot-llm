@@ -16,6 +16,8 @@ describe("EssentialsOnboarding", () => {
   beforeEach(() => {
     mockFetch.mockClear();
     mockUseOrganization.mockReturnValue({ organization: { name: "Test Org" } });
+    // Clear localStorage to prevent draft restoration affecting tests
+    localStorage.clear();
   });
 
   describe("saved answers loading", () => {
