@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://funnellift.com/schemas/widgets/map-widget.schema.json",
+  "$id": "https://benchbot.com/schemas/widgets/map-widget.schema.json",
   "title": "Map Widget",
   "description": "Geographic heatmap with drill-down capabilities",
   "allOf": [{ "$ref": "widget-base.schema.json" }],

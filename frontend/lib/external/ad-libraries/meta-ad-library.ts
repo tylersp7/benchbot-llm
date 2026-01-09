@@ -152,7 +152,7 @@ export async function searchMetaAds(
 
   const response = await fetch(url, {
     headers: {
-      "User-Agent": "FunnelLift/1.0",
+      "User-Agent": "BenchBot/1.0",
     },
     signal: AbortSignal.timeout(30000),
   });

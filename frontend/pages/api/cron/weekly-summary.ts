@@ -88,7 +88,7 @@ export default async function handler(
 
         // Use custom from name if configured, otherwise default
         const fromName = branding?.email_from_name || "BenchBot AI";
-        const fromEmail = process.env.EMAIL_FROM || "summaries@funnellift.ai";
+        const fromEmail = process.env.EMAIL_FROM || "summaries@benchbot.ai";
         const fromAddress = `${fromName} <${fromEmail}>`;
 
         // Send email using your email service (Resend, SendGrid, etc.)

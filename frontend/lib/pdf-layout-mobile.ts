@@ -346,7 +346,7 @@ export async function drawMobileHeaderBand(
 
   doc.setTextColor(255, 255, 255);
   setMobileFont(doc, MOBILE_FONTS.h1, "bold");
-  doc.text("FunnelLift Report", MOBILE_PAGE.width / 2, 12, { align: "center" });
+  doc.text("BenchBot Report", MOBILE_PAGE.width / 2, 12, { align: "center" });
 
   setMobileFont(doc, MOBILE_FONTS.body);
   const subtitle = `${report.client_name}`;
@@ -468,7 +468,7 @@ export function applyMobileFooter(doc: jsPDF, tagline?: string): void {
     doc.setTextColor(...MOBILE_COLORS.muted);
 
     const footerY = MOBILE_PAGE.height - 6;
-    const tag = tagline ?? "FunnelLift - Mobile Report";
+    const tag = tagline ?? "BenchBot - Mobile Report";
     doc.text(tag, MOBILE_PAGE.marginX, footerY);
     doc.text(
       `${page}/${totalPages}`,

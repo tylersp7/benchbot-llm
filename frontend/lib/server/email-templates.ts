@@ -361,7 +361,7 @@ export function generateWeeklySummaryEmail(
 
       <!-- CTA -->
       <div style="text-align: center;">
-        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://app.funnellift.ai"}/dashboard" class="cta-button">
+        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://app.benchbot.ai"}/dashboard" class="cta-button">
           View Full Dashboard →
         </a>
       </div>

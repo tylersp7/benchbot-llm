@@ -1443,7 +1443,7 @@ export const fetchRedditAdsData = async (
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
-        "User-Agent": "FunnelLift/1.0",
+        "User-Agent": "BenchBot/1.0",
       },
       retries: 1,
     });

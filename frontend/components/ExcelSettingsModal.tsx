@@ -124,7 +124,7 @@ export default function ExcelSettingsModal({
       showDate: true,
     },
     brandedFooter: {
-      tagline: "Powered by FunnelLift",
+      tagline: "Powered by BenchBot",
       showPageNumbers: true,
       confidential: false,
     },
@@ -480,7 +480,7 @@ export default function ExcelSettingsModal({
                         },
                       })
                     }
-                    placeholder="Powered by FunnelLift"
+                    placeholder="Powered by BenchBot"
                     className="w-full rounded border border-gray-300 px-3 py-1.5 text-sm"
                   />
                 </div>

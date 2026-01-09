@@ -293,7 +293,7 @@ export default async function handler(
 
     // Generate report URL
     const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL || "https://app.funnellift.ai";
+      process.env.NEXT_PUBLIC_APP_URL || "https://app.benchbot.ai";
     const reportUrl = `${baseUrl}/org/${orgId}/accuracy`;
 
     // Generate email content
@@ -328,7 +328,7 @@ export default async function handler(
     }
 
     // Send email via Resend
-    const fromEmail = process.env.RESEND_FROM_EMAIL || "reports@funnellift.ai";
+    const fromEmail = process.env.RESEND_FROM_EMAIL || "reports@benchbot.ai";
     const metricLabel = metric.charAt(0).toUpperCase() + metric.slice(1);
 
     await withResendRetry(async () => {

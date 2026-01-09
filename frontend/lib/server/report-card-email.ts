@@ -146,7 +146,7 @@ export function generateReportCardEmail(
     ? `<img src="${logoUrl}" alt="${orgName}" style="max-height: 40px; max-width: 150px; margin-bottom: 15px;" />`
     : "";
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.funnellift.ai";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.benchbot.ai";
 
   return `
 <!DOCTYPE html>
@@ -540,10 +540,10 @@ export function generateReportCardEmailPlainText(
         : `• ${rec.title}: ${rec.action} (${rec.impact})`
     ),
     "",
-    "View your full dashboard: https://app.funnellift.ai/dashboard",
+    "View your full dashboard: https://app.benchbot.ai/dashboard",
     "",
     "---",
-    "BenchBot AI | Manage preferences: https://app.funnellift.ai/settings/notifications",
+    "BenchBot AI | Manage preferences: https://app.benchbot.ai/settings/notifications",
   ];
 
   return lines.join("\n");

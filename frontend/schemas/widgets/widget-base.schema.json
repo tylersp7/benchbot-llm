@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://funnellift.com/schemas/widgets/widget-base.schema.json",
+  "$id": "https://benchbot.com/schemas/widgets/widget-base.schema.json",
   "title": "Widget Base Schema",
-  "description": "Base schema for all FunnelLift dashboard widgets",
+  "description": "Base schema for all BenchBot dashboard widgets",
   "type": "object",
   "required": ["id", "type", "title"],
   "properties": {

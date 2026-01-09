@@ -432,7 +432,7 @@ export default async function handler(
     // Default web report URL if not provided
     const fullReportUrl =
       webReportUrl ||
-      `https://app.funnellift.ai/reports/${report.report_id || "latest"}`;
+      `https://app.benchbot.ai/reports/${report.report_id || "latest"}`;
 
     // Fetch branding settings for the organization
     let brandingSettings: {
@@ -469,7 +469,7 @@ export default async function handler(
       fullReportUrl,
       brandingSettings
     );
-    const filename = `${(reportV2.client_name ?? "FunnelLift")
+    const filename = `${(reportV2.client_name ?? "BenchBot")
       .replace(/\s+/g, "_")
       .replace(/[^A-Za-z0-9_]/g, "")}_Mobile_Report_${
       new Date().toISOString().split("T")[0]

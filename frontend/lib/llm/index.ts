@@ -1,7 +1,7 @@
 /**
- * LLM Module - Multi-LLM Orchestration for FunnelLift
+ * LLM Module - Multi-LLM Orchestration for BenchBot
  *
- * This module provides a unified interface for all LLM calls in FunnelLift.
+ * This module provides a unified interface for all LLM calls in BenchBot.
  * It implements the Multi-LLM Spec with:
  *
  * - Call A: Onboarding Strategy (dashboard + widget blueprint)

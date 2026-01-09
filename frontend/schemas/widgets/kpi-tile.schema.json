@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://funnellift.com/schemas/widgets/kpi-tile.schema.json",
+  "$id": "https://benchbot.com/schemas/widgets/kpi-tile.schema.json",
   "title": "KPI Tile Widget",
   "description": "Single metric KPI tile with delta comparison",
   "allOf": [{ "$ref": "widget-base.schema.json" }],

@@ -142,7 +142,7 @@ function addMasterFooter(
   theme: SlideTheme,
   pageNum?: number
 ): void {
-  slide.addText("Generated via FunnelLift AI", {
+  slide.addText("Generated via BenchBot AI", {
     x: 0.5,
     y: 7.0,
     w: 4,
@@ -901,7 +901,7 @@ function buildClosingSlide(ctx: SlideContext): void {
     align: "center",
   });
 
-  closingSlide.addText("Powered by FunnelLift AI", {
+  closingSlide.addText("Powered by BenchBot AI", {
     x: 0.5,
     y: 6.5,
     w: 9,
@@ -941,8 +941,8 @@ export async function buildPptxBuffer(
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_16x9";
   pptx.title = `${report.client_name ?? "Marketing"} Performance Report`;
-  pptx.author = "FunnelLift AI";
-  pptx.company = report.client_name ?? "FunnelLift";
+  pptx.author = "BenchBot AI";
+  pptx.company = report.client_name ?? "BenchBot";
 
   // Build theme from branding
   const theme: SlideTheme = {

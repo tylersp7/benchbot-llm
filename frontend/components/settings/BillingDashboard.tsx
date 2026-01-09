@@ -204,7 +204,7 @@ export const BillingDashboard = () => {
   const handlePlanSelect = async (planId: string) => {
     if (planId === "enterprise") {
       window.location.href =
-        "mailto:sales@funnellift.ai?subject=Enterprise%20Plan%20Inquiry";
+        "mailto:sales@benchbot.ai?subject=Enterprise%20Plan%20Inquiry";
       return;
     }
 
@@ -497,7 +497,7 @@ export const BillingDashboard = () => {
         </p>
         <div className="flex gap-4">
           <a
-            href="mailto:billing@funnellift.ai"
+            href="mailto:billing@benchbot.ai"
             className="text-sm text-blue-600 hover:text-blue-800"
           >
             Contact Billing Support

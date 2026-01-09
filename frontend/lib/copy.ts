@@ -194,19 +194,19 @@ export const HOW_IT_WORKS_CARDS = [
 export const COMPARISON_POINTS = [
   {
     traditional: "Dashboards only",
-    funnellift: "Plain-English recommendations",
+    benchbot: "Plain-English recommendations",
   },
   {
     traditional: "Manual analysis",
-    funnellift: "Forecasting included",
+    benchbot: "Forecasting included",
   },
   {
     traditional: "Built for agencies",
-    funnellift: "Built for founders",
+    benchbot: "Built for founders",
   },
   {
     traditional: "Single platform",
-    funnellift: "Multi-platform unified",
+    benchbot: "Multi-platform unified",
   },
 ] as const;
 

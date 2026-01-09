@@ -1740,7 +1740,7 @@ export default function UnifiedHomepage() {
                     </div>
                     <div className="flex items-center gap-2 border-l border-gray-100 p-4 text-gray-900">
                       <span className="text-green-500">✓</span>
-                      {point.funnellift}
+                      {point.benchbot}
                     </div>
                   </div>
                 ))}

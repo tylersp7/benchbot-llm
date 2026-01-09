@@ -1,7 +1,7 @@
 /**
  * LLM Orchestrator
  *
- * Central coordinator for all LLM calls in FunnelLift.
+ * Central coordinator for all LLM calls in BenchBot.
  * Handles caching, validation, retries, and fallbacks.
  *
  * Key principles:

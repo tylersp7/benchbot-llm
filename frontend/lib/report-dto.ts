@@ -206,7 +206,7 @@ export interface ExcelBrandedHeader {
  * Branded footer configuration for Excel exports.
  */
 export interface ExcelBrandedFooter {
-  /** Custom tagline (defaults to "Powered by FunnelLift") */
+  /** Custom tagline (defaults to "Powered by BenchBot") */
   tagline?: string;
   /** Show page numbers */
   showPageNumbers?: boolean;

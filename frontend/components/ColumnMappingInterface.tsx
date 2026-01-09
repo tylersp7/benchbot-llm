@@ -9,7 +9,7 @@ interface ColumnMappingInterfaceProps {
 }
 
 // Define the standard metrics that BenchBot AI understands
-const FUNNELLIFT_METRICS = [
+const BENCHBOT_METRICS = [
   "Spend",
   "Impressions",
   "Clicks",
@@ -49,7 +49,7 @@ export const ColumnMappingInterface: React.FC<ColumnMappingInterfaceProps> = ({
       const initialMapping: Record<string, string> = {};
       headers.forEach(header => {
         const normalizedHeader = header.toLowerCase().replace(/\W/g, "");
-        const matchedMetric = FUNNELLIFT_METRICS.find(
+        const matchedMetric = BENCHBOT_METRICS.find(
           metric => metric.toLowerCase() === normalizedHeader
         );
         initialMapping[header] = matchedMetric || "";
@@ -166,7 +166,7 @@ export const ColumnMappingInterface: React.FC<ColumnMappingInterfaceProps> = ({
                 key={header}
                 csvHeader={header}
                 sampleValue={sampleData[0]?.[header] || ""}
-                availableMetrics={FUNNELLIFT_METRICS}
+                availableMetrics={BENCHBOT_METRICS}
                 selectedMetric={currentMapping[header] || ""}
                 onMetricChange={handleMetricChange}
               />

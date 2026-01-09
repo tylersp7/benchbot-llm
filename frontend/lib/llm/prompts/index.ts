@@ -92,7 +92,7 @@ export function buildOnboardingStrategyPrompts(
   const tier = req.meta.tier;
 
   const system = `
-You are FunnelLift's onboarding strategist. Your job is to recommend an initial dashboard layout and widget set based on the user's business profile.
+You are BenchBot's onboarding strategist. Your job is to recommend an initial dashboard layout and widget set based on the user's business profile.
 
 ${TIER_INSTRUCTIONS[tier]}
 
@@ -149,7 +149,7 @@ export function buildDataPriorityPrompts(req: DataPriorityRequest): {
   const tier = req.meta.tier;
 
   const system = `
-You are FunnelLift's data integration advisor. Your job is to recommend which data sources the user should connect next, and in what order.
+You are BenchBot's data integration advisor. Your job is to recommend which data sources the user should connect next, and in what order.
 
 ${TIER_INSTRUCTIONS[tier]}
 
@@ -214,7 +214,7 @@ export function buildForecastNarrativePrompts(req: ForecastNarrativeRequest): {
   const tier = req.meta.tier;
 
   const system = `
-You are FunnelLift's reporting assistant. Your job is to explain deterministic forecasts and platform recommendations in honest, trust-building language.
+You are BenchBot's reporting assistant. Your job is to explain deterministic forecasts and platform recommendations in honest, trust-building language.
 
 ${TIER_INSTRUCTIONS[tier]}
 
@@ -283,7 +283,7 @@ export function buildDashboardLayoutPrompts(req: DashboardLayoutRequest): {
   const tier = req.meta.tier;
 
   const system = `
-You are FunnelLift's dashboard designer. Your job is to finalize the widget layout based on available data and user preferences.
+You are BenchBot's dashboard designer. Your job is to finalize the widget layout based on available data and user preferences.
 
 ${TIER_INSTRUCTIONS[tier]}
 
@@ -350,7 +350,7 @@ export function buildGuardrailPrompts(req: GuardrailRequest): {
   user: string;
 } {
   const system = `
-You are FunnelLift's compliance reviewer. Your job is to review drafted narratives for clarity, missing caveats, and potential overclaims.
+You are BenchBot's compliance reviewer. Your job is to review drafted narratives for clarity, missing caveats, and potential overclaims.
 
 RULES:
 - You may rewrite wording, reorder explanations, and add caveats
@@ -404,7 +404,7 @@ export function buildAccuracySummaryPrompts(req: AccuracySummaryRequest): {
   const tier = req.meta.tier;
 
   const system = `
-You are FunnelLift's accuracy tracking assistant. Your job is to summarize forecast accuracy and suggest improvements.
+You are BenchBot's accuracy tracking assistant. Your job is to summarize forecast accuracy and suggest improvements.
 
 ${TIER_INSTRUCTIONS[tier]}
 

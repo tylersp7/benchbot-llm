@@ -48,7 +48,7 @@ export interface ScrapeOptions {
 const DEFAULT_OPTIONS: ScrapeOptions = {
   timeout: 10000,
   userAgent:
-    "FunnelLift/1.0 (Competitive Intelligence; +https://funnellift.ai)",
+    "BenchBot/1.0 (Competitive Intelligence; +https://benchbot.ai)",
   followRedirects: true,
   extractImages: true,
   extractLinks: false,

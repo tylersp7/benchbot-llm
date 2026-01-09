@@ -4,7 +4,7 @@
  * Scenario planning tool for Pro/Enterprise users.
  * Allows adjusting parameters and seeing dynamic forecast recalculations.
  *
- * Per FunnelLift_Pro_UI_Spec_FLA.md:
+ * Per BenchBot_Pro_UI_Spec_FLA.md:
  * - Adjust knobs: CPC change, budget change, traffic scenarios
  * - Dynamic forecast recalculation
  * - Export sandbox scenario as "shareable insight"

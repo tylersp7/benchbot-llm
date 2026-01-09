@@ -1,5 +1,5 @@
 // Type definitions for platform-level forecasting and recommendations
-// Per FunnelLift Forecasting Recommendation Enhancements Spec
+// Per BenchBot Forecasting Recommendation Enhancements Spec
 
 export type Platform =
   | 'google_ads'

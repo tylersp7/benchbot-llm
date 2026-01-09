@@ -191,7 +191,7 @@ export default function BatchPage() {
     const url = URL.createObjectURL(content);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `funnellift_batch_${new Date().toISOString().split("T")[0]}.zip`;
+    link.download = `benchbot_batch_${new Date().toISOString().split("T")[0]}.zip`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

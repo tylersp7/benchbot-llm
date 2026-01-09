@@ -39,7 +39,7 @@ export default async function handler(
 
     const reportV2 = adaptReportToV2(report);
     const buffer = await buildXlsxBuffer(reportV2);
-    const filename = `${reportV2.client_slug ?? "funnellift-ai"}_${new Date().toISOString().split("T")[0]}_BenchBot_AI_Report.xlsx`;
+    const filename = `${reportV2.client_slug ?? "benchbot-ai"}_${new Date().toISOString().split("T")[0]}_BenchBot_AI_Report.xlsx`;
 
     await logAudit({
       orgId: auth.orgId,

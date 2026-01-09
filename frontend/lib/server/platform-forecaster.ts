@@ -4,7 +4,7 @@
  * Extends the existing forecasting-v2.ts patterns to support per-platform forecasts.
  * Enables cross-platform comparison by running forecasts with platform dimension.
  *
- * @see specs/FunnelLift_Forecasting_Recommendation_Enhancements_FLA_Spec.md
+ * @see specs/BenchBot_Forecasting_Recommendation_Enhancements_FLA_Spec.md
  */
 
 import { randomUUID } from "crypto";

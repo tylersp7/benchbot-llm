@@ -40,7 +40,7 @@ describe("PDFGenerator helpers", () => {
 
     it("builds filename using client slug and current period date", () => {
       expect(getDownloadFileName(baseReport)).toBe(
-        "funnellift-ai-test-client_2025-01-15_BenchBot_AI_Report.pdf"
+        "benchbot-ai-test-client_2025-01-15_BenchBot_AI_Report.pdf"
       );
     });
 
@@ -53,7 +53,7 @@ describe("PDFGenerator helpers", () => {
         },
       };
       expect(getDownloadFileName(report)).toBe(
-        "funnellift-ai-test-client_weekly-overview_BenchBot_AI_Report.pdf"
+        "benchbot-ai-test-client_weekly-overview_BenchBot_AI_Report.pdf"
       );
     });
 

@@ -79,7 +79,7 @@ export default async function handler(
       brandingSettings,
       pptxConfig
     );
-    const filename = `${reportV2.client_slug ?? "funnellift"}_${new Date().toISOString().split("T")[0]}_Presentation.pptx`;
+    const filename = `${reportV2.client_slug ?? "benchbot"}_${new Date().toISOString().split("T")[0]}_Presentation.pptx`;
 
     await logAudit({
       orgId: auth.orgId,

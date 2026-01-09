@@ -55,11 +55,11 @@ This runbook covers monitoring, troubleshooting, and operational procedures for:
 ```bash
 # Check guidance API health
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://app.funnellift.ai/api/guidance/enhanced?metric=leads"
+  "https://app.benchbot.ai/api/guidance/enhanced?metric=leads"
 
 # Check A/B experiment status
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://app.funnellift.ai/api/experiments/guidance-ab"
+  "https://app.benchbot.ai/api/experiments/guidance-ab"
 ```
 
 ### Key Metrics to Monitor

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://funnellift.com/schemas/widgets/dashboard-config.schema.json",
+  "$id": "https://benchbot.com/schemas/widgets/dashboard-config.schema.json",
   "title": "Dashboard Configuration",
   "description": "Complete dashboard configuration with widgets and layout",
   "type": "object",

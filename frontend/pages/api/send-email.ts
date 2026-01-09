@@ -296,7 +296,7 @@ const buildEmailHtml = (
   <div style="text-align: center; padding: 20px; color: #6c757d; font-size: 14px; border-top: 1px solid #e9ecef;">
     <p style="margin: 10px 0;">
       This report was generated automatically by BenchBot AI<br>
-      <a href="https://funnellift.ai" style="color: #667eea; text-decoration: none;">funnellift.ai</a>
+      <a href="https://benchbot.ai" style="color: #667eea; text-decoration: none;">benchbot.ai</a>
     </p>
   </div>
 </body>

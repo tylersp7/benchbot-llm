@@ -493,7 +493,7 @@ export default async function handler(
         };
 
         const appUrl =
-          process.env.NEXT_PUBLIC_APP_URL || "https://app.funnellift.ai";
+          process.env.NEXT_PUBLIC_APP_URL || "https://app.benchbot.ai";
 
         // Generate email content
         const emailHtml = generateScheduledReportEmail({
@@ -536,7 +536,7 @@ export default async function handler(
 
         // Use org-specific email settings if available
         const defaultFromEmail =
-          process.env.EMAIL_FROM || "reports@funnellift.ai";
+          process.env.EMAIL_FROM || "reports@benchbot.ai";
         const fromName = schedule.email_from_name || branding.org_name;
         const fromAddress = `${fromName} <${defaultFromEmail}>`;
 

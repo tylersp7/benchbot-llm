@@ -410,10 +410,10 @@ export default function UserGuidePage() {
                     If the report generation fails, please try again. If the
                     issue persists, please contact support at{" "}
                     <a
-                      href="mailto:support@funnellift.ai"
+                      href="mailto:support@benchbot.ai"
                       className="underline"
                     >
-                      support@funnellift.ai
+                      support@benchbot.ai
                     </a>
                   </p>
                 </div>
@@ -532,10 +532,10 @@ export default function UserGuidePage() {
             <p className="mb-4">
               Questions? Email us at{" "}
               <a
-                href="mailto:support@funnellift.ai"
+                href="mailto:support@benchbot.ai"
                 className="text-indigo-600 hover:text-indigo-500"
               >
-                support@funnellift.ai
+                support@benchbot.ai
               </a>
             </p>
             <p className="text-sm">

@@ -261,7 +261,7 @@ function addBrandedFooter(
   dividerRow.height = 2;
 
   // Tagline
-  const tagline = footerConfig.tagline || "Powered by FunnelLift";
+  const tagline = footerConfig.tagline || "Powered by BenchBot";
   const taglineCell = sheet.getCell(`A${startRow + 1}`);
   taglineCell.value = tagline;
   taglineCell.font = { size: 9, color: { argb: "FF888888" }, italic: true };
@@ -289,7 +289,7 @@ function applyPrintSettings(
   // Set up print header/footer
   if (footerConfig.showPageNumbers) {
     sheet.headerFooter = {
-      oddFooter: `&L${footerConfig.tagline || "Powered by FunnelLift"}&RPage &P of &N`,
+      oddFooter: `&L${footerConfig.tagline || "Powered by BenchBot"}&RPage &P of &N`,
     };
   }
 }
