@@ -1,6 +1,7 @@
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { PROVIDERS } from "@/lib/providers-registry";
+import { normalizeWebsiteUrl } from "@/lib/utils/url-utils";
 
 // OAuth connect URL mapping
 const getConnectUrl = (source: string, shopDomain?: string): string | null => {
@@ -98,28 +99,155 @@ type DataSourceStatus = {
 
 type ApiResponse = { ok: true; message: string } | { ok: false; error: string };
 
-const INDUSTRY_OPTIONS = [
-  { value: "", label: "Select your industry..." },
+/**
+ * Industry taxonomy with categories and subcategories
+ * Stable IDs for forecasting and analytics
+ */
+interface IndustryCategory {
+  value: string;
+  label: string;
+  subcategories?: { value: string; label: string }[];
+}
+
+const INDUSTRY_TAXONOMY: IndustryCategory[] = [
+  {
+    value: "professional_services",
+    label: "Professional Services",
+    subcategories: [
+      { value: "professional_services.marketing_agency", label: "Marketing Agency" },
+      { value: "professional_services.consulting", label: "Consulting" },
+      { value: "professional_services.accounting", label: "Accounting / CPA" },
+      { value: "professional_services.legal", label: "Legal Services" },
+      { value: "professional_services.hr_staffing", label: "HR / Staffing" },
+      { value: "professional_services.other", label: "Other Professional Services" },
+    ],
+  },
   {
     value: "home_services",
-    label: "Home Services (HVAC, Plumbing, Roofing, etc.)",
+    label: "Home Services",
+    subcategories: [
+      { value: "home_services.hvac", label: "HVAC" },
+      { value: "home_services.plumbing", label: "Plumbing" },
+      { value: "home_services.roofing", label: "Roofing" },
+      { value: "home_services.electrical", label: "Electrical" },
+      { value: "home_services.landscaping", label: "Landscaping" },
+      { value: "home_services.cleaning", label: "Cleaning" },
+      { value: "home_services.other", label: "Other Home Services" },
+    ],
   },
-  { value: "ecommerce", label: "Ecommerce / Online Retail" },
-  { value: "real_estate", label: "Real Estate" },
-  { value: "healthcare", label: "Healthcare / Medical" },
-  { value: "legal", label: "Legal Services" },
-  { value: "financial_services", label: "Financial Services" },
-  { value: "b2b_saas", label: "B2B SaaS / Software" },
-  { value: "b2b_services", label: "B2B Services / Consulting" },
-  { value: "education", label: "Education / Training" },
-  { value: "hospitality", label: "Hospitality / Travel" },
-  { value: "automotive", label: "Automotive" },
-  { value: "fitness_wellness", label: "Fitness / Wellness" },
-  { value: "restaurant_food", label: "Restaurant / Food Service" },
-  { value: "professional_services", label: "Professional Services" },
-  { value: "nonprofit", label: "Nonprofit / Charity" },
-  { value: "other", label: "Other" },
+  {
+    value: "ecommerce",
+    label: "Ecommerce",
+    subcategories: [
+      { value: "ecommerce.dtc", label: "DTC / Direct to Consumer" },
+      { value: "ecommerce.marketplace", label: "Marketplace Seller" },
+      { value: "ecommerce.subscription", label: "Subscription Box" },
+      { value: "ecommerce.dropship", label: "Dropshipping" },
+      { value: "ecommerce.other", label: "Other Ecommerce" },
+    ],
+  },
+  {
+    value: "saas",
+    label: "SaaS / Software",
+    subcategories: [
+      { value: "saas.b2b", label: "B2B SaaS" },
+      { value: "saas.b2c", label: "Consumer Apps" },
+      { value: "saas.developer_tools", label: "Developer Tools" },
+      { value: "saas.other", label: "Other Software" },
+    ],
+  },
+  {
+    value: "healthcare",
+    label: "Healthcare",
+    subcategories: [
+      { value: "healthcare.medical_practice", label: "Medical Practice" },
+      { value: "healthcare.dental", label: "Dental" },
+      { value: "healthcare.mental_health", label: "Mental Health / Therapy" },
+      { value: "healthcare.med_spa", label: "Med Spa / Aesthetics" },
+      { value: "healthcare.other", label: "Other Healthcare" },
+    ],
+  },
+  {
+    value: "real_estate",
+    label: "Real Estate",
+    subcategories: [
+      { value: "real_estate.residential", label: "Residential Agent" },
+      { value: "real_estate.commercial", label: "Commercial Real Estate" },
+      { value: "real_estate.property_management", label: "Property Management" },
+      { value: "real_estate.other", label: "Other Real Estate" },
+    ],
+  },
+  {
+    value: "financial_services",
+    label: "Financial Services",
+    subcategories: [
+      { value: "financial_services.wealth_management", label: "Wealth Management" },
+      { value: "financial_services.insurance", label: "Insurance" },
+      { value: "financial_services.mortgage", label: "Mortgage / Lending" },
+      { value: "financial_services.other", label: "Other Financial Services" },
+    ],
+  },
+  {
+    value: "education",
+    label: "Education",
+    subcategories: [
+      { value: "education.online_courses", label: "Online Courses" },
+      { value: "education.tutoring", label: "Tutoring" },
+      { value: "education.schools", label: "Schools / Institutions" },
+      { value: "education.other", label: "Other Education" },
+    ],
+  },
+  {
+    value: "hospitality",
+    label: "Hospitality / Travel",
+    subcategories: [
+      { value: "hospitality.hotels", label: "Hotels / Lodging" },
+      { value: "hospitality.restaurants", label: "Restaurants" },
+      { value: "hospitality.travel", label: "Travel / Tourism" },
+      { value: "hospitality.other", label: "Other Hospitality" },
+    ],
+  },
+  {
+    value: "fitness_wellness",
+    label: "Fitness / Wellness",
+    subcategories: [
+      { value: "fitness_wellness.gym", label: "Gym / Fitness Studio" },
+      { value: "fitness_wellness.personal_training", label: "Personal Training" },
+      { value: "fitness_wellness.spa", label: "Spa / Wellness Center" },
+      { value: "fitness_wellness.other", label: "Other Fitness/Wellness" },
+    ],
+  },
+  {
+    value: "automotive",
+    label: "Automotive",
+    subcategories: [
+      { value: "automotive.dealership", label: "Dealership" },
+      { value: "automotive.repair", label: "Auto Repair" },
+      { value: "automotive.parts", label: "Parts / Accessories" },
+      { value: "automotive.other", label: "Other Automotive" },
+    ],
+  },
+  {
+    value: "nonprofit",
+    label: "Nonprofit",
+    subcategories: [
+      { value: "nonprofit.charity", label: "Charity / Foundation" },
+      { value: "nonprofit.religious", label: "Religious Organization" },
+      { value: "nonprofit.other", label: "Other Nonprofit" },
+    ],
+  },
+  {
+    value: "other",
+    label: "Other",
+  },
 ];
+
+// Quick lookup for parent category
+const getIndustryCategory = (value: string): string | null => {
+  if (!value) return null;
+  const parts = value.split(".");
+  return parts[0] || null;
+};
 
 const GEOGRAPHY_SCOPE_OPTIONS = [
   { value: "local", label: "Local", description: "Single city or metro area" },
@@ -323,21 +451,19 @@ const ALL_DATA_SOURCES = [
   ...TIER_3_SOURCES.filter(s => !["hubspot", "mailchimp"].includes(s)), // hubspot, mailchimp already in defaults
 ];
 
-// Industry-based source recommendations
+// Industry-based source recommendations (keyed by parent category)
+// Uses getIndustryCategory() to extract parent from values like "home_services.hvac"
 const INDUSTRY_SOURCE_RECOMMENDATIONS: Record<string, string[]> = {
   home_services: ["google_ads", "meta_ads", "ga4", "gsc"],
   ecommerce: ["google_ads", "meta_ads", "shopify", "ga4", "stripe"],
   real_estate: ["google_ads", "meta_ads", "ga4", "hubspot"],
   healthcare: ["google_ads", "ga4", "gsc", "hubspot"],
-  legal: ["google_ads", "ga4", "gsc", "hubspot"],
   financial_services: ["google_ads", "linkedin_ads", "ga4", "hubspot"],
-  b2b_saas: ["google_ads", "linkedin_ads", "ga4", "hubspot", "stripe"],
-  b2b_services: ["google_ads", "linkedin_ads", "ga4", "hubspot"],
+  saas: ["google_ads", "linkedin_ads", "ga4", "hubspot", "stripe"],
   education: ["google_ads", "meta_ads", "ga4", "mailchimp"],
   hospitality: ["google_ads", "meta_ads", "ga4", "gsc"],
   automotive: ["google_ads", "meta_ads", "ga4", "gsc"],
   fitness_wellness: ["google_ads", "meta_ads", "ga4", "stripe"],
-  restaurant_food: ["google_ads", "meta_ads", "ga4", "gsc"],
   professional_services: ["google_ads", "linkedin_ads", "ga4", "hubspot"],
   nonprofit: ["google_ads", "meta_ads", "ga4", "mailchimp"],
 };
@@ -428,6 +554,11 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
   );
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const router = useRouter();
+
+  // Live URL validation - provides instant feedback as user types
+  const urlValidation = useMemo(() => {
+    return normalizeWebsiteUrl(form.websiteUrl);
+  }, [form.websiteUrl]);
 
   // Load existing answers and data source status on mount
   useEffect(() => {
@@ -662,8 +793,8 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
             goals: payload.goals,
             experienceLevel: payload.experienceLevel,
             mode,
-            // New simplified onboarding fields
-            websiteUrl: payload.websiteUrl || null,
+            // New simplified onboarding fields - use canonical URL
+            websiteUrl: normalizeWebsiteUrl(payload.websiteUrl).canonical || null,
             budgetRange: payload.budgetRange || null,
             primaryGoal: payload.primaryGoal || null,
             topServices: payload.topServices || null,
@@ -743,10 +874,10 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
     setMessage("");
 
     if (form.currentStep === 1) {
-      // Validate required fields
-      if (!form.websiteUrl.trim()) {
+      // Validate required fields with URL normalization
+      if (!urlValidation.isValid) {
         setStatus("error");
-        setMessage("Please enter your website URL.");
+        setMessage(urlValidation.error || "Please enter a valid website URL.");
         return;
       }
       if (!form.primaryGoal) {
@@ -789,9 +920,10 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
   const getRecommendedSources = (): string[] => {
     const recommended = new Set<string>();
 
-    // Add industry-based recommendations
-    if (form.industry && INDUSTRY_SOURCE_RECOMMENDATIONS[form.industry]) {
-      INDUSTRY_SOURCE_RECOMMENDATIONS[form.industry].forEach(s =>
+    // Add industry-based recommendations (use parent category for lookup)
+    const industryCategory = getIndustryCategory(form.industry);
+    if (industryCategory && INDUSTRY_SOURCE_RECOMMENDATIONS[industryCategory]) {
+      INDUSTRY_SOURCE_RECOMMENDATIONS[industryCategory].forEach(s =>
         recommended.add(s)
       );
     }
@@ -945,7 +1077,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
 
       <form
         onSubmit={handleNextStep}
-        className="space-y-6 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+        className="space-y-6 rounded-lg border border-gray-200 bg-white p-4 pb-24 shadow-sm sm:p-6 sm:pb-6"
       >
         {form.currentStep === 1 && (
           <>
@@ -955,17 +1087,48 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
                 Website URL <span className="text-red-500">*</span>
               </label>
               <p className="mb-1 text-xs text-gray-500">
-                Your business website
+                Enter your website, like example.com. We'll handle the rest.
               </p>
-              <input
-                type="url"
-                value={form.websiteUrl}
-                onChange={e =>
-                  setForm(prev => ({ ...prev, websiteUrl: e.target.value }))
-                }
-                placeholder="https://example.com"
-                className="mt-1 w-full rounded border border-gray-300 p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={form.websiteUrl}
+                  onChange={e =>
+                    setForm(prev => ({ ...prev, websiteUrl: e.target.value }))
+                  }
+                  placeholder="example.com"
+                  className={`mt-1 w-full rounded border p-2 pr-10 transition-colors ${
+                    form.websiteUrl.trim()
+                      ? urlValidation.isValid
+                        ? "border-green-400 focus:border-green-500 focus:ring-1 focus:ring-green-500"
+                        : "border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                      : "border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  }`}
+                />
+                {/* Validation status icon */}
+                {form.websiteUrl.trim() && (
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                    {urlValidation.isValid ? (
+                      <svg className="h-5 w-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
+                    ) : (
+                      <svg className="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                      </svg>
+                    )}
+                  </span>
+                )}
+              </div>
+              {/* Live preview of canonical URL */}
+              {form.websiteUrl.trim() && urlValidation.isValid && (
+                <p className="mt-1 text-xs text-green-600">
+                  Will save as: <span className="font-medium">{urlValidation.canonical}</span>
+                </p>
+              )}
+              {form.websiteUrl.trim() && !urlValidation.isValid && urlValidation.error && (
+                <p className="mt-1 text-xs text-red-500">{urlValidation.error}</p>
+              )}
             </div>
 
             {/* Industry */}
@@ -973,6 +1136,9 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
               <label className="block text-sm font-semibold text-gray-800">
                 Industry
               </label>
+              <p className="mb-1 text-xs text-gray-500">
+                Select your business type for personalized insights
+              </p>
               <select
                 value={form.industry}
                 onChange={e =>
@@ -980,11 +1146,22 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
                 }
                 className="mt-1 w-full rounded border border-gray-300 bg-white p-2"
               >
-                {INDUSTRY_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
+                <option value="">Select your industry...</option>
+                {INDUSTRY_TAXONOMY.map(category =>
+                  category.subcategories && category.subcategories.length > 0 ? (
+                    <optgroup key={category.value} label={category.label}>
+                      {category.subcategories.map(sub => (
+                        <option key={sub.value} value={sub.value}>
+                          {sub.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : (
+                    <option key={category.value} value={category.value}>
+                      {category.label}
+                    </option>
+                  )
+                )}
               </select>
             </div>
 
@@ -997,8 +1174,8 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
                 Where are your customers located?
               </p>
 
-              {/* Scope Selection */}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {/* Scope Selection - larger tap targets on mobile */}
+              <div className="grid grid-cols-1 gap-2 xs:grid-cols-2 sm:grid-cols-4">
                 {GEOGRAPHY_SCOPE_OPTIONS.map(opt => (
                   <button
                     key={opt.value}
@@ -1014,7 +1191,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
                             : prev.geographyLocations,
                       }))
                     }
-                    className={`rounded-lg border p-3 text-center transition-all ${
+                    className={`min-h-[56px] rounded-lg border p-3 text-center transition-all active:scale-[0.98] sm:min-h-0 ${
                       form.geographyScope === opt.value
                         ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500"
                         : "border-gray-200 hover:border-blue-300"
@@ -1132,7 +1309,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
                         primaryGoal: goal.value as PrimaryGoal,
                       }))
                     }
-                    className={`rounded-lg border p-3 text-left transition-all ${
+                    className={`min-h-[56px] rounded-lg border p-3 text-left transition-all active:scale-[0.98] sm:min-h-0 ${
                       form.primaryGoal === goal.value
                         ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500"
                         : "border-gray-200 hover:border-blue-300"
@@ -1157,7 +1334,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
               <p className="mb-2 text-xs text-gray-500">
                 Your typical monthly spend on ads
               </p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2 xs:grid-cols-2 sm:grid-cols-4">
                 {BUDGET_RANGE_OPTIONS.map(opt => (
                   <button
                     key={opt.value}
@@ -1168,7 +1345,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
                         budgetRange: opt.value as BudgetRange,
                       }))
                     }
-                    className={`rounded-lg border p-3 text-center transition-all ${
+                    className={`min-h-[56px] rounded-lg border p-3 text-center transition-all active:scale-[0.98] sm:min-h-0 ${
                       form.budgetRange === opt.value
                         ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500"
                         : "border-gray-200 hover:border-blue-300"
@@ -1197,7 +1374,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
                 {GOAL_OPTIONS.map(goal => (
                   <label
                     key={goal.value}
-                    className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all ${
+                    className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all active:scale-[0.98] sm:min-h-0 ${
                       form.goals.includes(goal.value)
                         ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
                         : "border-gray-200 hover:border-blue-300 hover:bg-gray-50"
@@ -1207,7 +1384,7 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
                       type="checkbox"
                       checked={form.goals.includes(goal.value)}
                       onChange={() => toggleGoal(goal.value)}
-                      className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                     />
                     <span className="text-sm text-gray-800">{goal.label}</span>
                   </label>
@@ -1382,15 +1559,18 @@ export function OnboardingForm({ initialStep = 1 }: OnboardingFormProps) {
               )}
             </div>
 
-            <button
-              type="submit"
-              disabled={status === "submitting"}
-              className="inline-flex w-full items-center justify-center rounded-md bg-blue-600 px-4 py-3 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
-            >
-              {status === "submitting"
-                ? "Saving Profile..."
-                : "Save Profile & Continue"}
-            </button>
+            {/* Sticky CTA on mobile */}
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white p-4 shadow-lg sm:relative sm:inset-auto sm:z-auto sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+              <button
+                type="submit"
+                disabled={status === "submitting"}
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 sm:min-h-0 sm:text-sm"
+              >
+                {status === "submitting"
+                  ? "Saving Profile..."
+                  : "Save Profile & Continue"}
+              </button>
+            </div>
 
             {message && (
               <div

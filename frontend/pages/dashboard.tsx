@@ -3,11 +3,13 @@ import Head from "next/head";
 import { useUser, useOrganization, SignInButton, UserButton } from "@clerk/nextjs";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { useBatchToolsAccess } from "@/hooks/useBatchToolsAccess";
 import { prefetchDashboardData } from "@/hooks/useDashboardData";
 import { useMaxWidth } from "@/hooks/useMediaQuery";
 import { MobileLayout } from "@/components/mobile/MobileLayout";
 import type { TabId } from "@/components/mobile/BottomTabBar";
+import type { DashboardState } from "./api/org/profile";
 
 type PlanTier = "essentials" | "pro" | null;
 
@@ -59,11 +61,12 @@ const DashboardPage = () => {
       ? { id: "org_e2e", name: "E2E Org" }
       : organization;
   const [planTier, setPlanTier] = useState<PlanTier>(null);
-  const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null);
+  const [dashboardState, setDashboardState] = useState<DashboardState | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("dashboard");
   const [alertCount] = useState(0); // TODO: Fetch from alerts API
+  const router = useRouter();
 
   // Fetch org profile once auth is ready
   useEffect(() => {
@@ -82,7 +85,18 @@ const DashboardPage = () => {
         }
         const data = await response.json();
         setPlanTier(data.planTier);
-        setOnboardingComplete(data.onboardingComplete ?? false);
+        setDashboardState(data.dashboardState ?? "onboarding_incomplete");
+
+        // Route based on dashboard state
+        // Note: sync_in_progress shows dashboard with a banner, so no redirect needed
+        if (data.dashboardState === "onboarding_incomplete") {
+          // Show onboarding inline (existing behavior)
+        } else if (data.dashboardState === "sources_unlinked") {
+          // Redirect to connectors page
+          router.replace("/connectors");
+          return;
+        }
+        // For sync_in_progress and ready, show the dashboard
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "An unexpected error occurred"
@@ -98,7 +112,7 @@ const DashboardPage = () => {
     prefetchDashboardData().catch(() => {
       // Prefetch failure is non-critical - dashboard will fetch on mount
     });
-  }, [effectiveUserLoaded, effectiveOrgLoaded, effectiveSignedIn]);
+  }, [effectiveUserLoaded, effectiveOrgLoaded, effectiveSignedIn, router]);
 
   // Show loading while Clerk loads
   if (!effectiveUserLoaded || !effectiveOrgLoaded) {
@@ -178,9 +192,15 @@ const DashboardPage = () => {
         <nav className="flex items-center gap-4">
           <Link
             href="/dashboard"
-            className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+            className="text-sm font-medium text-indigo-600"
           >
             Dashboard
+          </Link>
+          <Link
+            href="/recommendations"
+            className="text-sm font-medium text-gray-700 hover:text-indigo-600"
+          >
+            Recommendations
           </Link>
           <Link
             href="/connectors"
@@ -246,7 +266,7 @@ const DashboardPage = () => {
   }
 
   // Show onboarding if user hasn't completed it yet
-  if (onboardingComplete === false) {
+  if (dashboardState === "onboarding_incomplete") {
     return (
       <div className="min-h-screen bg-gray-50">
         {dashboardHeader}
@@ -261,6 +281,29 @@ const DashboardPage = () => {
       </div>
     );
   }
+
+  // Syncing banner component
+  const SyncingBanner = () => (
+    <div className="border-b border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100">
+            <svg className="h-5 w-5 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            </svg>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-blue-900">Syncing your data...</p>
+            <p className="text-xs text-blue-700">Your dashboard will show real insights once the initial sync completes (usually within an hour).</p>
+          </div>
+        </div>
+        <Link href="/connectors" className="text-sm font-medium text-blue-600 hover:text-blue-800">
+          View status
+        </Link>
+      </div>
+    </div>
+  );
 
   // Mobile tab content renderer
   const renderMobileTabContent = () => {
@@ -345,6 +388,17 @@ const DashboardPage = () => {
             ) : undefined
           }
         >
+          {dashboardState === "sync_in_progress" && activeTab === "dashboard" && (
+            <div className="mb-4 rounded-lg border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-3">
+              <div className="flex items-center gap-2">
+                <svg className="h-4 w-4 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                <p className="text-sm font-medium text-blue-900">Syncing your data...</p>
+              </div>
+            </div>
+          )}
           {renderMobileTabContent()}
         </MobileLayout>
       </>
@@ -356,6 +410,7 @@ const DashboardPage = () => {
     return (
       <div className="min-h-screen bg-gray-50">
         {dashboardHeader}
+        {dashboardState === "sync_in_progress" && <SyncingBanner />}
         <SimplifiedDashboard />
       </div>
     );
@@ -365,6 +420,7 @@ const DashboardPage = () => {
     return (
       <div className="min-h-screen bg-gray-50">
         {dashboardHeader}
+        {dashboardState === "sync_in_progress" && <SyncingBanner />}
         <ProDashboard />
       </div>
     );
@@ -374,6 +430,7 @@ const DashboardPage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {dashboardHeader}
+      {dashboardState === "sync_in_progress" && <SyncingBanner />}
       <SimplifiedDashboard />
     </div>
   );

@@ -43,6 +43,73 @@ export interface SimplifiedForecastBlock {
   minDataPointsRequired?: number;
 }
 
+/** Recommendation category types */
+export type RecommendationCategory =
+  | 'budget'
+  | 'targeting'
+  | 'creative'
+  | 'bidding'
+  | 'timing'
+  | 'general'
+  | 'ab_test'      // A/B test experiments
+  | 'competitor'   // Competitor insights
+  | 'landing_page' // Landing page optimization
+  | 'copy'         // Ad copy suggestions
+  | 'video'        // Video creative ideas
+  | 'audience';    // Audience expansion
+
+/** A/B Test experiment details for ab_test category recommendations */
+export interface ABTestDetails {
+  /** What we're testing (e.g., "headline", "CTA button", "image") */
+  testElement: string;
+  /** Control version description */
+  controlVariant: string;
+  /** Test version description */
+  testVariant: string;
+  /** The hypothesis we're testing */
+  hypothesis: string;
+  /** Primary metric to measure success */
+  primaryMetric: 'CTR' | 'CVR' | 'CPA' | 'ROAS' | 'Engagement';
+  /** Recommended test duration in days */
+  recommendedDuration: number;
+  /** Minimum sample size needed for statistical significance */
+  minSampleSize?: number;
+  /** Traffic split recommendation (e.g., "50/50", "80/20") */
+  trafficSplit?: string;
+}
+
+/** Competitor insight details for competitor category recommendations */
+export interface CompetitorInsight {
+  /** Competitor name or identifier */
+  competitorName: string;
+  /** What we observed (e.g., "new ad campaign", "increased spend") */
+  observation: string;
+  /** When this was detected */
+  detectedAt?: string;
+  /** Source of the insight (e.g., "ad library", "auction insights") */
+  source?: 'ad_library' | 'auction_insights' | 'market_analysis';
+  /** Competitor's estimated spend or position change */
+  competitorMetric?: {
+    name: string;
+    value: string;
+    trend: 'up' | 'down' | 'stable';
+  };
+}
+
+/** Creative suggestion details for creative-type recommendations */
+export interface CreativeDetails {
+  /** Type of creative (copy, image, video, landing page) */
+  creativeType: 'copy' | 'image' | 'video' | 'landing_page';
+  /** Current creative description */
+  currentVersion?: string;
+  /** Suggested new creative */
+  suggestedVersion: string;
+  /** Examples or inspiration */
+  examples?: string[];
+  /** Best practices being applied */
+  bestPractices?: string[];
+}
+
 export interface SimplifiedRecommendation {
   id: number;
   title: string;
@@ -51,7 +118,7 @@ export interface SimplifiedRecommendation {
   /** Priority order (1 = highest priority) */
   priority?: number;
   /** Category for grouping (budget, targeting, creative, etc.) */
-  category?: 'budget' | 'targeting' | 'creative' | 'bidding' | 'timing' | 'general';
+  category?: RecommendationCategory;
   /** Industry relevance tags */
   industries?: string[];
   /** Explainability: detailed reasoning for this recommendation */
@@ -103,6 +170,17 @@ export interface SimplifiedRecommendation {
   rankScore?: number;
   /** Target platform for this recommendation (e.g., 'google_ads', 'meta_ads') */
   platform?: string;
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // V3 Fields (Phase 4: New Recommendation Types)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /** A/B Test details (for ab_test category recommendations) */
+  abTestDetails?: ABTestDetails;
+  /** Competitor insight details (for competitor category recommendations) */
+  competitorInsight?: CompetitorInsight;
+  /** Creative suggestion details (for creative-type recommendations) */
+  creativeDetails?: CreativeDetails;
 }
 
 /** External context signal for display as chips */
@@ -117,7 +195,7 @@ export interface ContextSignal {
 export interface WeeklyTip {
   id: string | number;
   text: string;
-  category?: 'budget' | 'creative' | 'targeting' | 'timing' | 'bidding' | 'general';
+  category?: RecommendationCategory;
   /** Optional action URL */
   actionUrl?: string;
   /** Why this tip is suggested */

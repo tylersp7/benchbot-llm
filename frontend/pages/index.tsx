@@ -66,6 +66,7 @@ import {
   HOW_IT_WORKS_CARDS,
   COMPARISON_POINTS,
   HEALTH_CHECK_CTA,
+  SCREENSHOT_STRIP,
 } from "../lib/copy";
 import type { JobEntry } from "../components/JobActivity";
 import { useJobPoll } from "../hooks/useJobPoll";
@@ -1679,6 +1680,36 @@ export default function UnifiedHomepage() {
                       {card.title}
                     </h3>
                     <p className="text-sm text-gray-600">{card.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Screenshot Strip */}
+            <div className="mb-16">
+              <h2 className="mb-8 text-center text-2xl font-bold text-gray-900">
+                See It In Action
+              </h2>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {SCREENSHOT_STRIP.map(item => (
+                  <div key={item.title} className="text-center">
+                    {/* Placeholder mockup - replace with actual screenshots */}
+                    <div
+                      className={`mb-4 flex aspect-video items-center justify-center rounded-xl bg-gradient-to-br ${item.mockColor} p-4 shadow-lg`}
+                    >
+                      <div className="rounded-lg bg-white/20 p-6 text-white backdrop-blur-sm">
+                        <div className="mb-2 text-3xl">
+                          {item.title === "Dashboard Overview" && "📊"}
+                          {item.title === "Recommendations" && "✅"}
+                          {item.title === "Forecasting" && "📈"}
+                        </div>
+                        <div className="text-sm font-medium">{item.title}</div>
+                      </div>
+                    </div>
+                    <h3 className="mb-1 font-semibold text-gray-900">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-gray-600">{item.caption}</p>
                   </div>
                 ))}
               </div>

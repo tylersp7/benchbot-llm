@@ -1,16 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { track } from "../../lib/analytics";
+import type { RecommendationCategory } from "../../types/simplified-dashboard";
 
 export interface WeeklyTip {
   id: string | number;
   text: string;
-  category?:
-    | "budget"
-    | "creative"
-    | "targeting"
-    | "timing"
-    | "bidding"
-    | "general";
+  category?: RecommendationCategory;
   /** Optional action URL */
   actionUrl?: string;
   /** Why this tip is suggested */
@@ -31,7 +26,15 @@ const categoryEmojis: Record<string, string> = {
   creative: "🎨",
   targeting: "🎯",
   timing: "⏰",
+  bidding: "📊",
   general: "💡",
+  // V3: New recommendation types
+  ab_test: "🧪",
+  competitor: "👁️",
+  landing_page: "📄",
+  copy: "✍️",
+  video: "🎬",
+  audience: "👥",
 };
 
 /**

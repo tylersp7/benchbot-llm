@@ -104,6 +104,57 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
   const [connectionStatus, setConnectionStatus] = useState<
     Record<string, ConnectionStatus>
   >({});
+  // Error handling and retry state
+  const [saveError, setSaveError] = useState<{
+    message: string;
+    code?: string;
+    canRetry: boolean;
+  } | null>(null);
+
+  const DRAFT_STORAGE_KEY = "essentials_onboarding_draft";
+
+  // Auto-save draft to localStorage when form data changes
+  useEffect(() => {
+    if (Object.keys(formData).length > 0) {
+      try {
+        localStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({ step, formData, savedAt: Date.now() })
+        );
+      } catch {
+        // localStorage may be unavailable
+      }
+    }
+  }, [formData, step]);
+
+  // Restore draft from localStorage on mount
+  useEffect(() => {
+    try {
+      const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (savedDraft) {
+        const { step: savedStep, formData: savedFormData, savedAt } = JSON.parse(savedDraft);
+        // Only restore drafts less than 24 hours old
+        if (savedAt && Date.now() - savedAt < 24 * 60 * 60 * 1000) {
+          setStep(savedStep || 0);
+          setFormData(prev => ({ ...prev, ...savedFormData }));
+        } else {
+          // Clear stale draft
+          localStorage.removeItem(DRAFT_STORAGE_KEY);
+        }
+      }
+    } catch {
+      // localStorage may be unavailable or corrupted
+    }
+  }, []);
+
+  // Clear draft on successful completion
+  const clearDraft = useCallback(() => {
+    try {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // localStorage may be unavailable
+    }
+  }, []);
 
   // Fetch existing onboarding answers on mount (so returning users see their previous answers)
   useEffect(() => {
@@ -329,8 +380,9 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
         });
 
         if (!result.ok) {
-          const error = await result.json().catch(() => ({}));
-          throw new Error(error.error || "Failed to save onboarding");
+          const errorData = await result.json().catch(() => ({}));
+          // Throw with full error data as JSON so we can parse it in catch block
+          throw new Error(JSON.stringify(errorData));
         }
 
         const configData = await result.json();
@@ -394,9 +446,35 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           console.warn("LLM strategy call failed, using defaults:", llmError);
         }
 
+        // Success - clear draft and complete
+        clearDraft();
+        setSaveError(null);
         onComplete(response);
       } catch (error) {
         console.error("Error completing onboarding:", error);
+
+        // Parse error response for structured error info
+        let errorMessage = "We couldn't save your answers. Please try again.";
+        let errorCode: string | undefined;
+        let canRetry = true;
+
+        if (error instanceof Error) {
+          // Check if it's a fetch error with parsed JSON
+          try {
+            const parsed = JSON.parse(error.message);
+            errorMessage = parsed.message_safe || parsed.error || errorMessage;
+            errorCode = parsed.code;
+            // Database transient errors are retryable
+            canRetry = parsed.code === "DATABASE_TRANSIENT" || !parsed.code;
+          } catch {
+            // Not JSON, use the error message directly if available
+            if (error.message && error.message !== "Failed to save onboarding") {
+              errorMessage = error.message;
+            }
+          }
+        }
+
+        setSaveError({ message: errorMessage, code: errorCode, canRetry });
       } finally {
         setIsLoading(false);
       }
@@ -695,6 +773,43 @@ export const EssentialsOnboarding: React.FC<EssentialsOnboardingProps> = ({
           {/* Step 4: Summary */}
           {step === 4 && (
             <div className="space-y-4">
+              {/* Error Banner with Retry */}
+              {saveError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="text-lg">⚠️</span>
+                    <div className="flex-1">
+                      <p className="font-medium text-red-800">
+                        {saveError.message}
+                      </p>
+                      {saveError.code === "DATABASE_TRANSIENT" && (
+                        <p className="mt-1 text-sm text-red-700">
+                          Your answers are saved locally and will be submitted when you retry.
+                        </p>
+                      )}
+                      {saveError.canRetry && (
+                        <button
+                          onClick={() => {
+                            setSaveError(null);
+                            handleNext();
+                          }}
+                          className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                        >
+                          Try Again
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => setSaveError(null)}
+                      className="text-red-500 hover:text-red-700"
+                      aria-label="Dismiss error"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
                 <p className="mb-3 text-sm text-blue-900">
                   <span className="font-semibold">

@@ -219,3 +219,28 @@ export const HEALTH_CHECK_CTA = {
   buttonText: "Run Free Health Check",
   link: "/free/health-check",
 } as const;
+
+/**
+ * Screenshot strip section for landing page.
+ * Shows key product views with outcome-driven captions.
+ */
+export const SCREENSHOT_STRIP = [
+  {
+    title: "Dashboard Overview",
+    caption: "Find wasted ad spend at a glance",
+    alt: "FunnelLIFT dashboard showing KPIs and spend analysis",
+    mockColor: "from-blue-500 to-indigo-600",
+  },
+  {
+    title: "Recommendations",
+    caption: "Plain-English actions ranked by impact",
+    alt: "AI recommendations with specific, actionable advice",
+    mockColor: "from-emerald-500 to-teal-600",
+  },
+  {
+    title: "Forecasting",
+    caption: "Forecast outcomes before you change budgets",
+    alt: "Predictive forecasts with confidence intervals",
+    mockColor: "from-purple-500 to-pink-600",
+  },
+] as const;

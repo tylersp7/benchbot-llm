@@ -395,4 +395,150 @@ Database Query
 - [ ] Additional survey types (matrix, slider)
 - [ ] A/B testing for recommendation ordering
 - [ ] Real-time data updates via WebSocket
-- [ ] Mobile-optimized layouts
+- [x] Mobile-optimized layouts (completed January 2026)
+
+---
+
+## Recent Improvements (January 2026)
+
+### 1. Onboarding Error Handling
+
+**File:** `pages/api/onboarding/answers.ts`
+
+- **Atomic upsert pattern**: Uses `ON CONFLICT DO UPDATE` for reliable saves
+- **Structured error responses**: Returns actionable error messages
+- **Input validation**: Validates all form fields before database write
+
+### 2. URL Normalization
+
+**File:** `lib/utils/url-utils.ts`
+
+Accepts flexible URL input formats and normalizes to canonical form:
+
+```typescript
+import { normalizeWebsiteUrl } from "@/lib/utils/url-utils";
+
+normalizeWebsiteUrl("lagraphia.com");
+// => { canonical: "https://lagraphia.com", domain: "lagraphia.com", isValid: true }
+
+normalizeWebsiteUrl("www.example.com/path/");
+// => { canonical: "https://example.com", domain: "example.com", isValid: true }
+```
+
+**Validation:**
+- Rejects localhost and IP addresses
+- Requires valid TLD (2+ characters)
+- Strips www prefix and trailing paths
+
+### 3. Dashboard State Machine
+
+**File:** `pages/api/org/profile.ts`
+
+Dashboard routing is now based on a comprehensive state:
+
+| State | Condition | Route |
+|-------|-----------|-------|
+| `onboarding_incomplete` | No dashboard config | `/onboarding` |
+| `sources_unlinked` | Config exists, no connected sources | `/connectors` |
+| `sync_in_progress` | Sources connected, no synced data | `/dashboard` (with banner) |
+| `ready` | At least one source synced | `/dashboard` |
+
+**API Response:**
+```typescript
+interface OrgProfileResponse {
+  dashboardState: DashboardState;
+  connectedSourcesCount: number;
+  syncedSourcesCount: number;
+  // ... other fields
+}
+```
+
+### 4. Connectors Page Rebuild
+
+**File:** `pages/connectors.tsx`
+
+Complete rebuild with:
+
+- **Provider benefit chips**: "What you get" descriptions for each connector
+- **Connection status display**: Shows connected/syncing/error states
+- **Error handling**: Structured error messages with actionable guidance
+- **Shopify modal**: Domain input for Shopify store connection
+- **Category grouping**: Advertising, Analytics, E-commerce, CRM sections
+
+**Provider Benefits Example:**
+```typescript
+const PROVIDER_BENEFITS = {
+  google_ads: ["Spend & budget tracking", "Conversions & CPA", "ROAS metrics", "Campaign performance"],
+  ga4: ["Landing page performance", "Traffic sources", "Conversion paths", "User behavior"],
+  // ...
+};
+```
+
+### 5. Industry Taxonomy
+
+**File:** `components/OnboardingForm.tsx`
+
+Hierarchical industry selection with parent categories and subcategories:
+
+```typescript
+const INDUSTRY_TAXONOMY = [
+  {
+    value: "professional_services",
+    label: "Professional Services",
+    subcategories: [
+      { value: "professional_services.marketing_agency", label: "Marketing Agency" },
+      { value: "professional_services.consulting", label: "Consulting" },
+      // ...
+    ],
+  },
+  // ...
+];
+```
+
+**Benefits:**
+- Marketing Agency now available under Professional Services
+- Stable IDs (e.g., `professional_services.marketing_agency`) for forecasting
+- `<optgroup>` dropdown rendering for better UX
+
+### 6. Mobile UX Polish
+
+Applied across onboarding and connectors:
+
+- **Sticky bottom CTA**: Fixed position submit button on mobile viewport
+- **Larger tap targets**: Minimum 44-48px height for all interactive elements
+- **Single-column layouts**: Forms stack vertically on narrow screens
+- **Touch feedback**: `active:scale-[0.98]` for tactile response
+
+**CSS Patterns:**
+```css
+/* Sticky mobile CTA */
+.fixed.inset-x-0.bottom-0.sm:relative.sm:inset-auto
+
+/* Mobile-first tap targets */
+.min-h-[48px].sm:min-h-0
+
+/* Single column on mobile */
+.grid-cols-1.sm:grid-cols-2
+```
+
+### 7. Landing Page Screenshot Strip
+
+**Files:** `lib/copy.ts`, `pages/index.tsx`
+
+New "See It In Action" section with visual mockups:
+
+| View | Caption |
+|------|---------|
+| Dashboard Overview | Find wasted ad spend at a glance |
+| Recommendations | Plain-English actions ranked by impact |
+| Forecasting | Forecast outcomes before you change budgets |
+
+---
+
+## Test Coverage
+
+New tests added for the improvements:
+
+- `__tests__/unit/lib/utils/url-utils.test.ts` - URL normalization (21 tests)
+- `__tests__/unit/api/org-profile.test.ts` - Dashboard state (9 tests)
+- `__tests__/unit/pages/connectors.test.tsx` - Connectors page (10 tests)
