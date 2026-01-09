@@ -18,6 +18,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getAuth } from "@clerk/nextjs/server";
 import { withPgClient } from "@/lib/server/db";
 import { z } from "zod";
+import { recordActivationMilestone } from "@/lib/server/activation-tracking";
 
 const InteractionSchema = z.object({
   recommendationId: z.string().min(1),
@@ -104,6 +105,11 @@ export default async function handler(
         );
       });
 
+      // Record activation milestone if any "viewed" interactions (fire-and-forget)
+      if (interactions.some(i => i.interactionType === "viewed")) {
+        recordActivationMilestone(orgId, "recommendation_viewed").catch(() => {});
+      }
+
       return res.status(200).json({ ok: true, recorded: interactions.length });
     } else {
       // Single interaction mode
@@ -148,6 +154,11 @@ export default async function handler(
 
         return insertResult.rows[0];
       });
+
+      // Record activation milestone if "viewed" interaction (fire-and-forget)
+      if (interactionType === "viewed") {
+        recordActivationMilestone(orgId, "recommendation_viewed").catch(() => {});
+      }
 
       return res.status(200).json({ ok: true, id: result.id });
     }

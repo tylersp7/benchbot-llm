@@ -400,3 +400,80 @@ export function clearTierLimitsCache(): void {
   cachedLimits = null;
   cacheExpiry = 0;
 }
+
+/**
+ * Upgrade trigger feature types for attribution tracking
+ */
+export type UpgradeTriggerFeature =
+  | "locked_recommendation"
+  | "data_source_limit"
+  | "team_member_limit"
+  | "forecast_limit"
+  | "simulator_locked"
+  | "reports_locked"
+  | "api_locked"
+  | "pricing_page"
+  | "settings_billing"
+  | "trial_ending"
+  | "usage_warning"
+  | "email_cta"
+  | "other";
+
+/**
+ * Track an upgrade trigger event (server-side)
+ * Records when a user hits a tier limit or sees an upgrade CTA
+ */
+export async function trackUpgradeTrigger(
+  orgId: string,
+  trigger: UpgradeTriggerFeature,
+  context?: Record<string, unknown>
+): Promise<string | null> {
+  try {
+    const limits = await getOrgLimits(orgId);
+
+    const result = await withPgClient(async client => {
+      const insertResult = await client.query<{ id: string }>(
+        `INSERT INTO upgrade_events (
+          org_id, trigger_feature, trigger_context, from_tier
+        ) VALUES ($1, $2, $3, $4)
+        RETURNING id`,
+        [
+          orgId,
+          trigger,
+          context ? JSON.stringify(context) : null,
+          limits.tier,
+        ]
+      );
+      return insertResult.rows[0]?.id ?? null;
+    });
+
+    return result;
+  } catch (error) {
+    // Log but don't throw - tracking should never block the main flow
+    console.warn(
+      `[tier-limits] Failed to track upgrade trigger '${trigger}' for org ${orgId}:`,
+      error
+    );
+    return null;
+  }
+}
+
+/**
+ * Get upgrade CTA with tracking info
+ * Returns CTA info plus a function to track the click
+ */
+export function getUpgradeCTAWithTracking(
+  feature: Parameters<typeof getUpgradeCTA>[0],
+  triggerFeature: UpgradeTriggerFeature
+): {
+  title: string;
+  description: string;
+  targetTier: SubscriptionTier;
+  triggerFeature: UpgradeTriggerFeature;
+} {
+  const cta = getUpgradeCTA(feature);
+  return {
+    ...cta,
+    triggerFeature,
+  };
+}

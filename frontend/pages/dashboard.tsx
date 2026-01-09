@@ -45,6 +45,15 @@ const ProDashboard = dynamic(
   }
 );
 
+const DemoDashboard = dynamic(
+  () => import("@/components/demo/DemoDashboard").then(module => module.DemoDashboard),
+  {
+    loading: () => (
+      <div className="h-64 animate-pulse rounded-lg bg-gray-100" />
+    ),
+  }
+);
+
 const DashboardPage = () => {
   const { isSignedIn, isLoaded: userLoaded } = useUser();
   const { organization, isLoaded: orgLoaded } = useOrganization();
@@ -91,11 +100,8 @@ const DashboardPage = () => {
         // Note: sync_in_progress shows dashboard with a banner, so no redirect needed
         if (data.dashboardState === "onboarding_incomplete") {
           // Show onboarding inline (existing behavior)
-        } else if (data.dashboardState === "sources_unlinked") {
-          // Redirect to connectors page
-          router.replace("/connectors");
-          return;
         }
+        // For sources_unlinked, we now show demo mode instead of redirecting
         // For sync_in_progress and ready, show the dashboard
       } catch (err) {
         setError(
@@ -278,6 +284,17 @@ const DashboardPage = () => {
             }}
           />
         </div>
+      </div>
+    );
+  }
+
+  // Show demo dashboard when no data sources are connected
+  // This helps users understand the value before connecting their real data
+  if (dashboardState === "sources_unlinked") {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {dashboardHeader}
+        <DemoDashboard />
       </div>
     );
   }

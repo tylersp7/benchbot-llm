@@ -7,6 +7,14 @@
     {
       "path": "/api/cron/orchestrator-frequent",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/founder-weekly-summary",
+      "schedule": "0 8 * * 1"
+    },
+    {
+      "path": "/api/cron/weekly-report-card",
+      "schedule": "0 10 * * 1"
     }
   ]
 }

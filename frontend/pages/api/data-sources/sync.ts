@@ -13,6 +13,7 @@ import { buildDashboardConfig } from "@/lib/server/dashboard-generator";
 import { getNormalizedCoverage } from "@/lib/server/coverage";
 import { syncDataSources } from "@/lib/server/data-source-sync";
 import { invalidateOrgCache, withIdempotencyHandler } from "@/lib/redis";
+import { recordActivationMilestone } from "@/lib/server/activation-tracking";
 
 const syncSchema = z.object({
   dataSources: z.array(z.string()).min(1),
@@ -83,6 +84,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     invalidateOrgCache(auth.orgId).catch(err => {
       console.warn("[data-sources/sync] Failed to invalidate cache:", err);
     });
+
+    // Record activation milestones (fire-and-forget, don't block response)
+    recordActivationMilestone(auth.orgId, "connection").catch(() => {});
+    if (hasSyncData) {
+      recordActivationMilestone(auth.orgId, "sync").catch(() => {});
+    }
 
     return res.status(200).json({
       ok: true,

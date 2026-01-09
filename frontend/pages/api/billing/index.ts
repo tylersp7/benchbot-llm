@@ -9,6 +9,13 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { requireRole } from "@/lib/server/auth";
 import { handleOrgContextError } from "@/lib/server/tenancy";
 import { withPgClient } from "@/lib/server/db";
+import {
+  createCheckoutSession,
+  createPortalSession,
+  getInvoices,
+  isStripeConfigured,
+  type StripePlanId,
+} from "@/lib/stripe/client";
 
 interface PlanDetails {
   id: string;
@@ -179,10 +186,31 @@ export default async function handler(
           api_calls: "0",
         };
 
-        // Get recent invoices (mock for now - would come from Stripe)
-        const invoices = subscription.stripe_customer_id
-          ? await fetchStripeInvoices(subscription.stripe_customer_id)
-          : [];
+        // Get recent invoices from Stripe (or empty if not configured)
+        let invoices: {
+          id: string;
+          amount: number;
+          status: string;
+          date: string;
+          pdfUrl?: string;
+        }[] = [];
+
+        if (subscription.stripe_customer_id && isStripeConfigured()) {
+          try {
+            const stripeInvoices = await getInvoices(orgId, 10);
+            invoices = stripeInvoices.map(inv => ({
+              id: inv.id,
+              amount: inv.amount_due / 100, // Convert cents to dollars
+              status: inv.status || "unknown",
+              date: inv.created
+                ? new Date(inv.created * 1000).toISOString()
+                : new Date().toISOString(),
+              pdfUrl: inv.invoice_pdf || undefined,
+            }));
+          } catch (error) {
+            console.warn("[billing] Failed to fetch invoices:", error);
+          }
+        }
 
         return {
           subscription: {
@@ -222,15 +250,60 @@ export default async function handler(
   }
 
   if (req.method === "POST") {
-    const { action, planId } = req.body;
+    const { action, planId, email, orgName, upgradeEventId } = req.body;
+
+    // Check Stripe configuration
+    if (!isStripeConfigured()) {
+      return res.status(503).json({
+        error: "Billing not configured",
+        message:
+          "Stripe is not configured. Please contact support to enable billing.",
+      });
+    }
 
     if (action === "create_checkout") {
+      if (!planId || !email) {
+        return res
+          .status(400)
+          .json({ error: "Missing required fields: planId, email" });
+      }
+
       try {
-        // In production, this would create a Stripe Checkout session
-        const checkoutUrl = await createStripeCheckout(orgId, planId);
-        return res.status(200).json({ success: true, checkoutUrl });
+        const session = await createCheckoutSession(
+          orgId,
+          email,
+          planId as StripePlanId,
+          orgName,
+          { upgradeEventId }
+        );
+
+        return res.status(200).json({
+          success: true,
+          checkoutUrl: session.url,
+          sessionId: session.id,
+        });
       } catch (error) {
-        console.error("Failed to create checkout:", error);
+        const message =
+          error instanceof Error ? error.message : "Unknown error";
+        console.error("[billing] Failed to create checkout:", error);
+
+        // Handle specific error cases
+        if (message.includes("already has an active subscription")) {
+          return res.status(400).json({
+            error: "Active subscription exists",
+            message:
+              "You already have an active subscription. Use the billing portal to manage it.",
+            usePortal: true,
+          });
+        }
+
+        if (message.includes("No Stripe price configured")) {
+          return res.status(400).json({
+            error: "Invalid plan",
+            message: "The selected plan is not available.",
+          });
+        }
+
         return res
           .status(500)
           .json({ error: "Failed to create checkout session" });
@@ -239,11 +312,24 @@ export default async function handler(
 
     if (action === "create_portal") {
       try {
-        // In production, this would create a Stripe Customer Portal session
-        const portalUrl = await createStripePortal(orgId);
-        return res.status(200).json({ success: true, portalUrl });
+        const session = await createPortalSession(orgId);
+        return res.status(200).json({
+          success: true,
+          portalUrl: session.url,
+        });
       } catch (error) {
-        console.error("Failed to create portal:", error);
+        const message =
+          error instanceof Error ? error.message : "Unknown error";
+        console.error("[billing] Failed to create portal:", error);
+
+        if (message.includes("No Stripe customer found")) {
+          return res.status(400).json({
+            error: "No billing account",
+            message:
+              "No billing account found. Please upgrade to create a billing account.",
+          });
+        }
+
         return res
           .status(500)
           .json({ error: "Failed to create billing portal" });
@@ -257,41 +343,3 @@ export default async function handler(
   return res.status(405).json({ error: `Method ${req.method} not allowed` });
 }
 
-// Mock functions - would integrate with Stripe in production
-async function fetchStripeInvoices(_customerId: string): Promise<
-  {
-    id: string;
-    amount: number;
-    status: string;
-    date: string;
-    pdfUrl?: string;
-  }[]
-> {
-  // In production, call Stripe API
-  return [];
-}
-
-async function createStripeCheckout(
-  orgId: string,
-  planId: string
-): Promise<string> {
-  // In production, use Stripe SDK to create checkout session
-  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-  if (!stripeSecretKey) {
-    throw new Error("Stripe not configured");
-  }
-
-  // Mock URL for development
-  return `https://checkout.stripe.com/mock/${orgId}/${planId}`;
-}
-
-async function createStripePortal(orgId: string): Promise<string> {
-  // In production, use Stripe SDK to create customer portal session
-  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-  if (!stripeSecretKey) {
-    throw new Error("Stripe not configured");
-  }
-
-  // Mock URL for development
-  return `https://billing.stripe.com/portal/mock/${orgId}`;
-}

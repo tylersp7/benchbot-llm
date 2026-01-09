@@ -155,6 +155,8 @@ export interface SimplifiedRecommendation {
   riskLevel?: 'low' | 'medium' | 'high';
   /** Whether this recommendation's details are locked (free tier) */
   locked?: boolean;
+  /** Minimum tier required to unlock this recommendation */
+  requiredTier?: 'free' | 'essentials' | 'pro';
   /** Evidence points supporting this recommendation */
   evidence?: string[];
   /** Expected outcome with quantified impact range */

@@ -73,6 +73,9 @@ function validateInput(body: unknown): {
   valid: boolean;
   error?: string;
   input?: HealthCheckInput;
+  email?: string;
+  subscribeWeekly?: boolean;
+  companyName?: string;
 } {
   if (!body || typeof body !== "object") {
     return { valid: false, error: "Invalid request body" };
@@ -115,6 +118,16 @@ function validateInput(body: unknown): {
     primaryGoal,
   };
 
+  // Optional email capture
+  const email = typeof data.email === "string" ? data.email.trim() : undefined;
+  const subscribeWeekly = data.subscribeWeekly !== false; // Default true
+  const companyName = typeof data.companyName === "string" ? data.companyName.trim() : undefined;
+
+  // Validate email format if provided
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { valid: false, error: "Invalid email format" };
+  }
+
   // Optional advanced metrics
   if (data.advancedMetrics && typeof data.advancedMetrics === "object") {
     const metrics = data.advancedMetrics as Record<string, unknown>;
@@ -134,7 +147,7 @@ function validateInput(body: unknown): {
     }
   }
 
-  return { valid: true, input };
+  return { valid: true, input, email, subscribeWeekly, companyName };
 }
 
 export default async function handler(
@@ -163,6 +176,7 @@ export default async function handler(
   }
 
   const input = validation.input;
+  const { email, subscribeWeekly, companyName } = validation;
 
   try {
     // Calculate score and insights
@@ -184,9 +198,10 @@ export default async function handler(
         `INSERT INTO public_health_checks (
           id, monthly_ad_spend, platforms, industry, primary_goal,
           metrics, score, confidence, insights, next_steps,
+          email, subscribe_weekly, company_name, email_captured_at,
           utm_source, utm_medium, utm_campaign, utm_content, referrer,
           created_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
         [
           id,
           input.monthlyAdSpend,
@@ -198,6 +213,10 @@ export default async function handler(
           confidence,
           JSON.stringify(insights),
           JSON.stringify(nextSteps),
+          email || null,
+          email ? subscribeWeekly : null,
+          companyName || null,
+          email ? createdAt : null,
           utm?.utmSource || null,
           utm?.utmMedium || null,
           utm?.utmCampaign || null,
@@ -219,7 +238,13 @@ export default async function handler(
       createdAt,
     };
 
-    return res.status(200).json({ ok: true, result });
+    return res.status(200).json({
+      ok: true,
+      result,
+      emailCaptured: !!email,
+      // If email provided, let client know they can request email delivery
+      emailDeliveryAvailable: !!email,
+    });
   } catch (error) {
     console.error("Health check error:", error);
     return res.status(500).json({ error: "Failed to process health check" });

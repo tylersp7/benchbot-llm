@@ -23,6 +23,11 @@ import type {
 import { getLlmOrchestrator } from "@/lib/llm";
 import { cacheGet, cacheSet } from "@/lib/redis/cache";
 import { isRedisAvailable } from "@/lib/redis/config";
+import {
+  getOrgLimits,
+  getUpgradeCTA,
+  type SubscriptionTier,
+} from "@/lib/server/tier-limits";
 
 // SWR timing constants (in seconds)
 const SWR_STALE_TTL = 60; // Return cached, start background refresh
@@ -377,6 +382,46 @@ function sanitizeRecommendation(
       sanitizeExplainabilityText(recommendation.reason) ?? recommendation.reason,
     explainability,
   };
+}
+
+/**
+ * Apply tier gating to recommendations
+ * - First N recommendations are unlocked (based on tier)
+ * - Remaining are locked with requiredTier set
+ */
+function applyTierGating(
+  recommendations: SimplifiedRecommendation[],
+  maxUnlocked: number
+): SimplifiedRecommendation[] {
+  // Sort by priority first to ensure most important are unlocked
+  const sorted = [...recommendations].sort(
+    (a, b) => (a.priority ?? 99) - (b.priority ?? 99)
+  );
+
+  return sorted.map((rec, index) => {
+    // -1 means unlimited (Pro/Enterprise)
+    const isLocked = maxUnlocked !== -1 && index >= maxUnlocked;
+
+    // Determine required tier based on position
+    let requiredTier: "free" | "essentials" | "pro" = "free";
+    if (index >= 1) requiredTier = "essentials"; // 2nd+ recommendation
+    if (index >= 3) requiredTier = "pro"; // 4th+ recommendation
+
+    return {
+      ...rec,
+      locked: isLocked,
+      requiredTier: isLocked ? requiredTier : undefined,
+      // Redact details for locked recommendations
+      ...(isLocked
+        ? {
+            reason: "Upgrade to unlock this recommendation",
+            estimatedImpact: "Upgrade to see impact",
+            explainability: undefined,
+            action: undefined,
+          }
+        : {}),
+    };
+  });
 }
 
 /**
@@ -785,6 +830,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       sanitizeRecommendation
     );
 
+    // Apply tier gating to recommendations
+    const orgLimits = await getOrgLimits(orgId);
+    const gatedRecommendations = applyTierGating(
+      sanitizedRecommendations,
+      orgLimits.maxRecommendationsUnlocked
+    );
+
     // Add external signals context to forecast explanation
     if (
       externalSignalsContext.events.length > 0 &&
@@ -912,16 +964,17 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       });
     }
 
-    // Generate turbo recommendation and weekly tips
-    const turboRecommendation = getTurboRecommendation(sanitizedRecommendations);
-    const weeklyTips = generateWeeklyTips(sanitizedRecommendations);
+    // Generate turbo recommendation and weekly tips (use unlocked recommendations only)
+    const unlockedRecommendations = gatedRecommendations.filter(r => !r.locked);
+    const turboRecommendation = getTurboRecommendation(unlockedRecommendations);
+    const weeklyTips = generateWeeklyTips(unlockedRecommendations);
 
     const merged: SimplifiedDashboardData = {
       performanceSummary:
         reportOutput.simplified_report?.performanceSummary ??
         fallback.performanceSummary,
       forecastBlock: forecastWithReadiness,
-      recommendations: sanitizedRecommendations,
+      recommendations: gatedRecommendations,
       contextSignals: contextSignals.length > 0 ? contextSignals : undefined,
       turboRecommendation,
       weeklyTips: weeklyTips.length > 0 ? weeklyTips : undefined,
