@@ -9,7 +9,7 @@
  * - All numeric truth from deterministic code
  * - Graceful fallback to templates on failure
  *
- * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_BBA.md
  */
 
 import { z } from "zod";

@@ -5,7 +5,7 @@
  * All numeric truth comes from deterministic code. LLM handles interpretation,
  * prioritization, and presentation.
  *
- * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_BBA.md
  */
 
 import { z } from "zod";

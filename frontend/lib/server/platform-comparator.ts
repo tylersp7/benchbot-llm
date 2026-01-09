@@ -7,7 +7,7 @@
  * Compares user performance against industry benchmarks and generates
  * human-readable explanations for each platform's ranking.
  *
- * @see specs/BenchBot_Forecasting_Recommendation_Enhancements_FLA_Spec.md
+ * @see specs/BenchBot_Forecasting_Recommendation_Enhancements_BBA_Spec.md
  */
 
 import { randomUUID } from "crypto";

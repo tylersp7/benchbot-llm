@@ -6,7 +6,7 @@
  *
  * POST /api/llm/data-priority
  *
- * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_BBA.md
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";

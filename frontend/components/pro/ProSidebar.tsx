@@ -4,7 +4,7 @@
  * Multi-org management sidebar for Pro/Enterprise users.
  * Shows all organizations the user belongs to with quick stats and easy switching.
  *
- * Per BenchBot_Pro_UI_Spec_FLA.md:
+ * Per BenchBot_Pro_UI_Spec_BBA.md:
  * - Switch clients/orgs
  * - Add/remove client accounts
  * - Quick view: spend, ROI, growth trend

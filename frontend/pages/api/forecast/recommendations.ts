@@ -7,7 +7,7 @@
  * and industry benchmark comparisons. Handles both sufficient and insufficient
  * data scenarios with appropriate guidance.
  *
- * @see specs/BenchBot_Forecasting_Recommendation_Enhancements_FLA_Spec.md
+ * @see specs/BenchBot_Forecasting_Recommendation_Enhancements_BBA_Spec.md
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";

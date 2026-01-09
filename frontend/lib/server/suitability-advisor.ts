@@ -10,7 +10,7 @@
  * - < 30 days OR < 5 conversions: 'industry_only' - benchmark-based guidance
  * - >= 30 days AND >= 5 conversions: Sufficient for forecasting
  *
- * @see specs/BenchBot_Forecasting_Recommendation_Enhancements_FLA_Spec.md
+ * @see specs/BenchBot_Forecasting_Recommendation_Enhancements_BBA_Spec.md
  */
 
 import { withPgClient } from "@/lib/server/db";

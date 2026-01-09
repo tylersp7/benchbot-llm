@@ -10,7 +10,7 @@
  * - Include guardrails inline
  * - Reference the output schema
  *
- * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_BBA.md
  */
 
 import type {

@@ -3,7 +3,7 @@
  *
  * Drag-and-drop report building for Pro/Enterprise users.
  *
- * Per BenchBot_Pro_UI_Spec_FLA.md:
+ * Per BenchBot_Pro_UI_Spec_BBA.md:
  * - Drag-and-drop sections
  * - Add client logos
  * - Export PDF, Excel, JSON
