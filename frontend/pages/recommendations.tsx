@@ -78,7 +78,7 @@ const RecommendationsPage = () => {
     return (
       <>
         <Head>
-          <title>Sign In Required | FunnelLIFT</title>
+          <title>Sign In Required | BenchBot</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -104,7 +104,7 @@ const RecommendationsPage = () => {
     return (
       <>
         <Head>
-          <title>Organization Required | FunnelLIFT</title>
+          <title>Organization Required | BenchBot</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -133,7 +133,7 @@ const RecommendationsPage = () => {
         <div className="flex items-center gap-3">
           <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600" />
           <span className="text-lg font-semibold text-gray-900">
-            FunnelLIFT AI
+            BenchBot AI
           </span>
         </div>
         <nav className="flex items-center gap-4">
@@ -338,7 +338,7 @@ const RecommendationsPage = () => {
     return (
       <>
         <Head>
-          <title>Recommendations | FunnelLIFT</title>
+          <title>Recommendations | BenchBot</title>
         </Head>
         <MobileLayout
           activeTab={activeTab}
@@ -357,7 +357,7 @@ const RecommendationsPage = () => {
   return (
     <>
       <Head>
-        <title>Recommendations | FunnelLIFT</title>
+        <title>Recommendations | BenchBot</title>
       </Head>
       <div className="min-h-screen bg-gray-50">
         {pageHeader}

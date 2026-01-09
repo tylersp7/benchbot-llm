@@ -381,7 +381,7 @@ export function getUpgradeCTA(
     api: {
       title: "Enable API Access",
       description:
-        "Integrate FunnelLIFT AI data into your own tools and workflows.",
+        "Integrate BenchBot AI data into your own tools and workflows.",
       targetTier: "pro",
     },
     forecast: {

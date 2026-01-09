@@ -66,7 +66,7 @@ export function generateScheduledReportEmail(
   } = data;
 
   const primaryColor = branding.brand_primary_color || "#3b82f6";
-  const orgName = branding.org_name || "FunnelLIFT AI";
+  const orgName = branding.org_name || "BenchBot AI";
 
   // Generate darker shade for hover states
   const darkenColor = (hex: string): string => {
@@ -276,7 +276,7 @@ export function generateScheduledReportEmail(
       <!-- Report Details Card -->
       <div class="report-card">
         <h2>${FORMAT_ICONS[format]} ${FORMAT_LABELS[format]}</h2>
-        <p>Generated from your FunnelLIFT AI dashboard</p>
+        <p>Generated from your BenchBot AI dashboard</p>
         <div class="report-meta">
           <div class="meta-item">
             <span class="meta-label">Schedule:</span> ${frequency.charAt(0).toUpperCase() + frequency.slice(1)}
@@ -337,7 +337,7 @@ export function generateScheduledReportEmail(
         <a href="${dashboardUrl}/settings/exports">Manage Schedules</a> |
         <a href="${unsubscribeUrl}">Unsubscribe</a>
       </div>
-      <p style="margin-top: 15px;">&copy; ${new Date().getFullYear()} ${orgName}. Powered by FunnelLIFT AI.</p>
+      <p style="margin-top: 15px;">&copy; ${new Date().getFullYear()} ${orgName}. Powered by BenchBot AI.</p>
     </div>
   </div>
 </body>
@@ -398,7 +398,7 @@ export function generateScheduledReportEmailText(
     ``,
     `---`,
     `This report was automatically generated based on your schedule settings.`,
-    `Powered by FunnelLIFT AI for ${branding.org_name || "your organization"}.`
+    `Powered by BenchBot AI for ${branding.org_name || "your organization"}.`
   );
 
   return lines.join("\n");

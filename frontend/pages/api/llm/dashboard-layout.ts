@@ -6,7 +6,7 @@
  *
  * POST /api/llm/dashboard-layout
  *
- * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";

@@ -4,7 +4,7 @@
  * Unified client for LLM API calls (OpenAI, Anthropic).
  * Handles JSON mode, retries, and logging.
  *
- * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
  */
 
 import OpenAI from "openai";

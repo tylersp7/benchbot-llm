@@ -162,7 +162,7 @@ const OrgBrandingSettingsPage: React.FC = () => {
       <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
         <Head>
           <title>
-            Branding Settings - {organization?.name || "FunnelLIFT AI"}
+            Branding Settings - {organization?.name || "BenchBot AI"}
           </title>
         </Head>
         <div className="mx-auto max-w-3xl">
@@ -206,7 +206,7 @@ const OrgBrandingSettingsPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
       <Head>
-        <title>Branding Settings - {organization?.name || "FunnelLIFT AI"}</title>
+        <title>Branding Settings - {organization?.name || "BenchBot AI"}</title>
       </Head>
       <div className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-extrabold text-gray-900">

@@ -73,7 +73,7 @@ export default async function handler(
     const testAlert = {
       id: `test-alert-${Date.now()}`,
       metric: "TEST METRIC - Ignore",
-      message: "🧪 This is a TEST alert from FunnelLIFT AI. Please ignore.",
+      message: "🧪 This is a TEST alert from BenchBot AI. Please ignore.",
       severity: "warning" as const,
       currentMae: 0.25,
       baselineMae: 0.2,

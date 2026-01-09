@@ -1,6 +1,6 @@
 # Simplified Dashboard Documentation
 
-This document describes the simplified dashboard features implemented per the FunnelLIFT Simplified Onboarding and Dashboard Spec.
+This document describes the simplified dashboard features implemented per the BenchBot Simplified Onboarding and Dashboard Spec.
 
 ## Overview
 
@@ -115,7 +115,7 @@ import { InAppSurvey } from "@/components/simplified/InAppSurvey";
 <InAppSurvey
   surveyId="dashboard-nps-v1"
   title="Quick feedback"
-  question="How likely are you to recommend FunnelLIFT AI to a colleague?"
+  question="How likely are you to recommend BenchBot AI to a colleague?"
   type="nps"
   minDaysActive={3}
   maxDisplays={1}

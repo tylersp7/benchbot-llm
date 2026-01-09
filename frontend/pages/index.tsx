@@ -35,7 +35,7 @@ const OnboardingCta = ({ onboardingComplete }: OnboardingCtaProps) => {
     <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-semibold">New to FunnelLIFT?</p>
+          <p className="font-semibold">New to BenchBot?</p>
           <p>Run the onboarding to auto-generate your dashboard config.</p>
         </div>
         <Link
@@ -416,7 +416,7 @@ function generateMarkdownFromReport(report: ClientReportV2): string {
   };
 
   // Title and header
-  lines.push(`# FunnelLIFT AI Report for ${report.client_name}`);
+  lines.push(`# BenchBot AI Report for ${report.client_name}`);
   lines.push("");
   lines.push(`**Period:** ${report.period_label}`);
 
@@ -629,7 +629,7 @@ const _RANK_OPTIONS = [
 ];
 
 /**
- * Unified FunnelLIFT AI Homepage
+ * Unified BenchBot AI Homepage
  *
  * REASONING:
  * Combines landing page marketing with full upload functionality
@@ -1416,7 +1416,7 @@ export default function UnifiedHomepage() {
 
       <Head>
         <title>
-          FunnelLIFT AI - AI-Powered Ads Forecasting for Smarter Campaigns
+          BenchBot AI - AI-Powered Ads Forecasting for Smarter Campaigns
         </title>
         <meta
           name="description"
@@ -1446,7 +1446,7 @@ export default function UnifiedHomepage() {
               {brandingSettings.logo_url ? (
                 <Image
                   src={brandingSettings.logo_url}
-                  alt={`${organization?.name || "FunnelLIFT AI"} Logo`}
+                  alt={`${organization?.name || "BenchBot AI"} Logo`}
                   className="h-10 w-auto object-contain"
                   width={160}
                   height={40}
@@ -1456,7 +1456,7 @@ export default function UnifiedHomepage() {
                 <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
               )}
               <span className="text-2xl font-bold text-gray-900">
-                FunnelLIFT AI
+                BenchBot AI
               </span>
             </div>
             <div className="flex items-center gap-3">
@@ -1661,10 +1661,10 @@ export default function UnifiedHomepage() {
               </p>
             </div>
 
-            {/* How FunnelLIFT Thinks Section */}
+            {/* How BenchBot Thinks Section */}
             <div className="mb-16">
               <h2 className="mb-8 text-center text-2xl font-bold text-gray-900">
-                How FunnelLIFT Thinks
+                How BenchBot Thinks
               </h2>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                 {HOW_IT_WORKS_CARDS.map((card, i) => (
@@ -1715,10 +1715,10 @@ export default function UnifiedHomepage() {
               </div>
             </div>
 
-            {/* Why FunnelLIFT Comparison Table */}
+            {/* Why BenchBot Comparison Table */}
             <div className="mb-16">
               <h2 className="mb-8 text-center text-2xl font-bold text-gray-900">
-                Why FunnelLIFT?
+                Why BenchBot?
               </h2>
               <div className="mx-auto max-w-2xl overflow-hidden rounded-xl border border-gray-200">
                 <div className="grid grid-cols-2 border-b border-gray-200 bg-gray-50 text-sm font-semibold">
@@ -1726,7 +1726,7 @@ export default function UnifiedHomepage() {
                     Traditional Dashboards
                   </div>
                   <div className="border-l border-gray-200 p-4 text-blue-700">
-                    FunnelLIFT
+                    BenchBot
                   </div>
                 </div>
                 {COMPARISON_POINTS.map((point, i) => (
@@ -2455,7 +2455,7 @@ export default function UnifiedHomepage() {
               </Link>
             </div>
             <p className="mb-4 text-sm">
-              © 2026 FunnelLIFT AI. AI-powered ads forecasting for smarter
+              © 2026 BenchBot AI. AI-powered ads forecasting for smarter
               campaigns.
             </p>
             {/* SPEC #4: Footer disclaimer */}

@@ -221,7 +221,7 @@ export default function BatchPage() {
     return (
       <>
         <Head>
-          <title>Sign In Required | FunnelLIFT</title>
+          <title>Sign In Required | BenchBot</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -245,7 +245,7 @@ export default function BatchPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Head>
-        <title>Batch Processing - FunnelLIFT AI</title>
+        <title>Batch Processing - BenchBot AI</title>
       </Head>
 
       <header className="bg-white shadow-sm">
@@ -255,7 +255,7 @@ export default function BatchPage() {
               href="/"
               className="text-xl font-bold text-indigo-600 hover:text-indigo-700"
             >
-              FunnelLIFT AI
+              BenchBot AI
             </Link>
             <span className="text-gray-300">/</span>
             <span className="font-medium text-gray-900">Batch Processing</span>

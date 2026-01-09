@@ -239,7 +239,7 @@ function buildForecast(
           columnAlign: ["left", "right", "right", "right"],
         },
         caption:
-          "Forecast generated from FunnelLIFT AI trend ensemble · coverage 0.88 · sMAPE 0.14",
+          "Forecast generated from BenchBot AI trend ensemble · coverage 0.88 · sMAPE 0.14",
       },
     ],
   };
@@ -379,7 +379,7 @@ export function buildSampleReport(
         title: "CVR Calculation",
         description:
           "Conversions ÷ Clicks with Bayesian smoothing (α=1, β=20) for low-volume ad sets.",
-        reference: "FunnelLIFT AI Bayesian smoothing playbook",
+        reference: "BenchBot AI Bayesian smoothing playbook",
       },
       {
         title: "CTR Definition",
@@ -389,13 +389,13 @@ export function buildSampleReport(
       {
         title: "Forecast Model",
         description:
-          "ETS additive trend blended with FunnelLIFT AI ensemble. Coverage validated at 0.88.",
+          "ETS additive trend blended with BenchBot AI ensemble. Coverage validated at 0.88.",
       },
     ],
     confidence: confidenceEntries,
     pdf_meta: {
       brandColor: [79, 70, 229],
-      footerTagline: "FunnelLIFT AI • Sample performance report",
+      footerTagline: "BenchBot AI • Sample performance report",
     },
     ai: {
       executive_summary: {

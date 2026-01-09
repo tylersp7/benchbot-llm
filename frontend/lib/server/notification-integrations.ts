@@ -101,7 +101,7 @@ export function formatSlackAlert(
             type: "button",
             text: {
               type: "plain_text",
-              text: "View in FunnelLIFT AI",
+              text: "View in BenchBot AI",
               emoji: true,
             },
             url: `${baseUrl}/admin?tab=alerts`,
@@ -182,12 +182,12 @@ export function formatZendutyAlert(
       org_id: orgId,
       alert_id: alert.id,
       detected_at: alert.detectedAt,
-      source: `FunnelLIFT AI (${orgId})`,
+      source: `BenchBot AI (${orgId})`,
     },
     urls: [
       {
         link_url: `${baseUrl}/admin?tab=alerts`,
-        link_text: "View in FunnelLIFT AI Admin Console",
+        link_text: "View in BenchBot AI Admin Console",
       },
       {
         link_url: `${baseUrl}/admin?tab=telemetry`,
@@ -208,7 +208,7 @@ export function formatZendutyResolution(alertId: string): ZendutyEventPayload {
     entity_id: alertId,
     payload: {
       resolved_at: new Date().toISOString(),
-      source: "FunnelLIFT AI",
+      source: "BenchBot AI",
     },
   };
 }

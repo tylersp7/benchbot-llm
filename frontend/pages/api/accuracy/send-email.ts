@@ -339,7 +339,7 @@ export default async function handler(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: `FunnelLIFT Reports <${fromEmail}>`,
+          from: `BenchBot Reports <${fromEmail}>`,
           to: recipients,
           subject: `Forecast Accuracy Report: ${metricLabel} - ${orgName}`,
           html: htmlContent,

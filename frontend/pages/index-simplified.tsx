@@ -3,7 +3,7 @@ import Head from "next/head";
 import Papa from "papaparse";
 
 /**
- * Simplified FunnelLIFT AI Landing Page
+ * Simplified BenchBot AI Landing Page
  *
  * REASONING:
  * Complete redesign focusing on the core value proposition:
@@ -97,7 +97,7 @@ export default function SimplifiedHome() {
     <>
       <Head>
         <title>
-          FunnelLIFT AI - AI-Powered Ads Forecasting for Smarter Campaigns
+          BenchBot AI - AI-Powered Ads Forecasting for Smarter Campaigns
         </title>
         <meta
           name="description"
@@ -113,7 +113,7 @@ export default function SimplifiedHome() {
             <div className="flex items-center space-x-2">
               <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600"></div>
               <span className="text-2xl font-bold text-gray-900">
-                FunnelLIFT AI
+                BenchBot AI
               </span>
             </div>
             <nav className="flex items-center space-x-6">
@@ -489,7 +489,7 @@ export default function SimplifiedHome() {
               </a>
             </p>
             <p className="text-sm">
-              © 2025 FunnelLIFT AI. AI-powered ads forecasting for smarter
+              © 2025 BenchBot AI. AI-powered ads forecasting for smarter
               campaigns.
             </p>
           </div>

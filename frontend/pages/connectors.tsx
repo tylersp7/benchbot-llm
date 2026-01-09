@@ -403,7 +403,7 @@ export default function ConnectorsPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Head>
-        <title>Connect Data Sources | FunnelLIFT</title>
+        <title>Connect Data Sources | BenchBot</title>
       </Head>
 
       {/* Header */}
@@ -411,7 +411,7 @@ export default function ConnectorsPage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-3">
             <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600" />
-            <span className="text-lg font-semibold text-gray-900">FunnelLIFT AI</span>
+            <span className="text-lg font-semibold text-gray-900">BenchBot AI</span>
           </div>
           <nav className="flex items-center gap-4">
             <Link href="/dashboard" className="text-sm font-medium text-gray-700 hover:text-indigo-600">

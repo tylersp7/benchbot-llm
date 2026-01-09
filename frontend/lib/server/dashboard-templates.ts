@@ -1,5 +1,5 @@
 /**
- * Dashboard Templates for FunnelLIFT Simplified
+ * Dashboard Templates for BenchBot Simplified
  *
  * Per spec: Create 2-3 templates per industry category with opinionated widget defaults
  */

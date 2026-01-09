@@ -30,7 +30,7 @@ export default function ReportsPage() {
     return (
       <>
         <Head>
-          <title>Sign In Required | FunnelLIFT Pro</title>
+          <title>Sign In Required | BenchBot Pro</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -56,7 +56,7 @@ export default function ReportsPage() {
     return (
       <>
         <Head>
-          <title>Organization Required | FunnelLIFT Pro</title>
+          <title>Organization Required | BenchBot Pro</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -89,7 +89,7 @@ export default function ReportsPage() {
   return (
     <>
       <Head>
-        <title>Report Builder | FunnelLIFT Pro</title>
+        <title>Report Builder | BenchBot Pro</title>
       </Head>
 
       <div className="flex min-h-screen bg-gray-100">

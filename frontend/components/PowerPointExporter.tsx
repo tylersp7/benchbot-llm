@@ -48,7 +48,7 @@ export default function PowerPointExporter({
       const date =
         report.period_dates?.current?.split(" to ")[1] ??
         new Date().toISOString().split("T")[0];
-      link.download = `${slug}_${date}_FunnelLIFT_AI_Presentation.pptx`;
+      link.download = `${slug}_${date}_BenchBot_AI_Presentation.pptx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

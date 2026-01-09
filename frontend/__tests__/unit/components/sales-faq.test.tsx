@@ -24,7 +24,7 @@ describe("SalesFAQ Component", () => {
   const mockFaqs: SalesFAQType[] = [
     {
       q: "Your forecast was wrong — why trust it?",
-      a: "FunnelLIFT AI shows both accuracy and confidence. If recent error increases, confidence decreases automatically.",
+      a: "BenchBot AI shows both accuracy and confidence. If recent error increases, confidence decreases automatically.",
       tag: "forecast",
     },
     {
@@ -83,7 +83,7 @@ describe("SalesFAQ Component", () => {
       render(<SalesFAQ faqs={mockFaqs} />);
       // Answers should not be visible initially
       expect(
-        screen.queryByText(/FunnelLIFT AI shows both accuracy/)
+        screen.queryByText(/BenchBot AI shows both accuracy/)
       ).not.toBeInTheDocument();
     });
 
@@ -94,7 +94,7 @@ describe("SalesFAQ Component", () => {
       });
       fireEvent.click(questionButton);
       expect(
-        screen.getByText(/FunnelLIFT AI shows both accuracy/)
+        screen.getByText(/BenchBot AI shows both accuracy/)
       ).toBeInTheDocument();
     });
 
@@ -107,13 +107,13 @@ describe("SalesFAQ Component", () => {
       // Expand
       fireEvent.click(questionButton);
       expect(
-        screen.getByText(/FunnelLIFT AI shows both accuracy/)
+        screen.getByText(/BenchBot AI shows both accuracy/)
       ).toBeInTheDocument();
 
       // Collapse
       fireEvent.click(questionButton);
       expect(
-        screen.queryByText(/FunnelLIFT AI shows both accuracy/)
+        screen.queryByText(/BenchBot AI shows both accuracy/)
       ).not.toBeInTheDocument();
     });
 
@@ -131,7 +131,7 @@ describe("SalesFAQ Component", () => {
       fireEvent.click(question2);
 
       expect(
-        screen.getByText(/FunnelLIFT AI shows both accuracy/)
+        screen.getByText(/BenchBot AI shows both accuracy/)
       ).toBeInTheDocument();
       expect(
         screen.getByText(/The report marks zero-lead/)
@@ -151,7 +151,7 @@ describe("SalesFAQ Component", () => {
       // Expand first
       fireEvent.click(question1);
       expect(
-        screen.getByText(/FunnelLIFT AI shows both accuracy/)
+        screen.getByText(/BenchBot AI shows both accuracy/)
       ).toBeInTheDocument();
 
       // Expand second
@@ -163,7 +163,7 @@ describe("SalesFAQ Component", () => {
       // Collapse first
       fireEvent.click(question1);
       expect(
-        screen.queryByText(/FunnelLIFT AI shows both accuracy/)
+        screen.queryByText(/BenchBot AI shows both accuracy/)
       ).not.toBeInTheDocument();
       expect(
         screen.getByText(/The report marks zero-lead/)
@@ -322,7 +322,7 @@ describe("SalesFAQ Component", () => {
       render(<SalesFAQStatic faqs={mockFaqs} />);
       expect(screen.getByText(/Your forecast was wrong/)).toBeInTheDocument();
       expect(
-        screen.getByText(/FunnelLIFT AI shows both accuracy/)
+        screen.getByText(/BenchBot AI shows both accuracy/)
       ).toBeInTheDocument();
       expect(screen.getByText(/We had zero leads/)).toBeInTheDocument();
       expect(

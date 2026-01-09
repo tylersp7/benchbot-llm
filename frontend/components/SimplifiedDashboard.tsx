@@ -1235,7 +1235,7 @@ export const SimplifiedDashboard = () => {
           <InAppSurvey
             surveyId="dashboard-nps-v1"
             title="Quick feedback"
-            question="How likely are you to recommend FunnelLIFT AI to a colleague?"
+            question="How likely are you to recommend BenchBot AI to a colleague?"
             type="nps"
             minDaysActive={3}
             maxDisplays={1}

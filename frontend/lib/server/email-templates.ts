@@ -261,7 +261,7 @@ export function generateWeeklySummaryEmail(
     <!-- Content -->
     <div class="content">
       <p>Hi ${orgName} Team,</p>
-      <p>Here's your weekly performance snapshot from FunnelLIFT AI:</p>
+      <p>Here's your weekly performance snapshot from BenchBot AI:</p>
 
       <!-- Key Metrics -->
       <div class="section">
@@ -369,12 +369,12 @@ export function generateWeeklySummaryEmail(
 
     <!-- Footer -->
     <div class="footer">
-      <p>You're receiving this because you subscribed to weekly summaries from FunnelLIFT AI.</p>
+      <p>You're receiving this because you subscribed to weekly summaries from BenchBot AI.</p>
       <p>
         <a href="${process.env.NEXT_PUBLIC_APP_URL}/settings/notifications">Manage preferences</a> | 
         <a href="${process.env.NEXT_PUBLIC_APP_URL}/unsubscribe?org=${data.orgId}">Unsubscribe</a>
       </p>
-      <p style="margin-top: 15px;">© ${new Date().getFullYear()} FunnelLIFT AI. All rights reserved.</p>
+      <p style="margin-top: 15px;">© ${new Date().getFullYear()} BenchBot AI. All rights reserved.</p>
     </div>
   </div>
 </body>

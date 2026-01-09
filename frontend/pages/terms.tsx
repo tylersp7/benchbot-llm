@@ -1,7 +1,7 @@
 /**
  * Terms of Service Page
  *
- * Legal terms governing the use of FunnelLIFT AI.
+ * Legal terms governing the use of BenchBot AI.
  * Update the placeholder sections with your specific legal details.
  */
 
@@ -10,7 +10,7 @@ import Link from "next/link";
 
 export default function TermsPage() {
   const lastUpdated = "January 4, 2026";
-  const companyName = "FunnelLIFT AI";
+  const companyName = "BenchBot AI";
   const supportEmail = "support@benchbotreportingai.com";
 
   return (

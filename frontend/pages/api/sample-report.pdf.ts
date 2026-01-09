@@ -21,7 +21,7 @@ export default async function handler(
 
     const report = buildSampleReport();
     const buffer = await buildPdfBuffer(report);
-    const filename = `${report.client_slug}_${report.period_dates.current.split(" to ")[1]}_FunnelLIFT_AI_Report.pdf`;
+    const filename = `${report.client_slug}_${report.period_dates.current.split(" to ")[1]}_BenchBot_AI_Report.pdf`;
 
     await logAudit({
       orgId: authContext.orgId,

@@ -45,7 +45,7 @@ export default function ExcelExporter({
       const date =
         report.period_dates?.current?.split(" to ")[1] ??
         new Date().toISOString().split("T")[0];
-      link.download = `${slug}_${date}_FunnelLIFT_AI_Report.xlsx`;
+      link.download = `${slug}_${date}_BenchBot_AI_Report.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

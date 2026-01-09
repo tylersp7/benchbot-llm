@@ -21,7 +21,7 @@ export default async function handler(
 
     const report = buildSampleReport();
     const buffer = await buildXlsxBuffer(report);
-    const filename = `${report.client_slug ?? "funnellift-ai"}_${report.period_dates.current.split(" to ")[1]}_FunnelLIFT_AI_Report.xlsx`;
+    const filename = `${report.client_slug ?? "funnellift-ai"}_${report.period_dates.current.split(" to ")[1]}_BenchBot_AI_Report.xlsx`;
 
     await logAudit({
       orgId: authContext.orgId,

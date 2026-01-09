@@ -63,7 +63,7 @@ interface ExportSuiteProps {
 
 export function ExportSuite({
   report,
-  clientName = "FunnelLIFT AI",
+  clientName = "BenchBot AI",
   onExportStart,
   onExportComplete,
   onExportError,

@@ -193,7 +193,7 @@ export function generateAccuracyReportEmail(data: AccuracyEmailData): string {
           )}.
         </p>
         <p style="color: #9CA3AF; font-size: 11px; margin: 8px 0 0;">
-          Powered by FunnelLIFT AI
+          Powered by BenchBot AI
         </p>
       </div>
 
@@ -228,7 +228,7 @@ View the full report: ${reportUrl}
 
 ---
 Generated on ${new Date().toLocaleDateString()}
-Powered by FunnelLIFT AI
+Powered by BenchBot AI
 `.trim();
 }
 

@@ -7,7 +7,7 @@
  * Key principle: Keep payloads minimal and deterministic.
  * Never send raw secrets or full data rows.
  *
- * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
  */
 
 import type {

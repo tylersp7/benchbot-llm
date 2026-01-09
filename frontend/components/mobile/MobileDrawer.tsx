@@ -469,7 +469,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
                 </div>
               )}
               <span className="max-w-[160px] truncate font-semibold text-gray-900">
-                {organization?.name || "FunnelLIFT"}
+                {organization?.name || "BenchBot"}
               </span>
             </div>
             <button

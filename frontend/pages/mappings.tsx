@@ -27,7 +27,7 @@ export default function MappingsPage() {
     return (
       <>
         <Head>
-          <title>Sign In Required | FunnelLIFT</title>
+          <title>Sign In Required | BenchBot</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -53,7 +53,7 @@ export default function MappingsPage() {
     return (
       <>
         <Head>
-          <title>Organization Required | FunnelLIFT</title>
+          <title>Organization Required | BenchBot</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -94,7 +94,7 @@ export default function MappingsPage() {
   return (
     <>
       <Head>
-        <title>Column Mappings | FunnelLIFT</title>
+        <title>Column Mappings | BenchBot</title>
       </Head>
 
       <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
@@ -105,7 +105,7 @@ export default function MappingsPage() {
               Column Mappings
             </h1>
             <p className="mt-2 text-gray-600">
-              Map your CSV columns to FunnelLIFT AI's standard metrics for
+              Map your CSV columns to BenchBot AI's standard metrics for
               accurate data analysis.
             </p>
           </div>
@@ -182,7 +182,7 @@ export default function MappingsPage() {
             <ul className="space-y-1 text-sm text-blue-700">
               <li>1. Upload a CSV file with your data</li>
               <li>
-                2. Map each column to a FunnelLIFT AI metric (Spend,
+                2. Map each column to a BenchBot AI metric (Spend,
                 Impressions, Clicks, etc.)
               </li>
               <li>

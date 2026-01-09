@@ -92,7 +92,7 @@ export default function UnsubscribePage() {
   return (
     <>
       <Head>
-        <title>Unsubscribe - FunnelLIFT</title>
+        <title>Unsubscribe - BenchBot</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
 
@@ -101,7 +101,7 @@ export default function UnsubscribePage() {
           {/* Logo/Header */}
           <div className="mb-8 text-center">
             <div className="mb-2 text-3xl">📊</div>
-            <h1 className="text-2xl font-bold text-gray-900">FunnelLIFT</h1>
+            <h1 className="text-2xl font-bold text-gray-900">BenchBot</h1>
             <p className="mt-1 text-gray-600">Email Preferences</p>
           </div>
 
@@ -128,7 +128,7 @@ export default function UnsubscribePage() {
               </h2>
               <p className="mb-6 text-gray-600">
                 {selectedType === "all"
-                  ? "You've been unsubscribed from all FunnelLIFT emails."
+                  ? "You've been unsubscribed from all BenchBot emails."
                   : `You've been unsubscribed from ${selectedType.replace(/_/g, " ")} emails.`}
               </p>
               <p className="text-sm text-gray-500">
@@ -246,7 +246,7 @@ export default function UnsubscribePage() {
                       Unsubscribe from All
                     </div>
                     <div className="text-sm text-red-500">
-                      Stop receiving all emails from FunnelLIFT
+                      Stop receiving all emails from BenchBot
                     </div>
                   </div>
                 </label>

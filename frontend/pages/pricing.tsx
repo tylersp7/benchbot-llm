@@ -14,17 +14,17 @@ export default function PricingPage() {
   return (
     <>
       <Head>
-        <title>Pricing | FunnelLIFT AI</title>
+        <title>Pricing | BenchBot AI</title>
         <meta
           name="description"
-          content="Transparent pricing for FunnelLIFT AI forecasting and insights."
+          content="Transparent pricing for BenchBot AI forecasting and insights."
         />
       </Head>
 
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
         <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
           <Link href="/" className="text-xl font-bold text-gray-900">
-            FunnelLIFT AI
+            BenchBot AI
           </Link>
           <PublicAuthControls
             signInClassName="rounded-lg bg-primary-brand px-4 py-2 text-sm font-semibold text-white hover:bg-primary-brand-dark"

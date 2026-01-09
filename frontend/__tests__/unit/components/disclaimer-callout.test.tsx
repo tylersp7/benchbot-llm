@@ -23,7 +23,7 @@ describe("DisclaimerCallout Component", () => {
   const mockDisclaimerInfo: DisclaimerBlock = {
     id: "forecasts_are_projections",
     title: "Forecasts are projections",
-    body: "FunnelLIFT AI uses historical performance and current trends to project likely outcomes.",
+    body: "BenchBot AI uses historical performance and current trends to project likely outcomes.",
     style: "info",
     show: true,
   };
@@ -49,7 +49,7 @@ describe("DisclaimerCallout Component", () => {
       render(<DisclaimerCallout disclaimer={mockDisclaimerInfo} />);
       expect(screen.getByText("Forecasts are projections")).toBeInTheDocument();
       expect(
-        screen.getByText(/FunnelLIFT AI uses historical performance/)
+        screen.getByText(/BenchBot AI uses historical performance/)
       ).toBeInTheDocument();
     });
 

@@ -379,7 +379,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* App Info */}
       <div className="py-6 text-center text-xs text-gray-400">
-        <p>FunnelLIFT AI Dashboard</p>
+        <p>BenchBot AI Dashboard</p>
         <p className="mt-1">Version 2.0</p>
       </div>
     </div>

@@ -16,7 +16,7 @@
  * - Max 2 LLM calls per user action (cost control)
  * - Graceful fallback to templates on failure
  *
- * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
  *
  * @example
  * ```typescript

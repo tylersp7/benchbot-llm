@@ -107,7 +107,7 @@ const ApiDocsProtected = () => {
           href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"
         />
         <div style={{ padding: "20px", borderBottom: "1px solid #e5e7eb" }}>
-          <h1 style={{ margin: 0 }}>FunnelLIFT AI API Documentation</h1>
+          <h1 style={{ margin: 0 }}>BenchBot AI API Documentation</h1>
           <p style={{ color: "#6b7280", marginTop: "8px" }}>
             Authenticated access • Session expires in 1 hour
           </p>

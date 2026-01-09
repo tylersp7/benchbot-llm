@@ -104,7 +104,7 @@ export default function OrgRequiredModal({
           <p className="text-gray-600">
             {hasPendingInvitations
               ? "You have pending invitations! Accept one to join an existing team, or create your own organization."
-              : "FunnelLIFT AI requires an organization to manage your reports and data."}
+              : "BenchBot AI requires an organization to manage your reports and data."}
           </p>
         </div>
 

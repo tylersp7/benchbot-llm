@@ -14,17 +14,17 @@ export default function ContactPage() {
   return (
     <>
       <Head>
-        <title>Contact | FunnelLIFT AI</title>
+        <title>Contact | BenchBot AI</title>
         <meta
           name="description"
-          content="Contact FunnelLIFT AI support and sales."
+          content="Contact BenchBot AI support and sales."
         />
       </Head>
 
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50">
         <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
           <Link href="/" className="text-xl font-bold text-gray-900">
-            FunnelLIFT AI
+            BenchBot AI
           </Link>
           <PublicAuthControls
             signInClassName="rounded-lg bg-primary-brand px-4 py-2 text-sm font-semibold text-white hover:bg-primary-brand-dark"

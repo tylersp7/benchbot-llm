@@ -7,7 +7,7 @@
  *
  * DESIGN DECISIONS:
  * - Catch-all route for Clerk's multi-step flow
- * - Centered layout with FunnelLIFT AI branding
+ * - Centered layout with BenchBot AI branding
  * - Redirects to redirect_url param after sign-in, or falls back to /
  */
 
@@ -24,7 +24,7 @@ export default function SignInPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100">
       <div className="mb-8 text-center">
-        <h1 className="text-4xl font-bold text-gray-900">FunnelLIFT AI</h1>
+        <h1 className="text-4xl font-bold text-gray-900">BenchBot AI</h1>
         <p className="mt-2 text-gray-600">
           Marketing Intelligence & Forecasting Platform
         </p>

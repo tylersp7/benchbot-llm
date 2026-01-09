@@ -128,7 +128,7 @@ const DashboardPage = () => {
     return (
       <>
         <Head>
-          <title>Sign In Required | FunnelLIFT</title>
+          <title>Sign In Required | BenchBot</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -154,7 +154,7 @@ const DashboardPage = () => {
     return (
       <>
         <Head>
-          <title>Organization Required | FunnelLIFT</title>
+          <title>Organization Required | BenchBot</title>
         </Head>
         <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4">
           <div className="text-center">
@@ -186,7 +186,7 @@ const DashboardPage = () => {
         <div className="flex items-center gap-3">
           <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600" />
           <span className="text-lg font-semibold text-gray-900">
-            FunnelLIFT AI
+            BenchBot AI
           </span>
         </div>
         <nav className="flex items-center gap-4">
@@ -375,13 +375,13 @@ const DashboardPage = () => {
     return (
       <>
         <Head>
-          <title>Dashboard | FunnelLIFT</title>
+          <title>Dashboard | BenchBot</title>
         </Head>
         <MobileLayout
           activeTab={activeTab}
           onTabChange={setActiveTab}
           alertCount={alertCount}
-          headerTitle={activeTab === "dashboard" ? "FunnelLIFT AI" : undefined}
+          headerTitle={activeTab === "dashboard" ? "BenchBot AI" : undefined}
           headerRightAction={
             activeTab === "dashboard" ? (
               <UserButton afterSignOutUrl="/" />

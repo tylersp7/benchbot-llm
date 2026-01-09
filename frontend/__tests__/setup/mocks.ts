@@ -288,7 +288,7 @@ export class MockEmailService {
       id: messageId,
       to: "test@example.com",
       from: "noreply@benchbotreporting.ai",
-      subject: "FunnelLIFT AI Report",
+      subject: "BenchBot AI Report",
       created_at: new Date().toISOString(),
     });
   }

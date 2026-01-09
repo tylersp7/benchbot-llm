@@ -85,5 +85,5 @@ function fallbackFilename(report: ClientReportV2): string {
       .replace(/^-+|-+$/g, "")
       .slice(0, 60) || "client";
   const today = new Date().toISOString().slice(0, 10);
-  return `${slug}_${today}_FunnelLIFT_AI_Report.zip`;
+  return `${slug}_${today}_BenchBot_AI_Report.zip`;
 }

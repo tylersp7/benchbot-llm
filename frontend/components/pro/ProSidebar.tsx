@@ -176,7 +176,7 @@ export function ProSidebar({
       <div className="flex items-center justify-between border-b border-gray-700 p-4">
         {!collapsed && (
           <div>
-            <h1 className="text-lg font-bold text-white">FunnelLIFT</h1>
+            <h1 className="text-lg font-bold text-white">BenchBot</h1>
             <span className="text-xs font-medium text-indigo-400">PRO</span>
           </div>
         )}

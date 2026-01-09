@@ -1,7 +1,7 @@
 /**
  * Privacy Policy Page
  *
- * Privacy policy for FunnelLIFT AI.
+ * Privacy policy for BenchBot AI.
  * Update the placeholder sections with your specific legal details.
  */
 
@@ -10,7 +10,7 @@ import Link from "next/link";
 
 export default function PrivacyPage() {
   const lastUpdated = "January 4, 2026";
-  const companyName = "FunnelLIFT AI";
+  const companyName = "BenchBot AI";
   const supportEmail = "support@benchbotreportingai.com";
   const privacyEmail = "privacy@benchbotreportingai.com";
 

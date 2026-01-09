@@ -38,7 +38,7 @@ export default function ConnectShopifyPage() {
             Connect Shopify
           </h1>
           <p className="mt-2 text-sm text-gray-600">
-            Complete the simple form below to authorize FunnelLIFT AI to read
+            Complete the simple form below to authorize BenchBot AI to read
             orders
             and customers from Shopify. You will be redirected to Shopify to
             approve the request.

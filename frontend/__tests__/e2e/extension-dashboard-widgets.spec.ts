@@ -90,7 +90,7 @@ const stubDashboardBase = async (page: any) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ ok: true, data: { name: "FunnelLIFT AI" } }),
+      body: JSON.stringify({ ok: true, data: { name: "BenchBot AI" } }),
     });
   });
 

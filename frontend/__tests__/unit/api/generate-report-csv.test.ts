@@ -137,7 +137,7 @@ describe("API /generate-report-csv", () => {
     expect(data.success).toBe(true);
     expect(typeof data.base64).toBe("string");
     expect(data.base64.length).toBeGreaterThan(100);
-    expect(data.filename).toMatch(/FunnelLIFT_AI_Report\.zip$/);
+    expect(data.filename).toMatch(/BenchBot_AI_Report\.zip$/);
     expect(data.contentType).toBe("application/zip");
     expect(validateOrgScopedRequest).toHaveBeenCalledWith(
       baseReport,

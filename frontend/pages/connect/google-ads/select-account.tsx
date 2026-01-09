@@ -135,7 +135,7 @@ export default function SelectGoogleAdsAccount() {
   return (
     <>
       <Head>
-        <title>Select Google Ads Account | FunnelLIFT</title>
+        <title>Select Google Ads Account | BenchBot</title>
       </Head>
 
       <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 px-4 py-10">

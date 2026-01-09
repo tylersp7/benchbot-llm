@@ -70,7 +70,7 @@ const AdminDashboardPage = () => {
   return (
     <>
       <Head>
-        <title>FunnelLIFT Admin - Operations Console</title>
+        <title>BenchBot Admin - Operations Console</title>
       </Head>
       <main className="mx-auto max-w-7xl space-y-6 p-6">
         {/* Header */}

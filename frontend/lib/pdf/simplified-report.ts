@@ -496,8 +496,8 @@ export async function generateSimplifiedPdf(
 
   // Left side: branding
   const footerText = branding?.companyName
-    ? `${branding.companyName} • Powered by FunnelLIFT AI`
-    : "FunnelLIFT AI • Data-driven marketing intelligence";
+    ? `${branding.companyName} • Powered by BenchBot AI`
+    : "BenchBot AI • Data-driven marketing intelligence";
   doc.text(footerText, PAGE.marginX, footerY);
 
   // Right side: date

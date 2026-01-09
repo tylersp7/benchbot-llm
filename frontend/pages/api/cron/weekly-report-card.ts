@@ -164,7 +164,7 @@ export default async function handler(
         );
 
         // Send email
-        const fromName = branding?.email_from_name || "FunnelLIFT AI";
+        const fromName = branding?.email_from_name || "BenchBot AI";
         const fromEmail = process.env.EMAIL_FROM || "reports@funnellift.ai";
 
         await sendEmail({

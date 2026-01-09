@@ -123,7 +123,7 @@ async function sendAlertNotification(
       const { Resend } = await import("resend");
       const resend = new Resend(process.env.RESEND_API_KEY);
 
-      const subject = `[FunnelLIFT AI Alert] ${alert.severity.toUpperCase()}: Forecast Accuracy Degradation`;
+      const subject = `[BenchBot AI Alert] ${alert.severity.toUpperCase()}: Forecast Accuracy Degradation`;
       const html = `
         <h2>Forecast Accuracy Alert</h2>
         <p><strong>Severity:</strong> ${alert.severity}</p>
@@ -135,7 +135,7 @@ async function sendAlertNotification(
         <p><strong>Detected At:</strong> ${alert.detectedAt.toISOString()}</p>
         <hr>
         <p>Please review your forecast models and consider retraining.</p>
-        <p><em>This is an automated alert from FunnelLIFT AI Forecasting Observability.</em></p>
+        <p><em>This is an automated alert from BenchBot AI Forecasting Observability.</em></p>
       `;
 
       await resend.emails.send({

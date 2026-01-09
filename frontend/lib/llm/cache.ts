@@ -7,7 +7,7 @@
  * Cache keys follow the pattern:
  * llm:{orgId}:{tier}:{locale}:{callType}:{promptVersion}:{appVersion}:{payloadHash}
  *
- * @see specs/FunnelLIFT_Multi_LLM_Spec_FLA.md
+ * @see specs/BenchBot_Multi_LLM_Spec_FLA.md
  */
 
 import * as crypto from "crypto";
