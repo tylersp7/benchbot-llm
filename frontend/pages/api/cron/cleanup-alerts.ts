@@ -68,7 +68,7 @@ async function archiveResolvedAlerts(
       WHERE resolved_at IS NOT NULL
         AND resolved_at < $1
         AND archived_at IS NULL
-      RETURNING alert_id
+      RETURNING id
       `,
       [cutoffDate]
     );
@@ -84,7 +84,7 @@ async function archiveResolvedAlerts(
       DELETE FROM forecast_accuracy_alerts
       WHERE archived_at IS NOT NULL
         AND archived_at < $1
-      RETURNING alert_id
+      RETURNING id
       `,
       [hardDeleteCutoff]
     );
