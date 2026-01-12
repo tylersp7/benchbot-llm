@@ -45,6 +45,8 @@ const isPublicRoute = createRouteMatcher([
   "/mappings", // Column mappings page handles its own auth
   "/dashboard", // Dashboard page handles its own auth
   "/api/webhooks/clerk",
+  // Cron routes (have their own auth via x-vercel-cron header + CRON_SECRET)
+  "/api/cron(.*)",
   // Report generation (handles auth internally)
   "/api/generate-report",
   "/api/generate-report-db",
