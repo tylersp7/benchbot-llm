@@ -882,3 +882,344 @@ export async function runCompetitorCreativesJob(): Promise<{
   });
   return result;
 }
+
+// ============================================================================
+// Weekly Jobs
+// ============================================================================
+
+// Import email templates for weekly jobs
+import {
+  generateFounderWeeklyEmail,
+  generateFounderWeeklyEmailPlainText,
+  generateFounderWeeklySubject,
+  type FounderWeeklySummary,
+} from "@/lib/server/founder-email-template";
+import {
+  generateReportCard,
+  saveReportCard,
+} from "@/lib/server/report-card-grading";
+import {
+  generateReportCardEmail,
+  generateReportCardEmailPlainText,
+  generateReportCardSubject,
+} from "@/lib/server/report-card-email";
+import { fetchOrgBranding } from "@/lib/server/email-templates";
+import { withResendRetry } from "@/lib/email/resend-retry";
+import { getPool } from "@/lib/server/db";
+
+/**
+ * Send email using Resend API with retry logic
+ */
+async function sendEmail(params: {
+  to: string;
+  from: string;
+  subject: string;
+  html: string;
+  text: string;
+  tags?: Array<{ name: string; value: string }>;
+}): Promise<{ id?: string }> {
+  const resendApiKey = process.env.RESEND_API_KEY;
+
+  if (!resendApiKey || !resendApiKey.startsWith("re_")) {
+    throw new Error("Email service not configured");
+  }
+
+  const response = await withResendRetry(
+    () =>
+      fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: params.from,
+          to: [params.to],
+          subject: params.subject,
+          html: params.html,
+          text: params.text,
+          tags: params.tags,
+        }),
+      }),
+    { retries: 3, initialDelayMs: 500 }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Email send failed: ${response.status} - ${errorText}`);
+  }
+
+  return response.json();
+}
+
+// ============================================================================
+// Founder Weekly Summary Job
+// ============================================================================
+
+async function fetchWeekMetrics(
+  pool: ReturnType<typeof getPool>,
+  weekStart: Date,
+  weekEnd: Date
+): Promise<{
+  newOrgsCreated: number;
+  orgsActivated: number;
+  healthChecksCompleted: number;
+  healthChecksWithEmail: number;
+  recommendationViews: number;
+  recommendationActions: number;
+}> {
+  const weekStartStr = weekStart.toISOString();
+  const weekEndStr = weekEnd.toISOString();
+
+  const [newOrgsResult, activatedOrgsResult, healthChecksResult, recommendationResult] =
+    await Promise.all([
+      pool.query<{ count: string }>(
+        `SELECT COUNT(*) as count FROM orgs WHERE created_at >= $1 AND created_at <= $2`,
+        [weekStartStr, weekEndStr]
+      ),
+      pool.query<{ count: string }>(
+        `SELECT COUNT(DISTINCT org_id) as count FROM data_sources
+         WHERE created_at >= $1 AND created_at <= $2
+         AND org_id IN (
+           SELECT org_id FROM data_sources
+           GROUP BY org_id HAVING MIN(created_at) >= $1 AND MIN(created_at) <= $2
+         )`,
+        [weekStartStr, weekEndStr]
+      ),
+      pool.query<{ total: string; with_email: string }>(
+        `SELECT COUNT(*) as total, COUNT(CASE WHEN email IS NOT NULL THEN 1 END) as with_email
+         FROM public_health_checks WHERE created_at >= $1 AND created_at <= $2`,
+        [weekStartStr, weekEndStr]
+      ),
+      pool.query<{ views: string; actions: string }>(
+        `SELECT COUNT(CASE WHEN interaction_type = 'viewed' THEN 1 END) as views,
+                COUNT(CASE WHEN interaction_type = 'acted_upon' THEN 1 END) as actions
+         FROM recommendation_interactions WHERE interaction_at >= $1 AND interaction_at <= $2`,
+        [weekStartStr, weekEndStr]
+      ),
+    ]);
+
+  return {
+    newOrgsCreated: parseInt(newOrgsResult.rows[0]?.count || "0", 10),
+    orgsActivated: parseInt(activatedOrgsResult.rows[0]?.count || "0", 10),
+    healthChecksCompleted: parseInt(healthChecksResult.rows[0]?.total || "0", 10),
+    healthChecksWithEmail: parseInt(healthChecksResult.rows[0]?.with_email || "0", 10),
+    recommendationViews: parseInt(recommendationResult.rows[0]?.views || "0", 10),
+    recommendationActions: parseInt(recommendationResult.rows[0]?.actions || "0", 10),
+  };
+}
+
+function calculateChange(current: number, previous: number): number | null {
+  if (previous === 0) return current > 0 ? 100 : null;
+  return ((current - previous) / previous) * 100;
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+export async function runFounderWeeklySummaryJob(): Promise<{
+  ok: boolean;
+  emailSent: boolean;
+  data?: FounderWeeklySummary;
+  error?: string;
+}> {
+  const founderEmail = process.env.FOUNDER_EMAIL;
+  if (!founderEmail) {
+    return { ok: true, emailSent: false, error: "FOUNDER_EMAIL not configured" };
+  }
+
+  const pool = getPool();
+
+  // Calculate week boundaries
+  const today = new Date();
+  const dayOfWeek = today.getUTCDay();
+
+  const weekEnd = new Date(today);
+  weekEnd.setUTCDate(today.getUTCDate() - (dayOfWeek === 0 ? 1 : dayOfWeek));
+  weekEnd.setUTCHours(23, 59, 59, 999);
+
+  const weekStart = new Date(weekEnd);
+  weekStart.setUTCDate(weekEnd.getUTCDate() - 6);
+  weekStart.setUTCHours(0, 0, 0, 0);
+
+  const prevWeekEnd = new Date(weekStart);
+  prevWeekEnd.setUTCMilliseconds(-1);
+
+  const prevWeekStart = new Date(prevWeekEnd);
+  prevWeekStart.setUTCDate(prevWeekEnd.getUTCDate() - 6);
+  prevWeekStart.setUTCHours(0, 0, 0, 0);
+
+  const [thisWeekMetrics, prevWeekMetrics] = await Promise.all([
+    fetchWeekMetrics(pool, weekStart, weekEnd),
+    fetchWeekMetrics(pool, prevWeekStart, prevWeekEnd),
+  ]);
+
+  const changes = {
+    newOrgsCreated: calculateChange(thisWeekMetrics.newOrgsCreated, prevWeekMetrics.newOrgsCreated),
+    orgsActivated: calculateChange(thisWeekMetrics.orgsActivated, prevWeekMetrics.orgsActivated),
+    healthChecksCompleted: calculateChange(
+      thisWeekMetrics.healthChecksCompleted,
+      prevWeekMetrics.healthChecksCompleted
+    ),
+    recommendationViews: calculateChange(
+      thisWeekMetrics.recommendationViews,
+      prevWeekMetrics.recommendationViews
+    ),
+  };
+
+  const summaryData: FounderWeeklySummary = {
+    weekStart: formatDate(weekStart),
+    weekEnd: formatDate(weekEnd),
+    ...thisWeekMetrics,
+    changes,
+    previousWeek: {
+      newOrgsCreated: prevWeekMetrics.newOrgsCreated,
+      orgsActivated: prevWeekMetrics.orgsActivated,
+      healthChecksCompleted: prevWeekMetrics.healthChecksCompleted,
+      recommendationViews: prevWeekMetrics.recommendationViews,
+    },
+  };
+
+  const htmlContent = generateFounderWeeklyEmail(summaryData);
+  const textContent = generateFounderWeeklyEmailPlainText(summaryData);
+  const subject = generateFounderWeeklySubject(summaryData);
+  const fromEmail = process.env.EMAIL_FROM || "reports@benchbot.ai";
+
+  await sendEmail({
+    to: founderEmail,
+    from: `BenchBot AI <${fromEmail}>`,
+    subject,
+    html: htmlContent,
+    text: textContent,
+    tags: [{ name: "type", value: "founder_weekly_summary" }],
+  });
+
+  return { ok: true, emailSent: true, data: summaryData };
+}
+
+// ============================================================================
+// Weekly Report Card Job
+// ============================================================================
+
+interface OrgRow {
+  org_id: string;
+  org_name: string;
+  contact_email: string;
+  subscription_tier: "free" | "essentials" | "pro";
+}
+
+function mapTier(tier: string | null): "free" | "essentials" | "pro" {
+  if (tier === "pro") return "pro";
+  if (tier === "essentials") return "essentials";
+  return "free";
+}
+
+export async function runWeeklyReportCardJob(): Promise<{
+  ok: boolean;
+  totalOrgs: number;
+  gradesGenerated: number;
+  emailsSent: number;
+  errors: number;
+}> {
+  const pool = getPool();
+  let gradesGenerated = 0;
+  let emailsSent = 0;
+  let errors = 0;
+
+  // Calculate week boundaries
+  const today = new Date();
+  const dayOfWeek = today.getDay();
+  const weekEnd = new Date(today);
+  weekEnd.setDate(today.getDate() - (dayOfWeek === 0 ? 1 : dayOfWeek));
+  weekEnd.setHours(23, 59, 59, 999);
+
+  const weekStart = new Date(weekEnd);
+  weekStart.setDate(weekEnd.getDate() - 6);
+  weekStart.setHours(0, 0, 0, 0);
+
+  // Fetch orgs with report card enabled
+  const { rows: orgs } = await pool.query<OrgRow>(
+    `SELECT org_id, name as org_name, contact_email, subscription_tier
+     FROM orgs
+     WHERE contact_email IS NOT NULL
+     AND (email_preferences->>'weekly_report_card')::boolean IS NOT FALSE`
+  );
+
+  for (const org of orgs) {
+    try {
+      const tier = mapTier(org.subscription_tier);
+      const reportCard = await generateReportCard(org.org_id, weekStart, weekEnd, tier);
+
+      if (!reportCard) continue;
+
+      const reportCardId = await saveReportCard(org.org_id, weekStart, weekEnd, reportCard);
+      gradesGenerated++;
+
+      const branding = await fetchOrgBranding(org.org_id);
+      const emailData = {
+        orgId: org.org_id,
+        orgName: org.org_name || "Your Organization",
+        tier,
+        weekStart: formatDate(weekStart),
+        weekEnd: formatDate(weekEnd),
+        reportCard,
+      };
+
+      const htmlContent = generateReportCardEmail(emailData, branding ?? undefined);
+      const textContent = generateReportCardEmailPlainText(emailData);
+      const subject = generateReportCardSubject(
+        reportCard.grade,
+        formatDate(weekStart),
+        formatDate(weekEnd)
+      );
+
+      const fromName = branding?.email_from_name || "BenchBot AI";
+      const fromEmail = process.env.EMAIL_FROM || "reports@benchbot.ai";
+
+      await sendEmail({
+        to: org.contact_email,
+        from: `${fromName} <${fromEmail}>`,
+        subject,
+        html: htmlContent,
+        text: textContent,
+      });
+
+      emailsSent++;
+
+      await pool.query(
+        `UPDATE weekly_report_cards SET email_sent = true, email_sent_at = NOW() WHERE id = $1`,
+        [reportCardId]
+      );
+
+      await pool.query(
+        `INSERT INTO email_send_log (org_id, email_type, recipient, status, sent_at)
+         VALUES ($1, $2, $3, $4, NOW())`,
+        [org.org_id, "weekly_report_card", org.contact_email, "sent"]
+      );
+    } catch (orgError) {
+      errors++;
+      console.error(`[Report Card] Error processing org ${org.org_id}:`, orgError);
+
+      await pool.query(
+        `INSERT INTO email_send_log (org_id, email_type, recipient, status, error_message, sent_at)
+         VALUES ($1, $2, $3, $4, $5, NOW())`,
+        [
+          org.org_id,
+          "weekly_report_card",
+          org.contact_email,
+          "failed",
+          orgError instanceof Error ? orgError.message : "Unknown error",
+        ]
+      );
+    }
+  }
+
+  return {
+    ok: errors === 0,
+    totalOrgs: orgs.length,
+    gradesGenerated,
+    emailsSent,
+    errors,
+  };
+}

@@ -5,6 +5,12 @@
  * Vercel Hobby plan limits to 2 cron jobs. This orchestrator handles
  * weekly email jobs at 8 AM Monday - a reasonable time for email delivery.
  *
+ * DIRECT FUNCTION CALLS:
+ * Uses direct function imports instead of HTTP requests to avoid:
+ * 1. Vercel deployment protection blocking internal calls
+ * 2. Authentication overhead
+ * 3. Network latency
+ *
  * JOB EXECUTION ORDER:
  * 1. founder-weekly-summary - Send founder metrics email (~1m)
  * 2. weekly-report-card - Send weekly summary to users (~1m)
@@ -18,6 +24,12 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { validateCronRequest, createCronTimer } from "@/lib/cron-middleware";
+
+// Import job runners directly
+import {
+  runFounderWeeklySummaryJob,
+  runWeeklyReportCardJob,
+} from "@/lib/server/cron-jobs";
 
 interface JobResult {
   name: string;
@@ -37,49 +49,21 @@ interface OrchestratorResponse {
 }
 
 /**
- * Helper to fetch an internal cron endpoint
+ * Run a job function and capture results
  */
-async function runInternalJob(
-  jobPath: string,
+async function runJob(
   jobName: string,
-  cronToken: string,
-  method: "GET" | "POST" = "POST"
+  jobFn: () => Promise<{ ok: boolean; [key: string]: unknown }>
 ): Promise<JobResult> {
   const start = Date.now();
 
   try {
-    const baseUrl = process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : process.env.NEXTAUTH_URL || "http://localhost:3000";
-
-    const url = `${baseUrl}${jobPath}`;
-
-    const response = await fetch(url, {
-      method,
-      headers: {
-        "x-cron-token": cronToken,
-        Authorization: `Bearer ${cronToken}`,
-        "Content-Type": "application/json",
-      },
-    });
-
+    const result = await jobFn();
     const durationMs = Date.now() - start;
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      return {
-        name: jobName,
-        status: "error",
-        durationMs,
-        error: `HTTP ${response.status}: ${errorText.slice(0, 200)}`,
-      };
-    }
-
-    const result = await response.json();
 
     return {
       name: jobName,
-      status: "success",
+      status: result.ok ? "success" : "error",
       durationMs,
       details: result,
     };
@@ -113,7 +97,6 @@ export default async function handler(
 
   const timer = createCronTimer();
   const results: JobResult[] = [];
-  const cronToken = process.env.CRON_SECRET || "";
 
   console.log(
     JSON.stringify({
@@ -123,21 +106,18 @@ export default async function handler(
     })
   );
 
-  // Weekly email jobs
+  // Weekly email jobs with their runner functions
   const weeklyJobs: Array<{
-    path: string;
     name: string;
-    method?: "GET" | "POST";
+    run: () => Promise<{ ok: boolean; [key: string]: unknown }>;
   }> = [
     {
-      path: "/api/cron/founder-weekly-summary",
       name: "founder-weekly-summary",
-      method: "POST",
+      run: runFounderWeeklySummaryJob,
     },
     {
-      path: "/api/cron/weekly-report-card",
       name: "weekly-report-card",
-      method: "POST",
+      run: runWeeklyReportCardJob,
     },
   ];
 
@@ -152,12 +132,7 @@ export default async function handler(
       })
     );
 
-    const result = await runInternalJob(
-      job.path,
-      job.name,
-      cronToken,
-      job.method || "POST"
-    );
+    const result = await runJob(job.name, job.run);
     results.push(result);
 
     console.log(
