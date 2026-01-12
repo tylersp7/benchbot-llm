@@ -69,8 +69,19 @@ export function validateCronRequest(req: NextApiRequest): CronAuthResult {
     };
   }
 
-  // Dedicated cron token header
+  // Check Authorization header with CRON_SECRET (Vercel's default pattern)
   const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers.authorization;
+
+  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+    return {
+      authorized: true,
+      status: 200,
+      source: "vercel-cron",
+    };
+  }
+
+  // Dedicated cron token header (alternative pattern)
   const headerToken = req.headers["x-cron-token"];
   if (
     cronSecret &&
@@ -86,7 +97,6 @@ export function validateCronRequest(req: NextApiRequest): CronAuthResult {
 
   // Check manual maintenance key
   const maintenanceKey = process.env.MAINTENANCE_API_KEY;
-  const authHeader = req.headers.authorization;
 
   if (maintenanceKey && authHeader === `Bearer ${maintenanceKey}`) {
     return {
