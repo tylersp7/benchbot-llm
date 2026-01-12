@@ -12,6 +12,7 @@
  * for the previous to complete, preventing database/API overload.
  *
  * JOB EXECUTION ORDER (with approximate durations):
+ * 0. keepalive - Ping databases to prevent free-tier shutdown (~100ms)
  * 1. refresh-metrics - Refresh KPI materialized views (~30s)
  * 2. process-report-queue - Process pending report jobs (~1-2m)
  * 3. calculate-benchmarks - Calculate industry benchmarks (~30s)
@@ -171,6 +172,12 @@ export default async function handler(
     method?: "GET" | "POST";
     condition?: () => boolean;
   }> = [
+    // Keepalive runs FIRST to ensure databases stay active on free tiers
+    {
+      path: "/api/cron/keepalive",
+      name: "keepalive",
+      method: "GET",
+    },
     {
       path: "/api/cron/refresh-metrics",
       name: "refresh-metrics",
