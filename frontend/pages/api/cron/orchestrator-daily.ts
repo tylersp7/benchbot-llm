@@ -24,7 +24,12 @@
  * 9. measure-recommendation-outcomes - Track recommendation success (~30s)
  * 10. calculate-health-check-analytics - Health score calculations (~30s)
  * 11. detect-anomalies - Run anomaly detection across orgs (~1-2m)
- * 12. weekly-report-card - Send weekly summaries (Monday only) (~1m)
+ * 12. process-scheduled-reports - Process scheduled reports (~30s)
+ * 13. process-backfill - Process pending backfill jobs (~1m)
+ * 14. cleanup-alerts - Clean up old alerts (~30s)
+ *
+ * NOTE: Weekly email jobs (founder-weekly-summary, weekly-report-card) run via
+ * orchestrator-weekly at 8 AM Monday for better email delivery timing.
  *
  * TIMING:
  * - Schedule: 0 2 * * * (Daily at 2 AM UTC)
@@ -54,7 +59,6 @@ interface OrchestratorResponse {
   jobsRun: number;
   jobsSucceeded: number;
   jobsFailed: number;
-  jobsSkipped: number;
   results: JobResult[];
 }
 
@@ -124,13 +128,6 @@ async function runInternalJob(
   }
 }
 
-/**
- * Check if today is Monday (for weekly jobs)
- */
-function isMonday(): boolean {
-  return new Date().getUTCDay() === 1;
-}
-
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<OrchestratorResponse | { error: string }>
@@ -160,7 +157,6 @@ export default async function handler(
       evt: "orchestrator_start",
       kind: "daily",
       timestamp: new Date().toISOString(),
-      isMonday: isMonday(),
     })
   );
 
@@ -170,7 +166,6 @@ export default async function handler(
     path: string;
     name: string;
     method?: "GET" | "POST";
-    condition?: () => boolean;
   }> = [
     // Keepalive runs FIRST to ensure databases stay active on free tiers
     {
@@ -233,28 +228,26 @@ export default async function handler(
       name: "detect-anomalies",
       method: "POST",
     },
-    // Weekly job - only runs on Monday
+    // Jobs from orchestrator-frequent (merged to stay within 2-cron limit)
     {
-      path: "/api/cron/weekly-report-card",
-      name: "weekly-report-card",
+      path: "/api/cron/process-scheduled-reports",
+      name: "process-scheduled-reports",
+      method: "GET",
+    },
+    {
+      path: "/api/cron/process-backfill",
+      name: "process-backfill",
       method: "POST",
-      condition: isMonday,
+    },
+    {
+      path: "/api/cron/cleanup-alerts",
+      name: "cleanup-alerts",
+      method: "POST",
     },
   ];
 
   // Execute jobs sequentially
   for (const job of dailyJobs) {
-    // Check condition if present
-    if (job.condition && !job.condition()) {
-      results.push({
-        name: job.name,
-        status: "skipped",
-        durationMs: 0,
-        details: { reason: "Condition not met" },
-      });
-      continue;
-    }
-
     console.log(
       JSON.stringify({
         evt: "job_start",
@@ -290,14 +283,12 @@ export default async function handler(
   const totalDurationMs = timer.getResult().durationMs;
   const jobsSucceeded = results.filter(r => r.status === "success").length;
   const jobsFailed = results.filter(r => r.status === "error").length;
-  const jobsSkipped = results.filter(r => r.status === "skipped").length;
 
   // Log completion
   timer.logComplete("orchestrator-daily", {
     jobsRun: results.length,
     jobsSucceeded,
     jobsFailed,
-    jobsSkipped,
   });
 
   console.log(
@@ -308,7 +299,6 @@ export default async function handler(
       jobsRun: results.length,
       jobsSucceeded,
       jobsFailed,
-      jobsSkipped,
       timestamp: new Date().toISOString(),
     })
   );
@@ -319,7 +309,6 @@ export default async function handler(
     jobsRun: results.length,
     jobsSucceeded,
     jobsFailed,
-    jobsSkipped,
     results,
   });
 }
