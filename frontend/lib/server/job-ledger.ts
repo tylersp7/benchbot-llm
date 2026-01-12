@@ -126,7 +126,7 @@ export const updateJobStatus = async (args: {
       `UPDATE job_ledger
        SET status = $3,
            error_message = COALESCE($4, error_message),
-           payload = CASE WHEN $5 IS NULL THEN payload ELSE payload || $5 END,
+           payload = CASE WHEN $5::jsonb IS NULL THEN payload ELSE payload || $5::jsonb END,
            updated_at = now()
        WHERE id = $1 AND org_id = $2`,
       [
@@ -134,7 +134,7 @@ export const updateJobStatus = async (args: {
         args.orgId,
         args.status,
         args.errorMessage ?? null,
-        args.payloadPatch ?? null,
+        args.payloadPatch ? JSON.stringify(args.payloadPatch) : null,
       ]
     );
   });

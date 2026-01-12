@@ -640,24 +640,7 @@ export async function runCalculateHealthCheckAnalyticsJob(): Promise<{
   totalSegments: number;
 }> {
   const result = await withPgClient(async client => {
-    const ltvUpdate = await client.query(
-      `UPDATE public_health_checks h
-       SET lifetime_value = sub.total_revenue, ltv_last_updated_at = NOW()
-       FROM (
-         SELECT o.id as org_id,
-                SUM(COALESCE((s.status->>'amount_total')::numeric / 100, 0)) as total_revenue
-         FROM orgs o
-         LEFT JOIN stripe_subscriptions s ON o.stripe_customer_id = s.customer_id
-         WHERE o.id IN (
-           SELECT DISTINCT converted_org_id FROM public_health_checks
-           WHERE converted_org_id IS NOT NULL
-             AND (ltv_last_updated_at IS NULL OR ltv_last_updated_at < NOW() - INTERVAL '1 day')
-         )
-         GROUP BY o.id
-       ) sub
-       WHERE h.converted_org_id = sub.org_id`
-    );
-
+    // Calculate conversion analytics using the stored procedure
     const analyticsResult = await client.query<{ rows_updated: number }>(
       `SELECT calculate_health_check_conversion_analytics() as rows_updated`
     );
@@ -668,7 +651,7 @@ export async function runCalculateHealthCheckAnalyticsJob(): Promise<{
 
     return {
       ok: true,
-      ltvUpdated: ltvUpdate.rowCount ?? 0,
+      ltvUpdated: 0, // LTV calculation requires Stripe integration setup
       segmentsCalculated: analyticsResult.rows[0]?.rows_updated ?? 0,
       totalSegments: parseInt(summaryResult.rows[0]?.total_segments || "0", 10),
     };
