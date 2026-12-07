@@ -1,484 +1,148 @@
-# 🧠 FunnelLift AI README
+# AI reporting platform for marketing agencies (benchbot-llm / FunnelLift AI)
 
-FunnelLift AI is an AI-powered business intelligence tool that transforms CSV marketing reports into strategic insights with advanced forecasting, monitoring, and comprehensive analytics.
+**Naming.** This repository is `benchbot-llm`, the project's working name. The product
+was later rebranded **FunnelLift AI** (December 2025), so the app, docs and code use
+both names. On [sparkssolutions.co/projects](https://sparkssolutions.co/projects/) it is
+listed as the "AI reporting platform for marketing agencies".
 
-## 📚 Documentation Shortcuts
-- `AGENTS.md` — Contributor quickstart with structure, commands, and conventions
-- `docs/AGENT_NOTES.md` — Curated knowledge base linking core guides, reports, and assets
-- `AGENT_WORKFLOWS.md` — Agent collaboration playbooks aligned with existing automation
-- `ARCHITECTURE.md` — System design and components
-- `TESTING_GUIDE.md` - Comprehensive testing strategies
-- **`DEPLOYMENT.md`** — **Complete deployment guide for Vercel with database setup**
-- **`ENVIRONMENT_VARIABLES.md`** — **Reference for all 70+ environment variables**
-- `/user-guide` - A guide for end-users
-- **`frontend/API_ROUTES.md`** — **Quick reference for all 32 API endpoints**
-- **`frontend/public/openapi.yaml`** — **OpenAPI 3.0 specification for detailed schemas**
-- `/api-docs` - Interactive API documentation (Swagger UI)
+> **Status: discontinued.** Built from August 2025 to January 2026. Development
+> stopped in January 2026 and there is no hosted version. The code is kept here so the
+> work can be reviewed.
 
-## 🌟 Key Features
+| | |
+|---|---|
+| **Problem it solves** | Agencies build client performance reports by hand from ad-platform exports. This app takes campaign data (CSV upload or a connected ad account), checks its quality, forecasts the next periods, and writes a client-ready report with AI-generated "what to do next" recommendations, exported as PDF, Excel, PowerPoint or CSV. |
+| **What I built** | Tyler Sparks designed and built the whole product, working with AI coding assistants: a multi-tenant Next.js and TypeScript app, Postgres schema and migrations, the CSV ingestion and data-quality checks, forecasting with accuracy tracking, the LLM report pipeline, OAuth connections to ad and CRM platforms, white-label exports, Clerk organisations and roles, Stripe payments, scheduled jobs and monitoring. |
+| **Status** | Discontinued (January 2026). Not maintained; dependencies are out of date. |
+| **See it working** | Screenshots / demo video: _[DEMO LINK — to be added]_ |
+| **Run a demo** | [Run the test suite](#1-run-the-test-suite-no-accounts-needed) with no accounts, or [run the app locally](#2-run-the-app-locally) with free Clerk development keys, a local Postgres and an OpenAI key. |
+| **Usage** | Source shared for review; no licence granted. See [Usage](#usage). |
 
-### Core Analytics & Forecasting
-- **Advanced Forecasting**: Predictive analytics with trend projections and industry benchmarking across 5 major sectors
-- **Forecast Accuracy Tracking**: Automatically tracks the accuracy of forecasts over time with sMAPE and interval coverage metrics
-- **Data Reliability System**: Multi-level data quality flags (block/warn/info) with severity-based alerts and confidence scoring
-- **Strategic AI Insights**: "What to do next" recommendations powered by OpenAI GPT-4o-mini with 70% cost reduction via caching
+---
 
-### External Data Enrichment
-- **External Signals Integration**: Three-mode architecture (stub/cheap/live) for market intelligence
-  - **Stub Mode**: Demo data for development and testing (zero cost)
-  - **Cheap Mode**: Free sources (Google Trends, Wikipedia, GDELT, calendar events)
-  - **Live Mode**: Premium vendors (SEMrush, Ahrefs, Moz, SimilarWeb) for competitive intelligence
+## What the app does
 
-### Enterprise Features
-- **Multi-Tenancy**: Full org-scoped data isolation with Clerk authentication and role-based access control
-- **Job Ledger System**: Background job tracking for ingestion, forecast accuracy, and maintenance operations
-- **Audit Logging**: Enterprise-grade audit trail with structured JSON fallback for 100% reliability
-- **Policy Caching**: 5-minute TTL cache preventing N+1 queries (80-90% performance improvement)
-- **Custom Branding**: White-label reports with organization logos and color themes. [Learn more](docs/CUSTOM_BRANDING.md)
+1. **Bring in data.** Upload a CSV export, or connect an account through OAuth
+   (Google, Meta, LinkedIn, TikTok, Microsoft Ads, HubSpot, Shopify, QuickBooks and
+   others; see `frontend/pages/api/connect/`). A column-mapping step maps each source's
+   fields to one set of metrics.
+2. **Check it.** Data-quality rules flag problems as block, warn or info, and a
+   readiness check handles cases such as campaigns with zero leads.
+3. **Forecast.** Time-series forecasts (including ARIMA) with interval estimates.
+   When actuals arrive, forecast accuracy (sMAPE and interval coverage) is recorded and
+   fed back into confidence scores.
+4. **Write the report.** OpenAI `gpt-4o-mini` turns the numbers into a summary and
+   recommendations, and responses are cached. Some newer AI features use a shared
+   client that can switch to Anthropic with `LLM_PROVIDER`.
+5. **Deliver it.** Branded PDF, Excel, PowerPoint and CSV exports, dashboards built from
+   widgets, scheduled reports, and alerts for anomalies and forecast misses.
 
-### Data Operations
-- **PostgreSQL Integration**: Production-ready database with connection pooling and retry logic
-- **Data Quality Automation**: Automatic quality rule application post-ingestion with severity tracking
-- **Materialized Views**: Pre-aggregated KPIs for fast dashboard rendering (org-level and campaign-level)
-- **Maintenance Automation**: Scheduled jobs for metrics refresh, accuracy reconciliation, and queue processing
-- **Normalized Coverage Awareness**: Normalized metrics now flow into `normalized_metrics_unified`, with a coverage helper (`frontend/lib/server/coverage.ts`) that feeds the connectors status API and onboarding/dashboard generators so dashboards only surface widgets backed by synced channels/metrics.
+Around that: Clerk organisations with roles (owner, admin, analyst, viewer, client),
+org-scoped data access, an audit log, a Postgres-backed job ledger, Vercel cron jobs,
+Stripe payments, Resend email, and Sentry and TrackJS error tracking.
 
-### Monitoring & Reliability
-- **Full-Stack Error Tracking**: Sentry integration for client and server-side error monitoring with session replay
-- **Client-Side Monitoring**: TrackJS for browser error tracking with Clerk user context integration
-- **Comprehensive Health Checks**: Database pool monitoring, OpenAI connectivity, system diagnostics, observability self-test
-- **Performance Metrics**: Real-time monitoring with OpenTelemetry-ready instrumentation and Sentry performance tracking
-- **Error Boundaries**: Custom error classes (ForbiddenError, BadRequestError) with proper stack traces and automatic Sentry capture
-- **Production Logging**: Structured JSON logging with sanitized error messages (no sensitive data exposure)
+An optional "external signals" layer adds market context. Its default `stub` mode uses
+built-in demo data; `cheap` mode uses free public sources (such as Wikipedia, FRED,
+BLS, Census and GDELT); `live` mode was designed for paid SEO vendors and needs their API keys.
 
-### Developer Experience
-- **Complete API Documentation**: 32 endpoints documented via OpenAPI 3.0 with interactive Swagger UI
-- **Multi-Format Exports**: Professional PDF (jsPDF), Excel (ExcelJS), and CSV with forecasting sections
-- **Automated CI/CD**: GitHub Actions pre-deploy checks with ESLint, TypeScript validation, and build verification
-- **95%+ Test Coverage**: Comprehensive unit, integration, E2E, and performance tests
-- **Local Supabase Workflow**: `supabase start --debug` (Docker), `schema_paths = ["../postgres/migrations"]`, reset via `supabase db reset` in CI smoke, and `supabase db push --linked` to keep remote in sync.
+## Stack
 
-## 🏗️ Architecture
+| Layer | Tools |
+|---|---|
+| App | Next.js 15 (pages router), React 18, TypeScript, Tailwind CSS, Recharts |
+| Data | PostgreSQL via `pg`; migrations in `postgres/migrations/`; local database through the Supabase CLI |
+| AI | `openai` SDK (`gpt-4o-mini` for reports); Anthropic selectable in the shared LLM client |
+| Auth and billing | Clerk (organisations and roles), Stripe |
+| Exports | jsPDF, ExcelJS, pptxgenjs |
+| Ops | Vercel (hosting and cron), Sentry, TrackJS, GitHub Actions |
+| Tests | Jest, React Testing Library, Supertest, MSW, Playwright |
 
-FunnelLift AI uses a **full-stack Next.js application** deployed on Vercel with PostgreSQL database integration. This modern architecture provides enterprise-grade capabilities with minimal operational overhead.
+**History.** The first version (August 2025) had a Python/FastAPI backend. It was
+replaced by Next.js API routes on 26 August 2025 and is kept in
+`backend_archive_20250826/` for reference.
 
-### High-Level Architecture
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Vercel Edge Network                       │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
-│  │   Next.js    │  │  API Routes  │  │  Middleware  │          │
-│  │   Frontend   │◄─┤  (32 routes) │◄─┤  (Auth/RBAC) │          │
-│  └──────────────┘  └──────────────┘  └──────────────┘          │
-└─────────────────────────────────────────────────────────────────┘
-         │                    │                    │
-         ▼                    ▼                    ▼
-┌──────────────┐  ┌──────────────────────────┐  ┌──────────────┐
-│  PostgreSQL  │  │  OpenAI GPT-4o-mini      │  │  External    │
-│  (Database)  │  │  (70% cost reduction     │  │  Signals API │
-│              │  │   via caching)           │  │  (Optional)  │
-└──────────────┘  └──────────────────────────┘  └──────────────┘
-```
+## Run a demo
 
-### Core Components
+All commands run from `frontend/` unless noted. The project used Node.js 20.
 
-**Frontend (Next.js + React + TypeScript)**
-- Server-side rendering for optimal performance
-- Dynamic imports and code splitting for minimal bundle size
-- Tailwind CSS for utility-first styling
-- Clerk authentication with role-based UI rendering
+### 1. Run the test suite (no accounts needed)
 
-**API Layer (32 Next.js API Routes)**
-- Report generation with AI-powered insights
-- Multi-format exports (PDF, Excel, CSV)
-- Forecast accuracy tracking and reconciliation
-- Job ledger for background operations
-- External signals integration (3 modes: stub/cheap/live)
-- Maintenance and cron endpoints
-- Health monitoring and diagnostics
+The unit and component tests use mocks and placeholder keys, so no database or API
+account is needed.
 
-**Database Layer (PostgreSQL)**
-- **Connection Pooling**: Singleton pattern with `max: 5` connections (optimized for Vercel serverless)
-- **Materialized Views**: Pre-aggregated KPIs for fast dashboard queries
-  - `mv_org_kpis_daily`: Daily org-level metrics (spend, clicks, leads, conversions)
-  - `mv_campaign_kpis_daily`: Campaign-level breakdown for drilldown analysis
-- **Job Ledger**: Tracks all background jobs (ingestion, accuracy, maintenance) with status and error capture
-- **Data Quality Flags**: Automatic severity-based alerts (block/warn/info) post-ingestion
-- **Audit Logs**: Enterprise-grade audit trail with structured JSON fallback (100% reliability)
-
-**Authentication & Authorization (Clerk)**
-- **Role Hierarchy**: OWNER > ADMIN > ANALYST > VIEWER > CLIENT
-- **Permission Matrix**: 6 granular permissions (canView, canDownload, canCreate, canManageMembers, canConfigure, canTransferOwnership)
-- **Org-Scoped Security**: Multi-tenancy with cross-org access explicitly denied at multiple layers
-- **Policy Caching**: 5-minute TTL cache for authorization checks (80-90% performance improvement)
-
-**External Signals Architecture**
-- **Three Operating Modes** (controlled via `EXTERNAL_MODE` env var):
-  - **Stub Mode** (default): Demo data for development/testing - zero cost
-  - **Cheap Mode**: Free sources (Google Trends, Wikipedia, GDELT, Calendar API)
-  - **Live Mode**: Paid vendor APIs (SEMrush, Ahrefs, Moz, SimilarWeb)
-- **Data Storage**: External signals stored in `external_signals` and `external_time_series` tables
-- **Automatic Ingestion**: Cron job advances time period and fetches latest signals
-- **Report Enrichment**: Signals joined with campaign data for context-aware insights
-
-**Caching Strategy**
-- **OpenAI Response Cache**: 30-minute TTL with LRU + IndexedDB (70% cost reduction)
-- **Policy Cache**: 5-minute TTL for authorization checks (prevents N+1 database queries)
-- **Report Cache**: 5-minute TTL for generated report results
-- **Org-Scoped Keys**: All cache keys include org ID to prevent cross-org data leakage
-
-**Background Jobs (Vercel Cron + Maintenance API)**
-- **Scheduled Cron Jobs** (2 max on Hobby plan):
-  - `refresh-metrics`: Daily at 2:00 AM (refreshes materialized views)
-  - `process-report-queue`: Daily at 3:00 AM (processes queued report generation)
-- **Manual Maintenance Endpoints** (require `MAINTENANCE_API_KEY`):
-  - `/api/maintenance/run-forecast-accuracy`: Reconciles forecast accuracy for completed runs
-  - `/api/maintenance/refresh-metrics`: On-demand materialized view refresh
-  - `/api/maintenance/process-report-queue`: Manual queue processing
-
-**Performance Optimizations**
-- **Bundle Size**: Dynamic imports, tree-shaking, removed heavy dependencies (html2canvas)
-- **Database**: Connection pooling, prepared statements, materialized views, query optimization
-- **API**: Multi-layer caching (OpenAI, policies, reports), retry logic for transient errors
-- **Frontend**: Code splitting, lazy loading, memoization, optimized re-renders
-
-### Migration History
-The Python/FastAPI backend was archived on August 26, 2025. All backend functionality has been successfully migrated to Next.js API routes, achieving:
-- **99.2% hosting cost reduction** (no Fly.io hosting)
-- **95% AI cost reduction** (GPT-4o-mini + caching)
-- **70% additional savings** via multi-layer caching
-- **Total: 98.5% cost reduction** while maintaining full functionality
-
-## 🧰 Tech Stack
-
-### Frontend & Framework
-- **Framework**: Next.js 14.2+ with React 18
-- **Language**: TypeScript with strict type checking
-- **Styling**: Tailwind CSS with custom design system
-- **UI Components**: React with custom hooks and context
-- **Charts**: Recharts for interactive data visualization
-
-### Backend & API
-- **API Routes**: 32 Next.js serverless API routes
-- **Authentication**: Clerk for multi-tenancy and RBAC
-- **Database**: PostgreSQL with pg driver
-- **Connection Pooling**: Singleton pattern optimized for serverless
-- **ORM**: Custom typed queries with prepared statements
-
-### AI & Processing
-- **AI Model**: OpenAI GPT-4o-mini (95% cost reduction vs GPT-4)
-- **Caching**: Multi-layer LRU + IndexedDB (70% additional cost savings)
-- **Data Processing**: PapaParse for CSV parsing and validation
-- **Forecasting**: Custom algorithms with industry benchmarking
-
-### Export & Generation
-- **PDF**: jsPDF with native text rendering (50KB files vs 19MB images)
-- **Excel**: ExcelJS for multi-sheet workbooks with formatting
-- **CSV**: Custom export with 6 forecasting data sections
-
-### Data & Caching
-- **Database**: PostgreSQL with materialized views
-- **Caching**: LRU cache + IndexedDB for persistent storage
-- **Job Queue**: PostgreSQL-backed job ledger
-- **External Signals**: Optional integration with SEMrush, Ahrefs, Google Trends
-
-### Testing & Quality
-- **Unit Tests**: Jest with React Testing Library
-- **Integration Tests**: Supertest for API route testing
-- **E2E Tests**: Playwright for end-to-end workflows
-- **Type Safety**: TypeScript with comprehensive type guards
-- **Linting**: ESLint with TypeScript rules
-- **Coverage**: 95%+ test coverage across all layers
-
-### Deployment & Monitoring
-- **Platform**: Vercel with automatic GitHub deployments
-- **CI/CD**: GitHub Actions for pre-deploy checks
-- **Cron Jobs**: Vercel Cron (2 daily jobs on Hobby plan)
-- **Error Tracking**: Sentry (full-stack) and TrackJS (client-side) with session replay
-- **Health Checks**: Database pool monitoring, API connectivity, observability self-test
-- **Logging**: Structured JSON logging with error sanitization
-- **Performance Monitoring**: Sentry performance tracing with configurable sample rates
-
-## 📦 Local Setup Guide
-
-### 1. Clone the Repository
 ```bash
 git clone https://github.com/tylersp7/benchbot-llm.git
 cd benchbot-llm/frontend
+npm ci
+npx jest --ci __tests__/unit             # about 15 seconds
+npx jest --ci --coverage                 # whole suite, about 6 minutes
 ```
 
-### 2. Install Dependencies
+Measured on 6 December 2026 (Node 24, macOS, no database or API keys):
+
+- Unit tests: 3,304 of 3,314 passed, 4 skipped, 6 failed (Stripe billing and
+  job-ledger tests that had fallen out of step with the code).
+- Whole suite: 3,761 of 3,865 tests passed. Most of the 97 failures are integration,
+  production-smoke and load tests that expect a running server or database.
+- Line coverage of `lib/`, `components/` and `pages/api/` from that run: 43.45%
+  (branches 74.68%, functions 56.02%).
+
+### 2. Run the app locally
+
+You need a free Clerk development instance with Organizations turned on, Docker with
+the Supabase CLI (for a local Postgres), and an OpenAI API key.
+
 ```bash
-npm install
+# from the repository root: start Postgres and apply postgres/migrations/
+# (supabase/migrations is a link to that folder)
+supabase start
+supabase db reset
 ```
 
-### 3. Set Environment Variables
-Create a `.env.local` file in the `frontend` directory with the following configuration:
+Create `frontend/.env.local` with just these values (start from this short file rather
+than copying `.env.local.example`, which sets a different database URL and placeholder
+monitoring keys):
 
 ```bash
-# ==================== REQUIRED (Core Functionality) ====================
-
-# OpenAI API Key (REQUIRED for report generation)
+BENCHBOT_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable
 OPENAI_API_KEY=sk-...
-
-# PostgreSQL Connection String (REQUIRED for database operations)
-BENCHBOT_PG_CONNECTION_STRING=postgresql://user:password@host:5432/benchbot
-
-# ==================== REQUIRED (Authentication) ====================
-
-# Clerk Authentication (REQUIRED for multi-tenancy)
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
-CLERK_SECRET_KEY=sk_live_...
-
-# ==================== REQUIRED (Security) ====================
-
-# Maintenance API Key (REQUIRED for maintenance endpoints)
-MAINTENANCE_API_KEY=your-secure-random-key
-
-# Cron Secret (REQUIRED for scheduled jobs)
-CRON_SECRET=your-secure-random-key
-
-# API Documentation Password (REQUIRED for /api-docs access)
-SWAGGER_UI_PASSWORD=your-secure-password
-
-# ==================== OPTIONAL (External Signals) ====================
-
-# External Signals Mode (default: stub)
-# Options: stub (demo data), cheap (free sources), live (paid vendors)
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
 EXTERNAL_MODE=stub
-
-# Paid Vendor API Keys (only needed if EXTERNAL_MODE=live)
-SEMRUSH_API_KEY=your-semrush-key          # SEMrush API
-AHREFS_API_KEY=your-ahrefs-key            # Ahrefs API
-MOZ_API_KEY=your-moz-key                  # Moz API
-SIMILARWEB_API_KEY=your-similarweb-key    # SimilarWeb API
-
-# ==================== OPTIONAL (Email Integration) ====================
-
-# Resend API Key (configured but inactive)
-RESEND_API_KEY=re_...
-AGENCY_EMAIL=your-email@example.com
-
-# ==================== OPTIONAL (Payment Integration) ====================
-
-# Stripe Payment Link
-NEXT_PUBLIC_STRIPE_PAYMENT_LINK=https://buy.stripe.com/...
-
-# ==================== OPTIONAL (Database Tuning) ====================
-
-# PostgreSQL Connection Pool Configuration (defaults shown)
-BENCHBOT_PG_POOL_MAX=5                    # Max connections (5 for Vercel serverless)
-BENCHBOT_PG_IDLE_TIMEOUT_MS=30000         # Idle timeout (30 seconds)
-BENCHBOT_PG_STATEMENT_TIMEOUT_MS=5000     # Query timeout (5 seconds)
-BENCHBOT_PG_CONNECTION_TIMEOUT_MS=3000    # Connection timeout (3 seconds)
-
-# ==================== OPTIONAL (Observability & Error Monitoring) ====================
-
-# Sentry Error Tracking (full-stack)
-NEXT_PUBLIC_SENTRY_DSN=https://...@sentry.io/...              # Client-side Sentry DSN
-SENTRY_DSN=https://...@sentry.io/...                          # Server-side Sentry DSN
-NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=0.1                     # Performance tracing (10%)
-NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0.0            # Session replay (0%)
-NEXT_PUBLIC_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=1.0           # Error replay (100%)
-SENTRY_PROFILES_SAMPLE_RATE=0.0                               # Server profiling (0%)
-SENTRY_AUTH_TOKEN=...                                         # Source map upload token
-
-# TrackJS Error Tracking (client-side)
-NEXT_PUBLIC_TRACKJS_TOKEN=...                                 # TrackJS application token
-NEXT_PUBLIC_TRACKJS_APPLICATION=benchbot-frontend             # TrackJS app name
-
-# Observability Self-Test
-OBSERVABILITY_SELF_TEST_TOKEN=secure-random-token             # Self-test endpoint auth
-
-# ==================== OPTIONAL (Development) ====================
-
-# Environment Mode
-NODE_ENV=development
-
-# App URL (auto-detected in most cases)
-NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-### 4. Database Setup
-Run the database migrations to create required tables:
-```bash
-# Connect to your PostgreSQL database and run migrations
-psql $BENCHBOT_PG_CONNECTION_STRING -f db/migrations/001_initial_schema.sql
-```
+Then:
 
-See `docs/DATABASE_SETUP.md` for detailed database configuration.
-
-### 5. Run Locally
 ```bash
 npm run dev
 ```
 
-The application will be available at `http://localhost:3000`.
+Open <http://localhost:3000>, sign up, create an organisation, and upload a CSV (a
+sample is in `frontend/test_forecasting_data.csv`). `GET /api/health` and
+`GET /api/health/db` report whether the app and database are reachable.
 
-### 6. Verify Setup
-- Visit `http://localhost:3000/api/health` to check system health
-- Visit `http://localhost:3000/api/health/db` to verify database connection
-- Visit `http://localhost:3000/sign-in` to test Clerk authentication
+`frontend/.env.local.example` documents every other setting (connectors, Stripe,
+Resend, Sentry, cron secrets).
 
-### Environment Variable Security Notes
-- **NEVER** use `NEXT_PUBLIC_` prefix for sensitive keys (exposes to client)
-- **ALWAYS** keep `CLERK_SECRET_KEY`, `MAINTENANCE_API_KEY`, and database credentials server-side only
-- **NEVER** commit `.env.local` to version control (already in `.gitignore`)
-- **ROTATE** maintenance and cron secrets regularly in production
+These steps follow the code and the project's own setup notes. They have not been
+re-run end to end since development stopped, so expect to fix small things.
 
-## 🧑‍💻 Development
-The following scripts are available for development:
-```bash
-# Start the development server
-npm run dev
+## Repository layout
 
-# Build the project
-npm run build
-
-# Start the production server
-npm run start
-
-# Lint the code
-npm run lint
-
-# Format the code
-npm run format
-
-# Run all quality checks
-npm run quality
-
-# Clean the project
-npm run clean
+```
+frontend/                 The application (Next.js): pages/, pages/api/, lib/, components/
+frontend/__tests__/       Unit, integration, accessibility and performance tests
+postgres/migrations/      Database schema and migrations
+supabase/                 Supabase CLI config for a local Postgres
+docs/                     Design notes, runbooks and specs written during development
+backend_archive_20250826/ The original Python/FastAPI backend (retired)
 ```
 
-## 🧪 Running Tests
-To run the test suite, use the following commands from the `frontend` directory:
-```bash
-# Run all tests in watch mode
-npm test
+The files in `docs/` and `frontend/*.md` are working notes from development. Some
+describe plans that were not built, and some figures in them were not measured.
+This README is the current summary.
 
-# Run all tests for CI
-npm run test:ci
-```
+## Usage
 
-## 🚀 Deployment
-The application is deployed on **Vercel**. Pushing to the `main` branch will automatically trigger a new deployment.
-
-## 📊 Latest Updates (January 4, 2026)
-
-### Session 24: Bug Fixes, Auth Improvements & Legal Pages ✅
-- **Onboarding Fix**: Added defensive `ensureOrgAndUserExist()` for webhook race conditions (FK constraint error)
-- **Auth Redirect**: Client-side auth handling for `/batch` and `/mappings` pages with proper loading states
-- **React Hooks Fix**: Restructured `batch.tsx` to call all hooks before conditional returns
-- **Legal Pages**: Added Terms of Service (`/terms`) and Privacy Policy (`/privacy`) with GDPR/CCPA compliance
-- **Branding**: Updated BenchBot → FunnelLIFT AI across user-facing pages
-- **Migration 092**: Drop orphan FK constraints for improved webhook handling
-- **Clerk Update**: Upgraded to @clerk/nextjs 6.36.5
-
-### Session 23: System Reliability & Cron Consolidation ✅
-- **Alerts Table**: Added migration 091 for smart alert system (anomaly detection, forecast warnings, goal tracking)
-- **Cron Consolidation**: Reduced 13 cron jobs → 2 orchestrators for Vercel Hobby plan compatibility
-  - `orchestrator-daily`: Runs all daily jobs sequentially at 2 AM UTC
-  - `orchestrator-frequent`: Hourly jobs (scheduled reports, backfill processing)
-- **Health Check**: Enhanced `/api/health/db` with query timeout protection, pool statistics, Postgres version
-- **Environment Docs**: Comprehensive `.env.local.example` with 276 lines documenting 80+ variables
-- **Sentry Releases**: Git SHA tagging for deployment-to-error correlation with commit/branch/region tags
-- **Migration Fixes**: Improved idempotency with `gen_random_uuid()`, conditional DDL, and FK constraint handling
-
-### Session 22: Widget Schemas & Report Templates ✅
-- **JSON Schema Validation**: Added comprehensive JSON Schema validation for all dashboard widgets (KPI tiles, charts, maps, forecasts, recommendations)
-- **Widget Type Registry**: Centralized schema registry with 14 widget types and aliases for consistent validation
-- **Dashboard Config Validation**: Full schema validation for dashboard configurations including layout, sections, themes, and filters
-- **Mobile PDF Template**: A5-optimized PDF layout with compact fonts, narrower margins, and QR code linking to web report
-- **Excel Customization**: Column visibility toggles, custom ordering, branded headers/footers, per-sheet configuration
-
-### Session 21: OAuth Connector Suite Completion ✅
-- **Ad Platform Fetchers**: Completed all 4 previously-stubbed ad platform fetchers with real API integrations:
-  - Bing/Microsoft Ads (REST API v13) - campaign reports with daily metrics
-  - Snapchat Ads (Marketing API v1) - account stats with currency conversion
-  - Pinterest Ads (Marketing API v5) - ad account analytics
-  - Reddit Ads (API v3) - account reports
-- **38 New Tests**: Comprehensive test coverage for all ad platform fetchers
-
-### Session 20: Competitor Creative Monitoring ✅
-- **HTML Scraper**: Lightweight Cheerio-based scraper for competitor landing pages (CTA extraction, metadata, structured data)
-- **Meta Ad Library API**: Full integration with Facebook/Instagram Ad Library (search, page ads, competitor tracking)
-- **Cron Job**: Daily scheduled scraping with rate limiting and error tracking per-creative
-- **Database Enhancements**: Migration 090 adds meta_page_id, source tracking, and creative summary view
-- **25 New Tests**: Full coverage for scraper and Meta Ad Library adapter
-
-### Session 19: Sentry Instrumentation Modernization ✅
-- **Client Instrumentation**: New `instrumentation-client.ts` with modern Sentry SDK patterns
-- **Configurable Sampling**: Environment-controlled trace/replay sample rates with safe clamping
-- **Session Replay**: Privacy-first configuration with text/media masking
-- **Route Transitions**: Automatic performance tracing for Next.js route changes
-
-### Session 18: Dashboard Polish & Persistence ✅
-- **Dashboard Persistence**: Implemented robust server-side syncing for simplified widget layouts and configurations
-- **Widget Management**: Refactored widget ID handling and added per-widget data mapping with isolated loading states
-- **Sharing & Export**: Added share/export feedback flows (toasts) and helper functions
-- **Testing**: Added comprehensive unit tests for widget CRUD operations and API endpoints
-
-### Session 17: Branding, Mobile & Persistence ✅
-- **Custom Branding**: Added organization-level branding (logo, primary color) for UI, PDF, and Excel reports
-- **Mobile Responsiveness**: Improved mobile layout for tables and header navigation
-- **Auth/Audit Persistence**: Hardened audit logging with robust database persistence and failover
-- **Database Migrations**: Added migrations for branding settings and audit logs
-
-### Session 16: Observability & Error Monitoring Integration ✅
-- **Sentry Full-Stack Integration**: Client and server-side error tracking with session replay, performance monitoring, and source map support
-- **TrackJS Client Monitoring**: Browser-side error tracking with user session tracking and Clerk integration
-- **Session Replay with Privacy**: Automatic text/media masking for PII protection with configurable sampling rates
-- **Observability Self-Test**: `/api/observability/self-test` endpoint for verifying Sentry and TrackJS configuration
-- **Custom Error Page**: `_error.tsx` captures all unhandled errors with automatic Sentry reporting
-- **Production Bug Fixes**: Fixed TrackJS user ID handling and production configuration issues
-
-### Session 15: JSDoc Documentation & CHANGELOG ✅
-- **Comprehensive JSDoc**: Documented 5 critical library files (`job-ledger.ts`, `validation.ts`, `telemetry.ts`, `external/mode.ts`, `worker-lock.ts`)
-- **CHANGELOG.md Created**: Complete project changelog documenting 10+ sessions from initial release to current state
-- **JSDoc Coverage**: Increased from ~44% to ~60% across lib/ directory
-- **Developer Experience**: Inline documentation with reasoning, examples, and design decisions
-
-### Session 14: Deployment & Environment Documentation ✅
-- **DEPLOYMENT.md**: Consolidated 1,000+ line deployment guide with Quick Start, Vercel setup, database configuration
-- **ENVIRONMENT_VARIABLES.md**: Complete reference for 70+ environment variables across 13 categories
-- **Developer Onboarding**: Reduced setup time from ~2 hours to ~30 minutes (4x improvement)
-
-### Session 13: README Comprehensive Update ✅
-- **Expanded Key Features**: 9 → 29 features across 6 categories (Core Analytics, External Data, Enterprise, Operations, Monitoring, Developer Experience)
-- **Architecture Diagram**: Added ASCII diagram showing Vercel Edge Network, API Routes, and database architecture
-- **Tech Stack**: Enhanced from 8 to 40+ technologies with categorization
-- **Environment Variables**: Documented 25+ required and optional variables
-
-### Session 12: API Documentation Overhaul ✅
-- **OpenAPI 2.0.0**: All 33 endpoints now documented (100% coverage, up from 31%)
-- **API_ROUTES.md**: Quick reference guide with curl examples and authentication requirements
-- **Interactive Swagger UI**: Enhanced `/api-docs` with complete schemas and security definitions
-
-### Session 11: Code Review & Performance Improvements ✅
-- **Audit Log Fallback**: Added structured JSON logging fallback for 100% audit trail reliability during database outages
-- **Policy Caching**: Implemented 5-minute TTL cache to prevent N+1 queries (80-90% performance improvement)
-- **Custom Error Classes**: Replaced object literal throws with proper Error subclasses (ForbiddenError, BadRequestError)
-- **Function Decomposition**: Refactored 96-line handler into 5 focused helper functions following Single Responsibility Principle
-- **Magic Number Documentation**: Documented all hardcoded thresholds as named constants
-
-### Session 10: API Documentation Overhaul
-- **OpenAPI Specification**: Updated from version 1.0.0 to 2.0.0 with all 32 endpoints documented
-- **API Routes Reference**: Created comprehensive API_ROUTES.md quick reference guide
-- **Authentication Schemas**: Added Clerk, Maintenance, and Cron security scheme definitions
-- **Request/Response Examples**: Added detailed examples for all endpoints with proper error responses
-- **Interactive Swagger UI**: Enhanced /api-docs with password protection and complete schemas
-
-### Previous Updates (October 14, 2025)
-- **Messaging & Sales Readiness (Spec #4)**: Improved the messaging and sales-readiness of the reports
-- **Zero-Lead Handling (Spec #3)**: Implemented data readiness system to handle cases with zero leads
-- **Forecast Accuracy Tracking (Spec #2)**: Automated accuracy tracking with confidence score adjustments
-- **Data Reliability Testing**: Added comprehensive test suite for data reliability features
-- **PDF Enhancements**: Fixed character encoding issues, improved layout, web version parity
-- **Excel Export**: Added multi-sheet Excel export feature with professional formatting
-
-## 🧑‍💻 Contributors
-Built by Tyler Sparks with ❤️ and AI assistance!
-
-## 📝 License
-MIT License - See LICENSE file for details
+Source shared for review; no licence granted. You may read the code to evaluate the
+work. Copying, redistribution or use in other projects needs written permission.
