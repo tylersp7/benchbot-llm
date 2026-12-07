@@ -31,9 +31,9 @@ listed as the "AI reporting platform for marketing agencies".
 3. **Forecast.** Time-series forecasts (including ARIMA) with interval estimates.
    When actuals arrive, forecast accuracy (sMAPE and interval coverage) is recorded and
    fed back into confidence scores.
-4. **Write the report.** An LLM (OpenAI `gpt-4o-mini` by default; Anthropic can be
-   selected with `LLM_PROVIDER`) turns the numbers into a summary and recommendations.
-   Responses are cached.
+4. **Write the report.** OpenAI `gpt-4o-mini` turns the numbers into a summary and
+   recommendations, and responses are cached. Some newer AI features use a shared
+   client that can switch to Anthropic with `LLM_PROVIDER`.
 5. **Deliver it.** Branded PDF, Excel, PowerPoint and CSV exports, dashboards built from
    widgets, scheduled reports, and alerts for anomalies and forecast misses.
 
@@ -42,8 +42,8 @@ org-scoped data access, an audit log, a Postgres-backed job ledger, Vercel cron 
 Stripe payments, Resend email, and Sentry and TrackJS error tracking.
 
 An optional "external signals" layer adds market context. Its default `stub` mode uses
-built-in demo data; `cheap` mode uses free sources (such as Google Trends and
-Wikipedia); `live` mode was designed for paid SEO vendors and needs their API keys.
+built-in demo data; `cheap` mode uses free public sources (such as Wikipedia, FRED,
+BLS, Census and GDELT); `live` mode was designed for paid SEO vendors and needs their API keys.
 
 ## Stack
 
@@ -51,7 +51,7 @@ Wikipedia); `live` mode was designed for paid SEO vendors and needs their API ke
 |---|---|
 | App | Next.js 15 (pages router), React 18, TypeScript, Tailwind CSS, Recharts |
 | Data | PostgreSQL via `pg`; migrations in `postgres/migrations/`; local database through the Supabase CLI |
-| AI | `openai` SDK (default model `gpt-4o-mini`), optional Anthropic provider |
+| AI | `openai` SDK (`gpt-4o-mini` for reports); Anthropic selectable in the shared LLM client |
 | Auth and billing | Clerk (organisations and roles), Stripe |
 | Exports | jsPDF, ExcelJS, pptxgenjs |
 | Ops | Vercel (hosting and cron), Sentry, TrackJS, GitHub Actions |
@@ -81,7 +81,7 @@ npx jest --ci --coverage                 # whole suite, about 6 minutes
 Measured on 6 December 2026 (Node 24, macOS, no database or API keys):
 
 - Unit tests: 3,304 of 3,314 passed, 4 skipped, 6 failed (Stripe billing and
-  job-ledger tests that expect settings this checkout does not have).
+  job-ledger tests that had fallen out of step with the code).
 - Whole suite: 3,761 of 3,865 tests passed. Most of the 97 failures are integration,
   production-smoke and load tests that expect a running server or database.
 - Line coverage of `lib/`, `components/` and `pages/api/` from that run: 43.45%
@@ -89,22 +89,22 @@ Measured on 6 December 2026 (Node 24, macOS, no database or API keys):
 
 ### 2. Run the app locally
 
-You need a free Clerk development instance, Docker (for the local Postgres) with the
-Supabase CLI, and an OpenAI API key.
+You need a free Clerk development instance with Organizations turned on, Docker with
+the Supabase CLI (for a local Postgres), and an OpenAI API key.
 
 ```bash
 # from the repository root: start Postgres and apply postgres/migrations/
+# (supabase/migrations is a link to that folder)
 supabase start
 supabase db reset
-
-# from frontend/
-cp .env.local.example .env.local
 ```
 
-In `.env.local`, set at least:
+Create `frontend/.env.local` with just these values (start from this short file rather
+than copying `.env.local.example`, which sets a different database URL and placeholder
+monitoring keys):
 
 ```bash
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+BENCHBOT_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable
 OPENAI_API_KEY=sk-...
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
@@ -123,6 +123,9 @@ sample is in `frontend/test_forecasting_data.csv`). `GET /api/health` and
 
 `frontend/.env.local.example` documents every other setting (connectors, Stripe,
 Resend, Sentry, cron secrets).
+
+These steps follow the code and the project's own setup notes. They have not been
+re-run end to end since development stopped, so expect to fix small things.
 
 ## Repository layout
 
